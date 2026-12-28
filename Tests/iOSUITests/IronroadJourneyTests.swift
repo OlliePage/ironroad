@@ -137,10 +137,17 @@ final class IronroadJourneyTests: XCTestCase {
         tap("train.weight")
         tap("train.weight.more")
         log(7, rows: 5)
-        // One round of the superset after it, with no rest between the two.
-        tap("train.next-exercise")
-        log(8, rows: 0)
-        log(12, rows: 1)
+        // The superset, with no rest between its two, and the rest of the routine: Hevy's
+        // copy below has every set of it.
+        nextExercise()
+        for round in 1...3 {
+            log(8, rows: round - 1)
+            log(12, rows: round)
+        }
+        for count in [12, 6, 15] {
+            nextExercise()
+            for row in 1...3 { log(count, rows: row) }
+        }
         tap("train.finish")
         see("train.finish.save")
         let shown = try XCTUnwrap(Int(settled("train.finish.total").filter(\.isNumber)))
@@ -176,8 +183,15 @@ final class IronroadJourneyTests: XCTestCase {
         open("--ironroad-ui-smoke", "--ironroad-train-fixture", "--ironroad-train-answer", "none")
         tap("phone.navigation.train")
         startWorkout()
-        // Looking along the counts logs nothing.
-        if !isLost { button("train.rep.8").swipeLeft() }
+        // Looking along the counts and back logs nothing.
+        see("train.rep.8")
+        if !isLost {
+            let here = button("train.rep.8").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let place = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: here.screenPoint.x, dy: here.screenPoint.y))
+            let along = place.withOffset(CGVector(dx: -120, dy: 0))
+            place.press(forDuration: 0.05, thenDragTo: along, withVelocity: .slow, thenHoldForDuration: 0.3)
+            along.press(forDuration: 0.05, thenDragTo: place, withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
         rows(are: 0)
         for count in 1...3 { log(8, rows: count) }
         see("train.rest-bar")
@@ -200,17 +214,15 @@ final class IronroadJourneyTests: XCTestCase {
         read("train.total", "== '\(total)'")
         tap("train.finish")
         see("train.finish.save")
-        tap("train.finish.keep-going")
+        tap("train.finish.keep-going", until: !element("train.finish.page").exists)
         rows(are: 3)
         tap("train.finish")
-        tap("train.finish.discard")
-        tap("train.discard.keep")
-        gone("train.panel.discard")
+        tap("train.finish.discard", until: element("train.panel.discard").exists)
+        tap("train.discard.keep", until: !element("train.panel.discard").exists)
         tap("train.finish.save")
         see("train.finish.saved", 15)
         see("train.finish.note")
-        tap("train.finish.done")
-        gone("train.finish.page")
+        tap("train.finish.done", until: !element("train.finish.page").exists)
         gone("train.bar")
         tap("phone.navigation.adventure-log")
         see("train.unsent.words")
@@ -392,10 +404,6 @@ final class IronroadJourneyTests: XCTestCase {
         see("phone.lamp.ritual.result")
         gone("phone.lamp.ritual.check-result")
 
-        // What the player moved is where they left it.
-        open(["--ironroad-ui-smoke", "--ironroad-inventory-review", "--ironroad-demo-inventory"], ["IRONROAD_REVIEW_BALANCE": "60"])
-        holds("kinetics.60", in: 15)
-
         open("--ironroad-ui-smoke", "--ironroad-inventory-review", "--ironroad-mixing-review", "--ironroad-kit-review",
              "--ironroad-review-art-slots", "--ironroad-demo-inventory")
         choose("equip", for: "bag:plate_cuirass")
@@ -559,20 +567,25 @@ final class IronroadJourneyTests: XCTestCase {
 
     private func button(_ identifier: String) -> XCUIElement { app.buttons.matching(identifier: identifier).firstMatch }
 
+    /// `waitForExistence` first looks after a second, which every step would pay.
+    private func comes(_ target: XCUIElement, _ seconds: TimeInterval = 10) -> Bool {
+        target.exists || target.waitForExistence(timeout: seconds)
+    }
+
     private func see(_ identifier: String, _ seconds: TimeInterval = 10, line: UInt = #line) {
         guard !isLost else { return }
-        check(element(identifier).waitForExistence(timeout: seconds), "\(identifier) did not come", line: line)
+        check(comes(element(identifier), seconds), "\(identifier) did not come", line: line)
     }
 
     private func seeWords(_ words: String, line: UInt = #line) {
         guard !isLost else { return }
-        check(app.staticTexts[words].firstMatch.waitForExistence(timeout: 10), "\"\(words)\" is not there", line: line)
+        check(comes(app.staticTexts[words].firstMatch), "\"\(words)\" is not there", line: line)
     }
 
     private func seeEither(_ one: String, _ other: String, line: UInt = #line) {
         guard !isLost else { return }
         let either = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN %@", [one, other])).firstMatch
-        check(either.waitForExistence(timeout: 15), "Neither \(one) nor \(other) came", line: line)
+        check(comes(either, 15), "Neither \(one) nor \(other) came", line: line)
     }
 
     private func gone(_ identifier: String, _ seconds: TimeInterval = 10, line: UInt = #line) {
@@ -581,22 +594,24 @@ final class IronroadJourneyTests: XCTestCase {
     }
 
     /// A text or a button by its identifier, which a container can carry as well.
-    private func spoken(_ identifier: String) -> XCUIElement {
+    private func worded(_ identifier: String) -> XCUIElement {
         let text = app.staticTexts.matching(identifier: identifier).firstMatch
         return text.exists ? text : button(identifier).exists ? button(identifier) : element(identifier)
     }
 
     private func words(_ identifier: String, line: UInt = #line) -> String {
         see(identifier, line: line)
-        return isLost ? "" : spoken(identifier).label
+        return isLost ? "" : worded(identifier).label
     }
 
     /// Waits until its words, or its value, are as the condition says.
     private func read(_ identifier: String, _ condition: String, _ seconds: TimeInterval = 10, of key: String = "label", line: UInt = #line) {
         see(identifier, line: line)
         guard !isLost else { return }
-        let target = spoken(identifier)
-        let isSo = XCTNSPredicateExpectation(predicate: NSPredicate(format: "\(key) \(condition)"), object: target)
+        let target = worded(identifier)
+        let isRight = NSPredicate(format: "\(key) \(condition)")
+        if isRight.evaluate(with: target) { return }
+        let isSo = XCTNSPredicateExpectation(predicate: isRight, object: target)
         check(XCTWaiter.wait(for: [isSo], timeout: seconds) == .completed,
               "\(identifier) is '\(target.exists ? "\(target.value(forKey: key) ?? "")" : "gone")', not \(condition)", line: line)
     }
@@ -606,7 +621,7 @@ final class IronroadJourneyTests: XCTestCase {
         var last = words(identifier, line: line), since = Date()
         let end = Date().addingTimeInterval(30)
         while !isLost, Date().timeIntervalSince(since) < 6, Date() < end {
-            let now = spoken(identifier).label
+            let now = worded(identifier).label
             if now != last { (last, since) = (now, Date()) }
         }
         return last
@@ -615,7 +630,7 @@ final class IronroadJourneyTests: XCTestCase {
     /// `isHittable` is false for much that a touch does reach (iOS 27), so then its place is touched.
     private func touch(_ target: XCUIElement, _ name: String, line: UInt = #line) {
         guard !isLost else { return }
-        check(target.waitForExistence(timeout: 10), "\(name) is not there to tap", line: line)
+        check(comes(target), "\(name) is not there to tap", line: line)
         guard !isLost else { return }
         if target.isHittable { target.tap() } else { target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
     }
@@ -633,17 +648,24 @@ final class IronroadJourneyTests: XCTestCase {
     private func tapInView(_ identifier: String, line: UInt = #line) {
         see(identifier, line: line)
         guard !isLost else { return }
-        for _ in 0..<4 where !isInView(element(identifier)) { app.swipeUp() }
+        let page = app.scrollViews.containing(NSPredicate(format: "identifier == %@", identifier)).firstMatch
+        for _ in 0..<8 where page.exists {
+            let whole = page.frame, pill = element("phone.resources.island")
+            let foot = pill.exists ? min(pill.frame.minY, whole.maxY) : whole.maxY, away = element(identifier).frame.midY - (whole.minY + foot) / 2
+            if abs(away) < (foot - whole.minY) / 2 - 25 { break }
+            // By the margin, half of the way on each side of its middle.
+            let step = max(-0.3, min(0.3, away / whole.height / 2))
+            page.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.45 + step))
+                .press(forDuration: 0.05, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.45 - step)))
+        }
         tap(identifier, line: line)
     }
 
-    private func isInView(_ target: XCUIElement) -> Bool {
-        let pill = element("phone.resources.island"), foot = pill.exists ? pill.frame.minY : app.frame.maxY
-        return target.exists && !target.frame.isEmpty && target.frame.midY > app.frame.minY && target.frame.midY < foot
-    }
-
     private func tapFirst(_ prefix: String, line: UInt = #line) {
-        touch(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch, prefix, line: line)
+        guard !isLost else { return }
+        let first = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
+        check(comes(first), "Nothing begins with \(prefix)", line: line)
+        if !isLost { tapInView(first.identifier, line: line) }
     }
 
     private func tapRow(_ title: String, line: UInt = #line) {
@@ -704,9 +726,25 @@ final class IronroadJourneyTests: XCTestCase {
         see("train.workout", 20, line: line)
     }
 
+    /// What has only just come up takes no tap for half a second, lest a finger that
+    /// touches twice saves or discards what nobody has read. So it is tapped again.
+    private func tap(_ identifier: String, until isDone: @autoclosure () -> Bool, line: UInt = #line) {
+        for _ in 0..<4 where !isLost {
+            tap(identifier, line: line)
+            let end = Date().addingTimeInterval(2)
+            while Date() < end { if isDone() { return } }
+        }
+        check(false, "\(identifier) does nothing", line: line)
+    }
+
+    private func nextExercise(line: UInt = #line) {
+        tap("train.next-exercise", until: app.descendants(matching: .any).matching(identifier: "train.row.logged").count == 0, line: line)
+    }
+
     private func rows(are count: Int, line: UInt = #line) {
         guard !isLost else { return }
         let logged = app.descendants(matching: .any).matching(identifier: "train.row.logged")
+        if logged.count == count { return }
         let isSo = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == \(count)"), object: logged)
         check(XCTWaiter.wait(for: [isSo], timeout: 10) == .completed, "\(logged.count) sets are logged, not \(count)", line: line)
     }

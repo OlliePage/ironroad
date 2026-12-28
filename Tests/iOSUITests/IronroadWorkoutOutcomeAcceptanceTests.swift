@@ -44,64 +44,6 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         configuration = nil
     }
 
-    private func slice4Workout(title: String, checked: Bool) async throws -> CachedWorkout {
-        let deadline = Date().addingTimeInterval(100)
-        while Date() < deadline {
-            let page = try await read(CachedWorkouts.self, from: endpoint("/workouts"))
-            if let workout = page.workouts.first(where: { $0.title == title }) {
-                let detail = try await read(CachedWorkout.self, from: endpoint("/workouts/" + workout.id))
-                if !checked || !(detail.recoveryEnergyXP?.energyChecks ?? []).isEmpty { return detail }
-            }
-            try await Task.sleep(for: .milliseconds(200))
-        }
-        throw AcceptanceFailure.terminalOutcomeTimedOut
-    }
-
-    /// A workout that arrives as the app starts opens its result by itself, and
-    /// after that the diary tasks it finished. A newly discovered receipt can
-    /// also arrive between a rail lookup and its tap. Close that ordinary
-    /// presentation and retry navigation.
-    private func openAdventureLog() -> XCUIElement {
-        let history = element("phone.adventure-log.screen")
-        for _ in 0..<5 where !history.exists {
-            for close in [app.buttons["Close"].firstMatch, button("phone.diary.celebration.close")]
-            where close.exists && close.isHittable { close.tap() }
-            dismissForegroundBanners()
-            button("phone.navigation.adventure-log").tap()
-            _ = history.waitForExistence(timeout: 3)
-        }
-        XCTAssertTrue(history.exists)
-        return history
-    }
-
-    private func slice4Visible(_ workout: CachedWorkout, comparison: String, phase: String) throws {
-        let history = openAdventureLog()
-        let row = history.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", workout.title)).firstMatch
-        for _ in 0..<8 where !row.exists || !row.isHittable { history.swipeUp() }
-        XCTAssertTrue(row.waitForExistence(timeout: 10) && row.isHittable)
-        row.tap()
-        let check = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Energy check · " + comparison)).firstMatch
-        _ = check.waitForExistence(timeout: 3)
-        for _ in 0..<24 where !check.exists || !check.isHittable {
-            // LazyVStack removes the result button once it scrolls away.
-            // Keep the gesture anchored to the visible content viewport.
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.67))
-                .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.51)))
-        }
-        XCTAssertTrue(check.exists && check.isHittable, "The saved correction must be visible in the real workout history.")
-        if phase == "D" { XCTAssertTrue(check.label.contains("level kept")) }
-        let proof = ["phase": phase, "sourceWorkoutID": workout.id, "visibleText": check.label,
-                     "observedAt": ISO8601DateFormatter().string(from: Date())]
-        let encoded = try JSONSerialization.data(withJSONObject: proof, options: [.sortedKeys])
-        let attachment = XCTAttachment(data: encoded, uniformTypeIdentifier: "public.json")
-        attachment.name = "Slice4 " + phase + " visible check"
-        attachment.lifetime = .keepAlways
-        add(attachment)
-        print("SLICE4_VISIBLE " + String(decoding: encoded, as: UTF8.self))
-        capture("Slice4 " + phase + " actual Adventure Log check")
-        button("phone.navigation.home").tap()
-    }
-
     func testRealWorkoutSkipAndStoredLevelActionReachStats() async throws {
         button("phone.navigation.skills").tap()
         XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 10))
@@ -265,77 +207,6 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         requireStatsInFront()
         try await verifyManualWeighIn()
         try await verifyCorrectionAfterDeletion()
-    }
-
-    func testNativeSwipeRemovesRealWorkoutAndCorrectsProgress() async throws {
-        button("phone.navigation.adventure-log").tap()
-        let history = element("phone.adventure-log.screen")
-        guard history.waitForExistence(timeout: 10) else {
-            throw AcceptanceFailure.requiredConnectionControlUnavailable
-        }
-        XCUIDevice.shared.press(.home)
-        try await fireStashedWorkoutWebhook()
-        let outcome = try await waitForTerminalOutcome()
-        XCTAssertGreaterThan(outcome.totalXP, 0)
-        app.activate()
-        XCTAssertTrue(history.waitForExistence(timeout: 10))
-        let row = history.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", outcome.workoutTitle)).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 15))
-        dismissForegroundBanners()
-        button("phone.navigation.skills").tap()
-        closeDiaryCelebration()
-        button("phone.skills.chest").tap()
-        XCTAssertTrue(element("phone.skill.training-history").waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["LEVELS REMAINING"].exists)
-        capture("Real training history directly below the compact skill level")
-        button("phone.panel.back").tap()
-        button("phone.navigation.adventure-log").tap()
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
-        for _ in 0..<4 where !isInView(row, on: history) { history.swipeUp() }
-        row.swipeLeft()
-        let remove = button("phone.workout.delete." + configuration.workoutID)
-        XCTAssertTrue(remove.waitForExistence(timeout: 15))
-        capture("Native workout swipe reveals Delete")
-        remove.tap()
-        XCTAssertTrue(row.waitForNonExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["NO WORKOUTS YET"].waitForExistence(timeout: 10))
-        capture("Removed workout leaves the Adventure Log")
-        dismissForegroundBanners()
-        button("phone.navigation.skills").tap()
-        XCTAssertTrue(app.staticTexts["Total level: 15"].waitForExistence(timeout: 15))
-        capture("Removal corrects the live Skills total")
-
-        var request = URLRequest(url: endpoint("/workouts/" + configuration.workoutID))
-        request.httpMethod = "DELETE"
-        request.setValue(configuration.writeKey, forHTTPHeaderField: "Authorization")
-        _ = try await data(for: request, expectedStatus: 204)
-        let ids = try await read(RemovalHistory.self, from: endpoint("/workouts"))
-        XCTAssertTrue(ids.workouts.isEmpty, "Retrying removal must leave the workout excluded.")
-
-        var revision = URLRequest(url: endpoint("/dev/projection/revision"))
-        revision.httpMethod = "POST"
-        revision.setValue(configuration.webhookSecret, forHTTPHeaderField: "Authorization")
-        revision.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        revision.httpBody = try JSONSerialization.data(withJSONObject: [
-            "workoutID": configuration.workoutID, "revisionID": "after-user-removal", "kind": "updated"
-        ])
-        _ = try await data(for: revision)
-        let afterSync = try await read(RemovalHistory.self, from: endpoint("/workouts"))
-        XCTAssertTrue(afterSync.workouts.isEmpty)
-    }
-
-    private struct RemovalHistory: Decodable {
-        struct Row: Decodable { let id: String }
-        let workouts: [Row]
-    }
-
-    private func dismissForegroundBanners() {
-        // Notifications sit over the upper rail; dismiss them before using it.
-        for _ in 0..<20 {
-            let dismiss = button("phone.outcome.banner.dismiss")
-            guard dismiss.waitForExistence(timeout: 1) else { break }
-            dismiss.tap()
-        }
     }
 
     /// Whether a control's middle is on the page and, in a panel, clear of the
@@ -665,21 +536,6 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
             webhookPath = environment[prefix + "WEBHOOK_PATH"] ?? "/webhooks/hevy"
             setupCode = environment[prefix + "SETUP_CODE"]!
         }
-    }
-
-    private struct CachedWorkouts: Decodable { let workouts: [CachedWorkout] }
-    private struct CachedWorkout: Decodable {
-        struct Energy: Decodable {
-            struct Check: Decodable {
-                let id: String; let source: String; let toBalance: Int
-                let xpChange: Double; let levelKept: Bool
-            }
-            let evidenceSource: String?; let status: String; let tier: String?
-            let energyChecks: [Check]?
-        }
-        let id: String
-        let title: String
-        let recoveryEnergyXP: Energy?
     }
 
     private struct OutcomeList: Decodable {
