@@ -145,6 +145,17 @@ struct FirstRunFlowTests {
         #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 0, isConnected: true, arguments: ["Ironroad"], isOpen: isOpen) == .markCompletedAndSkip)
     }
 
+    @Test("Somebody new on a device that was played on before sees it, though they are signed in")
+    func anotherPlayer() {
+        func decision(_ isOpen: Bool, _ arguments: [String] = ["Ironroad"]) -> FirstRunLaunchPolicy.Decision {
+            FirstRunLaunchPolicy.shouldPresent(completedVersion: FirstRunLaunchPolicy.owedToNewPlayer, isConnected: true,
+                                               arguments: arguments, isOpen: isOpen)
+        }
+        #expect(decision(true) == .present)
+        #expect(decision(false) == .markCompletedAndSkip)
+        #expect(decision(true, ["Ironroad", "--ironroad-ui-smoke"]) == .skip)
+    }
+
     @Test("A connection that cannot be read is not a new install, and nothing is recorded")
     func unreadableConnection() {
         #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 0, isConnected: false, isUnreadable: true,

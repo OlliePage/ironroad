@@ -1750,7 +1750,8 @@ our server goes through `URLSession.serverData`**, which is how the app hears of
 Step 20 makes the health report the worst of every open account
 (`MonitoringEvaluator.worst`) and gives `rescore`, `reattribute`,
 `activity-correction` and `energy-reprice` a `--user`. Step 21, a different person
-on the same iPhone, is next, and step 15 moves Ollie over.
+on the same iPhone, clears what the last one left (`PlayerTraces`), and step 15 moves
+Ollie over.
 
 Friends see the grid and are ranked on total level. Authentication, per-user
 Hevy keys, webhook routing by secret, push tokens per user, deletion and a
