@@ -23,6 +23,9 @@ legal advice.
   logged in it there, if the player allows it when asked at the first one.
 - **Runs and walks recorded in Ironroad** (added 28 December 2026, and nothing in the app starts one yet):
   [what is in one](#runs-recorded-in-ironroad). The route never leaves the device except into Apple Health.
+- **A heart rate goes between the player's own devices** (added 28 December 2026), from the Watch to the iPhone and, if they
+  turn that on, from the iPhone to their iPad: [what is said, and how it is sealed](#heart-rate-between-the-players-own-devices).
+  None of it goes to the server.
 - **The iPad runs the iPhone's app** (added 27 December 2026). What this page says of the iPhone is true of an iPad
   as well, except that a Watch belongs to an iPhone.
 - **Raw sleep samples do stay on the iPhone:** [how that was checked](#sleep-checked). So do heart-rate
@@ -54,7 +57,7 @@ legal advice.
 | Fly's traffic samples | Some requests to the server, with the internet address ([entry 16](#16-internet-address)), held by Fly.io in the United States | Fly says up to 60 days |
 | Files on the iPhone and Watch | The apps' private folders, locked until the first unlock after a restart | Until the app is deleted. Changing the server connection leaves the old ones. |
 | Settings on the iPhone and Watch | The apps' saved settings (`UserDefaults`) | Until the app is deleted |
-| Keychain on the iPhone and Watch | Server address, keys and notification ids. For the Watch face, also levels and the last readings. On that device only (`ConnectionSettings.swift:1810`, `NotificationInstallation.swift:67`, `WatchComplicationStore.swift:34-37`). | May outlast the app ([not confirmed](#not-confirmed)) |
+| Keychain on the iPhone and Watch | Server address, keys and notification ids. For the Watch face, also levels and the last readings. On that device only (`ConnectionSettings.swift:1810`, `NotificationInstallation.swift:67`, `WatchComplicationStore.swift:34-37`). The key for "Heart rate on your iPad" is the exception: iCloud Keychain brings it to the player's other devices (`NearbyKey.swift`). | May outlast the app ([not confirmed](#not-confirmed)) |
 
 **Unless an entry below says otherwise,** what reaches the server stays there until erased, Fly.io is the
 only other company that holds it, and `account-erase` removes it.
@@ -109,6 +112,32 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   show on the Lock Screen and in the Dynamic Island, where anybody who can see the iPhone can read them. iOS holds the panel on
   the device and nothing of it is sent (`TrainPanelActivities.swift`). It goes at Finish. The "Lock Screen panel" switch in
   Settings turns it off, and iOS has one of its own.
+
+### Heart rate between the player's own devices
+
+Added 28 December 2026. Read in the source; not yet tried on real devices. Both ways need the server's `watch` part switched on
+for the player.
+
+- **Watch to iPhone,** during a workout begun on the iPhone: one reading at most each second, with when it was taken and the
+  workout's id. **iPhone to Watch:** the kind of workout, its start, pauses and distance, the next exercise's name, when the rest
+  ends, how many records have fallen and ghosts been passed, and for a rowing machine or a bike its race (`BesideReader.swift`
+  reads it, `PhoneBesideLink.swift` and `WatchBesideSession.swift` carry it). Apple's own link between a workout on two of one
+  player's devices carries both.
+- **iPhone to iPad,** only with "Heart rate on your iPad" on in the iPhone's Settings (`NearbyHeart.swift`): the same two
+  messages, for a workout on the iPad, over Bluetooth (`NearbyRadio.swift`). Each is sealed whole with ChaChaPoly from Apple's
+  CryptoKit, and opens for one minute (`NearbyParcel.swift`). A reading is sent only to an iPad that has first sent something
+  the key opens (`NearbyRelay.swift`).
+- **The key** is made on the iPhone when the switch is turned on. iCloud Keychain brings it to the player's other devices. Each
+  player has one of their own, and it is never sent to the server. Turning the switch off deletes it from all of them
+  (`NearbyKey.swift`).
+- **With the switch off,** as it is to begin with, the iPhone does not advertise, the iPad does not look, and neither asks for
+  Bluetooth for it. `NearbyRelayTests.swift` and `PadBesideLinkTests.swift` hold them to it. A yes to Bluetooth for a rowing machine
+  does not turn it on.
+- **With it on,** the iPhone can be found at any time and the iPad looks during its workouts. Somebody near with a Bluetooth
+  scanner can tell that such an iPhone is there. The number it gives out is the same for every player and names nobody.
+- **Kept:** no reading. It is held in memory and shown for ten seconds, and it is in no file, log or trial record. The seconds in
+  each of five heart zones stay in the run's file on the device it was begun on, until the run is sent or discarded.
+- **Who else:** nobody. Apple carries the key in iCloud Keychain, which it says it cannot read.
 
 ### 1. Recorded workouts
 
@@ -490,7 +519,7 @@ Nobody else. The server calls only Hevy and Apple. If the owner sets `HEALTH_HEA
 outside service every five minutes to show that it is running. That call is one request with no body, key or
 account in it, and says nothing about a player. Code that would copy workouts to the test server exists
 but is not connected (`WebhookIngestService.swift:71`, `ServerComposition.swift:297-305`). The apps talk
-only to the server they are pointed at, which can be the test server, and include only Ironroad's own code
+only to the server they are pointed at, which can be the test server, and to the player's own other devices. They include only Ironroad's own code
 and Apple's (`project.yml:56-61,136-139,165-168,197-200,268-275,331-335`).
 
 **About Claude.** From 22 December 2026 decision D9 keeps friends' records, and copies of the live database once a
@@ -712,6 +741,8 @@ Swift, `project.yml` and the app spec were out of bounds for the audit, so these
 - **Which Claude account handled the owner's live data, and its settings.** They decide how long Anthropic keeps it, and
   whether its data processing agreement applied.
 - **The built apps.** Nothing here was compiled, archived or installed.
+- **Whether the Watch's readings stay in Apple Health** when it has only helped with a workout on the iPhone or iPad. Ironroad
+  throws that session away, but the Watch may keep what it measured, as it does all day.
 
 ## Sources
 

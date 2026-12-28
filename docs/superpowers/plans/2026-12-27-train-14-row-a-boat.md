@@ -350,9 +350,8 @@ Look with the four services and `CBCentralManagerScanOptionAllowDuplicatesKey`. 
 without those, `2AD1`. `linked` is sent once notifications are on. Scripts: `good` (the recording), `leftover`, `drop30`,
 `noDistance`, `off`, `refused`, `nothing`, `ski`. `project.yml`: `bluetooth-central` in the phone app's `UIBackgroundModes`, beside
 slice 12's
-`bluetooth-peripheral`, and `NSBluetoothAlwaysUsageDescription` becomes: "Ironroad joins the rowing machine, treadmill or bike you
-pick, to read its
-distance, speed and power, and passes your Watch's heart rate to your own iPad."
+`bluetooth-peripheral`. `NSBluetoothAlwaysUsageDescription` stays as slice 12 left it, which is true of both: "Ironroad uses Bluetooth
+to pass your Watch's heart rate from your iPhone to your own iPad, and to read the gym machine you pick."
 `MachineListPanel(session:width:)` is an app panel, never a system sheet. `MachineCopy`, registered as `trainMachines`: "Machines
 near you". "On a Concept2: press Menu, then Connect. Close ErgData first." "Nothing yet. Press Menu, then Connect on the machine,
 and stand next to it." "That machine did not answer. Close any other app joined to it, and try again." "Bluetooth is off. Turn it
