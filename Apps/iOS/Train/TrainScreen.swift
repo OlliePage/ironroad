@@ -53,14 +53,14 @@ enum TrainPalette {
 /// plain weight when it has none.
 struct TrainExerciseArt: View {
     let templateID: String?
-    /// In a box with a border it is drawn a size down sooner than cross it.
-    var isBoxed = false
+    /// Close to a border or a name it is drawn a size down sooner than touch it.
+    var staysInside = false
 
     var body: some View {
         if let name = ExercisePicture.assetName(templateID: templateID) {
-            ExercisePictureImage(assetName: name, most: isBoxed ? WholePixelImage.inside : 1.2)
+            ExercisePictureImage(assetName: name, most: staysInside ? WholePixelImage.inside : 1.2)
         } else {
-            WholePixelImage(assetName: "NavTrain", grid: 50, most: isBoxed ? WholePixelImage.inside : 1.1)
+            WholePixelImage(assetName: "NavTrain", grid: 50, most: staysInside ? WholePixelImage.inside : 1.1)
         }
     }
 }
@@ -152,7 +152,7 @@ struct TrainRoutineBigCard: View {
             ForEach(0..<5, id: \.self) { index in
                 if index > 0 { Spacer(minLength: 4) }
                 let isShown = index < card.templateIDs.count
-                TrainExerciseArt(templateID: isShown ? card.templateIDs[index] : nil, isBoxed: true)
+                TrainExerciseArt(templateID: isShown ? card.templateIDs[index] : nil, staysInside: true)
                     .padding(sizes.pictureInset)
                     // Smaller where five would not fit, as on an iPad held upright.
                     .frame(maxWidth: sizes.picture)
