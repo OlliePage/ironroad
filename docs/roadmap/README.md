@@ -83,7 +83,11 @@ git rm -q --cached --ignore-unmatch docs/roadmap/index.html docs/roadmap/tech-tr
 ```
 
 Until it has joined, such a branch can still push itself, but its own `push_roadmap_to_master.sh`
-stops at "ignored by one of your .gitignore files" with master untouched.
+stops at "ignored by one of your .gitignore files" with master untouched. If joining has to wait,
+run that script from an up-to-date checkout while standing in the old branch.
+
+The hook every worktree uses is the one in the checkout that installed it, so each clone pulls
+master there once: an older hook refuses any push without the pages.
 
 ## Filing a piece of work
 
