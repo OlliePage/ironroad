@@ -359,6 +359,29 @@ struct LiveWorkoutStoreTests {
         #expect(try block(store, 0).loggedCount == 3 && device.draft().body == store.workout)
     }
 
+    @Test("DONE on a finished run's time put right changes that set, and neither logs another nor begins a rest")
+    func distancePutRight() async throws {
+        let device = Device(), store = try await started(device), first = try row(store, 3, 0)
+        store.change { $0.bringForward(first.block) }
+        for place in 0..<2 {
+            let set = try row(store, 3, place)
+            store.change { $0.setTime(95, set) }
+            store.logDistance(set)
+            device.now += 100
+        }
+        let done = try block(store, 3), next = store.workout?.current, rest = store.workout?.rest
+        try #require(done.isFinished)
+        store.change {
+            $0.bringForward(first.block)
+            $0.correct(first)
+            $0.setTime(90, first)
+        }
+        store.logDistance(first)
+        let now = try block(store, 3)
+        #expect(now.rows.map(\.set.durationSeconds) == [90, 95] && now.rows.map(\.loggedAt) == done.rows.map(\.loggedAt))
+        #expect(store.workout?.correcting == nil && store.workout?.current == next && store.workout?.rest == rest)
+    }
+
     // MARK: - Whose it is
 
     @Test("Each player finds only their own, and again on coming back")

@@ -474,7 +474,7 @@ private struct DistanceCard: View {
             .frame(maxHeight: .infinity)
             Button(isTimed ? WorkoutLogCopy.done : WorkoutLogCopy.startNow) {
                 place.panel = nil
-                if page.workout.correcting == row { store.putRight() } else if isTimed { store.logDistance(row) } else { store.change { $0.startClock(at: store.now) } }
+                if isTimed { store.logDistance(row) } else { store.change { $0.startClock(at: store.now) } }
             }
             .buttonStyle(TrainStartButtonStyle(height: sizes.button, text: sizes.buttonText))
             .modifier(TapsOnceStill())

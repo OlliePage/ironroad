@@ -278,8 +278,11 @@ final class LiveWorkoutStore {
     /// stands (`LiveWorkout.putRight`): only `log` ever logs one.
     func putRight(_ entry: LiveWorkout.Entry? = nil) { try? change { try $0.putRight(entry) } }
 
-    /// DONE on a run, a row or a ride: the time typed, else the clock's.
-    func logDistance(_ row: LiveWorkout.RowReference) { try? change { try $0.logDistance(row, at: now) } }
+    /// DONE on a run, a row or a ride: the time typed, else the clock's. One
+    /// being put right has its figures already.
+    func logDistance(_ row: LiveWorkout.RowReference) {
+        if workout?.correcting == row { putRight() } else { try? change { try $0.logDistance(row, at: now) } }
+    }
 
     // MARK: - From the Lock Screen
 
