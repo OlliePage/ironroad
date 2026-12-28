@@ -15526,6 +15526,7 @@ enum BuiltInContent {
           "assetName" : "Item_moor_cudgel",
           "damageSkills" : "back|shoulders",
           "defence" : 0,
+          "examine" : "Cut from a thorn on the moor and dried at somebody's hearth. It has settled a few arguments.",
           "heals" : 0,
           "id" : "moor_cudgel",
           "kind" : "weapon",
@@ -15546,6 +15547,7 @@ enum BuiltInContent {
           "assetName" : "Item_rusted_dirk",
           "damageSkills" : "forearms|triceps",
           "defence" : 0,
+          "examine" : "The rust comes off on your hand. The point is still sound.",
           "heals" : 0,
           "id" : "rusted_dirk",
           "kind" : "weapon",
@@ -15566,6 +15568,7 @@ enum BuiltInContent {
           "assetName" : "Item_wood_axe",
           "damageSkills" : "back|shoulders",
           "defence" : 0,
+          "examine" : "It has had two new heads and three new handles. It is still the same axe.",
           "heals" : 0,
           "id" : "wood_axe",
           "kind" : "weapon",
@@ -15586,6 +15589,7 @@ enum BuiltInContent {
           "assetName" : "Item_pitch_torch",
           "damageSkills" : "forearms|triceps",
           "defence" : 0,
+          "examine" : "Rag and pitch on a green stick. It spits, and it burns longer than you would like.",
           "heals" : 0,
           "id" : "pitch_torch",
           "kind" : "weapon",
@@ -15606,6 +15610,7 @@ enum BuiltInContent {
           "assetName" : "Item_iron_maul",
           "damageSkills" : "back|shoulders",
           "defence" : 0,
+          "examine" : "Made for breaking stone. Nobody has told it the difference.",
           "heals" : 0,
           "id" : "iron_maul",
           "kind" : "weapon",
@@ -15626,6 +15631,7 @@ enum BuiltInContent {
           "assetName" : "Item_ash_spear",
           "damageSkills" : "forearms|triceps",
           "defence" : 0,
+          "examine" : "A straight pole of seasoned ash and a leaf of iron. The road had these before it had walls.",
           "heals" : 0,
           "id" : "ash_spear",
           "kind" : "weapon",
@@ -15646,6 +15652,7 @@ enum BuiltInContent {
           "assetName" : "Item_quarry_blade",
           "damageSkills" : "forearms|triceps",
           "defence" : 0,
+          "examine" : "Ground down from a stone saw. The teeth are gone. The temper is not.",
           "heals" : 0,
           "id" : "quarry_blade",
           "kind" : "weapon",
@@ -15666,6 +15673,7 @@ enum BuiltInContent {
           "assetName" : "Item_ember_brand",
           "damageSkills" : "forearms|triceps",
           "defence" : 0,
+          "examine" : "The edge has never quite gone out. Keep it away from thatch.",
           "heals" : 0,
           "id" : "ember_brand",
           "kind" : "weapon",
@@ -15686,6 +15694,7 @@ enum BuiltInContent {
           "assetName" : "Item_reeve_hammer",
           "damageSkills" : "back|shoulders",
           "defence" : 0,
+          "examine" : "The Iron Reeve passed sentence with it. One face is worn smooth.",
           "heals" : 0,
           "id" : "reeve_hammer",
           "kind" : "weapon",
@@ -15706,6 +15715,7 @@ enum BuiltInContent {
           "assetName" : "Item_hart_spear",
           "damageSkills" : "forearms|triceps",
           "defence" : 0,
+          "examine" : "Tipped with a tine the Pale Hart shed. It is always cold.",
           "heals" : 0,
           "id" : "hart_spear",
           "kind" : "weapon",
@@ -15726,6 +15736,7 @@ enum BuiltInContent {
           "assetName" : "Item_abbot_blade",
           "damageSkills" : "forearms|triceps",
           "defence" : 0,
+          "examine" : "Carried in procession at the drowned abbey, and never once drawn there.",
           "heals" : 0,
           "id" : "abbot_blade",
           "kind" : "weapon",
@@ -15746,6 +15757,7 @@ enum BuiltInContent {
           "assetName" : "Item_ash_king_brand",
           "damageSkills" : "forearms|triceps",
           "defence" : 0,
+          "examine" : "It burned through every scabbard the Ash King had made for it.",
           "heals" : 0,
           "id" : "ash_king_brand",
           "kind" : "weapon",
@@ -15766,6 +15778,7 @@ enum BuiltInContent {
           "assetName" : "Item_ironbound_barbell",
           "damageSkills" : "back|shoulders",
           "defence" : 0,
+          "examine" : "A plate-loaded weapon wrapped for one more heavy lift.",
           "heals" : 0,
           "id" : "ironbound_barbell",
           "kind" : "weapon",
@@ -15873,6 +15886,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_leather_jerkin",
           "defence" : 6,
+          "examine" : "Stiff at the shoulders until the first rain. After that it is yours.",
           "heals" : 0,
           "id" : "leather_jerkin",
           "kind" : "armour",
@@ -15893,6 +15907,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_leather_hood",
           "defence" : 3,
+          "examine" : "Keeps the weather out, and most opinions.",
           "heals" : 0,
           "id" : "leather_hood",
           "kind" : "armour",
@@ -15913,6 +15928,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_leather_leggings",
           "defence" : 4,
+          "examine" : "The knees went first. Somebody who cared has patched them.",
           "heals" : 0,
           "id" : "leather_leggings",
           "kind" : "armour",
@@ -15933,6 +15949,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_leather_palm_guards",
           "defence" : 2,
+          "examine" : "Two straps and a square of hide, dark where other hands have held on.",
           "heals" : 0,
           "id" : "leather_palm_guards",
           "kind" : "armour",
@@ -15953,6 +15970,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_chain_hauberk",
           "defence" : 14,
+          "examine" : "Thousands of small rings, each closed by hand. It sounds like rain when you walk.",
           "heals" : 0,
           "id" : "chain_hauberk",
           "kind" : "armour",
@@ -15973,6 +15991,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_chain_coif",
           "defence" : 7,
+          "examine" : "Wear something under it. Everybody learns that once.",
           "heals" : 0,
           "id" : "chain_coif",
           "kind" : "armour",
@@ -15993,6 +16012,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_chain_leggings",
           "defence" : 10,
+          "examine" : "They hang from the belt, and by noon the belt lets you know.",
           "heals" : 0,
           "id" : "chain_leggings",
           "kind" : "armour",
@@ -16013,6 +16033,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_ironbound_headguard",
           "defence" : 6,
+          "examine" : "A padded band bound in iron. All the dents are on the front.",
           "heals" : 0,
           "id" : "ironbound_headguard",
           "kind" : "armour",
@@ -16022,6 +16043,7 @@ enum BuiltInContent {
           "name" : "Ironbound Headguard",
           "position" : 191,
           "potionPercent" : 0,
+          "rarity" : "uncommon",
           "requirementLevel" : 20,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 80,
@@ -16033,6 +16055,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_strongmans_harness",
           "defence" : 12,
+          "examine" : "A broad lever-buckled belt and straps enough to drag a laden cart. Its marks take days to fade.",
           "heals" : 0,
           "id" : "strongmans_harness",
           "kind" : "armour",
@@ -16042,6 +16065,7 @@ enum BuiltInContent {
           "name" : "Ironbound Harness",
           "position" : 192,
           "potionPercent" : 0,
+          "rarity" : "uncommon",
           "requirementLevel" : 35,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 160,
@@ -16053,6 +16077,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_quilted_knee_wraps",
           "defence" : 7,
+          "examine" : "Quilted linen bound tight, for the bottom of a deep crouch and the hard climb out of it.",
           "heals" : 0,
           "id" : "quilted_knee_wraps",
           "kind" : "armour",
@@ -16062,6 +16087,7 @@ enum BuiltInContent {
           "name" : "Ironbound Knee-Wraps",
           "position" : 193,
           "potionPercent" : 0,
+          "rarity" : "uncommon",
           "requirementLevel" : 25,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 90,
@@ -16073,6 +16099,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_knurled_gauntlets",
           "defence" : 4,
+          "examine" : "The palms are cut in a fine diamond pattern, like the grip of a good bar. What they hold, they keep.",
           "heals" : 0,
           "id" : "knurled_gauntlets",
           "kind" : "armour",
@@ -16082,6 +16109,7 @@ enum BuiltInContent {
           "name" : "Knurled Gauntlets",
           "position" : 194,
           "potionPercent" : 0,
+          "rarity" : "rare",
           "requirementLevel" : 30,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 220,
@@ -16093,6 +16121,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_wooden_heeled_boots",
           "defence" : 4,
+          "examine" : "Raised hardwood heels and a strap across the instep. They let a body sink lower and rise the stronger for it.",
           "heals" : 0,
           "id" : "wooden_heeled_boots",
           "kind" : "armour",
@@ -16102,6 +16131,7 @@ enum BuiltInContent {
           "name" : "Wooden-Heeled Boots",
           "position" : 195,
           "potionPercent" : 0,
+          "rarity" : "rare",
           "requirementLevel" : 40,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 240,
@@ -16113,6 +16143,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_plate_cuirass",
           "defence" : 24,
+          "examine" : "One deep dent over the heart, and no hole.",
           "heals" : 0,
           "id" : "plate_cuirass",
           "kind" : "armour",
@@ -16133,6 +16164,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_plate_helm",
           "defence" : 12,
+          "examine" : "You see less in it, and mind less.",
           "heals" : 0,
           "id" : "plate_helm",
           "kind" : "armour",
@@ -16153,6 +16185,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_plate_greaves",
           "defence" : 18,
+          "examine" : "Shaped so that a blow slides off. Most of them do.",
           "heals" : 0,
           "id" : "plate_greaves",
           "kind" : "armour",
@@ -16173,6 +16206,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_plate_gauntlets",
           "defence" : 5,
+          "examine" : "Every finger is jointed. You can still tie a lace, slowly.",
           "heals" : 0,
           "id" : "plate_gauntlets",
           "kind" : "armour",
@@ -16193,6 +16227,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_plate_sabatons",
           "defence" : 5,
+          "examine" : "Nobody has ever crept up on anybody in these.",
           "heals" : 0,
           "id" : "plate_sabatons",
           "kind" : "armour",
@@ -16213,6 +16248,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_blackiron_helm",
           "defence" : 16,
+          "examine" : "Black iron from the forge road, folded until it would take no more dents. The last smiths of the road made nothing lighter.",
           "heals" : 0,
           "id" : "blackiron_helm",
           "kind" : "armour",
@@ -16222,6 +16258,7 @@ enum BuiltInContent {
           "name" : "Blackiron Helm",
           "position" : 223,
           "potionPercent" : 0,
+          "rarity" : "uncommon",
           "requirementLevel" : 75,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 500,
@@ -16233,6 +16270,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_blackiron_cuirass",
           "defence" : 32,
+          "examine" : "Black iron from the forge road, folded until it would take no more dents. The last smiths of the road made nothing lighter.",
           "heals" : 0,
           "id" : "blackiron_cuirass",
           "kind" : "armour",
@@ -16242,6 +16280,7 @@ enum BuiltInContent {
           "name" : "Blackiron Cuirass",
           "position" : 224,
           "potionPercent" : 0,
+          "rarity" : "uncommon",
           "requirementLevel" : 80,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 800,
@@ -16253,6 +16292,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_blackiron_greaves",
           "defence" : 24,
+          "examine" : "Black iron from the forge road, folded until it would take no more dents. The last smiths of the road made nothing lighter.",
           "heals" : 0,
           "id" : "blackiron_greaves",
           "kind" : "armour",
@@ -16262,6 +16302,7 @@ enum BuiltInContent {
           "name" : "Blackiron Greaves",
           "position" : 225,
           "potionPercent" : 0,
+          "rarity" : "uncommon",
           "requirementLevel" : 85,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 650,
@@ -16273,6 +16314,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_blackiron_gauntlets",
           "defence" : 6,
+          "examine" : "Black iron from the forge road, folded until it would take no more dents. The last smiths of the road made nothing lighter.",
           "heals" : 0,
           "id" : "blackiron_gauntlets",
           "kind" : "armour",
@@ -16282,6 +16324,7 @@ enum BuiltInContent {
           "name" : "Blackiron Gauntlets",
           "position" : 226,
           "potionPercent" : 0,
+          "rarity" : "uncommon",
           "requirementLevel" : 75,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 400,
@@ -16293,6 +16336,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_blackiron_sabatons",
           "defence" : 6,
+          "examine" : "Black iron from the forge road, folded until it would take no more dents. The last smiths of the road made nothing lighter.",
           "heals" : 0,
           "id" : "blackiron_sabatons",
           "kind" : "armour",
@@ -16302,6 +16346,7 @@ enum BuiltInContent {
           "name" : "Blackiron Sabatons",
           "position" : 227,
           "potionPercent" : 0,
+          "rarity" : "uncommon",
           "requirementLevel" : 80,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 400,
@@ -16333,6 +16378,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_wayfarer_shield",
           "defence" : 5,
+          "examine" : "It has propped open more gates than it has stopped blows.",
           "heals" : 0,
           "id" : "wayfarer_shield",
           "kind" : "armour",
@@ -16350,6 +16396,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_road_amulet_compact",
           "defence" : 2,
+          "examine" : "A winding road is cut into it. Nobody has found where it begins.",
           "heals" : 0,
           "id" : "road_amulet",
           "kind" : "armour",
@@ -16384,6 +16431,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_stew",
           "defence" : 0,
+          "examine" : "Whatever was to hand, left alone for a long time.",
           "heals" : 30,
           "id" : "stew",
           "kind" : "food",
@@ -16400,6 +16448,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_pie",
           "defence" : 0,
+          "examine" : "Still warm in the middle. Somebody has pressed their initials into the crust.",
           "heals" : 60,
           "id" : "pie",
           "kind" : "food",
@@ -16416,6 +16465,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_strength_draught",
           "defence" : 0,
+          "examine" : "Bitter, and it goes to the arms first.",
           "heals" : 0,
           "id" : "strength_draught",
           "kind" : "potion",
@@ -16433,6 +16483,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_hawkeye_tonic",
           "defence" : 0,
+          "examine" : "Sip it. The far hills come closer than they should.",
           "heals" : 0,
           "id" : "hawkeye_tonic",
           "kind" : "potion",
@@ -16450,6 +16501,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_stoneskin_draught",
           "defence" : 0,
+          "examine" : "It tastes of wet slate. Your skin will feel tight for a while.",
           "heals" : 0,
           "id" : "stoneskin_draught",
           "kind" : "potion",
@@ -16500,6 +16552,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_preservation_potion",
           "defence" : 0,
+          "examine" : "Nobody makes it now. What it was meant to keep, nobody can say.",
           "heals" : 0,
           "id" : "preservation_potion",
           "kind" : "potion",
@@ -16516,6 +16569,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_bonus_xp_potion",
           "defence" : 0,
+          "examine" : "Amber, and warm through the glass. Save it for a day you mean to work.",
           "heals" : 0,
           "id" : "bonus_xp_potion",
           "kind" : "potion",
@@ -16550,6 +16604,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_lamp_standard",
           "defence" : 0,
+          "examine" : "The oil never runs down. Nobody has seen it filled.",
           "heals" : 0,
           "id" : "lamp_standard",
           "kind" : "lamp",
@@ -16566,6 +16621,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_lamp_greater",
           "defence" : 0,
+          "examine" : "The metal is bright where a great many thumbs have hoped.",
           "heals" : 0,
           "id" : "lamp_greater",
           "kind" : "lamp",
@@ -16582,6 +16638,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_lamp_radiant",
           "defence" : 0,
+          "examine" : "It is lit before you touch it.",
           "heals" : 0,
           "id" : "lamp_radiant",
           "kind" : "lamp",
@@ -16649,6 +16706,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_llama_wool_scarf",
           "defence" : 0,
+          "examine" : "Spun from what the llama left on the fence. It weighs less than it should.",
           "heals" : 0,
           "id" : "llama_wool_scarf",
           "kind" : "cosmetic",
@@ -16684,6 +16742,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_stoker_gauntlets",
           "defence" : 0,
+          "examine" : "Scorched at the fingertips. The stoker has another pair.",
           "heals" : 0,
           "id" : "stoker_gauntlets",
           "kind" : "cosmetic",
@@ -16701,6 +16760,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_quarryman_ring",
           "defence" : 0,
+          "examine" : "Plain, heavy and a little too big. The quarryman said you would grow into it.",
           "heals" : 0,
           "id" : "quarryman_ring",
           "kind" : "cosmetic",
@@ -16718,6 +16778,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_ironbelly_sash",
           "defence" : 0,
+          "examine" : "It goes round the waist many times. Breathe out before the last one.",
           "heals" : 0,
           "id" : "ironbelly_sash",
           "kind" : "cosmetic",
@@ -16735,6 +16796,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_willow_wreath",
           "defence" : 0,
+          "examine" : "The leaves have not dried out. Nobody has seen them watered.",
           "heals" : 0,
           "id" : "willow_wreath",
           "kind" : "cosmetic",
@@ -16752,6 +16814,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_knurled_tabard",
           "defence" : 0,
+          "examine" : "Given to those who have finished the Barbell Diary. It needs no explaining to the others.",
           "heals" : 0,
           "id" : "knurled_tabard",
           "kind" : "cosmetic",
@@ -16769,6 +16832,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_twinbell_bracers",
           "defence" : 0,
+          "examine" : "Given to those who have finished the Dumbbell Diary. The left is as worn as the right.",
           "heals" : 0,
           "id" : "twinbell_bracers",
           "kind" : "cosmetic",
@@ -16786,6 +16850,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_chalked_cape",
           "defence" : 0,
+          "examine" : "Given to those who have finished the Calisthenics Diary. It leaves white on everything you lean against.",
           "heals" : 0,
           "id" : "chalked_cape",
           "kind" : "cosmetic",
@@ -16803,6 +16868,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_mile_eaters_leggings",
           "defence" : 0,
+          "examine" : "Given to those who have finished the Road Diary. They have been further than most carts.",
           "heals" : 0,
           "id" : "mile_eaters_leggings",
           "kind" : "cosmetic",
@@ -16820,6 +16886,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_summit_hood",
           "defence" : 0,
+          "examine" : "Given to those who have finished the Hills Diary. It is always windy where it has been.",
           "heals" : 0,
           "id" : "summit_hood",
           "kind" : "cosmetic",
@@ -16837,6 +16904,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_tidewater_amulet",
           "defence" : 0,
+          "examine" : "Given to those who have finished the Water Diary. The sea took years to make it smooth.",
           "heals" : 0,
           "id" : "tidewater_amulet",
           "kind" : "cosmetic",
@@ -16854,6 +16922,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_lotus_band",
           "defence" : 0,
+          "examine" : "Given to those who have finished the Mobility Diary. It turns easily.",
           "heals" : 0,
           "id" : "lotus_band",
           "kind" : "cosmetic",
@@ -16871,6 +16940,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_whey_shake",
           "defence" : 0,
+          "examine" : "Shaken until smooth.",
           "heals" : 0,
           "id" : "whey_shake",
           "kind" : "potion",
@@ -16888,6 +16958,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_creatine_shake",
           "defence" : 0,
+          "examine" : "Gritty at the bottom. The strong drink it anyway.",
           "heals" : 0,
           "id" : "creatine_shake",
           "kind" : "potion",
@@ -16905,6 +16976,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_whey_lump",
           "defence" : 0,
+          "examine" : "It does not look like much. Few useful things do.",
           "heals" : 0,
           "id" : "whey_lump",
           "kind" : "ingredient",
@@ -16922,6 +16994,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_creatine_salts",
           "defence" : 0,
+          "examine" : "Fine white crystals that taste of nothing. The strong swear by them without quite knowing why.",
           "heals" : 0,
           "id" : "creatine_salts",
           "kind" : "ingredient",
@@ -16939,6 +17012,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_whey_shake",
           "defence" : 0,
+          "examine" : "The spoon stands up in it.",
           "heals" : 0,
           "id" : "fortified_whey_shake",
           "kind" : "potion",
@@ -16955,6 +17029,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_creatine_shake",
           "defence" : 0,
+          "examine" : "Thick and gritty at once. Chew if you have to.",
           "heals" : 0,
           "id" : "fortified_creatine_shake",
           "kind" : "potion",
@@ -16971,6 +17046,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_abbey_cowl",
           "defence" : 1,
+          "examine" : "Grey wool, worn thin at the brow by years bowed over stone.",
           "heals" : 0,
           "id" : "abbey_cowl",
           "kind" : "armour",
@@ -16992,6 +17068,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_abbey_robe",
           "defence" : 2,
+          "examine" : "The brothers of the drowned abbey sat for hours in these, in silence, while the water rose.",
           "heals" : 0,
           "id" : "abbey_robe",
           "kind" : "armour",
@@ -17013,6 +17090,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_abbey_robe_skirt",
           "defence" : 1,
+          "examine" : "Heavy enough to kneel in on cold flagstones, and to be buried in.",
           "heals" : 0,
           "id" : "abbey_robe_skirt",
           "kind" : "armour",
@@ -17034,6 +17112,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_abbey_handwraps",
           "defence" : 1,
+          "examine" : "Linen strips, wound the same way each morning for a hundred years.",
           "heals" : 0,
           "id" : "abbey_handwraps",
           "kind" : "armour",
@@ -17055,6 +17134,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_rope_sandals",
           "defence" : 0,
+          "examine" : "Plaited rope soles, quiet on stone. The brothers went nowhere in haste.",
           "heals" : 0,
           "id" : "rope_sandals",
           "kind" : "armour",
@@ -17076,6 +17156,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_still_hour_cowl",
           "defence" : 3,
+          "examine" : "Lined with felt, so that the wearer hears only their own breath.",
           "heals" : 0,
           "id" : "still_hour_cowl",
           "kind" : "armour",
@@ -17097,6 +17178,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_still_hour_robe",
           "defence" : 6,
+          "examine" : "Woven in the still hour before dawn, when the loom was the only sound.",
           "heals" : 0,
           "id" : "still_hour_robe",
           "kind" : "armour",
@@ -17118,6 +17200,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_still_hour_skirt",
           "defence" : 4,
+          "examine" : "It falls without a crease and says nothing on stone.",
           "heals" : 0,
           "id" : "still_hour_skirt",
           "kind" : "armour",
@@ -17139,6 +17222,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_still_hour_handwraps",
           "defence" : 2,
+          "examine" : "Soft from use. The knot can be undone with your eyes shut.",
           "heals" : 0,
           "id" : "still_hour_handwraps",
           "kind" : "armour",
@@ -17160,6 +17244,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_still_hour_slippers",
           "defence" : 2,
+          "examine" : "Felt soles. The floor they crossed is worn, and they are not.",
           "heals" : 0,
           "id" : "still_hour_slippers",
           "kind" : "armour",
@@ -17181,6 +17266,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_fellrunners_cap",
           "defence" : 2,
+          "examine" : "Waxed linen with a short peak. The rain on the fell comes sideways.",
           "heals" : 0,
           "id" : "fellrunners_cap",
           "kind" : "armour",
@@ -17202,6 +17288,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_fellrunners_vest",
           "defence" : 4,
+          "examine" : "Light enough to forget, until the wind off the tops finds you.",
           "heals" : 0,
           "id" : "fellrunners_vest",
           "kind" : "armour",
@@ -17223,6 +17310,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_fellrunners_breeches",
           "defence" : 3,
+          "examine" : "Cut above the knee. By noon the bog has claimed the rest.",
           "heals" : 0,
           "id" : "fellrunners_breeches",
           "kind" : "armour",
@@ -17244,6 +17332,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_fellrunners_gloves",
           "defence" : 1,
+          "examine" : "Thin wool, darned at every finger. Enough to open a gate on a cold morning.",
           "heals" : 0,
           "id" : "fellrunners_gloves",
           "kind" : "armour",
@@ -17265,6 +17354,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_fellrunners_studs",
           "defence" : 2,
+          "examine" : "Iron studs in thin soles, for wet grass, loose scree and the long way down.",
           "heals" : 0,
           "id" : "fellrunners_studs",
           "kind" : "armour",
@@ -17286,6 +17376,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_tidewalker_hood",
           "defence" : 6,
+          "examine" : "Oiled each autumn, and smells of it. The sea runs off.",
           "heals" : 0,
           "id" : "tidewalker_hood",
           "kind" : "armour",
@@ -17307,6 +17398,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_tidewalker_coat",
           "defence" : 12,
+          "examine" : "Cut long at the back, for sitting on wet rock and waiting for the tide.",
           "heals" : 0,
           "id" : "tidewalker_coat",
           "kind" : "armour",
@@ -17328,6 +17420,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_tidewalker_breeches",
           "defence" : 9,
+          "examine" : "White with salt to the knee, which is as deep as a sensible person goes.",
           "heals" : 0,
           "id" : "tidewalker_breeches",
           "kind" : "armour",
@@ -17349,6 +17442,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_tidewalker_gloves",
           "defence" : 3,
+          "examine" : "They grip best when they are soaked.",
           "heals" : 0,
           "id" : "tidewalker_gloves",
           "kind" : "armour",
@@ -17370,6 +17464,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_tidewalker_boots",
           "defence" : 4,
+          "examine" : "There is a hole at each heel, to let the water out again.",
           "heals" : 0,
           "id" : "tidewalker_boots",
           "kind" : "armour",
@@ -17391,6 +17486,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_book_of_the_dead",
           "defence" : 3,
+          "examine" : "Read aloud to the dying, to guide them through what lies between one life and the next. The drowned monks read it to the living as well.",
           "heals" : 0,
           "id" : "book_of_the_dead",
           "kind" : "armour",
@@ -17411,6 +17507,7 @@ enum BuiltInContent {
         {
           "assetName" : "Item_night_divers_goggles",
           "defence" : 3,
+          "examine" : "Green glass ground by the drowned monks, for reading in the dark beneath the water. Some of what they read is still down there.",
           "heals" : 0,
           "id" : "night_divers_goggles",
           "kind" : "armour",
