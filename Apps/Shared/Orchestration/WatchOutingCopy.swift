@@ -30,7 +30,7 @@ public enum WatchOutingCopy {
         "Changes from this Watch are off. Turn them on in Ironroad Settings on your iPhone."
     public static let notKnown = "Open Ironroad on your iPhone once to connect this Watch."
     public static let notPossible = "This Watch can't send outings yet. Ironroad Settings on your iPhone says why."
-    public static let footLine = "Lifts from Hevy, and outings with no distance, arrive through your iPhone."
+    public static let footLine = "Outings with no distance arrive through your iPhone."
 
     /// Health never says it was refused, so this is all the panel can promise.
     public static func lastFound(_ time: String?) -> String {
