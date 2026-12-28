@@ -92,7 +92,7 @@ Each row goes to TestFlight as soon as it is ready. The order may change with wh
    fault goes with the next release, and a mend never waits longer for one than a day. A change of taste alters the board and the contract first,
    then the screen, so the two never part.
 6. **A release is made from its own clean checkout of master** and builders carry on meanwhile. On a busy Mac use `IRONROAD_SLOW_MAC`.
-7. **Every release keeps all the gates:** the contract verdicts for its screens, the tests, the rehearsal on a copy of the live data, the way
+7. **Every release keeps all the gates** (the contract verdicts no longer stand in front of one: Ollie, 28 December 2026, `docs/product/2026-12-28-owner-answers-train.md`): the tests, the rehearsal on a copy of the live data, the way
    back and the live checks. The check is one short one: item 4 below.
 
 ## The slices
