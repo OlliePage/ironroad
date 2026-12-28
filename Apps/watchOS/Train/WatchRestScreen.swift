@@ -129,7 +129,7 @@ struct WatchRestScreen: View {
 
     private func nextSet(_ next: (load: String?, count: String), _ scale: WatchBoardScale) -> some View {
         VStack(alignment: .leading, spacing: scale(-3)) {
-            if let load = next.load { Text(load) }
+            if let load = next.load { IronroadStyle.numberText(load, size: scale(28)) }
             if !next.count.isEmpty { Text(next.count) }
         }
         .font(IronroadStyle.gameFont(size: scale(28)))
