@@ -27,7 +27,7 @@ public enum RunCopy {
     public static func minutes(_ seconds: Double) -> String { "\(Int(max(0, seconds) / 60)) min" }
 
     // On the way.
-    public static let kilometresHead = "km", metresHead = "m", rowPace = "Pace /500 m", time = "Time", pausedHead = "Paused", pace = "Pace /km", average = "Average"
+    public static let kilometresHead = "km", metresHead = "m", rowPace = "Pace /500 m", swimPace = "Pace /100 m", time = "Time", pausedHead = "Paused", pace = "Pace /km", average = "Average"
     public static let pause = "Pause", resume = "RESUME", finishGold = "FINISH", finish = "Finish"
     public static let lookingForYou = "Looking for you", noPace = "–"
     public static func paused(_ clock: String) -> String { "Paused \(clock)" }
@@ -45,9 +45,28 @@ public enum RunCopy {
     public static func ahead(_ metres: Int) -> String { metres == 0 ? "0 m" : (metres > 0 ? "+" : "−") + "\(XPFormat.whole(metres)) m" }
     /// Both times of a run that was paused.
     public static func bothTimes(_ activity: ActivityType, active: String, all: String) -> String {
-        "\(active) \(activity == .walking ? "walking" : activity == .rowing ? "rowing" : "running"), \(all) in all"
+        "\(active) \(doing(activity)), \(all) in all"
     }
-    public static func discard(_ activity: ActivityType) -> String { activity == .walking ? "Discard this walk?" : activity == .rowing ? "Discard this row?" : "Discard this run?" }
+    private static func doing(_ activity: ActivityType) -> String {
+        switch activity {
+        case .walking: "walking"
+        case .cycling: "cycling"
+        case .swimming: "swimming"
+        case .rowing: "rowing"
+        default: "running"
+        }
+    }
+    /// "run", in a sentence.
+    public static func outing(_ activity: ActivityType) -> String {
+        switch activity {
+        case .walking: "walk"
+        case .cycling: "ride"
+        case .swimming: "swim"
+        case .rowing: "row"
+        default: "run"
+        }
+    }
+    public static func discard(_ activity: ActivityType) -> String { "Discard this \(outing(activity))?" }
     public static let keepIt = "Keep it"
     public static let later = "Later"
 
@@ -72,8 +91,9 @@ public enum RunCopy {
         RunAim.kinds.map(name) + [run, walk, rowingMachine, howFar, noDistance, kilometres(6), metres(5_000), metresHead, rowPace, locationIsOff(on: "iPhone"), healthIsOff,
             kilometresHead, time, pausedHead, pace, average, pause, resume, finishGold, finish, lookingForYou, noPace, paused("0:48"), xp("25,377"),
             next(level: 62, metres: 820), next(level: 62, metres: 1_240), waiting(level: 62), xpWaiting, lastTime, howFarDidYouGo, ahead(58), ahead(-1_200), ahead(0),
-            bothTimes(.running, active: "33:48", all: "35:48"), bothTimes(.walking, active: "33:48", all: "35:48"), discard(.running), discard(.walking), discard(.rowing), bothTimes(.rowing, active: "33:48", all: "35:48"),
-            runGold, walkGold, outdoors, indoors, evenPace, ghost, eachKilometre, towardsFaster, minutes(1_408), checkDistance, keepIt, later, nextKinetic, forge, forgeTitle, skip, kinetics(1), kinetics(9), towards("1,500"), pace(335), distance(4_180)] + RunPanelCopy.all + RaceWords.all
+            bothTimes(.running, active: "33:48", all: "35:48"), bothTimes(.walking, active: "33:48", all: "35:48"), discard(.running), discard(.walking), discard(.rowing), discard(.cycling), discard(.swimming), bothTimes(.rowing, active: "33:48", all: "35:48"),
+            bothTimes(.cycling, active: "33:48", all: "35:48"), bothTimes(.swimming, active: "33:48", all: "35:48"), swimPace, PaceUnit.kilometresPerHour.unit,
+            runGold, walkGold, outdoors, indoors, evenPace, ghost, eachKilometre, towardsFaster, minutes(1_408), checkDistance, keepIt, later, nextKinetic, forge, forgeTitle, skip, kinetics(1), kinetics(9), towards("1,500"), pace(335), distance(4_180)] + RunPanelCopy.all + RaceWords.all + ExercisePageCopy.all
     }
 
     public static func registerDisplayStrings() { DisplayCopyRegistry.register(context: "trainRun") { all } }

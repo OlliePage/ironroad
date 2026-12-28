@@ -52,7 +52,9 @@ struct ExercisesPage: View {
     /// The iPad's: the exercise at the left, the list and START at the right.
     private var columns: some View {
         HStack(alignment: .top, spacing: 18) {
-            TrainRunSetUp(desk: desk, isPad: true, isBeside: true)
+            Group {
+                if let source = desk.source { ExercisePage(desk: desk, source: source, isPad: true, isBeside: true) }
+            }
                 .background { TrainPalette.card.opacity(0.93) }
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(TrainPalette.edge) }
@@ -67,7 +69,7 @@ struct ExercisesPage: View {
             }
             .frame(width: 392)
         }
-        .onAppear { desk.choose(desk.kept.kind) }
+        .onAppear { desk.openLast() }
     }
 
     private var every: some View {

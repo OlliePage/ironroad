@@ -230,7 +230,13 @@ public struct RunFinish: Equatable, Sendable {
             switch self {
             case .distance: RunCopy.kilometresHead
             case .time: RunCopy.time
-            case .pace(_, let unit): unit == .perKilometre ? RunCopy.pace : RunCopy.rowPace
+            case .pace(_, let unit):
+                switch unit {
+                case .perKilometre: RunCopy.pace
+                case .per500Metres: RunCopy.rowPace
+                case .per100Metres: RunCopy.swimPace
+                case .kilometresPerHour: unit.unit
+                }
             case .lastTime: RunCopy.lastTime
             }
         }
@@ -252,24 +258,26 @@ public struct RunFinish: Equatable, Sendable {
     public let asksHowFar: Bool
     /// What the field shows until something is typed.
     public let suggested: String?
-    /// Beside the field. A row is told in metres.
+    /// Beside the field. A row and a swim are told in metres.
     public let unit: String
     /// Nil where it cannot be known: "XP waiting" then stands alone.
     public let total: String?
     public let skills: [SkillRow]
-    /// Without a distance there is nothing to save.
+    /// With no distance it is paid by its time. Less than a second is no workout.
     public let canSave: Bool
     /// Under the total, and alone where there is none.
     public let caption: String?
 
     /// As the field has it. No comma, which some keyboards have for a point.
     public static func typed(_ metres: Double, _ activity: ActivityType) -> String {
-        activity == .rowing ? "\(Int(metres.rounded()))" : RunCopy.distance(metres)
+        isInMetres(activity) ? "\(Int(metres.rounded()))" : RunCopy.distance(metres)
     }
     /// Metres. Nil for what is no distance, or is further than anybody goes.
     public static func metres(_ typed: String, _ activity: ActivityType) -> Double? {
-        DistanceEntry.metres(typed).map { activity == .rowing ? $0 : $0 * 1_000 }.flatMap { $0 <= 1_000_000 ? $0 : nil }
+        DistanceEntry.metres(typed).map { isInMetres(activity) ? $0 : $0 * 1_000 }.flatMap { $0 <= 1_000_000 ? $0 : nil }
     }
+
+    private static func isInMetres(_ activity: ActivityType) -> Bool { [.rowing, .swimming].contains(activity) }
 
     /// A pause shorter than this says nothing about the run.
     private static let leastPause = 1.0
@@ -280,9 +288,9 @@ public struct RunFinish: Equatable, Sendable {
         name = RunCopy.name(body.kind)
         asksHowFar = body.metres == nil
         suggested = body.metres == nil ? body.plannedMetres.map { Self.typed($0, body.activity) } : nil
-        unit = body.activity == .rowing ? RunCopy.metresHead : RunCopy.kilometresHead
+        unit = Self.isInMetres(body.activity) ? RunCopy.metresHead : RunCopy.kilometresHead
         let metres = body.distance
-        canSave = (metres ?? 0) > 0
+        canSave = active >= 1
         var figures: [Figure] = []
         if let metres, body.metres != nil { figures.append(.distance(RunCopy.distance(metres))) }
         figures.append(.time(WorkoutLogCopy.clock(active)))
@@ -307,10 +315,12 @@ public struct RunFinish: Equatable, Sendable {
             skills = []
             return
         }
-        // Always in the order the game lists them for a run, which is also the most first.
+        // Always in the order the game lists them for a run, which is also the most first. What only a swim or a row trains comes after.
         let order: [Skill] = [.endurance, .conditioning, .calves, .quads, .hamstrings, .glutes]
         skills = worth.bySkill.filter { $0.value.rounded(.toNearestOrEven) != 0 }
-            .sorted { (order.firstIndex(of: $0.key) ?? 99) < (order.firstIndex(of: $1.key) ?? 99) }
+            .sorted {
+                (order.firstIndex(of: $0.key) ?? 99, -$0.value.rounded(), $0.key.rawValue) < (order.firstIndex(of: $1.key) ?? 99, -$1.value.rounded(), $1.key.rawValue)
+            }
             .map { skill, xp in
                 let kept = player.totalsBefore.first { $0.skill == skill.rawValue }
                 let totals = SkillTotals(skill: skill, earned: kept?.earned ?? 0, granted: kept?.granted ?? 0,

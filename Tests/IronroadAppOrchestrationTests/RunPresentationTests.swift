@@ -218,7 +218,7 @@ struct RunPresentationTests {
         var body = run(isIndoor: true, planned: 3_000, metres: nil, seconds: 0)
         body.finishPressedAt = at(1_200)
         var page = RunFinish(.init(body: body, now: at(1_200), signal: nil))
-        #expect(page.asksHowFar && page.suggested == "3.00" && !page.canSave && page.figures.map(\.words) == ["20:00"])
+        #expect(page.asksHowFar && page.suggested == "3.00" && page.canSave && page.figures.map(\.words) == ["20:00"])
         body.typedMetres = 3_200
         page = RunFinish(.init(body: body, now: at(1_200), signal: nil))
         #expect(page.asksHowFar && page.canSave && page.figures.map(\.words) == ["20:00", "6:15"])
@@ -231,12 +231,47 @@ struct RunPresentationTests {
         let going = RunNumbers(.init(body: body, now: at(60), signal: nil))
         #expect(going.title == "Rowing machine" && going.planned == "5,000 m" && going.distance == nil && !going.isLooking)
         var page = RunFinish(.init(body: body, now: at(1_360), signal: nil))
-        #expect(page.name == "Rowing machine" && page.suggested == "5000" && page.unit == "m" && !page.canSave)
+        #expect(page.name == "Rowing machine" && page.suggested == "5000" && page.unit == "m" && page.canSave)
         body.typedMetres = RunFinish.metres("5000", .rowing)
         page = RunFinish(.init(body: body, now: at(1_360), signal: nil))
         #expect(page.canSave && page.figures.map(\.words) == ["22:40", "2:16"] && page.figures.last?.caption == "Pace /500 m")
         // On foot the field is in kilometres, as before.
         #expect(RunFinish.metres("3.2", .running) == 3_200 && RunFinish.metres("2000", .running) == nil && RunFinish.metres("", .rowing) == nil)
+    }
+
+    @Test("A swim with no distance is saved, and shows what its time is worth")
+    func aSwimWithNoDistanceIsSaved() {
+        var body = run(.swimming, isIndoor: true, planned: nil, metres: nil, seconds: 0)
+        body.finishPressedAt = at(1_680)
+        body.figures = TrainPlayerFigures(schemaVersion: 1, scoringVersion: 1, instant: Self.start, bodyMassKilograms: 80, energyMultiplier: 1,
+                                          trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: [])
+        let worth = RunWorth(total: 9_000, bySkill: [.back: 2_000, .conditioning: 4_000, .shoulders: 2_000, .triceps: 1_000], next: nil)
+        let page = RunFinish(.init(body: body, now: at(1_680), signal: nil, worth: worth))
+        #expect(page.name == "Pool swim" && page.asksHowFar && page.canSave && page.suggested == nil && page.unit == "m")
+        #expect(page.figures.map(\.words) == ["28:00"] && page.total == "9,000" && page.caption == "XP waiting")
+        // Those of a run first, and then the most first, the same every time.
+        #expect(page.skills.map(\.skill) == [.conditioning, .back, .shoulders, .triceps])
+    }
+
+    @Test("One pressed by mistake is not saved")
+    func nothingYet() {
+        var body = run(.swimming, isIndoor: true, planned: nil, metres: nil, seconds: 0)
+        body.finishPressedAt = at(0)
+        #expect(!RunFinish(.init(body: body, now: at(0), signal: nil)).canSave)
+    }
+
+    @Test("A swim is told in metres and for 100 m, and a ride in kilometres an hour")
+    func eachInItsOwnUnit() {
+        var swim = run(.swimming, isIndoor: true, planned: 1_200, metres: nil, seconds: 0)
+        swim.finishPressedAt = at(1_680)
+        swim.typedMetres = RunFinish.metres("1200", .swimming)
+        let swum = RunFinish(.init(body: swim, now: at(1_680), signal: nil))
+        #expect(swim.typedMetres == 1_200 && swum.figures.map(\.words) == ["28:00", "2:20"] && swum.figures.last?.caption == "Pace /100 m")
+        var ride = run(.cycling, isIndoor: true, planned: nil, metres: nil, seconds: 0)
+        ride.finishPressedAt = at(1_800)
+        ride.typedMetres = RunFinish.metres("14.2", .cycling)
+        let ridden = RunFinish(.init(body: ride, now: at(1_800), signal: nil))
+        #expect(ridden.name == "Gym bike" && ridden.unit == "km" && ridden.figures.map(\.words) == ["30:00", "28.4"] && ridden.figures.last?.caption == "km/h")
     }
 
     @Test("The skills of a run are always in the game's order")

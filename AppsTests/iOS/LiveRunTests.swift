@@ -292,6 +292,25 @@ struct LiveRunTests {
         #expect(sent.metres.isEmpty && sent.distanceSource == .typed && sent.distanceMetres == 3_000 && sent.isIndoor)
     }
 
+    @Test("A gym bike's distance is kept with it, and it is paid by its time")
+    func aGymBikesDistanceEarnsNothing() async throws {
+        let device = Device()
+        device.isMeasured = false
+        let run = device.open()
+        _ = await run.start(.init(activity: .cycling, isIndoor: true), plannedMetres: nil)
+        device.now = Self.start + 1_200
+        await run.finish()
+        guard case .figures(let byItsTime) = run.preview else { Issue.record("No figures for its time"); return }
+        run.type(metres: 8_000)
+        guard case .figures(let withDistance) = run.preview else { Issue.record("No figures with a distance"); return }
+        #expect(byItsTime.total > 0 && byItsTime == withDistance)
+        let body = try #require(run.body)
+        let track = RunSender.track(body, recordID: "a")
+        #expect(RunSender.submission(body, .refused).distanceMetres == nil)
+        #expect(track.isIndoor && track.distanceMetres == 8_000 && track.metres.isEmpty)
+        await run.discard()
+    }
+
     @Test("Closed at any moment, it is there again and goes on without a tap")
     func takenUpAgain() async throws {
         let device = Device(), run = device.open(Self.steady(60))

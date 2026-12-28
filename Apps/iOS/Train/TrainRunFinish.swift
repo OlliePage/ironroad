@@ -89,6 +89,8 @@ struct TrainRunFinish: View {
     @State private var isChestOpen = false
     @State private var isOnScreen = false
     @State private var isDiscarding = false
+    /// The distance that was set has been taken out of the field.
+    @State private var hasCleared = false
     @State private var totalFoot: CGFloat = 0
     @State private var skillsTop: CGFloat = 0
     @State private var typed: String?
@@ -256,7 +258,7 @@ struct TrainRunFinish: View {
 
     /// Nothing measured it, so the player says. It begins at the distance that was set.
     private func howFar(_ sizes: RunFinishSizes) -> some View {
-        let kept = reading.body.typedMetres.map { RunFinish.typed($0, reading.body.activity) } ?? page.suggested ?? ""
+        let kept = reading.body.typedMetres.map { RunFinish.typed($0, reading.body.activity) } ?? (hasCleared ? "" : page.suggested ?? "")
         return HStack(spacing: 10) {
             Text(RunCopy.howFarDidYouGo).font(IronroadStyle.gameFont(size: sizes.saveText)).foregroundStyle(IronroadStyle.cream)
                 .fixedSize(horizontal: false, vertical: true)
@@ -294,7 +296,14 @@ struct TrainRunFinish: View {
 
     private func change(_ words: String) {
         typed = words
-        if let metres = RunFinish.metres(words, reading.body.activity) { actions.type(metres) }
+        if let metres = RunFinish.metres(words, reading.body.activity) {
+            hasCleared = false
+            actions.type(metres)
+        } else if words.allSatisfy({ "0., ".contains($0) }) {
+            // It can be saved without one.
+            hasCleared = true
+            actions.type(0)
+        }
     }
 
     // MARK: - What it is worth
