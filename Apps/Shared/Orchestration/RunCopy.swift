@@ -7,19 +7,30 @@ public enum RunCopy {
     public static let run = "Run", walk = "Walk", rowingMachine = "Rowing machine"
 
     // Before START.
-    public static let howFar = "How far", noDistance = "No distance"
-    public static func kilometres(_ whole: Int) -> String { "\(whole) km" }
+    public static let trainNow = "TRAIN NOW", noTarget = "No target"
+    public static func title(_ choice: RunAim.Choice) -> String {
+        switch choice {
+        case .distance: "Distance"
+        case .time: time
+        case .none: noTarget
+        }
+    }
+    /// "About 29 min at your usual pace", or "About 2.6 km".
+    public static func about(_ words: String) -> String { "About \(words) at your usual pace" }
+    /// "6 km", or "5.5 km".
+    public static func kilometres(_ kilometres: Double) -> String { DiaryFormat.trimmed(kilometres, maximumDecimals: 2) + " km" }
     /// "5,000 m".
     public static func metres(_ metres: Double) -> String { "\(XPFormat.whole(metres)) m" }
-    /// "Outdoor run".
+    /// "Outdoor run", "Treadmill walk".
     public static func name(_ kind: WorkoutRecordingKind) -> String {
-        kind.activity == .rowing ? rowingMachine : (kind.isIndoor ? "Indoor " : "Outdoor ") + (kind.activity == .walking ? walk : run).lowercased()
+        kind.activity == .rowing ? rowingMachine : (kind.isIndoor ? "Treadmill " : "Outdoor ") + (kind.activity == .walking ? walk : run).lowercased()
     }
     public static func locationIsOff(on device: String) -> String { "Location is off for Ironroad, so this \(device) can't measure how far you go." }
     public static let healthIsOff = "Apple Health is off for Ironroad, so this won't be in Health."
 
     // On the wrist.
     public static let runGold = "RUN", walkGold = "WALK", outdoors = "Outdoors", indoors = "Indoors"
+    public static let noDistance = "No distance"
     /// Of a run that nobody kept the steps of.
     public static let evenPace = "At an even pace"
     public static let ghost = "Ghost", eachKilometre = "/km", towardsFaster = "faster"
@@ -27,10 +38,15 @@ public enum RunCopy {
     public static func minutes(_ seconds: Double) -> String { "\(Int(max(0, seconds) / 60)) min" }
 
     // On the way.
-    public static let kilometresHead = "km", metresHead = "m", rowPace = "Pace /500 m", time = "Time", pausedHead = "Paused", pace = "Pace /km", average = "Average"
+    public static let kilometresHead = "km", metresHead = "m", minutesHead = "min", rowPace = "Pace /500 m", time = "Time", pausedHead = "Paused", pace = "Pace /km", average = "Average"
     public static let pause = "Pause", resume = "RESUME", finishGold = "FINISH", finish = "Finish"
     public static let lookingForYou = "Looking for you", noPace = "–"
     public static func paused(_ clock: String) -> String { "Paused \(clock)" }
+    /// "of 15 min", beside the clock of a run that was set by time.
+    public static func of(_ time: String) -> String { "of \(time)" }
+    /// The time that was set has come. The run goes on.
+    public static func done(_ time: String) -> String { "\(time) done" }
+    public static let keepGoing = "Keep going, or press FINISH."
     public static func xp(_ figure: String) -> String { "\(figure) XP" }
     /// "62 in 820 m": the next level, and how much further it is. In metres however far, so that it counts down.
     public static func next(level: Int, metres: Double) -> String {
@@ -69,7 +85,8 @@ public enum RunCopy {
     public static let checkDistance = "Check the distance"
 
     static var all: [String] {
-        RunAim.kinds.map(name) + [run, walk, rowingMachine, howFar, noDistance, kilometres(6), metres(5_000), metresHead, rowPace, locationIsOff(on: "iPhone"), healthIsOff,
+        RunAim.kinds.map(name) + RunAim.Choice.allCases.map(title) + [run, walk, rowingMachine, trainNow, noTarget, noDistance, about(minutes(1_740)), about("2.6 km"), kilometres(6), kilometres(5.5), metres(5_000),
+            metresHead, minutesHead, rowPace, of(minutes(900)), done(minutes(900)), keepGoing, locationIsOff(on: "iPhone"), healthIsOff,
             kilometresHead, time, pausedHead, pace, average, pause, resume, finishGold, finish, lookingForYou, noPace, paused("0:48"), xp("25,377"),
             next(level: 62, metres: 820), next(level: 62, metres: 1_240), waiting(level: 62), xpWaiting, lastTime, howFarDidYouGo, ahead(58), ahead(-1_200), ahead(0),
             bothTimes(.running, active: "33:48", all: "35:48"), bothTimes(.walking, active: "33:48", all: "35:48"), discard(.running), discard(.walking), discard(.rowing), bothTimes(.rowing, active: "33:48", all: "35:48"),

@@ -21,54 +21,157 @@ struct RunPresentationTests {
     func words() {
         RunCopy.registerDisplayStrings()
         let lines = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "trainRun" }.map(\.text)
-        #expect(lines.contains("Outdoor run") && lines.contains("Indoor walk") && lines.contains("Looking for you"))
+        #expect(lines.contains("Outdoor run") && lines.contains("Treadmill walk") && lines.contains("No target") && lines.contains("Looking for you"))
         for line in lines {
             #expect(DisplayCopyPolicy.violations(in: line, context: "trainRun").isEmpty, "\(line)")
             #expect(DeveloperWords.found(in: line).isEmpty, "\(line)")
         }
     }
 
-    @Test("How far goes from no distance to 42 km, and each kind keeps its own")
-    func aim() throws {
+    private static func aim(_ kind: Int, _ choice: RunAim.Choice = .distance) -> RunAim {
         var aim = RunAim()
-        aim.kilometres = 1
-        aim.step(-1)
-        #expect(aim.words == "No distance" && aim.plannedMetres == nil && !aim.canGoNearer)
-        aim.step(-1)
-        #expect(aim.words == "No distance")
+        aim.kind = RunAim.kinds[kind]
+        aim.choice = choice
+        return aim
+    }
+
+    @Test("A distance, a time or no target, each with its steps")
+    func threeChoices() {
+        var aim = Self.aim(0)
+        #expect(aim.words == "5 km" && aim.target == .metres(5_000) && aim.typedUnit == "km")
+        aim.choice = .time
+        #expect(aim.words == "15 min" && aim.target == .seconds(900) && aim.typedUnit == "min")
         aim.step(1)
-        #expect(aim.words == "1 km" && aim.plannedMetres == 1_000)
-        aim.kilometres = 42
+        #expect(aim.words == "20 min")
+        #expect(aim.type("12") && aim.words == "12 min")
         aim.step(1)
-        #expect(aim.words == "42 km" && !aim.canGoFurther)
+        #expect(aim.words == "15 min")
+        aim.type("12")
+        aim.step(-1)
+        #expect(aim.words == "10 min")
+        aim.choice = .none
+        aim.step(1)
+        let isTaken = aim.type("12")
+        #expect(aim.words == "No target" && aim.target == .none && aim.typedUnit == nil && !isTaken && !aim.canGoLess && !aim.canGoMore)
+        // Each keeps its figure while another is chosen.
+        aim.choice = .time
+        #expect(aim.words == "10 min")
+        aim.choice = .distance
+        #expect(aim.words == "5 km")
+    }
+
+    @Test("What each kind opens at", arguments: [(0, "5 km", "15 min"), (1, "5 km", "15 min"), (2, "3 km", "30 min"), (3, "3 km", "30 min"), (4, "5,000 m", "10 min")])
+    func opening(_ kind: Int, distance: String, time: String) {
+        #expect(Self.aim(kind).words == distance && Self.aim(kind, .time).words == time)
+    }
+
+    @Test("Each kind keeps its own choice and its own figures, on the device too")
+    func eachKindKeepsItsOwn() throws {
+        var aim = Self.aim(0, .time)
+        aim.step(2)
         aim.kind = RunAim.kinds[3]
-        aim.kilometres = 3
+        aim.step(-1)
+        aim.kind = RunAim.kinds[4]
+        aim.choice = .none
 
         let defaults = try #require(UserDefaults(suiteName: "RunPresentationTests"))
         defer { defaults.removePersistentDomain(forName: "RunPresentationTests") }
         aim.keep(in: defaults)
         var again = RunAim.kept(in: defaults)
-        #expect(again == aim && again.words == "3 km")
+        #expect(again == aim && again.words == "No target")
+        again.kind = RunAim.kinds[3]
+        #expect(again.words == "2 km")
         again.kind = RunAim.kinds[0]
-        #expect(again.words == "42 km")
+        #expect(again.words == "25 min")
+        again.kind = RunAim.kinds[1]
+        #expect(again.words == "5 km")
+    }
+
+    @Test("What today's app kept opens as it was meant")
+    func anOldAimOpens() throws {
+        let kept = #"{"kind":{"activity":"running","isIndoor":false},"kilometresByKind":{"running.outdoor":0,"walking.outdoor":8,"rowing.indoor":10}}"#
+        var aim = try JSONDecoder().decode(RunAim.self, from: Data(kept.utf8))
+        #expect(aim.choice == RunAim.Choice.none && aim.target == .none)
+        aim.choice = .distance
+        #expect(aim.words == "5 km")
+        aim.kind = RunAim.kinds[2]
+        #expect(aim.words == "8 km")
+        aim.kind = RunAim.kinds[4]
+        #expect(aim.words == "5,000 m")
+        aim.kind = RunAim.kinds[1]
+        #expect(aim.words == "5 km")
+    }
+
+    @Test("What is no target is refused, and nothing changes")
+    func nonsenseIsRefused() {
+        var aim = Self.aim(0, .time)
+        for typed in ["", "0", "900", "12.5", "-3", "nan", "inf", "ten"] {
+            let isTaken = aim.type(typed)
+            #expect(!isTaken && aim.words == "15 min", "\(typed)")
+        }
+        aim.choice = .distance
+        for typed in ["", "0", "0.04", "101", "nan"] {
+            let isTaken = aim.type(typed)
+            #expect(!isTaken && aim.words == "5 km", "\(typed)")
+        }
+        for typed in ["5.5", "5,5"] {
+            #expect(aim.type(typed) && aim.words == "5.5 km" && aim.target == .metres(5_500))
+            aim.type("5")
+        }
+        aim.type("5.5")
+        aim.step(1)
+        #expect(aim.words == "6 km")
+        #expect(aim.type("100") && aim.words == "100 km" && !aim.canGoMore)
+        // Less than a step is as near as it goes, and one press goes to the first step.
+        #expect(aim.type("0.4") && aim.words == "0.4 km" && !aim.canGoLess)
+        aim.step(1)
+        #expect(aim.words == "1 km" && !aim.canGoLess)
     }
 
     @Test("A row is set in steps of 500 m, and keeps its own distance")
     func aimOfARow() {
-        var aim = RunAim()
-        aim.kilometres = 7
+        var aim = Self.aim(0)
+        aim.metres = 7_000
         aim.kind = RunAim.kinds[4]
-        #expect(aim.words == "5,000 m" && aim.plannedMetres == 5_000 && RunCopy.name(aim.kind) == "Rowing machine")
+        #expect(aim.words == "5,000 m" && aim.target == .metres(5_000) && aim.typedUnit == "m" && RunCopy.name(aim.kind) == "Rowing machine")
         aim.step(1)
-        #expect(aim.words == "5,500 m" && aim.plannedMetres == 5_500)
+        #expect(aim.words == "5,500 m" && aim.target == .metres(5_500))
         aim.step(-10)
-        #expect(aim.words == "500 m" && aim.canGoNearer)
-        aim.step(-1)
-        #expect(aim.words == "No distance" && aim.plannedMetres == nil && !aim.canGoNearer)
-        aim.step(100)
-        #expect(aim.words == "42,000 m" && !aim.canGoFurther)
+        #expect(aim.words == "500 m" && !aim.canGoLess)
+        #expect(aim.type("2150") && aim.words == "2,150 m")
+        aim.step(1)
+        #expect(aim.words == "2,500 m")
+        aim.step(500)
+        #expect(aim.words == "100,000 m" && !aim.canGoMore)
         aim.kind = RunAim.kinds[0]
         #expect(aim.words == "7 km")
+    }
+
+    @Test("How long a distance takes and how far a time goes, by your own runs")
+    func aboutIt() {
+        // 5:45 a kilometre.
+        #expect(Self.aim(0).about(345) == "About 29 min at your usual pace")
+        #expect(Self.aim(0, .time).about(345) == "About 2.6 km at your usual pace")
+        #expect(Self.aim(0, .none).about(345) == nil && Self.aim(0).about(nil) == nil)
+        #expect(Self.aim(4, .time).about(250) == "About 2,400 m at your usual pace")
+    }
+
+    @Test("A run set by time has its clock first, with the time it was set to")
+    func theClockLeads() {
+        var body = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: nil, plannedSeconds: 900, startedAt: Self.start, distanceSource: .gps)
+        for second in stride(from: 10.0, through: 630, by: 10) { body.reach(1_870 * second / 630, at: at(second)) }
+        let page = RunNumbers(.init(body: body, now: at(630), signal: .good))
+        #expect(page.clock == "10:30" && page.ofTime == "of 15 min" && page.isTimed && page.distance == "1.87" && page.planned == nil && page.line == nil)
+        let set = RunNumbers(.init(body: run(metres: 1_870, seconds: 630), now: at(630), signal: .good))
+        #expect(!set.isTimed && set.ofTime == nil && set.line == nil && set.planned == "6 km")
+    }
+
+    @Test("Where nothing measures it the time fills the line")
+    func theTimeAlone() {
+        let body = RunBody(runID: UUID(), activity: .rowing, isIndoor: true, plannedMetres: nil, plannedSeconds: 600, startedAt: Self.start, distanceSource: .typed)
+        let page = RunNumbers(.init(body: body, now: at(150), signal: nil))
+        #expect(page.line == 0.25 && page.ofTime == "of 10 min" && page.distance == nil)
+        #expect(RunNumbers(.init(body: body, now: at(700), signal: nil)).line == 1)
     }
 
     @Test("Beside a ghost the third figure is the gap, and its pace is the one to be quick by")
