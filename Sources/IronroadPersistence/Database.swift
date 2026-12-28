@@ -71,6 +71,10 @@ public struct IronroadDatabase: Sendable {
         var configuration = Configuration()
         configuration.prepareDatabase { db in
             try db.execute(sql: "PRAGMA foreign_keys = ON")
+            // Zeros go over whatever is deleted, so that a deleted name is not
+            // left in the file. Ubuntu's SQLite does this unasked, and Apple's
+            // does not. `SQLiteAccountErasure.eraseWhileServing` relies on it.
+            try db.execute(sql: "PRAGMA secure_delete = ON")
             if enableWAL {
                 // A levels read must not block workout ingest. WAL permits one
                 // writer alongside readers while retaining SQLite durability.

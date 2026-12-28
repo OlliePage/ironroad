@@ -1,3 +1,4 @@
+import Crypto
 import IronroadCore
 import Foundation
 import Testing
@@ -1017,6 +1018,28 @@ struct ServerConfigurationTests {
                 ]))
             }
             #expect(!String(describing: error).contains(invalidPrivateKey))
+        }
+    }
+
+    @Test("The key for having Apple forget a player is whole or not there at all, and is never repeated in an error")
+    func appleRemovalKey() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).appleRemovalKey == nil)
+        let pem = P256.Signing.PrivateKey().pemRepresentation
+        let whole = environment(extra: [
+            "APNS_TEAM_ID": "TEAM123", "APPLE_SIGN_IN_KEY_ID": "KEY456",
+            "APPLE_SIGN_IN_PRIVATE_KEY_BASE64": Data(pem.utf8).base64EncodedString()
+        ])
+        let key = try #require(try ServerConfiguration.fromEnvironment(whole).appleRemovalKey)
+        #expect(key == (try AppleRemoval.Key(teamID: "TEAM123", keyID: "KEY456", privateKeyPEM: pem)))
+        for missing in ["APNS_TEAM_ID", "APPLE_SIGN_IN_KEY_ID", "APPLE_SIGN_IN_PRIVATE_KEY_BASE64"] {
+            var part = whole
+            part[missing] = nil
+            #expect(refused(part, "without \(missing)") == missing)
+        }
+        for bad in ["not base64", Data("not a key".utf8).base64EncodedString()] {
+            let values = whole.merging(["APPLE_SIGN_IN_PRIVATE_KEY_BASE64": bad]) { $1 }
+            let error = #expect(throws: ServerConfiguration.ConfigurationError.self) { try ServerConfiguration.fromEnvironment(values) }
+            #expect(error.map { "\($0)" }?.contains(bad) == false)
         }
     }
 

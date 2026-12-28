@@ -16,6 +16,20 @@ in `fly.toml`. Rules a later change must keep:
   of its own, which stands beside the one the iPhone asks for. "Watch can make changes" off ends both.
 - The Health switches, Sound and notification permission are still each device's own, because Apple asks on each one.
 
+**THE WELCOME OPENS ON A NEW INSTALL, 2026-12-28 (`sh-first-run-on`).** Ollie: whatever is merged is switched on. A new
+iPhone or iPad opens on the welcome and signs in with Apple in it. Rules a later change must keep:
+- **A device that has ever been connected never sees it.** `PhoneFirstRunHost.opensOnLaunch(on:)` asks what is saved, not
+  whether it works, and a saved connection that cannot be read is left for a later launch to judge.
+- **Nobody is left at a door that does not open.** While `IRONROAD_SIGN_IN` is `owner`, a stranger gets the two words, and
+  anybody the server turns away goes to Settings, Connection, with the reason and the setup code field open.
+- **"I have a setup code"** stands under Apple's button and under "Ollie let me in", and goes to the same place. It was
+  not on the approved drawings: it was added that night, in the style of "I don't have Hevy Pro".
+- **`testANewInstallOpensOnTheWelcome` opens the app with no launch argument**, on a simulator as new. Every other screen
+  test gives an argument, which skips the welcome. `scripts/app_check.py` empties its own simulator for it; anywhere else
+  it is skipped unless `TEST_RUNNER_NEW_PHONE=1` says that somebody has.
+- **A weight is asked for only when the server has said it holds none** (`hasNoneRecorded`), never because it could not be
+  asked: the ruler's starting weight must not get into somebody's real history.
+
 **HOW FAST SKILLS FADE IS A CHOICE, 2026-12-27 (`pr-fading-speed`).** Ollie wanted fading he could
 see and choose the speed of. Settings has Easy (two weeks), Normal (one week, where everyone starts)
 and Hard (one week, twice as fast, three levels deeper). Rules a later change must keep
@@ -1736,7 +1750,8 @@ our server goes through `URLSession.serverData`**, which is how the app hears of
 Step 20 makes the health report the worst of every open account
 (`MonitoringEvaluator.worst`) and gives `rescore`, `reattribute`,
 `activity-correction` and `energy-reprice` a `--user`. Step 21, a different person
-on the same iPhone, is next, and step 15 moves Ollie over.
+on the same iPhone, clears what the last one left (`PlayerTraces`), and step 15 moves
+Ollie over.
 
 Friends see the grid and are ranked on total level. Authentication, per-user
 Hevy keys, webhook routing by secret, push tokens per user, deletion and a

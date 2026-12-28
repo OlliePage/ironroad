@@ -37,6 +37,8 @@ public enum SignInEnd: String, Sendable, CaseIterable {
 public struct AccountUpkeep: Sendable, Equatable {
     public let signInsEnded: Int
     public let requestsForgotten: Int
+    /// Of players who had asked for that. The account itself is gone.
+    public var accountsErased = 0
 
     public init(signInsEnded: Int, requestsForgotten: Int) {
         self.signInsEnded = signInsEnded

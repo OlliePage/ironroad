@@ -895,7 +895,8 @@ struct PhoneRootScreen: View {
             liveWorkout.accountChanged()
         }
         .modifier(workoutLifecycle)
-        .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame))
+        .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame,
+                                    openConnection: openConnection(to:saying:)))
         .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }
         .onChange(of: showsTrain, initial: true) { _, shows in
             keyboard?.showsTrain = shows
@@ -1374,6 +1375,13 @@ struct PhoneRootScreen: View {
         settingsOpensConnection = true
         settingsPresentationID = UUID()
         if shell.openDestination != .settings { shell.select(.settings) }
+    }
+
+    /// The same page from the welcome, open at the setup code.
+    private func openConnection(to world: ServerWorld, saying problem: String?) {
+        openConnection()
+        place.settings.form(for: settingsPresentationID, on: shellLayout.style, opensConnection: true, settings: settings)
+            .openSetupCode(for: world, saying: problem)
     }
 
     private func openDestination(_ destination: ShellDestination) {

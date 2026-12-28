@@ -578,8 +578,8 @@ does the first one on a new builder.
 **What a release waits for.** Whatever protects the data or stops a broken app:
 
 - the package tests, the script tests, and every iPhone and Watch unit test;
-- two journeys through the iPhone app: the welcome and a first connection, and
-  every page with Settings and a fight;
+- three journeys through the iPhone app: the first launch of a new install, the
+  welcome and a first connection, and every page with Settings and a fight;
 - the migrations and the way back, tested on a copy of the live data by the
   exact images concerned, with a snapshot under 30 minutes old;
 - the checks on the live server afterwards.
