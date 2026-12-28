@@ -13,6 +13,7 @@ struct PlanChooser: View {
     let close: (String?) -> Void
 
     @Environment(\.pageIsInFront) private var isInFront
+    @Environment(LiveWorkoutStore.self) private var live: LiveWorkoutStore?
 
     var body: some View {
         let model = store.chooser(for: day, matching: plan.search)
@@ -23,7 +24,7 @@ struct PlanChooser: View {
                         refresh: { Task { await store.loadLibrary(for: day, refresh: true) } },
                         isOpen: store.folderFolding.isExpanded, toggle: store.toggleFolder,
                         make: make, back: { close(nil) })) {
-            PlanExercises(open: { plan.openExercise($0, for: day) })
+            PlanExercises(plan: plan, day: day, live: model.takesLifts ? live : nil)
         }
             // TRAIN reads the same routines for today, so they are read again on the way back.
             .task(id: Reading(isInFront: isInFront, day: day)) {
@@ -34,16 +35,20 @@ struct PlanChooser: View {
     private struct Reading: Equatable { let isInFront: Bool, day: Date }
 }
 
-/// The ten that can be planned by themselves. A lift is planned in a routine.
+/// The ten that can be planned by themselves, and every other under them.
 struct PlanExercises: View {
-    /// The one that is open.
-    var chosen: WorkoutRecordingKind?
-    let open: (WorkoutRecordingKind) -> Void
+    let plan: PlanPlace
+    let day: Date
+    /// Where every exercise is kept. Nil on a server that plans no lift by itself.
+    let live: LiveWorkoutStore?
 
     var body: some View {
-        ScrollView { ExercisesList(chosen: chosen, open: open, openAll: nil) }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
+        ScrollView {
+            ExercisesList(open: { plan.openExercise($0, for: day) },
+                          openAll: live?.exerciseList.exercises.isEmpty == false ? { plan.isEveryExerciseOpen = true } : nil)
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
     }
 }
 

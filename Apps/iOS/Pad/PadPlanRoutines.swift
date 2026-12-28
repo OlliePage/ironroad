@@ -25,7 +25,7 @@ struct PadPlanRoutines: View {
 
     private var columns: Int { layout.routines.width - 30 >= PlanPageLayout.twoColumnWidth ? 2 : 1 }
 
-    private var showsPage: Bool { plan.exercise != nil || plan.routinePage != nil || place.train.isPageOpenInPlan }
+    private var showsPage: Bool { plan.exercise != nil || plan.isEveryExerciseOpen || plan.routinePage != nil || place.train.isPageOpenInPlan }
 
     var body: some View {
         ZStack {
@@ -35,6 +35,10 @@ struct PadPlanRoutines: View {
                 .allowsHitTesting(!showsPage)
             if let open = plan.exercise {
                 PlanExercisePage(store: store, plan: plan, open: open, desk: place.train.run, isPhone: false).padding(.horizontal, -16)
+            } else if plan.isEveryExerciseOpen, let live {
+                PlanEveryExercise(store: store, live: live, place: place, day: day, isPad: true).padding(.horizontal, -16)
+                    // A day that is over takes nothing more.
+                    .disabled(store.selectedTile?.canPlan == false)
             } else if place.train.isPageOpenInPlan, let live {
                 PlanRoutinePane(store: live, forecast: store, place: place.train)
             } else if let page = plan.routinePage {
@@ -95,7 +99,7 @@ struct PadPlanRoutines: View {
                 if !showsExercises, isBeside || !takesExercises { tally(model) }
             }
             if showsExercises {
-                PlanExercises(open: { plan.openExercise($0, for: day) })
+                PlanExercises(plan: plan, day: day, live: model.takesLifts ? live : nil)
                     .disabled(store.selectedTile?.canPlan == false)
                     .opacity(store.selectedTile?.canPlan == false ? 0.45 : 1)
             } else {

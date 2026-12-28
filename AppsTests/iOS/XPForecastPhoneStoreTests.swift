@@ -240,7 +240,7 @@ private actor PlanningServer {
                 })],
                 // Nothing is planned for next week yet.
                 weekXP: query["weekStart"] == nextWeek ? 0 : 1_000, weekKinetics: query["weekStart"] == nextWeek ? 0 : 2,
-                weekKineticsRemainderXP: 3_500, takesExercises: true)))
+                weekKineticsRemainderXP: 3_500, takesExercises: true, takesLifts: true)))
         case ("GET", "/forecast/past-sessions"):
             guard knowsPastSessions else { return reply(404) }
             return reply(200, try APIJSONCoding.encode(XPForecastPastSessionListPayload(sessions: [Self.swim], days: 90)))
@@ -363,6 +363,30 @@ struct XPForecastPhoneStorePastSessionTests {
         let plans = await server.plans
         #expect(plans.compactMap(\.exercise) == left.map(run) && plans.allSatisfy { $0.plannedAt == first.plannedAt })
         #expect((subject.actionMessage == nil) == (status == 204))
+    }
+
+    @Test("One lift goes into the week from the list of every exercise, and a run found there opens as one")
+    func oneOfEveryExercise() async throws {
+        let server = PlanningServer(knowsPastSessions: true), subject = planningStore(server), plan = PlanPlace()
+        subject.configure(connection("player-a"))
+        await subject.loadLibrary(for: fixedNow, refresh: false)
+        #expect(subject.chooser(for: fixedNow).takesLifts)
+        func choose(_ id: String) async {
+            plan.pick(for: fixedNow)
+            plan.isEveryExerciseOpen = true
+            await plan.choose(TrainExerciseListing(id: id, title: id, entryKind: .weighted, mainSkills: [], otherSkills: []), for: fixedNow, in: subject)
+        }
+        await choose("243710DE")
+        #expect(plan.exercise?.aim.kind == .init(activity: .running, isIndoor: true) && plan.pickerDay != nil && !plan.isEveryExerciseOpen)
+        #expect(await server.created.isEmpty)
+        plan.exercise = nil
+        await choose("BENCH")
+        let created = await server.created
+        #expect(created.map { $0["templateID"] } == ["BENCH"] && created.first?["routineID"] == nil)
+        #expect(plan.pickerDay == nil && !plan.isEveryExerciseOpen && subject.actionMessage == nil)
+        await server.refuse("GONE", with: 400)
+        await choose("GONE")
+        #expect(plan.pickerDay == nil && subject.actionMessage != nil)
     }
 
     @Test("The picker totals the week being planned, and no other")

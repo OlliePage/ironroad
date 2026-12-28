@@ -649,7 +649,8 @@ final class XPForecastPhoneStore {
         // Only the refresh says that the workout app could not be read.
         guard stamp == generation, let problem = refreshed.problem, let list = library else { return }
         library = .init(fetchedAt: list.fetchedAt, problem: problem, folders: list.folders, weekXP: list.weekXP,
-                        weekKinetics: list.weekKinetics, weekKineticsRemainderXP: list.weekKineticsRemainderXP, takesExercises: list.takesExercises)
+                        weekKinetics: list.weekKinetics, weekKineticsRemainderXP: list.weekKineticsRemainderXP, takesExercises: list.takesExercises,
+                        takesLifts: list.takesLifts)
     }
 
     /// A plan that another device has updated from its routine may have its
@@ -695,7 +696,7 @@ final class XPForecastPhoneStore {
         let isItsWeek = libraryDate.map { calendar.week(containing: $0).first?.start == calendar.week(containing: day).first?.start } == true
         let shown = library.map {
             isItsWeek ? $0 : XPForecastRoutineLibraryPayload(fetchedAt: $0.fetchedAt, problem: $0.problem, folders: $0.folders, weekXP: nil, weekKinetics: nil,
-                                                             takesExercises: $0.takesExercises)
+                                                             takesExercises: $0.takesExercises, takesLifts: $0.takesLifts)
         }
         return ChooserModel(way: .planning(day: day), home: nil, library: shown, past: pastSessions, ticked: ticked, search: search,
                             newIDs: newRoutineIDs, now: today, calendar: calendar)
@@ -751,7 +752,17 @@ final class XPForecastPhoneStore {
     /// Plans an exercise by itself on `day`. Returns what to say if it was not saved.
     @discardableResult
     func add(_ exercise: PlannedExercisePayload, to day: Date) async -> String? {
-        await add([XPForecastPlanCreateRequest(exercise: exercise, plannedAt: plannedInstant(for: day), timeZone: timeZone.identifier)]) { refused in
+        await add(XPForecastPlanCreateRequest(exercise: exercise, plannedAt: plannedInstant(for: day), timeZone: timeZone.identifier), to: day)
+    }
+
+    /// The same of one lift, which the server gives last time's sets.
+    @discardableResult
+    func add(lift templateID: String, to day: Date) async -> String? {
+        await add(XPForecastPlanCreateRequest(templateID: templateID, plannedAt: plannedInstant(for: day), timeZone: timeZone.identifier), to: day)
+    }
+
+    private func add(_ request: XPForecastPlanCreateRequest, to day: Date) async -> String? {
+        await add([request]) { refused in
             if refused.isEmpty { selectedDay = day }
         }
     }

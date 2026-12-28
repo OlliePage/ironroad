@@ -54,6 +54,8 @@ final class PlanPlace {
     var openSet: HomeOpenSet?
     var routinePage: RoutinePage?
     var exercise: OpenExercise?
+    /// The list of every exercise, to plan one of them by itself.
+    var isEveryExerciseOpen = false
     /// Which of its two lists is open. It stays so until the app is closed.
     var list = ChooserList.routines
     /// What each exercise was last set to here. TRAIN keeps its own, which is what was done.
@@ -104,6 +106,7 @@ final class PlanPlace {
         dayPage = nil
         routinePage = nil
         exercise = nil
+        isEveryExerciseOpen = false
         search = ""
         pickerDay = nil
         showsReveal = false
@@ -135,7 +138,7 @@ final class PlanPlace {
         defer { hasArrived = true }
         guard isOnPad else { return !hasArrived }
         isOnPad = false
-        if let day, hasPicked || routinePage != nil || !search.isEmpty { pickerDay = day }
+        if let day, hasPicked || routinePage != nil || isEveryExerciseOpen || !search.isEmpty { pickerDay = day }
         return false
     }
 
@@ -197,6 +200,21 @@ final class PlanPlace {
             if exercise == open { exercise = nil }
             closePicker(notAdded: refusal, in: store)
         }
+    }
+
+    /// One of the list of every exercise. A run is planned as one, whichever list it
+    /// was found in, and a lift goes into the week at once with last time's sets.
+    func choose(_ listing: TrainExerciseListing, for day: Date, in store: XPForecastPhoneStore) async {
+        if let kind = WorkoutRecordingKind(templateID: listing.id) {
+            isEveryExerciseOpen = false
+            return openExercise(kind, for: day)
+        }
+        guard !store.isSaving else { return }
+        let refusal = await store.add(lift: listing.id, to: day)
+        // The player may have gone back while it was on its way.
+        guard isEveryExerciseOpen || refusal != nil else { return }
+        isEveryExerciseOpen = false
+        closePicker(notAdded: refusal, in: store)
     }
 
     func removeExercise(in store: XPForecastPhoneStore) async {

@@ -69,6 +69,8 @@ public struct ChooserModel: Equatable, Sendable {
     public let opensExercise: TrainPlannedToday?
     /// An exercise can be added to the week by itself. An older server takes none.
     public let takesExercises: Bool
+    /// So can one lift, from All exercises.
+    public let takesLifts: Bool
     /// What is planned by itself for today, wherever in the day it stands.
     private let exercises: [PlannedExercisePayload]
     /// What is ticked, and the week with it. Nil without a reading.
@@ -98,6 +100,7 @@ public struct ChooserModel: Equatable, Sendable {
         exercises = everyPlan.compactMap(\.exercise)
         opensExercise = everyPlan.first?.exercise == nil ? nil : everyPlan.first
         takesExercises = library?.takesExercises == true
+        takesLifts = library?.takesLifts == true
         let routineIDs = Set(routines.map(\.id)), sessionIDs = Set(sessions.map(\.id))
         func pick(of plan: TrainPlannedToday) -> ChooserPick {
             if let id = plan.routineID, routineIDs.contains(id) { return .routine(id) }

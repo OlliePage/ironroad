@@ -279,7 +279,7 @@ final class TrainRunTests: XCTestCase {
     }
 
     /// A treadmill run by time, put in today from the week, is what TRAIN then opens at, already
-    /// set. Taken out again, TRAIN opens on the routines. Run as the one before, on an iPhone.
+    /// set. Taken out again, TRAIN opens on the routines, and on a lift planned the same way. Run as the one before, on an iPhone.
     func testARunPlannedForTodayIsWhatTrainOpensAt() throws {
         let server = try PracticeServer()
         app = XCUIApplication()
@@ -320,6 +320,26 @@ final class TrainRunTests: XCTestCase {
         XCTAssertTrue(element("phone.forecast.plan.change").waitForNonExistence(timeout: 20), "It is still in the day")
         tap("phone.navigation.train")
         see("chooser.press")
+
+        // One lift from the list of every exercise goes in at once, and START is on it.
+        tap("phone.navigation.home")
+        plan("phone.home.forecast.edit")
+        plan("phone.forecast.plan.add")
+        tap("chooser.exercises")
+        plan("train.exercises.all")
+        see("train.list.search")
+        element("train.list.search").tap()
+        element("train.list.search").typeText("Bench")
+        photograph("plan-5 every exercise")
+        tap("train.list.exercise")
+        see("phone.forecast.plan.remove")
+        photograph("plan-6 the lift in its day")
+        tap("phone.navigation.train")
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chooser.row.plan.'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "TRAIN does not have the lift")
+        see("chooser.reason")
+        photograph("plan-7 TRAIN has the lift")
+        XCTAssertTrue(app.buttons["chooser.press"].isEnabled)
     }
 
     /// On a machine that is not there (`ScriptedMachineLink`), rowed by itself at 4 m/s. Its link goes a minute after

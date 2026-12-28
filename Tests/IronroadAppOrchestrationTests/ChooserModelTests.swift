@@ -207,7 +207,7 @@ struct ChooserModelTests {
     func noSwitchOnAnOlderServer() {
         let library = Self.library()
         let newer = XPForecastRoutineLibraryPayload(fetchedAt: library.fetchedAt, problem: nil, folders: library.folders, weekXP: 0, weekKinetics: 0, takesExercises: true)
-        #expect(Self.model(.planning(day: Self.now), library: newer).takesExercises)
+        #expect(Self.model(.planning(day: Self.now), library: newer).takesExercises && !Self.model(.planning(day: Self.now), library: newer).takesLifts)
         #expect(!Self.model(.planning(day: Self.now), library: library).takesExercises && !Self.model(.planning(day: Self.now), library: nil).takesExercises)
     }
 

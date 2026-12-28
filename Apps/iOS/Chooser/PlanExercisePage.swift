@@ -51,15 +51,40 @@ struct PlanExercisePage: View {
     }
 }
 
-/// On iPhone it has the screen, as a routine's page does. On iPad it stands in the list's pane.
+/// Every exercise there is, from the end of the ten, to plan one by itself.
+struct PlanEveryExercise: View {
+    let store: XPForecastPhoneStore
+    let live: LiveWorkoutStore
+    let place: ShellPlace
+    let day: Date
+    let isPad: Bool
+
+    var body: some View {
+        ExerciseListScreen(list: .init(choice: .only, workout: nil, exercises: live.exerciseList.exercises), store: live.exerciseList, place: place.train,
+                           isPad: isPad, cancel: { place.plan.isEveryExerciseOpen = false }, remove: {}, choose: { chosen in
+            guard let one = chosen.first else { return }
+            Task { await place.plan.choose(one, for: day, in: store) }
+        }, purpose: ChooserCopy.addTo(day, in: store.calendar))
+        .containerIdentifier("plan.exercises.page")
+    }
+}
+
+/// On iPhone they have the screen, as a routine's page does. On iPad they stand in the list's pane.
 struct PlanExerciseHost: ViewModifier {
     let store: XPForecastPhoneStore
+    let live: LiveWorkoutStore
     let place: ShellPlace
     let isPhone: Bool
 
     func body(content: Content) -> some View {
         content.overlay {
             ZStack {
+                if isPhone, place.plan.isEveryExerciseOpen, let day = place.plan.pickerDay {
+                    PlanEveryExercise(store: store, live: live, place: place, day: day, isPad: false)
+                        .padding(.top, 2)
+                        .background { IronroadStyle.background.ignoresSafeArea() }
+                        .transition(.move(edge: .trailing))
+                }
                 if isPhone, let open = place.plan.exercise {
                     PlanExercisePage(store: store, plan: place.plan, open: open, desk: place.train.run, isPhone: true)
                         .padding(.top, 2)
@@ -69,6 +94,7 @@ struct PlanExerciseHost: ViewModifier {
                 }
             }
             .animation(.easeOut(duration: 0.26), value: place.plan.exercise != nil)
+            .animation(.easeOut(duration: 0.26), value: place.plan.isEveryExerciseOpen)
         }
     }
 }
