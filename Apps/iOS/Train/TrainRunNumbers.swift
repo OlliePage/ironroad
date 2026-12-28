@@ -176,12 +176,12 @@ struct RunZoneBars: View {
                     .foregroundStyle(zone.isNow ? Self.colours[(zone.number - 1) % 5] : IronroadStyle.muted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                    .frame(height: 24)
+                    .frame(height: label + 6)
                 }
                 .frame(maxWidth: .infinity)
             }
         }
-        .frame(height: height + 24, alignment: .bottom)
+        .frame(height: height + label + 6, alignment: .bottom)
         .containerIdentifier("train.run.zones")
     }
 }

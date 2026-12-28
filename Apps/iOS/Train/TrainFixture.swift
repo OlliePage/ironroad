@@ -43,6 +43,14 @@ enum TrainFixture {
         case holdFirstTime = "HoldFirstTime", holdNoPicture = "HoldNoPicture", stretch = "Stretch"
         case padHoldBefore = "PadHoldBefore", padHoldGetReady = "PadHoldGetReady", padHolding = "PadHolding", padHoldLonger = "PadHoldLonger"
         case padHoldFirstTime = "PadHoldFirstTime", padHoldNoPicture = "PadHoldNoPicture"
+        // Their figures are in `RunProof`.
+        case runPick = "RunPick", runPickKind = "RunPickKind", runPickNone = "RunPickNone", runPickRefused = "RunPickRefused"
+        case runPlain = "RunPlain", runBare = "RunBare", runLooking = "RunLooking", runClock = "RunClock", runHeld = "RunHeld"
+        case runDoneRun = "RunDoneRun", runDoneWalk = "RunDoneWalk", runDoneAsk = "RunDoneAsk", runDoneNoSignal = "RunDoneNoSignal"
+        case runDoneSame = "RunDoneSame", runSavedRun = "RunSavedRun", runSavedWalk = "RunSavedWalk", runDonePlain = "RunDonePlain"
+        case padRunPick = "PadRunPick", padRunPlain = "PadRunPlain", padRunHeart = "PadRunHeart", padRunTall = "PadRunTall"
+        case padRunNarrow = "PadRunNarrow", padRunHeld = "PadRunHeld", padRunDone = "PadRunDone", padRunDoneAsk = "PadRunDoneAsk"
+        case padRunDoneNoSignal = "PadRunDoneNoSignal", padRunDoneSame = "PadRunDoneSame", padRunSaved = "PadRunSaved"
     }
 
     private static let arguments = ProcessInfo.processInfo.arguments
@@ -58,6 +66,7 @@ enum TrainFixture {
         case .allDone, .padAllDone: 1_798_396_260
         case .finishEmpty: 1_798_393_380
         case .some(let board) where board.isFinish: 1_798_396_320
+        case .some(let board) where board.isRun: board.runInstant
         default: 1_798_394_640
         }
         return Date(timeIntervalSince1970: seconds)
@@ -77,7 +86,7 @@ enum TrainFixture {
         case .rush, .padRush: 0.75
         case .padRushUp: 2.6
         case .rushUp: 4.3
-        case .some(let board) where board.isPaid: 60
+        case .some(let board) where board.isPaid || board.isRun: 60
         default: nil
         }
     }()
@@ -91,8 +100,23 @@ enum TrainFixture {
         }
     }
 
+    /// `--ironroad-train-run [metres a second]`: a run that goes by itself.
+    private static let runSpeed: Double? = arguments.firstIndex(of: "--ironroad-train-run").map {
+        arguments.indices.contains($0 + 1) ? Double(arguments[$0 + 1]) ?? 3 : 3
+    }
+
     @MainActor
     static func arrange(_ place: TrainPlace) {
+        if let board, board.isRun {
+            place.run.source = RunProof(board, at: instant)
+            if board.setsUpRun {
+                var aim = RunAim()
+                aim.kilometres = board == .runPickNone ? nil : 6
+                place.run.show(aim, isChoosing: board == .runPickKind)
+            }
+        } else if board == nil || board == .train, let speed = runSpeed ?? (board == .train ? 3 : nil) {
+            place.run.source = RunProof(speed: speed)
+        }
         switch board {
         case .padPick: place.chosenRoutineID = "pull-b"
         case .padPlan: place.isRoutineOpen = true
@@ -241,7 +265,7 @@ enum TrainFixture {
                                  skills: [.shoulders, .biceps, .core], templates: ["7B8D84E8", "422B08F1", "7E3BC8B6"]))
         }
         return TrainHomePayload(
-            schemaVersion: 1, parts: .init([.lift]),
+            schemaVersion: 1, parts: .init(board == .train || board?.isRun == true || runSpeed != nil ? [.lift, .run] : [.lift]),
             suggested: pushACard(inReach: [.init(skill: Skill.chest.rawValue, from: 55, to: 56),
                                            .init(skill: Skill.triceps.rawValue, from: 50, to: 51)]),
             routines: routines, problem: nil, fetchedAt: instant)

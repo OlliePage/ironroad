@@ -36,13 +36,13 @@ struct RunFinishSizes {
         total: 96, totalLine: 80, totalTop: 26, caption: 26, captionTop: 6, skillsTop: 18,
         rows: rows(row: 52, gap: 16, icon: 44, name: 26, nameWidth: 176, bar: 18, gain: 76),
         save: 72, saveText: 30, keep: 62, keepText: 26, button: 72,
-        side: 28, buttonSide: 28, foot: 24, card: 78, cardTitle: 30, cardWords: 20, coin: 54, chest: 96)
+        side: 28, buttonSide: 28, foot: 34, card: 78, cardTitle: 30, cardWords: 20, coin: 54, chest: 96)
     static let wide = RunFinishSizes(
         picture: 554, name: 34, figure: 66, figureLine: 62, figureCaption: 26, figureGap: 8, both: 24,
-        total: 104, totalLine: 84, totalTop: 38, caption: 26, captionTop: 6, skillsTop: 30,
+        total: 104, totalLine: 84, totalTop: 62, caption: 26, captionTop: 6, skillsTop: 30,
         rows: rows(row: 66, gap: 11, icon: 50, name: 26, nameWidth: 176, bar: 22, gain: 76),
         save: 72, saveText: 30, keep: 62, keepText: 26, button: 72,
-        side: 36, buttonSide: 36, foot: 28, card: 78, cardTitle: 30, cardWords: 20, coin: 54, chest: 96)
+        side: 36, buttonSide: 36, foot: 40, card: 78, cardTitle: 30, cardWords: 20, coin: 54, chest: 96)
 
     /// Only the small rows' sizes are used: a run has more skills than the tall ones have room for.
     private static func rows(row: CGFloat, gap: CGFloat, icon: CGFloat, name: CGFloat, nameWidth: CGFloat, bar: CGFloat, gain: CGFloat) -> FinishSizes {
@@ -96,8 +96,10 @@ struct TrainRunFinish: View {
                 chestPage
             } else {
                 GeometryReader { proxy in
-                    if isPad, proxy.size.width >= 900 { wide(proxy.size) } else { column(isPad ? .pad : .phone) }
+                    if isPad, proxy.size.width >= PadTrainRun.widest { wide(proxy.size) } else { column(isPad ? .pad : .phone) }
                 }
+                // An iPad's pages are measured from the edges of its window, as its boards are.
+                .ignoresSafeArea(edges: isPad ? .all : [])
             }
             if isForging { forge.transition(.opacity) }
         }
@@ -336,7 +338,7 @@ struct TrainRunFinish: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, page.bothTimes == nil && !page.asksHowFar ? sizes.totalTop : sizes.totalTop / 2)
+        .padding(.top, page.bothTimes == nil && !page.asksHowFar || sizes.totalTop > 40 ? sizes.totalTop : sizes.totalTop / 2)
         .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(Self.space)).maxY }) { totalFoot = $0 }
     }
 
