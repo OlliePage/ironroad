@@ -136,6 +136,7 @@ marks a player's own key, or `irw1_`, which marks a Watch's.
 
 | Variable | Default | Purpose |
 |---|---|---|
+| `IRONROAD_HEVY` | `true` | Whether the owner has a Hevy to read. With `false` the next two are not needed or used: the exercises come from Ironroad's own list (`ExerciseLibrary`), workouts from those logged in Ironroad and from Apple Health, and the Hevy webhook lets nobody in. Players' own keys do not depend on it |
 | `HEVY_API_KEY` | *required* | Hevy Pro API key, from `hevy.com/settings?developer` |
 | `HEVY_WEBHOOK_SECRET` | *required* | Exact authorization header value configured alongside the webhook URL in Hevy |
 | `BODY_MASS_KG` | *required* | Positive configured fallback when no dated reading precedes a workout. The shared dated provider resolves both bodyweight loads and relative strength. |

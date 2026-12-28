@@ -3423,11 +3423,12 @@ here.
 **Skill pets on the server.** `GET /pets` exists: read key, nothing written,
 503 when the server was composed without the store, same shape as
 `/collection-log` and `/strength-standards`. Every scored session rolls, for
-each skill it earned XP in, for that skill's pet, with the spec's conditional
-probability over the skill's **peak earned XP**: `F(x) = min(1,
-x / SkillPetConstants.xpForCertainty)`, certain at the level-99 total
-(`LevelCurve.xp(forLevel: 99)`), and `P(a → b) = (F(b) − F(a)) / (1 − F(a))`
-for one session's move from `a` to `b`. The roll is one more draw from the
+each skill it earned XP in, for that skill's pet, with the spec's odds over the
+skill's **peak earned XP**. Since 28 December 2026 that is `SkillPetRules.v2`:
+`1 − e^(−(b − a) / X)` for one session's move from `a` to `b`, where `X` is the
+level-99 total. It is the same at every level and never certain (EP2). Until then
+v1 climbed to certainty at level 99; pets found under it stay, and no session is
+rolled again. The roll is one more draw from the
 same injected `dropRoll` the Ironbound Barbell uses, one per skill with base
 earned XP in the session, in `Skill.allCases` order, after the Barbell's own
 roll — so a test scripts every roll and production stays uniformly random. A
@@ -3446,21 +3447,12 @@ pending, and the spec's "the pet curve reads earned XP only" is what makes
 this the natural reading; and pets are **pending-hidden like the Barbell**
 rather than revealed immediately, which is not spelled out for pets
 specifically but keeps one reveal rule across every server-authoritative
-drop. **The cost of this first assumption, for Ollie to weigh before
-this ships:** the level a skill shows the player is computed from
-Energy-projected XP -- fresh legs ×1.1, low energy ×0.75, exhausted ×0.25
--- but `F(x)` reads the raw, pre-Energy ledger sum, and the two diverge. A
-user who always trains on fresh legs reaches level 99 with `F` only at
-90.9 %, not the certainty the spec's table promises at 99; one who is always
-exhausted reaches `F = 1` -- the pet already certain -- at level 85; one
-always at low energy reaches it at level 96; and because the payload's
-`cumulativeProbability` is computed from that same raw ledger sum, it can
-disagree with the level shown beside it. The alternative -- rolling at
-Energy finalisation on the projected XP rather than at ingest -- was
-rejected in the plan because it would split one session's rewards across two
-transactions and two moments; that trade-off, not this paragraph, is what
-Ollie should overturn if the divergence above is unacceptable, and nothing
-here changes the shipped code's behaviour on that basis alone.
+drop. **The cost of the first assumption:** the level a skill shows is computed
+from Energy-projected XP, while the odds read the raw, pre-Energy ledger sum, so
+a player who always trains tired has a slightly better chance than their level
+suggests, and one always on fresh legs a slightly worse one. Rolling at Energy
+finalisation instead was rejected in the plan because it would split one
+session's rewards across two transactions and two moments.
 *Deliberately absent:* the watch/phone complication; any reveal
 in the outcome payload — `reward` stays `null`, exactly as it does for the
 Barbell; and the wider drop table the spec describes alongside pets —

@@ -144,8 +144,11 @@ public struct ServerConfiguration: Sendable, Equatable {
         public static let `default` = Constants()
     }
 
-    /// Hevy API key. Server-side only; it never reaches the device.
-    public let hevyAPIKey: String
+    /// The owner's Hevy API key. Server-side only; it never reaches the device.
+    /// Nil with `IRONROAD_HEVY=false`: such a server asks Hevy nothing for the
+    /// owner. It has Ironroad's own list of exercises and takes the workouts
+    /// logged in Ironroad.
+    public let hevyAPIKey: String?
     /// What players' own Hevy keys are sealed with, from
     /// `HEVY_KEY_ENCRYPTION_KEY_BASE64`. Nil takes nobody's, and the owner's
     /// Hevy is read with `hevyAPIKey` either way.
@@ -331,7 +334,7 @@ public struct ServerConfiguration: Sendable, Equatable {
     public let archiveDirectory: URL
 
     public init(
-        hevyAPIKey: String,
+        hevyAPIKey: String?,
         hevyKeyVault: HevyKeyVault? = nil,
         webhookSecret: String,
         bodyMassKilograms: Double,
@@ -485,14 +488,23 @@ public struct ServerConfiguration: Sendable, Equatable {
             return value
         }
 
-        let apiKey = try required(
+        // No Hevy only when somebody says so. A key that went missing by accident
+        // must still stop the server, or Hevy's workouts are lost without a word.
+        let hasHevy: Bool
+        switch environment["IRONROAD_HEVY"]?.lowercased() ?? "true" {
+        case "true", "1": hasHevy = true
+        case "false", "0": hasHevy = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_HEVY", reason: "Use true, false, 1 or 0.")
+        }
+        let apiKey: String? = try hasHevy ? required(
             "HEVY_API_KEY",
-            "Generate one at hevy.com/settings?developer (requires Hevy Pro) and set it as a deployment secret."
-        )
-        let secret = try required(
+            "Generate one at hevy.com/settings?developer (requires Hevy Pro) and set it as a deployment secret. To run without Hevy, set IRONROAD_HEVY to false."
+        ) : nil
+        // Without Hevy it is one that nobody knows, so its webhook lets nobody in.
+        let secret: String = try hasHevy ? required(
             "HEVY_WEBHOOK_SECRET",
             "This is the authorization header value you configured alongside the webhook URL in Hevy."
-        )
+        ) : UUID().uuidString + UUID().uuidString
 
         let problems = WebhookAuthenticator.validateSecretStrength(secret)
         let allowWeak = environment["ALLOW_WEAK_WEBHOOK_SECRET"] == "1"
