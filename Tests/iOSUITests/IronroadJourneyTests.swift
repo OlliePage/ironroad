@@ -987,6 +987,15 @@ final class IronroadJourneyTests: XCTestCase {
     private func startWorkout(line: UInt = #line) {
         tap("train.start", line: line)
         see("train.workout", 20, line: line)
+        allowHealth()
+    }
+
+    /// The first START asks whether lifts may be saved to Apple Health, over the workout.
+    private func allowHealth() {
+        let all = app.descendants(matching: .any)["UIA.Health.AllCategoryButton"].firstMatch
+        guard all.waitForExistence(timeout: 5) else { return }
+        all.tap()
+        app.descendants(matching: .any)["UIA.Health.Allow.Button"].firstMatch.tap()
     }
 
     /// What has only just come up takes no tap for half a second, lest a finger that
