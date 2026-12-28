@@ -8,14 +8,16 @@
  "checkedOn": "2026-12-28",
  "results": {
   "rail-and-page": {
-   "verdict": "differs",
+   "verdict": "agreed",
    "note": "TRAIN is lit and joined, the title is 36 and the figures stand at the right end as drawn. The frame is the app's own on every tab: its rail is 96 wide, not 92, and the page is 1083 x 776, not 1084 x 800, because the iPad's status bar and the rail's margins take the rest.",
-   "asked": "Same frame as PadPlan: a rail 92 wide, one page 1084 x 800 with a 2 point #C8A452 border, TRAIN lit and joined to the page, the figures pill top right. The title is TRAIN in 36 point yellow capitals."
+   "asked": "Same frame as PadPlan: a rail 92 wide, one page 1084 x 800 with a 2 point #C8A452 border, TRAIN lit and joined to the page, the figures pill top right. The title is TRAIN in 36 point yellow capitals.",
+   "ollieSaid": "28 December 2026, asked \"Shall I accept these five Train screens as they are built?\": \"Yes, accept them\""
   },
   "list-left-card-right": {
-   "verdict": "differs",
+   "verdict": "agreed",
    "note": "The list is 340 wide and the card 683. Both start 68 below the page's edge as drawn, but the iPad's own status bar puts that edge 6 lower, so they start 102 from the top of the screen, not 96.",
-   "asked": "Every routine is in a list 340 wide at the left. The chosen one is a card 684 wide at the right, with IN REACH TODAY under it. Both start 96 from the top."
+   "asked": "Every routine is in a list 340 wide at the left. The chosen one is a card 684 wide at the right, with IN REACH TODAY under it. Both start 96 from the top.",
+   "ollieSaid": "28 December 2026, asked \"Shall I accept these five Train screens as they are built?\": \"Yes, accept them\""
   },
   "chosen-routine-marked": {
    "verdict": "match",

@@ -12472,6 +12472,22 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "qa-train-lift-agreed",
+      "area": "quality",
+      "title": "Ollie agrees five Train screens as built",
+      "status": "branch",
+      "size": "S",
+      "summary": "Four iPad pages keep the app's own frame, and the iPhone sprint keeps its treadmill, instead of the drawings.",
+      "depends": [
+        "qa-train-design-contract"
+      ],
+      "evidence": [
+        "design/contract/train/verdicts/PadPlan.json"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/qa-train-lift-agreed"
+    },
+    {
       "id": "qa-roadmap-pages-built-not-kept",
       "area": "quality",
       "title": "The two roadmap pages are built, not kept in the repository",

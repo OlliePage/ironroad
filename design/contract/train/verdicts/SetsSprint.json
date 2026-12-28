@@ -38,9 +38,10 @@
    "asked": "The distance and the time in the panel can each be tapped and typed, so a sprint can be logged without running the clock."
   },
   "runner-picture": {
-   "verdict": "differs",
+   "verdict": "agreed",
    "note": "A running figure, but the app's own, on a treadmill, as the iPad board PadSetsSprint draws. This board draws a runner with no treadmill, and that drawing is still only a proposal in design/concepts/train/art/runner.png. Ollie to say which.",
-   "asked": "The exercise's drawing is a running figure."
+   "asked": "The exercise's drawing is a running figure.",
+   "ollieSaid": "28 December 2026, asked \"Shall I accept these five Train screens as they are built?\": \"Yes, accept them\""
   },
   "no-level-markers": {
    "verdict": "match",
