@@ -294,7 +294,7 @@ final class WatchRun {
 
     /// The drum opens at the distance that was set.
     private func suggest() {
-        if live.asksHowFar, live.body?.distance == nil, let planned = live.body?.plannedMetres { live.type(metres: planned) }
+        if live.asksHowFar, live.body?.hasDistance == false, let planned = live.body?.plannedMetres { live.type(metres: planned) }
     }
 
     private func readBefore() async {
@@ -322,7 +322,7 @@ final class WatchRun {
         sendRecord()
     }
 
-    /// With no distance as well, as on the iPhone: it is paid by its time then. By the rule that lights the button.
+    /// By the rule that lights the button: with no distance it waits for one, as on the iPhone.
     func save() async {
         guard !isSaving, live.isFinishing, let reading = self.reading(at: now), RunFinish(reading).canSave else { return }
         isSaving = true

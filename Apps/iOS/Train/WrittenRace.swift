@@ -53,8 +53,8 @@ final class WrittenRace: RunSource {
         }
         return paced
     }
-    /// Where a ride's next level is.
-    private static let rideLevel = 14_650.0
+    /// Where a ride's next level is: 4.396 of the boards' own kilometres, each of them 3.3333 of a ride's.
+    private static let rideLevel = 14_653.0
     /// Kilometres from START.
     private static let places = ["RunBehind": 3.62, "RunLockBehind": 3.62, "RunFar": 4.5, "RunPass": 4.0, "PickNobody": 2.6, "PickRun": 2.6,
                                  "MedalRun": 4.35, "MedalNumbers": 4.35, "MedalPause": 4.35, "MedalMap": 4.35, "MedalPad": 4.3, "RideBehind": 11.001, "RideLevel": 15.051]
@@ -147,9 +147,9 @@ final class WrittenRace: RunSource {
         }
     }
 
-    /// Outdoors and in alike, with the last at 30.0 km/h.
+    /// Outdoors and in alike, with the last at 30.0 km/h. Three are of 20 km, so that gold and silver are won (board `RidePick`).
     private static func pastRides(_ instant: Date) -> [RunHistoryItem] {
-        let days: [Double] = [4, 9, 15, 23, 32], kilometres: [Double] = [20, 25.4, 20, 40, 15], seconds: [Double] = [2_400, 3_190, 2_495, 5_080, 1_770]
+        let days: [Double] = [4, 9, 15, 23, 32], kilometres: [Double] = [20, 25.4, 20, 40, 20], seconds: [Double] = [2_400, 3_092, 2_495, 5_080, 2_500]
         return zip(days, zip(kilometres, seconds)).flatMap { day, ride -> [RunHistoryItem] in
             [true, false].map { isIndoor in
                 RunHistoryItem(id: "ride-\(Int(day))-\(isIndoor)", recordID: nil, title: "Ride", startedAt: instant.addingTimeInterval(-86_400 * day),
@@ -246,7 +246,7 @@ final class WrittenRace: RunSource {
     }
 
     private func hold(at now: Date) {
-        body?.turns?.take(0, at: now)
+        body?.turns?.pause(at: now)
         body?.clock.pause(at: now)
         body?.pauseRace(at: now)
     }

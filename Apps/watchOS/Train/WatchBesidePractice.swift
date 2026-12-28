@@ -47,7 +47,7 @@ enum WatchBesideBoards {
             let race = page.isRow
                 ? Race(plannedMetres: 5_000, metresPerSecond: 500 / 122, usualSpeed: 500 / 125, ghostName: RaceWords.lastTime, ghostMetres: 3_473,
                        ghostMetresPerSecond: 4, levels: [.init(skill: .back, level: 57, atMetres: 3_983, isReached: false)], at: 3_483)
-                : Race(plannedMetres: 20_000, metresPerSecond: 35.4 / 3.6, usualSpeed: 9, cadence: 88, ghostName: RaceWords.lastTime, ghostMetres: 13_846,
+                : Race(plannedMetres: 20_000, metresPerSecond: 35.4 / 3.6, usualSpeed: 9, cadence: 67, ghostName: RaceWords.lastTime, ghostMetres: 13_846,
                        ghostMetresPerSecond: 9, levels: [.init(skill: .endurance, level: 62, atMetres: 14_600, isReached: false)], at: 13_900)
             return BesideState(workoutID: id, revision: 2, kind: page.isRow ? .row : .ride, startedAt: now - page.gone, metres: page.isRow ? 3_483 : 13_900, race: race)
         }

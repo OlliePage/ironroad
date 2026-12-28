@@ -96,8 +96,10 @@ struct InkedMapPainterTests {
         #expect(!Self.painted.country.bridges.isEmpty)
         for bridge in Self.painted.country.bridges {
             let middle = PagePoint(x: (bridge.start.x + bridge.end.x) / 2, y: (bridge.start.y + bridge.end.y) / 2)
-            // Straight down the page from its middle, somewhere there is a rail.
-            let near = (0...20).map { over.at(PagePoint(x: middle.x, y: middle.y + Double($0) - 4)) }
+            // Straight across it from its middle, on the side that is nearer. A bridge up the page has that rail beside it, not below.
+            let long = bridge.start.distance(to: bridge.end)
+            let across = PagePoint(x: (bridge.start.y - bridge.end.y) / long, y: (bridge.end.x - bridge.start.x) / long)
+            let near = (-20...20).map { over.at(PagePoint(x: middle.x + across.x * Double($0), y: middle.y + across.y * Double($0))) }
             #expect((near.max() ?? 0) > 60)
         }
     }
