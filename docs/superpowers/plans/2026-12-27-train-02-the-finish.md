@@ -16,12 +16,11 @@ first, the same view plays inside today's result cover, using the inbox's saved 
 until the workout is saved"; [programme](2026-12-27-train-0-programme.md) slice 2 and "Laid in slice 1" point 11; board
 `design/concepts/train/03b-finish-and-level-up.png`.
 
-**Roadmap nodes,** one for each branch, because `claim.py` will not claim a node again once it is released: `sh-train-result-claim`
-(new; area `outcomes`, S; depends on slice 1's `sh-train-log-iphone`; released as `dark`, switched off by "nothing claims a result
-until the finish") and `sh-train-finish` (new; area `outcomes`, M; depends on the first). `releaseExemption` as on the other Train
+**Roadmap nodes,** both on one branch, `claude/sh-train-finish`: `sh-train-result-claim`
+(new; area `outcomes`, S; depends on slice 1's `sh-train-log-iphone`; released as `branch` after Task 2) and `sh-train-finish` (new; area `outcomes`, M; depends on the first). `releaseExemption` as on the other Train
 nodes.
 
-**Pull requests:** 2a the inbox rule (Tasks 1 and 2, nothing new to see), 2b the pour (Tasks 3 to 8). One release after 2b.
+**Pull requests:** one for the whole slice, and one release after it.
 
 ## Constraints
 
@@ -43,10 +42,12 @@ nodes.
 - Pet wins and the names of weekend or comeback bonuses are not drawn on the pour. Their XP is already in the server's figures, and
   the result opened from the Log still names what it names today.
 
-**Names.** Slice 1 was planned but not built when this was written. `LiveWorkout`, `LiveWorkoutStore` and its `Saved`,
-`FinishWorkoutScreen`, `LiveWorkoutHost`, `WorkoutCoverPolicy`, `TrainPlace`, `TrainPageLayout`, `SetComparison`,
-`WorkoutLogCopy`, `LoggedWorkouts` and the inbox's `isHeldByWorkout`, `openResult(id:)` and `shownElsewhere` are its plan's
-names. If the code uses another, use the code's.
+**Names, as slice 1 was built.** The finish already outlives the workout: `LiveWorkoutStore.finish` holds what was saved,
+`isSaved` and `saved` (`WorkoutOutbox.Saved`) say what became of it, `hasPage` keeps the host up and `leaveFinish()` closes it. So
+Task 6 needs no `finished` or `closeFinish()` of its own; where it names them, read `finish` with `isSaved`, and `leaveFinish()`.
+`SavedResult`, run by `TrainLifecycle` when `saved` changes, asks for the result and opens the cover with `openResult(id:)`: the claim
+takes its place. `FinishPresentation.skills` already gives the rows in their order, and `FinishPresentation` the words. The 20 seconds
+are `Services.resultWait`; after them the page says "XP on its way" and "Saved", and `SavedResult` goes on asking.
 
 ## Pictures to draw first
 
@@ -129,7 +130,7 @@ func releaseClaim(workoutID: String)                           // the finish has
 ```
 
 The claim is by **workout ID**. Slice 1's `shownElsewhere` holds the result's own ID, which the phone does not know until Save
-is answered, and a push can beat that answer. The claim replaces `shownElsewhere`; its two tests move to the claim.
+is answered, and a push can beat that answer. The claim replaces `shownElsewhere`, which nothing used; its two tests are the claim's.
 `openResult(id:)` stays for the Log and the Watch. `isHeldByWorkout` still holds back every other result while the finish is in
 front. The rules:
 
@@ -147,9 +148,7 @@ front. The rules:
   has not come, it arrives by the ordinary route.
 - The claim lives in memory and ends with `invalidate(connection:)`. A relaunch is Task 2's business.
 
-- [ ] Claim the node, open the draft pull request, and correct this plan in its first commit against slice 1 as merged: every
-  name above; every use of `shownElsewhere`; that Save still clears the workout before it sends, and the host still closes
-  before `openResult` (Task 6 changes both); what the finish does after 20 seconds.
+- [x] Claim the node, open the draft pull request, and correct this plan against slice 1 as merged (see Names).
 - [ ] Write the failing suite `PhoneClaimedResultTests`, with `PhoneOutcomeAPIFake`, `phoneOutcomeFixture(workoutID:)` and
   `phonePushPayload(eventID:)` from `PhoneOutcomeInboxTests.swift`. `W` is `"ironroad-11111111-1111-4111-8111-111111111111"`:
   - `everyRouteGivesOneClaimedResult`, arguments refresh, foreground push, `fetchClaimedResult`, and each pair in both orders:
