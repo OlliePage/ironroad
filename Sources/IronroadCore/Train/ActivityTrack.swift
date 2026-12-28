@@ -1,0 +1,123 @@
+import Foundation
+
+/// Where a run's distance came from.
+public enum ActivityDistanceSource: String, Codable, Sendable { case gps, typed, machine, watch }
+
+/// `POST /activities/track`: how far a run had gone at every ten seconds of
+/// active time. It says how far and when, never where, and no heart rate: the
+/// route refuses a body with any other key in it.
+public struct ActivityTrackSubmission: Codable, Sendable, Equatable {
+    public static let stepSeconds = 10
+    /// Twelve hours.
+    public static let maximumPoints = 4_320
+    public static let maximumBodyBytes = 65_536
+    public static let keys: Set<String> = [
+        "recordID", "runID", "activity", "startedAt", "endedAt", "activeSeconds", "distanceMetres", "isIndoor",
+        "distanceSource", "stepSeconds", "metres",
+    ]
+
+    /// The run's ID in `POST /activities/health`: `ActivityAwards.healthRecordID`.
+    public let recordID: String
+    public let runID: String
+    public let activity: ActivityType
+    public let startedAt: Date
+    public let endedAt: Date
+    public let activeSeconds: Double
+    public let distanceMetres: Double
+    public let isIndoor: Bool
+    public let distanceSource: ActivityDistanceSource
+    public let stepSeconds: Int
+    /// The total at `(index + 1) * stepSeconds` seconds of active time. Empty
+    /// for a distance that was typed.
+    public let metres: [Double]
+
+    /// Keeps `metres` to a tenth, which is what fits a long run in the body.
+    public init(recordID: String, runID: String, activity: ActivityType, startedAt: Date, endedAt: Date, activeSeconds: Double,
+                distanceMetres: Double, isIndoor: Bool, distanceSource: ActivityDistanceSource,
+                stepSeconds: Int = ActivityTrackSubmission.stepSeconds, metres: [Double]) {
+        self.recordID = recordID
+        self.runID = runID
+        self.activity = activity
+        self.startedAt = startedAt
+        self.endedAt = endedAt
+        self.activeSeconds = activeSeconds
+        self.distanceMetres = distanceMetres
+        self.isIndoor = isIndoor
+        self.distanceSource = distanceSource
+        self.stepSeconds = stepSeconds
+        self.metres = metres.map { ($0 * 10).rounded() / 10 }
+    }
+
+    /// Nil when it can be kept, or the reason it cannot.
+    public func validate() -> String? {
+        guard stepSeconds == Self.stepSeconds else { return "invalid_step" }
+        guard metres.count <= Self.maximumPoints else { return "too_many_points" }
+        guard (1...128).contains(recordID.utf8.count), (1...128).contains(runID.utf8.count), endedAt > startedAt,
+              activeSeconds.isFinite, activeSeconds > 0,
+              HealthActivities.activeSeconds(activeSeconds, within: endedAt.timeIntervalSince(startedAt)) != nil,
+              distanceMetres.isFinite, distanceMetres >= 0, metres.allSatisfy({ $0.isFinite && $0 >= 0 })
+        else { return "invalid_figures" }
+        guard zip(metres, metres.dropFirst()).allSatisfy({ $0 <= $1 }) else { return "not_rising" }
+        guard let last = metres.last else { return nil }
+        guard abs(Double(metres.count) - (activeSeconds / Double(stepSeconds)).rounded(.down)) <= 1 else { return "wrong_length" }
+        return last > distanceMetres * 1.05 ? "past_the_distance" : nil
+    }
+}
+
+/// One earlier run, for choosing what to race.
+public struct RunHistoryItem: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    /// What `GET /activities/track/:recordID` is asked for. Optional because
+    /// older runs will have none.
+    public let recordID: String?
+    public let title: String
+    public let startedAt: Date
+    public let activeSeconds: Double
+    public let distanceMetres: Double
+    /// Whether there are points to race. A typed distance has none.
+    public let hasTrack: Bool
+    /// A `LogBadge`, as the word that was sent.
+    public let source: String
+
+    public init(id: String, recordID: String?, title: String, startedAt: Date, activeSeconds: Double, distanceMetres: Double,
+                hasTrack: Bool, source: String) {
+        self.id = id
+        self.recordID = recordID
+        self.title = title
+        self.startedAt = startedAt
+        self.activeSeconds = activeSeconds
+        self.distanceMetres = distanceMetres
+        self.hasTrack = hasTrack
+        self.source = source
+    }
+}
+
+/// `GET /activities/history`, newest first.
+public struct RunHistoryPayload: Codable, Sendable, Equatable {
+    public static let defaultLimit = 100
+    public static let limits = 1...200
+
+    public let items: [RunHistoryItem]
+    /// Sent back as `before` for the next page. Missing on the last one.
+    public let next: String?
+
+    public init(items: [RunHistoryItem], next: String?) {
+        self.items = items
+        self.next = next
+    }
+}
+
+/// `GET /activities/track/:recordID`.
+public struct ActivityTrackPayload: Codable, Sendable, Equatable {
+    public let activeSeconds: Double
+    public let distanceMetres: Double
+    public let stepSeconds: Int
+    public let metres: [Double]
+
+    public init(activeSeconds: Double, distanceMetres: Double, stepSeconds: Int, metres: [Double]) {
+        self.activeSeconds = activeSeconds
+        self.distanceMetres = distanceMetres
+        self.stepSeconds = stepSeconds
+        self.metres = metres
+    }
+}

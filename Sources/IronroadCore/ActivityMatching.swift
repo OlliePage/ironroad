@@ -59,6 +59,31 @@ public enum ActivityMatching {
         return .doubtful(closest.0)
     }
 
+    /// How much of its time an Apple Health recording must share with another
+    /// before the player is asked whether they are one outing.
+    public static let sameSourceShare = 0.95
+
+    /// Overlap divided by the shorter of the two windows. Nobody runs twice at
+    /// once, so a short recording inside a long one shares all of its time.
+    public static func sharedTime(_ a: ActivityRecord, _ b: ActivityRecord) -> Double {
+        let shorter = min(a.windowEnd.timeIntervalSince(a.windowStart), b.windowEnd.timeIntervalSince(b.windowStart))
+        guard shorter > 0 else { return 0 }
+        return max(0, min(a.windowEnd, b.windowEnd).timeIntervalSince(max(a.windowStart, b.windowStart))) / shorter
+    }
+
+    /// The recording this one may be a second copy of, when two apps put one
+    /// outing in Apple Health. It is always asked about and never joined
+    /// unasked: `decide` compares Hevy with Health only, so both would be paid.
+    /// `standing` holds records that are paid, or stand for a paid one.
+    public static func sameSourceDouble(newcomer: ActivityRecord, standing: [Candidate]) -> Candidate? {
+        guard newcomer.source == .health else { return nil }
+        return standing
+            .filter { $0.record.source == .health && $0.record.activity == newcomer.activity && $0.record.recordID != newcomer.recordID }
+            .map { (candidate: $0, share: sharedTime(newcomer, $0.record)) }
+            .filter { $0.share >= sameSourceShare }
+            .min { ($1.share, $0.candidate.record.recordID) < ($0.share, $1.candidate.record.recordID) }?.candidate
+    }
+
     /// The Health window inside the Hevy window, widened by the grace.
     public static func timingAgrees(_ a: ActivityRecord, _ b: ActivityRecord, graceSeconds: Double) -> Bool {
         guard a.source != b.source else { return false }

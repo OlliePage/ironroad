@@ -32,7 +32,7 @@ struct ActivityLootTests {
           arguments: [(ActivitySource.health, 1), (.hevy, 0)])
     func chestHoldsWhatTheRollsWon(source: ActivitySource, cluesCompleted: Int) throws {
         let database = try IronroadDatabase.inMemory()
-        let runs = (0..<12).map { fullSizeRun($0, source: source) }
+        let runs = (0..<12).map { fullSizeRun($0, source: source, later: Double($0) * 1_800) }
         for run in runs { try arrive(run, database) }
         for moment in ["as recorded", "after a replay"] {
             var filled = 0, clues = 0

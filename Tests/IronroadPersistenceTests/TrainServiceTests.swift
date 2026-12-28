@@ -412,7 +412,10 @@ struct TrainServiceTests {
                 let logged = log.filter { $0.title == title }.max { $0.endedAt < $1.endedAt }?.totalXPIncludingMuscleMemory
                 let card = try #require(cards.first { $0.routineID == title }).lastXP, start = try await world.start(title).lastXP
                 #expect((logged == nil) == (when == "both deleted" && title == "all"))
-                #expect((logged == nil) == (card == nil) && abs((logged ?? 0) - (card ?? 0)) < 1e-6 && start == card, "\(when), \(title)")
+                // Apart, because the Linux compiler gives up on them as one sum.
+                #expect((logged == nil) == (card == nil), "\(when), \(title)")
+                #expect(abs((logged ?? 0) - (card ?? 0)) < 1e-6, "\(when), \(title)")
+                #expect(start == card, "\(when), \(title)")
             }
         }
         try await compare("as done")

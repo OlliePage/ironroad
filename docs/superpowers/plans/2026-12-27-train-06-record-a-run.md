@@ -123,10 +123,10 @@ in `boards/`.
   `WorkoutCoverPolicy`, `TrainPlayerFigures`, `GET /train/figures`, `LogBadge`, `TrainParts`, `IRONROAD_TRAIN_PARTS`. Slice 2:
   `claimResult`, `releaseClaim`, `isRecordedHere` and its `recordedRuns`, `owesPour`, `WorkoutFinishSummary`, `WorkoutPourScreen`,
   `closeFinish`.
-- [ ] The migration is v96 (v95 is slice 1's; slice 5 takes v97 after this one) and the pinned route count in
-  `PlayerRouteAccessTests.swift` and `WatchKeyRouteTests.swift` goes from 91 to 94 here. Slice 5 comes later. If the order of
+- [x] The migration is v97 (v95 is slice 1's, v96 is `decay-speed`; slice 5 takes the next free number) and the pinned route count
+  in `PlayerRouteAccessTests.swift` and `WatchKeyRouteTests.swift` goes from 95 to 98 here. Slice 5 comes later. If the order of
   merging has changed, the numbers follow it.
-- [ ] `SQLiteHealthActivityStore.answerToARepeat`, `resolveActivity`, `readMatchCandidates`, `rematchLeftoverRecords` and
+- [x] `SQLiteHealthActivityStore.answerToARepeat`, `resolveActivity`, `readMatchCandidates`, `rematchLeftoverRecords` and
   `sameOuting` still behave as Task 3 says. `ScoringVersion.supported(id:)` still knows the version the server stamps.
 - [ ] If slice 8 merged first, it took `HeartRateSource`, `HeartRateReading`, `SavedWorkout` and `WorkoutRecorderSave` word for word
   from Task 6: use its files.
@@ -160,20 +160,20 @@ own, because `readMatchCandidates` leaves out records from the newcomer's own so
 function. The two answers use today's route: "same" pays the activity once, by the richer record (the first one when they are
 equal, as `payingRecord` rules today), and "separate" founds the second one's own activity.
 
-- [ ] Failing tests. `sharedTime`: 30:00 against 28:30 inside it gives 1.0; 1,800 s each, 90 s apart gives exactly 0.95 and asks;
+- [x] Failing tests. `sharedTime`: 30:00 against 28:30 inside it gives 1.0; 1,800 s each, 90 s apart gives exactly 0.95 and asks;
   91 s apart does not. Store: run A 5,000 m paid, copy B 20 s later at each end and 5,100 m comes back `.recorded` with `linkState
   == .pending`, no skill total changed and one open question; answering "same" leaves totals unchanged; answering "separate" adds
   B's XP; after "separate", a third copy C asks too; a walk at the same times is recorded and paid; deleting A then rematches B and
   pays it once.
-- [ ] Three existing `SameOutingTests` change on purpose, and their names say so: `howFarApartTheTimesMayBe` (2.1, −2.1 and 3 s now
+- [x] Three existing `SameOutingTests` change on purpose, and their names say so: `howFarApartTheTimesMayBe` (2.1, −2.1 and 3 s now
   ask), `howFarApartTheDistancesMayBe` and `aCorrectedDistance` (the second is stored but asked about, not paid), and
   `whichOfTwoIsMeant`, which must answer "separate" before it deletes the second ride.
-- [ ] Copy test: with one Hevy record, `questionDetail` is unchanged. With both from Health it is a new
+- [x] Copy test: with one Hevy record, `questionDetail` is unchanged. With both from Health it is a new
   `questionDetailTwoApps`, "Two apps recorded something like this. It counts once until you choose.", chosen where
   `SQLiteActivityReceipts.swift` builds the question.
-- [ ] Run `swift test --filter 'ActivityMatchingTests|SameOutingTests'`. Expect "type 'ActivityMatching' has no member
+- [x] Run `swift test --filter 'ActivityMatchingTests|SameOutingTests'`. Expect "type 'ActivityMatching' has no member
   'sharedTime'".
-- [ ] Implement, run again, run `swift test --filter ActivityIdentityTests`, commit "Ask when two Health recordings share a run".
+- [x] Implement, run again, run `swift test --filter ActivityIdentityTests`, commit "Ask when two Health recordings share a run".
 
 ### Task 4: The distance track
 
@@ -195,13 +195,13 @@ public struct ActivityTrackSubmission: Codable, Sendable, Equatable {
 its row, for the badge. Reasons: `invalid_step`, `too_many_points`, `not_rising`, `wrong_length` (list not empty and more than one
 away from `floor(activeSeconds / 10)`), `past_the_distance` (last point above distance × 1.05), `invalid_figures`.
 
-- [ ] Failing test `ActivityTrackTests`: one valid case, one per reason, 4,320 points accepted and 4,321 refused, and the longest
+- [x] Failing test `ActivityTrackTests`: one valid case, one per reason, 4,320 points accepted and 4,321 refused, and the longest
   body encodes to fewer than 65,536 bytes.
-- [ ] `swift test --filter ActivityTrackTests`, expect "cannot find 'ActivityTrackSubmission' in scope". Implement, pass, commit.
+- [x] `swift test --filter ActivityTrackTests`, expect "cannot find 'ActivityTrackSubmission' in scope". Implement, pass, commit.
 
 ### Task 5: Its table and three routes
 
-**Migration** `v96-activity-track`:
+**Migration** `v97-activity-track`:
 ```sql
 CREATE TABLE activity_track (user_id TEXT NOT NULL REFERENCES account(user_id), record_id TEXT NOT NULL, run_id TEXT NOT NULL, activity_type TEXT NOT NULL,
   started_at REAL NOT NULL, active_seconds REAL NOT NULL, distance_metres REAL NOT NULL, is_indoor INTEGER NOT NULL,
@@ -210,13 +210,19 @@ CREATE TABLE activity_track (user_id TEXT NOT NULL REFERENCES account(user_id), 
 ```
 | Route | Scope | Answers |
 |---|---|---|
-| `POST /activities/track` | `.appWrite`, no Watch until slice 13 | 201; same body again 200; another body for that record 409 `track_conflict`; no such run 404 `record_not_found`; track and record more than 5% apart when both have a distance 422 `distance_disagrees` |
+| `POST /activities/track` | `.appWrite`, no Watch until slice 13 | 201 and 200 have no body. 201; same body again 200; another body for that record 409 `track_conflict`; no such run 404 `record_not_found`; track and record more than 5% apart when both have a distance 422 `distance_disagrees` |
 | `GET /activities/history?kind=running&limit=100&before=<id>` | `.read` | newest first: `{"items":[{"id","recordID","title","startedAt","activeSeconds","distanceMetres","hasTrack","source"}],"next":null}` |
 | `GET /activities/track/:recordID` | `.read` | the submission's `activeSeconds`, `distanceMetres`, `stepSeconds`, `metres`; 404 when there is none |
 
 The run is found by `recordID`, else by `sameOuting` on activity, both ends and distance, and the track is stored under the ID it
 was found by. That matters when a run was sent under `runID` but Health's copy had come first: the run was answered `duplicate`
 and `health-<runID>` was never stored.
+
+**As built (28 December 2026).** The routes are inside Train's switch: 503 while `run` is off, 403 `logging_unavailable` for anyone but
+the owner. A track that is not valid is 400 `activity_track_invalid` with its reason; a body with any other key is 400
+`invalid_request`. `ActivityTrackSubmission.init` rounds `metres` to 0.1. `next` is left out on the last page. In the history
+`recordID` is the record that has the track, which is not always the one that pays, and `hasTrack` is false for a typed run, whose
+track has no points. The route tests are in `TrainRouteTests`. `ActivityTrackClient.swift` moves to 6b, where it is first called.
 
 **Produces,** in `ActivityTrack.swift`, and in `ActivityTrackClient.swift` the three calls:
 ```swift
@@ -239,16 +245,16 @@ or no time. `id` is the row's own; `recordID` is optional in the app's type from
 have none. `limit` is 1 to 200. `kind`, and a track's `activity`, may be any `ActivityType`; the app asks for running and walking
 here. A stored track also sets slice 1's source badge to Ironroad.
 
-- [ ] Failing tests. `SQLiteActivityTrackStoreTests`: the five answers above; two players with the same record ID never see each
+- [x] Failing tests. `SQLiteActivityTrackStoreTests`: the five answers above; two players with the same record ID never see each
   other; deleting the workout removes it from history; a pending double is absent; a track naming an unknown record with the times
-  of a stored one is kept under the stored one's ID, and one with other times is 404; paging 250 runs by 100 gives 250 different
-  IDs. `ActivityTrackRouteTests`: status codes, a body of 65,537 bytes refused, an unknown query item refused as other GETs do.
-- [ ] Add `.account("activity_track")` after `activity_settlement` in `AccountTableManifest`, the ledger test's row, three routes
+  of a stored one is kept under the stored one's ID, and one with other times is 404; paging gives each run once, two that began
+  together included. `TrainRouteTests`: status codes, a body of 65,537 bytes refused, an unknown query item refused as other GETs do.
+- [x] Add `.account("activity_track")` after `activity_settlement` in `AccountTableManifest`, the ledger test's row, three routes
   to both pinned counts, `UnconfiguredWriteRouteTests`, `OperatorSummaryTests` and `TwoPlayersTests` where they list routes or
   tables.
-- [ ] Check that slice 1's test still holds: `GET /train/figures` with no `ids` and `run` alone on is 200 with an empty list.
-- [ ] Add a dated line under decision 16 in the decisions file: Ollie, 27 December 2026, the distance every ten seconds too.
-- [ ] Run `swift test --filter 'ActivityTrack|TrainRoute|MigrationLedger|MigrationPortability|PlayerRouteAccess|WatchKeyRoute'`,
+- [x] Check that slice 1's test still holds: `GET /train/figures` with no `ids` and `run` alone on is 200 with an empty list.
+- [x] Add a dated line under decision 16 in the decisions file: Ollie, 27 December 2026, the distance every ten seconds too.
+- [x] Run `swift test --filter 'ActivityTrack|TrainRoute|MigrationLedger|MigrationPortability|PlayerRouteAccess|WatchKeyRoute'`,
   expect no such table and 404. Implement in the shape of `XPForecastRoutes.swift` (`registerActivityTrackRoutes`). Pass, then
   `./scripts/linux-migration-gate.sh --work-dir <scratch>`, `./scripts/test.sh`, commit, merge 6a, release the server, release
   `in-train-track` as `dark`.

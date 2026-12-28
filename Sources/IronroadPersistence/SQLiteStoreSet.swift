@@ -83,6 +83,7 @@ public struct SQLiteStoreSet: Sendable {
     public let watchKeys: SQLiteWatchKeyStore
     public let usage: SQLiteUsageStore
     public let loggedWorkouts: SQLiteLoggedWorkoutStore
+    public let activityTracks: SQLiteActivityTrackStore
 
     public init(
         database: IronroadDatabase,
@@ -164,6 +165,7 @@ public struct SQLiteStoreSet: Sendable {
         self.watchKeys = SQLiteWatchKeyStore(database: database)
         self.usage = SQLiteUsageStore(database: database)
         self.loggedWorkouts = SQLiteLoggedWorkoutStore(database: database)
+        self.activityTracks = SQLiteActivityTrackStore(database: database)
         self.mixing = SQLiteItemMixStore(database: database)
         self.drinking = SQLiteItemDrinkStore(database: database)
         self.lamps = SQLiteLampStore(database: database, rules: lampRules, liveDecay: decayDigestEnabled,
@@ -405,7 +407,8 @@ public struct SQLiteStoreSet: Sendable {
             signIns: signIns,
             watchKeys: watchKeys,
             usage: usage,
-            loggedWorkouts: loggedWorkouts
+            loggedWorkouts: loggedWorkouts,
+            activityTracks: activityTracks
         )
     }
 }

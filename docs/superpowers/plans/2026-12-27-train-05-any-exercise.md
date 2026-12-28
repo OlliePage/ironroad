@@ -185,7 +185,7 @@ one place the webhook, the import and the retry all pass, and the end time is no
   Energy debit, one left-out row, ledger row `completed`); `backOn` (switched on at 20:00, the 18:30 one delivered again: still
   out; one that ended at 20:30 scores); `ourOwn` (an `ironroad-` workout scores while Hevy is off).
 - [ ] `PKG WorkoutSourcesTests` and the others; expected `cannot find 'HevySwitch' in scope`. Implement, add the migration's name
-  (v97 as planned) to `MigrationLedgerTests`, run the Linux migration check (`./scripts/linux-migration-gate.sh --work-dir "$S/linux"`). Commit.
+  (v98, or the next free number) to `MigrationLedgerTests`, run the Linux migration check (`./scripts/linux-migration-gate.sh --work-dir "$S/linux"`). Commit.
 
 ### Task 3: What is already in the Log stays, and no alarm rings
 
@@ -448,7 +448,7 @@ struct LoadedBarLayout: Equatable {
 
 ## Server, storage and release notes
 
-- **Migration:** `hevy-source`, two new tables, v97 as planned, or the next free number when it merges. Two `.account` lines in the manifest.
+- **Migration:** `hevy-source`, two new tables, v98, or the next free number when it merges. Two `.account` lines in the manifest.
   Passed on Linux first.
 - **Routes:** three more, so `PlayerRouteAccessTests` and `WatchKeyRouteTests` go up by 3 from whatever they hold that day (94
   after slice 6 as planned, so 97). `PUT /workout-sources` joins the list in `UnconfiguredWriteRouteTests` and `writeStores`. None
