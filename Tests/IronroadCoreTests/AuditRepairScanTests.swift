@@ -1,10 +1,10 @@
 import Foundation
 import Testing
 
-/// Guards for three repairs from the 3 October audit that a rendered text test
+/// Guards for four repairs from the 3 October audit that a rendered text test
 /// cannot see, because each is about a picture or an edge: the panel's fade (F06),
-/// the icon on each inbox level tile (F13) and the item collection's pictures
-/// (F46). Source scans, because the Core test target cannot render SwiftUI.
+/// the icon on each inbox level tile (F13), the bar behind a skill tile's progress
+/// (F18) and the item collection's pictures (F46). Source scans, because the Core test target cannot render SwiftUI.
 /// The last test runs every check against the code the audit photographed.
 @Suite("Audit repairs")
 struct AuditRepairScanTests {
@@ -23,6 +23,20 @@ struct AuditRepairScanTests {
             .contains { $0.arguments == "gains: gains" }
             && SwiftCallChain.calls(named: "SkillIcon", in: tiles).map(\.arguments) == ["skill: skill"]
             && String(decoding: SwiftLiteralMask.mask(tiles), as: UTF8.self).contains("let skill = gain.subject.skill")
+    }
+
+    /// The empty part of a progress bar is drawn whatever the skill's state.
+    static func alwaysDrawsTheTrack(_ component: String) -> Bool {
+        declaration("SkillProgressBar", in: component).filter { !$0.isWhitespace }
+            .contains("ZStack(alignment:.leading){Rectangle().fill(isDecaying?IronroadStyle.rustTrack:track)")
+    }
+
+    /// A grid tile asks for the lighter track: the page's own is nearly the
+    /// colour of the stone, so the bar would still look like a loose dot.
+    static func tileShowsItsTrack(_ grid: String) -> Bool {
+        // `SkillProgressBar.tileTrack` is the name too, but not a bar.
+        let bars = SwiftCallChain.calls(named: "SkillProgressBar", in: grid).filter { !$0.arguments.isEmpty }
+        return !bars.isEmpty && bars.allSatisfy { $0.arguments.contains("track: SkillProgressBar.tileTrack") }
     }
 
     /// `ItemArtwork` knows which picture an item has. An entry's own asset name
@@ -51,6 +65,13 @@ struct AuditRepairScanTests {
         #expect(Self.drawsEachSkillsIcon(try SwiftLiteralMask.source("Apps/iOS/PhoneNotificationOverlay.swift")))
     }
 
+    @Test("F18: a skill tile shows the whole bar, so a level just begun is not a stray dot")
+    func skillTilesShowTheWholeBar() throws {
+        #expect(Self.alwaysDrawsTheTrack(try SwiftLiteralMask.source("Apps/Shared/PixelIcon.swift")))
+        #expect(Self.tileShowsItsTrack(try SwiftLiteralMask.source("Apps/iOS/PhoneSkillGridScreen.swift")))
+        #expect(Self.tileShowsItsTrack(try SwiftLiteralMask.source("Apps/iOS/Pad/PadSkillsPage.swift")))
+    }
+
     @Test("F46: a collection tile takes its picture from ItemArtwork")
     func collectionTilesUseItemArtwork() throws {
         #expect(Self.drawsItemArtwork(try SwiftLiteralMask.source("Apps/iOS/PhoneItemLogScreen.swift")))
@@ -67,6 +88,21 @@ struct AuditRepairScanTests {
             HStack(spacing: 12) {
                 PhoneOutcomeIcon(token: copy.icon).frame(width: 40, height: 40)
             }
+            """))
+        #expect(!Self.alwaysDrawsTheTrack("""
+            struct SkillProgressBar: View {
+                var body: some View {
+                    ZStack(alignment: .leading) {
+                        if showsTrack {
+                            Rectangle().fill(isDecaying ? IronroadStyle.rustTrack : IronroadStyle.inset)
+                        }
+                    }
+                }
+            }
+            """))
+        #expect(!Self.tileShowsItsTrack("""
+            SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying,
+                             height: Layout.barHeight, showsTrack: snapshot.isDecaying)
             """))
         #expect(!Self.drawsItemArtwork("""
             struct PhoneItemLogArt: View {

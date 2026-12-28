@@ -390,21 +390,21 @@ struct StackedLevel: View {
 }
 
 /// The within-level progress bar shared by the skill grid tile and the skill
-/// page, so the two cannot drift. It is a bare fill; the page gives it a visible label.
+/// page, so the two cannot drift. The empty part is always drawn: a short fill with
+/// no bar behind it reads as a stray dot (audit F18). The page adds a visible label.
 struct SkillProgressBar: View {
+    /// The empty part on a grid tile, whose stone is too dark for `inset` to show.
+    static let tileTrack = IronroadStyle.muted.opacity(0.35)
+
     let progress: Double
     let isDecaying: Bool
     var height: CGFloat = 2
-    /// Whether the empty part of the bar is drawn. The grid tile sits on its own
-    /// stone and wants only the fill; the skill page wants the full track.
-    let showsTrack: Bool
+    var track: Color = IronroadStyle.inset
 
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                if showsTrack {
-                    Rectangle().fill(isDecaying ? IronroadStyle.rustTrack : IronroadStyle.inset)
-                }
+                Rectangle().fill(isDecaying ? IronroadStyle.rustTrack : track)
                 Rectangle().fill(isDecaying ? IronroadStyle.rustBar : IronroadStyle.phoneProgress)
                     .frame(width: proxy.size.width * min(max(progress, 0), 1))
             }
