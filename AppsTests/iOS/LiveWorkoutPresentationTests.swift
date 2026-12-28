@@ -77,7 +77,7 @@ struct LiveWorkoutPresentationTests {
         var workout = LiveWorkout(payload, id: UUID(), at: TrainFixture.instant)
         try workout.log(.repetitions(8), at: TrainFixture.instant)
         func bar(_ workout: LiveWorkout) -> some View {
-            LiveWorkoutBar(workout: workout, isPad: false, canLog: true, open: {})
+            LiveWorkoutBar(workout: workout, isPad: false, open: {})
                 .environment(\.workoutInstant, TrainFixture.instant).frame(width: 358)
         }
         func height(_ workout: LiveWorkout) -> CGFloat {

@@ -77,7 +77,7 @@ struct WorkoutTotals: View {
 
     private var total: some View {
         HitTimeline(hit: hit) { time in
-            let shown = if let hit, let time { hit.total + (hit.gain * SetHitMotion.counted(time)).rounded() } else { workout.shownXP }
+            let shown = if let hit, let time { hit.total + hit.gain * SetHitMotion.counted(time) } else { workout.shownXP }
             IronroadStyle.numberText("\(XPFormat.whole(shown)) XP", size: sizes.total)
                 .font(IronroadStyle.gameFont(size: sizes.total))
                 .foregroundStyle(IronroadStyle.figure)

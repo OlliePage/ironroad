@@ -16,9 +16,6 @@ public enum WorkoutLogCopy {
     public static let tryAgain = "Try again"
     public static let warmUp = "Warm-up set"
     public static let sessionPays = "This session pays"
-    /// Until a set can be logged (`TrainBuild.canLog`), and the way out where Finish will stand.
-    public static let firstLook = "You can log your sets here in the next update. Nothing is saved yet."
-    public static let leave = "Leave"
 
     public static let finish = "Finish"
     public static let finishAll = "FINISH"
@@ -173,7 +170,7 @@ public enum WorkoutLogCopy {
     }
 
     static var all: [String] {
-        [title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp, sessionPays, firstLook, leave,
+        [title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp, sessionPays,
          finish, finishAll, allSetsDone, nextExercise, addSet, startNow, done, firstTime, xpWaiting, setHead, lastHead, xpHead,
          kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet,
          eachHand, added, ofHelp, restOver, restIsOver, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),

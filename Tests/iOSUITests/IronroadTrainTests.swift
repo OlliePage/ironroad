@@ -74,7 +74,7 @@ final class IronroadTrainTests: XCTestCase {
     /// page has to go there, or the tap seems to do nothing.
     func testAChosenRoutineIsBroughtIntoView() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The iPad has the card beside its list")
-        launch("--ironroad-train-first-look")
+        launch()
         tap("phone.navigation.train")
         XCTAssertTrue(app.buttons["train.start"].waitForExistence(timeout: 20))
         app.swipeUp()
@@ -547,7 +547,7 @@ final class IronroadTrainTests: XCTestCase {
         isGone("train.unsent.words")
     }
 
-    // MARK: - Before a set can be logged
+    // MARK: - The list, and what is read
 
     private func photograph(_ name: String) {
         // The whole screen: the app's own picture of itself is cropped on an iPad on its side.
@@ -574,59 +574,17 @@ final class IronroadTrainTests: XCTestCase {
         tap("train.routine.push-a")
     }
 
-    /// Everything the look holds, that it asks nothing, and that Leave is its end.
-    private func lookRound(planned: String? = "4 sets 80 kg × 8") {
-        XCTAssertEqual(app.staticTexts["train.first-look"].label, "You can log your sets here in the next update. Nothing is saved yet.")
-        XCTAssertEqual(app.staticTexts.matching(identifier: "train.first-look").count, 1)
-        if let planned { XCTAssertTrue(wordsWithDrawnCommas().contains(planned), "The planned sets are missing") }
-        XCTAssertFalse(app.alerts.firstMatch.exists)
-        XCTAssertFalse(XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch.exists, "The look asked for a permission")
-    }
-
-    private func leaveFor(_ page: String = "train.page") {
-        tap("train.leave")
-        XCTAssertTrue(element("train.workout").waitForNonExistence(timeout: 10), "Leave did not close the workout")
-        XCTAssertFalse(app.alerts.firstMatch.exists, "Leave asked a question")
-        XCTAssertTrue(element(page).waitForExistence(timeout: 10), "Leave did not return to TRAIN")
-        XCTAssertFalse(app.buttons["train.bar"].exists, "The bar outlived its workout")
-    }
-
-    func testAFirstLookIsShrunkOpenedAndLeft() throws {
+    func testALongRoutineNameIsWhole() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The iPad has its own test")
-        launch("--ironroad-train-first-look")
-        tap("phone.navigation.train")
-        XCTAssertTrue(app.buttons["train.start"].waitForExistence(timeout: 20))
-        photograph("first-look-iphone-train")
-        startWorkout()
-        lookRound()
-        photograph("first-look-iphone")
-        tap("train.shrink")
-        tap("phone.navigation.home")
-        XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 10))
-        photograph("first-look-iphone-home")
-        tap("train.bar")
-        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
-        // Opened over Home, it still ends on TRAIN.
-        leaveFor()
-        photograph("first-look-iphone-left")
-        // The page underneath is not left dead: START opens it again.
-        tap("train.start")
-        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
-        // Closing the app ends it, and it is not there on coming back.
-        app.terminate()
-        app.launch()
-        tap("phone.navigation.train")
-        XCTAssertTrue(app.buttons["train.start"].waitForExistence(timeout: 20))
-        XCTAssertFalse(app.buttons["train.bar"].exists)
-        XCTAssertFalse(element("train.workout").exists)
-        chooseTheLongName("first-look-iphone-long-name")
+        launch()
+        chooseTheLongName("iphone-long-name")
     }
 
-    func testAFirstLookOnIPadIsShrunkOpenedAndLeft() throws {
+    func testChoosingARoutineOnIPadMovesNothing() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "These need an iPad")
         XCUIDevice.shared.orientation = .landscapeLeft
-        launch("--ironroad-train-first-look")
-        chooseTheLongName("first-look-ipad-long-name")
+        launch()
+        chooseTheLongName("ipad-long-name")
         // Another routine changes the card beside the list, and moves nothing in the list.
         let rows = { ["push-a", "pull-b", "legs", "shoulders"].map { self.element("train.routine.\($0)").frame } }
         let stood = rows()
@@ -636,65 +594,187 @@ final class IronroadTrainTests: XCTestCase {
             XCTAssertEqual(rows(), stood, "Choosing \(name) moved the list")
             XCTAssertFalse(element("train.workout").exists, "Choosing \(name) started it")
         }
-        startWorkout()
-        lookRound()
-        photograph("first-look-ipad")
-        tap("phone.navigation.home")
-        XCTAssertTrue(app.buttons["train.bar"].waitForExistence(timeout: 10), "Home opened without the workout's bar")
-        photograph("first-look-ipad-home")
-        tap("train.bar")
-        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
-        XCUIDevice.shared.orientation = .portrait
-        XCTAssertTrue(app.buttons["train.leave"].waitForExistence(timeout: 10))
-        photograph("first-look-ipad-upright")
-        leaveFor()
-        photograph("first-look-ipad-left")
         // And from a routine's own page.
         app.staticTexts["train.card.title"].tap()
         XCTAssertTrue(element("train.routine-page").waitForExistence(timeout: 10))
-        // Its exercises cannot be tapped yet, so they stand as they do in the workout, without a frame.
-        XCTAssertTrue(element("train.exercise").waitForExistence(timeout: 10), "The exercises look like buttons")
+        XCTAssertTrue(element("train.session-pays").waitForExistence(timeout: 10))
         XCTAssertTrue(wordsWithDrawnCommas().contains("4 sets 80 kg × 8"))
-        photograph("first-look-ipad-routine")
+        photograph("ipad-routine")
         tap("train.start")
         XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
-        leaveFor("train.routine-page")
     }
 
-    /// The whole look with real routines, on iPhone and iPad:
-    /// `tools/qa/check_train.py phone --test IronroadTrainTests/testALookOnThePracticeServer`.
-    func testALookOnThePracticeServer() async throws {
+    // MARK: - On the practice server
+    // The real app against a real server, on iPhone and iPad, one at a time:
+    // `tools/qa/check_train.py phone --routine r-legs-a --test IronroadTrainTests/<name>`.
+
+    /// Connected, with Legs A begun: a warm-up, two exercises in a superset, a
+    /// range of repetitions and one of the player's own that was never done.
+    private func startLegs() async throws -> PracticeServer {
         let server = try PracticeServer()
-        let isPad = UIDevice.current.userInterfaceIdiom == .pad
         app = XCUIApplication()
         app.launchArguments = ["--ironroad-home-first"]
         app.launch()
         try server.connect(app, in: self)
-        // This server has never read the routines, and nobody asks it to.
-        tap("phone.navigation.train")
-        tap("train.routine.r-pull-a")
-        XCTAssertEqual(app.staticTexts["train.card.title"].label, "Pull A")
+        turnForThisDevice()
+        startAgain()
+        return server
+    }
+
+    private func startAgain() {
+        if !element("train.page").exists { tap("phone.navigation.train") }
+        XCTAssertTrue(app.buttons["train.start"].waitForExistence(timeout: 20))
+        // On an iPhone the routine that was chosen is in the card and no longer in the list.
+        if !app.staticTexts["train.card.title"].label.hasPrefix("Legs A") { tap("train.routine.r-legs-a") }
         tap("train.start")
-        XCTAssertTrue(app.staticTexts["Bent Over Row (Barbell)"].waitForExistence(timeout: 10))
-        lookRound(planned: nil)
-        photograph("practice-look")
-        tap(isPad ? "phone.navigation.train" : "train.shrink")
-        // Another routine opens as itself, not as the one still in the bar.
-        tap("train.routine.r-legs-a")
-        tap("train.start")
-        XCTAssertTrue(app.staticTexts["Squat (Barbell)"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["Bent Over Row (Barbell)"].exists)
-        leaveFor()
+        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 20), "START did not open the workout")
+        exercise(is: "Squat")
+    }
+
+    /// The first rest asks for alerts, over the workout.
+    private func allowAlerts() {
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+    }
+
+    private func logTheSquats() {
+        log(8, rows: 1)
+        allowAlerts()
+        for row in 2...4 { log(6, rows: row) }
+        // Heavier than ever, and one more of them.
+        tap("train.weight")
+        tap("train.weight.more")
+        log(7, rows: 5)
+    }
+
+    private func logTheRest() {
+        tap("train.next-exercise")
+        for round in 1...3 {
+            log(8, rows: round - 1)
+            log(12, rows: round)
+        }
+        for count in [12, 6, 15] {
+            tap("train.next-exercise")
+            for row in 1...3 { log(count, rows: row) }
+        }
+    }
+
+    /// The finish's total, once the figures for its own instant are in or given up on.
+    private func finishedTotal() throws -> Int {
+        tap("train.finish")
+        XCTAssertTrue(app.buttons["train.finish.save"].waitForExistence(timeout: 10), "Finish did not open its page")
+        Thread.sleep(forTimeInterval: 7)
+        return try XCTUnwrap(Int(app.staticTexts["train.finish.total"].label.filter(\.isNumber)))
+    }
+
+    private func isOnTheResult(line: UInt = #line) {
+        let close = app.buttons.matching(NSPredicate(format: "label == 'Close' OR identifier == 'pad.outcome.close'")).firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 40), "The result did not open", line: line)
+        // Its XP counts up.
+        Thread.sleep(forTimeInterval: 3)
+        photograph("practice-result")
+        close.tap()
+        XCTAssertTrue(element("train.page").waitForExistence(timeout: 10), "Closing the result did not return to TRAIN", line: line)
+        XCTAssertFalse(element("train.finish.page").exists, line: line)
+        XCTAssertFalse(app.buttons["train.bar"].exists, "The bar outlived its workout", line: line)
+    }
+
+    private var loggedHere: XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'phone.workout.row.ironroad-'"))
+    }
+
+    func testAWholeWorkout() async throws {
+        let server = try await startLegs()
+        logTheSquats()
+        photograph("practice-squats")
+        logTheRest()
+        photograph("practice-all-done")
+        let shown = try finishedTotal()
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .portrait }
+        photograph("practice-finish")
+        tap("train.finish.save")
+        isOnTheResult()
+        try await server.check(ironroad: 1, hevy: 0, shown: shown)
+
+        // Hevy's own copy of it is paid nothing and is not in the Log.
+        try await server.sendHevysCopy()
+        try await server.check(ironroad: 1, hevy: 0, shown: shown)
+
+        tap("phone.navigation.adventure-log")
+        let row = loggedHere.firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "It is not in the Log")
+        XCTAssertEqual(loggedHere.count, 1)
+        photograph("practice-log")
+        row.swipeLeft()
+        let delete = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'phone.workout.delete.ironroad-' OR label == 'Delete'")).firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        delete.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 20), "It is still in the Log")
+        try await server.check(ironroad: 0, hevy: 0, shown: 0)
+    }
+
+    /// The app closed and opened, with something done in between.
+    private func openAgain(after between: () async throws -> Void = {}) async throws {
+        app.terminate()
+        try await between()
+        app.launch()
+        XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 20))
+    }
+
+    func testAWorkoutOutlivesAClosedAppAndAStoppedServer() async throws {
+        let server = try await startLegs()
+        logTheSquats()
+        let before = "\(total)"
+        try await openAgain()
+        tap("train.bar")
+        waitForRows(5, "opened again")
+        XCTAssertEqual(total, before)
         try await server.stop()
-        tap("train.start")
-        XCTAssertTrue(app.staticTexts["No signal"].waitForExistence(timeout: 20), "START said nothing with the server stopped")
+        logTheRest()
+        let shown = try finishedTotal()
+        tap("train.finish.save")
+        words("train.finish.saved", are: "Saved on this \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone")")
+        words("train.finish.note", are: "Sends when there is signal")
         photograph("practice-no-signal")
-        try await server.start()
-        tap("train.try-again")
-        XCTAssertTrue(app.staticTexts["No signal"].waitForNonExistence(timeout: 20))
-        tap("train.start")
-        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
-        leaveFor()
+        done()
+        tap("phone.navigation.adventure-log")
+        words("train.unsent.words", are: "Waiting to be sent")
+        try await openAgain { try await server.start() }
+        tap("phone.navigation.adventure-log")
+        XCTAssertTrue(loggedHere.firstMatch.waitForExistence(timeout: 40), "It did not go by itself")
+        isGone("train.unsent.words")
+        XCTAssertEqual(loggedHere.count, 1)
+        photograph("practice-log-after")
+        // Opened once more it has nothing left to send.
+        try await openAgain()
+        // The heavier squat also finished a diary's task, which is told over Home and takes the next tap.
+        let told = app.buttons["Continue"]
+        if told.waitForExistence(timeout: 10) { told.tap() }
+        tap("phone.navigation.adventure-log")
+        XCTAssertTrue(loggedHere.firstMatch.waitForExistence(timeout: 20))
+        try await server.check(ironroad: 1, hevy: 0, shown: shown)
+    }
+
+    func testAWorkoutHevyAlreadyHasIsAskedAbout() async throws {
+        let server = try await startLegs()
+        logTheSquats()
+        try await server.sendHevysCopy()
+        _ = try finishedTotal()
+        tap("train.finish.save")
+        XCTAssertTrue(app.buttons["train.there.keep-one"].waitForExistence(timeout: 20), "It was not asked about")
+        photograph("practice-already")
+        tap("train.there.keep-one")
+        isGone("train.finish.page")
+        try await server.check(ironroad: 0, hevy: 1)
+
+        startAgain()
+        logTheSquats()
+        try await server.sendHevysCopy()
+        _ = try finishedTotal()
+        tap("train.finish.save")
+        tap("train.there.keep-both")
+        isOnTheResult()
+        try await server.check(ironroad: 1, hevy: 2)
     }
 
     func testThePowerCardIsNotOpenedUnderTheWorkout() throws {

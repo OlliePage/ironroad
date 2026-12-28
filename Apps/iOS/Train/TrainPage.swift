@@ -74,7 +74,7 @@ struct TrainPage: View {
         let isRoutineOpen = place.isRoutineOpen && shellLayout.style == .pad
         if layout.columns == 2 || isRoutineOpen {
             PadTrainPage(home: home, chosen: chosen, opened: store.opened, plan: store.plan, isRoutineOpen: isRoutineOpen,
-                         canLog: store.canLog, snapshots: skills.snapshots, layout: layout, start: start, choose: choose, open: open)
+                         snapshots: skills.snapshots, layout: layout, start: start, choose: choose, open: open)
         } else {
             TrainScreen(home: home, chosen: chosen, snapshots: skills.snapshots,
                         sizes: size.width < 500 ? .phone : .pad, start: start, choose: choose)

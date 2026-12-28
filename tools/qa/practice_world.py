@@ -103,14 +103,14 @@ class PracticeWorld:
             available.bind(('127.0.0.1', 0))
             port = available.getsockname()[1]
         self.url = f'https://localhost:{port}'
-        self.credentials = {name: f'qa-{name}-{uuid.uuid4().hex}' for name in ('read', 'write', 'notify', 'webhook')}
+        self.credentials = {name: f'qa-{name}-{uuid.uuid4().hex}' for name in ('read', 'write', 'notify', 'webhook', 'operator')}
         self._environment = dict(
             # Not the caller's whole environment, which may hold a real server's settings.
             {name: os.environ[name] for name in ('PATH', 'HOME', 'TMPDIR') if name in os.environ},
             QA_TLS_CERTIFICATE=str(self._certificate), QA_TLS_PRIVATE_KEY=str(self._key),
             QA_SERVER_URL=self.url, PORT=str(port), HEVY_WEBHOOK_SECRET=self.credentials['webhook'],
             READ_API_KEY=self.credentials['read'], APP_WRITE_API_KEY=self.credentials['write'],
-            NOTIFICATION_WRITE_API_KEY=self.credentials['notify'], HEVY_API_KEY='qa-never-contacts-hevy',
+            NOTIFICATION_WRITE_API_KEY=self.credentials['notify'], OPERATOR_API_KEY=self.credentials['operator'], HEVY_API_KEY='qa-never-contacts-hevy',
             BODY_MASS_KG='80', PUSH_ENABLED='false', IRONROAD_IMPORT_INTERVAL_SECONDS='0',
             WORKOUT_XP_FINALIZATION_POLICY='immediateNeutral', LOG_LEVEL='critical')
         self._environment.update(self._settings)
@@ -187,6 +187,28 @@ class PracticeWorld:
                              + self._last_lines(self._root / 'server.log')) from None
         require(answered == status, f'{method} {path.split("?")[0]} answered {answered}, not {status}: {body}')
         return body
+
+    def pay_as_live(self, energy: int) -> None:
+        """From now on workouts are paid by the player's Energy, as on the live server, and a phone has
+        just said how much there is. The history is sent without any Energy, so it is seeded first, and a
+        workout that began before this has none to go by, which the health report warns of."""
+        self.stop()
+        self._environment['WORKOUT_XP_FINALIZATION_POLICY'] = 'energyEvidence'
+        self.start()
+        snapshot, now = str(uuid.uuid4()), iso(self.now())
+        self.expect('/energy/snapshots/' + snapshot, 'PUT', dict(
+            schemaVersion=1, snapshotID=snapshot, storeInstanceID=str(uuid.uuid4()), ledgerRevision=1, energyRulesVersion=3,
+            balance=energy, asOf=now, workoutCursor=0, passiveAnchor=now, sleepSource='assumed', timeZoneIdentifier='Europe/London'),
+            key='write')
+
+    def total_xp(self) -> float:
+        return sum(skill['totalXP'] for skill in self.expect('/skills')['skills'])
+
+    def require_health(self) -> None:
+        """The report that sends the owner a message when it is not ok. It answers 503 when it is critical."""
+        _, report = self.request('/health/report', credential=self.credentials['operator'])
+        wrong = [signal for signal in report.get('signals', []) if signal['status'] != 'ok']
+        require(report.get('status') == 'ok', f'the health report says {report.get("status")}: {wrong}')
 
     def put_templates(self) -> None:
         templates = json.loads((PRACTICE / 'exercise-templates.json').read_text())

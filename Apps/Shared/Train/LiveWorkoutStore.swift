@@ -6,9 +6,10 @@ enum TrainBuild {
     /// Whether this build has a TRAIN tab at all, whatever the server has
     /// switched on. True since the first look (`sh-train-first-look`).
     static let isReady = true
-    /// Whether a set can be logged. Until Save is finished START only shows the
-    /// workout: nothing is kept, sent or paid, and no permission is asked for.
-    static let canLog = false
+    /// Whether a workout can be logged. Without it START starts none, and
+    /// nothing is kept, sent or paid. True since workouts can be saved
+    /// (`sh-train-log-iphone`).
+    static let canLog = true
 }
 
 /// The workout in progress and what the TRAIN page shows. It has no screen:
@@ -109,13 +110,13 @@ final class LiveWorkoutStore {
     /// The routine open on its own page (iPad), as START would begin it.
     private(set) var opened: TrainStartPayload? {
         didSet {
-            plan = canLog ? opened.map { opened in
+            plan = opened.map { opened in
                 let workout = LiveWorkout(opened, id: UUID(), at: now)
                 return LiveWorkoutPresentation(workout: workout, reading: nil, road: try? LiveWorkoutScorer(opened.figures)?.road(workout, at: now))
-            } : nil
+            }
         }
     }
-    /// What doing it as planned would pay. Nil until a set can be logged.
+    /// What doing it as planned would pay.
     private(set) var plan: LiveWorkoutPresentation?
     /// The parts of Train the server has switched on, as last read for this account.
     private(set) var parts: TrainParts
@@ -579,33 +580,24 @@ final class LiveWorkoutStore {
     }
 
     /// Starts `routineID`. A workout already going is never replaced, on screen
-    /// or on disk, but one only looked at makes way for another routine's. Once
-    /// this returns there is a workout to open; otherwise it throws.
+    /// or on disk. Once this returns there is a workout to open; otherwise it throws.
     func start(routineID: String) async throws {
-        guard try isFree(for: routineID) else { return }
+        guard canLog else { throw CancellationError() }
+        guard try mayStart() else { return }
         let payload = try await payload(routineID: routineID)
-        guard try isFree(for: routineID) else { return }
+        guard try mayStart() else { return }
         let started = LiveWorkout(payload, id: UUID(), at: now)
-        if canLog {
-            write(started)
-            showFigures(started)
-        }
+        write(started)
+        showFigures(started)
         workout = started
     }
 
     /// Whether another workout may begin. Throws when there is one on the disk
     /// that this app cannot open.
-    private func isFree(for routineID: String) throws -> Bool {
+    private func mayStart() throws -> Bool {
         load()
         if let problem, problem == .fromANewerApp || problem == .couldNotOpen { throw problem }
-        return workout.map { !canLog && $0.routineID != routineID } ?? true
-    }
-
-    /// Closes a workout that was only looked at. One whose sets can be logged is
-    /// never dropped this way: that is Finish's to do, or Discard's.
-    func leave() {
-        guard !canLog else { return }
-        workout = nil
+        return workout == nil
     }
 
     #if DEBUG

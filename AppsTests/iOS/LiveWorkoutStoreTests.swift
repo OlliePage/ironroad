@@ -445,10 +445,10 @@ struct LiveWorkoutStoreTests {
         #expect(folder.lastPathComponent.count == 64)
     }
 
-    // MARK: - Before a set can be logged
+    // MARK: - Switched off
 
-    @Test("Until sets can be logged nothing is read, written or changed, whatever is on the device")
-    func firstLook() async throws {
+    @Test("With logging switched off nothing is read, written or changed, whatever is on the device")
+    func switchedOff() async throws {
         let device = Device()
         _ = try await started(device)
         try device.files.write(Self.unsent("a"), scope: "one")
@@ -458,15 +458,17 @@ struct LiveWorkoutStoreTests {
         let before = try contents(), store = device.store(canLog: false)
         #expect(store.workout == nil && store.unsent == [] && store.home == nil && !store.showsTrain)
         await store.refreshHome()
-        try await store.start(routineID: "push-a")
-        let look = try #require(store.workout)
+        await #expect(throws: (any Error).self) { try await store.start(routineID: "push-a") }
+        // One that is there all the same cannot be changed, finished or thrown away.
+        let going = LiveWorkout(Self.start("push-a"), id: UUID(), at: device.now)
+        store.adopt(home: Self.home, opened: nil, workout: going, problem: nil)
         store.log(.repetitions(8))
         store.change { $0.endRest(); $0.bringForward($0.blocks[1].id) }
+        await store.beginFinish()
+        #expect(await store.save() == nil)
         store.discard()
         store.load()
-        #expect(store.workout == look && store.reading == nil && store.strip == [])
-        store.leave()
-        #expect(store.workout == nil)
+        #expect(store.workout == going && store.reading == nil && store.strip == [])
         #expect(try contents() == before)
     }
 }

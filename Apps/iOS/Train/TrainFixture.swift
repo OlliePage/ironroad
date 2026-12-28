@@ -4,10 +4,9 @@ import IronroadCore
 import UserNotifications
 
 /// TRAIN without a server. `--ironroad-train-fixture` answers its reads for the
-/// UI tests, with one exercise of each sort, and `--ironroad-train-first-look`
-/// beside it is the app before a set can be logged. Each launch begins with
-/// nothing kept, but with `--ironroad-train-keeps` it finds what the one before
-/// left, as a closed app does. `--ironroad-train-draft <newer|damaged|unwritable>`
+/// UI tests, with one exercise of each sort. Each launch begins with nothing
+/// kept, but with `--ironroad-train-keeps` it finds what the one before left,
+/// as a closed app does. `--ironroad-train-draft <newer|damaged|unwritable>`
 /// begins with something wrong on the disk. `--ironroad-train-alerts` asks for
 /// alerts and sets the rest's, as the real app does. `--ironroad-train-answer`
 /// says what becomes of a saved workout. `--ironroad-train-state <board>`
@@ -99,7 +98,7 @@ enum TrainFixture {
         defaults.removePersistentDomain(forName: "ironroad-train-fixture")
         let store = LiveWorkoutStore(.init(client: { client }, scope: { "fixture" }, energy: { nil },
                                            now: { board == nil ? Date() : instant }, isReady: true,
-                                           canLog: !arguments.contains("--ironroad-train-first-look"), defaults: defaults,
+                                           canLog: true, defaults: defaults,
                                            files: LiveWorkoutFiles(directory: folder()),
                                            restAlert: hasAlerts ? LocalRestAlert() : nil, askForAlerts: {
                                                guard hasAlerts else { return true }
