@@ -1,0 +1,396 @@
+import IronroadCore
+import SwiftUI
+
+/// A run or a walk on the wrist, on whichever page it is.
+struct WatchRunHost: View {
+    let run: WatchRun
+    let page: WatchRun.Page
+    /// Off TRAIN, with the result of the run just saved if there is one.
+    let leave: (WorkoutOutcomePayload?) -> Void
+    @State private var art: JourneyArt?
+
+    var body: some View {
+        Group {
+            switch page {
+            case .setUp: WatchRunSetUp(run: run)
+            case .going: WatchRunGoing(run: run, art: art)
+            case .paused: WatchRunPaused(run: run, art: art)
+            case .finish: WatchRunFinish(run: run, done: leave)
+            }
+        }
+        .task { if art == nil { art = await JourneyArt.load() } }
+    }
+}
+
+/// Turns the crown into whole notches. Up is more.
+struct WatchCrown: ViewModifier {
+    var isOn = true
+    let turned: (Int) -> Void
+    @State private var crown = 0.0
+    @State private var notch = 0
+    @FocusState private var hasCrown: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .focusable(isOn)
+            .focused($hasCrown)
+            .digitalCrownRotation($crown, from: -100_000, through: 100_000, by: 1, sensitivity: .low, isContinuous: false,
+                                  isHapticFeedbackEnabled: true)
+            .onChange(of: crown) { _, place in
+                let next = Int(place.rounded())
+                guard next != notch else { return }
+                turned(next - notch)
+                notch = next
+            }
+            .onAppear { hasCrown = isOn }
+            .onChange(of: isOn) { hasCrown = isOn }
+    }
+}
+
+/// The road and, beneath it, the figures. The crown or a finger goes from one
+/// to the other. A touch brings up Pause, so that a wet sleeve cannot press it.
+struct WatchRunGoing: View {
+    let run: WatchRun
+    let art: JourneyArt?
+    @State private var showsPause = false
+    @Environment(\.isLuminanceReduced) private var isWristDown
+
+    var body: some View {
+        WatchTrainPage { scale in
+            if isWristDown {
+                WatchRunWristDown(run: run, scale: scale)
+            } else {
+                Group {
+                    if run.showsNumbers {
+                        WatchRunNumbers(run: run, scale: scale).transition(.move(edge: .bottom))
+                    } else {
+                        WatchRunRoad(run: run, art: art, scale: scale).transition(.move(edge: .top))
+                    }
+                }
+                WatchRunDots(isLower: run.showsNumbers, scale: scale)
+                if showsPause { pause(scale) }
+            }
+        }
+        .animation(.easeOut(duration: 0.3), value: run.showsNumbers)
+        .contentShape(Rectangle())
+        .onTapGesture { showsPause.toggle() }
+        .gesture(DragGesture(minimumDistance: 20).onEnded { drag in
+            guard abs(drag.translation.height) > abs(drag.translation.width) else { return }
+            run.showsNumbers = drag.translation.height < 0
+        })
+        .modifier(WatchCrown { notches in run.showsNumbers = notches > 0 })
+        .task(id: showsPause) {
+            guard showsPause, (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+            showsPause = false
+        }
+        .containerIdentifier(run.showsNumbers ? "watch.run.numbers" : "watch.run.road")
+    }
+
+    private func pause(_ scale: WatchBoardScale) -> some View {
+        Button(RunCopy.pause) {
+            showsPause = false
+            run.live.pause()
+        }
+        .buttonStyle(WatchTrainButtonStyle(look: .gold, scale: scale, width: 184, height: 52))
+        .placed(scale, 12, 186, 184, 52)
+        .accessibilityIdentifier("watch.run.pause")
+    }
+}
+
+/// Which of the two pages this is.
+private struct WatchRunDots: View {
+    let isLower: Bool
+    let scale: WatchBoardScale
+
+    var body: some View {
+        VStack(spacing: scale(5)) {
+            ForEach([false, true], id: \.self) { place in
+                Circle().fill(WatchTrainColour.cream.opacity(place == isLower ? 1 : 0.33)).frame(width: scale(6), height: scale(6))
+            }
+        }
+        .placed(scale, 198, 60, 6, 17)
+        .allowsHitTesting(false)
+    }
+}
+
+/// The road over the four figures that are read at a run.
+private struct WatchRunRoad: View {
+    let run: WatchRun
+    let art: JourneyArt?
+    let scale: WatchBoardScale
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            WatchRunScene(run: run, art: art, scale: scale)
+            WatchRunBar(scale: scale)
+            TimelineView(.periodic(from: run.live.body?.clock.startedAt ?? .now, by: 1)) { moment in
+                if let reading = run.reading(at: run.time(moment.date)) { panel(reading, RunNumbers(reading)) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func panel(_ reading: RunReading, _ numbers: RunNumbers) -> some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            left(numbers)
+            LinearGradient(colors: [.clear, WatchTrainColour.line, .clear], startPoint: .top, endPoint: .bottom)
+                .placed(scale, 118, 138, 1, 66)
+            if let beats = numbers.beats {
+                HStack(spacing: scale(5)) {
+                    Image("WatchHitPoints").resizable().interpolation(.none).scaledToFit().frame(width: scale(28), height: scale(28))
+                    Text(beats).font(IronroadStyle.gameFont(size: scale(36))).foregroundStyle(WatchTrainColour.cream).lineLimit(1)
+                }
+                .placed(scale, 125, 138, 80, 32, alignment: .leading)
+                .accessibilityIdentifier("watch.run.heart")
+            }
+            if let pace = numbers.pace {
+                HStack(alignment: .firstTextBaseline, spacing: scale(3)) {
+                    Text(pace).font(IronroadStyle.gameFont(size: scale(28))).foregroundStyle(WatchTrainColour.cream)
+                    Text(RunCopy.eachKilometre).font(IronroadStyle.gameFont(size: scale(15))).foregroundStyle(WatchTrainColour.quiet)
+                }
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .placed(scale, 128, 178, 76, 28, alignment: .leading)
+                .accessibilityIdentifier("watch.run.pace")
+            }
+            WatchRunStrip(reading: reading, scale: scale)
+        }
+    }
+
+    /// How far, and the next level. With nothing to measure by, the clock stands in its place.
+    @ViewBuilder
+    private func left(_ numbers: RunNumbers) -> some View {
+        if let distance = numbers.distance {
+            WatchRunDistance(distance: distance, size: 54, unit: 15, unitColour: WatchTrainColour.quiet, scale: scale)
+                .placed(scale, 12, 138, 104, 44, alignment: .leading)
+            if let line = numbers.next ?? numbers.xp {
+                IronroadStyle.wordsText(line, size: scale(18)).font(IronroadStyle.gameFont(size: scale(18)))
+                    .foregroundStyle(numbers.next == nil ? WatchTrainColour.quiet : WatchTrainColour.done)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .placed(scale, 12, 185, 104, 20, alignment: .leading)
+                    .accessibilityIdentifier("watch.run.next")
+            }
+        } else {
+            Text(numbers.clock).font(IronroadStyle.gameFont(size: scale(44))).foregroundStyle(WatchTrainColour.figure)
+                .shadow(color: .black, radius: 0, x: scale(2), y: scale(2))
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .placed(scale, 12, 138, 102, 44, alignment: .leading)
+                .accessibilityIdentifier("watch.run.clock")
+            Text(numbers.isLooking ? RunCopy.lookingForYou : RunCopy.noDistance)
+                .font(IronroadStyle.gameFont(size: scale(16))).foregroundStyle(WatchTrainColour.quiet)
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .placed(scale, 12, 185, 104, 20, alignment: .leading)
+        }
+    }
+}
+
+/// "4.18 km", the largest thing on its page.
+struct WatchRunDistance: View {
+    let distance: String
+    let size: CGFloat, unit: CGFloat
+    let unitColour: Color
+    let scale: WatchBoardScale
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: scale(3)) {
+            Text(distance).font(IronroadStyle.gameFont(size: scale(size))).foregroundStyle(WatchTrainColour.figure)
+                .shadow(color: .black, radius: 0, x: scale(2), y: scale(2))
+                .accessibilityIdentifier("watch.run.distance")
+            Text(RunCopy.kilometresHead).font(IronroadStyle.gameFont(size: scale(unit))).foregroundStyle(unitColour)
+        }
+        .lineLimit(1).minimumScaleFactor(0.6)
+    }
+}
+
+/// The bronze bar between the road and the stone.
+struct WatchRunBar: View {
+    let scale: WatchBoardScale
+
+    var body: some View {
+        LinearGradient(colors: [Color(hex: 0xE9BB6C), Color(hex: 0x7A5A2A)], startPoint: .top, endPoint: .bottom)
+            .frame(width: scale.size.width, height: scale(4))
+            .shadow(color: .black.opacity(0.7), radius: 2, y: 1)
+            .offset(y: scale(128))
+    }
+}
+
+/// The road across the top of the screen with everybody on it, at one of the
+/// screen's points to a pixel of the art, fifteen pictures a second.
+struct WatchRunScene: View {
+    let run: WatchRun
+    let art: JourneyArt?
+    let scale: WatchBoardScale
+    @Environment(\.isLuminanceReduced) private var isWristDown
+
+    /// The road's foot is a little under the bar, so that the feet stand where the board has them.
+    private var height: CGFloat { scale(132) + 11 }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color(hex: 0x2B2B45)
+            if let art, let body = run.live.body, let race = body.race {
+                TimelineView(.animation(minimumInterval: 1 / 15, paused: isWristDown || !moves(body))) { moment in
+                    let now = run.time(moment.date), reading = run.reading(at: now)
+                    let instant = instant(race, body, reading, now)
+                    ZStack(alignment: .topLeading) {
+                        JourneyScene(instant: instant, kit: race.kit, art: art, second: now.timeIntervalSinceReferenceDate)
+                        if let badge = reading.flatMap(WatchRunBadge.init) { WatchRunBadgeView(badge: badge, middle: middle(instant), top: top, scale: scale) }
+                    }
+                }
+            }
+        }
+        .frame(width: scale.size.width, height: height)
+        .frame(width: scale.size.width, height: scale(132), alignment: .top)
+        .clipped()
+        .allowsHitTesting(false)
+    }
+
+    /// Standing still, nothing moves but a ghost that runs on, or slides to a new place.
+    private func moves(_ body: RunBody) -> Bool {
+        let now = run.time(.now)
+        guard let held = body.clock.pausedFor(at: now) else { return true }
+        guard held > 0.5, !run.isSliding(at: now), let race = body.race else { return true }
+        let instant = race.instant(atRaceSeconds: body.clock.raceSeconds(at: now))
+        return instant.ghosts.contains { !$0.isStanding && GhostScale.isOnScreen(gap: instant.you - $0.metres) }
+    }
+
+    private func instant(_ race: RaceState, _ body: RunBody, _ reading: RunReading?, _ now: Date) -> RaceInstant {
+        var instant = race.instant(atRaceSeconds: body.clock.raceSeconds(at: now))
+        guard body.metres != nil, reading?.isMeasured == false else { return instant }
+        // What measured it has gone. The road goes by at an ordinary pace, with nobody on it.
+        let blind = RaceInstant(you: instant.you + body.clock.activeSeconds(at: now) * race.kit.usualSpeed)
+        (instant.you, instant.isStanding) = (blind.you, body.clock.isPaused)
+        (instant.ghosts, instant.stones, instant.name) = ([], [], nil)
+        return instant
+    }
+
+    private func middle(_ instant: RaceInstant) -> CGFloat {
+        let width = scale.size.width, gap = instant.ghosts.first { $0.isMain }.map { instant.you - $0.metres }
+        return width / 2 + (gap.map { GhostScale.offset(gap: $0, width: width) } ?? 0)
+    }
+
+    /// Just over the ghost's head, and under the system's clock.
+    private var top: CGFloat { max(scale(22), min(scale(40), height - 77 - scale(23))) }
+}
+
+/// The name and the gap over the ghost's head, or at the side they went off.
+struct WatchRunBadgeView: View {
+    let badge: WatchRunBadge
+    let middle: CGFloat
+    let top: CGFloat
+    let scale: WatchBoardScale
+
+    var body: some View {
+        WatchRunBadgePlace(middle: place, left: scale(6), right: scale(14)) {
+            words.font(IronroadStyle.gameFont(size: scale(17))).lineLimit(1).minimumScaleFactor(0.6)
+                .padding(.horizontal, scale(7))
+                .frame(height: scale(21))
+                .background(RoundedRectangle(cornerRadius: scale(5)).fill(Color(hex: 0x141109).opacity(0.85)))
+                .accessibilityIdentifier("watch.run.badge")
+        }
+        .frame(width: scale.size.width, height: scale(21))
+        .offset(y: top)
+    }
+
+    /// Off the screen, at that side of it. In front, over you.
+    private var place: CGFloat {
+        switch badge {
+        case .inFront: scale.size.width / 2
+        case .ghost(_, _, _, .behind?): -.greatestFiniteMagnitude / 4
+        case .ghost(_, _, _, .ahead?): .greatestFiniteMagnitude / 4
+        case .ghost(_, _, _, nil): middle
+        }
+    }
+
+    private var words: Text {
+        switch badge {
+        case .inFront: return Text(verbatim: RaceWords.inFront).foregroundStyle(WatchTrainColour.figure)
+        case .ghost(let name, let gap, let isInFront, let edge):
+            let name = Text(verbatim: name).foregroundStyle(JourneyScene.ghostName)
+            let gap = IronroadStyle.numberText(gap, size: scale(17)).foregroundStyle(isInFront ? WatchTrainColour.done : WatchTrainColour.amber)
+            let behind = Text(verbatim: edge == .behind ? "‹ " : "").foregroundStyle(JourneyScene.ghostName)
+            let ahead = Text(verbatim: edge == .ahead ? " ›" : "").foregroundStyle(JourneyScene.ghostName)
+            return Text("\(behind)\(name) \(gap)\(ahead)")
+        }
+    }
+}
+
+/// Puts one thing over a point, and never past the sides.
+private struct WatchRunBadgePlace: Layout {
+    let middle: CGFloat, left: CGFloat, right: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { proposal.replacingUnspecifiedDimensions() }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for badge in subviews {
+            let size = badge.sizeThatFits(.init(width: bounds.width - left - right, height: nil))
+            let place = min(max(middle - size.width / 2, left), bounds.width - right - size.width)
+            badge.place(at: CGPoint(x: bounds.minX + place, y: bounds.minY), proposal: .init(size))
+        }
+    }
+}
+
+/// The whole run in one line at the foot: what is done, you, and the levels on the way.
+struct WatchRunStrip: View {
+    let reading: RunReading
+    let scale: WatchBoardScale
+
+    var body: some View {
+        if reading.isMeasured, let race = reading.body.race {
+            let strip = race.strip(race.instant(atRaceSeconds: reading.body.clock.raceSeconds(at: reading.now)))
+            ZStack(alignment: .topLeading) {
+                Color.clear
+                Capsule().fill(WatchTrainColour.well)
+                    .overlay(alignment: .leading) {
+                        LinearGradient(colors: [Color(hex: 0xFFF27A), Color(hex: 0xD9B51E)], startPoint: .top, endPoint: .bottom)
+                            .frame(width: scale(164) * strip.you)
+                    }
+                    .clipShape(Capsule())
+                    .overlay { Capsule().strokeBorder(Color(hex: 0x6D5A38), lineWidth: 1) }
+                    .placed(scale, 22, 216, 164, 9)
+                ForEach(strip.levels) { level in
+                    SkillIcon(skill: level.skill).frame(width: scale(19), height: scale(19))
+                        .frame(width: scale(25), height: scale(25))
+                        .background(Circle().fill(Color(hex: 0x141109)))
+                        .overlay { Circle().strokeBorder(level.isPassed ? WatchTrainColour.done : Color(hex: 0x6D5A38), lineWidth: scale(2)) }
+                        .placed(scale, 22 + 164 * level.at - 12.5, 208, 25, 25)
+                }
+                Rectangle().fill(WatchTrainColour.figure).border(.black, width: scale(3))
+                    .placed(scale, 22 + 164 * strip.you - 7.5, 213, 15, 15)
+            }
+            .allowsHitTesting(false)
+        }
+    }
+}
+
+/// With the wrist down the screen is drawn once a minute: how far, how long and the gap, on black.
+struct WatchRunWristDown: View {
+    let run: WatchRun
+    let scale: WatchBoardScale
+
+    var body: some View {
+        TimelineView(.everyMinute) { moment in
+            let now = run.time(moment.date)
+            if let reading = run.reading(at: now) {
+                let numbers = RunNumbers(reading)
+                ZStack(alignment: .topLeading) {
+                    Color.black
+                    if let distance = numbers.distance {
+                        WatchRunDistance(distance: distance, size: 64, unit: 18, unitColour: WatchTrainColour.quiet, scale: scale)
+                            .placed(scale, 16, 62, 180, 56, alignment: .leading)
+                    }
+                    Text(numbers.paused == nil ? RunCopy.minutes(reading.body.clock.activeSeconds(at: now)) : RunCopy.pausedHead)
+                        .font(IronroadStyle.gameFont(size: scale(36))).foregroundStyle(WatchTrainColour.cream)
+                        .placed(scale, 16, 124, 180, 36, alignment: .leading)
+                    if let gap = numbers.gap {
+                        Text("\(Text(verbatim: gap.name).foregroundStyle(JourneyScene.ghostName)) \(IronroadStyle.numberText(gap.words, size: scale(22)).foregroundStyle(gap.isInFront ? WatchTrainColour.done : WatchTrainColour.amber))")
+                            .font(IronroadStyle.gameFont(size: scale(22))).lineLimit(1).minimumScaleFactor(0.6)
+                            .placed(scale, 16, 170, 180, 26, alignment: .leading)
+                    }
+                }
+            }
+        }
+        .containerIdentifier("watch.run.wrist-down")
+    }
+}

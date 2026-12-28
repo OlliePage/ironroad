@@ -9,7 +9,7 @@ struct WatchTrainHost: View {
 
     var body: some View {
         ZStack {
-            switch train.page {
+            if let run = train.run, let page = run.page { WatchRunHost(run: run, page: page, leave: leave) } else { switch train.page {
             case .routines: WatchRoutineListScreen(train: train)
             case .overview: WatchOverviewScreen(train: train)
             case .set(let row): WatchSetScreen(train: train, row: row).transition(.move(edge: .bottom))
@@ -17,7 +17,7 @@ struct WatchTrainHost: View {
             case .strike(let strike): WatchStrikeScreen(strike: strike).transition(.opacity)
             case .rest(let rest): WatchRestScreen(train: train, rest: rest).transition(.opacity)
             case .finish: if let finish = train.store.finish { WatchTrainFinishScreen(train: train, finish: finish, done: leave) }
-            }
+            } }
         }
         .animation(.easeOut(duration: 0.4), value: isResting)
         .onAppear {
@@ -57,6 +57,14 @@ struct WatchKeptLifts: View {
                 }
             }
             .accessibilityIdentifier("watch.train.kept.\(unsent.id)")
+        }
+        ForEach((train.run?.live.unsent ?? []).filter { $0.runID != train.run?.live.ending?.runID }.reversed(), id: \.runID) { run in
+            WatchMasterPanel {
+                Text(RunCopy.name(run.kind)).fixedSize(horizontal: false, vertical: true)
+                if let far = run.distance { Text("\(RunCopy.distance(far)) \(RunCopy.kilometresHead)").foregroundStyle(WatchMasterStyle.muted) }
+                Text(train.waitingWords(run)).foregroundStyle(WatchMasterStyle.muted).fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityIdentifier("watch.train.kept.\(run.runID.uuidString.lowercased())")
         }
         ForEach(train.store.unreadable) { unreadable in
             WatchMasterPanel {

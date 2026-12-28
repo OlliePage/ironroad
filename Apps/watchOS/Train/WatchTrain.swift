@@ -61,6 +61,8 @@ final class WatchTrain {
 
     let store: LiveWorkoutStore
     let session: any WatchWorkoutKeeping
+    /// A run or a walk, which has the same session, the same place on the disk and the page while there is one.
+    var run: WatchRun?
     /// The set on the page. Nil is the overview.
     private(set) var shown: LiveWorkout.RowReference?
     private(set) var strike: Strike?
@@ -121,14 +123,16 @@ final class WatchTrain {
 
     /// Both parts on, as last read for this account, or a workout that is still somebody's.
     var isOffered: Bool {
-        store.hasPage || !store.unsent.isEmpty || store.parts[.lift] && store.parts[.watch]
+        store.hasPage || !store.unsent.isEmpty || offersLifts || offersRuns || run?.isBusy == true || run?.live.unsent.isEmpty == false
     }
+    var offersLifts: Bool { store.parts[.lift] && store.parts[.watch] }
+    var offersRuns: Bool { run != nil && store.parts[.watchRun] }
 
     /// Whether what is on this page is that account's, and will stay.
-    func isOfAccount(_ scope: String) -> Bool { store.hasPage && scope == account }
+    func isOfAccount(_ scope: String) -> Bool { store.hasPage && scope == account || run?.isOfAccount(scope) == true }
 
     /// Something on this page would be lost to the player if another took its place.
-    var isBusy: Bool { store.hasPage }
+    var isBusy: Bool { store.hasPage || run?.isBusy == true }
 
     var page: Page {
         if store.finish != nil, strike == nil { return .finish }
@@ -151,12 +155,16 @@ final class WatchTrain {
         store.load()
         settle()
         if let workout, workout.finishedAt == nil, session.state == .idle { await takeUpSession(workout) }
+        await run?.becameActive()
         await sendKept()
         // The launcher's own cells depend on it, but it need not be asked at every raise of the wrist.
         if homeReadAt.map({ now.timeIntervalSince($0) > 900 }) ?? true { await readHome() }
     }
 
-    func wentAway() { store.isAway = true }
+    func wentAway() {
+        store.isAway = true
+        run?.wentAway()
+    }
 
     /// Another account, or the same one with another key.
     func connectionChanged() async {
@@ -173,6 +181,7 @@ final class WatchTrain {
             newRoutines = []
             homeReadAt = nil
         }
+        await run?.accountChanged()
         await sendKept()
     }
 
@@ -185,6 +194,7 @@ final class WatchTrain {
     func recoverSession() async {
         store.load()
         if let workout, workout.finishedAt == nil, session.state == .idle { await takeUpSession(workout) }
+        await run?.load()
     }
 
     private func takeUpSession(_ workout: LiveWorkout) async {
@@ -196,18 +206,25 @@ final class WatchTrain {
 
     /// Sends what waits, and tries again by itself for as long as the app is awake.
     func sendKept() async {
-        await store.sendUnsent()
-        guard store.unsent.contains(where: \.isWaiting) else { return }
+        await sendAll()
+        guard hasWaiting else { return }
         if services.obstacle() != nil { Task { await services.askForKey() } }
         retry?.cancel()
-        let services = services, store = store
+        let services = services
         retry = Task {
             for minutes in [1, 2, 4, 8] + Array(repeating: 15, count: 40) {
                 do { try await services.sleep(.seconds(minutes * 60)) } catch { return }
-                await store.sendUnsent()
-                guard !Task.isCancelled, store.unsent.contains(where: \.isWaiting) else { return }
+                await sendAll()
+                guard !Task.isCancelled, hasWaiting else { return }
             }
         }
+    }
+
+    private var hasWaiting: Bool { store.unsent.contains(where: \.isWaiting) || run?.hasWaiting == true }
+
+    private func sendAll() async {
+        await store.sendUnsent()
+        await run?.send()
     }
 
     // MARK: - The routines
@@ -215,6 +232,7 @@ final class WatchTrain {
     func openedList() async {
         await readHome()
         noteList()
+        if offersRuns { Task { await run?.readRuns() } }
         // The first few are kept whole, so that a basement has them.
         for card in listed.prefix(5) where !Task.isCancelled && store.homeProblem == nil && store.workout == nil {
             await store.read(routineID: card.routineID)
@@ -622,9 +640,14 @@ final class WatchTrain {
     /// Under a kept workout: why it is still here.
     func waitingWords(_ unsent: UnsentWorkout) -> String {
         if let reason = unsent.setAsideReason { return FinishPresentation.reason(reason) }
-        if unsent.question != nil { return WorkoutLogCopy.alreadyInLog }
-        return services.obstacle().map { WatchActionCopy.message(for: $0, isRetry: false) } ?? WorkoutLogCopy.sendsWithSignal
+        return unsent.question != nil ? WorkoutLogCopy.alreadyInLog : whyNotSent
     }
+
+    func waitingWords(_ run: RunBody) -> String {
+        run.setAsideReason.map { $0 == RunSender.conflict ? WorkoutLogCopy.refusedAsConflict : WorkoutLogCopy.refusedAsInvalid } ?? whyNotSent
+    }
+
+    private var whyNotSent: String { services.obstacle().map { WatchActionCopy.message(for: $0, isRetry: false) } ?? WorkoutLogCopy.sendsWithSignal }
 
     #if DEBUG
     /// For a board's photograph.

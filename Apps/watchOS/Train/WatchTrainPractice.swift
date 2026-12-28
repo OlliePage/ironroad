@@ -19,6 +19,10 @@ final class WatchTrainPractice {
     var order = ["push-a", "pull-a", "day-1", "shoulders"]
     var obstacle: WatchNotSent?
     var result: ProgressionInboxItem?
+    var scope = "practice"
+    var heartReference = WatchHeartReference(maximum: 190, resting: 55)
+    /// What the server says and has heard of a run.
+    let runs = WatchRunServer()
     private(set) var sent: [LoggedWorkoutSubmission] = []
     private(set) var haptics: [WatchOutcomeHaptic] = []
     private(set) var claims: Set<String> = []
@@ -50,19 +54,47 @@ final class WatchTrainPractice {
                                      transport: { [weak self] request in try await self?.respond(to: request) ?? (Data(), URLResponse()) })
         let session = session
         let alert = WatchRestAlert(local: alert, isAwake: { session.state == .running }, now: { [weak self] in self?.now ?? Date() })
-        let store = LiveWorkoutStore(.init(client: { client }, scope: { "practice" }, energy: { nil }, now: { [weak self] in self?.now ?? Date() },
+        let store = LiveWorkoutStore(.init(client: { client }, scope: { [weak self] in self?.scope ?? "" }, energy: { nil }, now: { [weak self] in self?.now ?? Date() },
                                            isReady: true, canLog: true, defaults: defaults, files: files, restAlert: alert,
                                            figuresWait: .milliseconds(200)))
-        return WatchTrain(store: store, session: session, restAlert: alert, services: .init(
+        let train = WatchTrain(store: store, session: session, restAlert: alert, services: .init(
             now: { [weak self] in self?.now ?? Date() },
             sleep: { [weak self] in try await self?.sleep($0) },
-            scope: { "practice" },
+            scope: { [weak self] in self?.scope ?? "" },
             haptic: { [weak self] in self?.haptics.append($0) },
             claim: { [weak self] in self?.claims.insert($0) },
             release: { [weak self] in self?.claims.remove($0) },
             find: { [weak self] _ in self?.result },
             markSeen: { [weak self] in self?.seen.append($0.id) },
             obstacle: { [weak self] in self?.obstacle }))
+        train.run = makeRun(client)
+        return train
+    }
+
+    private func makeRun(_ client: SkillsAPIClient) -> WatchRun {
+        let session = session
+        final class Place { weak var run: WatchRun? }
+        let place = Place()
+        let recorder = WatchRunRecorder(session: session) { place.run?.live.body.map { ($0.runID.uuidString.lowercased(), $0.clock.isPaused) } }
+        let run = WatchRun(.init(
+            now: { [weak self] in self?.now ?? Date() },
+            sleep: { [weak self] in try await self?.sleep($0) },
+            client: { client }, defaults: defaults, racesFolder: folder,
+            haptic: { [weak self] in self?.haptics.append($0) },
+            find: { [weak self] _ in self?.result },
+            markSeen: { [weak self] in self?.seen.append($0.id) },
+            answer: { [weak self] in self?.runs.answered($1) },
+            obstacle: { [weak self] in self?.obstacle },
+            healthIsOff: { session.isRefused }), session: session, live: .init(
+            client: { client }, scope: { [weak self] in self?.scope ?? "" }, now: { [weak self] in self?.now ?? Date() }, defaults: defaults, files: files,
+            recorder: recorder,
+            distance: { [weak self] _, _ in WatchDistanceSource(session: session, now: { self?.now ?? Date() }) },
+            heart: { WatchHeartRateSource(session: session) },
+            heartReference: { [weak self] in self?.heartReference?.scale },
+            claim: { [weak self] in self?.claims.insert($0) }, release: { [weak self] in self?.claims.remove($0) },
+            recorded: RecordedRuns(defaults: defaults), followsTime: WatchTrainProof.runState == .play))
+        place.run = run
+        return run
     }
 
     /// Nothing sleeps for real: the test moves the clock.
@@ -113,6 +145,7 @@ final class WatchTrainPractice {
         }
         if path == ["train"] { return try reply(200, APIJSONCoding.encode(home)) }
         if path.count == 3, path[1] == "routines" { return try reply(200, APIJSONCoding.encode(start(path[2]))) }
+        if let answer = try runs.respond(request.httpMethod ?? "GET", path, request.httpBody ?? Data()) { return reply(answer.status, answer.body) }
         return reply(404)
     }
 
@@ -222,13 +255,22 @@ enum WatchTrainProof {
         var isWhole: Bool { [.actions, .discard, .save, .saved, .waiting, .twice].contains(self) }
     }
 
-    static let state: Page? = {
+    private static let asked: String? = {
         let arguments = ProcessInfo.processInfo.arguments
-        return arguments.firstIndex(of: "--ironroad-train-state")
-            .flatMap { arguments.indices.contains($0 + 1) ? Page(rawValue: arguments[$0 + 1]) : nil }
+        return arguments.firstIndex(of: "--ironroad-train-state").flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
     }()
+    static let state = asked.flatMap(Page.init(rawValue:))
+    static let runState = asked.flatMap(WatchRunBoards.Page.init(rawValue:))
 
     static func make() -> WatchTrain? {
+        if let runState {
+            let practice = WatchTrainPractice()
+            practice.parts = .init([.lift, .run, .watch, .watchRun])
+            let train = practice.make()
+            Task { await WatchRunBoards.arrange(train, practice, runState) }
+            kept = practice
+            return train
+        }
         guard let state else { return nil }
         let practice = WatchTrainPractice()
         if state == .play { practice.now = Date() }

@@ -1,0 +1,458 @@
+import Foundation
+import HealthKit
+import IronroadCore
+import Testing
+@testable import Ironroad
+
+@MainActor
+@Suite("A run from the Watch", .serialized)
+struct WatchRunTests {
+    private func opened(_ practice: WatchTrainPractice) async throws -> (WatchTrain, WatchRun) {
+        practice.parts = .init([.lift, .run, .watch, .watchRun])
+        let train = practice.make()
+        await train.becameActive()
+        return (train, try #require(train.run))
+    }
+
+    private func settle() async { for _ in 0..<60 { await Task.yield() } }
+
+    /// The practice server answers in its own time, two seconds at most.
+    private func eventually(_ isSo: () -> Bool) async {
+        for _ in 0..<400 where !isSo() { try? await Task.sleep(for: .milliseconds(5)) }
+    }
+
+    /// `seconds` go by, and the wrist has a figure at every fifth of them.
+    private func go(_ run: WatchRun, _ practice: WatchTrainPractice, _ seconds: Int, metres: ((Double) -> Double)?) async {
+        for _ in 0..<seconds {
+            practice.now += 1
+            let at = practice.now.timeIntervalSince(run.live.body?.clock.startedAt ?? practice.now)
+            if let metres, Int(at) % 5 == 0 { practice.session.measure(metres(at), at: practice.now) }
+            await settle()
+            run.live.tick()
+        }
+    }
+
+    private func started(_ practice: WatchTrainPractice, _ activity: ActivityType = .running, with row: GhostOffer.Row = .nobody) async throws -> (WatchTrain, WatchRun) {
+        let (train, run) = try await opened(practice)
+        run.open(activity)
+        run.choose(row)
+        await run.start()
+        await settle()
+        try #require(run.page == .going)
+        return (train, run)
+    }
+
+    // MARK: - What is recorded
+
+    @Test("The distance is Apple's, never goes back, and stands still through a pause")
+    func distance() async throws {
+        let practice = WatchTrainPractice(), (_, run) = try await started(practice)
+        for metres in [10.0, 25, 24, 40] {
+            practice.now += 10
+            practice.session.measure(metres, at: practice.now)
+            await settle()
+            run.live.tick()
+        }
+        #expect(run.live.body?.track == [10, 25, 25, 40])
+        #expect(run.live.body?.distanceSource == .watch)
+
+        // Both side buttons, and five minutes at a crossing.
+        practice.session.pauseAsked?()
+        #expect(run.page == .paused && practice.session.isPaused)
+        practice.now += 300
+        run.live.tick()
+        #expect(run.live.body?.clock.activeSeconds(at: practice.now) == 40)
+        practice.session.pauseAsked?()
+        #expect(run.page == .going && !practice.session.isPaused)
+        #expect(run.live.body?.track == [10, 25, 25] + Array(repeating: 40, count: 31))
+    }
+
+    @Test("With Health refused, or nothing measured in 45 seconds, the clock runs and the distance is typed at the end", arguments: [true, false])
+    func notMeasured(isRefused: Bool) async throws {
+        let practice = WatchTrainPractice()
+        practice.session.isRefused = isRefused
+        let (_, run) = try await started(practice)
+        if !isRefused { practice.session.measure(0, at: practice.now, signal: .refused) }
+        await go(run, practice, 1_500, metres: nil)
+        let reading = try #require(run.reading(at: practice.now))
+        #expect(RunNumbers(reading).distance == nil && RunNumbers(reading).clock == "25:00" && run.ghostPace == nil)
+        await run.finish()
+        #expect(run.page == .finish && run.live.asksHowFar)
+        #expect(run.live.body?.typedMetres == 5_000, "it opens at the distance that was set")
+        run.turnTyped(by: -60)
+        await run.save()
+        #expect(run.live.isFinishing, "nothing to save without a distance")
+        run.turnTyped(by: 50)
+        practice.result = nil
+        await save(run, practice)
+        let sent = try #require(try practice.runs.submissions().first), track = try #require(try practice.runs.sentTracks().first)
+        #expect(sent.distanceMetres == 5_000 && track.distanceMetres == 5_000 && track.metres.isEmpty && track.distanceSource == .typed)
+    }
+
+    /// A result that never comes does not hold the test up.
+    private func save(_ run: WatchRun, _ practice: WatchTrainPractice) async {
+        let saving = Task { await run.save() }
+        await eventually { run.hasWaited || run.result != nil || run.question != nil || run.live.saved == .waitingForSignal || isAside(run) }
+        for _ in 0..<12 { await practice.pass(20) }
+        await saving.value
+    }
+    private func isAside(_ run: WatchRun) -> Bool { if case .setAside? = run.live.saved { true } else { false } }
+
+    @Test("What stopped measuring says so, and is heard again")
+    func lost() async {
+        let session = ScriptedWatchSession(), start = WatchTrainPractice.instant
+        var now = start
+        let source = WatchDistanceSource(session: session, now: { now })
+        var heard: [DistanceReading] = []
+        let listening = Task { for await reading in source.readings() { heard.append(reading) } }
+        await source.start(from: 0, at: start)
+        await settle()
+        session.measure(100, at: start + 30)
+        await settle()
+        now = start + 44
+        source.look()
+        now = start + 46
+        source.look()
+        source.look()
+        // Half a minute at a kerb is no silence.
+        session.measure(140, at: start + 50)
+        await settle()
+        source.pause(at: start + 52)
+        now = start + 90
+        source.look()
+        source.resume(at: now)
+        source.look()
+        await settle()
+        #expect(heard.map(\.signal) == [.good, .lost, .good] && heard.map(\.metres) == [100, 100, 140])
+        source.stop()
+        await listening.value
+    }
+
+    @Test("With nothing from the start, it gives up after 45 seconds")
+    func givesUp() async {
+        let start = WatchTrainPractice.instant
+        var now = start
+        let source = WatchDistanceSource(session: ScriptedWatchSession(), now: { now }), readings = source.readings()
+        await source.start(from: 0, at: start)
+        now = start + 44
+        source.look()
+        now = start + 45
+        source.look()
+        source.stop()
+        var heard: [DistanceReading.Signal] = []
+        for await reading in readings { heard.append(reading.signal) }
+        #expect(heard == [.refused])
+    }
+
+    @Test("Closed and opened, the run goes on, and one that Apple no longer has asks how far at the end", arguments: [true, false])
+    func closedAndOpened(canRecover: Bool) async throws {
+        let practice = WatchTrainPractice(), (_, first) = try await started(practice)
+        await go(first, practice, 100, metres: { $0 * 3 })
+        let id = first.live.body?.runID
+        practice.session.canRecover = canRecover
+        practice.session.appClosed()
+        practice.now += 60
+        let train = practice.make()
+        await train.becameActive()
+        await settle()
+        let run = try #require(train.run)
+        #expect(run.page == .going && run.live.body?.runID == id && run.live.body?.clock.activeSeconds(at: practice.now) == 160)
+        if canRecover { await go(run, practice, 20, metres: { $0 * 3 }) }
+        await run.finish()
+        #expect(run.live.asksHowFar == !canRecover)
+        #expect(run.live.body?.distance == (canRecover ? 540 : 300))
+    }
+
+    // MARK: - Saving
+
+    @Test("Saved once: one record in Health, one for the server, its track, and its result here and nowhere else")
+    func saved() async throws {
+        let practice = WatchTrainPractice(), (train, run) = try await started(practice)
+        await go(run, practice, 600, metres: { $0 * 3 })
+        await run.finish()
+        practice.result = try WatchRunBoards.result(try #require(run.live.body), workoutID: "run", at: practice.now)
+        await save(run, practice)
+        let sent = try practice.runs.submissions(), track = try #require(try practice.runs.sentTracks().first)
+        #expect(sent.count == 1 && sent[0].workoutUUID == ScriptedWatchSession.healthID && sent[0].distanceMetres == 1_800 && sent[0].activeSeconds == 600)
+        #expect(track.metres.count == 60 && track.distanceSource == .watch && track.recordID == sent[0].submissionID)
+        #expect(practice.runs.outings.count == 1 && practice.session.finished == 1)
+        #expect(practice.claims == [WatchRunServer.activityID(sent[0])] && practice.seen == ["watch-practice-run"])
+        #expect(run.result != nil && !train.hasWaiting && run.live.unsent.isEmpty)
+        run.leave()
+        #expect(practice.claims.isEmpty && run.page == nil)
+    }
+
+    @Test("With no answer from Health no outing is sent, because its own copy may still come")
+    func noAnswer() async throws {
+        let practice = WatchTrainPractice(), (_, run) = try await started(practice)
+        practice.session.answer = .noAnswer
+        await go(run, practice, 300, metres: { $0 * 3 })
+        await run.finish()
+        await save(run, practice)
+        #expect(practice.runs.runs.count == 1 && practice.runs.tracks.count == 1 && practice.runs.outings.isEmpty)
+    }
+
+    @Test("From every step it goes on to the same bytes")
+    func everyStep() async throws {
+        let practice = WatchTrainPractice(), (_, run) = try await started(practice)
+        await go(run, practice, 300, metres: { $0 * 3 })
+        await run.finish()
+        practice.hasSignal = false
+        await save(run, practice)
+        #expect(run.live.unsent.count == 1 && run.waitingWords == WorkoutLogCopy.sendsWithSignal)
+        // Closed here, and opened twice more: once with a server that falls over at the track.
+        practice.hasSignal = true
+        practice.runs.track = 503
+        let second = practice.make()
+        await second.becameActive()
+        await eventually { practice.runs.tracks.count == 1 }
+        practice.runs.track = 201
+        let third = practice.make()
+        await third.becameActive()
+        await eventually { practice.runs.outings.count == 1 }
+        #expect(practice.runs.runs.count == 1 && Set(practice.runs.tracks).count == 1 && practice.session.finished == 1)
+        #expect(third.run?.live.unsent.isEmpty == true)
+    }
+
+    @Test("Another copy of the run came first: the result under its name still shows")
+    func duplicate() async throws {
+        let practice = WatchTrainPractice(), (_, run) = try await started(practice)
+        practice.runs.answer = .another
+        await go(run, practice, 300, metres: { $0 * 3 })
+        await run.finish()
+        practice.result = try WatchRunBoards.result(try #require(run.live.body), workoutID: "other", at: practice.now)
+        await save(run, practice)
+        #expect(run.result != nil && practice.claims.contains(ActivityAwards.activityID(foundingRecordID: "health-other")))
+    }
+
+    @Test("Same activity? is asked here, pours nothing, and the answer goes its usual way")
+    func asked() async throws {
+        let practice = WatchTrainPractice(), (_, run) = try await started(practice)
+        practice.runs.answer = .pending
+        await go(run, practice, 300, metres: { $0 * 3 })
+        await run.finish()
+        await save(run, practice)
+        #expect(run.question == WatchRunServer.question && run.result == nil)
+        run.answer(.separate)
+        #expect(practice.runs.answers == [.separate] && run.page == nil)
+    }
+
+    @Test("A track the server will never take is let go, and one it cannot take now waits", arguments: [(404, 0), (429, 1)])
+    func trackAnswers(status: Int, kept: Int) async throws {
+        let practice = WatchTrainPractice(), (_, run) = try await started(practice)
+        practice.runs.track = status
+        await go(run, practice, 60, metres: { $0 * 3 })
+        await run.finish()
+        await save(run, practice)
+        #expect(try practice.files.unsentRuns(scope: practice.scope).count == kept)
+        // Paid already, so it is nobody's concern.
+        #expect(run.live.unsent.isEmpty)
+    }
+
+    @Test("With changes switched off the run is kept, and says why")
+    func changesOff() async throws {
+        let practice = WatchTrainPractice(), (train, run) = try await started(practice)
+        practice.obstacle = .changesOff
+        practice.runs.answer = .keyMayNot
+        await go(run, practice, 60, metres: { $0 * 3 })
+        await run.finish()
+        await save(run, practice)
+        #expect(train.hasWaiting && run.waitingWords == WatchActionCopy.message(for: .changesOff, isRetry: false))
+    }
+
+    @Test("A run and then a lift, both saved with no signal, each arrive once")
+    func runThenLift() async throws {
+        let practice = WatchTrainPractice(), (train, run) = try await started(practice)
+        await go(run, practice, 300, metres: { $0 * 3 })
+        await run.finish()
+        practice.hasSignal = false
+        await save(run, practice)
+        run.leave()
+        practice.hasSignal = true
+        await train.start("push-a")
+        practice.hasSignal = false
+        train.open(try #require(train.workout?.blocks.first))
+        train.tick()
+        await practice.pass(3)
+        await train.beginFinish()
+        let saving = Task { await train.save() }
+        await eventually { train.store.saved == .waitingForSignal }
+        practice.hasSignal = true
+        for _ in 0..<12 { await practice.pass(20) }
+        await saving.value
+        await train.becameActive()
+        await eventually { practice.runs.outings.count == 1 && practice.sent.count == 1 }
+        #expect(practice.runs.runs.count == 1 && practice.sent.count == 1 && practice.session.finished == 2)
+    }
+
+    @Test("Another player sees nothing of it, and it is there when its owner is back")
+    func anotherPlayer() async throws {
+        let practice = WatchTrainPractice(), (train, run) = try await started(practice)
+        await go(run, practice, 60, metres: { $0 * 3 })
+        practice.scope = "another"
+        await train.connectionChanged()
+        #expect(run.page == nil && practice.session.discarded == 1)
+        practice.scope = "practice"
+        await train.connectionChanged()
+        await settle()
+        #expect(run.page == .going && run.live.body?.metres == 180)
+    }
+
+    // MARK: - Before START
+
+    @Test("Everything is as it was last time, and a set pace is what the crown then turns")
+    func setUp() async throws {
+        let practice = WatchTrainPractice(), (train, run) = try await opened(practice)
+        run.open(.running)
+        #expect(run.page == .setUp && run.aim?.kind == .init(activity: .running, isIndoor: false))
+        #expect(run.offers(.running).map(\.row) == [.setPace, .nobody])
+        let before = run.aim?.kilometres ?? 0
+        run.turnAim(by: 1)
+        #expect(run.aim?.kilometres == before + 1)
+        run.setIndoors(true)
+        run.choose(.setPace)
+        let pace = run.runsToRace(.running).pace
+        run.turnAim(by: 1)
+        #expect(run.runsToRace(.running).pace < pace && run.aim?.kilometres == before)
+        run.close()
+        #expect(run.page == nil && train.page == .routines)
+        let again = try #require(practice.make().run)
+        again.open(.running)
+        #expect(again.aim?.kind.isIndoor == true && again.runsToRace(.running).chosen == .setPace)
+        again.setIndoors(false)
+        #expect(again.aim?.kilometres == before + 1)
+        // A walk has its own.
+        again.open(.walking)
+        #expect(again.aim?.kind == .init(activity: .walking, isIndoor: false))
+    }
+
+    @Test("Who there is to race, and that a run in the hand is raced with no signal")
+    func ghosts() async throws {
+        let practice = WatchTrainPractice()
+        practice.runs.history = Array(WatchRunServer.past.prefix(1))
+        let (_, run) = try await opened(practice)
+        await run.readRuns()
+        #expect(run.offers(.running).map(\.row) == [.lastTime, .setPace, .nobody])
+        practice.runs.history = WatchRunServer.past
+        await run.readRuns()
+        #expect(run.offers(.running).map(\.row) == [.lastTime, .usual, .best, .setPace, .nobody])
+
+        practice.hasSignal = false
+        let offline = try #require(practice.make().run)
+        offline.open(.running)
+        offline.choose(.lastTime)
+        await offline.start()
+        practice.session.measure(0, at: practice.now)
+        await go(offline, practice, 100, metres: { $0 * 1_000 / 338 + 7 })
+        let numbers = RunNumbers(try #require(offline.reading(at: practice.now)))
+        #expect(numbers.gap == .init(words: "+7 m", name: "Last time", isInFront: true) && numbers.xp == RunCopy.xpWaiting)
+    }
+
+    @Test("Pressed twice START is one run, and with a workout going it is none")
+    func oneAtATime() async throws {
+        let practice = WatchTrainPractice(), (train, run) = try await opened(practice)
+        run.open(.running)
+        async let first: Void = run.start()
+        async let second: Void = run.start()
+        _ = await (first, second)
+        #expect(practice.session.started.count == 1 && train.isBusy)
+        await train.start("push-a")
+        #expect(train.workout == nil)
+        await run.finish()
+        await run.discard()
+        #expect(run.page == nil && practice.session.discarded == 1 && practice.runs.runs.isEmpty)
+        await train.start("push-a")
+        run.open(.running)
+        await run.start()
+        #expect(run.live.body == nil && practice.session.started.count == 2)
+    }
+
+    // MARK: - On the way
+
+    @Test("Going past is felt once, and being passed never")
+    func overtaking() async throws {
+        let practice = WatchTrainPractice()
+        practice.runs.history = WatchRunServer.past
+        let (_, run) = try await opened(practice)
+        await run.readRuns()
+        run.open(.running)
+        run.choose(.lastTime)
+        await run.start()
+        let ghost = 1_000.0 / 338
+        // Ten behind, just behind, past, beside them for a while, and behind again.
+        await go(run, practice, 60, metres: { $0 * ghost - 10 })
+        await go(run, practice, 30, metres: { $0 * ghost - 1 })
+        #expect(practice.haptics.isEmpty)
+        await go(run, practice, 10, metres: { $0 * ghost + 2 })
+        #expect(practice.haptics == [.overtake])
+        await go(run, practice, 50, metres: { $0 * ghost + ($0.truncatingRemainder(dividingBy: 10) == 0 ? 2 : -2) })
+        #expect(practice.haptics == [.overtake])
+        await go(run, practice, 60, metres: { [last = 2 + 150 * ghost] in max(last, $0 * ghost - 20) })
+        #expect(practice.haptics == [.overtake])
+    }
+
+    @Test("Paused, the crown moves the ghost by round fives, and back to his own pace leaves him where he was")
+    func crown() async throws {
+        let practice = WatchTrainPractice()
+        practice.runs.history = WatchRunServer.past
+        let (_, run) = try await opened(practice)
+        await run.readRuns()
+        run.open(.running)
+        run.choose(.lastTime)
+        await run.start()
+        await go(run, practice, 600, metres: { $0 * 3 })
+        run.turnGhost(by: 1)
+        #expect(run.ghostPace == 338, "nothing turns while you run")
+        run.live.pause()
+        let gap = run.live.body?.race?.gap(at: 600)
+        var paces: [Double?] = [run.ghostPace]
+        for _ in 0..<3 {
+            run.turnGhost(by: 1)
+            paces.append(run.ghostPace)
+        }
+        #expect(paces == [338, 335, 330, 325])
+        #expect(run.isSliding(at: practice.now) && !run.isSliding(at: practice.now + 1))
+        #expect(run.live.body?.race?.gap(at: 600).map { $0.rounded() } == -9)
+        run.turnGhost(by: -3)
+        #expect(run.ghostPace == 338 && run.live.body?.race?.race.ghost?.kind == .lastTime && run.live.body?.race?.gap(at: 600) == gap)
+        run.turnGhost(by: 2)
+        practice.now += 30
+        run.resume()
+        #expect(run.live.body?.race?.race.ghost?.secondsPerKilometre == 330)
+        #expect(run.live.body?.race?.gap(at: 630).map { $0.rounded() } == -9)
+    }
+
+    @Test("Three minutes reading the finish and Keep going are three minutes' pause")
+    func keepGoing() async throws {
+        let practice = WatchTrainPractice(), (_, run) = try await started(practice)
+        await go(run, practice, 100, metres: { $0 * 3 })
+        await run.finish()
+        run.isAskingToDiscard = true
+        practice.now += 180
+        run.keepGoing()
+        #expect(run.page == .going && !run.isAskingToDiscard && !practice.session.isPaused)
+        #expect(run.live.body?.clock.activeSeconds(at: practice.now) == 100 && run.live.body?.clock.raceSeconds(at: practice.now) == 280)
+    }
+
+    @Test("A distance nobody runs in that time has no XP until it is put right")
+    func tooFast() async throws {
+        let practice = WatchTrainPractice()
+        practice.session.isRefused = true
+        let (_, run) = try await started(practice)
+        await go(run, practice, 100, metres: nil)
+        await run.finish()
+        run.turnTyped(by: 50 - Int((run.live.body?.typedMetres ?? 0) / 100))
+        let finish = RunFinish(try #require(run.reading(at: practice.now)))
+        #expect(finish.caption == RunCopy.checkDistance && finish.total == nil && finish.canSave)
+    }
+
+    // MARK: - Nothing twice
+
+    @Test("The Watch's own workouts are not sent a second time when Health hands them over")
+    func ownWorkouts() {
+        let named = [HKMetadataKeyExternalUUID: UUID().uuidString]
+        #expect(HealthKitOutingReader.isSentByItself(named, source: "uk.co.ollie.ironroad.watchkitapp"))
+        #expect(!HealthKitOutingReader.isSentByItself(named, source: "com.strava.run"))
+        #expect(!HealthKitOutingReader.isSentByItself(nil, source: "com.apple.health.8A1"))
+    }
+}

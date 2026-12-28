@@ -33,6 +33,7 @@ extension WatchTrain {
             },
             obstacle: { keys.obstacle },
             askForKey: { await keys.ask() }))
+        train.run = WatchRun.live(settings: settings, notifications: notifications, hub: hub, session: session, keys: keys)
         notifications.isWorkoutOnScreen = { [weak train] in train?.isOnScreen == true && train?.isBusy == true }
         // A new connection is announced before it is in place.
         train.following = settings.objectWillChange.receive(on: DispatchQueue.main)
@@ -42,7 +43,45 @@ extension WatchTrain {
     }
 }
 
-/// This Watch's own key, for the one thing lifting sends.
+extension WatchRun {
+    /// The same for a run. Its distance and heart rate are Apple's session's; where it went is only for the map in Health.
+    static func live(settings: ConnectionSettings, notifications: WatchNotificationCoordinator, hub: WatchWorkoutHub,
+                     session: WatchWorkoutSession, keys: WatchTrainKeys) -> WatchRun {
+        let haptics = SystemWatchHaptics()
+        final class Place { weak var run: WatchRun? }
+        let place = Place()
+        let recorder = WatchRunRecorder(session: session) { place.run?.live.body.map { ($0.runID.uuidString.lowercased(), $0.clock.isPaused) } }
+        let run = WatchRun(.init(
+            client: { keys.client },
+            haptic: haptics.play,
+            find: { await hub.results.find($0) },
+            markSeen: { item in
+                Task {
+                    await notifications.wasShownElsewhere(item)
+                    await hub.reread([.history, .skills, .results])
+                }
+            },
+            answer: { hub.questions.answer($0, $1, reloadEntry: {}) },
+            obstacle: { keys.obstacle },
+            healthIsOff: { WatchWorkoutSession.isRefused }), session: session, live: .init(
+            client: { keys.client },
+            scope: { settings.accountScope },
+            recorder: recorder,
+            distance: { kind, file in WatchDistanceSource(session: session, route: kind.isIndoor ? nil : WatchRouteReader(file: file)) },
+            heart: { WatchHeartRateSource(session: session) },
+            heartReference: { settings.heartReference?.scale },
+            prepare: { kind in
+                await session.ask(for: kind)
+                if !kind.isIndoor { await WatchRouteReader.ask() }
+            },
+            claim: notifications.claimResult(workoutID:), release: notifications.releaseClaim(workoutID:),
+            trial: TrialRecordFile()))
+        place.run = run
+        return run
+    }
+}
+
+/// This Watch's own key, for what TRAIN sends.
 @MainActor
 final class WatchTrainKeys {
     struct Now: Equatable { let scope: String, key: String? }
