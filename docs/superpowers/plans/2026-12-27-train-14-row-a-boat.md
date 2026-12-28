@@ -149,7 +149,7 @@ written, and their boxes stay open until their tests have run:
 Their boxes stay open until the tests have run.
 
 - **Rule 1 of the running total is replaced: nothing that was on the machine before START counts unless the player says so.** The last
-  note above was right: a piece somebody left unfinished passed all of its tests. The page now asks, "Start from nothing" or "Count
+  note above was right: a piece somebody left unfinished passed all of its tests. The page now asks, "Start from 0 m" or "Count
   them", and it stands on nothing. A piece that began after START by the machine's own clock is trusted, and one saved from the same
   machine in the last two hours is not offered again.
 - **After more than three minutes out of reach, or with the app closed,** metres count only if the machine's clock went on for nearly
