@@ -50,6 +50,8 @@ final class WatchRun {
     private(set) var result: ProgressionInboxItem?
     private(set) var resultAt: Date?
     private(set) var hasWaited = false
+    /// The XP has landed, and what it forged is shown next.
+    var hasPoured = false
     private(set) var question: ActivityQuestionPayload?
     /// When the crown last moved the ghost, which slides to its new place.
     private(set) var turnedAt: Date?
@@ -332,7 +334,7 @@ final class WatchRun {
         forgetFinish()
     }
 
-    private func forgetFinish() { (result, resultAt, hasWaited, question) = (nil, nil, false, nil) }
+    private func forgetFinish() { (result, resultAt, hasWaited, question, hasPoured) = (nil, nil, false, nil, false) }
 
     // MARK: - The app comes and goes
 

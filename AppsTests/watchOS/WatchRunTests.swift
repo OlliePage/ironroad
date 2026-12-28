@@ -176,7 +176,7 @@ struct WatchRunTests {
         #expect(sent.count == 1 && sent[0].workoutUUID == ScriptedWatchSession.healthID && sent[0].distanceMetres == 1_800 && sent[0].activeSeconds == 600)
         #expect(track.metres.count == 60 && track.distanceSource == .watch && track.recordID == sent[0].submissionID)
         #expect(practice.runs.outings.count == 1 && practice.session.finished == 1)
-        #expect(practice.claims == [WatchRunServer.activityID(sent[0])] && practice.seen == ["watch-practice-run"])
+        #expect(practice.claims == [WatchRunServer.activityID(sent[0])] && practice.seen == [WatchTrainPractice.resultID])
         #expect(run.result != nil && !train.hasWaiting && run.live.unsent.isEmpty)
         run.leave()
         #expect(practice.claims.isEmpty && run.page == nil)

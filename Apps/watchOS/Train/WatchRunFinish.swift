@@ -7,18 +7,17 @@ struct WatchRunFinish: View {
     let run: WatchRun
     /// Leaves the page, by way of the box if the run brought one.
     let done: (WorkoutOutcomePayload?) -> Void
-    @State private var hasPoured = false
 
     /// Always in the order the game lists them for a run.
     private static let skills: [Skill] = [.endurance, .conditioning, .calves, .quads, .hamstrings, .glutes]
 
     var body: some View {
         if let outcome = run.result?.workoutOutcome {
-            if hasPoured, let card = KineticCard(outcome.kinetics, isForged: true) {
+            if run.hasPoured, let card = KineticCard(outcome.kinetics, isForged: true) {
                 WatchKineticScreen(card: card) { leave(outcome) }
             } else {
                 WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: Self.skills), since: run.resultAt ?? .now, time: run.time) {
-                    if KineticCard(outcome.kinetics, isForged: true) != nil { hasPoured = true } else { leave(outcome) }
+                    if KineticCard(outcome.kinetics, isForged: true) != nil { run.hasPoured = true } else { leave(outcome) }
                 }
             }
         } else if run.isAskingToDiscard, let body = run.live.body {

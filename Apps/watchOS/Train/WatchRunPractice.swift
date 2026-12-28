@@ -126,21 +126,23 @@ enum WatchRunBoards {
     static func result(_ body: RunBody, workoutID: String, at date: Date) throws -> ProgressionInboxItem {
         guard case .figures(let paid) = RunPreview.read(body, at: date), let player = body.figures else { throw CancellationError() }
         let awards = Skill.allCases.compactMap { skill in
-            paid.bySkill[skill].map { xp in
+            paid.bySkill[skill].flatMap { xp in
+                guard xp > 0 else { return nil }
                 let before = player.totalsBefore.first { $0.skill == skill.rawValue }?.earned ?? 0
                 return WorkoutOutcomeSkillAward(skill: skill, xpAwarded: xp, totalXPBefore: before, totalXPAfter: before + xp,
                                                 levelBefore: LevelCurve.level(forXP: Int(before)), levelAfter: LevelCurve.level(forXP: Int(before + xp)))
             }
         }
-        let others = Skill.allCases.count - awards.count, title = body.activity == .walking ? "Outdoor walk" : "Outdoor run"
+        let total = awards.reduce(0) { $0 + $1.xpAwarded }, others = Skill.allCases.count - awards.count, title = body.activity == .walking ? "Outdoor walk" : "Outdoor run"
         return .outcome(try WorkoutOutcomePayload(
-            id: "watch-practice-run", source: .health, sourceWorkoutID: workoutID, workoutID: workoutID, workoutTitle: title, occurredAt: date, finalizedAt: date,
+            id: WatchTrainPractice.resultID, source: .healthKit, sourceWorkoutID: workoutID, workoutID: workoutID, workoutTitle: title, occurredAt: date, finalizedAt: date,
             energyXP: .init(status: .neutralUnavailable, tier: nil, multiplierNumerator: 1, multiplierDenominator: 1),
-            totalXP: awards.reduce(0) { $0 + $1.xpAwarded }, totalLevelBefore: others + awards.reduce(0) { $0 + $1.levelBefore },
+            totalXP: total, totalLevelBefore: others + awards.reduce(0) { $0 + $1.levelBefore },
             totalLevelAfter: others + awards.reduce(0) { $0 + $1.levelAfter }, skillAwards: awards, reward: .sealed(dropID: workoutID),
             presentation: .init(contentVersion: 3, category: .rewardReady, categoryIdentifier: .rewardReady, title: "Loot found",
-                                body: "\(title) is in your Log.", iconToken: .adventureLog, actionIdentifier: .openLoot,
-                                actionTitle: "Open loot", route: .workoutOutcome), seenAt: nil).validated())
+                                body: "\(XPFormat.whole(total)) XP earned from \(title).", iconToken: .adventureLog, actionIdentifier: .openLoot,
+                                actionTitle: "Open loot", route: .workoutOutcome), seenAt: nil,
+            kinetics: try Kinetics.forge(xp: total, bankedUnits: 1_500 * Kinetics.unitsPerXP)).validated())
     }
 
     /// The boards of a run, and the pages that have none.
@@ -148,7 +150,7 @@ enum WatchRunBoards {
         case run = "WatchRun", plain = "WatchRunPlain", pause = "WatchPause"
         case routines = "WatchRunRoutines", setUp = "WatchRunSetUp", with = "WatchRunWith", looking = "WatchRunLooking", clock = "WatchRunClock"
         case front = "WatchRunFront", far = "WatchRunFar", fireworks = "WatchRunFireworks", held = "WatchRunHeld"
-        case done = "WatchRunDone", ask = "WatchRunDoneAsk", discard = "WatchRunDiscard", saved = "WatchRunSaved", waiting = "WatchRunWaiting"
+        case done = "WatchRunDone", ask = "WatchRunDoneAsk", discard = "WatchRunDiscard", saved = "WatchRunSaved", kinetics = "WatchRunKinetics", waiting = "WatchRunWaiting"
         case same = "WatchRunSame", play = "WatchRunPlay"
 
         /// Seconds from START, by which time it is drawn.
@@ -159,7 +161,7 @@ enum WatchRunBoards {
             case .far: 1_026
             // As the stone of Calves 50 goes by.
             case .fireworks: 850
-            case .done, .discard, .saved, .waiting, .same: 1_950
+            case .done, .discard, .saved, .kinetics, .waiting, .same: 1_950
             default: 1_408
             }
         }
@@ -204,18 +206,19 @@ enum WatchRunBoards {
             if page == .pause { run.turnGhost(by: 3) }
             isPosed = practice.now + 1
         case .front, .fireworks: isPosed += 1
-        case .done, .discard, .saved, .waiting, .same, .ask:
+        case .done, .discard, .saved, .kinetics, .waiting, .same, .ask:
             await run.finish()
             run.isAskingToDiscard = page == .discard
             isPosed = practice.now
-            guard [.saved, .waiting, .same].contains(page) else { break }
+            guard [.saved, .kinetics, .waiting, .same].contains(page) else { break }
             practice.hasSignal = page != .waiting
             practice.runs.answer = page == .same ? .pending : .ok
-            if page == .saved, let body = run.live.body { practice.result = try? result(body, workoutID: "practice", at: practice.now) }
+            if page == .saved || page == .kinetics, let body = run.live.body { practice.result = try? result(body, workoutID: "practice", at: practice.now) }
             Task { await run.save() }
             try? await Task.sleep(for: .milliseconds(700))
             // The end of the pour.
             isPosed = practice.now + 60
+            run.hasPoured = page == .kinetics
         default: break
         }
         run.pose(at: isPosed)
