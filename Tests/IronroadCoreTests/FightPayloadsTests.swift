@@ -320,6 +320,19 @@ struct FightPayloadsTests {
         #expect(Set(object.keys) == ["stacks", "worn", "coins"])
     }
 
+    @Test("A bag says what the worn Prayer and Endurance gear raises, and keeps it beside everything else")
+    func bagSkillGear() throws {
+        func decoded(_ bag: BagPayload) throws -> BagPayload { try APIJSONCoding.decode(BagPayload.self, from: APIJSONCoding.encode(bag)) }
+        let bag = BagPayload(stacks: [], worn: [WornItemPayload(slot: "body", itemID: "abbey_robe")], coins: 0)
+        let boosts: [SkillGearBoost] = [.init(skill: .prayer, activity: nil, multiplier: 1.05),
+                                        .init(skill: .endurance, activity: .swimming, multiplier: 1.1)]
+        let full = bag.withSkillGear(boosts).withLiftingXPMultiplier(1.5).withMixingAvailable(true)
+        #expect(try decoded(full) == full && full.skillGear == boosts && full.liftingXPMultiplier == 1.5)
+        // Nothing on is not the same as a server that does not count it.
+        #expect(try decoded(bag.withSkillGear([])).skillGear == [])
+        #expect(try decoded(bag).skillGear == nil)
+    }
+
     @Test("Payloads round-trip through the API coding")
     func roundTrip() throws {
         let species = SpeciesRegistry.species("anvil")!

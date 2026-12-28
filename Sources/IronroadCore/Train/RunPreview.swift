@@ -71,6 +71,7 @@ public enum RunPreview {
     /// Nil when the scorer refuses it.
     private static func pay(_ body: RunBody, metres: Double, seconds: Double, player: TrainPlayerFigures,
                             version: ScoringVersion) throws -> Paid? {
+        let activity = body.evidence(metres: metres, activeSeconds: seconds).activity
         func score(_ metres: Double, _ seconds: Double) throws -> ActivityScore? {
             let score = try ActivityScoring.score(body.evidence(metres: metres, activeSeconds: seconds), version: version)
             return switch score.method {
@@ -97,7 +98,8 @@ public enum RunPreview {
         }) { first, _ in first }
         // A run from Health has no Energy and no drink on it.
         let factor = (player.trainingMultiplier ?? 1) * (player.comebackMultiplier ?? 1)
-        let graded = try WorkoutScoring.grade(baseXPBySkill: base, version: version, totalsBefore: totals, creditedMultiplier: factor)
+        let graded = try WorkoutScoring.grade(baseXPBySkill: base, version: version, totalsBefore: totals, creditedMultiplier: factor,
+                                              gear: player.skillGear?.multipliers(in: activity) ?? [:])
         let xp = graded.progressionBeforeEnergy.merging(graded.rawMuscleMemoryBonus, uniquingKeysWith: +).mapValues { $0 * factor }
         return Paid(xp: xp, lead: (base[.conditioning] ?? 0) > (base[.endurance] ?? 0) ? .conditioning : .endurance)
     }
