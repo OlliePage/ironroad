@@ -61,10 +61,12 @@ extension TrainPanelState {
         public let ghost: Ghost?
         public let strip: Strip?
         public let writtenAt: Date
-        /// Whose units its figures are in. Nil for a run, and in what an older app wrote.
+        /// Whose units its figures are in. Nil for a run or a walk, and in what an older app wrote.
         public let activity: ActivityType?
         /// The pace is for 500 m, and the distance is in metres.
         public var isRow: Bool { activity == .rowing }
+        /// The pace is a ride's speed.
+        public var isRide: Bool { activity == .cycling }
 
         public init(distance: String?, countsFrom: Date, pausedAt: Date?, beats: String?, pace: String?, ghost: Ghost?, strip: Strip?, writtenAt: Date,
                     activity: ActivityType? = nil) {

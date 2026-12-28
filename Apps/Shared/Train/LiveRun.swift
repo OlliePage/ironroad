@@ -2,7 +2,7 @@ import Foundation
 import IronroadCore
 import Observation
 
-/// A run or a walk being recorded, and what has just become of it. It has no
+/// A run, a walk, a row or a ride being recorded, and what has just become of it. It has no
 /// screen: the page, the Lock Screen and the Watch all read this one. It is on
 /// the disk at START, every ten seconds and at every press, before Apple or the
 /// server is asked for anything, so the app can be closed at any moment.
@@ -343,6 +343,24 @@ final class LiveRun {
         tick()
     }
 
+    /// What a bike says of the effort: its watts, by which a ride indoors is paid, and the turns
+    /// of its pedals. How far it went comes as any other distance does (`RaceDistanceSource`).
+    func hear(_ reading: MachineReading, at: Date) {
+        guard var next = body, next.activity == .cycling, !isFinishing else { return }
+        let isPaused = next.clock.isPaused
+        if next.isPaidByPower {
+            var power = next.power ?? PowerAverage()
+            power.take(reading, at: at, paused: isPaused)
+            next.power = power
+        }
+        if let cadence = reading.cadence {
+            var turns = next.turns ?? TurnCount()
+            turns.take(isPaused ? 0 : cadence, at: at)
+            next.turns = turns
+        }
+        body = next
+    }
+
     /// Metres on a machine that end a pause.
     private static let goesOnAfter = 10.0
 
@@ -444,6 +462,7 @@ final class LiveRun {
         let at = now
         body?.clock.pause(at: at)
         body?.pauseRace(at: at)
+        body?.turns?.take(0, at: at)
         // From here to `resume` the track is level. The last stroke before a pause
         // is on the machine too, and at the end it is taken in.
         let last = event == .finished ? distance?.newest?.metres : nil
@@ -516,7 +535,7 @@ final class LiveRun {
     func keepGoing() {
         guard isFinishing else { return }
         body?.finishPressedAt = nil
-        body?.typedMetres = nil
+        (body?.typedMetres, body?.typedWatts) = (nil, nil)
         body?.save = .running
         // Its sources are gone if the app was closed on the finish.
         if let body, distance == nil, listening.isEmpty {
@@ -540,6 +559,17 @@ final class LiveRun {
         guard asksHowFar else { return }
         body?.typedMetres = metres.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
         body?.distanceSource = .typed
+        write()
+        showPreview()
+    }
+
+    /// A ride indoors that no machine told the watts of. It is paid by its time without them.
+    var asksWatts: Bool { isFinishing && body?.isPaidByPower == true && body?.power?.averageWatts == nil }
+
+    /// The average the bike's own screen shows, from the player.
+    func type(watts: Double?) {
+        guard asksWatts else { return }
+        body?.typedWatts = watts.flatMap { RunBody.wattsAnybodyHolds.contains($0) ? $0 : nil }
         write()
         showPreview()
     }

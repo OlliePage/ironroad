@@ -49,7 +49,7 @@ struct PadTrainRow: View {
     private func river(_ reading: RunReading, _ page: RunNumbers) -> some View {
         if let race = reading.body.race {
             // What is under it takes 404, with the room for the home bar.
-            TrainRunRoad(race: race, clock: reading.body.clock, isWide: true).frame(height: min(430, max(180, height - 404)))
+            TrainRunRoad(race: race, clock: reading.body.clock, turns: reading.body.turns, isWide: true).frame(height: min(430, max(180, height - 404)))
         }
         IronroadStyle.phoneBronze.frame(height: 5)
         VStack(spacing: 0) {
@@ -155,7 +155,7 @@ struct PadTrainRow: View {
 
     private func controls(_ reading: RunReading) -> some View {
         let run = reading.body, kit = JourneyKit.kit(for: run.activity)
-        return TrainGhostControls(ghost: run.race?.race.ghost, pace: kit.pace, offers: offers, isLarge: true, step: race.step,
+        return TrainGhostControls(ghost: run.race?.race.ghost, kit: kit, offers: offers, isLarge: true, step: race.step,
                                   choose: { ghost($0).map(race.choose) }, stayAhead: { race.choose(.justAhead(kit: kit)) })
     }
 }

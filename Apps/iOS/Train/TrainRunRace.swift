@@ -90,7 +90,7 @@ struct TrainRunRace: View {
             let page = RunNumbers(reading)
             VStack(spacing: 0) {
                 if let race = reading.body.race {
-                    TrainRunRoad(race: race, clock: reading.body.clock)
+                    TrainRunRoad(race: race, clock: reading.body.clock, turns: reading.body.turns)
                         .frame(height: isPad ? 460 : 318)
                         .overlay(alignment: .topTrailing) {
                             TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground).padding(.top, 62).padding(.trailing, isPad ? 28 : 14)
@@ -132,7 +132,7 @@ struct TrainRunRace: View {
         RaceFigures(page: page).padding(.top, 18)
         if body.clock.isPaused {
             let hasMedals = medals?.holders.isEmpty == false
-            TrainGhostControls(ghost: body.race?.race.ghost, pace: JourneyKit.kit(for: body.activity).pace, offers: offers, step: race.step,
+            TrainGhostControls(ghost: body.race?.race.ghost, kit: .kit(for: body.activity), offers: offers, step: race.step,
                                choose: { ghost($0).map(race.choose) }, stayAhead: { race.choose(.justAhead(kit: .kit(for: body.activity))) })
                 .padding(.horizontal, isPad ? 0 : -6)
                 .padding(.top, hasMedals ? 14 : 46)
@@ -210,7 +210,7 @@ struct TrainRunRace: View {
 
 /// The time, or the distance under a clock that leads, your pace and the last
 /// kilometre: green when it was as quick as the ghost's own average, whoever is in front.
-/// A row has its strokes a minute in the place of the kilometre.
+/// On a machine that says them, the strokes a minute or the turns of the pedals have the place of the kilometre.
 struct RaceFigures: View {
     let page: RunNumbers
     var size: CGFloat = 36, caption: CGFloat = 17
@@ -225,7 +225,7 @@ struct RaceFigures: View {
             if let pace = page.pace { figure(pace, page.paceHead, colour(page.isFast), "train.run.pace") }
             if let cadence = page.cadence {
                 // The gap in the name's badge is the one from before the link went.
-                figure(cadence, page.isReconnecting ? MachineCopy.reconnecting : RunCopy.strokes, IronroadStyle.cream, "train.run.strokes")
+                figure(cadence, page.isReconnecting ? MachineCopy.reconnecting : page.cadenceHead, IronroadStyle.cream, "train.run.strokes")
             } else if let last = page.splits.last {
                 figure(last.time, RaceWords.kilometre(last.kilometre), colour(last.isFast), "train.run.last-split")
             } else if let average = page.average {

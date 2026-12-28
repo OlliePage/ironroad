@@ -1,8 +1,8 @@
 import Foundation
 
-/// One whole kilometre, by the active time it took.
+/// One whole kilometre, or five of a ride, by the active time it took.
 public struct RunSplit: Codable, Sendable, Equatable {
-    /// 1 for the first.
+    /// The one it ended at: 1 for the first, and 5 of a ride.
     public let kilometre: Int
     public let seconds: Double
 
@@ -26,17 +26,20 @@ public struct RunSplits: Codable, Sendable, Equatable {
     private var markedAt = 0.0
     /// The last thirty seconds and the reading before them, the newest last.
     private var recent = [Reading(metres: 0, seconds: 0)]
+    /// Nil for 1,000, as in a run that an older app began.
+    private var splitMetres: Double?
+    private var length: Double { splitMetres ?? 1_000 }
 
-    public init() {}
+    public init(splitMetres: Double = 1_000) { self.splitMetres = splitMetres == 1_000 ? nil : splitMetres }
 
     /// The total and the active time as they stand. A crossing between two
     /// readings is placed on the straight line between them.
     public mutating func add(metres: Double, activeSeconds: Double) {
         guard let last = recent.last, metres >= last.metres, activeSeconds >= last.seconds else { return }
-        while metres >= Double(done.count + 1) * 1_000, metres > last.metres {
-            let share = (Double(done.count + 1) * 1_000 - last.metres) / (metres - last.metres)
+        while metres >= Double(done.count + 1) * length, metres > last.metres {
+            let share = (Double(done.count + 1) * length - last.metres) / (metres - last.metres)
             let crossed = last.seconds + share * (activeSeconds - last.seconds)
-            done.append(.init(kilometre: done.count + 1, seconds: crossed - markedAt))
+            done.append(.init(kilometre: Int(Double(done.count + 1) * length / 1_000), seconds: crossed - markedAt))
             markedAt = crossed
         }
         recent.append(.init(metres: metres, seconds: activeSeconds))

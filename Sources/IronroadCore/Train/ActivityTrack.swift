@@ -92,7 +92,7 @@ public struct RunHistoryItem: Codable, Sendable, Equatable, Identifiable {
     /// The distance it is ranked at (`MedalKind.distance`). Nil when too short.
     public let distance: Double?
     /// A treadmill, a gym bike, a pool or a rowing machine, where that is
-    /// known. Nil from an older server.
+    /// known. One indoors is never raced against one outdoors. Nil from an older server.
     public let isIndoor: Bool?
 
     public init(id: String, recordID: String?, title: String, startedAt: Date, activeSeconds: Double, raceSeconds: Double,

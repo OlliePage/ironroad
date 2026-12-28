@@ -200,6 +200,53 @@ final class TrainRunTests: XCTestCase {
         collect()
     }
 
+    /// On either device a gym's bike that says nothing has a clock, and is told how far and how hard at the end.
+    func testARideOnAGymsBikeHasItsDistanceAndWattsTyped() throws {
+        openRun("cycling.indoor")
+        XCTAssertEqual(element("train.run.kind").label, "Gym bike")
+        photograph("50 How far to ride")
+        tap("train.run.start")
+        if app.buttons["train.run.show-road"].waitForExistence(timeout: 10) { app.buttons["train.run.show-road"].tap() }
+        see("train.run.road")
+        XCTAssertFalse(element("train.run.distance").exists, "Nothing can say how far it is")
+        sleep(3)
+        photograph("51 On the bicycle")
+        tap("train.run.finish")
+        for (identifier, words) in [("train.run.typed", "12.5"), ("train.run.typed-watts", "185")] {
+            let field = app.textFields[identifier]
+            XCTAssertTrue(field.waitForExistence(timeout: 10), identifier)
+            field.tap()
+            field.typeText(words + "\n")
+            if app.keyboards.firstMatch.exists { element("train.run.name").tap() }
+            XCTAssertEqual(field.value as? String, words)
+        }
+        photograph("52 A ride's finish")
+        collect()
+    }
+
+    /// The first ride there has been: there is a speed to ride against, and it is told in km/h.
+    func testARideOutdoorsAgainstASpeed() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
+        openRun("cycling.outdoor")
+        see("train.run.with.no-rides")
+        while !app.buttons["train.run.pace.faster"].isHittable { app.swipeUp() }
+        tap("train.run.pace.faster")
+        photograph("53 An outdoor ride")
+        tap("train.run.start")
+        if app.buttons["train.run.show-road"].waitForExistence(timeout: 10) { app.buttons["train.run.show-road"].tap() }
+        see("train.run.road")
+        see("train.run.distance")
+        sleep(6)
+        photograph("54 On the road")
+        tap("train.run.pause")
+        see("train.run.paused-for")
+        photograph("55 Paused on the bicycle")
+        tap("train.run.finish")
+        XCTAssertEqual(element("train.run.name").label, "Outdoor cycle")
+        XCTAssertFalse(app.textFields["train.run.typed-watts"].exists, "The road is paid by how far it was")
+        collect()
+    }
+
     /// A swim has no distance until it is typed, and does not need one.
     func testASwimIsSavedWithNoDistance() throws {
         openRun("swimming.indoor")

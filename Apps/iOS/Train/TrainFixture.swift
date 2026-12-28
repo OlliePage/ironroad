@@ -95,6 +95,10 @@ enum TrainFixture {
         case exercises = "Exercises", exerciseSwim = "ExerciseSwim", padExercises = "PadExercises"
         /// A row by itself, which nothing measures.
         case rowClock = "RowClock", rowDoneAsk = "RowDoneAsk", padRowClock = "PadRowClock"
+        /// A ride on a gym's bike that says how far, on one that says nothing, and one outdoors before START.
+        case ride = "Ride", rideBehind = "RideBehind", rideLevel = "RideLevel", ridePause = "RidePause", rideGhost = "RideGhost", ridePlain = "RidePlain"
+        case rideDone = "RideDone", padRideDone = "PadRideDone"
+        case ridePick = "RidePick", rideClock = "RideClock", rideDoneAsk = "RideDoneAsk"
         /// A row on a machine. Those on the way are in `WrittenRow`.
         case row = "Row", rowBehind = "RowBehind", rowPause = "RowPause", rowGhost = "RowGhost", rowPlain = "RowPlain"
         case padRow = "PadRow", padRowPause = "PadRowPause", padRowPlain = "PadRowPlain"
@@ -153,9 +157,9 @@ enum TrainFixture {
         case .padRushUp: 2.6
         case .rushUp: 4.3
         // As dark as it gets, and long after the two presses.
-        case .runPause, .rowPause, .padRowPause: 0.4
+        case .runPause, .ridePause, .rowPause, .padRowPause: 0.4
         case .medalPause: 64
-        case .runGhost, .rowGhost: 42
+        case .runGhost, .rideGhost, .rowGhost: 42
         // Of the climb: each with its medal in the sky.
         case .medalBronze: 2
         case .medalSilver: 2.9
@@ -198,7 +202,7 @@ enum TrainFixture {
                 place.run.source = RunProof(board, at: instant)
             }
             // The boards of the numbers are the slice before the road's.
-            place.run.showsRoad = (board.isRow || board.isRace) && ![.runPlain, .medalNumbers, .rowPlain, .padRowPlain].contains(board)
+            place.run.showsRoad = (board.isRow || board == .rideClock || board.isRace) && ![.runPlain, .medalNumbers, .ridePlain, .rowPlain, .padRowPlain].contains(board)
             place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest, .medalHistory: .fastest][board]
             place.run.isChoosing = board == .runDoneDiscard
             if board.setsUpRun {
@@ -207,7 +211,8 @@ enum TrainFixture {
                     aim.kind = .init(activity: .swimming, isIndoor: true)
                     (aim.choice, aim.target) = (.time, .seconds(1_200))
                 } else {
-                    aim.target = board == .runPickNone ? .none : .metres(board == .medalNear ? 15_000 : 6_000)
+                    if board.isRide { aim.kind = .init(activity: .cycling, isIndoor: false) }
+                    aim.target = board == .runPickNone ? .none : .metres(board.isRide ? 20_000 : board == .medalNear ? 15_000 : 6_000)
                 }
                 place.run.show(aim, isChoosing: false)
             }

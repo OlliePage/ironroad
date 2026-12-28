@@ -147,7 +147,7 @@ struct TrainPanelRunFigure: View {
     private var word: String {
         switch figure {
         case .heart: RunPanelCopy.heart
-        case .pace: run.isRow ? RunPanelCopy.rowPace : RunPanelCopy.pace
+        case .pace: run.isRow ? RunPanelCopy.rowPace : run.isRide ? RunPanelCopy.speed : RunPanelCopy.pace
         case .gap(let ghost): ghost.name
         case .time: RunPanelCopy.time
         case .paused: RunPanelCopy.paused

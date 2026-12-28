@@ -3,7 +3,7 @@ import Foundation
 import IronroadCore
 import Observation
 
-/// Past runs or walks and whoever is chosen from them to run with. What the
+/// Past runs, walks or rides and whoever is chosen from them to run with. What the
 /// server said last is kept on the device, because a run often starts where
 /// there is no signal.
 @MainActor @Observable
@@ -77,14 +77,14 @@ final class RunsToRace {
     #endif
 
     var runs: [RunHistoryItem] { kept.runs }
-    /// Those done where this one is about to be. The medals go by them all.
+    /// Those done where this one is about to be. The medals of a run go by them all.
     var alike: [RunHistoryItem] { ExercisePageCopy.own(.init(activity: activity, isIndoor: isIndoor), in: kept.runs) }
 
     /// Seconds a kilometre, by the last ten. Nil before there are two.
     var usualPace: Double? { GhostChoices.usual(alike) }
 
     var offers: [GhostOffer] {
-        GhostChoices.offers(from: alike, target: target, activity: activity, pace: pace, picked: pickedID, now: services.now(),
+        GhostChoices.offers(from: alike, target: target, activity: activity, isIndoor: isIndoor, pace: pace, picked: pickedID, now: services.now(),
                             calendar: .current)
     }
 
@@ -97,9 +97,12 @@ final class RunsToRace {
 
     // MARK: - Medals
 
+    /// What they are won at.
+    var medalKind: MedalKind? { MedalKind(activity, isIndoor: isIndoor) }
+
     /// The medals at today's distance, or at the nearest that has any. Nil before the first run.
     var medals: MedalOffer? {
-        MedalKind(activity, isIndoor: false).flatMap { GhostChoices.medals(from: kept.runs, plannedMetres: target.metres, kind: $0) }
+        medalKind.flatMap { GhostChoices.medals(from: activity == .cycling ? alike : kept.runs, plannedMetres: target.metres, kind: $0) }
     }
 
     /// Those that are switched on, ready to run from START.

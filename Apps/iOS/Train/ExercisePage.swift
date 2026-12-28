@@ -7,7 +7,7 @@ struct ExercisePage: View {
     @Binding var aim: RunAim
     /// What was done before, for its pace and its last time. Nil where that cannot be read.
     let runs: RunsToRace?
-    /// Whether any of it can be raced: a measured run or walk that starts now.
+    /// Whether any of it can be raced: one that is measured, has a road and starts now.
     let hasGhosts: Bool
     /// Before a row on a machine, where the player may join one.
     let machine: MachineSession?
