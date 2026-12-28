@@ -14312,7 +14312,7 @@
       "id": "sh-train-run-recorder",
       "area": "shell",
       "title": "The part that records a run",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Measures, pauses and saves a run with no screen of its own, and loses nothing if the app closes.",
       "depends": [
@@ -14321,8 +14321,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-06-record-a-run.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-run-recorder — the run on disk, its clock and the three protocols"
     },
     {
       "id": "sh-train-lifts-health",

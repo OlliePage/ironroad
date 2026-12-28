@@ -1,0 +1,96 @@
+import Foundation
+
+/// A run or a walk recorded here, from START until the server has it. It holds
+/// how far and when, and never where: the route is in a file of its own.
+public struct RunBody: Codable, Sendable, Equatable {
+    public let runID: UUID
+    public let activity: ActivityType
+    public let isIndoor: Bool
+    /// The distance set before START. Nil for "No distance".
+    public let plannedMetres: Double?
+    public var clock: ActiveClock
+    public var distanceSource: ActivityDistanceSource
+    /// Nil while nothing measures it.
+    public private(set) var metres: Double?
+    /// The total at every ten seconds of race time, pauses and all.
+    public private(set) var track: [Double] = []
+    public private(set) var pace = RunSplits()
+    public var zones = HeartZoneClock()
+    public var finishPressedAt: Date?
+    /// What the player says at the finish, where nothing measured it.
+    public var typedMetres: Double?
+    /// The figures on screen never tick down (`RunPreview`).
+    public var highestXP: [Skill: Double] = [:]
+    public var highestTotal = 0.0
+    public var save = RunSaveStep.running
+    /// Read at START and again at Finish. Nil while neither got through.
+    public var figures: TrainPlayerFigures?
+    /// Race time at the last reading.
+    private var reachedSeconds = 0.0
+
+    public init(runID: UUID, activity: ActivityType, isIndoor: Bool, plannedMetres: Double?, startedAt: Date,
+                distanceSource: ActivityDistanceSource, figures: TrainPlayerFigures? = nil) {
+        self.runID = runID
+        self.activity = activity
+        self.isIndoor = isIndoor
+        self.plannedMetres = plannedMetres
+        clock = ActiveClock(startedAt: startedAt)
+        self.distanceSource = distanceSource
+        self.figures = figures
+    }
+
+    public var kind: WorkoutRecordingKind { .init(activity: activity, isIndoor: isIndoor) }
+
+    /// The whole kilometres so far.
+    public var splits: [RunSplit] { pace.done }
+
+    /// The run's one distance: on screen, in Health, paid and in the track.
+    public var distance: Double? { metres ?? typedMetres }
+
+    /// When it ended, if Finish has been pressed, or now.
+    public func end(at now: Date) -> Date { finishPressedAt ?? now }
+
+    /// Takes in the total as it stands. The ten-second points passed since the
+    /// last reading lie on the straight line between the two, which is what
+    /// fills the time the app was closed. A total never falls.
+    public mutating func reach(_ total: Double, at now: Date) {
+        clock.reach(now)
+        let from = metres ?? 0, to = max(from, total), step = Double(ActivityTrackSubmission.stepSeconds)
+        let seconds = clock.raceSeconds(at: now)
+        while track.count < ActivityTrackSubmission.maximumPoints, Double(track.count + 1) * step <= seconds {
+            let point = Double(track.count + 1) * step
+            let share = seconds > reachedSeconds ? max(0, (point - reachedSeconds) / (seconds - reachedSeconds)) : 1
+            track.append(from + share * (to - from))
+        }
+        metres = to
+        reachedSeconds = max(reachedSeconds, seconds)
+        pace.add(metres: to, activeSeconds: clock.activeSeconds(at: now))
+    }
+}
+
+/// `LiveWorkoutDraft`'s envelope with a run in it. The same file on the disk
+/// holds one or the other, so a device has one live workout.
+public struct RunDraft: Codable, Sendable, Equatable {
+    public static let currentSchemaVersion = 1
+    public static let run = "run"
+
+    public let schemaVersion: Int
+    public let kind: String
+    /// An install, not a person.
+    public let deviceID: String
+    public let revision: Int
+    public let updatedAt: Date
+    public let body: RunBody
+
+    public init(deviceID: String, revision: Int, updatedAt: Date, body: RunBody) {
+        schemaVersion = Self.currentSchemaVersion
+        kind = Self.run
+        self.deviceID = deviceID
+        self.revision = revision
+        self.updatedAt = updatedAt
+        self.body = body
+    }
+
+    /// Dates are written as plain numbers, which come back exactly.
+    public func data() throws -> Data { try JSONEncoder().encode(self) }
+}
