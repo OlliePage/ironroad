@@ -41,7 +41,6 @@ struct XPForecastPlanScreen: View {
                         make: live.flatMap { live in live.canMakeRoutines ? { place.train.makeRoutine(live, for: day) } : nil },
                         open: { plan.open($0, for: day, live: live, train: place.train) },
                         close: { plan.closePicker(notAdded: $0, in: store) })
-                .padding(.top, 8)
                 .padding(.bottom, PhoneShellOverlayLayout.resourceOverlap + 6)
                 .navigationBarBackButtonHidden(true)
                 .toolbar(.hidden, for: .navigationBar)

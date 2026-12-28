@@ -524,7 +524,9 @@ struct PhoneRootScreen: View {
                 .onPreferenceChange(PhoneFitnessGuideSize.self) { if $0.height > 0 { fitnessGuideSize = $0 } }
                 .overlay(alignment: .topTrailing) {
                     PhoneNotificationOverlay(inbox: outcomeInbox,
-                        showsBell: !fight.isInFight && (shell.openDestination == .home || shell.openDestination == .adventureLog),
+                        showsBell: !fight.isInFight && (shell.openDestination == .home || shell.openDestination == .adventureLog)
+                            // New routine stands there.
+                            && !(layout.style == .phone && planHasFoot),
                         topInset: layout.bell.y - 22, trailingInset: proxy.size.width - layout.bell.x - 22,
                         availableHeight: max(240, well.height - 76))
                         .environment(\.shellLayout, layout)
@@ -1493,6 +1495,8 @@ struct PhoneRootScreen: View {
     private func title(for destination: ShellDestination, in layout: ShellLayout) -> PhoneShellTitle? {
         // On an iPhone it is the first line of the list, as "ADD TO MONDAY 28" is of the week's (`ChooserHeader`).
         guard layout.style == .pad else {
+            // That line has its own way back, and stands in the place of HOME.
+            if destination == .home, place.plan.pickerDay != nil { return PhoneShellTitle(text: "", isLeftOut: true) }
             return destination == .train ? PhoneShellTitle(text: WorkoutLogCopy.trainNow, size: 22, colour: IronroadStyle.cream) : nil
         }
         switch destination {
