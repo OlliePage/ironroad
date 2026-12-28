@@ -219,10 +219,14 @@ struct RunLead: View {
                 RunBigFigure(words: page.clock, size: 92, id: "train.run.clock").foregroundStyle(IronroadStyle.figure)
                 if let whole = page.ofTime { RunOfTime(words: whole, size: 22) }
             } else {
-                RunBigFigure(words: page.distance ?? "", size: 92, id: "train.run.distance").foregroundStyle(IronroadStyle.figure)
+                // Whole metres have more figures than kilometres: 84 on the board `Row`, 92 on `Run`.
+                RunBigFigure(words: page.distance ?? "", size: page.distanceHead == RunCopy.metresHead ? 84 : 92, id: "train.run.distance")
+                    .foregroundStyle(IronroadStyle.figure)
                 Text(page.distanceHead).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.muted).fixedSize()
             }
         }
+        // The room under a line's letters, which the boards do not leave.
+        .offset(y: 10)
     }
 }
 
