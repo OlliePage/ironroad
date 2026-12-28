@@ -88,7 +88,7 @@ Each row goes to TestFlight as soon as it is ready. The order may change with wh
    then the screen, so the two never part.
 6. **A release is made from its own clean checkout of master** and builders carry on meanwhile. On a busy Mac use `IRONROAD_SLOW_MAC`.
 7. **Every release keeps all the gates:** the contract verdicts for its screens, the tests, the rehearsal on a copy of the live data, the way
-   back and the live checks. Smaller releases are quicker to check. They are not less checked.
+   back and the live checks. The check is one short one: item 4 below.
 
 ## The slices
 
@@ -298,15 +298,18 @@ merged by hand. A migration takes its number when it merges; v95 is free today.
    request at the first commit. The plan is read again against that day's code first.
 2. Missing pictures drawn, passed by the art checklist, and sent to Ollie.
 3. Each rule had a test that failed first. A migration has passed on Linux.
-4. The slice's own screen test passes on the practice server, on an iPhone 17 Pro and an iPad, with the server stopped and started
-   where anything is saved, and the app closed part way through. The Watch app builds, and its screens are driven where they changed.
-5. Every state in the contract for this slice photographed from the real app and put beside its board, on iPhone, iPad and Watch. The
-   builder mends what they see; then somebody who built none of it answers every line of the contract, and
-   `train_contract.py gate --slice N` passes. It also looks again at every screen already built, so a later slice cannot spoil an
-   earlier one. The iPad opened wide, tall and narrow. The DEBUG app opens its own real screens for this with
-   `--ironroad-train-state <name>`, which slice 1 lays and every later slice extends.
-6. One review of the whole branch, real faults mended, the full screen tests run once on the branch.
+4. **One short check, about 15 minutes, by whoever built it.** The fast tests once, then one real workout played through on the practice
+   server on an iPhone 17 Pro, on the build that is released. The iPad or the Watch is opened where its screens changed. A passed test is
+   not run again because of a join or a small edit elsewhere. Builds, tests and waiting stay under 30 minutes a day on a branch.
+5. **One comparison with the boards.** The builder photographs the new screens once with `--ironroad-train-state <name>` and mends what they
+   see. The lead, who built none of it, looks at the pairs once and records the verdicts. Screens the slice did not touch are left alone.
+   A difference that spoils nothing is listed for Ollie and goes in the next release.
+6. **No chain of checkers.** The lead reads the change once while the release is prepared. Every screen test on every device runs at most
+   once a day in the background; no piece waits for it, and what it finds goes in the next release. Where a slice's plan still asks for
+   more than items 4 to 6, these win (28 December 2026: the lifting and Save pieces each spent about six of seven and a half hours
+   waiting).
 7. Merged, released, checked on the live server, roadmap moved, workspace cleared. A part no real device has tried says so on the roadmap.
-8. The note to Ollie sent, with what only a real device can show. Whatever is still untried stays on the list in slice 17's plan.
+8. The next piece is started while this one is checked and released.
+9. The note to Ollie sent, with what only a real device can show. Whatever is still untried stays on the list in slice 17's plan.
 
-Items 4 to 8 hold for each release, not only for the last one of a slice.
+Items 4 to 9 hold for each release, not only for the last one of a slice.

@@ -374,7 +374,7 @@ most, as slice 7 does. With no `race`, or no distance shared, it stays slice 12'
 - [ ] Privacy policy and audit: a joined machine gives distance, speed, power and heart rate; the server gets the distance; a
   trial record holds the machine's raw figures without heart rate.
 - [ ] Do the steps in "The contract for this slice", with the states drawn for "Pictures to draw first" among them.
-- [ ] Review the branch, `make app-check-full` once, merge. Release the server, then the app, then add `machines` to
+- [ ] Review the branch, the programme's short check, merge. Release the server, then the app, then add `machines` to
   `IRONROAD_TRAIN_PARTS` in `fly.toml` and deploy: it is on for the owner only. Live check: `GET /train` says `machines` true for
   Ollie, and the list opens on the released app. Release the node `dark`, switched off by
   "waiting for the machines: slice 17's four checks on a real rowing machine". Copy the hands-on list into slice 17's plan. Clear

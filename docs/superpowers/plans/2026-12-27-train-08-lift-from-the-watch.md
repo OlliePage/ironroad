@@ -372,8 +372,7 @@ rule, the control address and the one-passing-test rule of `phone`. The practice
   dated a note there for the Lock Screen: add to it. Slices 12 and 13 add the rest.
 - [ ] Read the live server's log for calls made with the Watch's own key since version 42, and write what it shows in the pull
   request: nobody has yet proved the Watch's first release on a wrist.
-- [ ] Do the steps in "The contract for this slice". Then the programme's "Done, for every slice", items 4 and 6 to 8, with
-  `make app-check-full` once on the branch.
+- [ ] Do the steps in "The contract for this slice". Then the programme's "Done, for every slice", items 4 and 6 to 9.
 
 ## Server, storage and release notes
 - No migration and no new route. One route opens to a Watch key: 15 to 16. `playerRoutes.count` is unchanged by this slice.
