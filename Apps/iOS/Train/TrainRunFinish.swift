@@ -1,0 +1,612 @@
+import IronroadCore
+import SwiftUI
+
+/// What has become of a finished run.
+enum RunSaved: Equatable {
+    /// SAVE WORKOUT has not been pressed.
+    case no
+    /// On its way, and its result not here yet.
+    case waiting
+    /// Kept here, and why nothing more is to be seen now.
+    case kept(words: String, note: String?)
+    /// Two apps recorded it, and the player is asked before it is paid twice.
+    case asks(ActivityQuestionPayload)
+}
+
+/// The sizes the boards give a run's finish: `RunDoneRun` and `RunSavedRun` on
+/// iPhone, `PadRunDone` on iPad.
+struct RunFinishSizes {
+    let picture: CGFloat, name: CGFloat
+    let figure: CGFloat, figureLine: CGFloat, figureCaption: CGFloat, figureGap: CGFloat
+    let both: CGFloat
+    let total: CGFloat, totalLine: CGFloat, totalTop: CGFloat, caption: CGFloat, captionTop: CGFloat, skillsTop: CGFloat
+    let rows: FinishSizes
+    let save: CGFloat, saveText: CGFloat, keep: CGFloat, keepText: CGFloat, button: CGFloat
+    let side: CGFloat, buttonSide: CGFloat, foot: CGFloat
+    let card: CGFloat, cardTitle: CGFloat, cardWords: CGFloat, coin: CGFloat, chest: CGFloat
+
+    static let phone = RunFinishSizes(
+        picture: 318, name: 24, figure: 32, figureLine: 30, figureCaption: 16, figureGap: 4, both: 16,
+        total: 62, totalLine: 50, totalTop: 26, caption: 20, captionTop: 4, skillsTop: 10,
+        rows: rows(row: 40, gap: 12, icon: 32, name: 21, nameWidth: 138, bar: 13, gain: 66),
+        save: 60, saveText: 24, keep: 50, keepText: 21, button: 60,
+        side: 22, buttonSide: 16, foot: 18, card: 62, cardTitle: 24, cardWords: 16, coin: 42, chest: 76)
+    static let pad = RunFinishSizes(
+        picture: 340, name: 34, figure: 48, figureLine: 46, figureCaption: 22, figureGap: 6, both: 22,
+        total: 96, totalLine: 80, totalTop: 26, caption: 26, captionTop: 6, skillsTop: 18,
+        rows: rows(row: 52, gap: 16, icon: 44, name: 26, nameWidth: 176, bar: 18, gain: 76),
+        save: 72, saveText: 30, keep: 62, keepText: 26, button: 72,
+        side: 28, buttonSide: 28, foot: 24, card: 78, cardTitle: 30, cardWords: 20, coin: 54, chest: 96)
+    static let wide = RunFinishSizes(
+        picture: 554, name: 34, figure: 66, figureLine: 62, figureCaption: 26, figureGap: 8, both: 24,
+        total: 104, totalLine: 84, totalTop: 38, caption: 26, captionTop: 6, skillsTop: 30,
+        rows: rows(row: 66, gap: 11, icon: 50, name: 26, nameWidth: 176, bar: 22, gain: 76),
+        save: 72, saveText: 30, keep: 62, keepText: 26, button: 72,
+        side: 36, buttonSide: 36, foot: 28, card: 78, cardTitle: 30, cardWords: 20, coin: 54, chest: 96)
+
+    /// Only the small rows' sizes are used: a run has more skills than the tall ones have room for.
+    private static func rows(row: CGFloat, gap: CGFloat, icon: CGFloat, name: CGFloat, nameWidth: CGFloat, bar: CGFloat, gain: CGFloat) -> FinishSizes {
+        let base = FinishSizes.phone
+        return FinishSizes(
+            size: base.size, total: base.total, totalLine: base.totalLine, totalTop: base.totalTop, noSets: base.noSets, caption: base.caption,
+            captionTop: base.captionTop, head: base.head, smallHead: base.smallHead,
+            row: base.row, rowGap: base.rowGap, icon: base.icon, name: base.name, bar: base.bar, light: base.light, barTop: base.barTop,
+            smallRow: row, smallRowGap: gap, smallIcon: icon, smallName: name, smallNameWidth: nameWidth, smallBar: bar, smallGain: gain,
+            save: base.save, saveText: base.saveText, keep: base.keep, keepText: base.keepText, discard: base.discard,
+            bookRise: base.bookRise, book: base.book, saved: base.saved, savedTop: base.savedTop, note: base.note, noteTop: base.noteTop,
+            done: base.done, doneText: base.doneText, ending: base.ending, foot: base.foot)
+    }
+}
+
+/// The end of a run: the runner comes in and stops, what the run was, Save, and
+/// then its XP pours into each skill, the Kinetics are forged, and the chest.
+struct TrainRunFinish: View {
+    let reading: RunReading
+    let saved: RunSaved
+    /// What the server paid for it, once that has come.
+    let result: PhoneClaimedResult?
+    let isPad: Bool
+    let services: WorkoutPourServices
+    let actions: RunActions
+    var answer: (ActivityAnswer) -> Void = { _ in }
+    /// The XP and the forge have been seen, and are not shown again.
+    var seen: (WorkoutOutcomePayload) -> Void = { _ in }
+
+    @State private var pour: WorkoutPourModel?
+    @State private var hasForged = false
+    @State private var isForging = false
+    @State private var isChestOpen = false
+    @State private var isOnScreen = false
+    @State private var isDiscarding = false
+    @State private var totalFoot: CGFloat = 0
+    @State private var skillsTop: CGFloat = 0
+    @State private var typed: String?
+    @FocusState private var isTyping: Bool
+    @Environment(\.workoutMoment) private var moment
+    @Environment(\.celebrationFeedback) private var feedback
+    @Environment(\.scenePhase) private var scenePhase
+
+    private static let space = "run.finish"
+    private var page: RunFinish { RunFinish(reading) }
+
+    var body: some View {
+        ZStack {
+            IronroadStyle.background.ignoresSafeArea()
+            if isChestOpen {
+                chestPage
+            } else {
+                GeometryReader { proxy in
+                    if isPad, proxy.size.width >= 900 { wide(proxy.size) } else { column(isPad ? .pad : .phone) }
+                }
+            }
+            if isForging { forge.transition(.opacity) }
+        }
+        // The keyboard comes over the buttons, and nothing jumps out of its way.
+        .ignoresSafeArea(.keyboard)
+        .overlay { questions }
+        .onAppear { isOnScreen = true }
+        .onDisappear {
+            isOnScreen = false
+            pour?.chest?.leave()
+        }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { pour?.chest?.leave() } }
+        .onChange(of: result?.outcome.id, initial: true) { _, _ in begin() }
+        // The forge's pictures take a moment to make. By the time it opens they are there.
+        .task(id: result?.outcome.id) {
+            guard result?.outcome.kinetics != nil else { return }
+            _ = await Task.detached(priority: .utility) { ForgeArt.shared }.value
+        }
+        .containerIdentifier("train.run.done")
+    }
+
+    /// A medal's climb goes before this, over the picture: it calls `pour.start()` as it ends.
+    private func begin() {
+        guard pour == nil, let result else { return }
+        let outcome = result.outcome
+        let model = WorkoutPourModel(outcome: outcome, summary: WorkoutFinishSummary(
+            workoutID: outcome.workoutID ?? outcome.id, title: page.name, minutes: 0, sets: 0, lastXP: nil, setsBeaten: 0,
+            skills: page.skills.map(\.skill), hasDistance: false), pours: result.pours)
+        // One opened before has been forged as well.
+        hasForged = !result.pours
+        pour = model
+        if moment == nil { model.start() }
+    }
+
+    // MARK: - Two ways to stand
+
+    /// The picture over everything else: iPhone, and an iPad's window that is not wide.
+    private func column(_ sizes: RunFinishSizes) -> some View {
+        VStack(spacing: 0) {
+            picture(sizes)
+                // The question of how far needs the room.
+                .frame(height: page.asksHowFar ? sizes.picture - 68 : sizes.picture)
+                .overlay(alignment: .bottomLeading) { name(sizes).padding(.leading, sizes.side).padding(.bottom, 8) }
+                .padding(.bottom, 8)
+            facts(sizes).padding(.horizontal, sizes.side)
+            paid(sizes)
+        }
+        // The picture goes up under the clock.
+        .ignoresSafeArea(edges: .top)
+    }
+
+    private func wide(_ size: CGSize) -> some View {
+        PadRunFinishColumns(size: size) {
+            picture(.wide)
+        } facts: {
+            VStack(alignment: .leading, spacing: 22) {
+                name(.wide)
+                facts(.wide)
+            }
+        } paid: {
+            paid(.wide)
+        }
+    }
+
+    // MARK: - What the run was
+
+    private func picture(_ sizes: RunFinishSizes) -> some View {
+        let dark = Color(hex: 0x141109)
+        return RunRoad(metres: reading.body.distance ?? 0, figure: .arrives)
+            .overlay(alignment: .top) {
+                LinearGradient(colors: [dark.opacity(0.85), dark.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 70)
+            }
+            .overlay(alignment: .bottom) {
+                if sizes.picture != RunFinishSizes.wide.picture {
+                    LinearGradient(colors: [dark.opacity(0), dark], startPoint: .top, endPoint: .bottom).frame(height: 50)
+                }
+            }
+    }
+
+    private func name(_ sizes: RunFinishSizes) -> some View {
+        Text(page.name).font(IronroadStyle.gameFont(size: sizes.name)).foregroundStyle(IronroadStyle.figure)
+            .shadow(color: .black, radius: 0, x: 2, y: 2)
+            .accessibilityIdentifier("train.run.name")
+    }
+
+    private func facts(_ sizes: RunFinishSizes) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 8) {
+                ForEach(page.figures, id: \.caption) { figure in
+                    VStack(alignment: .leading, spacing: sizes.figureGap) {
+                        IronroadStyle.numberText(figure.words, size: sizes.figure)
+                            .font(IronroadStyle.gameFont(size: sizes.figure))
+                            .foregroundStyle(colour(figure))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                            .frame(height: sizes.figureLine)
+                        Text(figure.caption).font(IronroadStyle.gameFont(size: sizes.figureCaption)).foregroundStyle(IronroadStyle.muted)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .containerIdentifier("train.run.fact")
+                }
+            }
+            if let both = page.bothTimes {
+                IronroadStyle.wordsText(both, size: sizes.both)
+                    .font(IronroadStyle.gameFont(size: sizes.both))
+                    .foregroundStyle(IronroadStyle.muted)
+                    .accessibilityIdentifier("train.run.both-times")
+            }
+            if page.asksHowFar { howFar(sizes) }
+        }
+    }
+
+    private func colour(_ figure: RunFinish.Figure) -> Color {
+        switch figure {
+        case .distance: IronroadStyle.figure
+        case .lastTime(_, let isAhead): isAhead ? TrainPalette.good : TrainPalette.rest
+        case .time, .pace: IronroadStyle.cream
+        }
+    }
+
+    /// Nothing measured it, so the player says. It begins at the distance that was set.
+    private func howFar(_ sizes: RunFinishSizes) -> some View {
+        let kept = reading.body.typedMetres.map(RunCopy.distance) ?? page.suggested ?? ""
+        return HStack(spacing: 10) {
+            Text(RunCopy.howFarDidYouGo).font(IronroadStyle.gameFont(size: sizes.saveText)).foregroundStyle(IronroadStyle.cream)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                TextField("", text: Binding(get: { typed ?? kept }, set: { if isTyping { change($0) } }),
+                          prompt: Text(kept.isEmpty ? "0" : kept).foregroundStyle(IronroadStyle.figure.opacity(0.45)))
+                    .font(IronroadStyle.gameFont(size: sizes.figure + 8))
+                    .foregroundStyle(IronroadStyle.figure)
+                    .tint(IronroadStyle.figure)
+                    .multilineTextAlignment(.trailing)
+                    .keyboardType(isPad ? .numbersAndPunctuation : .decimalPad)
+                    .autocorrectionDisabled()
+                    .fixedSize()
+                    .frame(minWidth: 40)
+                    .focused($isTyping)
+                    .onSubmit { isTyping = false }
+                    .accessibilityIdentifier("train.run.typed")
+                Text(RunCopy.kilometresHead).font(IronroadStyle.gameFont(size: sizes.saveText)).foregroundStyle(IronroadStyle.muted)
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 54)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 8)
+                shape.fill(TrainPalette.well).overlay { shape.strokeBorder(isTyping ? IronroadStyle.figure : TrainPalette.wellEdge) }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { isTyping = true }
+        }
+        .allowsHitTesting(saved == .no)
+        .padding(.top, 8)
+        .onChange(of: isTyping) { _, isTyping in typed = isTyping ? "" : nil }
+        .onAppear { if reading.body.typedMetres == nil, let planned = reading.body.plannedMetres { actions.type(planned) } }
+    }
+
+    private func change(_ words: String) {
+        typed = words
+        if let kilometres = DistanceEntry.metres(words), kilometres <= 1_000 { actions.type(kilometres * 1_000) }
+    }
+
+    // MARK: - What it is worth
+
+    private func paid(_ sizes: RunFinishSizes) -> some View {
+        TimelineView(.animation(paused: pour == nil || pour?.isOver == true || moment != nil)) { timeline in
+            let elapsed = moment ?? pour?.elapsed(at: timeline.date) ?? 0, frame = pour?.plan.frame(at: elapsed)
+            VStack(spacing: 0) {
+                total(frame, sizes)
+                ScrollView {
+                    skills(frame, sizes).padding(.horizontal, sizes.side)
+                        .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(Self.space)).minY }) { skillsTop = $0 }
+                }
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollClipDisabled(frame?.isFinished == false)
+                .padding(.top, sizes.skillsTop)
+                foot(frame, sizes)
+            }
+            .overlay {
+                if let frame, let pouring = frame.pouring, let row = frame.rows.firstIndex(where: { $0.skill == pouring }) {
+                    PourSquares(elapsed: elapsed, from: totalFoot - 12, to: skillsTop + 8 + CGFloat(row) * sizes.rows.smallRow, isPad: isPad)
+                }
+            }
+            .overlay(alignment: .top) {
+                if let frame, let banner = frame.banner, let pour {
+                    let down = PourMotion.bannerDown(frame.bannerElapsed, of: pour.plan.bannerTime)
+                    PourBanner(notice: banner, isPad: isPad)
+                        .padding(.horizontal, 12)
+                        .offset(y: 4 - 130 * (1 - down))
+                        .opacity(down)
+                        .allowsHitTesting(false)
+                }
+            }
+            .coordinateSpace(.named(Self.space))
+            .contentShape(Rectangle())
+            // Anywhere at all: straight to the end. Before that it puts the keyboard away.
+            .gesture(TapGesture().onEnded {
+                if isTyping { isTyping = false } else { pour?.finishNow() }
+            }, including: isTyping || pour.map { !$0.isOver } == true ? .all : .subviews)
+            .onChange(of: frame?.isFinished, initial: true) { _, isFinished in if isFinished == true { poured() } }
+            .onChange(of: frame?.banner, initial: true) { _, banner in
+                if let banner, pour?.celebrates(banner) == true { feedback.celebrate(.medium) }
+            }
+        }
+    }
+
+    private func poured() {
+        guard moment == nil, let pour else { return }
+        pour.finishNow()
+        if card == nil || hasForged { seen(pour.outcome) }
+    }
+
+    private func total(_ frame: WorkoutPourPlan.Frame?, _ sizes: RunFinishSizes) -> some View {
+        let figure = frame.map { XPFormat.whole($0.total) } ?? page.total
+        return VStack(spacing: sizes.captionTop) {
+            if let figure {
+                IronroadStyle.numberText(figure, size: sizes.total)
+                    .font(IronroadStyle.gameFont(size: sizes.total))
+                    .foregroundStyle(IronroadStyle.figure)
+                    .shadow(color: .black, radius: 0, x: 3, y: 3)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(height: sizes.totalLine)
+                    .accessibilityIdentifier("train.finish.total")
+            }
+            // With nothing typed there is nothing waiting either.
+            if figure != nil || page.canSave {
+                Text(frame == nil ? RunCopy.xpWaiting : WorkoutLogCopy.xp)
+                    .font(IronroadStyle.gameFont(size: sizes.caption))
+                    .foregroundStyle(IronroadStyle.figure)
+                    .accessibilityIdentifier("train.finish.caption")
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, page.bothTimes == nil && !page.asksHowFar ? sizes.totalTop : sizes.totalTop / 2)
+        .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(Self.space)).maxY }) { totalFoot = $0 }
+    }
+
+    private func skills(_ frame: WorkoutPourPlan.Frame?, _ sizes: RunFinishSizes) -> some View {
+        VStack(spacing: 0) {
+            if let frame {
+                ForEach(frame.rows, id: \.skill) { row in
+                    FinishSkillRow(skill: row.skill, level: row.level, progress: row.progress, gain: "+" + XPFormat.whole(row.xp),
+                                   gainColour: IronroadStyle.figure, levelColour: row.hasRisen ? TrainPalette.good : IronroadStyle.figure,
+                                   risenFor: frame.banner?.subject.skill == row.skill ? frame.bannerElapsed : nil, sizes: sizes.rows, isSmall: true)
+                }
+            } else {
+                ForEach(page.skills) { row in
+                    FinishSkillRow(skill: row.skill, level: row.level, progress: row.progress, gain: row.toPay, sizes: sizes.rows, isSmall: true)
+                }
+            }
+        }
+    }
+
+    // MARK: - The foot
+
+    /// As the Log has it, which another page may have opened since.
+    private var reveal: SealedRewardReveal? { pour?.chest?.reveal.asListed(in: services.drops) }
+    private var hasChest: Bool { services.openSealedReward != nil && reveal?.isShut == true }
+    private var card: KineticCard? { KineticCard(result?.outcome.kinetics, isForged: hasForged) }
+
+    private func foot(_ frame: WorkoutPourPlan.Frame?, _ sizes: RunFinishSizes) -> some View {
+        Group {
+            if let frame {
+                VStack(spacing: 10) {
+                    HStack(alignment: .bottom, spacing: 14) {
+                        if let card { RunKineticCard(card: card, sizes: sizes) }
+                        if hasChest { chestPicture(card == nil ? sizes.chest * 1.4 : sizes.chest) }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: sizes.card, maxHeight: sizes.card, alignment: .bottom)
+                    ending(sizes)
+                }
+                .opacity(frame.isFinished ? 1 : 0)
+                .allowsHitTesting(frame.isFinished)
+                .animation(moment == nil ? .easeOut(duration: 0.25) : nil, value: frame.isFinished)
+            } else {
+                switch saved {
+                case .no, .asks: ask(sizes)
+                case .waiting: Color.clear.frame(height: sizes.save + 14 + sizes.keep)
+                case .kept(let words, let note): kept(words, note, sizes)
+                }
+            }
+        }
+        .padding(.top, 8)
+        .padding(.horizontal, sizes.buttonSide)
+        .padding(.bottom, sizes.foot)
+    }
+
+    private func ask(_ sizes: RunFinishSizes) -> some View {
+        VStack(spacing: 14) {
+            Button(WorkoutLogCopy.saveWorkout) {
+                isTyping = false
+                actions.save()
+            }
+            .buttonStyle(TrainStartButtonStyle(height: sizes.save, text: sizes.saveText))
+            .opacity(page.canSave ? 1 : 0.45)
+            .disabled(!page.canSave)
+            .accessibilityIdentifier("train.finish.save")
+            HStack(spacing: 12) {
+                Button(WorkoutLogCopy.keepGoing) {
+                    isTyping = false
+                    actions.keepGoing()
+                }
+                .buttonStyle(TrainQuietButtonStyle(height: sizes.keep, text: sizes.keepText))
+                .accessibilityIdentifier("train.finish.keep-going")
+                Button(WorkoutLogCopy.discard) {
+                    isTyping = false
+                    isDiscarding = true
+                }
+                .buttonStyle(FinishDangerButtonStyle(height: sizes.keep, text: sizes.keepText))
+                .accessibilityIdentifier("train.finish.discard")
+            }
+        }
+        // FINISH may have stood where these come up.
+        .modifier(TapsOnceStill())
+    }
+
+    private func kept(_ words: String, _ note: String?, _ sizes: RunFinishSizes) -> some View {
+        VStack(spacing: 4) {
+            IronroadStyle.wordsText(words, size: sizes.saveText).font(IronroadStyle.gameFont(size: sizes.saveText)).foregroundStyle(IronroadStyle.cream)
+                .accessibilityIdentifier("train.finish.saved")
+            if let note {
+                IronroadStyle.wordsText(note, size: sizes.caption).font(IronroadStyle.gameFont(size: sizes.caption)).foregroundStyle(IronroadStyle.muted)
+                    .accessibilityIdentifier("train.finish.note")
+            }
+            Button(WorkoutLogCopy.done, action: actions.leave)
+                .buttonStyle(TrainStartButtonStyle(height: sizes.button, text: sizes.saveText))
+                .padding(.top, 8)
+                .accessibilityIdentifier("train.finish.done")
+        }
+        .multilineTextAlignment(.center)
+        .modifier(TapsOnceStill())
+    }
+
+    private func ending(_ sizes: RunFinishSizes) -> some View {
+        let forges = card != nil && !hasForged
+        return Button(forges ? RunCopy.forge : hasChest ? WorkoutLogCopy.openTheChest : WorkoutLogCopy.done) {
+            if forges {
+                withAnimation(.easeOut(duration: 0.25)) { isForging = true }
+            } else if hasChest {
+                openChest()
+            } else {
+                actions.leave()
+            }
+        }
+        .buttonStyle(TrainStartButtonStyle(height: sizes.button, text: sizes.saveText))
+        .accessibilityIdentifier(forges ? "train.run.forge" : hasChest ? "train.finish.chest" : "train.finish.done")
+    }
+
+    private func chestPicture(_ width: CGFloat) -> some View {
+        Image(RoadwardenCasketRig.closedImageName).resizable().scaledToFit().frame(width: width, height: width)
+            .contentShape(Rectangle())
+            .onTapGesture { if card == nil || hasForged { openChest() } }
+    }
+
+    // MARK: - The forge
+
+    @ViewBuilder
+    private var forge: some View {
+        if let outcome = result?.outcome, let receipt = outcome.kinetics {
+            let scene = PhoneKineticsForgeView(awards: KineticCard.striking(outcome.skillAwards), totalXP: outcome.totalXP, receipt: receipt,
+                                               onContinue: forged, isWide: isPad, startsAtFirstBlow: true, close: forged, skip: forged)
+            if isPad {
+                ZStack {
+                    PadGateBackdrop(isDimmed: true).ignoresSafeArea()
+                    scene
+                }
+            } else {
+                NavigationStack {
+                    scene
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
+                        .toolbarBackground(.visible, for: .navigationBar)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button(RunCopy.skip, action: forged).accessibilityIdentifier("phone.forge.skip")
+                            }
+                        }
+                }
+            }
+        }
+    }
+
+    private func forged() {
+        guard isForging, let outcome = result?.outcome else { return }
+        hasForged = true
+        withAnimation(.easeOut(duration: 0.25)) { isForging = false }
+        seen(outcome)
+    }
+
+    // MARK: - The chest
+
+    @ViewBuilder
+    private var chestPage: some View {
+        if let chest = pour?.chest {
+            VStack(spacing: 12) {
+                PhoneSealedRewardPage(title: SealedRewardRevealCopy.name(chest.reveal.casket), chest: chest, isActive: true,
+                                      open: openChest, close: { isChestOpen = false })
+                // With no signal it stays shut. It is in the Log, so the player is not kept here.
+                if case .failed = chest.reveal.state {
+                    Button(WorkoutLogCopy.done, action: actions.leave)
+                        .buttonStyle(TrainStartButtonStyle(height: 60, text: 24))
+                        .padding(.horizontal, 16)
+                        .accessibilityIdentifier("train.finish.done")
+                }
+            }
+            .frame(maxWidth: isPad ? 600 : .infinity)
+            .padding(.bottom, isPad ? 24 : 18)
+        }
+    }
+
+    private func openChest() {
+        guard let chest = pour?.chest, let request = services.openSealedReward else { return }
+        isChestOpen = true
+        chest.open(settings: services.settings, itemLog: services.itemLog, feedback: feedback,
+                   isOnScreen: { isOnScreen && isChestOpen && scenePhase == .active }, request: request)
+    }
+
+    // MARK: - Questions
+
+    @ViewBuilder
+    private var questions: some View {
+        let asked: ActivityQuestionPayload? = if case .asks(let question) = saved { question } else { nil }
+        FinishSheet(isOpen: isDiscarding || asked != nil, putAway: { if isDiscarding { isDiscarding = false } else { actions.leave() } }) {
+            Group {
+                if isDiscarding {
+                    DiscardQuestion(title: RunCopy.discard(reading.body.activity), detail: WorkoutLogCopy.cannotBeBroughtBack(1),
+                                    keepWords: RunCopy.keepIt, isCard: false, keep: { isDiscarding = false }, discard: {
+                                        isDiscarding = false
+                                        actions.discard()
+                                    })
+                } else if let asked {
+                    RunSameActivityQuestion(question: asked, answer: answer, later: actions.leave)
+                }
+            }
+            .frame(maxWidth: 520)
+        }
+    }
+}
+
+/// "Next Kinetic, 1,500 / 4,000 XP", and what was forged once it has been.
+struct RunKineticCard: View {
+    let card: KineticCard
+    let sizes: RunFinishSizes
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image("KineticCoin").resizable().scaledToFit().frame(width: sizes.coin, height: sizes.coin)
+                // Cold metal until there is one.
+                .grayscale(card.hasForged ? 0 : 1)
+                .brightness(card.hasForged ? 0 : -0.25)
+            VStack(alignment: .leading, spacing: 3) {
+                IronroadStyle.numberText(card.title, size: sizes.cardTitle).font(IronroadStyle.gameFont(size: sizes.cardTitle))
+                    .foregroundStyle(IronroadStyle.figure)
+                    .frame(height: sizes.cardTitle)
+                    .accessibilityIdentifier("train.run.kinetics")
+                GeometryReader { proxy in
+                    Capsule().fill(Color(hex: 0x3A3122))
+                    Capsule().fill(IronroadStyle.figure).frame(width: proxy.size.width * card.progress)
+                }
+                .frame(height: 6)
+                IronroadStyle.numberText(card.words, size: sizes.cardWords).font(IronroadStyle.gameFont(size: sizes.cardWords))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .frame(height: sizes.cardWords)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+        }
+        .padding(.leading, 10)
+        .padding(.trailing, 14)
+        .frame(maxWidth: .infinity, minHeight: sizes.card, maxHeight: sizes.card)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 8)
+            shape.fill(Color(hex: 0x1C1810)).overlay { shape.strokeBorder(TrainPalette.quietEdge) }
+        }
+        .containerIdentifier("train.run.kinetic-card")
+    }
+}
+
+/// "Same activity?", in the server's own words, with a way to leave it for later.
+private struct RunSameActivityQuestion: View {
+    let question: ActivityQuestionPayload
+    let answer: (ActivityAnswer) -> Void
+    let later: () -> Void
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Text(question.prompt).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.cream)
+            IronroadStyle.wordsText(question.detail, size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, 10)
+            Button(question.sameLabel) { answer(.same) }.buttonStyle(FinishQuestionButtonStyle(isDanger: false))
+                .accessibilityIdentifier("activity-question-same")
+            Button(question.separateLabel) { answer(.separate) }.buttonStyle(FinishQuestionButtonStyle(isDanger: false))
+                .accessibilityIdentifier("activity-question-separate")
+            Button(action: later) {
+                Text(RunCopy.later).font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.muted)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("train.run.later")
+        }
+        .padding(.top, 12)
+        .containerIdentifier("train.panel.same-activity")
+    }
+}

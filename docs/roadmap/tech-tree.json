@@ -13972,7 +13972,7 @@
       "id": "sh-train-run",
       "area": "shell",
       "title": "Record a run on iPhone",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Run or walk with Ironroad: distance, pace, splits and pausing, saved to Apple Health and paid.",
       "depends": [
@@ -13981,8 +13981,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-06-record-a-run.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-run — The run's set-up, numbers, pause and finish pages are written; the iPad pages and the way in are next"
     },
     {
       "id": "sh-train-ghost",
