@@ -111,6 +111,24 @@ struct RestRoadScreenTests {
         #expect(rested.showsRoad)
     }
 
+    /// The words that cannot be read on the road, and what was read last. The
+    /// reader loses a word or two in a hundred, and others at another size of
+    /// picture, so each has to be read whole at one size or another.
+    private static func unread(_ words: [String], on shell: TrainShellTests.Shell) async throws -> (words: [String], read: String) {
+        let clock = ContinuousClock(), deadline = clock.now.advanced(by: .seconds(10))
+        while !shell.place.train.isRoadOpen, clock.now < deadline { try await Task.sleep(for: .milliseconds(50)) }
+        // The sets are under the road until it has faded in, and have some of its words.
+        try await Task.sleep(for: .seconds(TrainPlace.roadFadeTime + 0.3))
+        // It closes some gaps of the house font: "2of 3".
+        var left = words.map { $0.filter { $0 != " " } }, read = ""
+        for scale in PageReading.scales where !left.isEmpty {
+            read = try PageReading(shell.host.window, scale: scale).text.lowercased().filter { !$0.isWhitespace }
+            left.removeAll { read.contains($0) }
+            if !left.isEmpty { try await Task.sleep(for: .milliseconds(100)) }
+        }
+        return (left, read)
+    }
+
     @Test("The road opens by itself, and the longest words on it are whole in any window", arguments: [402, 507, 744, 834, 1_194])
     func words(width: Int) async throws {
         let shell = try await TrainShellTests.shell(width: CGFloat(width), page: .train,
@@ -118,14 +136,10 @@ struct RestRoadScreenTests {
         defer { shell.host.close() }
         shell.host.window.frame = CGRect(x: 0, y: 0, width: width, height: [402: 874, 744: 1_133, 834: 1_194][width] ?? 834)
         shell.place.train.isWorkoutOpen = true
-        try await Task.sleep(for: .seconds(1.6))
+        let words = ["low incline", "dumbbell", "press", "neutral grip", "set 2 of 3", "your note", "elbows in", "way down"]
+        let unread = try await Self.unread(words + (width < 700 ? ["28 in", "each hand", "7,939 xp"] : ["28 kg"]), on: shell)
         #expect(shell.place.train.isRoadOpen)
-        let read = try PageReading(shell.host.window).text.lowercased().filter { !$0.isWhitespace }
-        for word in ["low incline", "dumbbell", "press", "neutral grip", "set 2 of 3", "your note", "elbows in", "way down"]
-            + (width < 700 ? ["28 in", "each hand", "7,939 xp"] : ["28 kg"]) {
-            // The reader closes some gaps of the house font: "2of 3".
-            #expect(read.contains(word.filter { $0 != " " }), "\(width): \(word) in \(read)")
-        }
+        #expect(unread.words.isEmpty, "\(width): \(unread.words) in \(unread.read)")
         try Self.photograph(shell, "road-\(width)")
     }
 
@@ -138,9 +152,8 @@ struct RestRoadScreenTests {
         defer { shell.host.close() }
         shell.host.window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
         shell.place.train.isWorkoutOpen = true
-        try await Task.sleep(for: .seconds(1.6))
-        let read = try PageReading(shell.host.window).text.lowercased().filter { !$0.isWhitespace }
-        for word in ["137.5kg", "20+20+10", "5+2.5+1.25", "eachside"] { #expect(read.contains(word), "\(word) in \(read)") }
+        let unread = try await Self.unread(["137.5 kg", "20+20+10", "5+2.5+1.25", "each side"], on: shell)
+        #expect(unread.words.isEmpty, "\(unread.words) in \(unread.read)")
         try Self.photograph(shell, "road-plates")
         // `simctl` cannot make a window narrow, so this is that board's photograph.
         shell.store.asDrawn = TrainBoards.drawn
