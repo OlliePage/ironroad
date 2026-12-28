@@ -103,8 +103,8 @@ struct PadPlanPage: View {
             } else {
                 Spacer(minLength: 0)
             }
-            PadPlanButton(title: "Save", enabled: plan.canSave(in: store)) {
-                if store.showsRevealOnSave { showReveal() } else { close() }
+            PadPlanButton(title: "Save", enabled: plan.canPlayForecast(in: store)) {
+                if store.showsFirstForecast { showReveal() } else { close() }
             }
             .frame(width: layout.saveWidth)
             .accessibilityIdentifier("phone.forecast.plan.save")

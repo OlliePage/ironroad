@@ -236,7 +236,7 @@ final class XPForecastPhoneStore {
         }
     }
 
-    /// The reveal plays once, after the first save, per player.
+    /// The reveal plays once, on the way out of the first week planned, per player.
     var hasSeenReveal = true {
         didSet {
             guard let connection, oldValue != hasSeenReveal else { return }

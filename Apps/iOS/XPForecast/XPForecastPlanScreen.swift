@@ -11,14 +11,25 @@ struct XPForecastPlanScreen: View {
     @Environment(ShellPlace.self) private var place
     @Environment(LiveWorkoutStore.self) private var live: LiveWorkoutStore?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPhoneShellOverlay) private var isOverlay
 
     private var plan: PlanPlace { place.plan }
+
+    /// What is added is saved at once, so the first way out of a week with something in it plays the
+    /// first forecast. That Back is this page's own.
+    private var playsForecast: Bool { isOverlay && store.showsFirstForecast && store.week != nil && plan.canPlayForecast(in: store) }
 
     var body: some View {
         Group {
             if hasOpened, let day = plan.pickerDay {
                 chooser(for: day).preference(key: PhonePanelOwnBackPreferenceKey.self, value: true)
-            } else { week }
+            } else {
+                VStack(spacing: 0) {
+                    if playsForecast { PhonePanelBackRow { plan.showReveal() } }
+                    week
+                }
+                .preference(key: PhonePanelOwnBackPreferenceKey.self, value: playsForecast)
+            }
         }
         .task {
             // Back from a page it opened, the strip stays where it was left.
@@ -160,20 +171,14 @@ struct XPForecastPlanScreen: View {
         }
     }
 
+    @ViewBuilder
     private var footer: some View {
-        VStack(spacing: 10) {
-            if let week = store.week {
-                Button { plan.dayPage = .compare } label: {
-                    XPForecastPlanTotals(week: week, isThisWeek: store.weekOffset == 0)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("phone.forecast.plan.compare")
+        if let week = store.week {
+            Button { plan.dayPage = .compare } label: {
+                XPForecastPlanTotals(week: week, isThisWeek: store.weekOffset == 0)
             }
-            XPForecastSecondaryButton(title: "Save") {
-                if store.showsRevealOnSave { plan.showReveal() } else { dismiss() }
-            }
-            .disabled(!plan.canSave(in: store))
-            .accessibilityIdentifier("phone.forecast.plan.save")
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("phone.forecast.plan.compare")
         }
     }
 }
@@ -241,8 +246,8 @@ extension XPForecastPhoneStore {
         }
     }
 
-    /// The first Save with a plan plays the forecast out; every other closes.
-    var showsRevealOnSave: Bool { !hasSeenReveal && !plans.isEmpty }
+    /// The first time a week with a plan is left, its forecast plays. On iPad that is by Save.
+    var showsFirstForecast: Bool { !hasSeenReveal && !plans.isEmpty }
 }
 
 enum XPForecastPlanText {
@@ -442,7 +447,7 @@ struct XPForecastPlanTotals: View {
 }
 
 extension View {
-    /// The first forecast, played over everything after the first Save.
+    /// The first forecast, played over everything on the way out of the first week planned.
     func xpForecastReveal(store: XPForecastPhoneStore, plan: PlanPlace, isReady: Bool,
                           finish: @escaping () -> Void) -> some View {
         modifier(XPForecastRevealCover(store: store, plan: plan, showsReveal: Binding(

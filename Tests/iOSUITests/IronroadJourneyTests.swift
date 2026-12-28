@@ -519,7 +519,9 @@ final class IronroadJourneyTests: XCTestCase {
         tap("chooser.row.past.activity:activity-health-5f1d2c3b-4a59-4e6f-8a7b-9c0d1e2f3a4b")
         tap("chooser.press")
         see("phone.forecast.plan.repeats")
+        // It is in the week already. The first way out plays what it will bring.
         tap("phone.panel.back")
+        tap("phone.forecast.reveal.continue", until: !element("phone.forecast.reveal.continue").exists)
         see("phone.home.forecast.session.plan-swim")
 
         open(forecast + ["--ironroad-xp-forecast-demo=mid", "--ironroad-xp-forecast-changed-routine=plan-03"])
@@ -552,6 +554,7 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.panel.back")
         see("phone.forecast.plan.day.12")
         tap("phone.panel.back")
+        tap("phone.forecast.reveal.continue", until: !element("phone.forecast.reveal.continue").exists)
         tapInView("phone.home.forecast.month")
         see("phone.forecast.month.day.10-31")
         tap("phone.forecast.month.period.next")
