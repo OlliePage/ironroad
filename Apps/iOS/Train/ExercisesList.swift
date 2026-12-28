@@ -54,7 +54,7 @@ struct ExercisesList: View {
         Button(action: open) {
             HStack(spacing: 8) {
                 ExerciseWell {
-                    Image(systemName: "list.bullet").font(.system(size: 20, weight: .medium)).foregroundStyle(IronroadStyle.muted)
+                    ListMark()
                 }
                 Text(WorkoutLogCopy.allExercises).font(IronroadStyle.gameFont(size: Self.words)).foregroundStyle(IronroadStyle.cream)
                 Spacer(minLength: 0)
@@ -70,6 +70,19 @@ struct ExercisesList: View {
 
     private func picture(_ kind: WorkoutRecordingKind) -> some View {
         ExerciseWell { TrainExerciseArt(templateID: kind.pictureTemplateID, staysInside: true).padding(2) }
+    }
+}
+
+/// Three lines of a list, each with its square.
+private struct ListMark: View {
+    var body: some View {
+        Canvas { context, _ in
+            for y in [0.0, 6, 12] {
+                context.fill(Path(CGRect(x: 0, y: y, width: 2, height: 2)), with: .color(IronroadStyle.muted))
+                context.fill(Path(CGRect(x: 5, y: y, width: 15, height: 2)), with: .color(IronroadStyle.muted))
+            }
+        }
+        .frame(width: 20, height: 14)
     }
 }
 
