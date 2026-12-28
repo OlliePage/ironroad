@@ -80,4 +80,4 @@ receipt of a stretch, and an older server refuses one.
 - **Pause** is new on the agreed screen, at the top beside "4 of 8". Without it there is no way to stop.
 - Another app's Flexibility workout in Health still pays nothing, as today. Paying those is a separate choice.
 - The mark for last time is left off: the server keeps no length for each stretch.
-- The Watch and the Lock Screen are a later step. Until then neither is told of a stretch, but for a notice as each hold ends.
+- The Watch and the Lock Screen are a later step. Until then neither is told of a stretch, but for the notice at the end of the hold in hand. With the app closed the holds after it have none.
