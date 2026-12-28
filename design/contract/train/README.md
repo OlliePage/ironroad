@@ -61,5 +61,5 @@ The canvas changes first, then this folder: the new source, its picture, its pin
 the old board has to be compared again. `live` compares the pins with the canvas; a session runs it before each slice, because no
 script can read the canvas by itself. A screen that was never drawn is drawn on the canvas first and joins the contract like the rest.
 
-The eight rest screens drawn on 28 December 2026 (AD-050 in the decision log) are not on the canvas yet, so `live` calls them gone
-from it. Once they are there, take each one's file from the canvas and pin it again.
+The eight rest screens and the twelve of a hold drawn on 28 December 2026 (AD-050 and AD-052 in the decision log) are not on the
+canvas yet, so `live` calls them gone from it. Once they are there, take each one's file from the canvas and pin it again.

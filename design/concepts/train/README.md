@@ -25,6 +25,8 @@ playable boards are at <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 | `05b-ipad-rest-is-the-sunrise` | Rest on iPad, start to end | Proposed. Replaces a plain black version Ollie rejected. The strip along the bottom is Ollie's idea |
 | `RestNoLine`, `RestNoPicture`, `RestFirstSet`, `RestTableReady` | Rest on iPhone in the cases `01b-rest` leaves out: nothing to say, no picture and a long name, a first set, the sets once the rest has ended. Pictures in `design/contract/train/boards/` | Proposed |
 | `PadRestReady`, `PadRestTall`, `PadRestNarrow`, `PadRestTable` | The same for iPad: Ready, held upright, a narrow window, the sets with the clock along the foot. Pictures in `design/contract/train/boards/` | Proposed |
+| `HoldBefore`, `HoldGetReady`, `Holding`, `HoldLonger`, `HoldFirstTime`, `HoldNoPicture` | A timed hold on iPhone: the ring before START, getting into place, going on, made longer, a first time, no picture and a long name. Pictures in `design/contract/train/boards/` | Drawn on 28 December 2026 from `Stretch`, with a ring 320 across instead of 280; proposed |
+| The same six names with `Pad` in front | The same on iPad, with the exercises still beside the ring. Pictures in `design/contract/train/boards/` | Drawn on 28 December 2026; proposed |
 | `08-making-a-routine` | No routines yet, the list, choosing exercises, one routine, an exercise open, your own exercise, and the same on iPad | Asked for by Ollie; look proposed |
 | `06-where-it-fits` | Where the new tab and screens sit | Proposed |
 | `map-proof/sheet`, `map-proof/growing` | Twenty made-up runs drawn as inked maps by `tools/art/run_map_proof.py`, and three filling in | Sent to Ollie on 27 December 2026. Not yet approved |

@@ -13,13 +13,15 @@ final class TrainPlace {
         case weight(LiveWorkout.RowReference)
         case kind(LiveWorkout.RowReference)
         case entry(LiveWorkout.RowReference, EntryField)
+        /// The strip of seconds in the place of a hold's ring.
+        case typedHold(LiveWorkout.RowReference)
         /// The question on the finish.
         case discard
 
         /// The set it is about.
         var row: LiveWorkout.RowReference? {
             switch self {
-            case .weight(let row), .kind(let row), .entry(let row, _): row
+            case .weight(let row), .kind(let row), .entry(let row, _), .typedHold(let row): row
             case .discard: nil
             }
         }

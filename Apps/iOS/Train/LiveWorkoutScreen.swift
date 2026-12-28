@@ -21,6 +21,7 @@ struct LiveWorkoutScreen: View {
     @State private var setsHeight: CGFloat = 0
     @Environment(\.workoutMoment) private var moment
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.celebrationFeedback) private var feedback
 
     private var page: LiveWorkoutPresentation { LiveWorkoutPresentation(workout: workout, reading: store.reading, road: store.road) }
     private var hit: LiveWorkoutStore.Hit? { store.hit.flatMap { $0.id == settled ? nil : $0 } }
@@ -38,7 +39,11 @@ struct LiveWorkoutScreen: View {
                 let sizes = SetTableSizes.make(isPad: isPad, columns: layout.columns, work: layout.work.width)
                 HStack(alignment: .top, spacing: layout.work.minX - (layout.exercises?.maxX ?? 0)) {
                     if let list = layout.exercises { exercises(isUpright: list.width < 300).frame(width: list.width) }
-                    work(sizes, showsHead: layout.exercises == nil)
+                    if isPad, let hold = workout.hold {
+                        holding(hold, width: layout.work.width)
+                    } else {
+                        work(sizes, showsHead: layout.exercises == nil)
+                    }
                 }
             }
             .padding(.horizontal, isPad ? contentPadding : 6)
@@ -53,12 +58,14 @@ struct LiveWorkoutScreen: View {
         .opacity(showsRoad ? 0 : 1)
         .animation(showsRoad ? .linear(duration: 0.01).delay(TrainPlace.roadFadeTime) : nil, value: showsRoad)
         .overlay { road }
+        .overlay { holdScreen }
         .overlayPreferenceValue(PanelAnchorKey.self) { anchor in panels(anchor) }
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.workout" : "train.workout.shrunk")
         .task(id: store.hit?.id) { await followHit() }
         .task(id: RoadTurn(workout: workout, isBlocked: place.panel != nil, isPad: isPad)) { await followRest() }
         .task(id: restEnd) { await goOnWhenRestEnds() }
+        .task(id: workout.hold) { await followHold() }
         .onChange(of: isInFront && scenePhase == .active, initial: true) { _, isLooking in
             // A phone on the bench must not go dark between two sets.
             UIApplication.shared.isIdleTimerDisabled = isLooking
@@ -113,6 +120,21 @@ struct LiveWorkoutScreen: View {
         guard moment == nil, let left = restEnd?.timeIntervalSince(store.now), left > 0 else { return }
         do { try await Task.sleep(for: .seconds(left)) } catch { return }
         if place.panel == nil { goOn() }
+    }
+
+    /// At its target a hold logs itself. The celebration is for a ring the
+    /// player saw close, and not for one that closed while the app was away.
+    private func followHold() async {
+        guard let hold = workout.hold else { return }
+        while store.workout?.hold == hold {
+            let left = hold.endsAt.timeIntervalSince(store.now)
+            guard left > 0 else {
+                store.settleHold()
+                if isInFront, left > -1 { feedback.celebrate(.small) }
+                return
+            }
+            do { try await Task.sleep(for: .seconds(min(1, left) + 0.005)) } catch { return }
+        }
     }
 
     private func goOn() {
@@ -351,6 +373,8 @@ struct LiveWorkoutScreen: View {
                 store.moveRest(by: seconds)
             }
             .background(alignment: .top) { footGround() }
+        } else if isPad, let hold = workout.hold {
+            holdFoot(hold)
         } else if isPad, !isAllDone {
             // Its place is kept between rests, or Finish would jump at every set.
             footGround().frame(height: RestClockBar.padHeight)
@@ -379,6 +403,45 @@ struct LiveWorkoutScreen: View {
             }
         }
         .animation(TrainPlace.roadFade(showsRoad), value: showsRoad)
+    }
+
+    // MARK: - A hold going on
+
+    /// iPhone: the hold has the whole screen, whether it began on the sets or on the road.
+    private var holdScreen: some View {
+        ZStack {
+            if !isPad, let hold = workout.hold {
+                GeometryReader { proxy in
+                    HoldScreen(store: store, page: page, hold: hold, insets: proxy.safeAreaInsets).ignoresSafeArea()
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: workout.hold == nil)
+    }
+
+    private static func holdSizes(_ width: CGFloat) -> HoldSizes { width < 480 ? .phone : .pad }
+
+    /// iPad: in the place of the sets, with the exercises still beside it.
+    private func holding(_ hold: HoldClock, width: CGFloat) -> some View {
+        let sizes = Self.holdSizes(width)
+        return HoldFace(store: store, page: page, hold: hold, sizes: sizes)
+            .padding(.top, -4)
+            .background { HoldLight(sizes: sizes, edge: TrainPalette.holdLight.opacity(0)) }
+            .containerIdentifier("train.hold")
+    }
+
+    /// Under the ring, where the rest's clock comes when it is over.
+    private func holdFoot(_ hold: HoldClock) -> some View {
+        GeometryReader { proxy in
+            let layout = TrainPageLayout.make(size: CGSize(width: proxy.size.width - 2 * contentPadding, height: proxy.size.height))
+            HoldButtons(store: store, hold: hold, sizes: Self.holdSizes(layout.work.width))
+                .frame(width: layout.work.width)
+                .padding(.leading, contentPadding + layout.work.minX)
+                .padding(.top, 14)
+        }
+        .frame(height: RestClockBar.padHeight)
+        .background(alignment: .top) { footGround() }
     }
 
     private func footGround(line: Color = TrainPalette.edge) -> some View {
@@ -424,7 +487,8 @@ struct LiveWorkoutScreen: View {
                 place.panel = nil
                 store.change { $0.removeSet(row) }
             }))
-        case .discard:
+        // The strip is in the set's own place.
+        case .typedHold, .discard:
             return nil
         }
     }

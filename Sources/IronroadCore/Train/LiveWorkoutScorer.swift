@@ -89,10 +89,22 @@ public struct LiveWorkoutScorer: Sendable {
     /// What the row, not logged yet, would add with each count from one up:
     /// repetitions, or fives of seconds for a hold.
     public func strip(_ workout: LiveWorkout, row: LiveWorkout.RowReference, through: Int, at instant: Date) throws -> [SetXP] {
-        guard through > 0, let block = workout.blocks.firstIndex(where: { $0.id == row.block }),
+        guard through > 0, let set = workout.row(row)?.set else { return [] }
+        let isHold = workout.block(row.block).flatMap { exercises[$0.templateID] }?.entryKind == .timed
+        return try added(by: (1...through).map { count in
+            set.with { if isHold { $0.durationSeconds = Double(count * Self.holdStep) } else { $0.repetitions = count } }
+        }, to: workout, row: row, at: instant)
+    }
+
+    /// What a hold still going would add if it ended after so many seconds.
+    public func hold(_ workout: LiveWorkout, row: LiveWorkout.RowReference, seconds: Int, at instant: Date) throws -> SetXP {
+        guard let set = workout.row(row)?.set else { return .waiting }
+        return try added(by: [set.with { $0.durationSeconds = Double(seconds) }], to: workout, row: row, at: instant).first ?? .waiting
+    }
+
+    private func added(by sets: [LoggedSet], to workout: LiveWorkout, row: LiveWorkout.RowReference, at instant: Date) throws -> [SetXP] {
+        guard let block = workout.blocks.firstIndex(where: { $0.id == row.block }),
               let index = workout.blocks[block].rows.firstIndex(where: { $0.id == row.row }) else { return [] }
-        let set = workout.blocks[block].rows[index].set
-        let isHold = exercises[workout.blocks[block].templateID]?.entryKind == .timed
         var blocks = workout.blocks
         // Logging it puts its exercise in front, which can bring another's
         // first-time sum or take one away. That is not what this set pays.
@@ -102,10 +114,8 @@ public struct LiveWorkoutScorer: Sendable {
         blocks[block].rows[index].loggedAt = nil
         let before = try total(blocks, done: done, at: instant).xp
         blocks[block].rows[index].loggedAt = instant
-        return try (1...through).map { count in
-            blocks[block].rows[index].set = set.with {
-                if isHold { $0.durationSeconds = Double(count * Self.holdStep) } else { $0.repetitions = count }
-            }
+        return try sets.map { set in
+            blocks[block].rows[index].set = set
             let after = try total(blocks, done: done, at: instant)
             return after.waiting.contains(row.row) ? .waiting : .xp(max(0, after.xp - before))
         }

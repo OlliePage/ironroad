@@ -24,6 +24,11 @@ public enum WorkoutLogCopy {
     public static let addSet = "Add a set"
     public static let startNow = "START NOW"
     public static let done = "DONE"
+    /// A hold: its ring, and the strip in the ring's place.
+    public static let typeIt = "Type it"
+    public static let getIntoPlace = "Get into place"
+    public static let stop = "Stop"
+    public static let holdLonger = "HOLD LONGER"
     public static let firstTime = "First time"
     public static let xpWaiting = "XP waiting"
     /// The heads of the set table.
@@ -202,7 +207,8 @@ public enum WorkoutLogCopy {
 
     static var all: [String] {
         [title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp, sessionPays,
-         finish, finishAll, allSetsDone, nextExercise, addSet, startNow, done, firstTime, xpWaiting, setHead, lastHead, xpHead,
+         finish, finishAll, allSetsDone, nextExercise, addSet, startNow, done, typeIt, getIntoPlace, stop, holdLonger,
+         firstTime, xpWaiting, setHead, lastHead, xpHead,
          kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet,
          eachHand, added, ofHelp, ready, lastSet, restIsOver, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
          size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4), round(4, of: 6),

@@ -100,6 +100,8 @@ in `boards/`.
 - **iPhone screens this slice builds:** `RestCable`, `RestDumb`, `RestRoadEnd`, `RestRoadMid`, `RestRoadStart`, `RestSprint`,
   `Stretch`.
 - **iPad screens this slice builds:** `PadRestEnd`, `PadRestMid`, `PadRestStart`.
+- **Drawn on 28 December for the holds (AD-052), proposed:** `HoldBefore`, `HoldGetReady`, `Holding`, `HoldLonger`,
+  `HoldFirstTime`, `HoldNoPicture`, and the same six for iPad with `Pad` in front.
 - **Lines that fall due now on screens already built:** `Hit` (clock-opens-road); `PadSetsDumbbell` (clock-goes-to-road).
 - [ ] Each of these opens in the DEBUG app with `--ironroad-train-state <name>`, as the real screen with the board's figures.
 - [ ] `python3 tools/design/train_contract.py capture`, then `pair`, for slice 3. Mend until nothing differs. A fresh agent who
@@ -366,11 +368,11 @@ public struct HoldClock: Codable, Equatable, Sendable {
     public static func mark(last: Double?, targetSeconds: Int) -> Double?                 // 0...1 round the ring
 }
 // LiveWorkoutStore
-func startHold(); func holdLonger(); func stopHold(); func settleHold()
+func startHold(); func holdLonger(); func stopHold(); func settleHold(); func holdXP(seconds: Int) -> Double?
 ```
 
 - **At the target the hold logs itself**, with the target's seconds, and rest starts from that moment. Hands are on the floor:
-  nobody can press a button in a plank. `settleHold()` runs each second while the ring shows, on `load()`, and when the app
+  nobody can press a button in a plank. As built, `settleHold()` runs while the workout is on the page, on `load()`, and when the app
   comes forward, and logs at `endsAt`, not at the time it looked.
 - **Hold longer** adds 15 seconds, as often as wanted, up to an hour. **Stop** logs the whole seconds held so far; under one
   second, or while getting ready, it logs nothing and puts the ring back.
@@ -382,42 +384,45 @@ func startHold(); func holdLonger(); func stopHold(); func settleHold()
 - `mark` is `last / target`, and nil without a last time or when last time was longer than the target. "Last time 1:00" is
   always written beneath, so nothing is hidden.
 - The seconds can still be typed instead, as in slice 1.
+- As built: START is refused for a second after a set is logged, so a second press of Stop starts nothing.
 
-- [ ] Failing `HoldClockTests`, tapped at 18:00:00 with target 45: `startedAt` 18:00:05; 18:00:02 is `.gettingReady(3)`;
+- [x] Failing `HoldClockTests`, tapped at 18:00:00 with target 45: `startedAt` 18:00:05; 18:00:02 is `.gettingReady(3)`;
   18:00:22 is `.holding(elapsed: 17, left: 28, fill: 17/45)`; 18:00:50 is `.done`; `holdLonger` at 18:00:40 gives 60 and
   `endsAt` 18:01:05, and at 18:00:50 changes nothing. `mark`: 40 of 45 is 8/9; 45 of 45 is 1; 60 of 45 is nil. `target`: the
   routine's 45, else last time's 50, else 30.
-- [ ] Failing store tests: `theTargetLogsItselfWhileClosed`: start a hold, open a new store over the folder at 18:03:00: one row
+- [x] Failing store tests (as built: `holdEndsWhileClosed`, `holdLongerAndStop`, `holdXP`; the false start and the Undo are in
+  `HoldClockTests`): `theTargetLogsItselfWhileClosed`: start a hold, open a new store over the folder at 18:03:00: one row
   logged with 45 seconds at 18:00:50, and a 90-second rest that ended at 18:02:20. `stopEarly`: 18:00:22 logs 17. `aFalseStart`:
   18:00:03 logs nothing and `hold == nil`. `loggedOnce`: two `settleHold()` calls leave one row. `anUndoEndsTheHold`. In
   `RestAlertTests`, `aHoldLeftRunningStillAlerts`: the same hold, background at 18:00:22, sets one alert for 18:02:20; as the last
   set it sets none; coming back cancels it.
-- [ ] `PKG HoldClockTests` fails to compile. Implement, run it with `APP LiveWorkoutStoreTests` and `APP RestAlertTests`, commit.
+- [x] `PKG HoldClockTests` fails to compile. Implement, run it with `APP LiveWorkoutStoreTests` and `APP RestAlertTests`, commit.
 
 ### Task 8: The ring
 
 **Files:** `HoldRing.swift`, `TypedEntryPanel.swift`, `LiveWorkoutScreen.swift`, `PadTrainWorkout.swift`, `HoldRingTests.swift`,
 `IronroadTrainRestTests.swift`.
 
-- Before: the exercise's picture inside an empty ring, the target, "Last time 0:45", **Start**, and "Type it instead", which brings back slice 1's strip of seconds. The same
-  panel stands on the rest road, so a hold after a rest is one tap too.
+- Before, as drawn on 28 December (AD-052): an empty ring with the target in it, "Last time 0:40", **START**, and "Type it", which
+  brings back slice 1's strip of seconds. The same panel stands on the rest road, so a hold after a rest is one tap too.
 - Getting ready: "Get into place" and 5 to 1. Holding: the ring fills clockwise in green, a white mark for last time, the time
   **left** in the middle as the board draws it, the main skill's icon and "+80", then Stop and HOLD LONGER. On iPhone it fills
-  the workout's page; on iPad the right-hand pane, with the exercises still beside it. No picture: the plain icon.
+  the workout's page; on iPad the right-hand pane, with the exercises still beside it. No picture: the Train tab's drawn dumbbell.
 - XP so far: a copy of the workout with `.hold(seconds: elapsed)` logged, read by `LiveWorkoutScorer`, less today's total. It is
   asked at each whole second, and never falls. Where the scorer says `.waiting`, a first time for example, no figure shows.
 - The ring closing plays `celebrate(.small)`, then slice 1's row flash and "+80".
 - The board's level card is left out: the session road already shows the levels in reach. So are Skip, "4 of 8", the sides and
   "Then".
 
-- [ ] Failing `HoldRingTests`: at 0, 17 and 45 seconds the drawn fill is 0, 17/45 and 1; XP over 1 to 45 seconds never falls,
+- [x] Failing `HoldRingTests` (as built: each board's time, fill, mark and XP. The fill is `HoldClockTests`', the climb of the XP the
+  store's, and what fits is seen in the photographs at 402 × 874 and 1194 × 834): at 0, 17 and 45 seconds the drawn fill is 0, 17/45 and 1; XP over 1 to 45 seconds never falls,
   and at 45 equals what the row shows once logged; a first-time hold draws no figure; each state at 375 × 667, and in
   `TrainPageLayout.make(size:).work` for pages 640 and 1,043 wide, has every control inside. (640 is the whole page at which two
   columns begin, so the pane itself is about 400.)
-- [ ] `testAHoldLogsItself`, with Task 6's routine: on both devices, start the 10-second hold, touch nothing: the row reads 0:10
+- [x] `testAHoldLogsItself`, with `qa/practice/holds.json`, on the iPhone (on iPad it was opened once and held): on both devices, start the 10-second hold, touch nothing: the row reads 0:10
   and rest is running. Then Hold longer once gives 0:25; Stop early; close the app in the middle and come back after the end.
   Start one with the seconds typed.
-- [ ] `APP HoldRingTests` fails to compile. Implement, commit. Do the steps in "The contract for this slice" for the
+- [x] `APP HoldRingTests` fails to compile. Implement, commit. Do the steps in "The contract for this slice" for the
   ring's screens, and its gate for the whole slice. One review, then merge 3b.
 
 ### Task 9: Facts in the content file

@@ -1,0 +1,53 @@
+{
+  "routine_folders": [
+    {
+      "id": 1,
+      "index": 0,
+      "title": "Holds"
+    }
+  ],
+  "routines": [
+    {
+      "created_at": "2026-08-01T18:00:00Z",
+      "exercises": [
+        {
+          "exercise_template_id": "MOBILE01",
+          "index": 0,
+          "rest_seconds": 20,
+          "sets": [
+            {
+              "index": 0,
+              "type": "normal",
+              "duration_seconds": 10
+            },
+            {
+              "index": 1,
+              "type": "normal",
+              "duration_seconds": 10
+            },
+            {
+              "index": 2,
+              "type": "normal",
+              "duration_seconds": 10
+            },
+            {
+              "index": 3,
+              "type": "normal",
+              "duration_seconds": 10
+            },
+            {
+              "index": 4,
+              "type": "normal",
+              "duration_seconds": 10
+            }
+          ],
+          "title": "Mobility Flow"
+        }
+      ],
+      "folder_id": 1,
+      "id": "r-holds",
+      "title": "Holds",
+      "updated_at": "2026-09-28T18:00:00Z"
+    }
+  ]
+}
