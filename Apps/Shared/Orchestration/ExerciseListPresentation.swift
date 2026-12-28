@@ -58,7 +58,7 @@ struct ExerciseListPresentation: Equatable {
     func line(_ listing: TrainExerciseListing, calendar: Calendar = .current) -> String {
         if state(listing) == .laterToday { return WorkoutLogCopy.laterToday }
         guard let last = listing.last else { return WorkoutLogCopy.newToYou }
-        return listing.lastBest.flatMap { WorkoutLogCopy.best($0, kind: listing.entryKind) }.map(WorkoutLogCopy.lastSet)
+        return listing.lastBest.flatMap { WorkoutLogCopy.best($0, kind: listing.entryKind) }.map(WorkoutLogCopy.lastTimeWas)
             ?? WorkoutLogCopy.lastDone(last.at, now: workout.startedAt, calendar: calendar)
     }
 
@@ -73,7 +73,7 @@ extension WorkoutLogCopy {
     static let allExercises = "All exercises", addExercises = "Add exercises", search = "Search", laterToday = "Later today: do it now"
     static let newToYou = "New to you", workout = "Workout", emptyWorkout = "EMPTY WORKOUT", nothingFound = "No exercise has that name"
     static func add(_ count: Int) -> String { "ADD \(count)" }
-    static func lastSet(_ words: String) -> String { "Last time \(words)" }
+    static func lastTimeWas(_ words: String) -> String { "Last time \(words)" }
 
     /// "Last done 12 May", with its year where that is another.
     static func lastDone(_ date: Date, now: Date, calendar: Calendar) -> String {
@@ -102,7 +102,7 @@ extension WorkoutLogCopy {
         [swap, swapExercise, cancel, sameMuscles, allExercises, addExercises, search, laterToday, newToYou, workout, emptyWorkout, nothingFound, add(2),
          lastDone(Date(timeIntervalSince1970: 1_798_394_400), now: Date(timeIntervalSince1970: 0), calendar: .current)]
             + LiftEntryKind.allCases.compactMap { kind in
-                best(.init(kind: "normal", weightKilograms: 12.5, repetitions: 8, durationSeconds: 45, distanceMetres: 1_200), kind: kind).map(lastSet)
+                best(.init(kind: "normal", weightKilograms: 12.5, repetitions: 8, durationSeconds: 45, distanceMetres: 1_200), kind: kind).map(lastTimeWas)
             }
     }
 }

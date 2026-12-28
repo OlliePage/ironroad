@@ -145,6 +145,8 @@ private extension LiveWorkout.Block {
         var block = Self(id: id, templateID: templateID, title: title, notes: notes, supersetID: supersetID,
                          restSeconds: restSeconds ?? self.restSeconds, rows: rows)
         block.doneBefore = doneBefore
+        // One that still waits for its rest goes on waiting, unless this is it.
+        if restSeconds == nil { block.awaitsRest = awaitsRest }
         return block
     }
 }
