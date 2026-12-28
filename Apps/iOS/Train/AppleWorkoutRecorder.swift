@@ -16,6 +16,8 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
     @ObservationIgnored private let heart: SessionHeartRateSource
     @ObservationIgnored private var session: HKWorkoutSession?
     @ObservationIgnored private var builder: HKLiveWorkoutBuilder?
+    /// Whose session it is. Nil with none in hand, and for one taken up again that does not say.
+    @ObservationIgnored private var workoutID: String?
 
     /// As Health has them: what it calls the workout, and what it keeps its distance as.
     nonisolated private static func types(_ activity: ActivityType) -> (workout: HKWorkoutActivityType, distance: HKQuantityType) {
@@ -49,7 +51,7 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
     // MARK: - While it runs
 
     func start(kind: WorkoutRecordingKind, workoutID: String, at: Date) async {
-        (session, builder) = (nil, nil)
+        (session, builder, self.workoutID) = (nil, nil, workoutID)
         guard isAllowed else { return state = .lost(.refused) }
         state = .running
         do {
@@ -61,7 +63,7 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
             // At once, so that a session taken up after a crash says whose it is.
             try await builder.addMetadata(Self.metadata(kind, workoutID))
         } catch {
-            lose(error)
+            if self.workoutID == workoutID { lose(error) }
         }
     }
 
@@ -112,39 +114,37 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
     }
 
     func recover() async -> Bool {
-        guard session == nil, isAllowed, let session = try? await store.recoverActiveWorkoutSession() else { return self.session != nil }
-        take(session, session.associatedWorkoutBuilder())
-        state = session.state == .paused ? .paused : .running
+        if session == nil { await takeUp() }
+        return session != nil
+    }
+
+    /// Another run may begin while Apple looks for the session, and then it keeps its own.
+    @discardableResult
+    private func takeUp() async -> Bool {
+        let before = workoutID
+        guard isAllowed, let found = try? await store.recoverActiveWorkoutSession(), session == nil, workoutID == before else { return false }
+        let builder = found.associatedWorkoutBuilder()
+        take(found, builder)
+        workoutID = builder.metadata[HKMetadataKeyExternalUUID] as? String ?? before
+        state = found.state == .paused ? .paused : .running
         return true
     }
 
     // MARK: - The end
 
     func finish(_ figures: RecordedFigures, at end: Date) async -> WorkoutRecorderSave {
-        guard isAllowed else {
-            leave()
-            return .refused
-        }
+        let live = await letGo(of: figures.workoutID, at: end)
+        guard isAllowed else { return .refused }
         do {
             // It may have been saved just before the app closed.
-            if let there = try await saved(figures.workoutID) {
-                leave()
-                return .saved(there)
-            }
+            if let there = try await saved(figures.workoutID) { return .saved(there) }
         } catch {
             // It cannot say whether it has it, and must never have it twice.
             return .noAnswer
         }
-        // The app may have closed after Save.
-        if session == nil { _ = await recover() }
-        let live = builder.flatMap { $0.metadata[HKMetadataKeyExternalUUID] as? String == figures.workoutID ? $0 : nil }
         let builder: HKWorkoutBuilder = live ?? HKWorkoutBuilder(healthStore: store, configuration: Self.configuration(figures.kind), device: .local())
-        defer { leave() }
         do {
-            if live == nil { try await begin(builder, figures, end) } else {
-                session?.stopActivity(with: end)
-                session?.end()
-            }
+            if live == nil { try await begin(builder, figures, end) }
             // Each is a permission of its own, and a no costs only itself.
             if let samples = Self.samples(figures, end) { try? await builder.addSamples(samples) }
             let watts = figures.power.map {
@@ -160,6 +160,18 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
             builder.discardWorkout()
             return .refused
         }
+    }
+
+    /// Ends this run's session, before Health is asked anything, and gives what it collected. A run that has begun since keeps its own.
+    private func letGo(of id: String, at end: Date) async -> HKLiveWorkoutBuilder? {
+        guard workoutID == nil || workoutID == id else { return nil }
+        // The app may have closed after Save.
+        if session == nil { await takeUp() }
+        guard workoutID == nil || workoutID == id else { return nil }
+        let builder = builder, isLive = builder?.metadata[HKMetadataKeyExternalUUID] as? String == id
+        if isLive { session?.stopActivity(with: end) }
+        leave()
+        return isLive ? builder : nil
     }
 
     private func saved(_ workoutID: String) async throws -> SavedWorkout? {
@@ -216,14 +228,19 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
     }
 
     func discard() async {
-        if session == nil { _ = await recover() }
+        let own = workoutID
+        if session == nil {
+            let isTaken = await takeUp()
+            // Else another run has begun meanwhile.
+            guard isTaken || workoutID == own else { return }
+        }
         builder?.discardWorkout()
         leave()
     }
 
     private func leave() {
         session?.end()
-        (session, builder) = (nil, nil)
+        (session, builder, workoutID) = (nil, nil, nil)
         state = .idle
     }
 }

@@ -10,7 +10,7 @@ extension WorkoutLogCopy {
     static let swap = "Swap", swapExercise = "Swap exercise", cancel = "Cancel", sameMuscles = "Works the same muscles"
     /// The Watch adds one at a time.
     static let addExercise = "Add exercise"
-    static let allExercises = "All exercises", exercisesHead = "Exercises", trainNow = "TRAIN NOW", addExercises = "Add exercises", search = "Search", laterToday = "Later today: do it now"
+    static let allExercises = "All exercises", exercisesHead = "Exercises", addExercises = "Add exercises", search = "Search", laterToday = "Later today: do it now"
     static let inThisRoutine = "In this routine", newToYou = "New to you", workout = "Workout", emptyWorkout = "EMPTY WORKOUT"
     static func add(_ count: Int) -> String { "ADD \(count)" }
 
@@ -60,7 +60,7 @@ extension WorkoutLogCopy {
     }
 
     static var exerciseList: [String] {
-        [swap, swapExercise, cancel, sameMuscles, allExercises, exercisesHead, trainNow, addExercise, addExercises, search, laterToday, inThisRoutine, newToYou, workout, emptyWorkout, add(2),
+        [swap, swapExercise, cancel, sameMuscles, allExercises, exercisesHead, addExercise, addExercises, search, laterToday, inThisRoutine, newToYou, workout, emptyWorkout, add(2),
          makeOwn, notHere, makeThisOwn, ownExercise, name, whatItWorks, whatYouCount, mainOneFirst, addOne, saveOne, removeExercise,
          lastDone(Date(timeIntervalSince1970: 1_798_394_400), now: Date(timeIntervalSince1970: 0), calendar: .current)]
             + OwnExercise.Counted.allCases.map(counted) + OwnExerciseProblem.allCases.map(ownExerciseProblem)

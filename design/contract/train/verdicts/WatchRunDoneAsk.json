@@ -1,0 +1,26 @@
+{
+ "board": "30de2e7be07ce7d7c495499acbed98ec95e67fa15d956de652c9fac65ce28686",
+ "source": "d31689a0dd5cf43548b1b2fac69ca20cca367ab3c857b85f31ff8d43f0445267",
+ "photo": "20743caec72429afd6747d9a9aa521ab938b513b18ec32af00b40b736b0ba3f5",
+ "commit": "eea754530",
+ "builtBy": "the builder of runs from the Watch",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "asks": {
+   "verdict": "match",
+   "note": "\"How far did you go?\" over a lit drum that opens at the distance set before START.",
+   "asked": "'How far did you go?' stands over a lit drum that opens at the distance set before START."
+  },
+  "crown": {
+   "verdict": "match",
+   "note": "Each notch is a tenth of a kilometre, and the pace and the XP are worked out again with it.",
+   "asked": "Each notch is a tenth of a kilometre, and the pace and the XP follow at once."
+  },
+  "needs-one": {
+   "verdict": "differs",
+   "note": "From the code of this build: at 0.00 \"Save workout\" stays bright with XP over it, and pressing it does nothing. RunFinish.canSave asks only for a second of time (RunPresentation.swift:483), while WatchRun.save wants more than 0 metres (WatchRun.swift:319). Ollie said on 28 December 2026 \"Ask for a distance first\", so the line stands as drawn and the app is to be mended.",
+   "asked": "At 0.00 there is no XP and 'Save workout' is dim."
+  }
+ }
+}

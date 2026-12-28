@@ -1,0 +1,26 @@
+{
+ "board": "f5a540f0c52fcb4d3937f4e4f9162f76be1d19974a8e6abd8381f72518610f93",
+ "source": "3785416d8752eb7658d73cd741e324a50ebb7fb7cd42192b3caa87cd1ba1ebd0",
+ "photo": "7e2091cf575efffcd8291e38d1fed4cf09555c06c72c80e519df9497d6afa4f5",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 11b",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "time": {
+   "verdict": "match",
+   "note": "23:28 over \"Time\" in white, counted by the system itself.",
+   "asked": "The time stands where the gap would: '23:28' over 'Time', in white, and it goes on by itself."
+  },
+  "panel-same": {
+   "verdict": "match",
+   "note": "Dark, rounded and 160 points high, the distance largest at the top left and the strip across it. Apple's own question about Live Activities stands under it in this photograph.",
+   "asked": "The panel looks as on the board RunLock: dark, rounded, at most 160 points high, with the distance the largest at the top left and the strip across it."
+  },
+  "no-ghost": {
+   "verdict": "match",
+   "note": "No gap, no name and no mark on the strip.",
+   "asked": "There is no gap, no ghost's name and no grey-blue mark on the strip."
+  }
+ }
+}

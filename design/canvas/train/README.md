@@ -5,7 +5,7 @@ for byte on 28 December 2026 (canvas version `1798452907-352a`). `canvas.json` i
 Boards for built or planned slices are in `design/contract/train/`; that folder is the contract.
 
 - `Medal*`: trophies on the running road. Plan: `docs/superpowers/plans/2026-12-28-train-medals.md`.
-- `Kin*`: the same runner drawn for the Forge, a short screen and the Watch.
+- `Kin*`: a run's Kinetics: the forge, a run too short to make one, and the Watch. Now pinned in `design/contract/train/` too, slices 6 and 13.
 - `Map`: the inked map, slice 16. Its look was approved on 28 December 2026; how its mountains scale is open (the top of slice 16's plan).
 - `DoneListed`: finished exercises listed in green, chosen by Ollie on 28 December 2026 for card `sh-train-finished-list`. It comes from
   another canvas, https://claude.ai/artifact/RNXY5Yw94aiLnSzPkLuR5S , so it is not in `canvas.json`. Now pinned in `design/contract/train/` too, slice 19.

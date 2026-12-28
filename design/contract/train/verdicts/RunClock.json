@@ -1,0 +1,21 @@
+{
+ "board": "161c47d485d37814e2a281f636ac5fa8eb1db698a4323c7bd924f833d318ef46",
+ "source": "cd09f2897e173ad3407abfe0540f6b10f3a3d66396e0b8fb5465ce5351718ec9",
+ "photo": "b99cfd1853358444a2268c9a014d4e6ccb76dace6958f34b33fa8ee7bdd8d940",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "clock-in-the-middle": {
+   "verdict": "match",
+   "note": "Measured: 23:28 is 335 wide of 402, as drawn (337), centred at 409 of 874 where 394 is drawn, with \"Time\" under it.",
+   "asked": "The time is by far the largest thing, in the middle of the page and nearly its width, with 'Time' under it."
+  },
+  "nothing-made-up": {
+   "verdict": "match",
+   "note": "Code: with no distance there is no pace, XP, ghost or gap at all, so none can be 0 or a dash (tests \"With nothing to measure it there is a clock, and no figure that is 0 or a dash\", \"With no distance there is nobody to race\"). These tests ran green on the M5 at 4b2bba648.",
+   "asked": "There is no distance, pace, XP or split, and none shows as 0 or a dash."
+  }
+ }
+}

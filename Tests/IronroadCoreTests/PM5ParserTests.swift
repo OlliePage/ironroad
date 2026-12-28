@@ -55,10 +55,15 @@ struct PM5ParserTests {
         }
     }
 
+    @Test("A monitor of 2015, which does not say what sort of machine it is on, is read as well")
+    func beforeTheType() throws {
+        #expect(try read(.pm5Status1, String(Self.status1.dropLast(3))) == MachineReading(metresPerSecond: 4.078, cadence: 22))
+    }
+
     @Test("A message cut short is refused whole, and a longer one is read")
     func lengths() throws {
         #expect(throws: MachineByteError.tooShort(expected: 19, got: 18)) { try read(.pm5General, String(Self.general.dropLast(3))) }
-        #expect(throws: MachineByteError.tooShort(expected: 17, got: 16)) { try read(.pm5Status1, String(Self.status1.dropLast(3))) }
+        #expect(throws: MachineByteError.tooShort(expected: 16, got: 15)) { try read(.pm5Status1, String(Self.status1.dropLast(6))) }
         #expect(throws: MachineByteError.tooShort(expected: 20, got: 19)) { try read(.pm5Status2, String(Self.status2.dropLast(3))) }
         #expect(try read(.pm5General, Self.general + " 01") == read(.pm5General, Self.general))
     }

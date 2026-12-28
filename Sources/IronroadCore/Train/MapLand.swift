@@ -13,7 +13,40 @@ public struct MapWater: Equatable, Sendable {
     /// A river's width at one of its points.
     public func width(at index: Int) -> Double { from + (to - from) * Double(index) / Double(max(1, shape.count - 1)) }
 
-    func holds(_ point: PagePoint, gap: Double = 0) -> Bool {
+    /// Its edge as a pen would draw it: corners rounded, and never quite straight.
+    public var outline: [PagePoint] {
+        switch kind {
+        case .lake:
+            var round = shape
+            for _ in 0..<2 {
+                round = round.indices.flatMap { index -> [PagePoint] in
+                    let here = round[index], next = round[(index + 1) % round.count]
+                    return [here.towards(next, 0.25), here.towards(next, 0.75)]
+                }
+            }
+            round = Array(MapGeometry.evenly(round + round.prefix(1), gap: 5).dropLast())
+            guard !round.isEmpty else { return [] }
+            let count = Double(round.count)
+            let middle = PagePoint(x: round.reduce(0) { $0 + $1.x } / count, y: round.reduce(0) { $0 + $1.y } / count)
+            return round.enumerated().map { index, point in
+                let bay = 1.5 * MapGeometry.wander(index, 0.4) + 1.1 * sin(Double(index) * 1.9)
+                return middle.towards(point, 1 + bay / max(1, middle.distance(to: point)))
+            }
+        case .river:
+            var near: [PagePoint] = [], far: [PagePoint] = []
+            for index in shape.indices {
+                let before = shape[max(0, index - 1)], after = shape[min(shape.count - 1, index + 1)]
+                let along = max(0.001, before.distance(to: after)), step = Double(index)
+                let half = width(at: index) / 2 * (1 + 0.16 * sin(step * 0.55) + 0.1 * sin(step * 0.23))
+                let across = (after.x - before.x) / along * half, down = (after.y - before.y) / along * half
+                near.append(PagePoint(x: shape[index].x - down, y: shape[index].y + across))
+                far.append(PagePoint(x: shape[index].x + down, y: shape[index].y - across))
+            }
+            return near + far.reversed()
+        }
+    }
+
+    public func holds(_ point: PagePoint, gap: Double = 0) -> Bool {
         switch kind {
         case .lake:
             return MapGeometry.isInside(point, shape) || (gap > 0 && shape.contains { $0.distance(to: point) < gap })
@@ -60,7 +93,7 @@ public struct StandingPeak: Equatable, Sendable {
     public let name: PageBox
     /// The rock's, kept because every piece of the country asks after them.
     let box: PageBox
-    let summit: PagePoint
+    public let summit: PagePoint
     /// Its flag's height above the summit.
     public static let flag = 40.0
     static let nameHeight = 62.0

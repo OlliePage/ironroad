@@ -1,0 +1,36 @@
+{
+ "board": "7a77edb42c458509774fb42e314acec009c9babc85c6ef51d33efeaddee70e2a",
+ "source": "1fd7473f4e8e711615c413aa8ad313e53d99f33bf7ead1151a94144770577b46",
+ "photo": "d5a7e175b09b3a23da007fa99c038eb0584b43a947dc3d6270e21c8478161817",
+ "commit": "eea754530",
+ "builtBy": "race builder",
+ "checkedBy": "independent checker of the race and its medals",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "order": {
+   "verdict": "match",
+   "note": "22 December, 2 October, 16 September, and the 6.4 km runs after the last of 6 km. GhostRaceTests.theThreeOrders.",
+   "asked": "Runs of 6 km come first and the 6.4 km runs after them. Runs equally near are newest first: 22 December, then 2 October, then 16 September."
+  },
+  "label-follows": {
+   "verdict": "match",
+   "note": "By the code: the page hands on the distance at every change, and the label and the order are both made from it. The order is held by GhostRaceTests.theThreeOrders.",
+   "asked": "The label uses the distance set behind the panel: with 5 km set it reads \"Nearest 5 km\" and the 5 km runs come first."
+  },
+  "nearest-chosen": {
+   "verdict": "match",
+   "note": "On one line.",
+   "asked": "\"Nearest 6 km\" has the brown fill and gold letters and fits on one line inside its third of the row."
+  },
+  "no-months": {
+   "verdict": "match",
+   "note": "None.",
+   "asked": "There are no month names, and each run gives its day and month."
+  },
+  "rest-as-pickhist": {
+   "verdict": "match",
+   "note": "As on PickHist.",
+   "asked": "Everything else matches PickHist: panel-shape, panel-top, three-sorts and row."
+  }
+ }
+}

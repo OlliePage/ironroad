@@ -17,10 +17,13 @@ final class WatchTrainPractice {
     var parts: TrainParts = .init([.lift, .watch])
     var titles = ["push-a": "Push A", "pull-a": "Pull A", "day-1": "Day 1: Upper (Strength)", "shoulders": "Shoulders"]
     var order = ["push-a", "pull-a", "day-1", "shoulders"]
+    var planned: [TrainPlannedToday]?
     var obstacle: WatchNotSent?
     var result: ProgressionInboxItem?
     var scope = "practice"
     var heartReference = WatchHeartReference(maximum: 190, resting: 55)
+    /// The medals switched on on the iPhone.
+    var medals: Set<Medal> = []
     /// The trial record as each sending took it to the iPhone.
     private(set) var records: [String] = []
     /// What the server says and has heard of a run.
@@ -95,7 +98,8 @@ final class WatchTrainPractice {
             obstacle: { [weak self] in self?.obstacle },
             sendRecord: record.send,
             isLifting: isLifting,
-            healthIsOff: { session.isRefused }), session: session, live: .init(
+            healthIsOff: { session.isRefused },
+            medals: { [weak self] _ in self?.medals ?? [] }), session: session, live: .init(
             client: { client }, scope: { [weak self] in self?.scope ?? "" }, now: { [weak self] in self?.now ?? Date() }, defaults: defaults, files: files,
             recorder: recorder,
             distance: { [weak self] _, _ in WatchDistanceSource(session: session, now: { self?.now ?? Date() }) },
@@ -161,7 +165,11 @@ final class WatchTrainPractice {
         if path == ["train", "figures"] {
             let ids = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "ids" }?.value?.split(separator: ",").map(String.init)
             let asked = exercises.filter { ids?.contains($0.id) == true }
-            return try reply(200, APIJSONCoding.encode(TrainFiguresPayload(player: player, exercises: asked.map(figures))))
+            // The finish asks for all of the workout's own, and one left out has no XP there.
+            let own = start("push-a").figures.exercises.filter { lift in
+                ids?.contains(lift.templateID) == true && !asked.contains { $0.id == lift.templateID }
+            }
+            return try reply(200, APIJSONCoding.encode(TrainFiguresPayload(player: player, exercises: asked.map(figures) + own)))
         }
         if let answer = try runs.respond(request.httpMethod ?? "GET", path, request.httpBody ?? Data()) { return reply(answer.status, answer.body) }
         return reply(404)
@@ -177,7 +185,7 @@ final class WatchTrainPractice {
                              setCount: 16, minutes: 52, lastXP: xp[id], lastDoneAt: nil, skills: [Skill.chest.rawValue],
                              templateIDs: templates[id] ?? [], inReach: [])
         }
-        return TrainHomePayload(schemaVersion: 1, parts: parts, suggested: cards.first, routines: cards, problem: nil, fetchedAt: now)
+        return TrainHomePayload(schemaVersion: 1, parts: parts, suggested: cards.first, routines: cards, problem: nil, fetchedAt: now, planned: planned)
     }
 
     /// What a workout may take besides its own.
@@ -306,12 +314,12 @@ enum WatchTrainProof {
     enum Page: String {
         case home = "WatchHome", homeDown = "WatchHomeDown", routines = "WatchRoutines", routinesNew = "WatchRoutinesNew", routinesTurn = "WatchRoutinesTurn"
         case overview = "WatchOverview", actions = "WatchActions", discard = "WatchDiscard", set = "WatchSet", long = "WatchLong"
-        case change = "WatchChange", removed = "WatchRemoved"
+        case change = "WatchChange", removed = "WatchRemoved", resting = "WatchSetResting"
         case strike = "WatchStrike", medal = "WatchMedal", swap = "WatchSwap", add = "WatchAdd", rest = "WatchRest", save = "WatchSave", saved = "WatchSaved"
         case play, undo, weight, ready, hold, holding, distance, running, bodyweight, waiting, twice, empty
 
         /// The boards of a workout whose sixteen sets are all done.
-        var isWhole: Bool { [.actions, .discard, .save, .saved, .waiting, .twice].contains(self) }
+        var isWhole: Bool { [.discard, .save, .saved, .waiting, .twice].contains(self) }
     }
 
     private static let asked: String? = {
@@ -401,7 +409,7 @@ enum WatchTrainProof {
             practice.now += 47
         default:
             // The boards of a whole workout, and of the workout's own page, count one set of nine. Those of one set have it still to come.
-            if state.isWhole || state == .overview { train.turn(by: 1) }
+            if state.isWhole || state == .overview || state == .actions { train.turn(by: 1) }
             await set()
             guard !state.isWhole else {
                 while train.workout?.setsDone ?? 16 < 15 { await set() }
@@ -421,18 +429,21 @@ enum WatchTrainProof {
             if state == .removed { train.removeSet() }
             if state == .weight { train.lit = .first; train.turn(by: 1) }
             if state == .medal { train.turn(by: 1) }
-            if [.strike, .medal, .rest, .ready].contains(state) { train.tick() }
+            if [.strike, .medal, .rest, .resting, .ready].contains(state) { train.tick() }
             if state == .medal { await practice.pass(WatchTrain.strikeSeconds + 0.1) }
             if state == .rest || state == .ready { await practice.pass(state == .rest ? 54 : 150.5) }
+            if state == .resting {
+                await practice.pass(54)
+                train.lookAtSet()
+            }
         }
         // The board of a record is as the light has gone.
         let strike = train.strike, record = train.record.map { WatchTrain.Record(line: $0.line, since: practice.now.addingTimeInterval(-2.95)) }
         if state == .overview || state == .actions {
             train.showOverview()
-            if state == .actions { for _ in 0..<100 where train.store.finish == nil { try? await Task.sleep(for: .milliseconds(10)) }; train.keepGoing() }
             if let started = train.workout?.startedAt { practice.now = started + 1_122 }
         }
-        if state.isWhole || state == .empty, state != .actions {
+        if state.isWhole || state == .empty {
             await train.beginFinish()
             practice.answer = state == .waiting ? .noSignal : state == .twice ? .alreadyInLog : .pending
             if state == .saved { practice.result = try? WatchTrainPractice.outcome(workoutID: "practice", at: practice.now) }
