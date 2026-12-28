@@ -220,7 +220,8 @@ struct IronroadApp: App {
             askForAlerts: {
                 await notifications.requestPermissionFromUser()
                 return notifications.authorizationState.permitsDelivery
-            })
+            },
+            health: isUISmokeTest ? nil : LiftHealthWriter())
         #if DEBUG
         _liveWorkout = State(initialValue: TrainFixture.makeStore() ?? LiveWorkoutStore(trainServices))
         #else
