@@ -15,7 +15,7 @@
 
 The queue is a folder of small files: waiting/<branch>.json, done/<branch>.json, and one line for each thing that happened in
 LOG.md. `settings.json` beside them, or IRONROAD_QUEUE for another folder, is what differs from one Mac to the next."""
-import argparse, contextlib, datetime, fcntl, importlib.util, json, os, re, subprocess, sys
+import argparse, contextlib, datetime, fcntl, importlib.util, json, os, re, subprocess, sys, tempfile
 from pathlib import Path
 
 HOME = Path(os.environ.get('IRONROAD_QUEUE', '/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/builders/queue'))
@@ -169,6 +169,38 @@ def tree(fork, ours, theirs, branch, tool):
     return tool.merge(fork, theirs, ours)
 
 
+# A step of the database, with the words over it, and its line in the test that pins their order.
+STEPS = {
+    'Sources/IronroadPersistence/Database.swift':
+        re.compile(r'(?:^ {8}//.*\n)*^ {8}migrator\.registerMigration\("(v(\d+)[^"]*)"\).*\n(?:(?! {8}\}$).*\n)* {8}\}\n', re.M),
+    'Tests/IronroadPersistenceTests/MigrationLedgerTests.swift': re.compile(r'^ {8}"(v(\d+)[^"]*)",\n', re.M),
+}
+
+
+def database_steps(fork, ours, theirs, step):
+    """New steps from both sides, in the order of their numbers. Nil where two have one number, or where anything else in the file clashes."""
+    # The last in the list has no comma.
+    sides = [re.sub(r'^( {8}"v\d+[^"]*")\n', r'\1,\n', side, flags=re.M) for side in (fork, ours, theirs)]
+    old, mine, yours = ({found[1]: found for found in step.finditer(side)} for side in sides)
+    new = {name: found for side in (mine, yours) for name, found in side.items() if name not in old}
+    if any(name in mine and name in yours and mine[name][0] != yours[name][0] for name in new) or len({int(found[2]) for found in new.values()}) < len(new):
+        return None
+    with tempfile.TemporaryDirectory() as folder:
+        files = [Path(folder) / name for name in ('fork', 'ours', 'theirs')]
+        for file, side in zip(files, sides):
+            file.write_text(step.sub(lambda found: '' if found[1] in new else found[0], side))
+        rest = git(folder, 'merge-file', '-p', files[1], files[0], files[2], check=False)
+    if rest.returncode:
+        return None
+    joined = rest.stdout
+    for found in sorted(new.values(), key=lambda found: int(found[2])):
+        before = [there for there in step.finditer(joined) if int(there[2]) < int(found[2])]
+        if not before:
+            return None
+        joined = joined[:before[-1].end()] + found[0] + joined[before[-1].end():]
+    return re.sub(r'^( {8}"v\d+[^"]*"),(\n {4}\])', r'\1\2', joined, flags=re.M)
+
+
 def by_rule(where, commit, branch):
     """The files that clash every time. The project is made again from the whole when everything is in."""
     fork = git(where, 'merge-base', 'HEAD', commit)
@@ -182,6 +214,11 @@ def by_rule(where, commit, branch):
         (where / path).write_text(json.dumps(joined, ensure_ascii=False, indent=2) + '\n')
         git(where, 'add', path)
     for path in unmerged:
+        if path in STEPS:
+            sides = [git(where, 'show', f'{ref}:{path}', check=False).stdout for ref in (fork, 'HEAD', commit)]
+            if joined := database_steps(*sides, STEPS[path]):
+                (where / path).write_text(joined)
+                git(where, 'add', path)
         if path.startswith(PROJECT):
             git(where, 'checkout', '--ours', '--', path), git(where, 'add', path)
     return git(where, 'diff', '--name-only', '--diff-filter=U').splitlines()

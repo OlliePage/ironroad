@@ -111,6 +111,20 @@ class JoiningTests(QueueCase):
         joined = build.tree(told('Work', 'master'), told('Paused', 'master'), told('Tested', 'claude/two'), 'claude/three', build.merge_tool(ROOT))
         self.assertEqual(joined['nodes'][0]['state'], 'Paused')
 
+    def test_steps_of_the_database_stand_in_the_order_of_their_numbers(self):
+        def file(*steps):
+            return 'head {\n' + ''.join(f'        // `{name}`\n        migrator.registerMigration("{name}") {{ db in\n            try {name[1]}()\n        }}\n' for name in steps) + '        return migrator\n}\n'
+
+        def ledger(*steps):
+            return '    static let expected = [\n' + ',\n'.join(f'        "{name}"' for name in steps) + '\n    ]\n'
+        database, pinned = build.STEPS.values()
+        for made, step in ((file, database), (ledger, pinned)):
+            old = ('v1', 'v101-library')
+            self.assertEqual(build.database_steps(made(*old), made(*old, 'v109-leg'), made(*old, 'v102-devices', 'v103-friends'), step),
+                             made(*old, 'v102-devices', 'v103-friends', 'v109-leg'))
+            self.assertIsNone(build.database_steps(made(*old), made(*old, 'v102-leg'), made(*old, 'v102-devices'), step))
+        self.assertIsNone(build.database_steps(file('v1'), file('v1', 'v2').replace('head', 'one'), file('v1', 'v3').replace('head', 'two'), database))
+
     def test_a_clash_is_named_and_put_aside_and_the_rest_goes_on(self):
         self.branch('claude/one', {'Sources/A.swift': 'struct A { var one = 1 }\n'})
         self.branch('claude/two', {'Sources/A.swift': 'struct A { var two = 2 }\n'})
