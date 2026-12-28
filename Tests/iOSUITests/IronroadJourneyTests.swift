@@ -70,6 +70,16 @@ final class IronroadJourneyTests: XCTestCase {
         check(!button("phone.navigation.map").isEnabled, "The Map is open before the road is")
         tap("phone.connect-prompt.action")
         see(Self.connection)
+        // One code is all it asks for: the addresses and keys are folded away.
+        check(!element("phone.settings.server-url").exists && !element("phone.settings.keys-disclosure").exists
+              && !app.segmentedControls["phone.settings.world"].exists, "The developer's settings are open")
+        // The keyboard covers the page and moves neither its panel nor the tabs.
+        let still = ["phone.shell.overlay", "phone.navigation.skills", "phone.navigation.settings"]
+        let frames = still.map { element($0).frame }
+        type("not a setup", into: "phone.settings.setup-code")
+        check(app.keyboards.firstMatch.waitForExistence(timeout: 5), "No keyboard came up")
+        check(still.map { element($0).frame } == frames, "The keyboard moved the panel or a tab")
+        check(element("phone.settings.setup-code").frame.maxY <= app.keyboards.firstMatch.frame.minY, "The keyboard hides the code")
         // A code that is none leaves the page open and says so.
         type("not a setup code\n", into: "phone.settings.setup-code")
         bring("phone.settings.setup-code.message", on: Self.connection)
@@ -227,7 +237,10 @@ final class IronroadJourneyTests: XCTestCase {
         open("--ironroad-home-first")
         let total = element("train.finish.total")
         for _ in 1...20 where !total.exists {
-            for over in [button("phone.outcome.banner.open"), app.buttons["Continue"].firstMatch] where over.exists { over.tap() }
+            // Its middle: a level-up's rays count as part of the notice, and a touch there goes to the tab behind.
+            let notice = button("phone.outcome.banner.open"), next = app.buttons["Continue"].firstMatch
+            if notice.exists { notice.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).tap() }
+            if next.exists { next.tap() }
             _ = total.waitForExistence(timeout: 2)
         }
         XCTAssertTrue(total.exists, "The pour it was owed did not come")

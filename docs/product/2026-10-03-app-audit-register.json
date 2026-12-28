@@ -39,9 +39,9 @@
       "card": "PC9",
       "owner": "sh-first-run-truth",
       "status": "closed",
-      "guard": "Tests/iOSUITests/IronroadUISmokeTests.swift",
+      "guard": "Tests/iOSUITests/IronroadJourneyTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC9/home-unconnected.jpg",
-      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows a new install open on Home, which says that it is not connected and has one CONNECT button. Test: testAPlayersLaunchOpensHomeWithOneConnectButtonAndTheMapLocked."
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows a new install open on Home, which says that it is not connected and has one CONNECT button. Test: testAPlayersLaunchOpensHomeWithOneConnectButtonAndTheMapLocked. 28 Dec: that screen test was deleted; testFirstSignInAndSetUp guards it now."
     },
     {
       "id": "F02",
@@ -84,9 +84,9 @@
       "card": "PC9",
       "owner": "sh-first-run-truth",
       "status": "closed",
-      "guard": "Tests/iOSUITests/IronroadUISmokeTests.swift",
+      "guard": "Tests/iOSUITests/IronroadJourneyTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC9/home-unconnected.jpg",
-      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the connect card at the top of Home while nothing is connected. Test: testAPlayersLaunchOpensHomeWithOneConnectButtonAndTheMapLocked."
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the connect card at the top of Home while nothing is connected. Test: testAPlayersLaunchOpensHomeWithOneConnectButtonAndTheMapLocked. 28 Dec: that screen test was deleted; testFirstSignInAndSetUp guards it now."
     },
     {
       "id": "F05",
@@ -143,9 +143,9 @@
       "card": "PC9",
       "owner": "sh-audit-punchcards",
       "status": "closed",
-      "guard": "Tests/iOSUITests/IronroadUISmokeTests.swift",
+      "guard": "Tests/iOSUITests/IronroadJourneyTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC9/settings-connection.jpg",
-      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows Connection without a world switch or a server address. Test: testConnectionStartsWithStatusAndFoldedDeveloperSettings."
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows Connection without a world switch or a server address. Test: testConnectionStartsWithStatusAndFoldedDeveloperSettings. 28 Dec: that screen test was deleted; testFirstSignInAndSetUp guards it now."
     },
     {
       "id": "F09",
@@ -158,9 +158,9 @@
       "card": "PC9",
       "owner": "sh-audit-punchcards",
       "status": "closed",
-      "guard": "Tests/iOSUITests/IronroadUISmokeTests.swift",
+      "guard": "Tests/iOSUITests/IronroadJourneyTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC9/settings-connection.jpg",
-      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows one setup code field at the top, with the three keys folded away under Developer. Test: testConnectionStartsWithStatusAndFoldedDeveloperSettings."
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows one setup code field at the top, with the three keys folded away under Developer. Test: testConnectionStartsWithStatusAndFoldedDeveloperSettings. 28 Dec: that screen test was deleted; testFirstSignInAndSetUp guards it now."
     },
     {
       "id": "F10",
@@ -173,9 +173,9 @@
       "card": "PC5",
       "owner": "sh-audit-punchcards",
       "status": "closed",
-      "guard": "Tests/iOSUITests/IronroadFloatingResourceTests.swift",
+      "guard": "Tests/iOSUITests/IronroadJourneyTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC5/05-settings-connection-keyboard.jpg",
-      "note": "22 Dec closeout: the picture, from 15 Oct, shows the page still full of rows above the keyboard, with the server address being typed in view. testKeyboardLeavesRailsAndPanelFixedAndFocusedFieldVisible fails if the keyboard moves the panel or a tab, or hides the field."
+      "note": "22 Dec closeout: the picture, from 15 Oct, shows the page still full of rows above the keyboard, with the server address being typed in view. testKeyboardLeavesRailsAndPanelFixedAndFocusedFieldVisible fails if the keyboard moves the panel or a tab, or hides the field. 28 Dec: that screen test was deleted; testFirstSignInAndSetUp guards it now."
     },
     {
       "id": "F11",
@@ -188,9 +188,9 @@
       "card": "PC9",
       "owner": "sh-audit-punchcards",
       "status": "closed",
-      "guard": "Tests/iOSUITests/IronroadUISmokeTests.swift",
+      "guard": "Tests/IronroadCoreTests/AccessKeyFieldScanTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC9/developer-key-field.jpg",
-      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the key fields with the keyboard open, and no password offer over it. Test: testDeveloperKeyFieldDoesNotOfferAStrongPassword."
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the key fields with the keyboard open, and no password offer over it. Test: testDeveloperKeyFieldDoesNotOfferAStrongPassword. 28 Dec: that screen test was deleted; the scan of every key field guards it now."
     },
     {
       "id": "F12",
@@ -203,9 +203,9 @@
       "card": "PC9",
       "owner": "sh-audit-punchcards",
       "status": "closed",
-      "guard": "Tests/iOSUITests/IronroadUISmokeTests.swift",
+      "guard": "AppsTests/iOS/PhoneOutcomeInboxTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC9/twenty-results-wait.jpg",
-      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the page still open after connecting, with one banner for the twenty results. Test: testConnectionWithTwentyResultsWaitsForThePlayer."
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the page still open after connecting, with one banner for the twenty results. Test: testConnectionWithTwentyResultsWaitsForThePlayer. 28 Dec: that screen test was deleted; connectionBacklogWaitsForThePlayer guards it now."
     },
     {
       "id": "F13",
@@ -466,9 +466,9 @@
       "card": "PC6",
       "owner": "nt-celebrations",
       "status": "closed",
-      "guard": "Tests/iOSUITests/IronroadUISmokeTests.swift",
+      "guard": "AppsTests/iOS/CommonDropPresentationTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC6/bag-casket-opened.jpg",
-      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows a casket opened inside the inventory panel, in the loot box's own look. Test: testAnOpenedBagCasketShowsItsItemAndTheWayOutAboveThePill."
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows a casket opened inside the inventory panel, in the loot box's own look. Test: testAnOpenedBagCasketShowsItsItemAndTheWayOutAboveThePill. 28 Dec: that screen test was deleted; testClueCasketArrivesSealedAndStaysInTheBagUntilItIsOpened guards it now."
     },
     {
       "id": "F31",
@@ -510,9 +510,9 @@
       "card": "PC6",
       "owner": "nt-celebrations",
       "status": "closed",
-      "guard": "Tests/iOSUITests/IronroadUISmokeTests.swift",
+      "guard": "AppsTests/iOS/CommonDropPresentationTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC6/bag-casket-sealed.jpg",
-      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the casket arriving sealed, to be opened with a tap. Test: testABagCasketOpensSealedInsideTheInventoryAndAsksOnlyWhenTapped."
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the casket arriving sealed, to be opened with a tap. Test: testABagCasketOpensSealedInsideTheInventoryAndAsksOnlyWhenTapped. 28 Dec: that screen test was deleted; testClueCasketArrivesSealedAndStaysInTheBagUntilItIsOpened guards it now."
     },
     {
       "id": "F34",
@@ -688,9 +688,9 @@
       "card": "PC6",
       "owner": "sh-audit-punchcards",
       "status": "closed",
-      "guard": "Tests/iOSUITests/IronroadUISmokeTests.swift",
+      "guard": "Tests/iOSUITests/IronroadJourneyTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC6/collections-items-first.jpg",
-      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows Collections open straight on the item collection. Test: testCollectionsAndPetsBelongToLogAndReturnToTheirSection."
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows Collections open straight on the item collection. Test: testCollectionsAndPetsBelongToLogAndReturnToTheirSection. 28 Dec: that screen test was deleted; testTheLogAChestAndTheForge guards it now."
     },
     {
       "id": "F46",
@@ -718,9 +718,9 @@
       "card": "PC6",
       "owner": "sh-audit-punchcards",
       "status": "closed",
-      "guard": "Tests/iOSUITests/IronroadAchievementsTabTests.swift",
+      "guard": "Tests/IronroadCoreTests/StrengthDiaryIntegrationTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC6/standard-as-diary-task.jpg",
-      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows a strength standard as an ordinary row of the Barbell diary. Test: testAllFiveStrengthStandardsRenderAsOrdinaryDiaryTasks."
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows a strength standard as an ordinary row of the Barbell diary. Test: testAllFiveStrengthStandardsRenderAsOrdinaryDiaryTasks. 28 Dec: that screen test was deleted; standardsAreTasks guards it now."
     },
     {
       "id": "F48",
