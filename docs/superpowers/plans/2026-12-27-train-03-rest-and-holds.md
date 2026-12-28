@@ -313,53 +313,37 @@ struct RestRoadLayout: Equatable {
   `x = max((398 - v) / 2, min(398 - v, 356 - v))`, not below 0, where `v` is the view's width in painting pixels. No device is
   asked for.
 - **Light.** The two nearest paintings and the same two frames of each piece, crossed by `mix`. Redrawn once a second.
-- **One column** (board 01b): the scene, then the strip, then slice 1's framed panel for the next set, at the same height as on
-  the table, so logging is one tap and the panel does not move. Its corner holds the advice: "Add 1.25 each side", "Take off 10
+- **One column** (board 01b): the scene, then the strip, then slice 1's framed panel for the next set, where the board has it (top 650),
+  so logging is one tap. Its corner holds the advice: "Add 1.25 each side", "Take off 10
   each side", "20 + 10 + 1.25 each side", "Just the bar", "28 in each hand". Beneath, the XP so far, and "Last set" when it is.
   A hold shows slice 1's own entry there, and a distance its card with START NOW.
 - **Two columns** (board 05b): the whole window, `WorkoutFill.window`, so the rail is covered and `tabKeys` are off. The clock
-  very large, −15 and +15 large, then "82.5 kg × 8", the name on up to two lines, "Set 4 of 4" and the advice. The strip runs
+  very large, −15 and +15 large, then "82.5 kg × 8", the name on up to two lines, "Set 4 of 4", with no advice, as its boards have none. The strip runs
   along the foot. A tap anywhere but the buttons goes to the sets.
 - The strip is see-through and comes and goes by `RestRoad.showsLine`, on the board's curve (0.9 s, `0.2, 0.8, 0.2, 1`). Two lines at most, a long note ending in "…"; the note
   stands whole under the exercise on the table. With no line there is no strip.
-- The clock is `m:ss`, and "Ready". The bar along the foot of the table now also says "Ready", then slice 1's "Rest over".
+- The clock is `m:ss`, and "Ready". The bar along the foot of the table says "Ready" too, for as long as it stands (`RestTableReady`), in place of slice 1's "Rest over".
 - Whether it opened for this rest is kept in `TrainPlace` by `rest.after`, not on disk. So a set logged from the road starts a new
   rest: the table shows for 2 seconds, with that row's flash, and the road opens again. A panel in `TrainPlace.panel` blocks it.
 - `LiveWorkoutHost` stays one view with one place in the tree. Shrinking the workout during a rest shows slice 1's bar, and
   coming back shows whichever the rule says.
 
-- [ ] Failing `RestRoadScreenTests`:
-  - `fits`: 402 × 600 is tall, scale 2, origin (0, 0); 1194 × 834 is wide, scale 3, origin (0, 0); 834 × 1194 is tall; 834 × 834
-    is wide, scale 3, origin x −234; 375 × 393 is tall with the bar and the figure wholly inside.
-  - `everythingIsOnThePage`: each proof state at 375 × 667, 402 × 874, 507 × 834, 834 × 1194 and 1194 × 834: no text is cut but
-    a note, no control is outside, and the longest captured title is read back whole. `recognizedLines(test:name:)` takes an
-    `XCTestCase`, so this test has a class of its own in the same file, `RestRoadFitTests`.
-  - `thePanelDoesNotMove`: at 402 × 874 the rep strip's frame is the same on the table and on the road.
-  - `wordsFit`: "20 + 20 + 10 + 5 + 2.5 + 1.25 each side" takes two lines at most beside a weight button reading "137.5 kg".
-- [ ] `APP RestRoadScreenTests` fails to compile. Implement, run `scripts/regenerate-project.sh`, register the fixed words in
-  `WorkoutLogCopy`, run it with `APP RestRoadFitTests` and `PKG 'ScanTests|DisplayCopy'`. Compare the start, middle and end with
-  the boards at full size, on both devices, and mend. Commit.
+- [x] `RestRoadScreenTests` holds: what lies on the road is whole at every shape of view; a set logged from the road shows the sets
+  and its own rest opens the road again; the sets stay once chosen; an iPad's sets come back after Ready; and the longest name and
+  a row of six plates are whole at 402, 507, 744, 834 and 1194 wide. The panel stands where the board has it, 650 down, and not
+  where the table's is. Ironroad is made for iPhone 17 Pro, so no smaller phone is tested. The boards' figures are in
+  `TrainBoards`, so there is no `RestRoadProof.swift`.
 
 ### Task 6: Rest, used
 
 **Files:** `IronroadTrainRestTests.swift`, slice 0's `tools/qa/check_train.py` and its test, `qa/practice/short-rests.json` (new).
 
-- [ ] Slice 0's eight practice routines rest for 60 seconds or more and have no short hold, and other tests pin them. So add
-  `short-rests.json` in the same shape: one routine with a barbell lift, a dumbbell lift, a 10-second hold and a
-  sprint of 100 m, exercises from the practice list, 20-second rests but 60 after the dumbbell lift, the last exercise not the hold. `check_train.py phone` gains `--routines <file>`, which it
-  sends through `PUT /dev/hevy/routines` in place of the eight; one test in `test_check_train.py` that the named file is what is
-  sent.
-- [ ] `testTheRoadOpensAndTheSetIsOneTap`, on the practice server with that routine: log a set; the road is shut straight after
-  the tap and open within 5 seconds (the exact 2 is `RestRoadTests`'); log the next set from the road on iPhone. Press the
-  chevron; the next rest leaves the table showing; tap the clock; the road is back and the rest after opens by itself. Open the
-  weight panel at once after a set: the road waits until it is closed.
-- [ ] `testTheSetOpensByItself`, iPad: at the end "Ready" shows, then the sets, with no touch, and the next rest opens the road
-  again. −15 until nothing is left brings Ready at once. (+15 at Ready is `moreRestAfterTheEnd`: two seconds are too few for a
-  screen test to hit.)
-- [ ] `testRestSurvivesAClosedApp`: in the 60-second rest, terminate while the line shows and launch: the right time left and the same
-  line.
-- [ ] `testStartNowEndsTheRest`, both devices: START NOW during the rest before the sprint (from the road on iPhone, from the sets on
-  iPad): no rest clock, the time counts up; DONE logs it and the next rest opens the road.
+- [x] `qa/practice/short-rests.json`: one routine with a barbell lift, a dumbbell lift, a 10-second hold and a run of 100 m, with
+  20-second rests but 60 after the dumbbell lift. `check_train.py phone` takes `--routines <file>` and sends that in place of the eight.
+- [x] One journey in place of four screen tests: `IronroadJourneyTests/testRestsOnTheRoad`. A set, the road opens, the next set from the
+  road, the chevron, the clock tapped, the app closed in the middle of a rest, and START NOW.
+- [ ] On iPad: at the end "Ready" shows, then the sets, with no touch. `RestRoadScreenTests.readyOnAnIPad` has the rule; nobody has
+  watched it on the real server.
 - [ ] Turn the iPad and drag the window 1210, 834, 744, 600 in the middle of a rest. Do the steps in "The contract for this
   slice" for every screen but the ring's, on both devices. One review, then merge 3a.
 

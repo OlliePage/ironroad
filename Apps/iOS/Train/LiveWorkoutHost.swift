@@ -14,6 +14,8 @@ struct LiveWorkoutHost: ViewModifier {
 
     private var isPad: Bool { layout.style == .pad }
 
+    private var showsRoad: Bool { store.workout.map(place.showsRoad) ?? false }
+
     /// Back to TRAIN, whichever page the workout was opened over.
     private func leave() {
         withAnimation(isPad ? nil : .easeInOut(duration: 0.28)) {
@@ -61,5 +63,14 @@ struct LiveWorkoutHost: ViewModifier {
                     .animation(nil, value: layout.style)
                 }
             }
+            // The iPad's road has the whole window, the tabs' rail as well.
+            .overlay {
+                if isPad, isInFront, store.finish == nil, showsRoad, let workout = store.workout, let rest = workout.rest {
+                    PadTrainRest(store: store, place: place, workout: workout, rest: rest)
+                        .ignoresSafeArea()
+                        .transition(.opacity)
+                }
+            }
+            .animation(TrainPlace.roadFade(showsRoad), value: showsRoad)
     }
 }

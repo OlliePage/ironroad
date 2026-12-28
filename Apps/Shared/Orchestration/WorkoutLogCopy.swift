@@ -33,7 +33,9 @@ public enum WorkoutLogCopy {
     public static let normalSet = "Normal set", failureSet = "Failure set", dropSet = "Drop set", removeSet = "Remove set"
     /// Under the weight, whose own unit is beside it.
     public static let eachHand = "each hand", added = "added", ofHelp = "of help"
-    public static let restOver = "Rest over"
+    /// Where the clock stood, once a rest has ended.
+    public static let ready = "Ready"
+    public static let lastSet = "Last set"
     /// The alert when a rest ends on a locked screen.
     public static let restIsOver = "Rest is over"
 
@@ -166,6 +168,13 @@ public enum WorkoutLogCopy {
         }
     }
 
+    /// The set to come, on the iPad's road: "82.5 kg × 8", "400 m", "45 s".
+    static func next(_ set: LoggedSet, aim: Int, kind: LiftEntryKind) -> String? {
+        target(LoggedSet(kind: set.kind, weightKilograms: set.weightKilograms, repetitions: aim,
+                         durationSeconds: kind == .timed ? Double(aim * LiveWorkoutScorer.holdStep) : set.durationSeconds,
+                         distanceMetres: set.distanceMetres), kind: kind)
+    }
+
     private static func reps(_ count: Int) -> String { count == 1 ? "1 rep" : "\(count) reps" }
 
     /// As the set table writes them: weight added has a plus, help a minus, and
@@ -186,7 +195,7 @@ public enum WorkoutLogCopy {
         [title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp, sessionPays,
          finish, finishAll, allSetsDone, nextExercise, addSet, startNow, done, firstTime, xpWaiting, setHead, lastHead, xpHead,
          kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet,
-         eachHand, added, ofHelp, restOver, restIsOver, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
+         eachHand, added, ofHelp, ready, lastSet, restIsOver, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
          size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4), round(4, of: 6),
          updateToFinish(on: "iPhone"), damagedAndKept(on: "iPhone"), couldNotOpen(on: "iPhone"), couldNotKeep(on: "iPhone"),
          updateToSend(on: "iPhone"), unsentCouldNotBeRead(on: "iPhone"), saveWorkout, keepGoing, keepGoingAlone, discard, noSetsYet, xpOnItsWay,

@@ -25,6 +25,7 @@ struct LiveWorkoutScreen: View {
     private var hasLanded: Bool { moment.map { $0 >= SetHitMotion.landing } ?? (store.hit?.id == landed) }
     private var inHand: LiveWorkout.Block? { workout.inHand.flatMap(workout.block) }
     private var isAllDone: Bool { workout.current == nil }
+    private var showsRoad: Bool { place.showsRoad(workout) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -46,10 +47,15 @@ struct LiveWorkoutScreen: View {
         // Only what is not itself a button closes the panel, so the strip goes on logging.
         .onTapGesture { place.panel = nil }
         .overlayPreferenceValue(HitPlaceKey.self) { places in plate(places) }
+        // The road fades in over the sets, and only then are they gone.
+        .opacity(showsRoad ? 0 : 1)
+        .animation(showsRoad ? .linear(duration: 0.01).delay(TrainPlace.roadFadeTime) : nil, value: showsRoad)
+        .overlay { road }
         .overlayPreferenceValue(PanelAnchorKey.self) { anchor in panels(anchor) }
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.workout" : "train.workout.shrunk")
         .task(id: store.hit?.id) { await followHit() }
+        .task(id: RoadTurn(workout: workout, isBlocked: place.panel != nil, isPad: isPad)) { await followRest() }
         .task(id: restEnd) { await goOnWhenRestEnds() }
         .onChange(of: isInFront && scenePhase == .active, initial: true) { _, isLooking in
             // A phone on the bench must not go dark between two sets.
@@ -69,6 +75,29 @@ struct LiveWorkoutScreen: View {
             settled = hit.id
         } catch {
             // Another set was logged, and that one is followed instead.
+        }
+    }
+
+    /// What the road opens or closes by, but for the time.
+    private struct RoadTurn: Equatable {
+        let rest: LiveWorkout.Rest?, face: RestFace?, isBlocked: Bool, isPad: Bool
+
+        init(workout: LiveWorkout, isBlocked: Bool, isPad: Bool) {
+            (rest, face, self.isBlocked, self.isPad) = (workout.rest, workout.restFace, isBlocked, isPad)
+        }
+    }
+
+    /// At once, and then at each moment of the rest that can change it.
+    private func followRest() async {
+        place.followRest(workout, now: store.now, isPad: isPad)
+        guard moment == nil, let rest = workout.rest else { return }
+        let turns = [rest.startedAt.addingTimeInterval(RestRoad.secondsBeforeOpening), rest.endsAt,
+                     rest.endsAt.addingTimeInterval(RestRoad.secondsReady)]
+        for turn in turns {
+            let left = turn.timeIntervalSince(store.now)
+            guard left > 0 else { continue }
+            do { try await Task.sleep(for: .seconds(left + 0.02)) } catch { return }
+            place.followRest(workout, now: store.now, isPad: isPad)
         }
     }
 
@@ -298,23 +327,44 @@ struct LiveWorkoutScreen: View {
     /// On iPhone the weight and the typed figures take the rest clock's place.
     @ViewBuilder
     private var foot: some View {
-        if !isPad, let panel = footPanel {
-            panel
-                .frame(height: 88, alignment: .top)
-                .background(alignment: .top) { footGround(line: TrainPalette.quietEdge) }
-                .transition(.move(edge: .bottom))
+        if !isPad, !showsRoad, footPanel != nil {
+            typing
         } else if let rest = workout.rest {
             RestClockBar(rest: rest, length: workout.restLength ?? 0, isPad: isPad, isNarrow: isPad && contentPadding < 20,
-                         notice: store.saysAlertsAreOff ? WorkoutLogCopy.alertsOff(on: DeviceWords.kind) : nil) { seconds in
-                store.change { $0.moveRest(by: seconds, now: store.now) }
+                         notice: store.saysAlertsAreOff ? WorkoutLogCopy.alertsOff(on: DeviceWords.kind) : nil,
+                         openRoad: { place.openRoad(store, isPad: isPad) }) { seconds in
                 // Below nought it is over, and what waited for it goes on.
-                if let rest = store.workout?.rest, rest.endsAt <= store.now { goOn() }
+                store.moveRest(by: seconds)
             }
             .background(alignment: .top) { footGround() }
         } else if isPad, !isAllDone {
             // Its place is kept between rests, or Finish would jump at every set.
             footGround().frame(height: RestClockBar.padHeight)
         }
+    }
+
+    @ViewBuilder
+    private var typing: some View {
+        if let panel = footPanel {
+            panel
+                .frame(height: 88, alignment: .top)
+                .background(alignment: .top) { footGround(line: TrainPalette.quietEdge) }
+                .transition(.move(edge: .bottom))
+        }
+    }
+
+    /// iPhone: the road over the sets. The iPad's has the whole window (`LiveWorkoutHost`).
+    private var road: some View {
+        ZStack {
+            if !isPad, showsRoad, let rest = workout.rest {
+                GeometryReader { proxy in
+                    RestRoadScreen(store: store, place: place, workout: workout, rest: rest, insets: proxy.safeAreaInsets) { typing }
+                        .ignoresSafeArea()
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(TrainPlace.roadFade(showsRoad), value: showsRoad)
     }
 
     private func footGround(line: Color = TrainPalette.edge) -> some View {

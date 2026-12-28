@@ -165,6 +165,13 @@ final class IronroadPadTests: XCTestCase {
         waitForRows(rows, line: line)
     }
 
+    /// Left while its clock runs, the road stays shut for the rests after it.
+    private func keepToTheSets(line: UInt = #line) {
+        see(element("train.road"), "The road did not open")
+        tap("train.road.back", line: line)
+        isTrue("The road did not shut", line: line) { [app] in !app!.buttons["train.road.back"].exists }
+    }
+
     private func waitForRows(_ count: Int, line: UInt = #line) {
         isTrue("There are not \(count) sets logged", line: line) { [app] in
             app!.descendants(matching: .any).matching(identifier: "train.row.logged").count == count
@@ -186,6 +193,7 @@ final class IronroadPadTests: XCTestCase {
         log(8, rows: 1)
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"] // the first rest asks for alerts
         if allow.waitForExistence(timeout: 5) { allow.tap() }
+        keepToTheSets()
         for row in 2...4 { log(6, rows: row) }
         // A weight typed and not yet logged is kept as the iPad is turned.
         tap("train.weight")

@@ -1,0 +1,138 @@
+import Foundation
+@testable import Ironroad
+import IronroadCore
+import SwiftUI
+import Testing
+
+/// The road between two sets, in the app itself. When it shows is
+/// `RestRoadTests`'; here is what the app makes of that, and that nothing is
+/// cut from it in a window of any width.
+@Suite("Rest road in the app", .serialized)
+@MainActor
+struct RestRoadScreenTests {
+    @Test("What lies on the road is whole, and the painting fills the view", arguments: [
+        CGSize(width: 402, height: 600), CGSize(width: 1_194, height: 834), CGSize(width: 834, height: 1_194), CGSize(width: 744, height: 1_133),
+        CGSize(width: 834, height: 834), CGSize(width: 507, height: 570), CGSize(width: 640, height: 570), CGSize(width: 402, height: 300),
+    ])
+    func fits(size: CGSize) {
+        let layout = RestRoadLayout.make(size: size), view = CGRect(origin: .zero, size: size)
+        #expect(layout.frame(of: CGRect(origin: .zero, size: layout.painting.size)).insetBy(dx: -0.01, dy: -0.01).contains(view))
+        for piece in [LiftKit.barbell, .dumbbells, .stretching].flatMap(layout.painting.pieces) {
+            #expect(view.contains(layout.frame(of: piece.frame)), "\(piece.name)")
+        }
+    }
+
+    /// A workout whose clock the test moves, with a set just logged.
+    @MainActor private struct Rested {
+        let store: LiveWorkoutStore, place = TrainPlace(), clock: Clock
+        final class Clock { var now = Date(timeIntervalSince1970: 1_798_394_640) }
+
+        func follow(_ seconds: TimeInterval, isPad: Bool = false) {
+            clock.now.addTimeInterval(seconds)
+            if let workout = store.workout { place.followRest(workout, now: clock.now, isPad: isPad) }
+        }
+
+        var showsRoad: Bool { store.workout.map(place.showsRoad) ?? false }
+    }
+
+    private static func rested() -> Rested {
+        let clock = Rested.Clock(), name = "road-\(UUID().uuidString)"
+        let files = LiveWorkoutFiles(directory: FileManager.default.temporaryDirectory.appendingPathComponent(name))
+        let store = LiveWorkoutStore(.init(client: { nil }, scope: { "one" }, energy: { nil }, now: { clock.now }, isReady: true, canLog: true,
+                                           defaults: UserDefaults(suiteName: name)!, files: files))
+        store.adopt(home: TrainFixture.home, opened: nil, workout: LiveWorkout(TrainBoards.pushA, id: UUID(), at: clock.now), problem: nil)
+        store.log(.repetitions(8))
+        return Rested(store: store, clock: clock)
+    }
+
+    @Test("A set logged from the road shows the sets, and its own rest opens the road again")
+    func nextSetFromTheRoad() {
+        let rested = Self.rested()
+        rested.follow(1)
+        #expect(!rested.showsRoad)
+        rested.follow(1.1)
+        #expect(rested.showsRoad)
+        rested.store.log(.repetitions(5))
+        // At once, and not only when the rule is next asked.
+        #expect(!rested.showsRoad)
+        rested.follow(1)
+        #expect(!rested.showsRoad)
+        rested.follow(1.1)
+        #expect(rested.showsRoad)
+    }
+
+    @Test("Left while the clock runs, the sets stay through the next rest, until the clock is tapped")
+    func leftForTheSets() {
+        let rested = Self.rested()
+        rested.follow(2.1)
+        rested.place.leaveRoad(rested.store)
+        rested.follow(10)
+        #expect(!rested.showsRoad)
+        rested.store.log(.repetitions(5))
+        rested.follow(5)
+        #expect(!rested.showsRoad)
+        rested.place.openRoad(rested.store, isPad: false)
+        rested.follow(1)
+        #expect(rested.showsRoad)
+        rested.store.log(.repetitions(8))
+        rested.follow(2.1)
+        #expect(rested.showsRoad)
+    }
+
+    @Test("On an iPad the sets come back by themselves after Ready, and the next rest has its road")
+    func readyOnAnIPad() {
+        let rested = Self.rested()
+        rested.follow(2.1, isPad: true)
+        rested.store.moveRest(by: -600)
+        rested.follow(1, isPad: true)
+        #expect(rested.showsRoad)
+        rested.follow(1.1, isPad: true)
+        #expect(!rested.showsRoad)
+        rested.store.log(.repetitions(5))
+        rested.follow(2.1, isPad: true)
+        #expect(rested.showsRoad)
+    }
+
+    @Test("The road opens by itself, and the longest words on it are whole in any window", arguments: [402, 507, 744, 834, 1_194])
+    func words(width: Int) async throws {
+        let shell = try await TrainShellTests.shell(width: CGFloat(width), page: .train,
+                                                    workout: try #require(TrainBoards.scene(for: .restNoPicture)).workout, still: TrainFixture.instant)
+        defer { shell.host.close() }
+        shell.host.window.frame = CGRect(x: 0, y: 0, width: width, height: [402: 874, 744: 1_133, 834: 1_194][width] ?? 834)
+        shell.place.train.isWorkoutOpen = true
+        try await Task.sleep(for: .seconds(1.6))
+        #expect(shell.place.train.isRoadOpen)
+        let read = try PageReading(shell.host.window).text.lowercased()
+        for word in ["low incline", "dumbbell", "press", "neutral grip", "set 2 of 3", "your note", "elbows in", "way down"]
+            + (width < 700 ? ["28 in", "each hand", "7,939 xp"] : ["28 kg"]) {
+            #expect(read.contains(word), "\(width): \(word) in \(read)")
+        }
+        try Self.photograph(shell, "road-\(width)")
+    }
+
+    /// 137.5 kg takes six plates a side, more than one line of the corner holds.
+    @Test("A long row of plates is whole beside its weight")
+    func plates() async throws {
+        var workout = try #require(TrainBoards.scene(for: .restFirstSet)).workout
+        workout.setWeight(137.5, try #require(workout.current))
+        let shell = try await TrainShellTests.shell(width: 402, page: .train, workout: workout, still: TrainFixture.instant)
+        defer { shell.host.close() }
+        shell.host.window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
+        shell.place.train.isWorkoutOpen = true
+        try await Task.sleep(for: .seconds(1.6))
+        let read = try PageReading(shell.host.window).text.lowercased().filter { !$0.isWhitespace }
+        for word in ["137.5kg", "20+20+10", "5+2.5+1.25", "eachside"] { #expect(read.contains(word), "\(word) in \(read)") }
+        try Self.photograph(shell, "road-plates")
+        // `simctl` cannot make a window narrow, so this is that board's photograph.
+        shell.store.asDrawn = TrainBoards.drawn
+        shell.store.adopt(home: TrainFixture.home, opened: nil, workout: try #require(TrainBoards.scene(for: .padRestNarrow)).workout, problem: nil)
+        shell.host.window.frame = CGRect(x: 0, y: 0, width: 507, height: 834)
+        try await Task.sleep(for: .seconds(1.6))
+        try Self.photograph(shell, "PadRestNarrow")
+    }
+
+    private static func photograph(_ shell: TrainShellTests.Shell, _ name: String) throws {
+        guard let folder = ProcessInfo.processInfo.environment["TRAIN_PHOTOS"] else { return }
+        try windowPicture(shell.host.window).pngData()?.write(to: URL(fileURLWithPath: "\(folder)/\(name).png"))
+    }
+}

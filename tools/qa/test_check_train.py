@@ -146,6 +146,20 @@ class PhoneTests(unittest.TestCase):
             for prefix in ('qa-train-', 'sh-train-', 'nt-train-', 'qa-journeys-'):
                 self.assertIn(prefix, str(refusal.exception))
 
+    def test_the_routines_of_another_file_are_the_ones_sent(self):
+        short = REPOSITORY / 'qa/practice/short-rests.json'
+        world = Mock(put_templates=Mock(), now=Mock(return_value=NOW))
+        world.put_routines = lambda library: practice_world.PracticeWorld.put_routines(world, library)
+        world.seed = lambda **asked: practice_world.PracticeWorld.seed(world, weeks=0, **asked)
+        options = Mock(routines=short, routine=None, no_routines=False)
+        with patch('check_train.prepare_simulator'), patch('check_train.Control', MagicMock()), patch('check_train.run_test') as run, \
+                tempfile.TemporaryDirectory() as folder:
+            options.output_prefix = Path(folder) / 'run'
+            check_train.phone(world, options)
+        library = json.loads(short.read_text())
+        world.expect.assert_any_call('/dev/hevy/routines', 'PUT', library, key='webhook')
+        self.assertEqual(run.call_args.args[1], library['routines'][0])
+
     def test_the_control_needs_its_key(self):
         world, lifts = Mock(), Mock()
         for offered in (None, '', 'wrong'):

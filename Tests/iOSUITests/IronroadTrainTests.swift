@@ -87,6 +87,13 @@ final class IronroadTrainTests: XCTestCase {
         waitForRows(rows, "\(count) logged", line: line)
     }
 
+    /// Left while its clock runs, the road stays shut for the rests after it.
+    private func keepToTheSets(line: UInt = #line) {
+        XCTAssertTrue(element("train.road").waitForExistence(timeout: 10), "The road did not open", line: line)
+        tap("train.road.back", line: line)
+        XCTAssertTrue(element("train.road").waitForNonExistence(timeout: 10), "The road did not shut", line: line)
+    }
+
     private func exercise(is name: String, line: UInt = #line) {
         if UIDevice.current.userInterfaceIdiom == .phone {
             let words = app.staticTexts["train.exercise.name"], isIt = expectation(for: NSPredicate(format: "label == %@", name), evaluatedWith: words)
@@ -100,12 +107,14 @@ final class IronroadTrainTests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         launch()
         startWorkout()
-        for count in 1...6 { log(8, rows: count) }
+        log(8, rows: 1)
+        keepToTheSets()
+        for count in 2...6 { log(8, rows: count) }
         // To the very end of it, with the kind of a set open: the page stays.
         for _ in 1...8 { tap("train.rest.less") }
         app.buttons.matching(identifier: "train.block").element(boundBy: 2).tap()
         XCTAssertTrue(element("train.panel.kind").waitForExistence(timeout: 5))
-        let over = expectation(for: NSPredicate(format: "label == 'Rest over'"), evaluatedWith: app.staticTexts["train.rest"])
+        let over = expectation(for: NSPredicate(format: "label == 'Ready'"), evaluatedWith: app.staticTexts["train.rest"])
         wait(for: [over], timeout: 60)
         XCTAssertFalse(element("train.panel.kind").waitForNonExistence(timeout: 3), "The exercise changed under an open panel")
         tap("train.kind.failure")
@@ -126,6 +135,7 @@ final class IronroadTrainTests: XCTestCase {
         launch()
         startWorkout()
         log(10, rows: 1)
+        keepToTheSets()
         tap("train.weight")
         let field = app.textFields["train.weight.typed"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
@@ -157,6 +167,7 @@ final class IronroadTrainTests: XCTestCase {
         launch("--ironroad-train-answer", answer)
         startWorkout()
         log(10, rows: 1)
+        keepToTheSets()
         tap("train.finish")
         XCTAssertTrue(app.buttons["train.finish.save"].waitForExistence(timeout: 10), "Finish did not open its page")
     }

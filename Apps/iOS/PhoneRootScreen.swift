@@ -148,7 +148,7 @@ struct PhoneRootScreen: View {
         workoutIsOpen && (shellLayout.style == .phone || shell.openDestination == .train)
     }
     private func allows(_ what: WorkoutInterruption) -> Bool {
-        WorkoutCoverPolicy.allows(what, workoutInFront: workoutIsOpen, railShows: shellLayout.rail != nil)
+        WorkoutCoverPolicy.allows(what, workoutInFront: workoutIsOpen, railShows: shellLayout.rail != nil && !place.train.isRoadOpen)
     }
     /// What the shrunk workout's bar asks the shell for. A fight has the whole well.
     private func liveBarHeight(on style: ShellLayout.Style) -> CGFloat {

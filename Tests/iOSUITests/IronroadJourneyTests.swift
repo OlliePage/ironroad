@@ -1,6 +1,6 @@
 import XCTest
 
-/// The iPhone's screen tests: eight journeys, each through several screens as a
+/// The iPhone's screen tests: nine journeys, each through several screens as a
 /// player would go, on the app's own demo data. What a page says, its sizes and
 /// its rarer states belong to the fast tests in AppsTests and Tests.
 ///
@@ -132,6 +132,7 @@ final class IronroadJourneyTests: XCTestCase {
         read("train.exercise.name", "== 'Squat'")
         log(8, rows: 1)
         allowAlerts()
+        keepToTheSets()
         for row in 2...4 { log(6, rows: row) }
         // Heavier than ever, and one more of them.
         tap("train.weight")
@@ -177,6 +178,67 @@ final class IronroadJourneyTests: XCTestCase {
         try await server.check(ironroad: 0, hevy: 0, shown: 0)
     }
 
+    /// Rests on the real app and a real server, with short ones:
+    /// `tools/qa/check_train.py phone --routines qa/practice/short-rests.json --test IronroadJourneyTests/testRestsOnTheRoad`.
+    func testRestsOnTheRoad() throws {
+        let server = try PracticeServer()
+        open("--ironroad-home-first")
+        try server.connect(app)
+        tap("phone.navigation.train")
+        startWorkout()
+        // The sets, and then by itself the road, with the next set on it.
+        log(8, rows: 1)
+        allowAlerts()
+        see("train.road")
+        rows(are: 0)
+        seeWords("Set 2 of 3")
+        // One tap there logs one set, and its rest has the road again.
+        tap("train.rep.8")
+        seeWords("Set 3 of 3")
+        see("train.road")
+        // Left for the sets, they stay through the next rest, until its clock is tapped.
+        keepToTheSets()
+        see("train.rest-bar")
+        rows(are: 2)
+        log(8, rows: 3)
+        check(!element("train.road").waitForExistence(timeout: 4), "The road opened over sets that were chosen")
+        tap("train.rest")
+        see("train.road")
+        seeWords("Set 1 of 2")
+        read("train.road.advice", "CONTAINS '28 in'")
+        // Closed in the middle of the longer rest, it comes back to the same one.
+        tap("train.rep.10")
+        seeWords("Set 2 of 2")
+        read("train.road.line", "CONTAINS 'Elbows in'", 15)
+        let left = secondsLeft()
+        app.terminate()
+        app.launch()
+        tap("train.bar")
+        see("train.road")
+        read("train.road.line", "CONTAINS 'Elbows in'")
+        let now = secondsLeft()
+        check(now < left && now > left - 40, "\(left) seconds were left, and then \(now)")
+        // The last of it, the hold, and then START NOW ends the rest before a run.
+        tap("train.rep.10")
+        read("train.road.name", "CONTAINS 'Mobility Flow'")
+        tap("train.rep.2")
+        read("train.road.name", "CONTAINS 'Running'")
+        tap("train.start-now")
+        gone("train.road")
+        check(!element("train.rest").exists, "The rest goes on beside the run")
+        read("train.time", "ENDSWITH '3'")
+        tap("train.done")
+        see("train.road")
+        seeWords("2 of 2")
+    }
+
+    /// Of the rest, as the road's clock says.
+    private func secondsLeft() -> Int {
+        let parts = words("train.rest").split(separator: ":").compactMap { Int($0) }
+        check(parts.count == 2, "The clock reads \(parts)")
+        return parts.count == 2 ? parts[0] * 60 + parts[1] : 0
+    }
+
     /// A workout with no signal: the app closed part way, finished, and sent
     /// once there is signal again.
     func testAWorkoutWithNoSignalIsKeptAndThenSent() {
@@ -193,7 +255,9 @@ final class IronroadJourneyTests: XCTestCase {
             along.press(forDuration: 0.05, thenDragTo: place, withVelocity: .slow, thenHoldForDuration: 0.3)
         }
         rows(are: 0)
-        for count in 1...3 { log(8, rows: count) }
+        log(8, rows: 1)
+        keepToTheSets()
+        for count in 2...3 { log(8, rows: count) }
         see("train.rest-bar")
         tap("train.undo")
         rows(are: 2)
@@ -753,6 +817,13 @@ final class IronroadJourneyTests: XCTestCase {
     private func log(_ count: Int, rows: Int, line: UInt = #line) {
         tap("train.rep.\(count)", line: line)
         self.rows(are: rows, line: line)
+    }
+
+    /// Left while its clock runs, the road stays shut for the rests after it.
+    private func keepToTheSets(line: UInt = #line) {
+        see("train.road", line: line)
+        tap("train.road.back", line: line)
+        gone("train.road", line: line)
     }
 
     /// The first rest asks for alerts, over the workout.

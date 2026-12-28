@@ -25,7 +25,8 @@ struct SetTableSizes {
     let tickColumn: CGFloat, tickGap: CGFloat, checkPlace: Alignment, check: CGSize, checkLine: CGFloat
     let addHeight: CGFloat, addText: CGFloat
     // The set in hand.
-    let panel: CGFloat, panelPadding: EdgeInsets, panelCorner: CGFloat, panelGap: CGFloat
+    var panel: CGFloat, panelPadding: EdgeInsets
+    let panelCorner: CGFloat, panelGap: CGFloat
     let weight: CGSize, weightText: CGFloat, weightCorner: CGFloat, weightGap: CGFloat, chevron: CGSize, chevronLine: CGFloat
     let cell: CGSize, cellGap: CGFloat, cellCorner: CGFloat, cellText: CGFloat, cellXP: CGFloat, cellFoot: CGFloat, aimLift: CGFloat
     let aimEdge: CGFloat, stripTop: CGFloat
