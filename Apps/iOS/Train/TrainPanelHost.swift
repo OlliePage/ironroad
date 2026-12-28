@@ -30,8 +30,8 @@ final class TrainPanelHost {
     /// Nil where none can be recorded.
     private let run: (any PanelledRun)?
     private let panel: TrainPanelController
-    /// The Watch taps the wrist (`WatchBeside`).
-    var watchIsHelping: () -> Bool = { false }
+    /// Whether what the Watch last said is still fresh at an instant (`WatchBeside`).
+    var watchIsHeard: (Date) -> Bool = { _ in false }
     private var pacing = RunPanelPacing()
     private var isPressing = false
 
@@ -68,8 +68,8 @@ final class TrainPanelHost {
     private func follow(_ moment: RunPanelPacing.Moment) {
         var alert: TrainPanelAlert?
         if case .run(let shown)? = going?.state.body {
-            // A Watch that helps taps for the ghost, and iOS would pass the panel's alert on to the same wrist.
-            let next = pacing.next(moment, run: shown, now: store.now, appIsActive: isInFront || watchIsHelping())
+            // A Watch that is heard taps for the ghost, and iOS would pass the panel's alert on to the same wrist.
+            let next = pacing.next(moment, run: shown, now: store.now, appIsActive: isInFront || watchIsHeard(store.now))
             guard next.update else { return }
             alert = next.alert
         } else if moment != .turned { return }

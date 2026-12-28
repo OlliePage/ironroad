@@ -47,8 +47,11 @@ final class WatchBeside {
         self.host = host
         self.restEnd = restEnd
         let link = host.link, wrote = store.onWrite, moved = run?.moved
-        restEnd?.watchIsHelping = { link.state == .helping }
-        panel?.watchIsHelping = { link.state == .helping }
+        // Ten seconds, as for the figure on the page (`HeartRateReading.freshSeconds`). `.helping` alone
+        // is no proof: nobody knows how soon a Watch that has gone is noticed.
+        let isHeard: (Date) -> Bool = { link.state == .helping && link.heart(at: $0) != nil }
+        restEnd?.watchIsHeard = isHeard
+        panel?.watchIsHeard = isHeard
         store.onWrite = { [weak self] in
             wrote?()
             self?.follow()
@@ -119,14 +122,13 @@ final class WatchBeside {
             Task { @MainActor [weak self] in self?.listen() }
         }
         noteSet()
+        restEnd?.watchChanged()
         guard isHelping != (state == .helping) else { return }
         isHelping = state == .helping
-        if isHelping {
-            hasHelped = workoutID != nil
-            // The workout may have gone on while the Watch was opening its app.
-            follow()
-        }
-        restEnd?.watchChanged()
+        guard isHelping else { return }
+        hasHelped = workoutID != nil
+        // The workout may have gone on while the Watch was opening its app.
+        follow()
     }
 
     /// A set begins once the rest before it is over, and not as the one before it ends: the rest between them is what brings the heart down.

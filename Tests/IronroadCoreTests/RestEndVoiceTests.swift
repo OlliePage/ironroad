@@ -21,10 +21,10 @@ struct RestEndVoiceTests {
         #expect(RestEndVoice.choose(endsAt: nil, now: end, appIsActive: false, panelIsShown: true, awakeFor: 30) == .none)
     }
 
-    @Test("Nobody here while the Watch helps, because it taps the wrist", arguments: [2.0, 30, 150], [true, false])
-    func watchHelps(secondsLeft: Double, panelIsShown: Bool) {
+    @Test("Nobody here while the Watch is heard, because it taps the wrist", arguments: [2.0, 30, 150], [true, false])
+    func watchIsHeard(secondsLeft: Double, panelIsShown: Bool) {
         let end = Date(timeIntervalSince1970: 1_798_394_550)
         #expect(RestEndVoice.choose(endsAt: end, now: end - secondsLeft, appIsActive: false, panelIsShown: panelIsShown, awakeFor: 30,
-                                    watchIsHelping: true) == .none)
+                                    watchIsHeard: true) == .none)
     }
 }
