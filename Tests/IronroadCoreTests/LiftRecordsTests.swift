@@ -62,6 +62,20 @@ struct LiftRecordsTests {
         #expect(dip?.lifetimeVolumeKilograms == 0)
     }
 
+    @Test("Every version of a movement has the same marks, one never done included, and only a complete history gives any")
+    func marks() throws {
+        let observations = [set("w1", 1, "BB", 0, 0, kg: 80, reps: 8), set("w1", 1, "BB", 0, 1, kg: 80, reps: 9), set("w1", 1, "BB", 0, 2, kg: 85, reps: 3),
+                            set("w1", 1, "BB", 0, 3, "warmup", kg: 200, reps: 5), set("w1", 1, "DIP", 1, 0, kg: 30, reps: 8)]
+        func marks(_ state: LiftHistoryState) -> [String: LiftRecordMarks] {
+            LiftRecords.marks(templateIDs: ["BB", "DB", "FLY", "DIP", "RUN", "nobody"], templates: templates, observations: observations,
+                              history: .init(state: state, workoutsCounted: 0, countedFrom: nil))
+        }
+        let found = marks(.complete), bench = try #require(found["BB"])
+        #expect(Set(found.keys) == ["BB", "DB"] && found["DB"] == bench)
+        #expect(bench.oneRepMaxKilograms == 104 && bench.heaviestKilograms == 85 && bench.biggestSetKilograms == 720)
+        #expect(marks(.counting).isEmpty && marks(.failed).isEmpty)
+    }
+
     @Test("A single rep's best e1RM is the weight itself, not Epley-adjusted (review fix)")
     func bestEstimateForASingle() {
         let observations = [set("w1", 1, "BB", 0, 0, kg: 100, reps: 1)]

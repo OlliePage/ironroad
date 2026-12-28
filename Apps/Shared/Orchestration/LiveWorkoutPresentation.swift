@@ -30,6 +30,8 @@ struct LiveWorkoutPresentation {
         let load: String?
         let count: String?
         let xp: XP
+        /// It beat a record, and has the rosette.
+        var hasRecord = false
     }
 
     // MARK: - An exercise
@@ -67,7 +69,7 @@ struct LiveWorkoutPresentation {
     /// next one: those after it are the same again, and `facts` counts them.
     func rows(_ block: LiveWorkout.Block) -> [Row] {
         let own = figures(block), kind = kind(block)
-        let marks = SetComparison.marks(block.rows.map(\.set.kind))
+        let marks = SetComparison.marks(block.rows.map(\.set.kind)), records = LiveRecords(workout)
         return zip(block.rows, marks).map { row, mark in
             let reference = LiveWorkout.RowReference(block: block.id, row: row.id), last = last(reference)
             let beaten = row.loggedAt == nil ? nil : SetComparison.line(row.set, last: last, kind: kind)
@@ -76,7 +78,7 @@ struct LiveWorkoutPresentation {
                        last: beaten ?? last.flatMap { Self.lastWords($0, kind: kind) }
                            ?? (own?.isFirstTime == true && own?.lastSets.isEmpty == true ? WorkoutLogCopy.firstTime : nil),
                        beatsLast: beaten != nil, load: Self.load(row.set, kind: kind), count: Self.count(row.set, kind: kind),
-                       xp: xp(row, own))
+                       xp: xp(row, own), hasRecord: !records.hits(for: row.id).isEmpty)
         }
         .filter { kind != .distance || $0.state != .toDo }
     }
@@ -361,7 +363,7 @@ enum SetHitMotion {
     static func below(_ time: Double) -> Double { pow(1 - min(1, max(0, time / riseTime)), 2) }
 
     /// The height at `x` of the curve CSS calls `cubic-bezier(a, b, c, d)`.
-    private static func bezier(_ x: Double, _ a: Double, _ b: Double, _ c: Double, _ d: Double) -> Double {
+    static func bezier(_ x: Double, _ a: Double, _ b: Double, _ c: Double, _ d: Double) -> Double {
         func at(_ t: Double, _ p: Double, _ q: Double) -> Double { 3 * (1 - t) * (1 - t) * t * p + 3 * (1 - t) * t * t * q + t * t * t }
         var low = 0.0, high = 1.0
         for _ in 0..<20 {

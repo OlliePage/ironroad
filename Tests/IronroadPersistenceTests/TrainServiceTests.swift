@@ -91,7 +91,8 @@ struct TrainServiceTests {
                 connection: "test", configuredBodyMassKilograms: 80, outfits: outfits, now: { now },
                 bonusWeekends: weekend.map { Weekend(weekend: $0) }, playerTemplates: stores.stores.playerTemplates)
             train = TrainService(forecasts: forecasts, workouts: stores.loggedWorkouts, history: stores.workoutHistory,
-                                 templates: stores.stores.playerTemplates, parts: parts, now: { now })
+                                 templates: stores.stores.playerTemplates, parts: parts, records: stores.liftRecords, historyEnabled: true,
+                                 now: { now })
             if routines != nil {
                 _ = try await forecasts.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: "UTC", energy: nil, for: .owner)
             }
@@ -238,6 +239,28 @@ struct TrainServiceTests {
         let paid = try #require(try await world.stores.workoutHistory.workout(id: "Now-\(Self.now.timeIntervalSince1970)", for: .owner))
         let total = paid.totalXP + WorkoutSkillTileFigure.bonusXP(attributions: paid.attributions, bonus: paid.bonusAttributions)
         #expect(total > 0 && abs(priced - total) < 1e-6)
+    }
+
+    @Test("The marks a set has to beat come with START and the figures, from the player's own history once all of it is read")
+    func recordMarks() async throws {
+        let world = try await World([HevyRoutine(id: "push", title: "Push", folderID: 1, exercises: [Self.bench(80), Self.exercise("DIP", [Self.set(10, 8)])])])
+        try await world.done("Before", [Self.bench(80)], at: Self.days(-3))
+        let lifts = SQLiteLiftHistoryImportStore(database: world.database), day = TimeInterval(86_400)
+        func press(_ id: String, _ kilograms: Double) throws -> HistoricalWorkout {
+            try HistoricalWorkout(workoutID: id, endedAt: Self.days(-30), exercises: [
+                HistoricalExercise(index: 0, title: "Bench", templateID: "BENCH", sets: [
+                    HistoricalSet(index: 0, setType: "normal", weightKilograms: kilograms, repetitions: 5)])])
+        }
+        _ = try await lifts.acceptPage([press("old", 100)], page: 1, pageCount: 1, cutoff: Self.now, at: Self.now, for: .owner)
+        #expect(try await world.start("push").figures.exercises.allSatisfy { $0.marks == nil })
+        try await lifts.complete(at: Self.now.addingTimeInterval(day), for: .owner)
+        _ = try await lifts.acceptPage([press("theirs", 200)], page: 1, pageCount: 1, cutoff: Self.now, at: Self.now, for: UserID("friend"))
+
+        let started = try await world.start("push").figures.exercises, asked = try await world.figures(["BENCH", "DIP"]).exercises
+        for exercises in [started, asked] {
+            #expect(exercises.first { $0.templateID == "BENCH" }?.marks?.standing?.heaviestKilograms == 100)
+            #expect(exercises.first { $0.templateID == "DIP" }?.marks == nil)
+        }
     }
 
     @Test("Exercises of the player's own: one reviewed only as loaded work, one refused, one nobody knows")

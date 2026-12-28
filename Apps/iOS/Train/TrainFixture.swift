@@ -12,7 +12,8 @@ import UserNotifications
 /// says what becomes of a saved workout. `--ironroad-train-state <board>`
 /// opens the real screen with that board's figures and its clocks standing, for
 /// the contract's photographs, and `--ironroad-train-moment <milliseconds>`
-/// holds what moves there at that time after the tap. None of them exists in a
+/// holds what moves there at that time after the tap, which is on
+/// `--ironroad-train-tap <count>` where the board has none of its own. None of them exists in a
 /// release build.
 enum TrainFixture {
     /// The boards that can be opened, by the names they have in the contract.
@@ -22,7 +23,7 @@ enum TrainFixture {
         case padPlan = "PadPlan", shrunkOnHome = "Home", shrunkOnLog = "PadTrainShrunk"
         case logRow = "LogRowIronroad", logDetail = "LogDetailIronroad"
         case workout = "Main", workoutUpright = "PadTrainPortrait", workoutNarrow = "PadTrainNarrow", padSet = "PadSet"
-        case hit = "Hit", kind = "Kind", load = "Load", loadAdded = "LoadAdded", loadAssist = "LoadAssist"
+        case hit = "Hit", best = "Best", kind = "Kind", load = "Load", loadAdded = "LoadAdded", loadAssist = "LoadAssist"
         case loadDumbbell = "LoadDumbbell", loadMachine = "LoadMachine", dumbbell = "SetsDumbbell", padDumbbell = "PadSetsDumbbell"
         case cable = "SetsCable", padCable = "PadSetsCable", hold = "SetsHold", bodyweight = "SetsBody"
         case firstTime = "SetsFirst", firstTimeSum = "SetsFirstSum", lastOfExercise = "SetsLastOfExercise", outOfOrder = "SetsOutOfOrder"
@@ -72,6 +73,8 @@ enum TrainFixture {
            let milliseconds = Double(arguments[index + 1]) { return milliseconds / 1_000 }
         return switch board {
         case .hit: 0.435
+        // The light has just met its tail: 1.76 of the pill's own seconds.
+        case .best: 2.82
         case .firstTimeSum: 0.35
         // Of the pour: 1,529 into Chest, its banner in place, and 3,437 into Triceps.
         case .rush, .padRush: 0.75
@@ -81,6 +84,8 @@ enum TrainFixture {
         default: nil
         }
     }()
+
+    static let tapped = arguments.firstIndex(of: "--ironroad-train-tap").flatMap { arguments.indices.contains($0 + 1) ? Int(arguments[$0 + 1]) : nil }
 
     static var openingPage: ShellDestination? {
         switch board {

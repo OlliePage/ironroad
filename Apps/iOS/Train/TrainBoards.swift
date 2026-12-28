@@ -14,6 +14,8 @@ enum TrainBoards {
         var kind = LiftEntryKind.weighted
         /// What its sets are measured against. Nil for one never done before.
         var best: Double?
+        /// Its best one-rep max, where that is not `best`.
+        var record: Double?
         var shares: [(skill: Skill, share: Double)] = []
         let targets: [LoggedSet]
         /// Last time's sets, where they were not the targets.
@@ -57,7 +59,7 @@ enum TrainBoards {
         Lift(id: "422B08F1", name: "Lateral Raise", mark: "DB", best: 16, shares: [(.shoulders, 0.79982 * scale)], targets: sets(3, 10, 15))
     }
     private static let rope = Lift(id: "94B7239B", name: "Rope Pushdown", best: 40, shares: [(.triceps, 0.88475)], targets: sets(3, 27.5, 12))
-    private static let machine = Lift(id: "7EB3F7C3", name: "Chest Press Machine", best: 90, shares: press(1.09912, 1.08301, 0.39266),
+    private static let machine = Lift(id: "7EB3F7C3", name: "Chest Press Machine", best: 90, record: 86.7, shares: press(1.09912, 1.08301, 0.39266),
                                       targets: sets(3, 65, 10))
     private static let weightedDip = Lift(id: "10347BAC", name: "Triceps Dip (Weighted)", kind: .weightedBodyweight, best: 116,
                                           shares: press(0.98873, 0.97424, 0.35322), targets: sets(3, 10, 8))
@@ -144,7 +146,12 @@ enum TrainBoards {
                       needsWeight: lift.kind == .weighted, shares: lift.shares.map { .init(skill: $0.skill.rawValue, share: $0.share) },
                       rollingBest: lift.best.map { .init(exerciseID: lift.id, peak: $0, referenceValue: $0,
                                                          lastObservation: TrainFixture.instant.addingTimeInterval(-86_400)) },
-                      lastSets: lift.last ?? lift.targets)
+                      lastSets: lift.last ?? lift.targets,
+                      marks: lift.kind == .weighted ? (lift.record ?? lift.best).map { best in
+                          TrainRecordMarks(standing: LiftRecordMarks(group: lift.id, sets: ([.init(kind: "normal", weightKilograms: best, repetitions: 1)] + lift.targets).map {
+                              LiftRecordSet(type: $0.kind, weightKilograms: $0.weightKilograms, repetitions: $0.repetitions.map(Double.init))
+                          }))
+                      } : nil)
             }), lastXP: lastXP)
     }
 
@@ -294,8 +301,9 @@ enum TrainBoards {
         switch board {
         // With a moment asked for, the eight has just been tapped.
         case .workout, .padSet:
-            return Scene(workout: make(push, [started], rested: nil), tap: TrainFixture.moment == nil ? nil : .repetitions(8))
+            return Scene(workout: make(push, [started], rested: nil), tap: TrainFixture.moment == nil ? nil : .repetitions(TrainFixture.tapped ?? 8))
         case .workoutUpright, .workoutNarrow: return Scene(workout: make(push, [started]))
+        case .best: return Scene(workout: make(push, [started]), tap: .repetitions(9))
         case .hit: return Scene(workout: make(push, [started]), tap: .repetitions(9))
         case .kind:
             let workout = make(push, [started + [Done(9)]])

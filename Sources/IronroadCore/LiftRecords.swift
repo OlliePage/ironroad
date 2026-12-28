@@ -80,6 +80,17 @@ public enum LiftRecords {
             epleyRepetitionDivisor: epleyRepetitionDivisor).newBests()
     }
 
+    /// What a set of each exercise has to beat, by template ID. Every version of
+    /// a movement has the same marks, one never done included. Empty until the
+    /// history is complete, and no marks for a movement never done.
+    public static func marks(
+        templateIDs: Set<String>, templates: [LiftTemplate], observations: [LiftObservation], history: LiftHistoryStatusPayload
+    ) -> [String: LiftRecordMarks] {
+        guard history.state == .complete, !templateIDs.isEmpty else { return [:] }
+        return LiftAggregation(templates: templates, observations: observations,
+            epleyRepetitionDivisor: LiftingXP.Constants.default.epleyRepetitionDivisor).marks(templateIDs: templateIDs)
+    }
+
     /// Nil when `workoutID` has no observations at all.
     public static func workoutCounts(
         workoutID: String,
@@ -155,6 +166,9 @@ private struct LiftAggregation {
     /// The smallest exercise index any observation of that lift occupied
     /// in that workout, for ordering a workout's count lines.
     private let exerciseIndexByLiftWorkout: [String: [String: Int]]
+    /// The lift of every exercise that can hold a record, and that lift's sets.
+    private let recordLifts: [String: String]
+    private let recordSets: [String: [LiftRecordSet]]
 
     init(templates: [LiftTemplate], observations: [LiftObservation], epleyRepetitionDivisor: Double,
          useCanonicalMovements: Bool = true) {
@@ -280,6 +294,7 @@ private struct LiftAggregation {
         var perLiftWorkout: [String: [String: WorkoutAccumulator]] = [:]
         var variantWorkingWorkouts: [String: Set<String>] = [:]
         var exerciseIndexByLiftWorkout: [String: [String: Int]] = [:]
+        var recordSets: [String: [LiftRecordSet]] = [:]
 
         for observation in observations {
             guard let templateID = observation.templateID, let mapped = mapping[templateID] else { continue }
@@ -310,7 +325,11 @@ private struct LiftAggregation {
 
             variantWorkingWorkouts[templateID, default: []].insert(observation.workoutID)
 
-            if mapped.templateType == "weight_reps",
+            if mapped.templateType == Self.recordType {
+                recordSets[mapped.liftKey, default: []].append(LiftRecordSet(
+                    type: observation.setType, weightKilograms: observation.weightKilograms, repetitions: observation.repetitions))
+            }
+            if mapped.templateType == Self.recordType,
                let weight = observation.weightKilograms, weight > 0,
                let reps = observation.repetitions, reps > 0 {
                 // Epley estimates the load a single further rep implies;
@@ -417,6 +436,21 @@ private struct LiftAggregation {
 
         self.variantWorkingWorkouts = variantWorkingWorkouts
         self.exerciseIndexByLiftWorkout = exerciseIndexByLiftWorkout
+        self.recordSets = recordSets
+        recordLifts = mapping.filter { $0.value.templateType == Self.recordType }.mapValues(\.liftKey)
+    }
+
+    /// The one Hevy type whose weight is all that is lifted.
+    private static let recordType = "weight_reps"
+
+    func marks(templateIDs: Set<String>) -> [String: LiftRecordMarks] {
+        var marks: [String: LiftRecordMarks] = [:]
+        for (liftKey, ids) in Dictionary(grouping: templateIDs.filter { recordLifts[$0] != nil }, by: { recordLifts[$0]! }) {
+            guard let lift = lifts[liftKey],
+                  let own = LiftRecordMarks(group: "\(lift.skill.rawValue)|\(lift.key)", sets: recordSets[liftKey] ?? []) else { continue }
+            for id in ids { marks[id] = own }
+        }
+        return marks
     }
 
     func payloads(forSkill skill: Skill) -> [LiftRecordPayload] {

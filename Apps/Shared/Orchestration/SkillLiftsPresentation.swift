@@ -100,6 +100,13 @@ public enum SkillLiftsPresentation {
         "\(trimmedDecimal(value)) kg"
     }
 
+    /// "81.25 kg", "82.5 kg", "80 kg": a weight as it was lifted. The finest
+    /// change of weight is 0.25 kg, which one decimal would round away.
+    public static func liftedKilograms(_ value: Double) -> String {
+        let rounded = (value * 100).rounded() / 100
+        return "\(twoDecimalFormatter.string(from: NSNumber(value: rounded)) ?? String(rounded)) kg"
+    }
+
     /// < 1,000 kg: "850 kg"; < 100 t: "12.5 t"; else "1,479 t".
     public static func volume(_ kilograms: Double) -> String {
         guard kilograms >= 1_000 else {
@@ -144,16 +151,19 @@ public enum SkillLiftsPresentation {
         return formatter
     }()
 
-    private static let oneDecimalFormatter: NumberFormatter = {
+    private static let oneDecimalFormatter = decimalFormatter(1)
+    private static let twoDecimalFormatter = decimalFormatter(2)
+
+    private static func decimalFormatter(_ digits: Int) -> NumberFormatter {
         let formatter = NumberFormatter()
         formatter.locale = Locale(identifier: "en_GB")
         formatter.numberStyle = .decimal
         formatter.usesGroupingSeparator = true
         formatter.groupingSeparator = ","
         formatter.minimumFractionDigits = 0
-        formatter.maximumFractionDigits = 1
+        formatter.maximumFractionDigits = digits
         return formatter
-    }()
+    }
 
     private static let dateFormatter: DateFormatter = {
         let formatter = DateFormatter()

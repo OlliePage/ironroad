@@ -82,6 +82,16 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
         }
     }
 
+    public func recordMarks(templateIDs: Set<String>, historyEnabled: Bool, for user: UserID) async throws -> [String: LiftRecordMarks] {
+        guard !templateIDs.isEmpty, historyEnabled else { return [:] }
+        return try await database.writer.read { db in
+            let history = try Self.readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
+            guard history.state == .complete else { return [:] }
+            return LiftRecords.marks(templateIDs: templateIDs, templates: try Self.readTemplates(from: db, for: user),
+                observations: try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user), history: history)
+        }
+    }
+
     private static func readPersonalBestHistoryStatus(historyEnabled: Bool, from db: Database, for user: UserID) throws -> LiftHistoryStatusPayload {
         let status = try readHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
         guard status.state == .complete else { return status }

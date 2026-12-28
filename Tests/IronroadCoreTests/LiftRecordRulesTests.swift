@@ -1,0 +1,158 @@
+import Foundation
+import Testing
+@testable import IronroadCore
+
+private func set(_ kilograms: Double?, _ repetitions: Double?, _ type: String = "normal") -> LiftRecordSet {
+    LiftRecordSet(type: type, weightKilograms: kilograms, repetitions: repetitions)
+}
+private let priorSets = [set(80, 8), set(82.5, 5), set(75, 7)]
+private let prior = LiftRecordMarks(group: "chest|bench press", sets: priorSets)!
+
+@Suite("Lift record rules")
+struct LiftRecordRulesTests {
+    @Test("The marks are the best of each kind, and the most at each weight")
+    func marks() {
+        #expect(prior.oneRepMaxKilograms == 101.3 && prior.heaviestKilograms == 82.5 && prior.biggestSetKilograms == 640)
+        #expect(prior.repetitions == [.init(weightKilograms: 82.5, repetitions: 5), .init(weightKilograms: 80, repetitions: 8),
+                                      .init(weightKilograms: 75, repetitions: 7)])
+        #expect(LiftRecordMarks(group: "g", sets: [set(100, 5, "warmup"), set(nil, 8), set(0, 8), set(80, nil)]) == nil)
+    }
+
+    @Test("What a set beats, in order of importance", arguments: [
+        (80.0, 9.0, [LiftRecordKind.oneRepMax, .mostReps, .biggestSet], [104.0, 9, 720], [101.3, 8, 640]),
+        // Fewer than at 80, but more than ever at that weight.
+        (82.5, 6, [.mostReps], [6], [5]),
+        (85, 3, [.heaviestWeight], [85], [82.5]),
+        // 80 × 8 was heavier and as long.
+        (75, 8, [], [], []),
+        (80, 8, [], [], []),
+        // A weight never lifted before has no count to beat.
+        (77.5, 9, [.biggestSet], [697.5], [640]),
+    ])
+    func beats(kilograms: Double, repetitions: Double, kinds: [LiftRecordKind], figures: [Double], previous: [Double]) {
+        let hits = LiftRecordRules.hits(set(kilograms, repetitions), against: prior)
+        #expect(hits.map(\.kind) == kinds && hits.map(\.figure) == figures && hits.map(\.previous) == previous)
+    }
+
+    @Test("A warm-up wins nothing and moves nothing; failure and drop sets count")
+    func warmUps() {
+        var marks = prior
+        for idle in [set(120, 10, "warmup"), set(1e300, 1e300), set(80, .nan), set(-5, 5)] {
+            #expect(LiftRecordRules.hits(idle, against: marks).isEmpty)
+            marks.take(idle)
+        }
+        #expect(marks == prior)
+        for kind in ["failure", "dropset"] { #expect(LiftRecordRules.hits(set(80, 9, kind), against: prior).count == 3) }
+    }
+
+    @Test("One repetition is the weight itself")
+    func oneRep() {
+        #expect(LiftRecordRules.oneRepMax(weightKilograms: 100, repetitions: 1) == 100)
+        #expect(LiftRecordRules.oneRepMax(weightKilograms: 80, repetitions: 9) == 104)
+        #expect(LiftRecordRules.oneRepMax(weightKilograms: 0, repetitions: 5) == nil)
+    }
+
+    @Test("The rosette moves to fewer repetitions as the weight goes up", arguments: [
+        (77.5, 11), (80, 10), (82.5, 8), (85, 7), (104, 2), (105, 1), (40, nil as Int?),
+    ])
+    func rosetteMoves(kilograms: Double, expected: Int?) {
+        var marks = prior
+        marks.take(set(80, 9))
+        #expect(LiftRecordRules.rosetteRepetitions(weightKilograms: kilograms, marks: marks, through: 30) == expected)
+    }
+}
+
+/// The records of a workout as it goes on: a barbell, then the dumbbells of the
+/// same movement, and one lift nobody has marks for.
+@Suite("Records while lifting")
+struct LiveRecordsTests {
+    private let at = Date(timeIntervalSince1970: 1_798_394_400)
+
+    private func workout(bodyMass: Double? = 90, marks: LiftRecordMarks? = prior) -> LiveWorkout {
+        func exercise(_ id: String, _ marks: LiftRecordMarks?) -> TrainExerciseFigures {
+            .init(templateID: id, title: id, entryKind: .weighted, shares: [], marks: marks.map { TrainRecordMarks(standing: $0) })
+        }
+        let targets = Array(repeating: LoggedSet(kind: "normal", weightKilograms: 80, repetitions: 8), count: 4)
+        return LiveWorkout(.init(
+            schemaVersion: 1, routineID: "a", title: "A",
+            exercises: ["bar", "hand", "new"].map { .init(templateID: $0, title: $0, notes: nil, supersetID: nil, restSeconds: nil, targets: targets) },
+            figures: .init(player: .init(schemaVersion: 1, scoringVersion: 9, instant: at, bodyMassKilograms: bodyMass, energyMultiplier: 1,
+                                         trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: []),
+                           exercises: [exercise("bar", marks), exercise("hand", marks), exercise("new", nil)]), lastXP: nil), id: UUID(), at: at)
+    }
+
+    /// Logs the set in hand and says what the pill would.
+    private func log(_ kilograms: Double, _ count: Int, in workout: inout LiveWorkout) throws -> RecordLine? {
+        let row = try #require(workout.current)
+        workout.setWeight(kilograms, row)
+        try workout.log(.repetitions(count), at: at)
+        return workout.announceRecord(row)
+    }
+
+    @Test("One line for a set that beats three, and the next is judged against it")
+    func oneLinePerSet() throws {
+        var workout = workout()
+        let first = try #require(workout.current)
+        #expect(LiveRecords.rosette(workout, through: 30) == 9)
+        #expect(try log(80, 9, in: &workout) == .record(.oneRepMax, figure: 104))
+        #expect(LiveRecords(workout).hits(for: first.row).count == 3)
+        #expect(LiveRecords.rosette(workout, through: 30) == 10 && LiveRecords.rosette(workout, through: 9) == nil)
+        #expect(try log(80, 9, in: &workout) == nil)
+        #expect(try log(80, 5, in: &workout) == nil)
+    }
+
+    @Test("Taken back and logged again it is not said twice, unless it is better")
+    func undoAndAgain() throws {
+        var workout = workout()
+        let row = try #require(workout.current)
+        _ = try log(80, 9, in: &workout)
+        workout.undoLast(in: row.block)
+        #expect(LiveRecords.rosette(workout, through: 30) == 9)
+        // The app may have been closed since.
+        workout = try JSONDecoder().decode(LiveWorkout.self, from: JSONEncoder().encode(workout))
+        #expect(try log(80, 9, in: &workout) == nil)
+        #expect(!LiveRecords(workout).hits(for: row.row).isEmpty)
+        workout.undoLast(in: row.block)
+        #expect(try log(80, 10, in: &workout) == .record(.oneRepMax, figure: 106.7))
+    }
+
+    @Test("Made a warm-up, a set gives its record back, and a warm-up in hand has no rosette")
+    func editedDown() throws {
+        var workout = workout()
+        let row = try #require(workout.current)
+        _ = try log(80, 9, in: &workout)
+        workout.setKind("warmup", row)
+        #expect(LiveRecords(workout).hits(for: row.row).isEmpty)
+        #expect(LiveRecords(workout).marks(for: row.block) == prior)
+        #expect(try log(80, 9, in: &workout) == .record(.oneRepMax, figure: 104))
+        workout.setKind("warmup", try #require(workout.current))
+        #expect(LiveRecords.rosette(workout, through: 30) == nil)
+    }
+
+    @Test("Two versions of one movement in a workout share their records")
+    func sharedMovement() throws {
+        var workout = workout()
+        _ = try log(80, 9, in: &workout)
+        workout.bringForward(workout.blocks[1].id)
+        #expect(LiveRecords.rosette(workout, through: 30) == 10)
+        #expect(try log(80, 9, in: &workout) == nil)
+    }
+
+    @Test("Passing the player's own weight is said once, before the record it is")
+    func passesBodyWeight() throws {
+        let marks = LiftRecordMarks(group: "g", sets: [set(80, 8)])
+        var heavy = workout(bodyMass: 82, marks: marks)
+        #expect(try log(82.5, 1, in: &heavy) == .moreThanYouWeigh(kilograms: 82.5))
+        #expect(try log(85, 1, in: &heavy) == .record(.heaviestWeight, figure: 85))
+        var unknown = workout(bodyMass: nil, marks: marks)
+        #expect(try log(82.5, 1, in: &unknown) == .record(.heaviestWeight, figure: 82.5))
+    }
+
+    @Test("A lift with no marks has no rosette and says nothing")
+    func firstTime() throws {
+        var workout = workout()
+        workout.bringForward(workout.blocks[2].id)
+        #expect(LiveRecords.rosette(workout, through: 30) == nil)
+        #expect(try log(200, 10, in: &workout) == nil)
+    }
+}

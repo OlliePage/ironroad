@@ -198,9 +198,15 @@ struct SetBlock: View {
     var body: some View {
         let isOpen = place.panel == .kind(row.id)
         Button { place.panel = isOpen ? nil : .kind(row.id) } label: {
-            Text(row.mark)
-                .font(IronroadStyle.gameFont(size: sizes.blockText))
-                .foregroundStyle(row.state == .toDo && row.mark.first?.isNumber == true ? TrainPalette.toDoBlock : TrainPalette.mark(row.kind))
+            Group {
+                if row.hasRecord, !row.hasLetter {
+                    RecordRosette(size: sizes.rosette.row)
+                } else {
+                    Text(row.mark)
+                        .font(IronroadStyle.gameFont(size: sizes.blockText))
+                        .foregroundStyle(row.state == .toDo && !row.hasLetter ? TrainPalette.toDoBlock : TrainPalette.mark(row.kind))
+                }
+            }
                 .frame(width: sizes.block, height: sizes.block)
                 .background {
                     let shape = RoundedRectangle(cornerRadius: sizes.blockCorner), isLogged = row.state == .logged
@@ -215,6 +221,11 @@ struct SetBlock: View {
         .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { isOpen ? $0 : nil }
         .accessibilityIdentifier("train.block")
     }
+}
+
+private extension LiveWorkoutPresentation.Row {
+    /// W, F or D, which the rosette leaves in its place.
+    var hasLetter: Bool { mark.first?.isNumber != true }
 }
 
 /// A set that is logged, or still to do.
@@ -287,7 +298,9 @@ private struct SetRowView: View {
                 EmptyView()
             }
         } check: {
-            if isLogged {
+            if row.hasRecord, row.hasLetter {
+                RecordRosette(size: min(sizes.rosette.row, sizes.tickColumn))
+            } else if isLogged {
                 TrainCheck()
                     .stroke(TrainPalette.good, lineWidth: sizes.checkLine)
                     .padding(2)
@@ -350,7 +363,8 @@ struct CurrentSetPanel: View {
                 .frame(height: sizes.weight.height)
                 .padding(.leading, sizes.panelPadding.leading)
                 Spacer(minLength: 0)
-                RepStrip(xp: store.strip, step: kind == .timed ? LiveWorkoutScorer.holdStep : 1, aim: page.aim(row.id), sizes: sizes, log: log)
+                RepStrip(xp: store.strip, step: kind == .timed ? LiveWorkoutScorer.holdStep : 1, aim: page.aim(row.id),
+                         record: LiveRecords.rosette(page.workout, through: store.strip.count), sizes: sizes, log: log)
                     .modifier(TapsOnceStill())
                     // Another set starts its own strip, at its own aim. A new weight does not.
                     .id(row.id)
