@@ -27,11 +27,19 @@ final class WrittenRace: RunSource {
 
     /// Seconds at each metre.
     private static func clock(_ gaps: [(km: Double, metres: Double)], secondsPerKilometre: Double) -> [Double] {
-        (0...Int((gaps.last?.km ?? 1) * 1_000)).map { metre in
-            let km = Double(metre) / 1_000
+        func curve(_ km: Double) -> Double {
             let next = max(1, gaps.firstIndex { $0.km >= km } ?? gaps.count - 1), from = gaps[next - 1], to = gaps[next]
             let part = (km - from.km) / (to.km - from.km)
-            let gap = from.metres + (to.metres - from.metres) * part * part * (3 - 2 * part)
+            return from.metres + (to.metres - from.metres) * part * part * (3 - 2 * part)
+        }
+        return (0...Int((gaps.last?.km ?? 1) * 1_000)).map { metre in
+            let km = Double(metre) / 1_000
+            var gap = curve(km)
+            // The boards at 4.18 km say the pace of that moment, 4:55, and the app says that of the last thirty seconds. So those are run evenly.
+            if secondsPerKilometre == 338, km > 4, km < 4.18 {
+                let won: Double = (4_180 - Double(metre)) * (1 - 295.0 / 338.0)
+                gap = min(gap, max(0.65, curve(4.18) - won))
+            }
             return (km - gap / 1_000) * secondsPerKilometre
         }
     }

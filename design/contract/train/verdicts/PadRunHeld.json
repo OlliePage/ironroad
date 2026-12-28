@@ -1,0 +1,21 @@
+{
+ "board": "91261debd4b971bd9824e8747e528335260ab072a26fa1eb6be383c086732ce1",
+ "source": "2edad3918eb6be3bd96fddb72a8de25b9317a2f5784388b604824a9109c1fc5a",
+ "photo": "7250e1aca5f33138a3a0a99bc2cdfeafa17c1af04cc207335d3804b282af18e6",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "road-over-clock": {
+   "verdict": "match",
+   "note": "Measured: the bronze edge is at 414 of 834 (417 drawn), so the road has the upper half. Picture: the road in the dark, the runner standing, \"Paused 0:48\" on it, and the time below as wide as drawn. The runner is about a sixth smaller than drawn.",
+   "asked": "The drawn road in the dark crosses the upper half with the runner standing and 'Paused 0:48' on it. The time is large beneath."
+  },
+  "resume-is-gold": {
+   "verdict": "match",
+   "note": "Measured: RESUME gold-edged at the left, 66 high, and Finish plain beside it, at the foot.",
+   "asked": "RESUME and Finish stand side by side at the foot, 66 high, and RESUME is the gold one."
+  }
+ }
+}

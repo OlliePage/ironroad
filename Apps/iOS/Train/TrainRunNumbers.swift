@@ -131,6 +131,7 @@ struct RunBackdrop: View {
     /// An iPad's column is wider than an iPhone's, and all of it grows with the heart in it (board `PadRunTallHeart`).
     var scale: CGFloat = 1
     private var hasHeart: Bool { page.beats != nil }
+    private var isRow: Bool { page.distanceHead == RunCopy.metresHead }
     /// The clock is all there is to tell.
     private var isAlone: Bool { page.distance == nil && !page.isLooking && !hasHeart }
 
@@ -146,9 +147,11 @@ struct RunBackdrop: View {
                             .accessibilityIdentifier("train.run.looking")
                     } else if let far = page.distance, !page.isTimed {
                         HStack(alignment: .lastTextBaseline, spacing: 10) {
-                            RunBigFigure(words: far, size: 148, id: "train.run.distance").foregroundStyle(IronroadStyle.figure)
+                            // A row's metres have more figures than a run's kilometres: board `RowPlain`.
+                            RunBigFigure(words: far, size: isRow ? 128 : 148, id: "train.run.distance").foregroundStyle(IronroadStyle.figure)
                             Text(page.distanceHead).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.cream).fixedSize()
                         }
+                        .offset(y: isRow ? -7 : 0)
                     } else {
                         VStack(alignment: .leading, spacing: 4) {
                             HStack(alignment: .lastTextBaseline, spacing: 10) {
@@ -165,7 +168,8 @@ struct RunBackdrop: View {
                 .frame(height: isAlone ? clock * 1.05 : 116 * scale)
                 if let heart = page.beats {
                     HStack(spacing: 12 * scale) {
-                        SkillIcon(skill: .conditioning).frame(width: 66 * scale, height: 66 * scale)
+                        // As large as it is drawn, without the shrinking that makes the skills' icons all one size.
+                        SkillIcon(skill: .conditioning).scaleEffect(1 / Skill.conditioning.iconScale).frame(width: 66 * scale, height: 66 * scale)
                         RunBigFigure(words: heart, size: 96 * scale, id: "train.run.beats").foregroundStyle(IronroadStyle.cream)
                     }
                     .darkEdge(2)
