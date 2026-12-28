@@ -242,7 +242,8 @@ struct LiveRunTests {
         told = []
         run.pause()
         run.resume()
-        #expect(told == [.turned, .turned])
+        // It takes one last reading as it pauses.
+        #expect(told == [.tick, .turned, .turned])
         await run.discard()
         #expect(told.last == .turned && run.reading(at: device.now) == nil)
     }

@@ -46,7 +46,7 @@ struct TrainRunSetUp: View {
                     TrainGhostPicker(runs: runs) { showsHistory = true }
                         .frame(maxWidth: isPad ? 620 : .infinity)
                         .padding(.horizontal, 16)
-                        .padding(.top, isPad ? 24 : 18)
+                        .padding(.top, isPad ? 24 : 15)
                         .frame(maxWidth: .infinity)
                 }
                 .scrollBounceBehavior(.basedOnSize)
@@ -71,7 +71,8 @@ struct TrainRunSetUp: View {
                 .buttonStyle(TrainStartButtonStyle(height: isPad ? 72 : 60, text: isPad ? 30 : 24))
                 .frame(maxWidth: isPad ? 620 : .infinity)
                 .padding(.horizontal, 16)
-                .padding(.top, isPad ? 20 : 16)
+                // Every row and the medals under them are on an iPhone's screen at once.
+                .padding(.top, isPad ? 20 : runs == nil ? 16 : 6)
                 .padding(.bottom, isPad ? 24 : 4)
                 .accessibilityIdentifier("train.run.start")
         }
