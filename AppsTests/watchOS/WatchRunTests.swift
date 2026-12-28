@@ -558,6 +558,13 @@ struct WatchRunTests {
         practice.now += 86_400
         train.openRun(.running)
         #expect(watch.aim?.kind.isIndoor == false && watch.aim?.words == "5 km")
+        watch.close()
+        // It says which plan it is, which ticks off that one also after midnight.
+        practice.now -= 86_400
+        train.openRun(.running)
+        await watch.start()
+        #expect(watch.live.body?.planID == "r")
+        await watch.discard()
     }
 
     @Test("On a treadmill you race your last treadmill run, and outdoors your last run outdoors")

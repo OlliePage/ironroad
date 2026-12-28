@@ -91,8 +91,8 @@ final class LiveRunSource: RunSource {
             switched: { RunRecording.medalsSwitched() }))
     }
 
-    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {
-        _ = await run.start(aim.kind, target: aim.target, against: ghost, medals: medals)
+    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], planID: String?) async {
+        _ = await run.start(aim.kind, target: aim.target, against: ghost, medals: medals, planID: planID)
     }
 
     var routeFile: URL? { run.routeFile }

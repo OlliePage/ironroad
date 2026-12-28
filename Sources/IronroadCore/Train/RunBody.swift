@@ -10,6 +10,8 @@ public struct RunBody: Codable, Sendable, Equatable {
     public let plannedMetres: Double?
     /// The time set in its place. Missing in a run kept by an older build.
     public let plannedSeconds: Double?
+    /// The plan it was started from. Nil without one, and in a run kept by an older build.
+    public let planID: String?
     public var clock: ActiveClock
     public var distanceSource: ActivityDistanceSource
     /// Nil while nothing measures it.
@@ -59,7 +61,8 @@ public struct RunBody: Codable, Sendable, Equatable {
     var measuredAt: Double?
 
     public init(runID: UUID, activity: ActivityType, isIndoor: Bool, plannedMetres: Double?, plannedSeconds: Double? = nil, startedAt: Date,
-                distanceSource: ActivityDistanceSource, figures: TrainPlayerFigures? = nil) {
+                distanceSource: ActivityDistanceSource, figures: TrainPlayerFigures? = nil, planID: String? = nil) {
+        self.planID = planID
         self.runID = runID
         self.activity = activity
         self.isIndoor = isIndoor

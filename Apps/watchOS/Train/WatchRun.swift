@@ -44,6 +44,8 @@ final class WatchRun {
     let session: any WatchWorkoutKeeping
     /// What is being set before START. Nil when that page is shut.
     private(set) var aim: RunAim?
+    /// Today's plan that it was opened from.
+    @ObservationIgnored private var planID: String?
     /// The list under "Run with" is open.
     var isChoosing = false
     private(set) var lit = Drum.target
@@ -147,8 +149,10 @@ final class WatchRun {
 
     private func place(_ what: String, _ activity: ActivityType) -> String { "ironroad.watch.run.\(what).\(activity.rawValue)" }
 
-    /// As it was last time, or as it is `planned` for today.
-    func open(_ activity: ActivityType, planned: PlannedExercisePayload? = nil) {
+    /// As it was last time, or as it is planned for today.
+    func open(_ activity: ActivityType, plan: TrainPlannedToday? = nil) {
+        planID = plan?.planID
+        let planned = plan?.exercise
         var aim = RunAim.kept(in: services.defaults)
         aim.kind = planned?.kind ?? .init(activity: activity, isIndoor: services.defaults.bool(forKey: place("indoors", activity)))
         if let planned { aim.target = planned.target }
@@ -233,7 +237,7 @@ final class WatchRun {
         (showsNumbers, showsPause, turnedAt) = (false, false, nil)
         forgetFinish()
         let races = runsToRace(aim.kind.activity), medals = races.medalGhosts(services.medals(aim.kind.activity))
-        guard await live.start(aim.kind, target: aim.target, against: races.ghost, medals: medals) else {
+        guard await live.start(aim.kind, target: aim.target, against: races.ghost, medals: medals, planID: planID) else {
             startProblem = live.problem == .couldNotOpen ? WorkoutLogCopy.couldNotOpen(on: "Watch") : nil
             return
         }

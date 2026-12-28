@@ -242,7 +242,8 @@ final class LiveRun {
     // MARK: - Running
 
     /// START. False when a workout is going already, which is brought forward instead.
-    func start(_ kind: WorkoutRecordingKind, target: WorkoutTarget, against ghost: Ghost? = nil, medals: [MedalGhost] = []) async -> Bool {
+    func start(_ kind: WorkoutRecordingKind, target: WorkoutTarget, against ghost: Ghost? = nil, medals: [MedalGhost] = [],
+               planID: String? = nil) async -> Bool {
         guard services.canRecord, body == nil, !isStarting else { return false }
         isStarting = true
         defer { isStarting = false }
@@ -257,7 +258,7 @@ final class LiveRun {
         // What the player had done on a machine before START was done before START.
         let began = at.addingTimeInterval(-(source?.beforeStart?.seconds ?? 0))
         var started = RunBody(runID: runID, activity: kind.activity, isIndoor: kind.isIndoor, plannedMetres: target.metres,
-                              plannedSeconds: target.seconds, startedAt: began, distanceSource: .typed)
+                              plannedSeconds: target.seconds, startedAt: began, distanceSource: .typed, planID: planID)
         listen(to: source)
         if let distance { started.distanceSource = distance.kind }
         // With no distance the road still moves, and there is nobody on it.

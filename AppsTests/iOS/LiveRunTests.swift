@@ -15,7 +15,7 @@ struct LiveRunTests {
     private final class Server: @unchecked Sendable {
         enum Answer { case ok, pending, another, conflict, invalid, noSignal, lost }
         private let lock = NSLock()
-        private var _answer = Answer.ok, _medal: MedalWin?, _track = 201, _outing: Int?, _figures = true, _runs: [Data] = [], _tracks: [Data] = [], _outings: [Data] = [], _keys: [String] = []
+        private var _answer = Answer.ok, _medal: MedalWin?, _track = 201, _outing: Int?, _figures = true, _runs: [Data] = [], _tracks: [Data] = [], _outings: [Data] = [], _keys: [String] = [], _plans: [String?] = []
 
         private func with<Value>(_ body: () -> Value) -> Value { lock.withLock(body) }
         var answer: Answer { get { with { _answer } } set { with { _answer = newValue } } }
@@ -30,6 +30,8 @@ struct LiveRunTests {
         var tracks: [Data] { with { _tracks } }
         var outings: [Data] { with { _outings } }
         var keys: [String] { with { _keys } }
+        /// The plan each run said it was.
+        var plans: [String?] { with { _plans } }
         func submissions() throws -> [HealthActivitySubmission] { try runs.map { try APIJSONCoding.decode(HealthActivitySubmission.self, from: $0) } }
 
         func respond(_ request: URLRequest) async throws -> (Data, URLResponse) {
@@ -43,7 +45,11 @@ struct LiveRunTests {
                 guard hasFigures else { return reply(500) }
                 return try reply(200, APIJSONCoding.encode(TrainFiguresPayload(player: LiveRunTests.player, exercises: [])))
             case "/activities/health":
-                with { _runs.append(body); _keys.append(request.value(forHTTPHeaderField: "Authorization") ?? "") }
+                with {
+                    _runs.append(body)
+                    _keys.append(request.value(forHTTPHeaderField: "Authorization") ?? "")
+                    _plans.append(request.value(forHTTPHeaderField: HealthActivities.planHeader))
+                }
                 let sent = try APIJSONCoding.decode(HealthActivitySubmission.self, from: body)
                 switch answer {
                 case .lost: throw URLError(.networkConnectionLost)
@@ -629,6 +635,27 @@ struct LiveRunTests {
         let track = try APIJSONCoding.decode(ActivityTrackSubmission.self, from: try #require(device.server.tracks.first))
         #expect(sent.activeSeconds == 120 && track.activeSeconds == 120 && track.metres.count == 12 && track.validate() == nil)
         #expect(track.endedAt == Self.start + 120 && sent.distanceMetres == 300)
+    }
+
+    @Test("A run says which plan it was started from, with the app closed on the way and an answer lost, and any other says nothing")
+    func plan() async throws {
+        let device = Device(), run = device.open(Self.steady(60))
+        #expect(await run.start(Self.outdoors, target: .none, planID: "last-night"))
+        await device.pass(run, through: 60)
+        let again = device.open()
+        await again.load()
+        await again.finish()
+        device.server.answer = .lost
+        await again.save()
+        device.server.answer = .ok
+        await again.sendUnsent()
+        #expect(device.server.plans == ["last-night", "last-night"])
+        #expect(await again.start(Self.outdoors, target: .none))
+        device.now += 60
+        await again.finish()
+        again.type(metres: 300)
+        await again.save()
+        #expect(device.server.plans == ["last-night", "last-night", nil])
     }
 
     @Test("A heart at work is a sign that it goes on, and one at rest is none")

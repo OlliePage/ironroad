@@ -756,14 +756,15 @@ struct XPForecastServiceTests {
 @discardableResult
 private func recordHealthSwim(_ database: IronroadDatabase, uuid: String, endingAt end: Date, activeSeconds: Double = 1_800,
                               distanceMetres: Double? = 1_500, heartRateBaseXP: Double? = nil,
-                              as activity: ActivityType = .swimming, outfits: OutfitLadder? = nil) async throws -> ActivityRecord {
+                              as activity: ActivityType = .swimming, outfits: OutfitLadder? = nil, planID: String? = nil) async throws -> ActivityRecord {
     let submission = HealthActivitySubmission(
         submissionID: "health-" + uuid, workoutUUID: uuid, sourceRevision: 1, activity: activity,
         startedAt: end.addingTimeInterval(-2_100), endedAt: end, activeSeconds: activeSeconds,
         distanceMetres: distanceMetres, averageWatts: nil,
         method: heartRateBaseXP == nil ? .performanceDistance : .heartRateFallback,
         heartRateBaseXP: heartRateBaseXP, formulaVersion: ScoringVersion.current.id)
-    let record = try HealthActivities.validate(submission, now: end.addingTimeInterval(60))
+    var record = try HealthActivities.validate(submission, now: end.addingTimeInterval(60))
+    record.planID = planID
     let store = SQLiteHealthActivityStore(database: database, bodyMassResolver: { _, _, _ in 80 },
                                           dropRoll: { 0.999 }, pilotDropRoll: { 0.999 }, outfits: outfits)
     _ = try await store.record(submission, record: record, receivedAt: end.addingTimeInterval(60), for: .owner)
@@ -1443,6 +1444,23 @@ struct XPForecastDayRuleTests {
         #expect(try await fixture.ahead(at: "2026-10-07T23:40:00Z") == [thursday])
         try await fixture.finishHere(plan: thursday, routine: "legs", endingAt: "2026-10-08T18:00:00Z")
         #expect(try await fixture.ahead(at: "2026-10-08T18:10:00Z").isEmpty)
+    }
+
+    @Test("So does last night's run, also where Health's own copy came first. An app that names no plan ticks off the day it ended on",
+          arguments: ["named", "Health's copy first", "an older app"])
+    func ranAfterMidnight(how: String) async throws {
+        let fixture = try await TodayFixture()
+        let run = PlannedExercisePayload(kind: .init(activity: .running, isIndoor: false), target: .metres(5_000))
+        func plan(at time: String) async throws -> String {
+            try await fixture.forecasts.createPlan(.init(exercise: run, plannedAt: instant(time), timeZone: london), for: .owner).id
+        }
+        let wednesday = try await plan(at: "2026-10-07T21:00:00Z"), thursday = try await plan(at: "2026-10-08T17:00:00Z")
+        // Thursday 00:30 in London.
+        let end = instant("2026-10-07T23:30:00Z"), uuid = "11111111-2222-4333-8444-555555555555"
+        if how == "Health's copy first" { try await recordHealthSwim(fixture.database, uuid: uuid, endingAt: end, distanceMetres: 5_000, as: .running) }
+        try await recordHealthSwim(fixture.database, uuid: uuid, endingAt: end, distanceMetres: 5_000, as: .running,
+                                   planID: how == "an older app" ? nil : wednesday)
+        #expect(try await fixture.ahead(at: "2026-10-07T23:40:00Z") == (how == "an older app" ? [] : [thursday]))
     }
 
     @Test("A plan added or moved to today after the workout stays ahead, until a workout of its own settles it")

@@ -2813,9 +2813,10 @@ public enum WebhookRouter {
                 let submission = try decodeSubsetJSON(
                     HealthActivitySubmission.self, from: data, allowedKeys: Set(HealthActivities.keys)
                 )
-                let record: ActivityRecord
+                var record: ActivityRecord
                 do {
                     record = try HealthActivities.validate(submission, now: receivedAt)
+                    record.planID = HealthActivities.planID(request.headers[.init(HealthActivities.planHeader)!])
                 } catch let reason as HealthActivityValidationError {
                     return apiError(.badRequest, code: "health_activity_invalid",
                         message: healthActivityInvalidMessage(reason),

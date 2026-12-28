@@ -2749,6 +2749,13 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v101-routine-library") { db in
             try migrateRoutineLibrary(in: db)
         }
+        // `qa-session-recovery`: the plan a recorded outing was started from, so
+        // that one finished after midnight ticks off none of the next day's.
+        // Outings from before this, and from an app that does not say, keep
+        // NULL. Additive column, no CHECK; see `MigrationPortabilityTests`.
+        migrator.registerMigration("v112-planned-outing") { db in
+            try db.execute(sql: "ALTER TABLE activity_record ADD COLUMN plan_id TEXT")
+        }
         return migrator
     }
 }
