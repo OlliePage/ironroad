@@ -465,7 +465,7 @@ struct WatchKeyRouteTests {
             func track(_ outing: HealthActivitySubmission, metres: Double = 4_000) throws -> ByteBuffer {
                 ByteBuffer(data: try APIJSONCoding.encode(ActivityTrackSubmission(
                     recordID: outing.submissionID, runID: outing.workoutUUID, activity: .running, startedAt: outing.startedAt, endedAt: outing.endedAt,
-                    activeSeconds: outing.activeSeconds, distanceMetres: metres, isIndoor: false, distanceSource: .watch,
+                    activeSeconds: outing.activeSeconds ?? 0, distanceMetres: metres, isIndoor: false, distanceSource: .watch,
                     metres: (1...120).map { Double($0) * metres / 120 })))
             }
             let run = Outing(description: "", refusal: nil).submission(home.clock.now)
