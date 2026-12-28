@@ -11055,7 +11055,7 @@
       "id": "sh-connection-setup",
       "area": "shell",
       "title": "Connecting without a developer screen, including setup codes by link or QR",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Audit card PC9 after the #283 split: no Prod/Dev switch or raw address for players, no three key fields, iOS password sheet never covers the field, inbox doesn't open itself with 20 cards, and a setup code can arrive by link or QR (Ollie, 4 Oct).",
       "depends": [
@@ -11065,9 +11065,9 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/334 (brief only; no code yet)"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/sh-connection-setup",
-      "pauseReason": "Owner-selected paste/status/replacement source is completed child; links/QR deferred and physical release/final audit remain parent follow-ups."
+      "updated": "2026-12-28",
+      "branch": "claude/sh-connection-setup-rest",
+      "session": "claude/sh-connection-setup-rest — a setup code by link or by a picture of one: opens Connection, changes nothing until it is pressed"
     },
     {
       "id": "sh-skill-page-history",

@@ -23,6 +23,8 @@ final class SettingsPlace {
         } else {
             form = SettingsForm(settings: settings, opens: opensConnection ? .connection : nil)
         }
+        // Whatever opens Connection meanwhile, the link still waits for its answer.
+        if opensConnection { form.linked = held?.form.linked }
         #if DEBUG
         form.open(openingWords)
         openingWords = []
@@ -87,6 +89,17 @@ final class SettingsForm {
         let canWrite: Bool
     }
     var pendingReplacement: PendingReplacement?
+
+    /// A setup code that came by a link. The page offers it as a button that
+    /// says where it leads. The code itself is a key, so it goes in no field.
+    struct Linked {
+        let code: String
+        let world: ServerWorld
+    }
+    fileprivate(set) var linked: Linked?
+    /// The question about replacing the connection stands where it was asked: at the link's button, or under the code's field.
+    var linkedReplacement: PendingReplacement? { pendingReplacement?.code == linked?.code ? pendingReplacement : nil }
+    var typedReplacement: PendingReplacement? { linkedReplacement == nil ? pendingReplacement : nil }
 
     /// The fields were filled with a signed-in player's own keys, so neither
     /// they nor the address may be seen or changed.
@@ -164,6 +177,7 @@ final class SettingsForm {
     func putAway() {
         showsDeveloperSettings = false
         showsIndividualKeys = false
+        linked = nil
         forgetAnswer()
         signIn.putAway()
         weight.dropUnusedPick()
@@ -180,6 +194,8 @@ final class SettingsForm {
     func forgetAccount() {
         weight.reset()
         cardio.reset()
+        // It was meant for the connection there was.
+        forgetLink()
         // A code or a save on this page has already put the new connection in the fields.
         guard differsFromSaved else { return }
         // Changed from somewhere else, so a code typed here was for the old one.
@@ -278,6 +294,45 @@ final class SettingsForm {
         }
     }
 
+    /// A link was opened. Anybody can send one, so nothing is connected and
+    /// nothing is saved: the page only offers what the link holds.
+    func arrive(by link: URL) {
+        forgetLink()
+        forgetAnswer()
+        do {
+            guard let code = SetupLink.code(in: link) else { throw SetupCode.DecodingError.wrongFormat }
+            let credentials = settings.completing(try SetupCode.decode(code))
+            // With nothing to change there is nothing to press: the page's first line says it is connected.
+            guard !SetupCodeConnector.isConnected(by: credentials, settings: settings) else { return }
+            guard let world = ServerWorld.world(matching: credentials.urlString) else { return refuse(ConnectionCopy.linkElsewhere) }
+            linked = Linked(code: code, world: world)
+        } catch {
+            refuse((error as? SetupCode.DecodingError ?? .wrongFormat).description)
+        }
+    }
+
+    /// The reason stands by the field where the whole code can be pasted instead.
+    private func refuse(_ reason: String) {
+        say(failure: reason)
+        showsDeveloperSettings = true
+    }
+
+    /// The link's own button, and its question's. This is a paste by another road, with the same consent.
+    func applyLinked(replacingConfigurationVersion: Int? = nil) -> Answer {
+        guard let linked else { return .refused }
+        let answer = apply(linked.code, replacingConfigurationVersion: replacingConfigurationVersion)
+        guard answer != .asksToReplace else { return answer }
+        self.linked = nil
+        // Why it was refused, or what a code that can only read leaves locked.
+        if answer != .connected(canWrite: true) { showsDeveloperSettings = true }
+        return answer
+    }
+
+    func forgetLink() {
+        if linkedReplacement != nil { pendingReplacement = nil }
+        linked = nil
+    }
+
     /// Uses the same validation, save boundary and version-bound replacement
     /// consent as paste. A picker change only previews.
     func applyBundled(_ world: ServerWorld) -> Answer {
@@ -321,6 +376,10 @@ final class SettingsForm {
         if words.contains("typed") { setupCode = "IRONROAD1-half-typed" }
         if words.contains("refused") { say(failure: "That does not look like a setup code. One starts with IRONROAD1.") }
         if words.contains("replace") { pendingReplacement = .init(code: "", configurationVersion: -1, canWrite: true) }
+        if words.contains("link") {
+            linked = Linked(code: "", world: .production)
+            showsDeveloperSettings = false
+        }
         if words.contains("developer") {
             showsDeveloperSettings = true
             showsIndividualKeys = true

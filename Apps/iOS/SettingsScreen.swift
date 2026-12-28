@@ -293,6 +293,7 @@ struct SettingsScreen: View {
                         .accessibilityIdentifier("phone.settings.connection.status")
                 }
                 .listRowBackground(IronroadStyle.inset)
+                if let linked = form.linked { linkedSection(linked) }
                 if let world = form.worldToSignInTo { signInSection(world) }
                 if settings.isSignedIn { PhoneSignedInSection(hasEnded: form.endedWorld != nil, signIn: form.signIn) }
                 if let world = form.selectedBundledWorld {
@@ -446,22 +447,12 @@ struct SettingsScreen: View {
                     Text(ConnectionCopy.setupCodeHint)
                 }
                 .listRowBackground(IronroadStyle.inset)
-                if let pending = form.pendingReplacement {
-                    Section {
-                        Text(ConnectionCopy.replaceTitle).font(IronroadStyle.font(.body))
-                        Text(pending.canWrite ? ConnectionCopy.replaceHint : ConnectionCopy.readOnlyCode)
-                            .font(IronroadStyle.font(.body))
-                        Button(ConnectionCopy.replaceAction) {
-                            finish(form.apply(pending.code,
-                                replacingConfigurationVersion: pending.configurationVersion))
-                        }
-                        .settingsRowButton()
-                        .accessibilityIdentifier("phone.settings.setup-code.confirm-replacement")
-                        Button(SettingsCopy.cancel) { form.pendingReplacement = nil }
-                            .settingsRowButton(.quiet)
-                            .accessibilityIdentifier("phone.settings.setup-code.cancel-replacement")
+                if let pending = form.typedReplacement {
+                    replacementSection(pending) {
+                        finish(form.apply(pending.code, replacingConfigurationVersion: pending.configurationVersion))
+                    } cancel: {
+                        form.pendingReplacement = nil
                     }
-                    .listRowBackground(IronroadStyle.inset)
                 }
                 Section {
                     // Next to what it saves. Below the ways to sign in, it lay
@@ -490,6 +481,43 @@ struct SettingsScreen: View {
                 }
             }
         }
+    }
+
+    /// What a link brought: the button a build with its owner's keys has, and
+    /// the question it asks before it replaces a connection.
+    @ViewBuilder private func linkedSection(_ linked: SettingsForm.Linked) -> some View {
+        if let pending = form.linkedReplacement {
+            replacementSection(pending) {
+                finish(form.applyLinked(replacingConfigurationVersion: pending.configurationVersion))
+            } cancel: {
+                form.forgetLink()
+            }
+        } else {
+            Section {
+                Button(linked.world == .production ? ConnectionCopy.connectProduction : ConnectionCopy.connectTest) {
+                    finish(form.applyLinked())
+                }
+                .settingsRowButton(.quiet)
+                .accessibilityIdentifier("phone.settings.link-connect")
+            }
+            .listRowBackground(IronroadStyle.inset)
+        }
+    }
+
+    private func replacementSection(_ pending: SettingsForm.PendingReplacement, replace: @escaping () -> Void,
+                                    cancel: @escaping () -> Void) -> some View {
+        Section {
+            Text(ConnectionCopy.replaceTitle).font(IronroadStyle.font(.body))
+            Text(pending.canWrite ? ConnectionCopy.replaceHint : ConnectionCopy.readOnlyCode)
+                .font(IronroadStyle.font(.body))
+            Button(ConnectionCopy.replaceAction, action: replace)
+                .settingsRowButton()
+                .accessibilityIdentifier("phone.settings.setup-code.confirm-replacement")
+            Button(SettingsCopy.cancel, action: cancel)
+                .settingsRowButton(.quiet)
+                .accessibilityIdentifier("phone.settings.setup-code.cancel-replacement")
+        }
+        .listRowBackground(IronroadStyle.inset)
     }
 
     private func signInSection(_ world: ServerWorld) -> some View {

@@ -16,7 +16,8 @@ import Foundation
 /// **A setup code is a credential.** It carries every key for one server in
 /// plain, recoverable form. Treat it exactly like the keys it contains: it
 /// belongs on a clipboard for a few seconds, never in a message, a commit or
-/// a screenshot.
+/// a screenshot. A `SetupLink`, and the picture of one that a camera reads, hold
+/// the same keys: show the picture to the phone in front of you, then delete it.
 public enum SetupCode {
 
     /// The prefix a code carries so it is recognisable on sight and so a

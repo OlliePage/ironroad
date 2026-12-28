@@ -71,9 +71,25 @@ single pasteable code, for a phone whose build carries none:
 python3 tools/connection/setup_code.py --env <keys.env> --world dev --copy
 ```
 
-`--copy` puts it on the clipboard rather than printing it. In Settings it goes
-in the Setup code field at the top of Settings › Connection, and one paste
-connects. The format is version 1 of
+`--copy` puts it on the clipboard rather than printing it. In Settings ›
+Connection it goes in the Setup code field under Developer settings, and one
+paste connects.
+
+The same code can travel in a link, or in a picture for the iPhone's own camera:
+
+```
+python3 tools/connection/setup_code.py --env <keys.env> --world dev --link --copy
+python3 tools/connection/setup_code.py --env <keys.env> --world dev --qr ~/Desktop/connect.png
+```
+
+Opening either only opens Settings › Connection, with a button that says which
+world it leads to. Nothing changes until that is pressed, and a device that is
+connected already is asked first whether to replace its connection. A link leads
+to Ironroad or its test world only. **The link and the picture hold the keys, as
+the code does:** delete the picture once it has been read. It is saved so that
+only you can open it, and never inside a Git checkout.
+
+The format is version 1 of
 `Apps/Shared/SetupCode.swift`, and `SetupCodeTests` pins a golden vector from
 that script, so the Mac and the phone cannot drift apart silently.
 

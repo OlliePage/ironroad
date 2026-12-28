@@ -135,6 +135,34 @@ final class IronroadJourneyTests: XCTestCase {
         seeWords("Sent: 3")
     }
 
+    /// A setup link from outside the app. It connects a new iPhone at one press, and one
+    /// that is connected stays so. Nothing in it needs a server.
+    func testASetupLinkWaitsToBePressed() {
+        open("--ironroad-ui-smoke", "--ironroad-home-first")
+        see("phone.home.screen")
+        follow(Self.setupCode)
+        see(Self.connection)
+        seeWords("Not connected yet.")
+        read("phone.settings.link-connect", "== 'Connect to the test world'")
+        check(!element("phone.settings.setup-code").exists, "A link opens the developer's settings")
+        tap("phone.settings.link-connect")
+        see("phone.home.screen")
+        gone(Self.connection)
+        // Somebody else's.
+        follow(Self.otherSetupCode)
+        see(Self.connection)
+        seeWords("Connected to the test world.")
+        tap("phone.settings.link-connect")
+        see("phone.settings.setup-code.confirm-replacement")
+        tap("phone.settings.setup-code.cancel-replacement")
+        gone("phone.settings.link-connect")
+        // The same one again has nothing left to offer: the first connection is still there.
+        follow(Self.setupCode)
+        see(Self.connection)
+        seeWords("Connected to the test world.")
+        gone("phone.settings.link-connect")
+    }
+
     /// START to paid, on the real app and a real server:
     /// `tools/qa/check_train.py phone --routine r-legs-a --test IronroadJourneyTests/testALiftFromStartToPaid`.
     func testALiftFromStartToPaid() async throws {
@@ -828,6 +856,16 @@ final class IronroadJourneyTests: XCTestCase {
     /// Built by tools/connection/setup_code.py, for the test world, with made-up keys;
     /// the same one that SetupCodeTests pins.
     private static let setupCode = "IRONROAD1.eyJhIjoiYXBwa2V5MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsIm4iOiJub3RpZmtleTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiciI6InJlYWRrZXkwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1IjoiaHR0cHM6Ly9pcm9ucm9hZC1kZXYuZmx5LmRldiIsInYiOjF9"
+
+    private static let otherSetupCode = "IRONROAD1.eyJyIjoicmVhZGtleS1vZi1zb21lYm9keS1lbHNlIiwidSI6Imh0dHBzOi8vaXJvbnJvYWQtZGV2LmZseS5kZXYiLCJ2IjoxfQ"
+
+    /// A setup link opened somewhere else on the iPhone, as its camera does.
+    private func follow(_ code: String) {
+        guard !isLost, let link = URL(string: "ironroad://connect?code=" + code) else { return }
+        XCUIDevice.shared.system.open(link)
+        let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
+        if ask.waitForExistence(timeout: 3) { ask.tap() }
+    }
 
     private func open(_ arguments: String...) { open(arguments) }
 

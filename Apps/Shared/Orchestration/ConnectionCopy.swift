@@ -16,6 +16,8 @@ public enum ConnectionCopy {
     public static let connectProduction = "Connect to Ironroad"
     public static let connectTest = "Connect to the test world"
     public static let bundledConnectionUnreadable = "This build's connection could not be read."
+    /// A link leads to Ironroad or its test world, and to nobody else's server.
+    public static let linkElsewhere = "That link is for another server, so nothing has changed. To use it, paste its setup code here."
     public static let replaceTitle = "Replace your current connection?"
     public static let replaceAction = "Replace connection"
     public static let replaceHint = "Your current connection stays in place until you confirm."
@@ -36,7 +38,7 @@ public enum ConnectionCopy {
 
     public static let staticCopy = [setupCodeHeader, setupCodeHint, setupCodeField, setupCodeConnect,
                                     connectedProduction, connectedTest, connectedOther, notConnectedYet, notConnected,
-                                    connectProduction, connectTest, bundledConnectionUnreadable,
+                                    connectProduction, connectTest, bundledConnectionUnreadable, linkElsewhere,
                                     replaceTitle, replaceAction, replaceHint, readOnlyCode,
                                     signInWaiting, signedIn,
                                     signOut, signOutHint, joinAsNew, signInEndedOnWatch,

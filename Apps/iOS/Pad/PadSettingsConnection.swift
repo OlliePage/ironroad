@@ -16,6 +16,7 @@ struct PadSettingsConnection: View {
             .accessibilityIdentifier("phone.settings.connection.status")
             .padding(.vertical, 8)
             .padSettingsCard()
+        if let linked = form.linked { linkedCard(linked) }
         if let world = form.worldToSignInTo { signInCard(world).padSettingsCard(padding: 20) }
         if settings.isSignedIn {
             PadSignedIn(hasEnded: form.endedWorld != nil, signIn: form.signIn).padSettingsCard(padding: 20)
@@ -24,7 +25,13 @@ struct PadSettingsConnection: View {
         developerCard
         if form.showsDeveloperSettings {
             setupCodeCard
-            if let pending = form.pendingReplacement { replacementCard(pending) }
+            if let pending = form.typedReplacement {
+                replacementCard(pending) {
+                    finish(form.apply(pending.code, replacingConfigurationVersion: pending.configurationVersion))
+                } cancel: {
+                    form.pendingReplacement = nil
+                }
+            }
         }
     }
 
@@ -41,6 +48,25 @@ struct PadSettingsConnection: View {
 
     private func signInCard(_ world: ServerWorld) -> some View {
         PadSignIn(world: world, signIn: form.signIn) { finish(.connected(canWrite: true)) }
+    }
+
+    // MARK: What a link brought
+
+    @ViewBuilder private func linkedCard(_ linked: SettingsForm.Linked) -> some View {
+        if let pending = form.linkedReplacement {
+            replacementCard(pending) {
+                finish(form.applyLinked(replacingConfigurationVersion: pending.configurationVersion))
+            } cancel: {
+                form.forgetLink()
+            }
+        } else {
+            Button(linked.world == .production ? ConnectionCopy.connectProduction : ConnectionCopy.connectTest) {
+                finish(form.applyLinked())
+            }
+            .buttonStyle(SettingsButtonStyle(weight: .quiet))
+            .accessibilityIdentifier("phone.settings.link-connect")
+            .padSettingsCard(padding: 20)
+        }
     }
 
     // MARK: The setup code
@@ -92,17 +118,16 @@ struct PadSettingsConnection: View {
         }
     }
 
-    private func replacementCard(_ pending: SettingsForm.PendingReplacement) -> some View {
+    private func replacementCard(_ pending: SettingsForm.PendingReplacement, replace: @escaping () -> Void,
+                                 cancel: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             PadSettingsWords(ConnectionCopy.replaceTitle, size: PadPanes.Size.button, colour: IronroadStyle.figure)
             PadSettingsWords(pending.canWrite ? ConnectionCopy.replaceHint : ConnectionCopy.readOnlyCode)
             HStack(spacing: 10) {
-                Button(ConnectionCopy.replaceAction) {
-                    finish(form.apply(pending.code, replacingConfigurationVersion: pending.configurationVersion))
-                }
-                .buttonStyle(SettingsButtonStyle())
-                .accessibilityIdentifier("phone.settings.setup-code.confirm-replacement")
-                Button(SettingsCopy.cancel) { form.pendingReplacement = nil }
+                Button(ConnectionCopy.replaceAction, action: replace)
+                    .buttonStyle(SettingsButtonStyle())
+                    .accessibilityIdentifier("phone.settings.setup-code.confirm-replacement")
+                Button(SettingsCopy.cancel, action: cancel)
                     .buttonStyle(SettingsButtonStyle(weight: .quiet))
                     .accessibilityIdentifier("phone.settings.setup-code.cancel-replacement")
             }

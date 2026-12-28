@@ -605,6 +605,10 @@ struct PhoneRootScreen: View {
                 randomEventReservation = nil
             }
             if PhoneWorkoutRouter.shared.open(url) { return closeWhatIsOver() }
+            if SetupLink.isLink(url) {
+                closeWhatIsOver()
+                return openConnection(by: url)
+            }
             PhoneSkillsWidgetRoute.open(url, shell: &shell) {
                 shrinkWorkout()
                 closeWhatIsOver()
@@ -1383,6 +1387,12 @@ struct PhoneRootScreen: View {
     /// Every way to another page leaves the workout first. It goes on in its bar.
     private func shrinkWorkout() {
         if place.train.isWorkoutOpen { place.train.isWorkoutOpen = false }
+    }
+
+    /// The same page for a setup code that came by a link. Nothing is connected until the player presses its button there.
+    private func openConnection(by link: URL) {
+        openConnection()
+        place.settings.form(for: settingsPresentationID, on: shellLayout.style, opensConnection: true, settings: settings).arrive(by: link)
     }
 
     /// Home, with nothing left open over what a tapped notification is about.

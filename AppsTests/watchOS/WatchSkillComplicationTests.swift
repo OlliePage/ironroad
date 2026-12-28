@@ -351,6 +351,12 @@ struct WatchSkillComplicationTests {
         }
     }
 
+    @Test("A setup link opens nothing on the Watch, which is connected by the iPhone or by signing in")
+    func setupLink() throws {
+        let link = try #require(URL(string: "ironroad://connect?code=IRONROAD1.abc"))
+        #expect(WatchComplicationMetric.from(url: link) == nil && !WatchSkillComplicationChoice.isLink(link))
+    }
+
     @Test("Every choice's art is a small, nonempty bitmap and each skill has its own")
     func boundedArt() throws {
         var colour: [String: Data] = [:]
