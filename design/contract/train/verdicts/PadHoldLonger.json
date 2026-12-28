@@ -1,41 +1,61 @@
 {
- "board": "5732aca24e0c74238c819eaa620d04ca2638e0dd934af2c0cbafd61e719d52c3",
- "source": "f7110a7de98fa2879cd35ec5ba655d589c6b4d5c0a175d4823bf8cc1a6266324",
- "photo": "c067e8634575e314d62fb5900afebac99fcbe6697e046bf2b4b31a3f3a2eae8e",
- "commit": "c52363fa52186462fa99e2331f1d74306630b578",
- "builtBy": "holds builder",
- "checkedBy": "the lead, who built none of it",
+ "board": "de7424cde40da121ebfa38d63da7b465723b26a568e799ac61a952460c70cab6",
+ "source": "566deb1fd4b1a01fe0db9102106383b44d49f87e07dee59e303c21da39386a30",
+ "photo": "43c4b474943000fc94c2bf287ec65b47d7ed7c714b82308ebfc14ce61b43dcc6",
+ "commit": "90858b976a51b22783aa2e7abd5741f3f84581b8",
+ "builtBy": "the lead",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "longer-ring": {
    "verdict": "match",
-   "note": "As drawn.",
+   "note": "Filled to 0.783, same ring in the same place.",
    "asked": "The same ring is now a share of 60 seconds: 78% filled."
   },
   "last-time-mark": {
    "verdict": "match",
-   "note": "As drawn.",
+   "note": "Pale mark centred at 0.667 of the way round, same length, width and slope as drawn, with the green past it.",
    "asked": "A pale mark (6 wide, #F2E6C9) crosses the ring at two thirds of the way round, and the green has passed it, where last time's 40 seconds ended."
   },
   "time-left": {
    "verdict": "match",
-   "note": "As drawn.",
+   "note": "'0:13' in yellow, 126 by 60 points, same size and place as drawn. The black shadow is exactly 4 points down and to the right, with a hard edge.",
    "asked": "The time LEFT, '0:13', stands in yellow at 96 points at the foot of the ring, with a hard black shadow 4 points down and to the right."
   },
   "xp-so-far": {
    "verdict": "match",
-   "note": "As drawn. The rise is held by the scorer's tests and by these photographs at two moments; not watched live, because the practice server was not reached.",
-   "asked": "Under the ring are the Core icon, 60 across, and '+897' in yellow at 52 points. The figure rises each second, never falls, and is the app's own sum for the seconds held."
+   "note": "The first comparison found the Core icon 14% smaller than drawn. The drawing was wrong: the app draws that icon at 0.86 everywhere. The board was redrawn, and measured again by the lead: icon and dumbbell agree with it. The rise is held by the scorer's tests and these photographs at two moments.",
+   "asked": "At the ring's right are the Core icon, 60 across, and '+897' in yellow at 52 points. The figure rises each second, never falls, and is the app's own sum for the seconds held."
   },
   "buttons": {
    "verdict": "match",
-   "note": "As drawn. Used on both devices: HOLD LONGER took 0:08 to 0:23, Stop logged the 2 seconds held.",
+   "note": "Used on the iPhone: HOLD LONGER added 15 seconds, and Stop logged the seconds held. Plain Stop and gold HOLD LONGER are equal, 341.5 by 76 with 16 between.",
    "asked": "At the foot are two equal buttons, 341 by 76 with 16 between them: plain 'Stop' at the left, which logs the whole seconds held, and gold 'HOLD LONGER' at the right, which adds 15 seconds each time."
   },
   "longer-same": {
    "verdict": "match",
-   "note": "As drawn.",
+   "note": "Compared pixel by pixel with the app's own Holding photograph: only the ring's fill and mark, the time, the XP, the words to go and the level bar changed. The smaller Core icon is counted under xp-so-far.",
    "asked": "Everything else matches the board PadHolding."
+  },
+  "level-card": {
+   "verdict": "match",
+   "note": "Not seen moving in the running app: the practice exercise scores no XP. The falling figure is held by package tests and these photographs at two moments. Tile 268 by 108, '40' in yellow, '1,344 to go', bar 66% full.",
+   "asked": "Under the XP is a stone tile the width of the space beside the ring and 108 high, with the Core icon, the level '40' in yellow and '1,344 to go' under it; the green bar along its foot is about 66% full. The words count down as the hold goes on, and the level itself does not change before Save."
+  },
+  "then-card": {
+   "verdict": "match",
+   "note": "What it says after the last set of all (Finish) is held by a package test, not seen. Card 699 by 80, 'Then', 'Rope Pushdown', '3 sets, 27.5 kg', words and sizes as drawn. The comma in '3 sets, 27.5 kg' stops on the line the letters stand on; in the drawing it hangs below it.",
+   "asked": "Under the ring, as wide as the buttons, is a dark card 698 by 80: 'Then', 'Rope Pushdown' in cream and '3 sets, 27.5 kg' at the right. It says what comes after this hold: its next set, else the next exercise, else Finish."
+  },
+  "nothing-overlaps": {
+   "verdict": "match",
+   "note": "All parts stand apart and nothing is cut off. The space between the 'Then' card and the buttons is 27 points against 50 drawn, because the app's buttons stand higher.",
+   "asked": "The ring, the XP, the level, what comes next and the buttons stand apart; none covers another or is cut off."
+  },
+  "even-pixels": {
+   "verdict": "match",
+   "note": "Measured: every colour change in the figure falls on a 8-pixel grid, across and down, with none off it. No blurred edges.",
+   "asked": "The figure's drawn pixels are all the same size, 8 by 8 of the screen's, with hard edges and no blur."
   }
  }
 }

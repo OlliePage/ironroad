@@ -39,4 +39,18 @@ struct HoldRingTests {
         let xp = store.holdXP(seconds: elapsed)
         #expect((xp == nil) == (drawn.xp == nil) && abs((xp ?? 0) - (drawn.xp ?? 0)) <= 2, "\(xp ?? -1)")
     }
+
+    @Test("A picture's drawn pixels each cover a whole number of the screen's, on iPhone and iPad", arguments: [
+        // What the figure in the ring, the lists, the cards and the bar are given.
+        (2, [256, 64, 72, 108]), (3, [192, 60, 58, 54, 48, 42, 40]),
+    ] as [(CGFloat, [CGFloat])])
+    func wholePixels(displayScale: CGFloat, rooms: [CGFloat]) {
+        for room in rooms {
+            let side = WholePixelImage.side(within: room, grid: 64, displayScale: displayScale), times = side * displayScale / 64
+            #expect(abs(times - times.rounded()) < 1e-6 && times >= 1, "\(room)")
+            #expect(side <= room * 1.2 && side >= room * 0.8, "\(room)")
+        }
+        // The plain icon stands inside its row on an iPad's list.
+        #expect(WholePixelImage.side(within: 64, grid: 50, displayScale: 2, most: 1.1) == 50)
+    }
 }
