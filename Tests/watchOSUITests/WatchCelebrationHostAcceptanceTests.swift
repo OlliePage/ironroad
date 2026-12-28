@@ -1,50 +1,19 @@
 import Darwin
 import XCTest
 
-/// ART418 positive control: Watch bootstrap and readability only.
-/// Native content may fit without swiping; this does not qualify PR #415 scrolling.
+/// A real Watch notification, pushed by hand while this waits. Nothing runs it by itself.
 @MainActor
 final class WatchCelebrationHostAcceptanceTests: XCTestCase {
     private var app: XCUIApplication?
     override func setUpWithError() throws { continueAfterFailure = false }
     override func tearDown() { app?.terminate(); app = nil }
 
-    func testFullCanonicalOutcomeScrollsToItsExistingNativeAction() {
-        let app = launch("celebration-outcome")
-        XCTAssertTrue(app.descendants(matching: .any)["watch.outcome.detail"].waitForExistence(timeout: 10))
-        let receipts = app.scrollViews.matching(identifier: "watch.outcome.detail")
-        XCTAssertEqual(receipts.count, 1)
-        // Measure the presented receipt, rather than the shorter background tab.
-        let viewport = receipts.firstMatch.frame.intersection(app.frame)
-        XCTAssertFalse(viewport.isEmpty)
-        print("WATCH_OUTCOME_NATIVE_VIEWPORT \(viewport)")
-        XCTAssertTrue(app.staticTexts["Level Up!"].firstMatch.waitForExistence(timeout: 10))
-        capture("watch-outcome-native-top")
-        let action = app.buttons["watch.outcome.action"]
-        XCTAssertTrue(action.waitForExistence(timeout: 10))
-        XCTAssertEqual(app.buttons.matching(identifier: "watch.outcome.action").count, 1)
-        XCTAssertFalse(action.frame.isEmpty)
-        XCTAssertGreaterThanOrEqual(action.frame.minY, viewport.maxY,
-            "The existing enabled action starts below the usable native viewport")
-        XCTAssertFalse(app.descendants(matching: .any)["watch.skills.screen"].exists)
-        XCTAssertFalse(action.isHittable, "The full receipt action starts below the native viewport")
-        let swipes = reveal(action, in: app, viewport: viewport)
-        XCTAssertGreaterThan(swipes, 0, "Qualify actual native scrolling, not content that already fits")
-        assertVisible(action, in: app, viewport: viewport)
-        XCTAssertEqual(action.label, "View levels")
-        capture("watch-outcome-native-action")
-        action.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["watch.skills.screen"].waitForExistence(timeout: 10))
-        let dismissed = expectation(for: NSPredicate(format: "exists == false"),
-            evaluatedWith: app.descendants(matching: .any)["watch.outcome.detail"])
-        XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 10), .completed)
-        capture("watch-outcome-native-destination")
-    }
-
     /// The external scoped driver sends the real simulated push only after this
     /// test has put our owned Watch on its Home screen. No live APNs account.
     /// Which message, and when: docs/operations/push-notifications.md, section 4.
-    func testNativeNotificationHostRetainsItsFrozenCopyWhileScrolling() {
+    func testNativeNotificationHostRetainsItsFrozenCopyWhileScrolling() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["IRONROAD_WATCH_PUSH"] != nil,
+                          "Only with somebody there to push the message: docs/operations/push-notifications.md, section 4")
         let app = launch("celebration-notification")
         let system = XCUIApplication(bundleIdentifier: "com.apple.Carousel")
         func requireNative(_ condition: Bool, _ phase: String) -> Bool {

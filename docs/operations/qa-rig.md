@@ -1054,7 +1054,7 @@ python3 tools/qa/check_train.py phone \
 `phone` fills the same server and runs one named screen test of the built app, which
 connects through the real Settings (`Tests/iOSUITests/PracticeServer.swift`). Build it
 first with `build-for-testing`, without `Secrets/worlds.json`. The Simulator's name must
-start with `qa-train-`, `sh-train-` or `nt-train-`, because the app on it is removed, its keychain
+start with `qa-train-`, `sh-train-`, `nt-train-` or `qa-journeys-`, because the app on it is removed, its keychain
 emptied and the practice certificate trusted, so that every run begins as on a new phone.
 The eight weeks' results and celebrations are marked as read, or they would cover the
 first screen. Through a second listener on this Mac, with a key of its own, the test can stop
@@ -1076,6 +1076,10 @@ Success means exactly that one test ran and passed. `--no-routines` leaves the r
 out, to see a test fail for want of them; `--packages <folder>` reuses the packages
 the build downloaded. Xcode records the setup code as it is typed, so its log is
 private: keep the log and the result bundle on this Mac.
+
+The iPad has a journey of its own, `IronroadPadTests/testAWholeLift`, run the same way on an
+iPad Simulator: most of Legs A with the app turned, closed and opened on the way, the result,
+Hevy's copy and the Log.
 
 History older than the database earns XP but no Kinetics, because a new database pays
 those only from the day it was made.
