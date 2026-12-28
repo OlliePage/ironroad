@@ -8325,16 +8325,17 @@
       "id": "sh-number-comma",
       "area": "shell",
       "title": "The comma in big numbers hangs where it should",
-      "status": "active",
+      "status": "paused",
       "size": "S",
       "summary": "The comma in figures such as 1,745 sits too high and reads like a raised mark; it should hang just below the line.",
-      "session": "claude/sh-number-comma — proving the comma's position in an app test, then fixing it",
       "depends": [
         "sh-train-hold-cards"
       ],
       "evidence": [],
       "updated": "2026-12-28",
-      "releaseExemption": "A small fault in how figures are drawn; the iPhone game does not wait for it."
+      "releaseExemption": "A small fault in how figures are drawn; the iPhone game does not wait for it.",
+      "branch": "claude/sh-number-comma",
+      "pauseReason": "Fix and test pushed, never run in the app: the day's 30 test minutes ran out. Next: run HouseCommaTests before and after the fix on iPhone and Watch, photograph a page of figures."
     },
     {
       "id": "it-coins-removed",
