@@ -206,6 +206,12 @@ private func names(_ holders: [MedalHolder]) -> [String] { holders.map { "\($0.m
 
     private func marksTheEnd(_ x: Double, _ width: Double) -> Bool { x == width }
 
+    @Test func thoseWhoHaveFinishedDoNotHideEachOther() {
+        let placed = MarkerStack.place([.init(id: "gold", x: 380, gap: -1_600), .init(id: "silver", x: 350, gap: -1_100)],
+                                       you: 285, width: 342, touching: 17)
+        #expect(placed == [.init(id: "silver", x: 342, lift: 0), .init(id: "gold", x: 342, lift: -12)])
+    }
+
     @Test func theNearestStandsClosestToTheLine() {
         let placed = MarkerStack.place([.init(id: "far", x: 108, gap: -140), .init(id: "near", x: 101, gap: -20), .init(id: "behind", x: 96, gap: 70)],
                                        you: 100, width: 342, touching: 17)

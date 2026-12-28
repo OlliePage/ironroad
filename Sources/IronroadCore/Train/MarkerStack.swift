@@ -29,13 +29,14 @@ public enum MarkerStack {
     public static func place<ID>(_ markers: [StripMarker<ID>], you: Double, width: Double, touching: Double) -> [PlacedMarker<ID>] {
         var steps: [(x: Double, isAhead: Bool, step: Int)] = []
         return markers.sorted { abs($0.gap) < abs($1.gap) }.map { marker in
-            let isAhead = marker.gap < 0
-            let step = steps.reduce(abs(marker.x - you) < touching ? 1 : 0) { step, other in
-                other.isAhead == isAhead && abs(other.x - marker.x) < touching - 3 ? max(step, other.step + 1) : step
+            // Those past the end all wait there, so they are compared there.
+            let x = min(max(marker.x, 0), width), isAhead = marker.gap < 0
+            let step = steps.reduce(abs(x - you) < touching ? 1 : 0) { step, other in
+                other.isAhead == isAhead && abs(other.x - x) < touching - 3 ? max(step, other.step + 1) : step
             }
-            steps.append((marker.x, isAhead, step))
+            steps.append((x, isAhead, step))
             let lift = step == 0 ? 0 : 12 + 6 * Double(step - 1)
-            return PlacedMarker(id: marker.id, x: min(max(marker.x, 0), width), lift: isAhead ? -lift : lift)
+            return PlacedMarker(id: marker.id, x: x, lift: isAhead ? -lift : lift)
         }
     }
 }
