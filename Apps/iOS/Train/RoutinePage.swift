@@ -70,6 +70,7 @@ struct RoutineName: View {
 
 struct RoutineBackButton: View {
     let action: () -> Void
+    var identifier = "train.routine.back"
 
     var body: some View {
         Button(action: action) {
@@ -79,7 +80,7 @@ struct RoutineBackButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("train.routine.back")
+        .accessibilityIdentifier(identifier)
     }
 }
 
@@ -232,6 +233,7 @@ struct RoutinePage: View {
     let store: RoutineStore
     let place: TrainPlace
     let page: RoutineStore.Page
+    let shelf: RoutineShelf
     let exercises: [TrainExerciseListing]
     /// Off where the shell's own title says the name.
     let showsName: Bool
@@ -245,6 +247,8 @@ struct RoutinePage: View {
     var body: some View {
         if let list = RoutineList.presentation(page, place, exercises) {
             RoutineList(store: store, place: place, page: page, list: list, isPad: !showsName, close: close)
+        } else if let over = RoutineOver(store: store, place: place, page: page, shelf: shelf, margin: margin) {
+            over
         } else {
             sheet
         }
@@ -257,6 +261,9 @@ struct RoutinePage: View {
                     RoutineName(store: store, title: page.document.title, size: 36, back: close)
                 }
                 RoutineSummary(page: page)
+                if shelf.isNewerInHevy, store.answeredID != page.document.id {
+                    NewerInHevyBand { place.showOver(.hevysVersion) }.padding(.top, 6)
+                }
             }
             .padding(.horizontal, margin)
             ScrollViewReader { reader in
@@ -266,7 +273,7 @@ struct RoutinePage: View {
                             card(exercise, isLifted, grip)
                         }
                         if !exercises.isEmpty { AddExercisesButton { place.addToRoutine() }.padding(.top, page.document.exercises.isEmpty ? 0 : 8) }
-                        if !page.isHevys { RoutineDelete(store: store, close: close).padding(.top, 14) }
+                        RoutineFoot(store: store, place: place, page: page, shelf: shelf, close: close).padding(.top, 14)
                     }
                     .padding(EdgeInsets(top: 4, leading: margin, bottom: 150, trailing: margin))
                 }
@@ -370,6 +377,65 @@ struct RoutineList: View {
     }
 }
 
+/// What stands over a routine's page, if anything does: the folders it can go
+/// into, or Hevy's newer version of it.
+struct RoutineOver: View {
+    let store: RoutineStore
+    let place: TrainPlace
+    let page: RoutineStore.Page
+    let shelf: RoutineShelf
+    let margin: CGFloat
+    private let isHevys: Bool
+
+    init?(store: RoutineStore, place: TrainPlace, page: RoutineStore.Page, shelf: RoutineShelf, margin: CGFloat) {
+        switch place.panel {
+        case .folders: isHevys = false
+        case .hevysVersion: isHevys = true
+        default: return nil
+        }
+        (self.store, self.place, self.page, self.shelf, self.margin) = (store, place, page, shelf, margin)
+    }
+
+    var body: some View {
+        if isHevys {
+            HevyVersionPage(store: store, page: page, margin: margin) { place.panel = nil }
+        } else {
+            RoutineFolderPicker(store: store, title: page.document.title, shelf: shelf, margin: margin) { place.panel = nil }
+        }
+    }
+}
+
+/// Below a routine's exercises: where it is kept, and its end. A ready-made one
+/// is kept nowhere until it is the player's own.
+struct RoutineFoot: View {
+    let store: RoutineStore
+    let place: TrainPlace
+    let page: RoutineStore.Page
+    let shelf: RoutineShelf
+    var isPad = false
+    let close: () -> Void
+
+    var body: some View {
+        let layout = isPad ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+        layout {
+            if shelf.folders != nil, !StarterRoutines.isStarter(page.document.id), !page.document.exercises.isEmpty {
+                Button { place.showOver(.folders) } label: {
+                    Text(WorkoutLogCopy.moveToFolder)
+                        .font(IronroadStyle.gameFont(size: 20))
+                        .foregroundStyle(IronroadStyle.cream)
+                        .fixedSize()
+                        .padding(.horizontal, 16)
+                        .frame(height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("train.routine.move")
+            }
+            RoutineDelete(store: store, close: close)
+        }
+    }
+}
+
 /// It asks nothing first: Undo stands on the list it goes back to.
 struct RoutineDelete: View {
     let store: RoutineStore
@@ -470,7 +536,7 @@ struct RoutinePanels: ViewModifier {
             return Sheet(isKind: false, content: AnyView(
                 TypedEntryPanel(field: field, set: set, place: place, isCard: false, keepDistance: { change(.metres($0)) },
                                 keepTime: { change(.seconds($0)) })))
-        case .typedHold, .discard, .swap, .addExercises:
+        case .typedHold, .discard, .swap, .addExercises, .folders, .hevysVersion:
             return nil
         }
     }
@@ -486,7 +552,7 @@ struct RoutineHost: ViewModifier {
         content.overlay {
             ZStack {
                 if isPhone, place.isRoutineListOpen {
-                    RoutineListPage(routines: store.home?.routines ?? [], canMake: !store.exerciseList.exercises.isEmpty,
+                    RoutineListPage(routines: store.home?.routines ?? [], newIDs: store.newRoutineIDs, canMake: !store.exerciseList.exercises.isEmpty,
                                     open: { place.openRoutine($0, store) }, make: { place.makeRoutine(store) },
                                     close: { place.isRoutineListOpen = false })
                         .padding(.top, 2)
@@ -497,7 +563,8 @@ struct RoutineHost: ViewModifier {
                 if isPhone, place.isRoutineOpen {
                     ZStack(alignment: .top) {
                         if let page = store.routines.page {
-                            RoutinePage(store: store.routines, place: place, page: page, exercises: store.exerciseList.exercises, showsName: true, margin: 16,
+                            RoutinePage(store: store.routines, place: place, page: page, shelf: RoutineShelf(store.home, page.document),
+                                        exercises: store.exerciseList.exercises, showsName: true, margin: 16,
                                         start: { place.startRoutine(store) }, close: { place.closeRoutine(store) })
                         } else {
                             // Never read here, and no signal yet.
@@ -522,6 +589,12 @@ struct RoutineHost: ViewModifier {
 }
 
 extension TrainPlace {
+    /// Over a routine's page, whose open exercise is shut first.
+    func showOver(_ panel: Panel) {
+        closeExercise()
+        self.panel = panel
+    }
+
     func addToRoutine() {
         closeExercise()
         panel = .addExercises

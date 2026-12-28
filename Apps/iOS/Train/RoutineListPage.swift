@@ -5,6 +5,8 @@ import SwiftUI
 /// with none, `RoutineFirst` on iPhone, and `PadRoutineList` on iPad.
 struct RoutineListPage: View {
     let routines: [TrainRoutineCard]
+    /// Those that came in with the last update.
+    let newIDs: Set<String>
     /// There is a list of exercises to make one from.
     let canMake: Bool
     /// The shell's own title has the name there.
@@ -63,10 +65,11 @@ struct RoutineListPage: View {
                     IronroadStyle.wordsText(routine.title, size: routine.title.count > 24 ? 22 : 28)
                         .foregroundStyle(IronroadStyle.figure)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if routine.source == "hevy" { HevyMark() }
+                    if routine.cameFromHevy { HevyMark() }
                 }
                 IronroadStyle.wordsText(WorkoutLogCopy.size(sets: routine.setCount, minutes: routine.minutes), size: 20)
                     .foregroundStyle(IronroadStyle.muted)
+                RoutineUpdateMark(isNew: newIDs.contains(routine.routineID), isNewer: routine.isNewerInHevy == true, size: 18)
                 HStack(spacing: 7) {
                     ForEach(Array(routine.templateIDs.prefix(5).enumerated()), id: \.offset) { _, id in
                         let shape = RoundedRectangle(cornerRadius: 7)

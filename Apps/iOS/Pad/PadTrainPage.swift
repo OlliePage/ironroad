@@ -5,6 +5,7 @@ import SwiftUI
 /// chosen one at the right. A tap on the card opens that routine's own page.
 struct PadTrainPage: View {
     let home: TrainHomePayload
+    let newIDs: Set<String>
     let chosen: TrainRoutineCard?
     let snapshots: [SkillSnapshot]
     let layout: TrainPageLayout
@@ -21,7 +22,7 @@ struct PadTrainPage: View {
     var body: some View {
         HStack(alignment: .top, spacing: layout.work.minX - (layout.exercises?.maxX ?? 0)) {
             ScrollView {
-                TrainRoutineList(routines: home.routines, chosenID: chosen?.routineID, isEmpty: home.routines.isEmpty,
+                TrainRoutineList(routines: home.routines, newIDs: newIDs, chosenID: chosen?.routineID, isEmpty: home.routines.isEmpty,
                                  sizes: sizes, choose: choose)
             }
             .scrollIndicators(.hidden)

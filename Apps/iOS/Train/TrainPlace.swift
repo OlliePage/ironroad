@@ -19,12 +19,14 @@ final class TrainPlace {
         case discard
         /// The list of exercises, for one in place of this, or for more.
         case swap(UUID), addExercises
+        /// Over a routine's page: the folders it can go into, and Hevy's newer version of it.
+        case folders, hevysVersion
 
         /// The set it is about.
         var row: LiveWorkout.RowReference? {
             switch self {
             case .weight(let row), .kind(let row), .entry(let row, _), .typedHold(let row): row
-            case .discard, .swap, .addExercises: nil
+            case .discard, .swap, .addExercises, .folders, .hevysVersion: nil
             }
         }
     }

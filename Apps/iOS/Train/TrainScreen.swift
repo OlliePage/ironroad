@@ -273,6 +273,7 @@ struct TrainInReach: View {
 /// TRAIN in one column: the routine to start, what it brings, and the others.
 struct TrainScreen: View {
     let home: TrainHomePayload
+    let newIDs: Set<String>
     let chosen: TrainRoutineCard?
     let snapshots: [SkillSnapshot]
     let sizes: TrainSizes
@@ -306,7 +307,7 @@ struct TrainScreen: View {
                         .padding(.top, chosen == nil ? 0 : sizes.tileGap)
                     }
                     let others = home.routines.filter { $0.routineID != chosen?.routineID }
-                    TrainRoutineList(routines: others, chosenID: nil, isEmpty: home.routines.isEmpty, sizes: sizes) { id in
+                    TrainRoutineList(routines: others, newIDs: newIDs, chosenID: nil, isEmpty: home.routines.isEmpty, sizes: sizes) { id in
                         choose(id)
                         // The card is above: from far down the list a tap would seem to do nothing.
                         withAnimation(.easeInOut(duration: 0.28)) { scroll.scrollTo(Self.card, anchor: .top) }

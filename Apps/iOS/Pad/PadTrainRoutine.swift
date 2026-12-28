@@ -7,6 +7,7 @@ struct PadTrainRoutine: View {
     let store: RoutineStore
     let place: TrainPlace
     let page: RoutineStore.Page
+    let shelf: RoutineShelf
     let exercises: [TrainExerciseListing]
     let layout: TrainPageLayout
     let start: () -> Void
@@ -25,6 +26,8 @@ struct PadTrainRoutine: View {
             ZStack {
                 if case .swap = place.panel, let list = RoutineList.presentation(page, place, exercises) {
                     RoutineList(store: store, place: place, page: page, list: list, isPad: true, close: close)
+                } else if let over = RoutineOver(store: store, place: place, page: page, shelf: shelf, margin: 0) {
+                    over
                 } else if let chosen {
                     sets(chosen).id(chosen.id)
                 } else if !exercises.isEmpty {
@@ -50,6 +53,9 @@ struct PadTrainRoutine: View {
 
     private var left: some View {
         VStack(spacing: 12) {
+            if shelf.isNewerInHevy, store.answeredID != page.document.id {
+                NewerInHevyBand { place.showOver(.hevysVersion) }
+            }
             ScrollView {
                 VStack(spacing: 4) {
                     RoutineCards(page: page, gap: sizes.gap, move: { store.move(exercise: $0, to: $1) }) { exercise, isLifted, grip in
@@ -57,8 +63,8 @@ struct PadTrainRoutine: View {
                     }
                     if chosen != nil, !exercises.isEmpty {
                         AddExercisesButton { place.closeExercise() }.padding(.top, 4)
-                    } else if !page.isHevys, !page.document.exercises.isEmpty {
-                        RoutineDelete(store: store, close: close)
+                    } else if !page.document.exercises.isEmpty {
+                        RoutineFoot(store: store, place: place, page: page, shelf: shelf, isPad: true, close: close)
                     }
                 }
             }

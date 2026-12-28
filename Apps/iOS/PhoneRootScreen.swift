@@ -962,6 +962,11 @@ struct PhoneRootScreen: View {
                 Task { await energyStore?.refresh() }
             }
             xpForecast.follow(workoutCoordinator)
+            xpForecast.onUpdate = { [weak liveWorkout] library in
+                liveWorkout?.updated(library)
+                Task { await liveWorkout?.refreshHome() }
+            }
+            liveWorkout.onUpdate = { [weak xpForecast] in xpForecast?.updated($0) }
             bagStore.onPayChanged = { [weak xpForecast] in Task { await xpForecast?.refreshShown() } }
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
