@@ -130,7 +130,7 @@ struct WorkoutPourScreen<List: View>: View {
         FinishColumns(isPad: isPad, contentPadding: contentPadding, hasList: hasList, list: listWithRecords) {
             if isChestOpen { chestPage } else { pour }
         }
-        .onGeometryChange(for: Bool.self) { proxy in
+        .onGeometryChange(for: Bool.self) { [hasList, isPad, contentPadding] proxy in
             hasList && isPad && proxy.size.width - 2 * contentPadding >= TrainPageLayout.twoColumnWidth
         } action: { hasColumn = $0 }
         .contentShape(Rectangle())
