@@ -1,0 +1,6 @@
+origin: generated
+tool: drawn in code by tools/art/train_medals.py; no image model
+date: 2026-12-28
+subject: sh-train-medals concept
+status: proposed
+prompt: The coin of the silver medal alone, 17 by 17, for the strip, the map and above a ghost.

@@ -1,0 +1,6 @@
+origin: generated
+tool: drawn in code by tools/art/train_medals.py; no image model
+date: 2026-12-28
+subject: sh-train-medals concept
+status: proposed
+prompt: A bronze medal, 23 by 29, on a blue ribbon edged in yellow to match the rosette, with its place cut into the coin.

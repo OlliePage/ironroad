@@ -42,6 +42,10 @@ until the ghost") and `sh-train-ghost` (7b; `shell`, L; after it, and the node l
   rowing and cycling add
   their own kits in 14 and 15.
 - A 30 frames a second ceiling. Drawing stops when paused, asleep or behind another page.
+- **Changed on 28 December 2026** for [medals](2026-12-28-train-medals.md), which come straight after this slice: Tasks 2, 4, 5, 7, 8 and 9. Medals
+  themselves are not built here. `Medals`, `MedalKind` and `MedalEffort` are already in `Sources/IronroadCore/Train/`.
+- **The road and the strip must agree** (Ollie, that day). Whoever has passed the level on the strip has passed its stone on the road, and one list
+  of metres, worked out once for each frame, feeds the road, badge, strip, numbers and chart.
 
 ## Pictures to draw first
 
@@ -123,8 +127,11 @@ public enum GhostScale {
     /// Points from you; minus is behind. gap = you minus the ghost.
     public static func offset(gap: Double, width: Double) -> Double
     public static func isOnScreen(gap: Double) -> Bool
+    /// A level's stone: `offset` to 48 m, then straight on at the slope it has there, so it slides in from about 130 m.
+    public static func stoneOffset(gap: Double, width: Double) -> Double
 }
 ```
+- [ ] Failing test for the stone: the same as `offset` at 2, 14 and 48 m; at 402 wide, 130 m ahead is 254 from you; it never falls as the gap grows.
 - [ ] Failing test `GhostScaleTests`, width 402, you in front: 2 m gives −15.6, 14 m −79.3, 60 m −166.2 and off screen, 175 m
   −212.8 and off screen; the same behind you with the sign changed; 47 m on, 48 m off, at widths 208, 375, 402 and 1194; never
   falls as the gap grows from 0 to 5,000.
@@ -147,6 +154,9 @@ public enum GhostScale {
 `outing-<uuid>`, and they have no `recordID`, which slice 6's app already allows. The same run in two tables is one row: starts
 and ends within 2 s, and distances within 5% when both have one; `activity_record` wins, then Hevy, then the diary. No route is
 added and no migration.
+
+The read behind it is `readActivityEfforts(kind: MedalKind, in: Database, for: UserID) throws -> [MedalEffort]`, every effort of that kind, which medals use
+too; the route pages it. A Hevy workout of several sets gives one effort for each set, never their sum: five 1 km intervals are not a 5 km run.
 
 - [ ] Failing tests in `SQLiteActivityTrackStoreTests`: one run in all three tables gives one row with `hasTrack` true; a Hevy
   treadmill set of 3,000 m in 1,000 s is there; one with no distance is not; a deleted workout's set is not; a rowing set is not;
@@ -174,7 +184,6 @@ public struct GhostOffer: Sendable, Equatable {
 }
 public enum GhostChoices {
     public static func offer(from history: [RunHistoryItem], plannedMetres: Double?, activity: ActivityType) -> [GhostOffer]
-    public static func bestDistances(for activity: ActivityType) -> [Double]   // 14 and 15 add theirs
 }
 ```
 Rules. Even: `t × average speed`. Recorded: straight lines between the 10-second points from (0, 0), the last being
@@ -182,18 +191,14 @@ Rules. Even: `t × average speed`. Recorded: straight lines between the 10-secon
 ahead: `you + headStartMetres` always (the board's −9 m), no overtake; its pace is yours, read "With you". A past run with no track
 moves at its average and
 its row says "average pace". Offers, for the chosen kind of outing: **Last time**, the newest. **Your usual**, the last ten runs'
-whole time over whole distance; from two runs up. **Your best N km**: bests are kept at the usual race distances, for
-running and walking 1, 3, 5 and 10 km, half marathon and marathon. A run within 5 per cent of one counts for it, and the quickest
-average wins. Offered is the best at the set distance; with none there, the one at the nearest distance that has one, the shorter
-when equally near, by its true name (6 km set gives "Your best 5 km"); with no set distance, the quickest of them. With no run at any of
-them, the quickest run of 1 km or more, named to the nearest half kilometre. The rosette in History is on the quickest run of all,
-never one under 1 km. **History**, from two runs. **Set a pace**, starting at the one
+whole time over whole distance; from two runs up. **Your best N km** is `Medals(_:kind:).offer(planned:)`'s `best`, by that offer's `distance`: 6 km set gives
+"Your best 6 km" when one has been run. Nothing here ranks runs itself, so this row and the medals never talk of different distances. No rosette in History. **History**, from two runs. **Set a pace**, starting at the one
 last set on this device, else the usual, else 6:00 per km (walk 10:42). **Nobody.** First choice is last time, else Set a pace.
 
 - [ ] Failing tests `GhostTests`: even 5:30 pace is 1,000 m at 330 s; track [30, 50] with 60 m in 25 s gives 15 at 5 s, 40 at 15
   s, 60 at 25 s and 84 at 35 s; an app-closed straight stretch is even; joined at 600 s and 1,809 m stays continuous at 600 and
   adds only its own metres after; Just ahead at any time is 9. `GhostChoicesTests`: the board's 47 runs with 6 km set
-  give "Your best 5 km", 14 November, 5:19, and the same with no distance set; with 10 km set, their quickest 10 km as "Your best
+  give "Your best 6 km", 23 July, 5:33; with 10 km set, their quickest 10 km as "Your best
   10 km"; a 400 m run at 3:00 is not a best; one run of 6,480 m alone is "Your best 6.5 km"; one run gives no usual; none gives Set
   a pace and Nobody; walks never appear for a run.
 - [ ] `swift test --filter 'GhostTests|GhostChoicesTests'`, expect missing types. Implement, pass, commit.
@@ -229,7 +234,8 @@ public struct JourneyKit: Sendable, Equatable {                 // what differs 
     public static let running, walking: JourneyKit              // the same but for usualSpeed: 6:00 and 10:42 per km
 }
 public enum PaceUnit: Sendable, Equatable { case perKilometre }  // its words, its press (to the next multiple of 5 s), and back to metres a second
-JourneyFrame(yourMetres:ghostMetres:kit:yourCycles: Double? = nil, paused:size:stones:burst:)   // yourCycles nil: from the metres
+public struct JourneyGhost: Sendable, Equatable { public let metres: Double, isMain: Bool, medal: Medal? }   // this slice only makes the main one
+JourneyFrame(yourMetres:ghosts: [JourneyGhost], kit:yourCycles: Double? = nil, paused:size:stones:burst:)   // yourCycles nil: from the metres
 ```
 `JourneyFrame` holds whole art pixels, and `JourneyScene` only draws it with `.interpolation(.none)` in a `TimelineView` at 30 a
 second. Scale: a drawing shown at 2 on iPhone, 2.5 on iPad from 900 points wide (the board's 180×140 runner), 1 on Watch. The
@@ -263,7 +269,7 @@ each 10 s. **Which skill:** with no set distance but a ghost that was a whole ru
 with a set pace, Just ahead or Nobody it stays slice 6's rule. When the skill changes, the old one's unpassed stones leave the
 strip and nothing already fired is taken back. A level is passed when that skill's shown XP, which never falls (`highestXP`),
 reaches it; its stone then turns green for good. If the stone is still ahead of you it is moved to you. A stone stands on the road
-only within the screen's own metres. Fireworks: three small bursts, 2.35 s, behind the figures, fixed in the sky above the stone,
+by `GhostScale.stoneOffset`, at the foot of the wall behind the runners and at 78% of its size, as board `MedalRun` draws it. Fireworks: three small bursts, 2.35 s, behind the figures, fixed in the sky above the stone,
 or above the roadside where there is none. Two levels at once play one after the other. In the numbers view only the marker turns
 green. "62 in 970 m" becomes "62 waiting" in green. It is a preview; the banner waits for Save.
 
@@ -275,11 +281,10 @@ green. "62 in 970 m" becomes "62 waiting" in green. It is a preview; the banner 
 
 ### Task 9: Choosing the ghost
 
-- [ ] Set-up gains "Run with" (`train.run.with`) in the order of Task 5, each row with name, small line and pace, and one gold
+- [ ] Set-up gains "Run with" (`train.run.with`) in the order of Task 5, each row 58 high (not the board's 70, to leave room for medals) with name, small line and pace, and one gold
   mark. Set a pace: − and + 5 s from 2:30 to 15:00 per km, with the finish time for the set distance ("33:00 for 6 km"). History
   opens the app's own panel, not a system sheet (boards `PickHist`, `PickFast`, `PickNear`): title, "47 runs", then Newest,
-  Fastest, Nearest 6 km (only with a set distance); month headings under Newest only; equal ones newest first; a rosette on the
-  best. Picking one closes it and that run takes History's place in the list; pressing it opens History again.
+  Fastest, Nearest 6 km (only with a set distance); month headings under Newest only; Fastest is grouped by `MedalKind.distance`, the set one first; equal ones newest first; no rosette. Picking one closes it and that run takes History's place in the list; pressing it opens History again.
 - [ ] The whole history is fetched in pages of 200, at most 1,000, and kept on disk per account and kind. START never waits for
   it: the chosen track is fetched when chosen and copied into the run's envelope. No signal and no copy: that ghost moves at its
   average pace.
