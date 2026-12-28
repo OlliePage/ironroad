@@ -35,7 +35,8 @@ struct TrainShellTests {
 
     /// Never the app's own folder, which on this simulator may hold a real workout.
     private static func files() -> LiveWorkoutFiles {
-        LiveWorkoutFiles(directory: FileManager.default.temporaryDirectory.appendingPathComponent("shell-\(UUID().uuidString)"))
+        LiveWorkoutFiles(directory: FileManager.default.temporaryDirectory
+            .appendingPathComponent("train-shell-\(UUID().uuidString)", isDirectory: true))
     }
 
     private static func store(_ client: SkillsAPIClient?) -> LiveWorkoutStore {
