@@ -87,7 +87,11 @@ struct LiveWorkoutScreen: View {
         store.change { $0.bringForward(next) }
     }
 
-    private func finish() { place.panel = .finish }
+    /// `FinishWorkoutScreen` takes this page's place.
+    private func finish() {
+        place.panel = nil
+        Task { await store.beginFinish() }
+    }
 
     // MARK: - The page
 
@@ -320,7 +324,7 @@ struct LiveWorkoutScreen: View {
                 place.panel = nil
                 store.change { $0.removeSet(row) }
             }))
-        case .finish, .discard:
+        case .discard:
             return nil
         }
     }

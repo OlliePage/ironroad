@@ -97,6 +97,7 @@ struct PadLogPage: View {
     let itemLog: PhoneItemLogStore
     let isActive: Bool
     @Environment(\.shellLayout) private var shell
+    @Environment(LiveWorkoutStore.self) private var liveWorkout: LiveWorkoutStore?
     @FocusState private var isSearching: Bool
 
     var body: some View {
@@ -174,7 +175,11 @@ struct PadLogPage: View {
     private func workouts(_ layout: LogPageLayout, height: CGFloat, top: CGFloat) -> some View {
         if viewModel.workouts.isEmpty {
             ScrollView {
-                state.frame(maxWidth: 440).padding(.top, 44).frame(maxWidth: .infinity)
+                VStack(spacing: 10) {
+                    UnsentWorkoutRows(logged: [])
+                    state.padding(.top, 44)
+                }
+                .frame(maxWidth: 440).frame(maxWidth: .infinity)
             }
             .scrollIndicators(.hidden)
             .refreshable { await refresh() }
@@ -222,7 +227,7 @@ struct PadLogPage: View {
         } else if let errorMessage = viewModel.errorMessage {
             PhoneLogMessagePanel(title: "LOG UNAVAILABLE", message: errorMessage, icon: .pixels(PhoneLogPixelArt.lock),
                                  seed: 3_001, actionTitle: "TRY AGAIN") { Task { await refresh() } }
-        } else {
+        } else if liveWorkout?.unsent.isEmpty != false {
             PhoneLogMessagePanel(title: "NO WORKOUTS YET", message: "Complete a workout and it will appear here.",
                                  icon: .journal, seed: 3_002)
         }
@@ -331,6 +336,7 @@ private struct PadLogWorkoutList: View {
                                              colour: IronroadStyle.lagging, seed: 3_003)
                             .listRowInsets(insets)
                     }
+                    UnsentWorkoutRows(logged: viewModel.workouts, insets: insets)
                     ForEach(viewModel.workouts) { workout in
                         card(workout)
                             .listRowInsets(insets)

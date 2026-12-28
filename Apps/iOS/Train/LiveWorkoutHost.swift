@@ -18,6 +18,7 @@ struct LiveWorkoutHost: ViewModifier {
     private func leave() {
         withAnimation(isPad ? nil : .easeInOut(duration: 0.28)) {
             place.isWorkoutOpen = false
+            store.leaveFinish()
             store.leave()
         }
         openTrain()
@@ -26,7 +27,10 @@ struct LiveWorkoutHost: ViewModifier {
     /// The workout to be logged, or only to be looked at (`TrainBuild.canLog`).
     @ViewBuilder
     private func page(_ workout: LiveWorkout) -> some View {
-        if store.canLog {
+        if let finish = store.finish {
+            FinishWorkoutScreen(store: store, place: place, finish: finish, isInFront: isInFront, isPad: isPad,
+                                contentPadding: layout.contentPadding, leave: leave)
+        } else if store.canLog {
             LiveWorkoutScreen(store: store, place: place, workout: workout, isInFront: isInFront, isPad: isPad,
                               contentPadding: layout.contentPadding)
         } else {
@@ -43,7 +47,7 @@ struct LiveWorkoutHost: ViewModifier {
     func body(content: Content) -> some View {
         content
             .overlay {
-                if let workout = store.workout {
+                if let workout = store.workout ?? store.finish?.workout {
                     GeometryReader { proxy in
                         let frame = layout.workoutFrame(.page, in: proxy.size)
                         page(workout)
@@ -53,7 +57,7 @@ struct LiveWorkoutHost: ViewModifier {
                         .offset(x: frame.minX, y: frame.minY + (isInFront || isPad ? 0 : proxy.size.height * 0.5))
                         .opacity(isInFront ? 1 : 0)
                         .allowsHitTesting(isInFront)
-                        if let bar = layout.liveBar {
+                        if store.workout != nil, let bar = layout.liveBar {
                             LiveWorkoutBar(workout: workout, isPad: isPad, canLog: store.canLog, open: { place.isWorkoutOpen = true })
                                 .frame(width: bar.width)
                                 .fixedSize(horizontal: false, vertical: true)

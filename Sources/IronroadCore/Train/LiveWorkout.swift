@@ -176,6 +176,14 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
 
     public var hasLoggedSets: Bool { blocks.contains { $0.loggedCount > 0 } }
 
+    /// The sets done, as the exercises' own lines count them: warm-ups only
+    /// where there is nothing else.
+    public var setsDone: Int {
+        let done = blocks.flatMap(\.rows).filter { $0.loggedAt != nil }
+        let working = done.count { !$0.set.isWarmUp }
+        return working == 0 ? done.count : working
+    }
+
     private var lastLoggedAt: Date? { blocks.flatMap(\.rows).compactMap(\.loggedAt).max() }
 
     /// The neighbouring exercises that share this one's superset number, itself

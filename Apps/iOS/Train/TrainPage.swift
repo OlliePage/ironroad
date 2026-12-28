@@ -17,6 +17,11 @@ struct TrainPage: View {
     var body: some View {
         VStack(spacing: 0) {
             if store.workout == nil { DraftProblemNotice(store: store).padding(.bottom, 10) }
+            // The app closed on this question, so it is asked where the workout was.
+            if let asked = store.unsent.first(where: { $0.question != nil }) {
+                UnsentWorkoutRow(unsent: asked, store: store).padding(.bottom, 10)
+            }
+            ForEach(store.unreadable) { UnreadableWorkoutNotice(unreadable: $0, store: store).padding(.bottom, 10) }
             GeometryReader { proxy in
                 // Before what was read last: START could do nothing, and say nothing.
                 if store.homeProblem == .notConnected {

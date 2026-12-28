@@ -9,7 +9,8 @@ import UserNotifications
 /// nothing kept, but with `--ironroad-train-keeps` it finds what the one before
 /// left, as a closed app does. `--ironroad-train-draft <newer|damaged|unwritable>`
 /// begins with something wrong on the disk. `--ironroad-train-alerts` asks for
-/// alerts and sets the rest's, as the real app does. `--ironroad-train-state <board>`
+/// alerts and sets the rest's, as the real app does. `--ironroad-train-answer`
+/// says what becomes of a saved workout. `--ironroad-train-state <board>`
 /// opens the real screen with that board's figures and its clocks standing, for
 /// the contract's photographs, and `--ironroad-train-moment <milliseconds>`
 /// holds what moves there at that time after the tap. None of them exists in a
@@ -26,6 +27,9 @@ enum TrainFixture {
         case cable = "SetsCable", padCable = "PadSetsCable", hold = "SetsHold", bodyweight = "SetsBody"
         case firstTime = "SetsFirst", firstTimeSum = "SetsFirstSum", lastOfExercise = "SetsLastOfExercise", outOfOrder = "SetsOutOfOrder"
         case allDone = "SetsAllDone", padAllDone = "PadSetsAllDone"
+        case save = "Save", finishEmpty = "FinishEmpty", finishDiscard = "FinishDiscard", finishNoSignal = "FinishNoSignal"
+        case finishWaiting = "FinishWaiting", finishTwice = "FinishTwice", logRowWaiting = "LogRowWaiting"
+        case padFinish = "PadFinish", padFinishDiscard = "PadFinishDiscard", padFinishNoSignal = "PadFinishNoSignal", padFinishTwice = "PadFinishTwice"
         case sprint = "SetsSprint", padSprint = "PadSetsSprint", sprintRunning = "SetsSprintRunning"
     }
 
@@ -35,8 +39,19 @@ enum TrainFixture {
     static let board: Board? = arguments.firstIndex(of: stateArgument)
         .flatMap { arguments.indices.contains($0 + 1) ? Board(rawValue: arguments[$0 + 1]) : nil }
     static let isRequested = board != nil || arguments.contains("--ironroad-train-fixture")
-    /// 18:04 on the day the boards are drawn for, and 18:31 when all is done.
-    static let instant = Date(timeIntervalSince1970: board == .allDone || board == .padAllDone ? 1_798_396_260 : 1_798_394_640)
+    /// 18:04 on the day the boards are drawn for, 18:31 when all is done, and
+    /// 18:32 at its finish. The empty one was finished at 17:43.
+    static let instant: Date = {
+        let seconds: TimeInterval = switch board {
+        case .allDone, .padAllDone: 1_798_396_260
+        case .finishEmpty: 1_798_393_380
+        case .some(let board) where board.isFinish: 1_798_396_320
+        default: 1_798_394_640
+        }
+        return Date(timeIntervalSince1970: seconds)
+    }()
+    /// The finish as it stands once its result has not come.
+    static let showsWaited = board == .finishWaiting
     static let scene = board.flatMap(TrainBoards.scene)
     /// Seconds after the tap, where a board shows something on its way.
     static let moment: Double? = {
@@ -54,7 +69,7 @@ enum TrainFixture {
         switch board {
         case nil: nil
         case .shrunkOnHome: .home
-        case .shrunkOnLog, .logRow, .logDetail: .adventureLog
+        case .shrunkOnLog, .logRow, .logDetail, .logRowWaiting: .adventureLog
         default: .train
         }
     }
@@ -74,7 +89,7 @@ enum TrainFixture {
     @MainActor
     static func makeStore() -> LiveWorkoutStore? {
         guard isRequested else { return nil }
-        let isOffline = board == .noSignal, hasAlerts = arguments.contains("--ironroad-train-alerts")
+        let isOffline = board == .noSignal || board == .logRowWaiting, hasAlerts = arguments.contains("--ironroad-train-alerts")
         let client = SkillsAPIClient(baseURL: URL(string: "https://ironroad-train-fixture.invalid")!, readKey: "fixture",
                                      appWriteKey: "fixture", transport: { request in
             if isOffline { throw URLError(.notConnectedToInternet) }
@@ -89,13 +104,18 @@ enum TrainFixture {
                                            restAlert: hasAlerts ? LocalRestAlert() : nil, askForAlerts: {
                                                guard hasAlerts else { return true }
                                                return (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
-                                           }))
+                                           }, resultWait: .seconds(2)))
         guard let board else { return store }
         store.asDrawn = TrainBoards.drawn
+        store.skillsAsDrawn = board.isFinish ? TrainBoards.finishGains : nil
         store.adopt(home: home, opened: board == .padPlan ? TrainBoards.planned : nil, workout: scene?.workout,
                     problem: isOffline ? .noSignal : nil)
         // By the app's own way, so its XP is on its way as it would be.
         if let tap = scene?.tap { store.log(tap) }
+        // By the app's own way too: what the server says is in `respond`.
+        if [Board.finishNoSignal, .finishWaiting, .finishTwice, .padFinishNoSignal, .padFinishTwice].contains(board) {
+            Task { await store.save() }
+        }
         return store
     }
 
@@ -107,6 +127,7 @@ enum TrainFixture {
         func lock(_ isLocked: Bool) { try? files.setAttributes([.posixPermissions: isLocked ? 0o500 : 0o700], ofItemAtPath: url.path) }
         lock(false)
         if !arguments.contains("--ironroad-train-keeps") { try? files.removeItem(at: url) }
+        if board == .logRowWaiting { try? LiveWorkoutFiles(directory: url).write(TrainLogBoards.waiting, scope: "fixture") }
         guard let index = arguments.firstIndex(of: "--ironroad-train-draft"), arguments.indices.contains(index + 1) else { return url }
         if arguments[index + 1] == "unwritable" {
             try? files.createDirectory(at: url, withIntermediateDirectories: true)
@@ -125,12 +146,40 @@ enum TrainFixture {
     private static func respond(to request: URLRequest) throws -> (Data, URLResponse) {
         guard let url = request.url else { throw URLError(.badURL) }
         let path = url.path.split(separator: "/").map(String.init)
+        if request.httpMethod == "POST", path == ["train", "workouts"] { return try save(request, url) }
         let body: Data? = switch (request.httpMethod ?? "GET", path.count) {
         case ("GET", 1) where path == ["train"]: try APIJSONCoding.encode(home)
         case ("GET", 3) where path.prefix(2) == ["train", "routines"]: try APIJSONCoding.encode(board == nil ? start : TrainBoards.planned)
         default: nil
         }
         return (body ?? Data(), HTTPURLResponse(url: url, statusCode: body == nil ? 404 : 200, httpVersion: nil, headerFields: nil)!)
+    }
+
+    /// What the server says to a workout: `--ironroad-train-answer
+    /// <pending|none|there|refused>`, or what the board is of. One the player
+    /// keeps beside the other is taken.
+    private static func save(_ request: URLRequest, _ url: URL) throws -> (Data, URLResponse) {
+        let asked = arguments.firstIndex(of: "--ironroad-train-answer").flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
+        let answer = switch board {
+        case .finishNoSignal, .padFinishNoSignal: "none"
+        case .finishTwice, .padFinishTwice: "there"
+        default: asked ?? "pending"
+        }
+        let sent = try APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: request.httpBody ?? Data())
+        let reply: (Int, Data)
+        switch answer {
+        case "none": throw URLError(.notConnectedToInternet)
+        case "there" where !sent.keepBoth:
+            reply = try (409, APIJSONCoding.encode(AlreadyInLogPayload(
+                error: .init(code: "already_in_log", message: "Already in your Log."), workoutID: "push-a", title: sent.title,
+                startedAt: sent.startedAt, endedAt: sent.endedAt.addingTimeInterval(-60))))
+        case "refused":
+            reply = (400, Data(#"{"error":{"code":"logged_workout_invalid","message":"No.","reason":"title"}}"#.utf8))
+        default:
+            reply = try (200, APIJSONCoding.encode(LoggedWorkoutReceipt(
+                schemaVersion: 1, workoutID: LoggedWorkouts.workoutID(for: sent.id), state: .pending, duplicate: false, resultID: nil)))
+        }
+        return (reply.1, HTTPURLResponse(url: url, statusCode: reply.0, httpVersion: nil, headerFields: nil)!)
     }
 
     // MARK: - The routines on the boards

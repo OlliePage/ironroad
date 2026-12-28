@@ -207,6 +207,8 @@ struct PhoneShellTitle {
     let text: String
     /// A workout's title has the time it has gone on beside it.
     var clockFrom: Date?
+    /// Or words of its own, once the time stands still.
+    var note: String?
     var size: CGFloat?
     var colour = IronroadStyle.figure
 }
@@ -275,8 +277,15 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                             // A page's own name is short. A routine's may not be, and is never cut.
                             .lineLimit(custom == nil ? 1 : 3)
                             .minimumScaleFactor(layout.style == .phone ? 1 : custom == nil ? 0.7 : 0.4)
-                        if let clockFrom = custom?.clockFrom {
-                            let clock = WorkoutClock(startedAt: clockFrom).foregroundStyle(IronroadStyle.muted).fixedSize()
+                        if let custom, custom.clockFrom != nil || custom.note != nil {
+                            let clock = Group {
+                                if let note = custom.note {
+                                    IronroadStyle.wordsText(note, size: 26)
+                                } else if let clockFrom = custom.clockFrom {
+                                    WorkoutClock(startedAt: clockFrom)
+                                }
+                            }
+                            .foregroundStyle(IronroadStyle.muted).fixedSize()
                             ViewThatFits(in: .horizontal) {
                                 HStack(spacing: 14) {
                                     words.fixedSize()

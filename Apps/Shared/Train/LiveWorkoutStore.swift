@@ -33,6 +33,8 @@ final class LiveWorkoutStore {
         var askForAlerts: () async -> Bool = { true }
         /// How long the finish waits for figures newer than START's.
         var figuresWait: Duration = .seconds(5)
+        /// How long the finish waits for the workout's result before it says that it is on its way.
+        var resultWait: Duration = .seconds(20)
     }
 
     enum HomeProblem: Equatable {
@@ -274,12 +276,13 @@ final class LiveWorkoutStore {
     /// What became of the workout on the finish. Nil before Save, and until the first answer.
     var saved: WorkoutOutbox.Saved? { ending.flatMap { outbox.answers[Self.sentID($0.finish.workout)] } }
     var isSaved: Bool { ending != nil }
+    var resultWait: Duration { services.resultWait }
 
     private var savedQuestion: AlreadyInLogPayload? {
         if case .alreadyInLog(let there)? = saved { there } else { nil }
     }
 
-    private static func sentID(_ workout: LiveWorkout) -> String { workout.id.uuidString.lowercased() }
+    static func sentID(_ workout: LiveWorkout) -> String { workout.id.uuidString.lowercased() }
 
     /// Finish. When the workout ended is kept with it, so one left on this page
     /// for an hour is no longer for it.
@@ -352,7 +355,7 @@ final class LiveWorkoutStore {
         do {
             try outbox.add(UnsentWorkout(
                 id: submission.id, body: APIJSONCoding.encode(submission), title: submission.title, startedAt: submission.startedAt,
-                endedAt: submission.endedAt, setCount: workout.blocks.reduce(0) { $0 + $1.loggedCount }, previewXP: finish.reading?.total))
+                endedAt: submission.endedAt, setCount: workout.setsDone, previewXP: finish.reading?.total))
         } catch {
             problem = .couldNotWrite
             return nil
@@ -477,7 +480,7 @@ final class LiveWorkoutStore {
                     total += drawn - xp
                 }
             }
-            return .init(total: total, xpBySkill: reading.xpBySkill, rows: rows, sums: reading.sums, distanceXP: reading.distanceXP)
+            return .init(total: total, xpBySkill: skillsAsDrawn ?? reading.xpBySkill, rows: rows, sums: reading.sums, distanceXP: reading.distanceXP)
         }
         #endif
         return reading
@@ -488,6 +491,8 @@ final class LiveWorkoutStore {
     /// skill, so some are an XP or two from the scorer's: this gives the board's
     /// for an exercise, a weight and a count.
     @ObservationIgnored var asDrawn: ((String, Double?, Int) -> Double?)?
+    /// The same by skill, on the finish.
+    @ObservationIgnored var skillsAsDrawn: [Skill: Double]?
     #endif
 
     private func showFigures(_ workout: LiveWorkout) {
