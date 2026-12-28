@@ -84,6 +84,8 @@ enum TrainFixture {
         // Theirs are in `WrittenRace`.
         case run = "Run", runBehind = "RunBehind", runFar = "RunFar", runPass = "RunPass", runPause = "RunPause", runGhost = "RunGhost"
         case pickDone = "PickDone", pickFast = "PickFast", pickHistory = "PickHist", pickNear = "PickNear", pickPace = "PickPace"
+        /// A row by itself, which nothing measures.
+        case rowPick = "RowPick", rowPickKind = "RowPickKind", rowClock = "RowClock", rowDoneAsk = "RowDoneAsk", padRowClock = "PadRowClock"
         case pickNobody = "PickNobody", pickRun = "PickRun"
         case padRunPick = "PadRunPick", padRunPlain = "PadRunPlain", padRunHeart = "PadRunHeart", padRunTall = "PadRunTall"
         case padRunNarrow = "PadRunNarrow", padRunHeld = "PadRunHeld", padRunDone = "PadRunDone", padRunDoneAsk = "PadRunDoneAsk"
@@ -173,13 +175,14 @@ enum TrainFixture {
         if let board, board.isRun {
             place.run.source = board.isRace ? WrittenRace(board, at: instant, moment: moment) : RunProof(board, at: instant)
             // The boards of the numbers are the slice before the road's.
-            place.run.showsRoad = board.isRace && ![.runPlain, .medalNumbers].contains(board)
+            place.run.showsRoad = board.isRow || board.isRace && ![.runPlain, .medalNumbers].contains(board)
             place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest, .medalHistory: .fastest][board]
             place.run.isChoosing = board == .runDoneDiscard
             if board.setsUpRun {
                 var aim = RunAim()
-                aim.kilometres = board == .runPickNone ? nil : board == .medalNear ? 15 : 6
-                place.run.show(aim, isChoosing: board == .runPickKind)
+                if board.isRow { aim.kind = RunAim.kinds[4] }
+                aim.kilometres = board == .runPickNone ? nil : board.isRow ? 5 : board == .medalNear ? 15 : 6
+                place.run.show(aim, isChoosing: [.runPickKind, .rowPickKind].contains(board))
             }
         } else if board == nil || board == .train, let speed = runSpeed ?? (board == .train ? 3 : nil) {
             place.run.source = RunProof(speed: speed)

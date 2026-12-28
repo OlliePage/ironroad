@@ -140,6 +140,8 @@ public struct RunNumbers: Equatable, Sendable {
     public let distance: String?
     public let isLooking: Bool
     public let clock: String
+    /// "5,000 m", as it was set before START. Nil for "No distance".
+    public let planned: String?
     /// "Paused 0:48". Nil while it goes.
     public let paused: String?
     public let pace: String?
@@ -162,6 +164,7 @@ public struct RunNumbers: Equatable, Sendable {
         default: RunCopy.run
         }
         clock = WorkoutLogCopy.clock(active)
+        planned = body.plannedMetres.map { body.activity == .rowing ? RunCopy.metres($0) : RunCopy.kilometres(Int($0 / 1_000)) }
         paused = body.clock.pausedFor(at: reading.now).map { RunCopy.paused(WorkoutLogCopy.clock($0)) }
         let metres = reading.isMeasured ? body.metres : nil
         isLooking = reading.isMeasured && metres == nil
