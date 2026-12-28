@@ -1,10 +1,11 @@
 """Draws the gold, silver and bronze medals: a numbered coin, alone and on the rosette's blue ribbon.
+Then the three stone steps at the finish, cut from ground.png in the same folder.
 
     python3 tools/art/train_medals.py design/concepts/train/art
 
 Needs Pillow. It is not part of the test gate.
 """
-from PIL import Image
+from PIL import Image, ImageDraw
 import math, sys
 H=sys.argv[1]
 PAL={1:dict(o='#3a2208',d='#9a6212',m='#d99a1e',l='#f7c93c',h='#fff0a0',n='#5a3408'),
@@ -52,3 +53,14 @@ def medal(k):
     c=coin(k); im.alpha_composite(c,(3,12)); return im
 for k,n in ((1,'gold'),(2,'silver'),(3,'bronze')):
     coin(k).save(f'{H}/coin-{n}.png'); medal(k).save(f'{H}/medal-{n}.png')
+# The three steps at the finish, cut from the wall in the run scene. 160 by 56, drawn at twice the size.
+wall=Image.open(f'{H}/ground.png').convert('RGBA').crop((0,1,268,16))
+steps=Image.new('RGBA',(160,56))
+for n,(x,w,h) in enumerate(((0,50,20),(50,50,38),(100,60,56))):
+    face=Image.new('RGBA',(w,h))
+    for r in range(0,h,15): face.paste(wall.crop((37*n+r*2,0,37*n+r*2+w,15)),(0,r))
+    d=ImageDraw.Draw(face)
+    d.rectangle((0,0,w-1,3),fill=(178,170,152,255)); d.line((0,0,w-1,0),fill=(226,216,188,255)); d.line((0,4,w-1,4),fill=(38,30,26,255))
+    d.line((0,4,0,h),fill=(120,110,98,255)); d.line((w-1,1,w-1,h),fill=(38,30,26,255))
+    steps.paste(face,(x,56-h))
+steps.save(f'{H}/steps.png')
