@@ -226,7 +226,11 @@ final class TrainPlace {
         panel = nil
         roadOpenedAfter = rest.after
         isRoadOpen = true
-        if store.workout?.restFace == .table { store.change { $0.restFace = .road } }
+        // The road has the next set on it, so an exercise opened again is closed.
+        store.change {
+            $0.closeReopened()
+            if $0.restFace == .table { $0.restFace = .road }
+        }
     }
 
     /// Back to the sets, which the next rest then keeps to unless this one was

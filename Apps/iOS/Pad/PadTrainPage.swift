@@ -30,6 +30,8 @@ struct PadTrainPage<List: View>: View {
                         .clipShape(shape)
                         .overlay { shape.strokeBorder(TrainPalette.edge) }
                         .onAppear { place.run.openLast() }
+                        // A machine that was joined and not used is let go of, as on the page that covers everything.
+                        .onDisappear { if !place.run.isOpen { place.run.close() } }
                 } else {
                     ScrollView { ticked }.scrollIndicators(.hidden).contentMargins(.bottom, 0, for: .scrollContent)
                 }

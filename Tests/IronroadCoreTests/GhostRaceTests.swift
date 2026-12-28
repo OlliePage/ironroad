@@ -270,6 +270,14 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
         #expect(opening(nil, []) == 360 && opening(nil, [], .walking) == 640 && opening(9_999, []) == 360)
     }
 
+    @Test("A row is told in metres and for 500 m, and set in whole seconds")
+    func onAMachine() {
+        let rows = GhostChoices.offers(from: Self.runs, target: .metres(5_000), activity: .rowing, pace: 274, now: Self.now, calendar: Self.calendar)
+        #expect(rows[0].detail == "Tuesday, 6,000 m" && rows[2].name == "Your best 5,000 m" && rows[4].detail == "22:50 for 5,000 m")
+        #expect(GhostChoices.openingPace(lastSet: nil, history: [], activity: .rowing) == 300)
+        #expect(PaceUnit.per500Metres.stepped(274, isFaster: true) == 272 && PaceUnit.per500Metres.figure(272) == "2:16")
+    }
+
     @Test func theGhostOfEachRow() throws {
         let rows = offers(Self.runs)
         let track = ActivityTrackPayload(activeSeconds: 2_028, raceSeconds: 2_030, distanceMetres: 6_000, stepSeconds: 10, metres: even(3, seconds: 2_000))

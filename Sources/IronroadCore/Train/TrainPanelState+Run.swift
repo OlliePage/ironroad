@@ -51,7 +51,7 @@ extension TrainPanelState {
             }
         }
 
-        /// "4.18", in kilometres. Nil where nothing measures it, and the clock then has its place.
+        /// "4.18" kilometres, or "3,483" metres of a row. Nil where nothing measures it, and the clock then has its place.
         public let distance: String?
         /// Now minus the time that is counted, so that the clock runs by itself.
         public let countsFrom: Date
@@ -61,8 +61,13 @@ extension TrainPanelState {
         public let ghost: Ghost?
         public let strip: Strip?
         public let writtenAt: Date
+        /// Whose units its figures are in. Nil for a run, and in what an older app wrote.
+        public let activity: ActivityType?
+        /// The pace is for 500 m, and the distance is in metres.
+        public var isRow: Bool { activity == .rowing }
 
-        public init(distance: String?, countsFrom: Date, pausedAt: Date?, beats: String?, pace: String?, ghost: Ghost?, strip: Strip?, writtenAt: Date) {
+        public init(distance: String?, countsFrom: Date, pausedAt: Date?, beats: String?, pace: String?, ghost: Ghost?, strip: Strip?, writtenAt: Date,
+                    activity: ActivityType? = nil) {
             self.distance = distance
             self.countsFrom = countsFrom
             self.pausedAt = pausedAt
@@ -71,6 +76,7 @@ extension TrainPanelState {
             self.ghost = ghost
             self.strip = strip
             self.writtenAt = writtenAt
+            self.activity = activity
         }
 
         /// Whether any figure here will be wrong if nobody writes it again. A
@@ -98,7 +104,8 @@ extension TrainPanelState {
         public func shown(isStale: Bool) -> Run {
             guard isStale, hasPassingFigures else { return self }
             let strip = strip.map { Strip(xp: $0.xp, next: nil, progress: $0.progress, ghost: nil, marks: $0.marks, hasFlag: $0.hasFlag) }
-            return Run(distance: distance, countsFrom: countsFrom, pausedAt: nil, beats: nil, pace: nil, ghost: nil, strip: strip, writtenAt: writtenAt)
+            return Run(distance: distance, countsFrom: countsFrom, pausedAt: nil, beats: nil, pace: nil, ghost: nil, strip: strip, writtenAt: writtenAt,
+                       activity: activity)
         }
 
         /// Whether the panel asks for the app to be opened. A clock alone needs nobody.

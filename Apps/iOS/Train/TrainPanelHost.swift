@@ -30,8 +30,11 @@ final class TrainPanelHost {
     /// Nil where none can be recorded.
     private let run: (any PanelledRun)?
     private let panel: TrainPanelController
+    /// Whether what the Watch last said is still fresh at an instant (`WatchBeside`).
+    var watchIsHeard: (Date) -> Bool = { _ in false }
     private var pacing = RunPanelPacing()
     private var isPressing = false
+    private var lastLog: TrainPanelRule.LastLog?
 
     init(store: LiveWorkoutStore, run: (any PanelledRun)? = nil, panel: TrainPanelController) {
         self.store = store
@@ -46,12 +49,17 @@ final class TrainPanelHost {
     /// To the disk, then the end of rest, then the panel, and only then back to
     /// the system, which may put the app to sleep. The panel is drawn again even
     /// where the press did nothing, as it was then out of date.
-    func press(_ action: TrainPanelAction) async {
+    func press(_ action: TrainPanelAction, at pressedAt: Date? = nil) async {
+        let pressedAt = pressedAt ?? store.now
         isPressing = true
-        store.perform(action)
+        let decision = store.perform(action, pressedAt: pressedAt, lastLog: lastLog)
+        var isLogged = false
+        if case .logSet = action, decision == .go { isLogged = true }
+        if isLogged { lastLog = .init(pressedAt: pressedAt) }
         await store.followPress()
         isPressing = false
         await synchronise()
+        if isLogged { lastLog?.drawnAt = store.now }
     }
 
     /// Whether the server has the panel switched on, and so Settings its row.
@@ -66,7 +74,8 @@ final class TrainPanelHost {
     private func follow(_ moment: RunPanelPacing.Moment) {
         var alert: TrainPanelAlert?
         if case .run(let shown)? = going?.state.body {
-            let next = pacing.next(moment, run: shown, now: store.now, appIsActive: isInFront)
+            // A Watch that is heard taps for the ghost, and iOS would pass the panel's alert on to the same wrist.
+            let next = pacing.next(moment, run: shown, now: store.now, appIsActive: isInFront || watchIsHeard(store.now))
             guard next.update else { return }
             alert = next.alert
         } else if moment != .turned { return }

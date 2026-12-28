@@ -22,6 +22,10 @@ final class WatchRun {
         var answer: (_ recordID: String, ActivityAnswer) -> Void = { _, _ in }
         /// Why this Watch cannot send just now, if that is not for want of signal.
         var obstacle: () -> WatchNotSent? = { nil }
+        /// What was written down about the workouts here goes to the iPhone, if it is new.
+        var sendRecord: () -> Void = {}
+        /// A lift is in hand, which writes to the same record.
+        var isLifting: () -> Bool = { false }
         /// Without Health nothing measures a run here.
         var healthIsOff: () -> Bool = { false }
     }
@@ -310,6 +314,7 @@ final class WatchRun {
     func discard() async {
         isAskingToDiscard = false
         await live.discard()
+        sendRecord()
     }
 
     func save() async {
@@ -318,6 +323,7 @@ final class WatchRun {
         forgetFinish()
         await live.save()
         isSaving = false
+        sendRecord()
         await settle()
     }
 
@@ -379,7 +385,11 @@ final class WatchRun {
     func load() async {
         await live.load()
         if live.isFinishing { await readBefore() }
+        sendRecord()
     }
+
+    /// Not during a workout: its record grows with each set, and each time the wrist comes up.
+    func sendRecord() { if live.body == nil, !services.isLifting() { services.sendRecord() } }
 
     func wentAway() { live.went(away: true) }
 
@@ -398,6 +408,8 @@ final class WatchRun {
 
     func send() async {
         await live.sendUnsent()
+        // What became of a run that waited is in it now.
+        sendRecord()
         // One that waited on its finish may just have gone.
         Task { await settle() }
     }

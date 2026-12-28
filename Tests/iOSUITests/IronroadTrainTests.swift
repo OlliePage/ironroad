@@ -101,9 +101,9 @@ final class IronroadTrainTests: XCTestCase {
         }
     }
 
-    /// iPad, whose list has the finished exercises too.
+    /// iPad, whose list keeps every exercise in its place.
     func testAFinishedExerciseStaysOpenAfterTheRest() throws {
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "An iPhone does not list them")
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "On an iPhone they are at the foot of the list")
         XCUIDevice.shared.orientation = .landscapeLeft
         launch()
         startWorkout()
@@ -124,8 +124,10 @@ final class IronroadTrainTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: "train.exercise").element(boundBy: 0).tap()
         waitForRows(6, "opened again")
         XCTAssertFalse(app.buttons["train.next-exercise"].waitForNonExistence(timeout: 3), "It went on by itself")
-        tap("train.undo")
-        waitForRows(5, "undone")
+        app.buttons.matching(identifier: "train.correct").element(boundBy: 5).tap()
+        waitForRows(5, "one open to be put right")
+        log(8, rows: 6)
+        XCTAssertTrue(app.buttons["train.next-exercise"].waitForExistence(timeout: 5), "The way on did not come back")
     }
 
     /// `TrainShellTests.windows` has the sizes between; this turns the real iPad.

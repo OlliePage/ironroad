@@ -79,6 +79,7 @@ struct PhoneRootScreen: View {
     private let runsPauseRefreshes: Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.lockScreenPanel) private var lockScreenPanel
+    @Environment(\.nearbyHeart) private var nearbyHeart
     /// Missing from the review fixtures, which take no keyboard.
     @Environment(ShellKeyboard.self) private var keyboard: ShellKeyboard?
     @State private var firstRunHidesGame = false
@@ -1610,6 +1611,7 @@ struct PhoneRootScreen: View {
                 decayPauseStore: decayPause,
                 fadingSpeedStore: fadingSpeed,
                 lockScreenPanel: lockScreenPanel,
+                nearbyHeart: nearbyHeart,
                 hevySwitch: hevySwitch,
                 workoutHistory: workoutHistory,
                 logsHere: showsTrain

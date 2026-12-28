@@ -18,7 +18,8 @@ extension WatchTrain {
             },
             restAlert: alert,
             // Lifting asks for no permission of its own. It uses what the player has allowed.
-            askForAlerts: { notifications.authorizationState.permitsDelivery }))
+            askForAlerts: { notifications.authorizationState.permitsDelivery },
+            trial: .shared))
         let train = WatchTrain(store: store, session: session, restAlert: alert, services: .init(
             scope: { settings.accountScope },
             haptic: haptics.play,
@@ -33,7 +34,9 @@ extension WatchTrain {
             },
             obstacle: { keys.obstacle },
             askForKey: { await keys.ask() }))
-        train.run = WatchRun.live(settings: settings, notifications: notifications, hub: hub, session: session, keys: keys)
+        train.run = WatchRun.live(settings: settings, notifications: notifications, hub: hub, session: session, keys: keys,
+                                  isLifting: { [weak store] in store?.workout != nil })
+        train.lend(WatchWorkoutSession(), .init(haptic: haptics.play, trial: .shared))
         notifications.isWorkoutOnScreen = { [weak train] in train?.isOnScreen == true && train?.isBusy == true }
         // A new connection is announced before it is in place.
         train.following = settings.objectWillChange.receive(on: DispatchQueue.main)
@@ -46,8 +49,8 @@ extension WatchTrain {
 extension WatchRun {
     /// The same for a run. Its distance and heart rate are Apple's session's; where it went is only for the map in Health.
     static func live(settings: ConnectionSettings, notifications: WatchNotificationCoordinator, hub: WatchWorkoutHub,
-                     session: WatchWorkoutSession, keys: WatchTrainKeys) -> WatchRun {
-        let haptics = SystemWatchHaptics()
+                     session: WatchWorkoutSession, keys: WatchTrainKeys, isLifting: @escaping () -> Bool) -> WatchRun {
+        let haptics = SystemWatchHaptics(), record = WatchTrialRecordSending(.shared) { settings.sendTrialRecord($0) }
         final class Place { weak var run: WatchRun? }
         let place = Place()
         let recorder = WatchRunRecorder(session: session) { place.run?.live.body.map { ($0.runID.uuidString.lowercased(), $0.clock.isPaused) } }
@@ -63,6 +66,8 @@ extension WatchRun {
             },
             answer: { hub.questions.answer($0, $1, reloadEntry: {}) },
             obstacle: { keys.obstacle },
+            sendRecord: record.send,
+            isLifting: isLifting,
             healthIsOff: { WatchWorkoutSession.isRefused }), session: session, live: .init(
             client: { keys.client },
             scope: { settings.accountScope },
@@ -76,8 +81,10 @@ extension WatchRun {
             },
             timeAlert: WatchRestAlert(local: LocalRestAlert(request: TimeAlert.request, category: TimeAlert.category), isAwake: { session.state == .running }),
             claim: notifications.claimResult(workoutID:), release: notifications.releaseClaim(workoutID:),
-            trial: TrialRecordFile()))
+            trial: .shared))
         place.run = run
+        // Opened, the app may look before the iPhone can be sent anything.
+        settings.phoneCanBeSentTo = { [weak run] in run?.sendRecord() }
         return run
     }
 }

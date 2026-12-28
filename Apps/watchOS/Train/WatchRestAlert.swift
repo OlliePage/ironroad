@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 import Observation
 
 /// The alert at the end of a rest, or of the time a run was set to, for a Watch that will be asleep by then.
@@ -9,6 +10,8 @@ final class WatchRestAlert: RestAlerting {
     private let local: any RestAlerting
     private let isAwake: () -> Bool
     private let now: () -> Date
+    /// For the trial record: what was said of the rest that ends then.
+    var said: (_ event: TrialEvent, _ endsAt: Date) -> Void = { _, _ in }
     private var wanted: (endsAt: Date, title: String, body: String)?
 
     init(local: any RestAlerting, isAwake: @escaping () -> Bool, now: @escaping () -> Date = Date.init) {
@@ -30,7 +33,9 @@ final class WatchRestAlert: RestAlerting {
     /// Asked again when the session begins, or is lost before the end.
     func apply() {
         guard let wanted else { return }
-        if isAwake() || wanted.endsAt <= now() { local.cancel() } else { local.set(endsAt: wanted.endsAt, title: wanted.title, body: wanted.body) }
+        guard !isAwake(), wanted.endsAt > now() else { return local.cancel() }
+        local.set(endsAt: wanted.endsAt, title: wanted.title, body: wanted.body)
+        said(.rest(.leftToNotice), wanted.endsAt)
     }
 }
 

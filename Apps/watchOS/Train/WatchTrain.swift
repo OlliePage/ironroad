@@ -73,6 +73,9 @@ final class WatchTrain {
     let session: any WatchWorkoutKeeping
     /// A run or a walk, which has the same session, the same place on the disk and the page while there is one.
     var run: WatchRun?
+    /// This Watch as a helper of a workout on the iPhone, which has a session of its own.
+    @ObservationIgnored var beside: WatchBesideSession?
+    let besideFace = WatchBesideFace()
     /// The set on the page. Nil is the overview.
     private(set) var shown: LiveWorkout.RowReference?
     private(set) var strike: Strike?
@@ -128,6 +131,7 @@ final class WatchTrain {
         self.session = session
         self.restAlert = restAlert
         self.services = services
+        restAlert?.said = { [weak store] in store?.note($0, ofRest: $1) }
         account = services.scope()
         listRead = store.home?.routines.map(\.routineID)
         skillsBefore = store.reading?.xpBySkill ?? [:]
@@ -146,7 +150,7 @@ final class WatchTrain {
 
     /// Both parts on, as last read for this account, or a workout that is still somebody's.
     var isOffered: Bool {
-        store.hasPage || !store.unsent.isEmpty || offersLifts || offersRuns || run?.isBusy == true || run?.live.unsent.isEmpty == false
+        store.hasPage || beside?.isHelping == true || !store.unsent.isEmpty || offersLifts || offersRuns || run?.isBusy == true || run?.live.unsent.isEmpty == false
     }
     var offersLifts: Bool { store.parts[.lift] && store.parts[.watch] }
     var offersRuns: Bool { run != nil && store.parts[.watchRun] }
@@ -419,6 +423,8 @@ final class WatchTrain {
         switch choosing {
         case .swap(let block): store.swap(block: block, for: listing)
         case .add: store.add([listing])
+        // The iPhone's, before there is a workout. The Watch has no list for it.
+        case .only: return
         }
         self.choosing = nil
         noteHit()
@@ -630,7 +636,10 @@ final class WatchTrain {
         if let rest = workout?.rest, now >= rest.endsAt {
             if restTapped != rest.startedAt {
                 restTapped = rest.startedAt
-                if RestTap.isDue(at: now, endsAt: rest.endsAt) { services.haptic(.restOver) }
+                if RestTap.isDue(at: now, endsAt: rest.endsAt) {
+                    services.haptic(.restOver)
+                    store.note(.restIsOver(by: .tap, endsAt: rest.endsAt, now: now), ofRest: rest.endsAt)
+                }
             }
             if RestRoad.phase(rest, now: now) == .over { restLeft = rest.startedAt }
         }
@@ -693,6 +702,7 @@ final class WatchTrain {
         if store.isSaved { return await answer(saveBoth: false) }
         store.discard()
         guard store.workout == nil else { return }
+        run?.sendRecord()
         forgetPages()
         follow()
         await session.discard()
@@ -707,6 +717,7 @@ final class WatchTrain {
         services.claim(id)
         _ = await store.save()
         isSaving = false
+        run?.sendRecord()
         guard store.isSaved else { return services.release(id) }
         forgetPages()
         await afterAnswer(id)
@@ -717,6 +728,7 @@ final class WatchTrain {
         isSaving = true
         let left = await store.answer(LiveWorkoutStore.sentID(finish.workout), saveBoth: saveBoth)
         isSaving = false
+        run?.sendRecord()
         guard saveBoth, left != nil else {
             // The one in the Log stays, and Health has that one already.
             await session.discard()

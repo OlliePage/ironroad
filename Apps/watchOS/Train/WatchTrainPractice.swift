@@ -22,6 +22,8 @@ final class WatchTrainPractice {
     var result: ProgressionInboxItem?
     var scope = "practice"
     var heartReference = WatchHeartReference(maximum: 190, resting: 55)
+    /// The trial record as each sending took it to the iPhone.
+    private(set) var records: [String] = []
     /// What the server says and has heard of a run.
     let runs = WatchRunServer()
     private(set) var sent: [LoggedWorkoutSubmission] = []
@@ -53,11 +55,11 @@ final class WatchTrainPractice {
     func make() -> WatchTrain {
         let client = SkillsAPIClient(baseURL: URL(string: "https://ironroad-watch-practice.invalid")!, readKey: "practice", appWriteKey: "practice",
                                      transport: { [weak self] request in try await self?.respond(to: request) ?? (Data(), URLResponse()) })
-        let session = session
+        let session = session, trial = TrialRecordFile(directory: folder)
         let alert = WatchRestAlert(local: alert, isAwake: { session.state == .running }, now: { [weak self] in self?.now ?? Date() })
         let store = LiveWorkoutStore(.init(client: { client }, scope: { [weak self] in self?.scope ?? "" }, energy: { nil }, now: { [weak self] in self?.now ?? Date() },
                                            isReady: true, canLog: true, defaults: defaults, files: files, restAlert: alert,
-                                           figuresWait: .milliseconds(200)))
+                                           figuresWait: .milliseconds(200), trial: trial))
         let train = WatchTrain(store: store, session: session, restAlert: alert, services: .init(
             now: { [weak self] in self?.now ?? Date() },
             sleep: { [weak self] in try await self?.sleep($0) },
@@ -68,12 +70,16 @@ final class WatchTrainPractice {
             find: { [weak self] _ in self?.result },
             markSeen: { [weak self] in self?.seen.append($0.id) },
             obstacle: { [weak self] in self?.obstacle }))
-        train.run = makeRun(client)
+        train.run = makeRun(client, trial) { [weak store] in store?.workout != nil }
         return train
     }
 
-    private func makeRun(_ client: SkillsAPIClient) -> WatchRun {
+    private func makeRun(_ client: SkillsAPIClient, _ trial: TrialRecordFile, isLifting: @escaping () -> Bool) -> WatchRun {
         let session = session
+        let record = WatchTrialRecordSending(trial, folder: folder.appendingPathComponent("records", isDirectory: true)) { [weak self] copy in
+            self?.records.append((try? String(contentsOf: copy, encoding: .utf8)) ?? "")
+            return true
+        }
         final class Place { weak var run: WatchRun? }
         let place = Place()
         let recorder = WatchRunRecorder(session: session) { place.run?.live.body.map { ($0.runID.uuidString.lowercased(), $0.clock.isPaused) } }
@@ -86,6 +92,8 @@ final class WatchTrainPractice {
             markSeen: { [weak self] in self?.seen.append($0.id) },
             answer: { [weak self] in self?.runs.answered($1) },
             obstacle: { [weak self] in self?.obstacle },
+            sendRecord: record.send,
+            isLifting: isLifting,
             healthIsOff: { session.isRefused }), session: session, live: .init(
             client: { client }, scope: { [weak self] in self?.scope ?? "" }, now: { [weak self] in self?.now ?? Date() }, defaults: defaults, files: files,
             recorder: recorder,
@@ -93,7 +101,7 @@ final class WatchTrainPractice {
             heart: { WatchHeartRateSource(session: session) },
             heartReference: { [weak self] in self?.heartReference?.scale },
             claim: { [weak self] in self?.claims.insert($0) }, release: { [weak self] in self?.claims.remove($0) },
-            recorded: RecordedRuns(defaults: defaults), followsTime: WatchTrainProof.runState == .play))
+            recorded: RecordedRuns(defaults: defaults), trial: trial, followsTime: WatchTrainProof.runState == .play))
         place.run = run
         return run
     }
@@ -310,6 +318,7 @@ enum WatchTrainProof {
     }()
     static let state = asked.flatMap(Page.init(rawValue:))
     static let runState = asked.flatMap(WatchRunBoards.Page.init(rawValue:))
+    static let besideState = asked.flatMap(WatchBesideBoards.Page.init(rawValue:))
 
     static func make() -> WatchTrain? {
         if let runState {
@@ -319,6 +328,11 @@ enum WatchTrainProof {
             Task { await WatchRunBoards.arrange(train, practice, runState) }
             kept = practice
             return train
+        }
+        if let besideState {
+            let practice = WatchTrainPractice()
+            kept = practice
+            return WatchBesideBoards.make(besideState, practice)
         }
         guard let state else { return nil }
         let practice = WatchTrainPractice()

@@ -12,15 +12,18 @@ struct PlanExercisePage: View {
     /// It will be done with this iPhone. Off on an iPad, which stays at home.
     let isPhone: Bool
 
+    /// Its own, for TRAIN's are set to what TRAIN has open.
+    @State private var runs: RunsToRace?
     @State private var read: (exercise: PlannedExercisePayload, estimate: XPForecastRoutineEstimatePayload?)?
 
     var body: some View {
-        ExercisePage(aim: Binding(get: { open.aim }, set: { plan.exercise?.aim = $0 }), runs: desk.runs(for: open.aim.kind.activity), hasGhosts: false,
+        ExercisePage(aim: Binding(get: { open.aim }, set: { plan.exercise?.aim = $0 }), runs: runs, hasGhosts: false,
                      measures: isPhone ? true : nil, isPad: false, purpose: purpose, worth: worth,
                      button: open.plan == nil ? ChooserCopy.add(to: open.day, in: store.calendar) : ChooserCopy.save, isBusy: store.isSaving,
                      press: { Task { await plan.saveExercise(in: store) } },
                      remove: open.plan == nil ? nil : { Task { await plan.removeExercise(in: store) } },
                      back: { plan.exercise = nil })
+            .onAppear { runs = desk.source?.runsToRace(open.aim.kind.activity) }
             .task(id: Question(exercise: open.exercise, day: open.day)) { await ask() }
     }
 

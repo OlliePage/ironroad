@@ -45,7 +45,9 @@ enum TrainFixture {
         case hit = "Hit", best = "Best", kind = "Kind", load = "Load", loadAdded = "LoadAdded", loadAssist = "LoadAssist"
         case loadDumbbell = "LoadDumbbell", loadMachine = "LoadMachine", dumbbell = "SetsDumbbell", padDumbbell = "PadSetsDumbbell"
         case cable = "SetsCable", padCable = "PadSetsCable", hold = "SetsHold", bodyweight = "SetsBody"
+        case setsHeart = "SetsHeart", setsHeartLost = "SetsHeartLost", setsHeartAsking = "SetsHeartAsking"
         case firstTime = "SetsFirst", firstTimeSum = "SetsFirstSum", lastOfExercise = "SetsLastOfExercise", outOfOrder = "SetsOutOfOrder"
+        case doneListed = "DoneListed"
         case allDone = "SetsAllDone", padAllDone = "PadSetsAllDone"
         case save = "Save", finishEmpty = "FinishEmpty", finishDiscard = "FinishDiscard", finishNoSignal = "FinishNoSignal"
         case finishWaiting = "FinishWaiting", finishTwice = "FinishTwice", logRowWaiting = "LogRowWaiting"
@@ -65,6 +67,7 @@ enum TrainFixture {
         case padHoldBefore = "PadHoldBefore", padHoldGetReady = "PadHoldGetReady", padHolding = "PadHolding", padHoldLonger = "PadHoldLonger"
         case swap = "Swap", swapLong = "SwapLong", pick = "RoutinePick", noRoutine = "TrainNoRoutine"
         case choice = "Choice"
+        case heartSwitchOff = "SettingsHeartOff", heartSwitchOn = "SettingsHeartOn", heartSwitchRefused = "SettingsHeartRefused"
         case padHoldFirstTime = "PadHoldFirstTime", padHoldNoPicture = "PadHoldNoPicture"
         // The records away from the workout. Those of a lift's page are in `LiftPageBoards`.
         case liftPage = "LiftPage", liftPageOnce = "LiftPageOnce", padLiftPage = "PadLiftPage", padRecord = "PadTrainRecord"
@@ -92,8 +95,13 @@ enum TrainFixture {
         case exercises = "Exercises", exerciseSwim = "ExerciseSwim", padExercises = "PadExercises"
         /// A row by itself, which nothing measures.
         case rowClock = "RowClock", rowDoneAsk = "RowDoneAsk", padRowClock = "PadRowClock"
+        /// A row on a machine. Those on the way are in `WrittenRow`.
+        case row = "Row", rowBehind = "RowBehind", rowPause = "RowPause", rowGhost = "RowGhost", rowPlain = "RowPlain"
+        case padRow = "PadRow", padRowPause = "PadRowPause", padRowPlain = "PadRowPlain"
+        case rowDone = "RowDone", runDoneRow = "RunDoneRow", runSavedRow = "RunSavedRow", padRowDone = "PadRowDone"
         case pickNobody = "PickNobody", pickRun = "PickRun"
         case padRunPick = "PadRunPick", padRunPlain = "PadRunPlain", padRunHeart = "PadRunHeart", padRunTall = "PadRunTall"
+        case padRunTallHeart = "PadRunTallHeart", padRunNarrowHeart = "PadRunNarrowHeart"
         case padRunNarrow = "PadRunNarrow", padRunHeld = "PadRunHeld", padRunDone = "PadRunDone", padRunDoneAsk = "PadRunDoneAsk"
         case padRunDoneNoSignal = "PadRunDoneNoSignal", padRunDoneSame = "PadRunDoneSame", padRunSaved = "PadRunSaved"
         case medalLog = "MedalLog", medalPage = "MedalPage", medalHistory = "MedalHist"
@@ -145,14 +153,14 @@ enum TrainFixture {
         case .padRushUp: 2.6
         case .rushUp: 4.3
         // As dark as it gets, and long after the two presses.
-        case .runPause: 0.4
+        case .runPause, .rowPause, .padRowPause: 0.4
         case .medalPause: 64
-        case .runGhost: 42
+        case .runGhost, .rowGhost: 42
         // Of the climb: each with its medal in the sky.
         case .medalBronze: 2
         case .medalSilver: 2.9
         case .medalGold, .medalFirst, .padMedalGold: 3.4
-        case .some(let board) where board.isRace && !board.setsUpRun: 0
+        case .some(let board) where (board.isRace || board.isRowOnItsWay) && !board.setsUpRun: 0
         case .some(let board) where board.isPaid || board.isRun: 60
         default: nil
         }
@@ -169,7 +177,7 @@ enum TrainFixture {
         case .shrunkOnHome: .home
         case .shrunkOnLog, .logRow, .logDetail, .logRowWaiting, .liftPage, .liftPageOnce, .padLiftPage,
              .medalLog, .medalPage: .adventureLog
-        case .choice: .settings
+        case .choice, .heartSwitchOff, .heartSwitchOn, .heartSwitchRefused: .settings
         default: .train
         }
     }
@@ -182,9 +190,10 @@ enum TrainFixture {
     @MainActor
     static func arrange(_ place: TrainPlace) {
         if let board, board.isRun {
-            place.run.source = board.isRace ? WrittenRace(board, at: instant, moment: moment) : RunProof(board, at: instant)
+            place.run.source = board.isRowOnItsWay ? WrittenRow(board, at: instant, moment: moment ?? 0)
+                : board.isRace ? WrittenRace(board, at: instant, moment: moment) : RunProof(board, at: instant)
             // The boards of the numbers are the slice before the road's.
-            place.run.showsRoad = board.isRow || board.isRace && ![.runPlain, .medalNumbers].contains(board)
+            place.run.showsRoad = (board.isRow || board.isRace) && ![.runPlain, .medalNumbers, .rowPlain, .padRowPlain].contains(board)
             place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest, .medalHistory: .fastest][board]
             place.run.isChoosing = board == .runDoneDiscard
             if board.setsUpRun {
@@ -233,6 +242,8 @@ enum TrainFixture {
             if board == .sprintRunning, let clock = scene?.workout.distanceClock { place.shrinkSetRoad(clock) }
         }
     }
+
+    @MainActor static let nearbyHeart = board?.nearbyHeart()
 
     @MainActor
     static func makeStore() -> LiveWorkoutStore? {
@@ -519,7 +530,7 @@ enum TrainFixture {
                                  skills: [.shoulders, .biceps, .core], templates: ["7B8D84E8", "422B08F1", "7E3BC8B6"]))
         }
         return TrainHomePayload(
-            schemaVersion: 1, parts: .init(board?.isLock == true ? [.lift, .lockScreen]
+            schemaVersion: 1, parts: .init(board?.isLock == true || board?.hasHeartSwitch == true ? [.lift, .lockScreen]
                                            : arguments.contains("--ironroad-train-records-runs") ? [.lift, .run, .lockScreen]
                                            : board == .train || board?.isRun == true || runSpeed != nil ? [.lift, .run] : [.lift]),
             suggested: pushACard(inReach: [.init(skill: Skill.chest.rawValue, from: 55, to: 56),

@@ -42,6 +42,8 @@ final class LiveWorkoutStore {
         var figuresWait: Duration = .seconds(5)
         /// How long the finish waits for the workout's result before it says that it is on its way.
         var resultWait: Duration = .seconds(20)
+        /// Where it is written down when things happened, and never what was lifted.
+        var trial: TrialRecordFile?
     }
 
     enum HomeProblem: Equatable {
@@ -205,6 +207,7 @@ final class LiveWorkoutStore {
                 revision = draft.revision
                 workout = draft.body
                 problem = nil
+                note([(at: now, event: .session(.takenUpAgain))], of: draft.body)
                 showFigures(draft.body)
                 if draft.body.finishedAt != nil { Task { await readFinishFigures() } }
                 // One left running as the app closed may have ended since.
@@ -262,6 +265,10 @@ final class LiveWorkoutStore {
         }
         announce(before, &after)
         write(after)
+        // A press that could not be kept is taken back (`perform`).
+        if !isPressed || problem != .couldNotWrite {
+            note(TrialEvent.made(from: isPressed ? .lockScreen : Self.here, before, after, at: now), of: after)
+        }
         hit = Self.hit(before, after, road: road, at: now)
         workout = after
         showFigures(after, scorer, reading)
@@ -274,8 +281,15 @@ final class LiveWorkoutStore {
 
     func undoLast(in block: UUID) { change { $0.undoLast(in: block) } }
 
-    /// DONE on a run, a row or a ride: the time typed, else the clock's.
-    func logDistance(_ row: LiveWorkout.RowReference) { try? change { try $0.logDistance(row, at: now) } }
+    /// What a set of a finished exercise should have said. It changes where it
+    /// stands (`LiveWorkout.putRight`): only `log` ever logs one.
+    func putRight(_ entry: LiveWorkout.Entry? = nil) { try? change { try $0.putRight(entry) } }
+
+    /// DONE on a run, a row or a ride: the time typed, else the clock's. One
+    /// being put right has its figures already.
+    func logDistance(_ row: LiveWorkout.RowReference) {
+        if workout?.correcting == row { putRight() } else { try? change { try $0.logDistance(row, at: now) } }
+    }
 
     // MARK: - From the Lock Screen
 
@@ -283,16 +297,24 @@ final class LiveWorkoutStore {
     /// started for it. Nobody would see a warning, so a change that will not go
     /// on the disk is taken back: the panel stays as it was and can be pressed again.
     @discardableResult
-    func perform(_ action: TrainPanelAction) -> TrainPanelRule.Decision {
+    func perform(_ action: TrainPanelAction, pressedAt: Date? = nil, lastLog: TrainPanelRule.LastLog? = nil) -> TrainPanelRule.Decision {
         load()
-        let decision = TrainPanelRule.decide(action, workout: workout, now: now)
-        guard decision == .go, let before = workout else { return decision }
+        let decision = TrainPanelRule.decide(action, workout: workout, pressedAt: pressedAt ?? now, lastLog: lastLog)
+        guard decision == .go, let before = workout else {
+            if let workout { note([(at: now, event: .press(decision))], of: workout) }
+            return decision
+        }
+        isPressed = true
+        defer { isPressed = false }
         let problemBefore = problem
         switch action {
-        case .logSet(_, let count): log(.repetitions(count))
+        case .logSet(_, let drawn):
+            // The set's own count is the last one chosen. The panel may not have shown it yet.
+            let chosen = before.current.flatMap { before.row($0)?.set.repetitions == nil ? nil : drawnCount(before, $0) }
+            log(.repetitions(chosen ?? drawn))
         case .changeRepetitions(_, let step):
             guard let row = before.current else { return decision }
-            let count = LiveWorkoutPresentation(workout: before, reading: nil, road: nil).aim(row) + step
+            let count = drawnCount(before, row) + step
             change { $0.setRepetitions(min(max(1, count), LiveWorkoutScorer.stripLength(before, row: row)), row) }
         case .addRest(let seconds): change { $0.moveRest(by: TimeInterval(seconds), now: now) }
         }
@@ -302,8 +324,15 @@ final class LiveWorkoutStore {
             hit = nil
             showFigures(before)
             followRest()
+            note([(at: now, event: .press(.notKept))], of: before)
+            return .notKept
         }
         return decision
+    }
+
+    /// As the panel draws it.
+    private func drawnCount(_ workout: LiveWorkout, _ row: LiveWorkout.RowReference) -> Int {
+        LiveWorkoutPresentation(workout: workout, reading: nil, road: nil).aim(row)
     }
 
     /// The alert of a rest that a press has begun or moved. An app started for
@@ -369,6 +398,7 @@ final class LiveWorkoutStore {
             problem = .couldNotWrite
             return
         }
+        if let workout { note([(at: now, event: .session(.discarded))], of: workout) }
         forgetWorkout()
     }
 
@@ -416,6 +446,7 @@ final class LiveWorkoutStore {
         if workout.finishedAt == nil {
             workout.finishedAt = now
             write(workout)
+            note([(at: now, event: .session(.finished))], of: workout)
             self.workout = workout
             hit = nil
             endAnnouncements()
@@ -467,6 +498,7 @@ final class LiveWorkoutStore {
             outbox.remove(saved)
             ending = nil
         }
+        note([(at: now, event: .session(.keptGoing))], of: workout)
         finishFigures = nil
         self.workout = workout
         showFigures(workout)
@@ -561,6 +593,29 @@ final class LiveWorkoutStore {
         }
     }
 
+    // MARK: - The trial record
+
+    #if os(watchOS)
+    private static let here = TrialEvent.From.watch
+    #else
+    private static let here = TrialEvent.From.app
+    #endif
+    /// A press on the Lock Screen is being done.
+    @ObservationIgnored private var isPressed = false
+    @ObservationIgnored private var lastSaid: (event: TrialEvent, endsAt: Date)?
+
+    private func note(_ events: [(at: Date, event: TrialEvent)], of workout: LiveWorkout) {
+        services.trial?.add(events, kind: BesideState.Kind.lift.rawValue, of: workout.startedAt)
+    }
+
+    /// What was said of the rest that ends at `endsAt`. Its notice is set again
+    /// at every change, and is written down once.
+    func note(_ event: TrialEvent, ofRest endsAt: Date) {
+        guard let workout, lastSaid?.event != event || lastSaid?.endsAt != endsAt else { return }
+        lastSaid = (event, endsAt)
+        note([(at: now, event: event)], of: workout)
+    }
+
     // MARK: - Records
 
     /// Only logging a set says anything, and one taken back takes its line with
@@ -614,7 +669,7 @@ final class LiveWorkoutStore {
     private func showFigures(_ workout: LiveWorkout, _ scorer: LiveWorkoutScorer?, _ reading: LiveWorkoutScorer.Reading?) {
         self.reading = reading
         road = try? scorer?.road(workout, at: now)
-        guard let current = workout.current,
+        guard let current = workout.correcting ?? workout.current,
               workout.figures.exercises.first(where: { $0.templateID == workout.block(current.block)?.templateID })?.entryKind != .distance
         else {
             strip = []
@@ -839,6 +894,7 @@ final class LiveWorkoutStore {
 
     func begin(_ started: LiveWorkout) {
         write(started)
+        note([(at: started.startedAt, event: .session(.started))], of: started)
         showFigures(started)
         workout = started
         onWrite?()

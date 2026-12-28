@@ -11,7 +11,8 @@ struct PhoneResultsOnTwoDevicesTests {
         try phoneOutcomeFixture(id: phoneEventID(index), finalizedAt: Date(timeIntervalSince1970: (Date().timeIntervalSince1970 - 60).rounded()),
                                 kinetics: forged ? Kinetics.forge(xp: 497.562, bankedUnits: 0) : nil, workoutID: "workout-\(index)")
     }
-    private let opened = Date(timeIntervalSince1970: 1_800_000_000)
+    /// After every result here was made, whatever day the test runs on.
+    private let opened = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded())
 
     /// A device that has read these results as new, with the server that holds them.
     private func device(_ results: [WorkoutOutcomePayload], archive: URL? = nil) async throws -> (PhoneOutcomeInbox, PhoneOutcomeAPIFake) {

@@ -63,14 +63,16 @@ struct TrainRunPaused: View {
                     RunBigFigure(words: now, size: 52, id: "train.run.beats").foregroundStyle(IronroadStyle.cream)
                 }
                 .frame(height: 42)
-                HStack(alignment: .bottom, spacing: 4) {
-                    ForEach(page.zones, id: \.number) { zone in
-                        let colour = zone.isEmpty ? TrainPalette.line : RunZoneBars.colours[(zone.number - 1) % 5]
-                        RoundedRectangle(cornerRadius: 2).fill(colour.opacity(zone.isNow || zone.isEmpty ? 1 : 0.45))
-                            .frame(width: 25, height: max(4, 30 * zone.share))
+                if !page.zones.isEmpty {
+                    HStack(alignment: .bottom, spacing: 4) {
+                        ForEach(page.zones, id: \.number) { zone in
+                            let colour = zone.isEmpty ? TrainPalette.line : RunZoneBars.colours[(zone.number - 1) % 5]
+                            RoundedRectangle(cornerRadius: 2).fill(colour.opacity(zone.isNow || zone.isEmpty ? 1 : 0.45))
+                                .frame(width: 25, height: max(4, 30 * zone.share))
+                        }
                     }
+                    .frame(height: 30, alignment: .bottom)
                 }
-                .frame(height: 30, alignment: .bottom)
             }
         }
     }

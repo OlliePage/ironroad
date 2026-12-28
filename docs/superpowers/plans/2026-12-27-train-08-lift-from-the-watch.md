@@ -199,21 +199,48 @@ Health. `HealthWorkoutMapping` has no kind for strength, so the saved copy canno
 - [ ] Make one signed archive by the release script's route and pass its audit now, not on release day. Commit.
 
 ### Task 5a: The trial record leaves the Watch
-**Files:** `TrialRecordFile.swift`, `ConnectionSettings.swift` (the one `WCSessionDelegate`), `WatchTrialRecordSending.swift`, slice 6's
-"Send trial record" row, `WatchTrialRecordSendingTests.swift`, `AppsTests/iOS/TrialRecordFromWatchTests.swift`. **Produces:**
+
+**Built on 28 December 2026 by itself, as `sh-train-watch-record`,** after running from the Watch (slice 13) was joined. Read against that day's code:
+
+- **The Watch already keeps a record, of runs and walks.** It runs the iPhone's `LiveRun` and `RunSender`, so it writes the same lines to its own
+  `TrialRecordFile`: the header (build, "Watch7,5", system, kind); START, each pause, Finish and what followed it; the distance looking, good, lost or
+  given up; every silence of more than 15 seconds in the distance or the heart rate, and how old the last distance was at Finish; the session
+  refused, lost or taken by another app; the app away and back, which on a wrist is each time the arm goes down; and what each step of saving answered.
+- **A lift** wrote nothing on any device. Since the same evening it does (`sh-train-lift-record`): see "A lift's record" below.
+- **No heart rate, place, distance or name can be in it:** `TrialEvent` has no case for one, and the header has the model and not the Watch's own name.
+
+**Files:** `TrialRecord.swift`, `TrialRecordFile.swift`, `ConnectionSettings.swift` (the one `WCSessionDelegate`), `WatchTrialRecordSending.swift`,
+`WatchRun.swift`, `RunRecording.swift` (the "Send trial record" row), `WatchTrialRecordSendingTests.swift`, `AppsTests/iOS/TrialRecordFromWatchTests.swift`.
+**Produces:**
 ```swift
-@MainActor protocol TrialRecordPosting: AnyObject { func post(_ copy: URL) }   // WCSession.transferFile behind it; a scripted one in tests
-// ConnectionSettings. Watch: func sendTrialRecord(_ copy: URL). iPhone: session(_:didReceive file: WCSessionFile)
-// TrialRecordFile:    static var fromTheWatch: URL                             // on the iPhone, beside its own, replaced whole
+// Watch.  WatchTrialRecordSending(_ record: TrialRecordFile, post: (URL) -> Bool); func send()      // only what is new
+//         ConnectionSettings.sendTrialRecord(_ copy: URL) -> Bool                                   // WCSession.transferFile, one waiting at a time
+// iPhone. TrialRecordFile.keep(fromTheWatch: URL); TrialRecordFile.toShare(own: URL?) -> [URL]
+// Both.   TrialRecord.add(_ event: TrialEvent, at: Date, of start: Date)                            // under its own workout
 ```
-- Sent when a workout ends and when the app opens, if it has changed since it was last sent. A copy goes, because the file may grow
-  meanwhile. A transfer still waiting is cancelled first. The iPhone need not be in reach: the system delivers it later.
-- "Send trial record" on the iPhone shares both files; on the iPad its own only. The first line of each is slice 6's header: build,
-  device, system, kind of workout.
-- [ ] Failing tests: no iPhone in reach leaves one transfer waiting, and a second send still one; an unchanged file is not sent
-  again; a received file replaces the last and is moved before the delegate returns; the iPhone's own record is untouched; the row
-  shares two files with one from the Watch and one without; the file sent begins with the header and is at most 256 KB.
-- [ ] WT `WatchTrialRecordSendingTests` and the iPhone suite. Implement, run, commit. Merge pull request 2, release its node `dark`.
+- Sent when a run is saved or thrown away, when one that waited has been sent, and when the app opens, if it has changed since it was last sent.
+  **Never during a run,** when it grows with each look at the wrist. A copy goes, because the file grows with the next run. A transfer still waiting is cancelled
+  first. The iPhone need not be in reach: the system delivers it later. One that fails goes again the next time.
+- The copy sent last stays on the Watch, and is how it knows that nothing is new.
+- The iPhone keeps it beside its own as "Ironroad trial record from the Watch.txt", replaced whole, and refuses anything that does not begin with a header or is
+  over 256 KB. It leaves the iPhone only by "Send trial record", which shares both files; both are left out of backups. An iPad has no Watch and shares its own.
+- **A late "save" line goes under its own run.** A run sent after the next had begun was written down under the newer one.
+- [x] Written, with the tests named above, `WatchRunTests.trialRecord`, `TrialRecordTests.late` and two runs in `LiveRunTests.anUnsentRunHoldsNothingUp`.
+- [ ] Run once in the sweep. The transfer itself needs a real Watch and iPhone: it is on the gym page.
+
+**A lift's record** (`sh-train-lift-record`, on iPhone, iPad and Watch):
+
+- `TrialEvent.made(from:_:_:at:)` compares the workout before and after each change and says what was done: a set logged and from where (app, Lock Screen or Watch),
+  a set taken back, a rest or a hold begun and ended. `LiveWorkoutStore.change` is the one place it is asked, so no screen can forget it.
+- The store adds START, Finish, Keep going, Discard, a workout taken up again, and a Lock Screen press that did nothing and why. `WorkoutOutbox` adds what saving answered:
+  "save submission asked" is "already in your Log".
+- The end of rest: `rest over panel 1` or `rest over tap 0`, with the seconds it was late. `rest leftToNotice` is when the app gave it to the system, which never tells
+  when it has said it. `rest leftToWatch` is when a Watch that helps is to tap: it writes its own tap under "helping", in its own record.
+- **A line has the time that the thing happened,** so a hold noticed late, or a rest that had run out, stands under a later line with an earlier time.
+- One record on each device for lifts and runs (`TrialRecordFile.shared`). The Watch sends it when a lift is saved or thrown away, and not while one is in hand.
+- No weight, repetition, exercise or routine can be in it. "Send trial record" is in Settings while lifting or running is on.
+- [x] Written, with `TrialRecordLiftTests`, `LiftTrialRecordTests` (iPhone), `WatchTrainTests.trialRecord` and the new words in `TrialReplayTests`.
+- [ ] Run once in the sweep.
 
 ### Task 6: The routine list
 **Files:** `RoutineListChange.swift`, `WatchTrainList.swift`, `WatchRoutineListScreen.swift`, `WatchRoutineScreen.swift`,

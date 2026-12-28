@@ -12,8 +12,8 @@ public enum PaceUnit: Sendable, Equatable {
 
     /// Seconds a kilometre to one press. A row goes by whole seconds for 500 m.
     /// Nobody races a ghost of a ride or a swim yet.
-    private var press: Double { self == .per500Metres ? 2 : Self.step }
-    private var range: ClosedRange<Double> { self == .per500Metres ? 150...600 : Self.limits }
+    public var press: Double { self == .per500Metres ? 2 : Self.step }
+    public var range: ClosedRange<Double> { self == .per500Metres ? 150...600 : Self.limits }
 
     /// To the next multiple of five seconds, as the boards press: 5:38 goes to 5:35 and then 5:30, or to 5:45.
     public func stepped(_ seconds: Double, isFaster: Bool) -> Double {
