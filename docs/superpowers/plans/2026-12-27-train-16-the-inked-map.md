@@ -274,13 +274,23 @@ pixels. Rows are drawn furthest first.
       each with its source, picture and what must be there to `contract.json` under slice 16. Commit, merge 16b, release its node as `dark`.
 
 ### Task 5: The map on iPhone and at the finish
-**Consumes:** Tasks 2 to 4; slice 7's `Ghost`, `GhostGap`, `LevelStones`. **Produces:**
+**Written on 28 December 2026** under these names, which replace the ones first written here. **Consumes:** Tasks 2 to 4, `RaceState`, `RouteFile`.
 ```swift
-struct RouteOrigin: Sendable                                            // the place that metres are measured from; opaque outside the adapters
-protocol SavedRouteReading: Sendable { func route(recordID: String, from origin: RouteOrigin?) async -> [RouteFix]? }   // nil: none, refused, locked
-struct MapGhost: Equatable { let name: String, gap: Double, metres: Double }
-struct InkedMapView: View { init(pictures: InkedMapPictures, progress: MapProgress, ghost: MapGhost?, reached: Set<MapLevel.ID>, isPaused: Bool, size: CGSize) }
+protocol SavedRouteReading { func route(of run: RunHistoryItem, from origin: RoutePlace) async -> [RouteFix]? }   // HealthRouteReader; nil: none, refused, locked
+RunMap.update(_ body:, at:, routeFile:, ghostRun:, size:, scale:) async    // .page: pictures, course, levels, isOver; held by RunDesk, so it outlives the view
+MapLevels.read(_ body:, from:, to:, at:)                                   // where each skill stands, and the mountains to make room for on this lap
+MapMarks.dots(_ activity:, upTo:), .badge(width:, height:, beside:, reach:, in:, avoiding:)
+InkedMapView(page:, activity:, metres:, runners:, isOver:); TrainRunMap (running and held); RunFinishPicture (the finish)
+RunView { road, map, figures }                                             // RunDesk.view, remembered; `showsRoad` is now read from it
 ```
+**Decided while building:**
+- The way there is to the map is the desk in the environment. A page given none has only the road and the figures, which is how the wide iPad
+  stands until Task 6.
+- `HealthRouteReader` asks for no permission. A route that the Watch app recorded may count as another app's; then the map is a new route's.
+- Medals that run along are coins at their own places, and step off the road where they would cover you or each other.
+- Held, the strip gives way to the ghost's buttons, and what is under the map scrolls if it must.
+- The map is brought up to the run every 2 s, less often if that takes long, and not at all while you stand.
+
 - The switch gains its middle part, `train.view.map`, on every screen that has a live distance. A remembered "map" without one opens
   the road, on
   iPhone and iPad alike, and keeps the memory. On the board `RunMap` the map is 318 high like the road; under it the chart is about 104 high

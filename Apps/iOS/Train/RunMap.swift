@@ -181,7 +181,7 @@ final class RunMap {
         let peaks = all.map { MapPeak(id: $0.peak.id, atMetres: $0.peak.atMetres + offset, tall: $0.peak.tall, nameWidth: $0.peak.nameWidth) }
 
         let previous = isSameGround ? last?.pictures.layout : nil
-        let height = 1_000 * size.height / size.width, seed = Self.seed(isKnown ? known?.id ?? "" : body.runID.uuidString)
+        let height = 1_000 * Double(size.height) / Double(size.width), seed = Self.seed(isKnown ? known?.id ?? "" : body.runID.uuidString)
         let layout = await Task.detached(priority: .utility) {
             InkedMapLayout.make(course: course, height: height, peaks: peaks, seed: seed, previous: previous)
         }.value

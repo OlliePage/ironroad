@@ -79,7 +79,7 @@ private struct InkedMapRocks: View {
 
     var body: some View {
         Canvas { context, size in
-            let unit = size.width / 1_000
+            let unit = Double(size.width) / 1_000
             for peak in layout.country.peaks where levels.isReached(peak) {
                 let frame = peak.rock.frame
                 var one = context
@@ -104,7 +104,7 @@ private struct InkedMapWay: View, Animatable {
 
     var body: some View {
         Canvas { context, size in
-            let unit = size.width / 1_000
+            let unit = Double(size.width) / 1_000
             context.scaleBy(x: unit, y: unit)
             let pieces = pictures.layout.way.pieces(upTo: marker)
             var all = Path(), again = Path()
@@ -116,7 +116,7 @@ private struct InkedMapWay: View, Animatable {
             func line(_ width: Double) -> StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round) }
             if let ink = pictures.ink {
                 context.clipToLayer { $0.stroke(all, with: .color(.black), style: line(20)) }
-                context.draw(Image(decorative: ink, scale: 1).interpolation(.high), in: CGRect(origin: .zero, size: CGSize(width: 1_000, height: size.height / unit)))
+                context.draw(Image(decorative: ink, scale: 1).interpolation(.high), in: CGRect(x: 0, y: 0, width: 1_000, height: Double(size.height) / unit))
             } else {
                 context.stroke(all, with: .color(Color(hex: 0x3E2614).opacity(0.18)), style: line(21))
                 context.stroke(all, with: .color(Color(hex: 0x3E2614).opacity(0.7)), style: line(17))
@@ -140,7 +140,7 @@ private struct InkedMapNames: View {
 
     var body: some View {
         Canvas { context, size in
-            let layout = page.pictures.layout, unit = size.width / 1_000, way = layout.way
+            let layout = page.pictures.layout, unit = Double(size.width) / 1_000, way = layout.way
             func spot(_ point: PagePoint) -> CGPoint { CGPoint(x: point.x * unit, y: point.y * unit) }
             for metres in MapMarks.dots(activity, upTo: layout.isWhole ? page.course.lapMetres : end) {
                 let place = spot(way.point(atMetres: metres))
@@ -169,10 +169,12 @@ private struct InkedMapNames: View {
 
     /// A pole on this place, with a swallow-tailed flag: filled, or only its outline.
     private func flag(at foot: CGPoint, tall: Double, colour: Color?, _ context: GraphicsContext) {
-        let top = foot.y - tall, wide = tall * 0.62, high = tall * 0.42
+        let top = Double(foot.y) - tall, bottom = top + tall * 0.42
+        let near = Double(foot.x) + 1, far = near + tall * 0.6, notch = near + tall * 0.44
+        let corners = [CGPoint(x: near, y: top), CGPoint(x: far, y: top), CGPoint(x: notch, y: (top + bottom) / 2), CGPoint(x: far, y: bottom),
+                       CGPoint(x: near, y: bottom)]
         let cloth = Path { path in
-            path.addLines([CGPoint(x: foot.x + 1, y: top), CGPoint(x: foot.x + wide, y: top), CGPoint(x: foot.x + wide * 0.72, y: top + high / 2),
-                           CGPoint(x: foot.x + wide, y: top + high), CGPoint(x: foot.x + 1, y: top + high)])
+            path.addLines(corners)
             path.closeSubpath()
         }
         if let colour { context.fill(cloth, with: .color(colour)) }
@@ -190,12 +192,12 @@ private struct InkedMapNames: View {
                 drawn = Text(verbatim: text).font(IronroadStyle.gameFont(size: size * unit))
                 if context.resolve(drawn).measure(in: CGSize(width: 1_000, height: 200)).width <= room.width * unit * 1.06 { break }
             }
-            let place = CGPoint(x: middle, y: (room.top + room.height * down) * unit)
+            let level = (room.top + room.height * down) * unit
             let edge = context.resolve(drawn.foregroundStyle(Self.pole))
             for x in [-1.5, 0, 1.5] {
-                for y in [-1.5, 0, 1.5] where x != 0 || y != 0 { context.draw(edge, at: CGPoint(x: place.x + x, y: place.y + y)) }
+                for y in [-1.5, 0, 1.5] where x != 0 || y != 0 { context.draw(edge, at: CGPoint(x: middle + x, y: level + y)) }
             }
-            context.draw(drawn.foregroundStyle(Self.cream), at: place)
+            context.draw(drawn.foregroundStyle(Self.cream), at: CGPoint(x: middle, y: level))
         }
     }
 }
@@ -218,7 +220,7 @@ private struct InkedMapMarks: View, Animatable {
 
     var body: some View {
         Canvas { context, size in
-            let layout = page.pictures.layout, unit = size.width / 1_000
+            let layout = page.pictures.layout, unit = Double(size.width) / 1_000
             func spot(_ metres: Double) -> CGPoint {
                 let point = layout.point(atMetres: metres)
                 return CGPoint(x: point.x * unit, y: point.y * unit)
@@ -294,12 +296,12 @@ struct TrainRunMap: View {
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        let body = reading.body, metres = body.metres ?? 0
+        let run = reading.body, metres = run.metres ?? 0
         ZStack {
             IronroadStyle.background
-            if let page = desk.map.page, page.runID == body.runID, !page.isOver {
-                InkedMapView(page: page, activity: body.activity, metres: metres,
-                             runners: MapRunners(body.race, raceSeconds: body.clock.raceSeconds(at: reading.now), metres: metres))
+            if let page = desk.map.page, page.runID == run.runID, !page.isOver {
+                InkedMapView(page: page, activity: run.activity, metres: metres,
+                             runners: MapRunners(run.race, raceSeconds: run.clock.raceSeconds(at: reading.now), metres: metres))
             }
         }
         .animation(still == nil ? .easeInOut(duration: 0.4) : nil, value: desk.map.page?.sheet(metres: metres))
@@ -313,7 +315,7 @@ struct TrainRunMap: View {
                 let began = ContinuousClock.now
                 await desk.updateMap(at: still ?? .now, size: size, scale: displayScale)
                 // A long new route takes longer, and is then drawn less often.
-                do { try await Task.sleep(for: max(.seconds(2), 4 * (ContinuousClock.now - began))) } catch { return }
+                do { try await Task.sleep(for: max(Duration.seconds(2), (ContinuousClock.now - began) * 4)) } catch { return }
             }
         }
     }
@@ -331,8 +333,8 @@ struct RunFinishPicture<Place: View>: View {
 
     /// Only GPS leaves a route, and one that hardly went anywhere is no picture.
     private var expectsMap: Bool {
-        let body = reading.body
-        return body.distanceSource == .gps && body.distance ?? 0 >= RunMap.shortest && (page != nil || desk?.hasRoute == true)
+        guard reading.body.distanceSource == .gps, (reading.body.distance ?? 0) >= RunMap.shortest else { return false }
+        return page != nil || desk?.hasRoute == true
     }
     private var page: RunMap.Page? {
         desk?.map.page.flatMap { $0.runID == reading.body.runID && $0.isOver && $0.course.ground == .route ? $0 : nil }
