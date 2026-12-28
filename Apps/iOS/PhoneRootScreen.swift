@@ -359,6 +359,7 @@ struct PhoneRootScreen: View {
                                         PhoneClosedWorldView()
                                             .overlay {
                                                 Color.black.opacity(shell.isShowingJourney ? 0 : 0.55)
+                                                    .animation(PhoneShellOverlayLayout.dimming, value: shell.isShowingJourney)
                                                     .allowsHitTesting(false)
                                             }
                                             // The iPad's stands behind the whole window instead.
@@ -418,6 +419,7 @@ struct PhoneRootScreen: View {
                         title: { title(for: $0, in: layout) },
                         // Each has a foot of its own, where nothing runs on under it.
                         footFades: !(layout.style == .pad && (plansWeek || workoutIsInFront || isRoutineOpen)),
+                        page: { page(for: $0, in: layout) },
                         onDismiss: { shell.dismiss() },
                         didDismiss: {
                             shellOverlayVisible = false
@@ -429,12 +431,12 @@ struct PhoneRootScreen: View {
                         },
                         accessory: { titleAccessory(for: $0) },
                         trailing: { if $0 == .train, !workoutIsInFront { TrainProblemNotice(store: liveWorkout) } }
-                    ) { displayed in
+                    ) { displayed, crossing in
                         ZStack {
                             ForEach(retainedPages(in: layout)) { destination in
                                 retainedOverlayContent(for: destination, displayed: displayed.map { page(for: $0, in: layout) },
                                                        open: shell.openDestination.map { page(for: $0, in: layout) },
-                                                       in: layout)
+                                                       crossing: crossing, in: layout)
                             }
                         }
                     }
@@ -1500,7 +1502,7 @@ struct PhoneRootScreen: View {
     @ViewBuilder
     private func retainedOverlayContent(
         for destination: ShellDestination, displayed: ShellDestination?, open: ShellDestination?,
-        in layout: ShellLayout
+        crossing: PhoneShellCrossing, in layout: ShellLayout
     ) -> some View {
         overlayContent(for: destination, in: layout)
             .onPreferenceChange(
@@ -1512,8 +1514,8 @@ struct PhoneRootScreen: View {
             .containerBackground(.clear, for: .navigation)
             .environment(\.pageTakesKeys, pageTakesKeys)
             .environment(\.pageIsInFront, displayed == destination)
-            .opacity(displayed == destination ? 1 : 0)
             .animation(nil, value: displayed)
+            .modifier(PhonePageTurn(page: destination, displayed: displayed, crossing: crossing))
             .allowsHitTesting(open == destination)
             .zIndex(displayed == destination ? 1 : 0)
     }

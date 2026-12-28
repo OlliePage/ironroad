@@ -2,6 +2,9 @@
 
 2026-09-08 · `sh-tab-panel-concept` · Accepted by Ollie for native integration.
 
+> The motion described here was replaced on 28 December 2026 by [the stone drawer](2026-12-28-stone-drawer.md).
+> The panels, necks and translucent stone stand.
+
 Ollie accepted this design and requested integration into master and Xcode.
 The concept node tracks the render and motion study; `sh-tab-overlays` tracks
 the native implementation described in

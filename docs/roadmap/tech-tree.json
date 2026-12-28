@@ -13560,7 +13560,7 @@
       "id": "sh-stone-drawer",
       "area": "shell",
       "title": "Pages open like a stone drawer",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "A pressed tab slides its whole framed page out from behind the bar and settles; pressing again slides it back. One tab to another moves the neck across. Replaces the bare crop box that grew over a still page.",
       "depends": [
@@ -13569,10 +13569,12 @@
       "evidence": [
         "Apps/iOS/WorldMap/PhoneShellOverlay.swift",
         "AppsTests/iOS/PhoneShellLayoutTests.swift",
-        "design/concepts/navigation/2026-12-28-stone-drawer.md"
+        "Filmed at a tenth of its speed on iPhone 17 Pro and iPad Pro 13-inch simulators, 28 Dec 2026",
+        "design/concepts/navigation/2026-12-28-stone-drawer.md",
+        "https://github.com/OlliePage/ironroad/pull/514",
+        "teardown 2026-12-28: freed 14.4 GB; worktree kept (no worktree at that path); simulators: 2 removed, 0 kept"
       ],
-      "updated": "2026-12-28",
-      "branch": "claude/determined-bardeen-b8159f"
+      "updated": "2026-12-28"
     },
     {
       "id": "sh-watch-opens-boxes",
