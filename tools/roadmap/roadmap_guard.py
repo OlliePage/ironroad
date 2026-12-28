@@ -129,17 +129,17 @@ def run_check(root: Path) -> tuple[bool, str]:
     return rc == 0, out
 
 
-def pages_put_back(root: Path, sha: str) -> str | None:
+def pages_put_back(root: Path, sha: str, master: str = "refs/remotes/origin/master") -> str | None:
     """Why this commit is refused, when it keeps the built pages and the master it
     has joined does not. A branch cut before master dropped them may still hold them."""
     def kept(ref: str) -> set[str]:
         return set(sh(["git", "-C", str(root), "ls-tree", "--name-only", ref, "--", *BUILT_PAGES])[1].splitlines())
 
-    rc, joined = sh(["git", "-C", str(root), "merge-base", sha, "refs/remotes/origin/master"])
+    rc, joined = sh(["git", "-C", str(root), "merge-base", sha, master])
     if rc != 0 or not kept(sha) - kept(joined):
         return None
     return ("the two built roadmap pages are no longer kept in Git. Take them out with "
-            f"`git rm -q --cached {' '.join(BUILT_PAGES)}`, commit, and push again")
+            f"`git rm -q --cached --ignore-unmatch {' '.join(BUILT_PAGES)}`, commit, and push again")
 
 
 def deny(reason: str) -> None:
@@ -206,7 +206,9 @@ def mode_bash() -> None:
     if not SHIP_RE.search(cmd):
         return
     root = repo_root(Path.cwd())
-    if root is None or load_graph(root) is None:
+    # Only a missing graph predates the contract. One that cannot be read, such as
+    # a join left with its markers in, is refused below.
+    if root is None or not (root / GRAPH_REL).exists():
         return
     br = branch_of(root)
     merging = bool(MERGE_RE.search(cmd))

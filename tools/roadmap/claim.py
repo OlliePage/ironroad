@@ -206,6 +206,9 @@ def main(argv: list[str]) -> int:
             sys.exit(
                 "--area must be one of " + ", ".join(a["id"] for a in tree["areas"])
             )
+        # Written last, as every example has it, what you are doing lands in --summary.
+        if not positional and len(opts.get("--summary", [])) > 1:
+            positional.append(opts["--summary"].pop())
         if not positional:
             sys.exit(
                 'say what you are doing: claim.py --new <id> ... "what you are doing"'

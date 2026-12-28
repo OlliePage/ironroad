@@ -78,7 +78,10 @@ def validate_updates(root, updates):
         if not remote_ref.startswith("refs/heads/") or set(sha) == {"0"}:
             continue  # tags and deletions do not carry a source snapshot
         graph = check_snapshot(root, sha)
-        put_back = guard.pages_put_back(root, sha)
+        # A push to master is compared with what the remote says master is now: this
+        # clone's own note of it may be from before the pages left.
+        to_master = remote_ref == "refs/heads/master" and set(old) != {"0"}
+        put_back = guard.pages_put_back(root, sha, *([old] if to_master else []))
         if put_back:
             raise ValueError(put_back)
         if set(old) == {"0"}:

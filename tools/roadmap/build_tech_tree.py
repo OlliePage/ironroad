@@ -44,6 +44,7 @@ TEMPLATE = ROOT / "docs" / "roadmap" / "tech-tree.template.html"
 FRAGMENT = ROOT / "docs" / "roadmap" / "tech-tree.html"
 STANDALONE = ROOT / "docs" / "roadmap" / "index.html"
 GRAPH_REL = "docs/roadmap/tech-tree.json"
+PAGES_REL = ("docs/roadmap/index.html", "docs/roadmap/tech-tree.html")
 PLACEHOLDER = "__TECH_TREE_DATA__"
 BODY_START = '<div class="page">'
 
@@ -461,6 +462,15 @@ def render(tree: dict, computed: dict) -> tuple[str, str]:
     return fragment, standalone
 
 
+def for_an_old_script() -> bool:
+    """Is a push_roadmap_to_master.sh from before 28 December 2026 running this? It lists
+    both pages in its checkout of master, builds here, then stops where Git says only
+    that they are ignored. This is the last place that can tell its owner what to do.
+    While master still keeps the pages, that script works."""
+    listed = git(ROOT, "sparse-checkout", "list").splitlines()
+    return all(f"/{page}" in listed for page in PAGES_REL) and not git(ROOT, "ls-files", "--", *PAGES_REL)
+
+
 def parse_args(argv: list[str]) -> dict:
     opts = {"check": False, "history": None, "out": None, "root": ROOT, "limit": 20}
     i = 0
@@ -492,7 +502,19 @@ def parse_args(argv: list[str]) -> dict:
 
 def main(argv: list[str]) -> int:
     opts = parse_args(argv)
-    tree = load()
+    if for_an_old_script():
+        print("This branch was cut before the two built roadmap pages left Git, so its own script cannot reach master. "
+              "Nothing was pushed. Join master, then run it again:\n"
+              "  git merge origin/master\n"
+              "Mend any other conflict, then:\n"
+              f"  git rm -q --cached --ignore-unmatch {' '.join(PAGES_REL)} && git commit --no-edit\n"
+              "More in docs/roadmap/README.md on master, under 'When two branches move cards'.", file=sys.stderr)
+        return 1
+    try:
+        tree = load()
+    except json.JSONDecodeError as error:
+        print(f"tech-tree.json: not valid JSON, perhaps a join left its markers in: {error}")
+        return 1
     findings = validate(tree)
     if findings:
         print(f"tech-tree.json: {len(findings)} finding(s)")

@@ -5,6 +5,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -126,6 +127,14 @@ class JoinTests(RepositoryTest):
         self.publish()
         self.assertEqual(self.join("origin/master")["qa-aaa-test"]["status"], "branch")
 
+    def test_a_new_card_can_be_added_in_the_order_the_instructions_give(self):
+        """CLAUDE.md ends the command with what you are doing, straight after --summary."""
+        self.git("checkout", "-q", "-b", "one", "master")
+        self.claim("--new", "qa-aaa-test", "--area", "quality", "--title", "A card", "--size", "M",
+                   "--depends", self.first, "--summary", "A test card.", "what you are doing")
+        card = next(n for n in json.loads((self.root / GRAPH).read_text())["nodes"] if n["id"] == "qa-aaa-test")
+        self.assertEqual((card["summary"], card["session"]), ("A test card.", "one — what you are doing"))
+
     def publish(self):
         result = subprocess.run(["bash", str(self.root / "tools/roadmap/push_roadmap_to_master.sh"), "a card"],
                                 cwd=self.root, capture_output=True, text=True)
@@ -155,6 +164,11 @@ class PagesTests(RepositoryTest):
         self.claim(self.first, "work")
         self.publish()
 
+    def later_branch(self):
+        """Cut after the pages left master, with both built in the checkout."""
+        self.git("checkout", "-q", "-b", "later", "origin/master")
+        self.build()
+
     def push(self, branch):
         return subprocess.run(["git", "-C", str(self.root), "push", "origin", branch], capture_output=True, text=True)
 
@@ -177,11 +191,64 @@ class PagesTests(RepositoryTest):
         self.commit("joined, but the pages were kept")
         refused = self.push("old")
         self.assertNotEqual(refused.returncode, 0)
-        self.assertIn("git rm -q --cached docs/roadmap/index.html docs/roadmap/tech-tree.html", refused.stderr)
+        self.assertIn("git rm -q --cached --ignore-unmatch docs/roadmap/index.html docs/roadmap/tech-tree.html", refused.stderr)
         self.git("rm", "-q", "--cached", *PAGES)
         self.git("commit", "-qm", "take the pages out")
         accepted = self.push("old")
         self.assertEqual(accepted.returncode, 0, accepted.stderr)
+
+    def test_the_command_in_the_refusal_works_when_only_one_page_came_back(self):
+        self.take_out()
+        self.later_branch()
+        self.git("add", "-f", PAGES[0])
+        self.commit("one page back")
+        refused = self.push("later")
+        self.assertNotEqual(refused.returncode, 0)
+        command = re.search(r"`(git rm [^`]+)`", refused.stderr)[1].split()
+        self.git(*command[1:])
+        self.git("commit", "-qm", "take it out")
+        self.assertEqual(self.push("later").returncode, 0)
+
+    def test_the_pages_stay_off_master_when_this_clone_has_not_heard_they_left(self):
+        before = self.git("rev-parse", "master")
+        self.take_out()
+        self.later_branch()
+        self.git("add", "-f", *PAGES)
+        self.commit("the pages again")
+        self.git("update-ref", "refs/remotes/origin/master", before)
+        self.assertNotEqual(self.push("later:master").returncode, 0)
+        self.git("fetch", "-q", "origin")
+        self.assertEqual(self.kept("origin/master"), [])
+
+    def test_an_old_branch_running_its_own_script_is_told_how_to_join(self):
+        """That script checks out master with both pages listed, builds there with master's
+        builder, then stops where Git says only that the pages are ignored."""
+        def old_script_builds():
+            work = self.folder / "work"
+            self.git("worktree", "add", "-q", "--no-checkout", "--detach", str(work), "origin/master")
+            in_work = ["git", "-C", str(work)]
+            subprocess.run([*in_work, "sparse-checkout", "set", "--no-cone", f"/{GRAPH}", "/docs/roadmap/tech-tree.template.html",
+                            *(f"/{page}" for page in PAGES), "/tools/roadmap/build_tech_tree.py"], check=True)
+            subprocess.run([*in_work, "checkout", "-q", "--detach", "origin/master"], check=True)
+            result = subprocess.run([sys.executable, str(work / "tools/roadmap/build_tech_tree.py")], capture_output=True, text=True)
+            self.git("worktree", "remove", "--force", str(work))
+            return result
+        self.assertEqual(old_script_builds().returncode, 0)  # master still keeps them: nothing to say
+        self.take_out()
+        stopped = old_script_builds()
+        self.assertEqual(stopped.returncode, 1)
+        self.assertIn("git rm -q --cached --ignore-unmatch docs/roadmap/index.html docs/roadmap/tech-tree.html", stopped.stderr)
+
+    def test_a_graph_left_with_conflict_markers_is_refused_and_named(self):
+        self.git("checkout", "-q", "-b", "clash", "master")
+        graph = self.root / GRAPH
+        graph.write_text("<<<<<<< HEAD\n" + graph.read_text())
+        self.commit("markers left in")
+        self.assertIn("not valid JSON", self.push("clash").stderr)
+        asked = subprocess.run([sys.executable, str(self.root / "tools/roadmap/roadmap_guard.py"), "bash"], cwd=self.root,
+                               input=json.dumps({"tool_input": {"command": "gh pr merge 1"}}), capture_output=True, text=True)
+        self.assertIn('"deny"', asked.stdout)
+        self.assertIn("not valid JSON", asked.stdout)
 
 
 if __name__ == "__main__":
