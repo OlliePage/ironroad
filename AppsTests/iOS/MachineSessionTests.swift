@@ -99,6 +99,16 @@ struct MachineSessionTests {
         #expect(gym.link.asked.contains(.rejoin(Self.machine)) && !gym.link.asked.contains(.leave(Self.machine)))
     }
 
+    @Test("The last metre before the link goes counts, however soon after the one before it")
+    func lastMetre() async {
+        let gym = Gym(), run = await aMinute(gym)
+        (gym.now, gym.seconds, gym.metres) = (gym.now.addingTimeInterval(0.25), gym.seconds + 0.25, gym.metres + 1)
+        gym.say()
+        gym.link.onInput?(.dropped(Self.machine))
+        await gym.settle()
+        #expect(run.signal == .lost && run.body?.metres == 241)
+    }
+
     @Test("Eight metres are the end of a stroke, and twelve end the pause")
     func rowingOnEndsAPause() async {
         let gym = Gym(), run = await aMinute(gym)
@@ -160,6 +170,18 @@ struct MachineSessionTests {
         #expect(again.body?.metres == 324 && again.body?.distanceSource == .machine)
     }
 
+    @Test("The link goes and the app is closed before its next save, and all that was shown is there")
+    func closedWithoutItsLink() async {
+        let gym = Gym(), run = await aMinute(gym)
+        await gym.row(run, for: 7)
+        gym.link.onInput?(.dropped(Self.machine))
+        await gym.settle()
+        #expect(run.signal == .lost && run.body?.metres == 268)
+        let again = gym.open()
+        await again.load()
+        #expect(again.body?.metres == 268)
+    }
+
     @Test("A machine that never says how far is let go of, with nobody to race, and the player is asked at the end")
     func noDistance() async throws {
         let gym = Gym(), run = gym.open()
@@ -203,6 +225,8 @@ struct MachineSessionTests {
         gym.join()
         _ = gym.open()
         gym.look()
+        // Heard second, it waits at the end for two seconds, so that no row moves from under a finger.
+        gym.now = gym.now.addingTimeInterval(2)
         gym.session.tick()
         #expect(gym.session.rows.map(\.digits) == ["1610", "0042"] && gym.session.rows.map(\.isKnown) == [true, false])
     }

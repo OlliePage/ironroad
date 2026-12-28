@@ -44,6 +44,9 @@ change Ollie asks for is made when it comes. Widening access, spending money and
 
 Each row goes to TestFlight as soon as it is ready. The order may change with what Ollie says; the size may not grow.
 
+**New in build 3640 with Server v54, 28 December 2026, 22:01:** the last of row 10, and rows 11, 12a, 12b, 17, 18 and 20
+([record](../../operations/2026-12-28-train-v54-release.md)). The next release starts from there.
+
 | Release | From | What Ollie can try |
 |---|---|---|
 | 1. Today's repairs | 0 | Energy when Apple Health has no sleep; saving a plan after changing several sets |
@@ -89,7 +92,7 @@ Each row goes to TestFlight as soon as it is ready. The order may change with wh
    fault goes with the next release, and a mend never waits longer for one than a day. A change of taste alters the board and the contract first,
    then the screen, so the two never part.
 6. **A release is made from its own clean checkout of master** and builders carry on meanwhile. On a busy Mac use `IRONROAD_SLOW_MAC`.
-7. **Every release keeps all the gates:** the contract verdicts for its screens, the tests, the rehearsal on a copy of the live data, the way
+7. **Every release keeps all the gates** (the contract verdicts no longer stand in front of one: Ollie, 28 December 2026, `docs/product/2026-12-28-owner-answers-train.md`): the tests, the rehearsal on a copy of the live data, the way
    back and the live checks. The check is one short one: item 4 below.
 
 ## The slices

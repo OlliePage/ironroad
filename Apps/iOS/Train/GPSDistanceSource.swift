@@ -85,10 +85,13 @@ final class GPSDistanceSource: RaceDistanceSource {
         guard let location = update.location else { return }
         let place = RoutePlace(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
         let start = began ?? place, metres = start.metres(to: place)
-        let fix = RouteFix(at: location.timestamp, east: metres.east, north: metres.north, accuracy: location.horizontalAccuracy,
+        var fix = RouteFix(at: location.timestamp, east: metres.east, north: metres.north, accuracy: location.horizontalAccuracy,
                            speed: location.speed >= 0 ? location.speed : nil)
         let reading = filter.take(fix, heardAt: Date())
-        if filter.usedLast { keep(fix, start) }
+        if filter.usedLast {
+            fix.metres = filter.metres
+            keep(fix, start)
+        }
         say(reading)
     }
 

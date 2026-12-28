@@ -168,6 +168,16 @@ struct LiveWorkoutScorerTests {
         #expect(try Self.addsUp(Self.read(workout)))
     }
 
+    @Test("The same workout read again and again pays exactly the same")
+    func theSameEveryTime() throws {
+        let shares: [Skill: Double] = [.chest: 1, .triceps: 0.31, .shoulders: 0.47, .core: 0.13, .back: 0.29, .biceps: 0.17]
+        let lifts = (0..<4).map { Lift("lift\($0)", shares: shares, sets: [Self.set(82.5, 7), Self.set(77.3 + Double($0), 9)]) }
+        var workout = Self.workout(lifts, totals: Self.faded)
+        for minute in 0..<8 { try Self.log(&workout, minute: minute) }
+        let totals = try Set((0..<200).map { _ in try Self.read(workout).total })
+        #expect(totals.count == 1)
+    }
+
     @Test("Muscle memory is in the figures")
     func muscleMemory() throws {
         var workout = Self.workout([Lift("press", sets: [Self.set()])], totals: Self.faded)

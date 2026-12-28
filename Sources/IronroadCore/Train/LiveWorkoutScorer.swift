@@ -164,7 +164,7 @@ public struct LiveWorkoutScorer: Sendable {
         let isDistance: Bool
         let loggedAt: Date
         let xpBySkill: [Skill: Double]
-        var xp: Double { xpBySkill.values.reduce(0, +) }
+        var xp: Double { xpBySkill.total }
     }
 
     private struct Gains {
@@ -180,7 +180,7 @@ public struct LiveWorkoutScorer: Sendable {
             if gain.isDistance { distanceXP += gain.xp }
             xpBySkill.merge(gain.xpBySkill, uniquingKeysWith: +)
         }
-        return Reading(total: xpBySkill.values.reduce(0, +), xpBySkill: xpBySkill, rows: rows, sums: sums, distanceXP: distanceXP)
+        return Reading(total: xpBySkill.total, xpBySkill: xpBySkill, rows: rows, sums: sums, distanceXP: distanceXP)
     }
 
     /// In the order they were logged. A set's gain is the total with the sets
@@ -208,7 +208,7 @@ public struct LiveWorkoutScorer: Sendable {
     private func total(_ blocks: [LiveWorkout.Block], done: Set<UUID>, at instant: Date) throws -> (xp: Double, waiting: Set<UUID>) {
         let (gains, totals) = try distanceGains(blocks, isFinishing: false)
         let lifts = lifts(blocks, done: done)
-        let lifted = try credited(lifts.sets, context(totals), at: instant).values.reduce(0, +)
+        let lifted = try credited(lifts.sets, context(totals), at: instant).total
         return (gains.known.reduce(lifted) { $0 + $1.xp }, gains.waiting.union(lifts.waiting))
     }
 
@@ -309,7 +309,7 @@ public struct LiveWorkoutScorer: Sendable {
         let instant = max(instant, player.instant)
         // One entry for each exercise, however many places it has in the
         // workout: the engine refuses the same one twice.
-        return try context.credited(exercises: Dictionary(grouping: sets, by: \.templateID).map { id, sets in
+        return try context.credited(exercises: Dictionary(grouping: sets, by: \.templateID).sorted { $0.key < $1.key }.map { id, sets in
             .init(id: id, attribution: exercises[id]?.shares ?? [], sets: sets.map(\.input))
         }, at: instant).xpBySkill
     }
@@ -444,4 +444,8 @@ public struct LiveWorkoutScorer: Sendable {
 
 private extension [Skill: Double] {
     func less(_ other: Self) -> Self { merging(other.mapValues(-)) { $0 + $1 } }
+
+    /// Always added in the same order. A dictionary has none, and the same figures
+    /// added in another can differ in the last place, as if something had been earned.
+    var total: Double { Skill.allCases.reduce(0) { $0 + (self[$1] ?? 0) } }
 }
