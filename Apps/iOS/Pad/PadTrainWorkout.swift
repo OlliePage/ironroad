@@ -32,7 +32,7 @@ struct PadWorkoutList: View {
         return Button { open(block.id) } label: {
             PadExerciseRow(templateID: block.templateID, name: page.name(block), facts: IronroadStyle.wordsText(page.facts(block), size: 17),
                            xp: arrangement == .column ? page.paidOrToCome(block) : page.toCome(block),
-                           isInFront: isInHand, isUpright: isUpright && arrangement == .column)
+                           isInFront: isInHand, isUpright: isUpright && arrangement == .column, height: arrangement == .pairs ? 74 : 76)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("train.exercise")
@@ -47,6 +47,7 @@ struct PadExerciseRow: View {
     let xp: String?
     let isInFront: Bool
     var isUpright = false
+    var height: CGFloat = 76
     var xpColour = TrainPalette.heads
 
     var body: some View {
@@ -70,7 +71,7 @@ struct PadExerciseRow: View {
             }
         }
         .padding(EdgeInsets(top: 7, leading: 6, bottom: 7, trailing: 12))
-        .frame(minHeight: isUpright ? 84 : 76)
+        .frame(minHeight: isUpright ? 84 : height)
         .background {
             let shape = RoundedRectangle(cornerRadius: 8)
             shape.fill(isInFront ? TrainPalette.chosenRow : TrainPalette.row)

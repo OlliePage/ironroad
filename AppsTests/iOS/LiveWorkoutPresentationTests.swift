@@ -143,6 +143,14 @@ struct LiveWorkoutPresentationTests {
         #expect(ring - tick >= 6, "\(ring - tick) points apart")
     }
 
+    @Test("The exercises to come, two by two under the sets, are as high as `PadTrainNarrow` draws them")
+    func pairsAsHighAsDrawn() throws {
+        let workout = try #require(TrainBoards.scene(for: .workoutNarrow)).workout
+        let list = PadWorkoutList(page: LiveWorkoutPresentation(workout: workout, reading: nil, road: nil), arrangement: .pairs, isUpright: false) { _ in }
+        let height = UIHostingController(rootView: list).sizeThatFits(in: CGSize(width: 602, height: 2_000)).height
+        #expect(abs(height - (74 + 8 + 74)) < 0.1, "\(height)")
+    }
+
     private static func page(_ board: TrainFixture.Board) throws -> WorkoutViewHost {
         let scene = try #require(TrainBoards.scene(for: board)), store = store(), place = TrainPlace()
         store.adopt(home: TrainFixture.home, opened: nil, workout: scene.workout, problem: nil)
