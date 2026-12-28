@@ -142,8 +142,8 @@ struct ExercisePage: View {
             case .xp(let words):
                 IronroadStyle.numberText(words, size: 30).foregroundStyle(IronroadStyle.levelUp).accessibilityIdentifier("train.run.worth")
                 Text("XP").font(IronroadStyle.font(.label, size: 15)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
-            case .words(let words):
-                Text(words).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.muted).lineLimit(1)
+            case .words(let note):
+                Text(note).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.muted).lineLimit(1)
             }
         }
         .frame(height: 34)
@@ -189,14 +189,15 @@ struct ExercisePage: View {
                 }
                 if let measures { line(ExercisePageCopy.measuring(aim.kind, on: DeviceWords.kind, measures: measures), IronroadStyle.cream) }
             }
-            ForEach(refusals, id: \.self) { line($0, IronroadStyle.muted) }
+            ForEach(refusals, id: \.self) { line($0, IronroadStyle.muted, size: isPad ? 22 : 17) }
         }
         .padding(.top, ghosts != nil && refusals.isEmpty ? 0 : 12)
     }
 
-    private func line(_ words: String, _ colour: Color) -> some View {
-        IronroadStyle.wordsText(words, size: isPad ? 22 : 19)
-            .font(IronroadStyle.gameFont(size: isPad ? 22 : 19))
+    private func line(_ words: String, _ colour: Color, size: CGFloat? = nil) -> some View {
+        let size = size ?? (isPad ? 22 : 19)
+        return IronroadStyle.wordsText(words, size: size)
+            .font(IronroadStyle.gameFont(size: size))
             .foregroundStyle(colour)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
