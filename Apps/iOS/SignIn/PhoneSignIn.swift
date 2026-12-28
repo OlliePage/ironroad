@@ -16,6 +16,8 @@ final class PhoneSignIn: ObservableObject {
         case cancelled
         /// Somebody else is on this phone. `replace` goes ahead.
         case replacesSomebody
+        /// The server is letting nobody new in, and trying again will not help.
+        case shut(String)
         case failed(String)
     }
 
@@ -74,6 +76,9 @@ final class PhoneSignIn: ObservableObject {
         asksToSignOut = false
     }
 
+    /// Repeats what the welcome was told when it sent the player here.
+    func say(_ problem: String?) { self.problem = problem }
+
     @discardableResult
     func signIn(to world: ServerWorld) async -> Outcome {
         guard !isAsking else { return .cancelled }
@@ -85,7 +90,10 @@ final class PhoneSignIn: ObservableObject {
     }
 
     private func tell(_ outcome: Outcome) -> Outcome {
-        if case .failed(let message) = outcome { problem = message }
+        switch outcome {
+        case .failed(let message), .shut(let message): problem = message
+        case .signedIn, .waiting, .cancelled, .replacesSomebody: break
+        }
         return outcome
     }
 
@@ -111,7 +119,8 @@ final class PhoneSignIn: ObservableObject {
         } catch is CancellationError {
             return .cancelled
         } catch {
-            return .failed((error as? SignInProblem ?? .appleFailed).message)
+            let problem = error as? SignInProblem ?? .appleFailed
+            return problem.isShut ? .shut(problem.message) : .failed(problem.message)
         }
     }
 

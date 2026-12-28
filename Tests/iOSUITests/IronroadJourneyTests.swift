@@ -1,6 +1,6 @@
 import XCTest
 
-/// The iPhone's screen tests: eight journeys, each through several screens as a
+/// The iPhone's screen tests: nine journeys, each through several screens as a
 /// player would go, on the app's own demo data. What a page says, its sizes and
 /// its rarer states belong to the fast tests in AppsTests and Tests.
 /// Three more run on the practice server: an app closed before its result came, rests on the road, and holds.
@@ -18,28 +18,36 @@ final class IronroadJourneyTests: XCTestCase {
 
     // MARK: - The journeys
 
+    /// A first launch as a new player has it: no launch argument, on a simulator that has nothing of Ironroad's.
+    /// `scripts/app_check.py` makes its own one so. By hand, on a simulator that may lose its connection:
+    /// `xcrun simctl uninstall <udid> uk.co.ollie.ironroad`, `xcrun simctl keychain <udid> reset`, then
+    /// `TEST_RUNNER_NEW_PHONE=1 xcodebuild test ...`. It asks no server for anything: only Apple's button or a code would.
+    func testANewInstallOpensOnTheWelcome() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["NEW_PHONE"] != nil, "Only on a simulator that was made as new")
+        open()
+        see("phone.firstRun.gate", 30)
+        walkTheOpening()
+        see("phone.firstRun.apple")
+        check(!element("phone.home.screen").exists && !button("phone.navigation.settings").exists, "The game shows behind the welcome")
+        tap("phone.firstRun.setup-code")
+        gone("phone.firstRun.apple")
+        // Developer settings stand open already, for the code.
+        bring("phone.settings.setup-code", on: Self.connection)
+
+        // The welcome was that once.
+        open()
+        see("phone.home.screen", 30)
+        check(!element("phone.firstRun.gate").exists, "The welcome came a second time")
+    }
+
     /// The welcome, a first connection by Apple and by a setup code, and a weight
     /// the server will not take. A release runs this one: nothing in it needs a server.
     func testFirstSignInAndSetUp() {
         open("--ironroad-first-run")
-        for (step, act) in [
-            ("gate", {}),
-            ("levelUp", { [self] in
-                for _ in 0..<3 { tap("phone.firstRun.lift") }
-                see("phone.firstRun.levelUp.parchment")
-            }),
-            ("loot", {}),
-            ("rest", { [self] in
-                tap("phone.firstRun.sleep")
-                read("phone.firstRun.energy", "== '100'")
-            })
-        ] as [(String, () -> Void)] {
-            see("phone.firstRun.\(step)")
-            act()
-            tap("phone.firstRun.primary")
-        }
+        walkTheOpening()
         tap("phone.firstRun.apple")
         see("phone.firstRun.waiting")
+        see("phone.firstRun.setup-code")
         tap("phone.firstRun.let-in")
         see("phone.firstRun.weight")
         let weight = words("phone.firstRun.kilograms")
@@ -828,6 +836,26 @@ final class IronroadJourneyTests: XCTestCase {
     /// Built by tools/connection/setup_code.py, for the test world, with made-up keys;
     /// the same one that SetupCodeTests pins.
     private static let setupCode = "IRONROAD1.eyJhIjoiYXBwa2V5MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsIm4iOiJub3RpZmtleTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiciI6InJlYWRrZXkwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1IjoiaHR0cHM6Ly9pcm9ucm9hZC1kZXYuZmx5LmRldiIsInYiOjF9"
+
+    /// The four opening screens of the welcome, each with what it asks for.
+    private func walkTheOpening() {
+        for (step, act) in [
+            ("gate", {}),
+            ("levelUp", { [self] in
+                for _ in 0..<3 { tap("phone.firstRun.lift") }
+                see("phone.firstRun.levelUp.parchment")
+            }),
+            ("loot", {}),
+            ("rest", { [self] in
+                tap("phone.firstRun.sleep")
+                read("phone.firstRun.energy", "== '100'")
+            })
+        ] as [(String, () -> Void)] {
+            see("phone.firstRun.\(step)")
+            act()
+            tap("phone.firstRun.primary")
+        }
+    }
 
     private func open(_ arguments: String...) { open(arguments) }
 

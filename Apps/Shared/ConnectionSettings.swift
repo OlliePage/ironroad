@@ -2490,6 +2490,10 @@ extension ConnectionSettings {
     /// Nobody's connection would be lost by signing in.
     var isUnconnected: Bool { persistedReadKey.isEmpty }
 
+    /// A connection was saved here and cannot be read, before the first unlock
+    /// after a restart for one. That is not a new install.
+    var isConnectionUnreadable: Bool { isUnconnected && persistenceErrorMessage != nil }
+
     /// Whether these keys belong to whoever this phone is connected as now, so
     /// that a sign-in only replaces their keys and never their game.
     func isSamePlayer(_ keys: SignInKeys, in world: ServerWorld) -> Bool {
