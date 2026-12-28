@@ -79,13 +79,14 @@ struct WatchSignInTests {
 
     @Test("When the server refuses its key for changes, the whole sign-in is over and Apple's button is back")
     func refused() async throws {
-        let server = Server([Self.letIn, Self.letIn])
+        // Every sign-in gives new keys.
+        let server = Server([Self.letIn, (200, Self.letIn.1.replacing("irk1_read", with: "irk1_again"))])
         let (settings, signIn) = watch(server)
         await signIn.signIn()
         await settings.requestWatchGrant(.refused)
         #expect(settings.signInHasEnded && settings.configuration == nil && !signIn.isSignedIn)
         await signIn.signIn()
-        #expect(settings.configuration?.key == "irk1_read" && signIn.isSignedIn)
+        #expect(settings.configuration?.key == "irk1_again" && signIn.isSignedIn)
     }
 
     @Test("Off on the iPhone is off, however the Watch is connected")
