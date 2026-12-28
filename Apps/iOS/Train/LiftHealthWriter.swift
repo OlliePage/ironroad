@@ -23,8 +23,9 @@ final class LiftHealthWriter: LiftHealthKeeping {
     }
 
     func ask() async {
-        // Reading as well, or Health would not say whether it has the lift.
-        try? await store.requestAuthorization(toShare: [.workoutType()], read: [.workoutType()])
+        // Saving alone. An app may always read what it wrote itself, and asking to
+        // read adds a page on how many days of the player's workouts to share.
+        try? await store.requestAuthorization(toShare: [.workoutType()], read: [])
     }
 
     func holds(_ id: String) async throws -> Bool {

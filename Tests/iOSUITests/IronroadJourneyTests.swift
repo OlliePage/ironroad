@@ -992,10 +992,16 @@ final class IronroadJourneyTests: XCTestCase {
 
     /// The first START asks whether lifts may be saved to Apple Health, over the workout.
     private func allowHealth() {
-        let all = app.descendants(matching: .any)["UIA.Health.AllCategoryButton"].firstMatch
+        let all = app.cells["UIA.Health.AuthSheet.AllCategoryButton"].firstMatch
         guard all.waitForExistence(timeout: 5) else { return }
+        photograph("practice-health-sheet")
         all.tap()
-        app.descendants(matching: .any)["UIA.Health.Allow.Button"].firstMatch.tap()
+        let allow = app.buttons["UIA.Health.Allow.Button"].firstMatch
+        for _ in 0..<3 where !allow.isHittable { app.swipeUp() }
+        allow.tap()
+        // Asking to read as well would bring a second page, on how many days to share.
+        gone("UIA.Health.Allow.Button")
+        check(!app.staticTexts["All Recorded Data and Future Data"].exists, "Health asks how much to share")
     }
 
     /// What has only just come up takes no tap for half a second, lest a finger that
