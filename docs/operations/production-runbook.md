@@ -612,6 +612,72 @@ python3 tools/roadmap/shipped.py --app-commit <sha> --server-commit <sha> --labe
 Work that is still hidden from players needs `--switched-off ID "what keeps it off"`.
 Commit the result and publish it with `tools/roadmap/push_roadmap_to_master.sh`.
 
+## A whole rehearsal, once a quarter
+
+A release goes out after its rehearsal and its short check. Now and then everything
+around it is tried as well: what happens when a release goes wrong, an update in the
+middle of a workout, the backup and the warning email. **None of this stands in front of
+a release.** Do it once a quarter, and in the days after a release that changed the
+database a great deal.
+
+| What it shows | How |
+|---|---|
+| The new server upgrades a copy of the live data and runs on it, and the old one runs on the result | The rehearsal of the release itself (section 3) |
+| Killed in the middle of its upgrade, the new server finishes when it is started again | The drill, "cut off" |
+| The snapshot by itself is a working game | The drill, "restore" |
+| XP, levels, workouts, the bag, what is worn, pets, chests and Kinetics are the same after the upgrade, and after going back | The drill, "upgrade" |
+| Everyone can be signed out after a restore, and the server still starts | The drill, "sign out" |
+| An app updated in the middle of a workout is still connected, goes on with it, and is paid once for one saved before | `testAnUpdateInTheMiddle` (below) |
+| The iPhone and its Watch, the content, a real workout from Hevy, the warning email, the backup away from Fly, a server on Fly from a snapshot | By hand (below) |
+
+**The drill** uses the copy and the two servers that the last rehearsal left on this Mac.
+It needs Docker, does not touch the live server, and gives its servers no network:
+
+```sh
+python3 scripts/recovery_drill.py
+```
+
+Its answers are counts and never name a workout. It keeps its copies, which hold private
+history, in the rehearsal's folder, and its containers, whose names start with
+`ironroad-drill-`.
+
+**The update** needs the app of the release before, built signed for the Simulator from
+that release's commit, beside the build of this one:
+
+```sh
+python3 tools/qa/check_train.py journeys testAnUpdateInTheMiddle --before <that release's Ironroad.app>
+```
+
+**By hand.** Each is written down when it has been seen, in a few words, without names or keys:
+
+```sh
+python3 scripts/release_evidence.py record alert "The email came 4 minutes after /fail"
+```
+
+| Kind | What must be seen | How often |
+|---|---|---|
+| `devices` | The iPhone and its Watch, updated from the build before, are still signed in, and a workout from each is in the Log | each release |
+| `content` | New names, pictures and figures were looked at | each release |
+| `hevy` | A real workout from Hevy came in and was paid once (section 6) | each release |
+| `alert` | The email came after `/fail` (section 9, "Check that it works") | 90 days |
+| `backup` | A verified copy of the database is kept, encrypted, away from Fly (section 8) | 90 days |
+| `restore` | A server was started on Fly on a volume restored from a snapshot (section 3, "Rehearsal using the Fly snapshot") | 90 days |
+
+`restore` makes a volume and a Machine on Fly, which cost money and hold private data, so
+it is done only when Ollie has said so, and so is removing them.
+
+**The page of evidence** gathers it all: the server's version, commit, image, migrations
+and settings; the app's version, build, commit and archive; the content and the drawings
+of both; what was shown; and what was not:
+
+```sh
+python3 scripts/release_evidence.py                        # the release rehearsed last
+python3 scripts/release_evidence.py --label <label> --run <TestFlight run folder>
+```
+
+It only reads. Run it on the Mac that made the rehearsal, and put what it prints in the
+release's page.
+
 ## 1. Release preflight
 
 Do this from the repository root. Stop if any gate fails.
@@ -1848,7 +1914,7 @@ off.
 - Manual snapshot: immediately before every migration, credential incident or
   data-repair attempt.
 - Snapshot-backed restore rehearsal: quarterly and before a schema change with
-  destructive SQL.
+  destructive SQL ("A whole rehearsal, once a quarter", above).
 - Encrypted off-platform backup: weekly once automation exists; until then,
   create one during the quarterly drill and keep it on access-controlled,
   encrypted storage.
