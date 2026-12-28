@@ -319,6 +319,8 @@ public struct RunNumbers: Equatable, Sendable {
     /// "Paused 0:48". Nil while it goes.
     public let paused: String?
     public let pace: String?
+    /// What its pace is told in, which is one for each of a run, a row and a ride.
+    public let unit: PaceUnit
     /// "Pace /km", or "km/h": as the outing is told.
     public let paceHead: String
     public let isFast: Bool
@@ -343,11 +345,13 @@ public struct RunNumbers: Equatable, Sendable {
         title = body.isIndoor && [.rowing, .cycling].contains(body.activity) ? body.kind.name : body.kind.family
         let kit = JourneyKit.kit(for: body.activity), unit = kit.pace, isRow = body.activity == .rowing
         distanceHead = isRow ? RunCopy.metresHead : RunCopy.kilometresHead
+        self.unit = unit
         paceHead = RunCopy.head(unit)
         paceMark = RunCopy.mark(unit)
         lookingWords = body.distanceSource == .machine ? MachineCopy.joining : RunCopy.lookingForYou
         isReconnecting = reading.isReconnecting
-        let perMinute = isRow ? reading.cadence : body.clock.isPaused ? nil : body.turns?.perMinute(at: reading.now)
+        // In a pause a bike keeps its last, as every other figure keeps its own (board `RidePause`).
+        let perMinute = isRow ? reading.cadence : body.clock.isPaused ? body.turns?.held : body.turns?.perMinute(at: reading.now)
         cadence = body.distanceSource != .machine || !reading.isMeasured ? nil
             : reading.isReconnecting ? RunCopy.noPace : perMinute.map { String(Int($0.rounded())) }
         cadenceHead = isRow ? RunCopy.strokes : RunCopy.rpm
@@ -451,7 +455,7 @@ public struct RunFinish: Equatable, Sendable {
     public let figures: [Figure]
     /// "33:48 running, 35:48 in all", after a pause.
     public let bothTimes: String?
-    /// Nothing measured it, so the player says how far it was.
+    /// Nothing measured it, so the player says how far it was. It is asked wherever Save waits for the answer, and of a gym bike, where it does not.
     public let asksHowFar: Bool
     /// Of a ride indoors that no machine told the watts of: there is room for the average the bike's screen shows.
     public let asksWatts: Bool
@@ -462,7 +466,7 @@ public struct RunFinish: Equatable, Sendable {
     /// Nil where it cannot be known: "XP waiting" then stands alone.
     public let total: String?
     public let skills: [SkillRow]
-    /// With no distance it is paid by its time. Less than a second is no workout.
+    /// With no distance it waits until the player has said how far, but for a gym bike's. Less than a second is no workout.
     public let canSave: Bool
     /// Under the total, and alone where there is none.
     public let caption: String?
@@ -485,18 +489,18 @@ public struct RunFinish: Equatable, Sendable {
         let body = reading.body, end = body.end(at: reading.now)
         let active = body.clock.activeSeconds(at: end), all = body.clock.raceSeconds(at: end)
         name = body.kind.name
-        asksHowFar = body.metres == nil
+        asksHowFar = !body.isMeasured
         asksWatts = body.isPaidByPower && body.power?.averageWatts == nil
-        suggested = body.metres == nil ? body.plannedMetres.map { Self.typed($0, body.activity) } : nil
+        suggested = asksHowFar ? body.plannedMetres.map { Self.typed($0, body.activity) } : nil
         unit = body.activity.isToldInMetres ? RunCopy.metresHead : RunCopy.kilometresHead
         let metres = body.distance
-        canSave = active >= 1
+        canSave = active >= 1 && !body.needsDistance
         var figures: [Figure] = []
-        if let metres, body.metres != nil {
+        if let metres, body.isMeasured {
             figures.append(.distance(RunCopy.distance(metres, body.activity), per: JourneyKit.kit(for: body.activity).pace))
         }
         figures.append(.time(WorkoutLogCopy.clock(active)))
-        if let metres, metres > 0 {
+        if let metres, metres > 0, body.hasDistance {
             let unit = JourneyKit.kit(for: body.activity).pace
             figures.append(.pace(unit.figure(active / metres * 1_000), per: unit))
             // Both by race time, which is what a ghost and a medal go by.

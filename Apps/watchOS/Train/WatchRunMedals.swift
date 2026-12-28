@@ -62,7 +62,7 @@ struct WatchRunStripMedals: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color.clear
-            ForEach(strip.places(width: scale(164), first: scale(10), each: scale(5)).reversed(), id: \.id) { place in
+            ForEach(strip.places(width: scale(164), by: .init(touching: 17, first: scale(10), each: scale(5))).reversed(), id: \.id) { place in
                 if let medal = place.id {
                     WatchRunCoin(medal: medal)
                         .offset(x: whole(scale.x(22) + CGFloat(place.x)), y: whole(scale(220.5) + CGFloat(place.lift)))
