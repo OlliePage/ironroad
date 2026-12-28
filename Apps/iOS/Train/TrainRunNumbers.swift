@@ -80,7 +80,7 @@ struct TrainRunNumbers: View {
                 } ?? []
                 if !medals.isEmpty { RunMedalGaps(gaps: medals).padding(.top, 18) }
                 if page.distance != nil || page.isLooking {
-                    RunSplitBars(splits: Array(page.splits.suffix(medals.isEmpty ? page.splits.count : 3)), row: 47).padding(.top, medals.isEmpty ? 22 : 16)
+                    RunSplitBars(splits: Array(page.splits.suffix(medals.isEmpty ? page.splits.count : 3)), row: 47).padding(.top, medals.isEmpty ? 26 : 16)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -131,8 +131,8 @@ struct RunBackdrop: View {
     /// An iPad's column is wider than an iPhone's, and all of it grows with the heart in it (board `PadRunTallHeart`).
     var scale: CGFloat = 1
     private var hasHeart: Bool { page.beats != nil }
-    private var isRow: Bool { page.distanceHead == RunCopy.metresHead }
-    private var isRide: Bool { page.paceMark == PaceUnit.kilometresPerHour.unit }
+    /// A row's metres and a ride's longer kilometres are drawn smaller than a run's: boards `RowPlain`, `RidePlain` and `RunPlain`.
+    private var far: CGFloat { page.unit == .per500Metres ? 128 : page.unit == .kilometresPerHour ? 132 : 148 }
     /// The clock is all there is to tell.
     private var isAlone: Bool { page.distance == nil && !page.isLooking && !hasHeart }
 
@@ -146,13 +146,13 @@ struct RunBackdrop: View {
                     if page.isLooking {
                         Text(page.lookingWords).font(IronroadStyle.gameFont(size: 44)).foregroundStyle(IronroadStyle.figure)
                             .accessibilityIdentifier("train.run.looking")
-                    } else if let far = page.distance, !page.isTimed {
+                    } else if let words = page.distance, !page.isTimed {
                         HStack(alignment: .lastTextBaseline, spacing: 10) {
-                            // A row's metres and a ride's kilometres have more figures than a run's: boards `RowPlain` and `RidePlain`.
-                            RunBigFigure(words: far, size: isRow ? 128 : isRide ? 132 : 148, id: "train.run.distance").foregroundStyle(IronroadStyle.figure)
+                            RunBigFigure(words: words, size: far, id: "train.run.distance").foregroundStyle(IronroadStyle.figure)
                             Text(page.distanceHead).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.cream).fixedSize()
                         }
-                        .offset(y: isRow ? -7 : isRide ? -6 : 0)
+                        // Their figures begin at one height, whatever their size.
+                        .offset(y: (far - 148) * 0.375)
                     } else {
                         VStack(alignment: .leading, spacing: 4) {
                             HStack(alignment: .lastTextBaseline, spacing: 10) {
@@ -175,7 +175,8 @@ struct RunBackdrop: View {
                     }
                     .darkEdge(2)
                     .frame(height: 76 * scale)
-                    .padding(.top, 5 * scale)
+                    // Under a distance there is a little more room than under a clock.
+                    .padding(.top, page.distance == nil ? 5 * scale : 10)
                 }
             }
             .padding(.top, 14 * scale)
@@ -224,8 +225,8 @@ struct RunLead: View {
                 RunBigFigure(words: page.clock, size: 92, id: "train.run.clock").foregroundStyle(IronroadStyle.figure)
                 if let whole = page.ofTime { RunOfTime(words: whole, size: 22) }
             } else {
-                // Whole metres have more figures than kilometres: 84 on the board `Row`, 92 on `Run`.
-                RunBigFigure(words: page.distance ?? "", size: page.distanceHead == RunCopy.metresHead ? 84 : 92, id: "train.run.distance")
+                // Whole metres and a ride's kilometres have more figures than a run's: 84 on the boards `Row` and `Ride`, 92 on `Run`.
+                RunBigFigure(words: page.distance ?? "", size: page.unit == .per500Metres || page.unit == .kilometresPerHour ? 84 : 92, id: "train.run.distance")
                     .foregroundStyle(IronroadStyle.figure)
                 Text(page.distanceHead).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.muted).fixedSize()
             }

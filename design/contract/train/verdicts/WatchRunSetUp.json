@@ -8,9 +8,10 @@
  "checkedOn": "2026-12-28",
  "results": {
   "all-on-one": {
-   "verdict": "differs",
+   "verdict": "agreed",
    "note": "Picture: all of it is on one screen and where drawn, but the words 'How far' over the drum are a button that reads \"Distance\" (WatchRunSetUp.swift). It goes Distance, Time, No target.",
-   "asked": "Everything fits one screen with no scrolling: the way back and 'Run', Outdoors and Indoors, 'How far' and 'Run with' side by side, START across the foot."
+   "asked": "Everything fits one screen with no scrolling: the way back and 'Run', Outdoors and Indoors, 'How far' and 'Run with' side by side, START across the foot.",
+   "ollieSaid": "28 December 2026, asked \"Setting up a run on the Watch: a button to choose a distance, a time or no target?\": \"Keep the button\" (docs/product/2026-12-28-owner-answers-train.md, 5)"
   },
   "gold-is-chosen": {
    "verdict": "match",
@@ -23,9 +24,10 @@
    "asked": "The middle of the drum reads '6 km' in yellow with 5 and 7 dim above and beneath, and the drum has the yellow edge because the crown turns it."
   },
   "crown": {
-   "verdict": "differs",
-   "note": "A notch up is a kilometre further, but the drum stops at 1 km (WatchRunSetUp.swift:23, WatchRun.changeTarget). No distance is chosen with the button over the drum, which goes Distance, Time, No target. The plan of 28 December for the exercises lists that under \"Calls made without asking\", so Ollie has not said so. WatchRunTests has the button.",
-   "asked": "A notch upwards goes a kilometre further. One step below 1 there is no distance set."
+   "verdict": "agreed",
+   "note": "A notch up is a kilometre further, but the drum stops at 1 km (WatchRunSetUp.swift:23, WatchRun.changeTarget). No distance is chosen with the button over the drum, which goes Distance, Time, No target. WatchRunTests has the button.",
+   "asked": "A notch upwards goes a kilometre further. One step below 1 there is no distance set.",
+   "ollieSaid": "28 December 2026, asked \"Setting up a run on the Watch: a button to choose a distance, a time or no target?\": \"Keep the button\" (docs/product/2026-12-28-owner-answers-train.md, 5)"
   },
   "ghost": {
    "verdict": "match",
