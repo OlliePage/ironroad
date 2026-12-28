@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-12-27",
+    "asOf": "2026-12-28",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -14151,9 +14151,10 @@
         "sh-train-first-look"
       ],
       "evidence": [
+        "design/contract/train/verdicts/TrainHome.json",
         "tools/design/train_contract.py"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
       "branch": "claude/qa-train-first-look-contract"
     },
