@@ -492,8 +492,7 @@ struct LiveWorkoutScreen: View {
             .containerIdentifier("train.hold")
     }
 
-    /// Under the ring, where the rest's clock comes when it is over.
-    /// iPad: buttons along the foot, under the sets' own column.
+    /// iPad: buttons along the foot, where the rest's clock comes when they are done with.
     private func workFoot(@ViewBuilder _ buttons: @escaping (CGFloat) -> some View) -> some View {
         GeometryReader { proxy in
             let layout = TrainPageLayout.make(size: CGSize(width: proxy.size.width - 2 * contentPadding, height: proxy.size.height))
