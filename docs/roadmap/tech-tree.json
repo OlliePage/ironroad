@@ -3884,7 +3884,8 @@
         "pl-release-1227",
         "pl-release-1228",
         "pl-train-join",
-        "pl-train-mends"
+        "pl-train-mends",
+        "pl-train-tonight"
       ],
       "evidence": [],
       "updated": "2026-12-28"
@@ -13563,6 +13564,20 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "pl-train-tonight",
+      "area": "platform",
+      "title": "Tonight's pieces of Train, joined and tested once",
+      "status": "active",
+      "size": "S",
+      "summary": "One branch for everything written side by side on the evening of 28 December 2026, with one build and one sweep of tests before its release.",
+      "session": "claude/pl-train-tonight — joining tonight's pieces: the routine library, exercises in Train, the river, the Lock Screen's press and the pieces still being written, to build and test them once",
+      "depends": [
+        "pl-train-mends"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
     },
     {
       "id": "pl-train-playable-releases",
