@@ -976,10 +976,17 @@ public struct XPForecastRoutineLibraryPayload: Codable, Sendable, Equatable {
 
     public var isEmpty: Bool { folders.allSatisfy { $0.routines.isEmpty } }
 
-    /// The week's Kinetics with `xp` more in it. Nil when an older server does
-    /// not say how far off the next one is.
+    /// The week's Kinetics with `xp` more in it, or less. Nil when an older
+    /// server does not say how far off the next one is.
     public func weekKinetics(adding xp: Double) -> Int64? {
-        guard xp > 0 else { return weekKinetics }
+        guard xp != 0 else { return weekKinetics }
+        if xp < 0 {
+            guard let weekKinetics, let weekKineticsRemainderXP,
+                  let banked = try? Kinetics.units(forXP: weekKineticsRemainderXP),
+                  let lost = try? Kinetics.units(forXP: -xp) else { return nil }
+            let short = max(0, lost - banked), coin = Kinetics.unitsPerCoin
+            return max(0, weekKinetics - (short + coin - 1) / coin)
+        }
         guard let weekKinetics, let weekKineticsRemainderXP,
               let banked = try? Kinetics.units(forXP: weekKineticsRemainderXP),
               let added = try? Kinetics.forge(xp: xp, bankedUnits: banked) else { return nil }

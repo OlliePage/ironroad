@@ -128,7 +128,8 @@ struct XPForecastPresentationTests {
     }
 
     @Test("The picker's week forges what the ticked sessions would, or says nothing when the server is too old to tell",
-          arguments: [(0.0, 1_200.0 as Double?, 2 as Int64?), (2_799, 1_200, 2), (2_800, 1_200, 3), (6_800, 1_200, 4), (0, nil, 2), (6_800, nil, nil)])
+          arguments: [(0.0, 1_200.0 as Double?, 2 as Int64?), (2_799, 1_200, 2), (2_800, 1_200, 3), (6_800, 1_200, 4), (0, nil, 2), (6_800, nil, nil),
+                      (-1_200, 1_200, 2), (-1_201, 1_200, 1), (-5_200, 1_200, 1), (-5_201, 1_200, 0), (-90_000, 1_200, 0), (-1, nil, nil)])
     func pickerKinetics(added: Double, remainder: Double?, expected: Int64?) {
         let library = XPForecastRoutineLibraryPayload(fetchedAt: nil, problem: nil, folders: [], weekXP: 9_200, weekKinetics: 2,
                                                       weekKineticsRemainderXP: remainder)

@@ -24,6 +24,8 @@ public enum WorkoutLogCopy {
     /// The tab's own (`ShellDestination.train`). The Lock Screen's extension has this file and not that one.
     public static let title = "Train", compactTitle = "TRAIN"
     public static let start = "START"
+    /// Over the list of routines, and why one of them is ticked.
+    public static let trainNow = "TRAIN NOW", plannedForToday = "Planned for today", longestSince = "Longest since you did it"
     public static let inReach = "IN REACH TODAY"
     public static let noRoutines = "Your routines show here"
     public static let noSignal = "No signal"
@@ -407,7 +409,7 @@ public enum WorkoutLogCopy {
     }
 
     static var all: [String] {
-        [title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp,
+        [title, compactTitle, start, trainNow, plannedForToday, longestSince, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp,
          finish, finishAll, allSetsDone, nextExercise, addSet, startNow, done, typeIt, getIntoPlace, stop, holdLonger, then, topLevel, toGo("893"), levelAtSave(42),
          firstTime, xpWaiting, setHead, lastHead, xpHead,
          kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet,
