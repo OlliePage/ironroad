@@ -43,6 +43,7 @@ concurrent addition. Use the roadmap-only commit's source receipt instead.
             continue
         ancestor = subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", source, ours],
                                   capture_output=True).returncode == 0
+        # Copies made before 28 December 2026 carry the two built pages as well.
         paths = set(git("diff-tree", "--no-commit-id", "--name-only", "-r", receipt).splitlines())
         if ancestor and paths and paths <= {GRAPH, "docs/roadmap/index.html", "docs/roadmap/tech-tree.html"}:
             # When master has been merged into the branch since this
@@ -77,7 +78,13 @@ def merge(base, ours, theirs, path="graph"):
                 raise ValueError("duplicate node id")
             maps.append(indexed)
         combined = merge(*maps, path="nodes")
-        return list(combined.values())  # master order, followed by local additions
+        # Master's order, with each local addition after the card it follows on the
+        # branch. Anywhere else, the branch would hold it twice after joining master.
+        ours_ids, order = list(maps[1]), [nid for nid in maps[2] if nid in combined]
+        for before, nid in zip([None, *ours_ids], ours_ids):
+            if nid in combined and nid not in maps[2]:
+                order.insert(order.index(before) + 1 if before in order else len(order), nid)
+        return [combined[nid] for nid in order]
     if path == "graph.meta.asOf" and all(isinstance(v, str) for v in (ours, theirs)):
         return max(ours, theirs)
     raise ValueError(f"concurrent roadmap conflict at {path}; reconcile explicitly, then retry")

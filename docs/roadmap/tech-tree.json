@@ -16,9 +16,9 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v48, TestFlight build 3619",
-      "commit": "224de75ac",
-      "date": "2026-12-27"
+      "label": "Server v49, TestFlight build 3620",
+      "commit": "1160b91a1",
+      "date": "2026-12-28"
     }
   },
   "statuses": [
@@ -12425,6 +12425,24 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "qa-roadmap-pages-built-not-kept",
+      "area": "quality",
+      "title": "The two roadmap pages are built, not kept in the repository",
+      "status": "done",
+      "size": "S",
+      "summary": "Any two branches that each moved a card clashed in both built pages, because each page holds the whole graph on one line, so open pull requests had to be joined by hand several times a day. Only the graph is kept now. The two pages are built from it where they are needed, ignored by Git, and still published after every push to master.",
+      "depends": [
+        "qa-roadmap-live-truth"
+      ],
+      "evidence": [
+        "docs/roadmap/README.md",
+        "https://github.com/OlliePage/ironroad/pull/484",
+        "teardown 2026-12-28: freed 0.0 GB; worktree removed",
+        "tools/roadmap/tests/test_pages_built_not_kept.py"
+      ],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "in-activity-loot",
       "area": "ingest",
       "title": "Activities hand over the loot they win",
@@ -12457,12 +12475,13 @@
       "evidence": [
         "Tests/IronroadPersistenceTests/LoggedWorkoutScoringTests.swift",
         "Tests/IronroadServerTests/TrainRouteTests.swift",
+        "docs/operations/2026-12-28-train-first-look-release.md",
         "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md",
         "teardown 2026-12-27: freed 9.1 GB; worktree removed"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "switchedOffBy": "IRONROAD_TRAIN_PARTS is empty"
+      "switchedOffBy": "the app cannot log a set yet: TrainBuild.canLog is false"
     },
     {
       "id": "in-train-records",
@@ -13548,7 +13567,7 @@
       "id": "sh-train-log-iphone",
       "area": "shell",
       "title": "Log a lifting workout on iPhone and iPad",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "A TRAIN tab: start a routine, tap the reps, see what each set pays, rest, and save. Seen only by Ollie at first.",
       "depends": [
@@ -13558,8 +13577,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-log-iphone — Finish, Save and every way it can go: no signal, discard, already in the Log, set aside; unsent workouts at the top of the Log"
     },
     {
       "id": "sh-train-rest-road",
@@ -13865,16 +13885,15 @@
         "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md",
         "teardown 2026-12-27: freed 24.7 GB; worktree removed; simulators: 2 removed, 0 kept"
       ],
-      "status": "dark",
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "switchedOffBy": "no player sees TRAIN until the first look: TrainBuild.isReady is false and IRONROAD_TRAIN_PARTS is empty"
+      "status": "live",
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-first-look",
       "area": "shell",
       "title": "A first look at the TRAIN tab",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "The tab opens to Ollie with their real routines, and a workout can be looked at and shrunk. Logging the sets comes next.",
       "depends": [
@@ -13882,11 +13901,11 @@
       ],
       "evidence": [
         "docs/operations/2026-12-27-train-first-look-note.md",
-        "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
+        "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md",
+        "teardown 2026-12-28: freed 18.7 GB; worktree removed; simulators: 2 removed, 0 kept"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-first-look"
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-set-table",
@@ -14144,7 +14163,7 @@
       "id": "qa-train-first-look-contract",
       "area": "shell",
       "title": "The first look matches the agreed screens",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "The TRAIN screens Ollie sees first are photographed in the real app and compared with the boards they agreed.",
       "depends": [
@@ -14155,8 +14174,7 @@
         "tools/design/train_contract.py"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/qa-train-first-look-contract"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "in-train-quiet-hevy",
@@ -14180,7 +14198,7 @@
       "id": "in-train-figures",
       "area": "ingest",
       "title": "Last time's XP and stretching, told right",
-      "status": "dark",
+      "status": "live",
       "size": "S",
       "summary": "What Train says a workout paid last time counts its runs in full, and a second stretch in one day shows what it will really pay.",
       "depends": [
@@ -14191,9 +14209,8 @@
         "Tests/IronroadPersistenceTests/TrainServiceTests.swift",
         "teardown 2026-12-27: freed 4.7 GB; worktree removed"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "switchedOffBy": "no player sees TRAIN until the first look: TrainBuild.isReady is false and IRONROAD_TRAIN_PARTS is empty"
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     }
   ],
   "branches": [

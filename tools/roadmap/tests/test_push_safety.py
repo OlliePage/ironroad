@@ -109,9 +109,6 @@ class GitTests(unittest.TestCase):
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(TOOLS.parents[1] / name, target)
-        # Rebuild: real graph may legitimately be mid-edit in the parent workspace.
-        subprocess.run([sys.executable, str(self.root / hooks.SNAPSHOT_FILES[-1])],
-                       check=True, capture_output=True)
         self.commit("base")
         self.base = self.run_git("rev-parse", "HEAD")
         self.run_git("update-ref", "refs/remotes/origin/master", self.base)
@@ -124,12 +121,14 @@ class GitTests(unittest.TestCase):
         self.run_git("add", ".")
         self.run_git("commit", "-qm", message)
 
-    def test_snapshot_ignores_dirty_worktree_but_rejects_pushed_stale_page(self):
-        page = self.root / "docs/roadmap/index.html"
-        page.write_text("stale")
+    def test_snapshot_ignores_dirty_worktree_but_rejects_a_pushed_malformed_graph(self):
+        path = self.root / hooks.GRAPH
+        graph = json.loads(path.read_text())
+        graph["nodes"][0]["depends"] = ["no-such-card"]
+        path.write_text(json.dumps(graph))
         hooks.check_snapshot(self.root, self.base)  # only pushed commit counts
-        self.commit("stale page")
-        with self.assertRaisesRegex(ValueError, "stale pages"):
+        self.commit("malformed graph")
+        with self.assertRaisesRegex(ValueError, "no-such-card"):
             hooks.check_snapshot(self.root, "HEAD")
 
     def test_releasing_a_previously_published_new_node_uses_receipt(self):

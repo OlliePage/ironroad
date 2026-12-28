@@ -20,7 +20,7 @@ final class IronroadTrainTests: XCTestCase {
 
     private func launch(_ more: String...) {
         app = XCUIApplication()
-        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-train-fixture"] + more
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-train-fixture"] + more
         app.launch()
     }
 
@@ -35,9 +35,21 @@ final class IronroadTrainTests: XCTestCase {
     }
 
     private func startWorkout() {
-        tap("phone.navigation.train")
+        // A tap on the tab of the page in front closes it.
+        if !element("train.page").exists { tap("phone.navigation.train") }
         tap("train.start")
         XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10), "START did not open the workout")
+    }
+
+    /// Leaves an iPad on its side for the boards' photographs, which `simctl`
+    /// cannot do. Only `TEST_RUNNER_IRONROAD_TURN=1 xcodebuild test` asks for it.
+    func testTurnAnIPadOnItsSide() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["IRONROAD_TURN"] != nil, "Only before photographing the boards")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        launch()
+        XCTAssertTrue(element("phone.navigation.rail").waitForExistence(timeout: 20))
+        XCTAssertGreaterThan(app.frame.width, app.frame.height)
+        app = nil
     }
 
     func testAWorkoutShrinksAndComesBack() throws {
@@ -68,7 +80,7 @@ final class IronroadTrainTests: XCTestCase {
         app.swipeUp()
         tap("train.routine.shoulders")
         let title = app.staticTexts["train.card.title"]
-        XCTAssertEqual(title.label, "Shoulders, Arms and a Bit of Core")
+        XCTAssertTrue(title.waitForExistence(timeout: 10) && title.label.hasPrefix("Shoulders"), title.label)
         // The page's own top edge: what has scrolled past it is cut off there.
         let top = element("train.page").frame.minY
         let isInView = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in title.frame.minY >= top }, object: nil)
@@ -376,11 +388,30 @@ final class IronroadTrainTests: XCTestCase {
         shot.name = name; shot.lifetime = .keepAlways; add(shot)
     }
 
+    /// Every line on the screen, none of which may use the face's own comma: it
+    /// reads as a full stop. One that is drawn is a picture, and a line reads
+    /// without it.
+    private func wordsWithDrawnCommas(line: UInt = #line) -> [String] {
+        let words = app.staticTexts.allElementsBoundByIndex.map(\.label)
+        XCTAssertEqual(words.filter { $0.contains(",") }, [], "These read as if they had a full stop", line: line)
+        return words.map { $0.filter { !"\u{2060}\u{FFFC}".contains($0) } }
+    }
+
+    /// The routine with a comma in its own name, chosen into the card.
+    private func chooseTheLongName(_ name: String) {
+        if !element("train.page").exists { tap("phone.navigation.train") }
+        XCTAssertTrue(element("train.routine.shoulders").waitForExistence(timeout: 20))
+        tap("train.routine.shoulders")
+        XCTAssertTrue(wordsWithDrawnCommas().contains("Shoulders Arms and a Bit of Core"))
+        photograph(name)
+        tap("train.routine.push-a")
+    }
+
     /// Everything the look holds, that it asks nothing, and that Leave is its end.
-    private func lookRound(planned: String? = "4 sets, 80 kg × 8") {
+    private func lookRound(planned: String? = "4 sets 80 kg × 8") {
         XCTAssertEqual(app.staticTexts["train.first-look"].label, "You can log your sets here in the next update. Nothing is saved yet.")
         XCTAssertEqual(app.staticTexts.matching(identifier: "train.first-look").count, 1)
-        if let planned { XCTAssertTrue(app.staticTexts[planned].exists, "The planned sets are missing") }
+        if let planned { XCTAssertTrue(wordsWithDrawnCommas().contains(planned), "The planned sets are missing") }
         XCTAssertFalse(app.alerts.firstMatch.exists)
         XCTAssertFalse(XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch.exists, "The look asked for a permission")
     }
@@ -396,6 +427,9 @@ final class IronroadTrainTests: XCTestCase {
     func testAFirstLookIsShrunkOpenedAndLeft() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The iPad has its own test")
         launch("--ironroad-train-first-look")
+        tap("phone.navigation.train")
+        XCTAssertTrue(app.buttons["train.start"].waitForExistence(timeout: 20))
+        photograph("first-look-iphone-train")
         startWorkout()
         lookRound()
         photograph("first-look-iphone")
@@ -418,12 +452,23 @@ final class IronroadTrainTests: XCTestCase {
         XCTAssertTrue(app.buttons["train.start"].waitForExistence(timeout: 20))
         XCTAssertFalse(app.buttons["train.bar"].exists)
         XCTAssertFalse(element("train.workout").exists)
+        chooseTheLongName("first-look-iphone-long-name")
     }
 
     func testAFirstLookOnIPadIsShrunkOpenedAndLeft() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "These need an iPad")
         XCUIDevice.shared.orientation = .landscapeLeft
         launch("--ironroad-train-first-look")
+        chooseTheLongName("first-look-ipad-long-name")
+        // Another routine changes the card beside the list, and moves nothing in the list.
+        let rows = { ["push-a", "pull-b", "legs", "shoulders"].map { self.element("train.routine.\($0)").frame } }
+        let stood = rows()
+        for (id, name) in [("shoulders", "Shoulders"), ("pull-b", "Pull B"), ("push-a", "Push A")] {
+            tap("train.routine.\(id)")
+            XCTAssertTrue(app.staticTexts["train.card.title"].label.hasPrefix(name), name)
+            XCTAssertEqual(rows(), stood, "Choosing \(name) moved the list")
+            XCTAssertFalse(element("train.workout").exists, "Choosing \(name) started it")
+        }
         startWorkout()
         lookRound()
         photograph("first-look-ipad")
@@ -442,6 +487,8 @@ final class IronroadTrainTests: XCTestCase {
         XCTAssertTrue(element("train.routine-page").waitForExistence(timeout: 10))
         // Its exercises cannot be tapped yet, so they stand as they do in the workout, without a frame.
         XCTAssertTrue(element("train.exercise").waitForExistence(timeout: 10), "The exercises look like buttons")
+        XCTAssertTrue(wordsWithDrawnCommas().contains("4 sets 80 kg × 8"))
+        photograph("first-look-ipad-routine")
         tap("train.start")
         XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
         leaveFor("train.routine-page")

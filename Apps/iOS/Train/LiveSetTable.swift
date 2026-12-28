@@ -110,8 +110,7 @@ struct LiveSetTable: View {
             HStack(spacing: 12) {
                 TrainExerciseArt(templateID: next.templateID).frame(width: sizes.nextPicture, height: sizes.nextPicture)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(page.name(next))
-                        .font(IronroadStyle.gameFont(size: sizes.name - 4))
+                    IronroadStyle.wordsText(page.name(next), size: sizes.name - 4)
                         .foregroundStyle(IronroadStyle.cream)
                     IronroadStyle.wordsText(page.facts(next), size: sizes.headText)
                         .font(IronroadStyle.gameFont(size: sizes.headText))

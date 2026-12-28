@@ -199,8 +199,7 @@ struct LiveWorkoutScreen: View {
     /// its rest a little under it.
     private func nameWords(_ block: LiveWorkout.Block, page: LiveWorkoutPresentation, sizes: SetTableSizes, isWrapped: Bool) -> some View {
         VStack(alignment: .leading, spacing: isWrapped ? 5 : 0) {
-            Text(page.name(block))
-                .font(IronroadStyle.gameFont(size: sizes.name))
+            IronroadStyle.wordsText(page.name(block), size: sizes.name)
                 .modifier(CloseLines(height: isWrapped ? sizes.name - 4 : nil))
                 .foregroundStyle(IronroadStyle.cream)
                 .accessibilityIdentifier("train.exercise.name")
@@ -242,8 +241,7 @@ struct LiveWorkoutScreen: View {
         HStack(spacing: 12) {
             TrainExerciseArt(templateID: block.templateID).frame(width: 54, height: 54)
             VStack(alignment: .leading, spacing: 0) {
-                Text(page.name(block))
-                    .font(IronroadStyle.gameFont(size: 26))
+                IronroadStyle.wordsText(page.name(block), size: 26)
                     .foregroundStyle(IronroadStyle.cream)
                 IronroadStyle.wordsText(page.facts(block), size: 17)
                     .font(IronroadStyle.gameFont(size: 17))
@@ -456,8 +454,7 @@ struct WorkoutHeader<End: View>: View {
             .accessibilityIdentifier("train.shrink")
             .padding(.trailing, isTitleBetween ? -18 : 0)
             Spacer(minLength: 0)
-            Text(workout.title)
-                .font(IronroadStyle.gameFont(size: 26))
+            IronroadStyle.wordsText(workout.title, size: 26)
                 .foregroundStyle(IronroadStyle.cream)
                 .multilineTextAlignment(.center)
             WorkoutClock(startedAt: workout.startedAt)

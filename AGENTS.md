@@ -101,19 +101,22 @@ full contract is §4 of `docs/roadmap/production-schematic.md`. In practice:
     clears both, and `--release merged|live|done|dark` refuses while either remains. Save test results
     (`-resultBundlePath`) in the node's Scratch folder: teardown keeps anything in the build folder that
     Xcode or SwiftPM did not make. It keeps a running simulator too, so shut yours down first.
-3. **Commit the graph and both built pages with the work.** The claim and release commands run
-   the build script; never hand-edit `docs/roadmap/index.html` or `tech-tree.html`.
+3. **Commit the graph with the work, and only the graph.** The claim and release commands also
+   build `docs/roadmap/index.html` and `tech-tree.html` in your checkout. Git ignores both, because
+   kept copies clashed on every join; a push that puts them back is refused. Never hand-edit them.
 4. **Republish the live preview after every claim or release.** The page Ollie watches during a
    session is the Claude artifact at `meta.artifactUrl` in the graph, not GitHub Pages (which
    only follows master). After each `claim.py` write, publish `docs/roadmap/tech-tree.html` to
    that URL with the Artifact tool (`url` set to `meta.artifactUrl`), so the preview shows the
-   branch's state while the work is in flight. No script can do this; the session must.
+   branch's state while the work is in flight. No script can do this; the session must. A fresh
+   checkout has no pages, and joining master leaves yours behind: to publish without a claim or
+   release, run `python3 tools/roadmap/build_tech_tree.py` first.
 5. **Roadmap-only changes go straight to master; they never wait for a pull request.** The
    status page must not lag the truth, so after committing a claim or release on the branch,
-   run `tools/roadmap/push_roadmap_to_master.sh "<what moved>"`: it commits the graph and both
-   built pages on top of `origin/master`, pushes that one commit to master, and publishes the
-   page mirror (Ollie, 2026-09-06). Code and docs still travel by pull request; only the three
-   files under `docs/roadmap/` take this road.
+   run `tools/roadmap/push_roadmap_to_master.sh "<what moved>"`: it commits the graph
+   on top of `origin/master`, pushes that one commit to master, then builds and publishes the
+   page mirror (Ollie, 2026-09-06). Code and docs still travel by pull request; only
+   `docs/roadmap/tech-tree.json` takes this road.
 
 Install the Git-native gate with `python3 tools/roadmap/git_hooks.py install`.
 If a global dispatcher is already configured, inspect that it delegates to the
@@ -126,7 +129,7 @@ Automatic paid Actions remains off. See the 2026-09-08 full-game audit.
 
 The rule is enforced, not just written. Hooks in `.claude/settings.json` refuse an edit to a
 work file while no node is claimed on the branch, refuse `git push` or `gh pr create` when work
-changed but the graph did not or a built page is stale, refuse `gh pr merge` while a claim is
+changed but the graph did not or the graph is malformed, refuse `gh pr merge` while a claim is
 still unreleased, and refuse to end a turn that left unclaimed changes behind.
 `.github/workflows/roadmap.yml` holds the same checks for a manual run only: hosted GitHub Actions
 is off by decision, because this is a hobby project on a private repo and Actions minutes cost
