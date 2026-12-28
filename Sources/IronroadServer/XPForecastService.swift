@@ -495,6 +495,9 @@ public struct XPForecastService: Sendable {
             throw XPForecastServiceError.invalidRequest("templateID")
         }
         let title = template.title ?? templateID, last = try await workouts?.lastSets(templateIDs: [templateID], for: user)[templateID]
+        // One that somebody made up in Hevy is theirs alone, as in the list of
+        // exercises (`SQLiteLiftRecordsStore.isVisibleTemplate`).
+        guard user == .owner || template.isCustom == false || last != nil else { throw XPForecastServiceError.invalidRequest("templateID") }
         let sets = LiveWorkout.usualSets(last: last?.sets ?? [], kind: OfferedSets.kind(template)).enumerated().map { index, set in
             HevyRoutineSet(index: Double(index), type: HevySetType(rawValue: set.kind), weightKg: set.weightKilograms, reps: set.repetitions.map(Double.init),
                            distanceMeters: set.distanceMetres, durationSeconds: set.durationSeconds)
