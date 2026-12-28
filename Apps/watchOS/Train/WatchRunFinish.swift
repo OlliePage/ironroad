@@ -61,9 +61,8 @@ struct WatchRunFinish: View {
         if let caption = finish.caption {
             // "36,048 XP waiting", or that the distance looks wrong.
             let total = caption == RunCopy.xpWaiting ? finish.total : nil
-            IronroadStyle.wordsText(total.map { "\($0) \(caption)" } ?? caption, size: scale(16)).font(IronroadStyle.gameFont(size: scale(16)))
+            WatchTrainLine(words: total.map { "\($0) \(caption)" } ?? caption, sizes: [16, 13, 11], scale: scale)
                 .foregroundStyle(total == nil ? WatchTrainColour.quiet : WatchTrainColour.figure)
-                .lineLimit(1).minimumScaleFactor(0.7)
                 .placed(scale, 12, 131, 184, 18, alignment: .leading)
                 .accessibilityIdentifier("watch.run.finish.xp")
         }

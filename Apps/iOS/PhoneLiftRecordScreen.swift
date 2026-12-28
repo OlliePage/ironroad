@@ -179,6 +179,8 @@ struct PhoneLiftRecordScreen: View {
                     .font(IronroadStyle.gameFont(size: 22))
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
                     .fixedSize(horizontal: false, vertical: true)
 
                 if let firstLoggedAt = record.firstLoggedAt {

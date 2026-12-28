@@ -51,6 +51,22 @@ struct WatchTrainPage<Content: View>: View {
     }
 }
 
+/// One line of words, at the largest of `sizes` that fits. Shrinking it by a
+/// scale factor would leave a drawn comma as tall as it was.
+struct WatchTrainLine: View {
+    let words: String
+    let sizes: [CGFloat]
+    let scale: WatchBoardScale
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach(sizes, id: \.self) { size in
+                IronroadStyle.wordsText(words, size: scale(size)).font(IronroadStyle.gameFont(size: scale(size))).lineLimit(1)
+            }
+        }
+    }
+}
+
 extension View {
     /// At a board's own left, top, width and height.
     func placed(_ scale: WatchBoardScale, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat,
