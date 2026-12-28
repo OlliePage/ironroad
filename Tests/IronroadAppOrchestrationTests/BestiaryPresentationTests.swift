@@ -430,7 +430,8 @@ struct BestiaryPresentationTests {
     func registeredCopyPassesPolicy() throws {
         BestiaryPresentation.registerDisplayStrings()
         let entries = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "bestiary" }.map(\.text)
-        #expect(entries.contains(BestiaryPresentation.title) && entries.contains(BestiaryPresentation.landsTitle))
+        let titles = [BestiaryPresentation.title, BestiaryPresentation.landsTitle, BestiaryPresentation.movesTitle]
+        #expect(Set(entries).isSuperset(of: titles))
         #expect(entries.contains { $0.hasSuffix(" MET") })
         for (fought, won) in [(1, 0), (1, 1), (5, 5)] {
             let book = try BestiaryPresentation(payload: Compendium.build(

@@ -197,15 +197,16 @@ public struct BestiaryPresentation: Sendable, Equatable {
     /// before the first walk and from a server too old to say.
     public let lands: [BiomeNotePayload]
     public static let landsTitle = "Lands you have walked"
+    public static let movesTitle = "Moves"
 
     public var metCount: Int { slots.filter { $0.card != nil }.count }
     public var metText: String { "\(metCount) / \(slots.count) MET" }
 
     /// Rejects what the server never sends and the book could not show
-    /// honestly: a creature or a land listed twice, a card that holds more or less than
-    /// its state has earned, or a drop that could not happen. A Max Hit is no
-    /// reason to reject one: an older server sends none, and when they start
-    /// is a fight rule.
+    /// honestly: a creature or a land listed twice, a card that holds more or
+    /// less than its state has earned, or a drop that could not happen. A Max
+    /// Hit is no reason to reject one: an older server sends none, and when
+    /// they start is a fight rule.
     public static func validate(_ payload: CompendiumPayload) throws {
         guard Set(payload.records.map(\.speciesID)).count == payload.records.count,
               Set((payload.biomes ?? []).map(\.id)).count == (payload.biomes ?? []).count,
@@ -266,7 +267,7 @@ public struct BestiaryPresentation: Sendable, Equatable {
                 })
             }
             let words = books.flatMap { [$0.metText] + $0.slots.flatMap(\.visibleText) }
-            return [title, landsTitle] + Set(words).sorted()
+            return [title, landsTitle, movesTitle] + Set(words).sorted()
         }
         // A table of its own: these name skills, which the fight's words, and
         // so the bestiary's, may not (the world contract, 9.4 as amended).
