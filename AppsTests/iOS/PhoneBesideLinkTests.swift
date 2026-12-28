@@ -338,6 +338,27 @@ struct PhoneBesideLinkTests {
         #expect(run.body == nil && !run.hasLooked)
     }
 
+    @Test("A row's river goes to the Watch from an iPhone, and not from an iPad, whose messages must be small")
+    func tellsRace() async throws {
+        let phone = try PanelBench(), script = ScriptedRun(distance: (1...60).map { .init(second: Double($0), metres: Double($0) * 4) })
+        let run = LiveRun(.init(client: { nil }, scope: { "one" }, now: { phone.now }, files: phone.files, recorder: script.recorder,
+                                distance: { _, _ in script.distance }, followsTime: false))
+        #expect(await run.start(.init(activity: .rowing, isIndoor: true), target: .metres(5_000)))
+        for second in 1...60 {
+            phone.now = PanelBench.six + Double(second)
+            script.play(through: Double(second), startedAt: PanelBench.six)
+            for _ in 0..<40 { await Task.yield() }
+            run.tick()
+        }
+        func race(_ inHand: WorkoutInHand) -> BesideState.Race? {
+            guard case .going(let state) = inHand.standing else { return nil }
+            return state.race
+        }
+        let app = phone.open(), told = race(WorkoutInHand(store: app.store, run: run, tellsRace: true))
+        #expect(told?.plannedMetres == 5_000 && abs((told?.metresPerSecond ?? 0) - 4) < 0.1)
+        #expect(race(WorkoutInHand(store: app.store, run: run)) == nil)
+    }
+
     @Test("With no workout it lets the Watch go, and while the disk will not open it waits")
     func nothingInHand() async {
         let bench = AskingBench(), link = bench.open(), session = await bench.shown()

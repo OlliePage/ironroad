@@ -217,7 +217,8 @@
    "SettingsHeartRefused.dc.html": "49e31537c45f6f952ffb004cd5a1a9a2ed3633e0583e4ed15c6ab8b7ee05b641",
    "PadDoneListed.dc.html": "67e50ed83d1148723f8c710fc7e90bea81d2475c12a22efcf7f18f8bd7ec75c4",
    "PadDoneListedTall.dc.html": "b8f1d1ee14b3768dd5b9ce9639d36c92da295f117b7cc469920f0bdc9cbe442e",
-   "PadDoneListedNarrow.dc.html": "3575d6474586cec8ace1dcadd9062e46bb0e4dae91c191fd36669900ef321e20"
+   "PadDoneListedNarrow.dc.html": "3575d6474586cec8ace1dcadd9062e46bb0e4dae91c191fd36669900ef321e20",
+   "WatchSetResting.dc.html": "d514643bef8c36324aeea83f604bf371deff1c1345fa3276cc3b0e85b1b6bfa8"
   },
   "notScreens": [
    "Count.dc.html",
@@ -266,7 +267,8 @@
    "in-train-watch-save",
    "sh-train-watch-session",
    "sh-train-watch-lifting",
-   "sh-train-watch"
+   "sh-train-watch",
+   "sh-train-watch-row-ride"
   ],
   "9": [
    "in-train-routines",
@@ -298,12 +300,14 @@
    "sh-train-routine-road",
    "sh-train-river",
    "sh-train-row",
-   "sh-train-machines"
+   "sh-train-machines",
+   "sh-train-watch-row-ride"
   ],
   "15": [
    "in-train-ride-history",
    "sh-train-treadmill",
-   "sh-train-treadmill-bike"
+   "sh-train-treadmill-bike",
+   "sh-train-watch-row-ride"
   ],
   "16": [
    "sh-train-map-layout",
@@ -10620,6 +10624,51 @@
      "kind": "look",
      "text": "The page is dark cracked stone and the drums are shaded darker at top and bottom so they look round. No plain black background.",
      "ruling": "d49ede0f-01a2-4d39-9c1e-cc9a7c3f1c74"
+    }
+   ]
+  },
+  "WatchSetResting": {
+   "board": "WatchSetResting",
+   "device": "watch",
+   "slice": "8",
+   "picture": "b9380bc1e5cfdffc5b531e6c3e040f88350d8de432f44c9a705d7a85cac01137",
+   "title": "Looking at the sets while a rest runs on",
+   "figures": "Clock 18:06. Bench Press, set 4 of 4, 80 kg × 8, three logged. 1:36 left of a 2:30 rest. The reps drum is the lit one, untouched.",
+   "must": [
+    {
+     "id": "as-watch-set",
+     "kind": "layout",
+     "text": "The page is WatchSet's: the back button and the blocks, the name, the two drums, the two arrows and the gold tick, each in its place and at its size."
+    },
+    {
+     "id": "time-under-clock",
+     "kind": "look",
+     "text": "What is left of the rest, \"1:36\", stands in amber (#E8A33D) right under the system's clock and ends where the clock does, in 17-point letters. It counts down each second, is \"Ready\" for the two seconds after the rest, and is then gone with the dots."
+    },
+    {
+     "id": "two-dots",
+     "kind": "look",
+     "text": "Two small cream dots are at the right edge, one above the other, level with the name. The lower one is lit here. On the rest's own page (WatchRest, whose still picture leaves them out) they are at the same height, just inside the amber line, with the upper one lit. With no rest running a set has none."
+    },
+    {
+     "id": "there-and-back",
+     "kind": "behaviour",
+     "text": "On the rest's page a swipe up brings the set up from below, and the rest runs on. On the set's page a swipe down, or a touch on the time, brings the road back with the right time. This can be done as often as is liked."
+    },
+    {
+     "id": "tap-still-ends-rest",
+     "kind": "behaviour",
+     "text": "A tap on the rest's page still ends the rest and opens the set, as before, and then the set has no time and no dots."
+    },
+    {
+     "id": "wrist-still-tapped",
+     "kind": "behaviour",
+     "text": "With a set on the page as the rest ends, the wrist is tapped once, as on the road, and the page stays where it is."
+    },
+    {
+     "id": "tick-ends-rest",
+     "kind": "behaviour",
+     "text": "The tick logs the set while the rest runs. Its XP is shown and its own rest begins, on the road."
     }
    ]
   },
