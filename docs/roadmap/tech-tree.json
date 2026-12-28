@@ -4318,10 +4318,11 @@
         "wd-scene-motion",
         "qa-live-render-budget",
         "qa-content-complete",
-        "fi-former-self"
+        "fi-former-self",
+        "fi-former-self-art"
       ],
       "evidence": [],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28"
     },
     {
       "id": "go-friends",
@@ -6284,17 +6285,34 @@
       "title": "Your former self: a boss built from your own record",
       "status": "active",
       "size": "M",
-      "summary": "Saved idea, approved in principle by Ollie on 3 October 2026. A boss on the road that is your own traveller as you were 90 days ago, built from your levels, gear and hit points on that date. Beating it is proof of progress drawn from your own record. It reads only the smoothed record of months, never a session, so it keeps the rest-day rule. Levels can be worked out for a past date, but worn gear is overwritten in place, so a record of it has to start 90 days before the first one appears (fi-worn-gear-record). Design still to do: what happens when you are weaker than 90 days ago (after a layoff), how often it appears, and its reward.",
+      "summary": "A boss on the road that is your own traveller as you were 90 days ago, with the hit points, accuracy, defence, armour and weapon of that day. Once a region, on the last leg before its boss that does not end at a den, and only when your total level has risen since. Beating it gives the margin, on the ending and in the bestiary, and no loot. The first can be met on 24 March 2027, 90 days after the server began to keep what each player wears. Ollie approved the idea on 3 October 2026; Claude answered its open questions on 28 December and Ollie may change them. It stands as the plain silhouette until fi-former-self-art.",
       "depends": [
         "fi-bosses",
         "fi-e2e",
         "fi-worn-gear-record"
       ],
       "evidence": [
-        "docs/product/2026-10-03-former-self-boss.md"
+        "docs/product/2026-10-03-former-self-boss.md",
+        "docs/superpowers/specs/2026-12-28-former-self-design.md"
       ],
       "updated": "2026-12-28",
       "session": "claude/fi-former-self-boss — Your former self as a boss on the road, from your own record of 90 days ago"
+    },
+    {
+      "id": "fi-former-self-art",
+      "area": "fights",
+      "title": "Your former self, drawn in what you wore",
+      "status": "designed",
+      "size": "S",
+      "summary": "Your former self fights today as the plain silhouette, because the traveller has never been drawn in the fight's style. Once that drawing exists (ch-fight-treatment), draw it as the opponent, facing the player, in the gear the fight keeps for that day. The fight already carries the weapon; it needs the armour pieces by slot as well, which the worn gear record holds. No new creature art.",
+      "depends": [
+        "fi-former-self",
+        "ch-fight-treatment"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-12-28-former-self-design.md"
+      ],
+      "updated": "2026-12-28"
     },
     {
       "id": "fi-worn-gear-record",
