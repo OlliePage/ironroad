@@ -30,6 +30,7 @@ final class PadBesideLink: BesideLink {
     @ObservationIgnored private let radio: any NearbyRadio
     @ObservationIgnored private let key: () -> SymmetricKey?
     @ObservationIgnored private let now: () -> Date
+    @ObservationIgnored private let trial: TrialRecordFile?
     /// The workout as it stands, from `ask` to `end`.
     @ObservationIgnored private var workout: BesideState?
     @ObservationIgnored private var peers: [UUID: Peer] = [:]
@@ -46,10 +47,16 @@ final class PadBesideLink: BesideLink {
 
     /// `key` is asked at each START. While there is none Bluetooth is not
     /// touched, so nobody who has not turned this on is ever asked for it.
-    init(radio: any NearbyRadio, key: @escaping () -> SymmetricKey?, now: @escaping () -> Date = Date.init) {
+    init(radio: any NearbyRadio, key: @escaping () -> SymmetricKey?, now: @escaping () -> Date = Date.init, trial: TrialRecordFile? = nil) {
         self.radio = radio
         self.key = key
         self.now = now
+        self.trial = trial
+    }
+
+    /// The app's own, for the player signed in on this iPad.
+    static func make(settings: ConnectionSettings) -> PadBesideLink {
+        PadBesideLink(radio: BluetoothSeeker(), key: { NearbyKeys.keychain.read(settings.accountScope) }, trial: .shared)
     }
 
     func readings() -> AsyncStream<HeartRateReading> {
@@ -63,20 +70,26 @@ final class PadBesideLink: BesideLink {
         guard !state.ended else { return }
         if workout?.workoutID == state.workoutID {
             workout = state
-            if self.state == .none || self.state == .lost { (self.state, askedAt) = (.asking, now()) }
+            if self.state == .none || self.state == .lost { beginAsking() }
             return post()
         }
         forget()
         guard key() != nil else { return }
         workout = state
-        (self.state, askedAt) = (.asking, now())
+        beginAsking()
         radio.start { [weak self] in self?.hear($0) }
         ticking = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
-                self?.tick()
+                guard let self else { return }
+                tick()
             }
         }
+    }
+
+    private func beginAsking() {
+        askedAt = now()
+        turn(.asking, .link(.asked))
     }
 
     func send(_ state: BesideState) async {
@@ -88,6 +101,7 @@ final class PadBesideLink: BesideLink {
     func end(_ state: BesideState) async {
         guard let workout, workout.workoutID == state.workoutID else { return }
         say(state.over)
+        note(.link(.ended))
         forget()
     }
 
@@ -99,6 +113,16 @@ final class PadBesideLink: BesideLink {
         peers = [:]
         owes = false
         state = .none
+    }
+
+    private func turn(_ next: BesideLinkState, _ event: TrialEvent) {
+        state = next
+        note(event)
+    }
+
+    private func note(_ event: TrialEvent) {
+        guard let workout else { return }
+        trial?.add(event, kind: workout.kind.rawValue, startedAt: workout.startedAt, at: now())
     }
 
     // MARK: - To the iPhone
@@ -140,7 +164,7 @@ final class PadBesideLink: BesideLink {
             peers[peer] = nil
             guard peer == iPhone else { return }
             iPhone = nil
-            if state == .helping { state = .lost }
+            if state == .helping { turn(.lost, .linkDropped) }
         }
     }
 
@@ -163,7 +187,7 @@ final class PadBesideLink: BesideLink {
         guard pulse.workoutID == workout?.workoutID, reading.isFresh(at: now()), reading.at >= latest?.at ?? .distantPast else { return }
         latest = reading
         heardAt = now()
-        state = .helping
+        if state != .helping { turn(.helping, .link(.helping)) }
         voice?.yield(reading)
     }
 
@@ -172,8 +196,8 @@ final class PadBesideLink: BesideLink {
         guard workout != nil else { return }
         let now = self.now()
         for (peer, met) in peers where peer != iPhone && now.timeIntervalSince(met.since) >= Self.stranger { dismiss(peer) }
-        if state == .asking, now.timeIntervalSince(askedAt) >= Self.patience { state = .none }
-        if state == .helping, now.timeIntervalSince(heardAt) >= Self.quiet { state = .lost }
+        if state == .asking, now.timeIntervalSince(askedAt) >= Self.patience { turn(.none, .link(.noAnswer)) }
+        if state == .helping, now.timeIntervalSince(heardAt) >= Self.quiet { turn(.lost, .linkDropped) }
         if now.timeIntervalSince(sentAt) >= Self.sayAgain { owes = true }
         if now.timeIntervalSince(sentAt) >= 1 { sayWhatIsOwed() }
     }

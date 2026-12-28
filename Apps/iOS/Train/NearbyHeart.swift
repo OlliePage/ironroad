@@ -9,7 +9,7 @@ import SwiftUI
 /// on, which makes the key and is the only moment Bluetooth is asked for.
 @MainActor @Observable
 final class NearbyHeart {
-    struct Services {
+    @MainActor struct Services {
         /// Whose heart it is (`accountScope`).
         var player: () -> String
         /// Whether the server has Watch workouts switched on for this player.
@@ -24,6 +24,8 @@ final class NearbyHeart {
     private(set) var isOn = false
     /// The Keychain would not keep a key, so it stayed off.
     private(set) var hasFailed = false
+    /// The player has said no to Bluetooth.
+    private(set) var isRefused = false
 
     @ObservationIgnored private let services: Services
     @ObservationIgnored private let relay: NearbyRelay
@@ -37,15 +39,26 @@ final class NearbyHeart {
         follow()
     }
 
+    /// The app's own. Nil on an iPad, which only listens (`PadBesideLink`).
+    static func make(settings: ConnectionSettings, store: LiveWorkoutStore, run: LiveRun?, watch: any BesideLink) -> NearbyHeart? {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return nil }
+        let services = Services(player: { settings.accountScope }, partIsOn: { store.parts[.watch] },
+                                hasWatch: { settings.watchPresence?.isPaired == true },
+                                hasOwnWorkout: { store.workout != nil || run?.body != nil })
+        return NearbyHeart(services, watch: watch, radio: BluetoothHost())
+    }
+
     /// Whether Settings has the row. An iPad has no Watch, and so never has it.
     var isOffered: Bool { services.partIsOn() && services.hasWatch() }
-    var isRefused: Bool { isOn && [.denied, .restricted].contains(services.bluetooth()) }
 
     func turn(_ on: Bool) {
         let player = services.player()
         hasFailed = false
         if on {
-            guard services.keys.make(player) != nil else { return hasFailed = true }
+            guard services.keys.make(player) != nil else {
+                hasFailed = true
+                return
+            }
             services.defaults.set(true, forKey: Self.preference(player))
             begin(player)
         } else {
@@ -70,12 +83,13 @@ final class NearbyHeart {
     private func begin(_ player: String) {
         self.player = player
         isOn = true
+        isRefused = [.denied, .restricted].contains(services.bluetooth())
         relay.start()
     }
 
     private func end() {
         player = nil
-        isOn = false
+        (isOn, isRefused) = (false, false)
         relay.stop()
     }
 
@@ -87,10 +101,25 @@ extension EnvironmentValues {
     @Entry var nearbyHeart: NearbyHeart?
 }
 
+/// Looks again whenever something may have changed that only the system or
+/// another device knows.
+struct NearbyHeartUpkeep: ViewModifier {
+    /// Nil on an iPad, which only listens.
+    let heart: NearbyHeart?
+    let settings: ConnectionSettings
+    @Environment(\.scenePhase) private var scenePhase
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.nearbyHeart, heart)
+            .onChange(of: scenePhase) { if scenePhase == .active { heart?.follow() } }
+            .onChange(of: settings.configurationVersion) { heart?.follow() }
+    }
+}
+
 /// Its row in Settings.
 struct SettingsNearbyHeartRow: View {
     let heart: NearbyHeart
-    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Toggle(isOn: Binding(get: { heart.isOn }, set: heart.turn)) {
@@ -99,8 +128,6 @@ struct SettingsNearbyHeartRow: View {
         .padding(.horizontal, 14).padding(.vertical, 15)
         .tint(IronroadStyle.phoneBronze)
         .accessibilityIdentifier("phone.settings.pad-heart")
-        // The player may have been to iOS's own Settings and back.
-        .onChange(of: scenePhase) { if scenePhase == .active { heart.follow() } }
     }
 
     private var detail: String {

@@ -19,7 +19,6 @@ struct NearbyKeys {
 
     static let keychain = NearbyKeys(read: Keychain.read, make: Keychain.make, delete: Keychain.delete)
 
-    @MainActor
     private enum Keychain {
         private static func item(_ player: String) -> [CFString: Any] {
             [kSecClass: kSecClassGenericPassword,

@@ -71,6 +71,7 @@ public enum SettingsRow: Hashable, Sendable {
     case page(SettingsPage)
     case sound
     case lockScreenPanel
+    case padHeart
     case welcome
 }
 
@@ -87,8 +88,9 @@ public struct SettingsList: Equatable, Sendable {
 
     /// `missing` names the pages whose part of the app is not running, such as
     /// in a proof or a test. Their rows are left out. The Lock Screen's panel
-    /// has a row only while the server has it switched on.
-    public init(missing: Set<SettingsPage> = [], showsLockScreenPanel: Bool = false) {
+    /// has a row only while the server has it switched on, and the iPad's heart
+    /// rate only on an iPhone with a Watch.
+    public init(missing: Set<SettingsPage> = [], showsLockScreenPanel: Bool = false, showsPadHeart: Bool = false) {
         func present(_ rows: [SettingsRow]) -> [SettingsRow] {
             rows.filter { if case .page(let page) = $0 { !missing.contains(page) } else { true } }
         }
@@ -96,7 +98,7 @@ public struct SettingsList: Equatable, Sendable {
             Section(title: "YOUR PREFERENCES", rows: present([
                 .page(.bodyWeight), .page(.sleep), .page(.everyWorkoutCounts), .page(.mindfulness),
                 .page(.fadingSpeed), .page(.decay), .page(.notifications), .sound
-            ]) + (showsLockScreenPanel ? [.lockScreenPanel] : [])),
+            ]) + (showsLockScreenPanel ? [.lockScreenPanel] : []) + (showsPadHeart ? [.padHeart] : [])),
             Section(title: "CONNECTION & SUPPORT", rows: present([
                 .page(.connection), .page(.diagnostics), .page(.whatsNew), .welcome
             ]))

@@ -117,7 +117,8 @@ final class NearbyRelay {
         ticking = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(30))
-                self?.tick()
+                guard let self else { return }
+                tick()
             }
         }
         Task { [watch] in await watch.ask(state) }

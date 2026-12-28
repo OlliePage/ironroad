@@ -233,6 +233,15 @@ final class BluetoothSeeker: NSObject, NearbyRadio {
         next.peripheral.writeValue(piece, for: states, type: .withResponse)
     }
 
+    private func join(_ peripheral: CBPeripheral, through pulses: CBCharacteristic) {
+        let peer = peripheral.identifier
+        guard found[peer]?.isJoined == false,
+              let states = pulses.service?.characteristics?.first(where: { $0.uuid == NearbyService.states }) else { return }
+        found[peer]?.states = states
+        // One write at a time, each no longer than goes in one go.
+        hear?(.joined(peer, limit: peripheral.maximumWriteValueLength(for: .withoutResponse)))
+    }
+
     private func lost(_ peer: UUID) {
         guard let gone = found.removeValue(forKey: peer) else { return }
         if gone.isJoined { hear?(.left(peer)) }
@@ -284,16 +293,13 @@ extension BluetoothSeeker: @preconcurrency CBPeripheralDelegate {
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: (any Error)?) {
-        let peer = peripheral.identifier
-        guard characteristic.isNotifying, found[peer]?.isJoined == false,
-              let states = characteristic.service?.characteristics?.first(where: { $0.uuid == NearbyService.states }) else { return }
-        found[peer]?.states = states
-        // One write at a time, each no longer than goes in one go.
-        hear?(.joined(peer, limit: peripheral.maximumWriteValueLength(for: .withoutResponse)))
+        if characteristic.isNotifying { join(peripheral, through: characteristic) }
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: (any Error)?) {
         guard error == nil, characteristic.uuid == NearbyService.pulses, let piece = characteristic.value else { return }
+        // Its first word may come before iOS says that we are listening.
+        join(peripheral, through: characteristic)
         hear?(.piece(peripheral.identifier, piece))
     }
 
