@@ -1,7 +1,7 @@
 # Race your medals: design and scope
 
 **Date:** 28 December 2026. **Owner:** Ollie. **Roadmap:** `sh-train-medals`.
-**Status:** proposed, waiting for Ollie's approval. Nothing is built. It adds to
+**Status:** approved by Ollie on 28 December 2026. [Building plan](../plans/2026-12-28-train-medals.md). It adds to
 [Train in Ironroad](2026-12-27-train-in-ironroad-design.md). Lines marked **Ollie** are Ollie's words; everything else is Claude's
 call and can be overruled.
 
@@ -194,7 +194,7 @@ This belongs to slice 6 and does not wait for medals. The lifting finish shows a
 
 Steps 1 and 2 are two releases. Step 0 matters most: slice 7 has not been started, so it costs almost nothing today.
 
-**Changes this makes to settled plans, on approval:** programme row "The best offered as a ghost (7)"; plan 07 Tasks 5, 7 and 9 (best rule, list
+**Changes this makes to settled plans, made on 28 December 2026:** programme row "The best offered as a ghost (7)"; plan 07 Tasks 5, 7 and 9 (best rule, list
 of ghosts, 58-high rows, rosette); board `RunPick` and the three history boards; one line each in plans 13 to 16.
 
 **Version 2:** racing a swim, once swims can be recorded here. Fastest 5 km inside a longer run. "This one doesn't count", for a run with bad GPS. Medals for this year only.
@@ -214,5 +214,6 @@ point of its real place on the bar, none hidden, and the same side of the stone 
 
 ## Not checked
 
-`[ASSUMPTION]` Real history has enough efforts at the same distances to fill three places. The boards use the made-up 47 runs. Step 1 starts by
-counting this on a copy of the live data; if distances are too scattered, the half-kilometre step gets wider. Until then the empty places above carry it.
+The boards use 47 made-up runs. **Real history holds none.** A private copy of the live data from 28 December 2026 has no runs, one 1,000 m row, five rides
+at five different distances and one walk over 1 km, all since 4 September. So nobody has a medal yet, and a wider step would not change that.
+The empty places above carry the first weeks: the second effort at a distance wins the first medal. Whether older workouts in Apple Health should count, with no XP, is Ollie's to decide.

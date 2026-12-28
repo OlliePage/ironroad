@@ -45,6 +45,7 @@ claim a node again once it is merged:
 - The road draws at one point per art pixel, at most 15 frames a second on the Watch; still while paused or with the wrist down.
 - With the wrist down: distance, clock to the minute, gap. Everything holds at 40 mm (162 points wide).
 - The four named ghosts cannot be changed to while paused on the Watch; the crown sets a pace. No map on the Watch.
+- Medals ([plan](2026-12-28-train-medals.md)): boards `MedalWatch` and `MedalWatchWon`, by the switches last set on the iPhone, with no edge tabs. After the XP, board `KinWatch`: the coin, "9 Kinetics" and the bar, from the server's receipt, with no forge.
 
 ## Pictures to draw first
 Drawn on the canvas first, so that they join the contract under slice 13 (source, picture, what must be there), and gathered on one

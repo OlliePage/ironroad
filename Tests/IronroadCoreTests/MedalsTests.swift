@@ -1,0 +1,214 @@
+import Foundation
+import Testing
+@testable import IronroadCore
+
+private func effort(_ id: String, day: Int, km: Double, seconds: Double, workout: String? = nil) -> MedalEffort {
+    MedalEffort(id: id, workoutID: workout ?? id, startedAt: Date(timeIntervalSince1970: Double(day) * 86_400),
+                activeSeconds: seconds, metres: km * 1_000)
+}
+
+/// The 47 made-up runs of the board `RunPick`, newest first.
+private let boardRuns: [MedalEffort] = """
+    22-December:6:2028 19-December:5:1735 15-December:10.4:3661 13-December:4.2:1432 9-December:4.2:1470 6-December:10:3390 \
+    4-December:8.2:2919 1-December:3:1029 29-November:6.4:2214 25-November:4.2:1420 22-November:4.2:1541 18-November:3:1104 \
+    14-November:5:1595 11-November:10:3410 7-November:10:3630 5-November:5:1670 1-November:5:1750 28-October:5:1830 \
+    26-October:10:3570 22-October:10.4:3630 20-October:10:3740 15-October:5:1775 13-October:8.2:2755 9-October:3:1113 \
+    6-October:7.1:2599 2-October:6:2166 28-September:7.1:2520 25-September:5:1715 20-September:5:1685 16-September:6:2190 \
+    12-September:6:2160 9-September:10:3420 7-September:8.2:2936 4-September:6:2046 31-August:6.4:2138 26-August:4.2:1541 \
+    22-August:6:2118 17-August:6:2220 13-August:10:3670 11-August:4.2:1466 7-August:12:4104 5-August:12:4284 31-July:10:3660 \
+    28-July:12:4344 23-July:6:1998 19-July:6:2052 15-July:4.2:1525
+    """.split(separator: " ").enumerated().map { place, run in
+        let part = run.split(separator: ":")
+        return effort(String(part[0]), day: 100 - place, km: Double(part[1])!, seconds: Double(part[2])!)
+    }
+
+private func names(_ holders: [MedalHolder]) -> [String] { holders.map { "\($0.medal.rawValue) \($0.effort.id)" } }
+
+@Suite struct MedalsTests {
+    @Test func theBoardsRuns() {
+        #expect(boardRuns.count == 47)
+        #expect(names(Medals(boardRuns, kind: .running).holders(at: 6_000))
+            == ["gold 23-July", "silver 22-December", "bronze 4-September"])
+    }
+
+    @Test func aMedalHasBeatenSomething() {
+        let runs = [effort("a", day: 1, km: 6, seconds: 2_100), effort("b", day: 2, km: 6, seconds: 2_000),
+                    effort("c", day: 3, km: 6, seconds: 2_200), effort("d", day: 4, km: 6, seconds: 2_300)]
+        func held(_ count: Int) -> [String] { names(Medals(Array(runs.prefix(count)), kind: .running).holders(at: 6_000)) }
+        #expect(held(1) == [])
+        #expect(held(2) == ["gold b"])
+        #expect(held(3) == ["gold b", "silver a"])
+        #expect(held(4) == ["gold b", "silver a", "bronze c"])
+    }
+
+    @Test func aTieKeepsTheOlder() {
+        let medals = Medals([effort("new", day: 9, km: 6.003, seconds: 2_001), effort("old", day: 1, km: 6, seconds: 2_000)], kind: .running)
+        #expect(names(medals.holders(at: 6_000)) == ["gold old"])
+    }
+
+    @Test(arguments: [
+        (MedalKind.running, 10_400.0, 10_000.0 as Double?), (.running, 6_400, 6_500), (.running, 5_300, 5_500), (.running, 5_250, 5_000),
+        (.running, 21_000, 21_097.5), (.running, 960, 1_000), (.running, 760, nil), (.running, 400, nil), (.running, .nan, nil),
+        (.rowing, 500, 500), (.rowing, 5_900, 6_000), (.rowing, 400, nil),
+        (.swimming, 820, 800), (.swimming, 760, 750), (.swimming, 150, nil),
+        (.outdoorCycling, 24_083, 24_000), (.indoorCycling, 20_900, 20_000),
+    ])
+    func eachEffortBelongsToOneDistance(_ kind: MedalKind, metres: Double, distance: Double?) {
+        #expect(kind.distance(of: metres) == distance)
+    }
+
+    @Test func deletingGoldMovesTheOthersUp() {
+        let left = boardRuns.filter { $0.id != "23-July" }
+        #expect(names(Medals(left, kind: .running).holders(at: 6_000)) == ["gold 22-December", "silver 4-September", "bronze 19-July"])
+    }
+
+    @Test func intervalsTakeOnePlace() {
+        let sets = (0..<5).map { effort("set-\($0)", day: 5, km: 1, seconds: 240 + Double($0), workout: "intervals") }
+        let medals = Medals(sets + [effort("a", day: 1, km: 1, seconds: 300), effort("b", day: 2, km: 1, seconds: 310)], kind: .running)
+        #expect(names(medals.holders(at: 1_000)) == ["gold set-0", "silver a"])
+        #expect(medals.holders(at: 5_000).isEmpty)
+        #expect(names(medals.medals(ofWorkout: "intervals")) == ["gold set-0"])
+    }
+
+    @Test func whatNobodyCouldRunIsIgnored() {
+        let runs = [effort("typed wrong", day: 3, km: 6, seconds: 840), effort("a", day: 1, km: 6, seconds: 2_000),
+                    effort("b", day: 2, km: 6, seconds: 2_100), effort("no time", day: 4, km: 6, seconds: 0)]
+        #expect(names(Medals(runs, kind: .running).holders(at: 6_000)) == ["gold a"])
+    }
+
+    @Test func kindsNeverMix() {
+        #expect(MedalKind(.cycling, isIndoor: true) == .indoorCycling)
+        #expect(MedalKind(.cycling, isIndoor: false) == .outdoorCycling)
+        #expect(MedalKind(.running, isIndoor: true) == MedalKind(.running, isIndoor: false))
+        #expect(MedalKind(.walking, isIndoor: false) == .walking)
+        #expect(MedalKind(.yoga, isIndoor: true) == nil)
+    }
+
+    // The six rows of "When medals are missing", then no distance set.
+
+    @Test func offerWithMedalsHere() throws {
+        let offer = try #require(Medals(boardRuns, kind: .running).offer(planned: 6_000))
+        #expect(offer.distance == 6_000 && offer.best.id == "23-July" && !offer.isElsewhere && offer.prompt == nil)
+        #expect(offer.holders.count == 3)
+    }
+
+    @Test(arguments: [(2, 1), (3, 2)])
+    func offerWithTwoOrThreeHere(_ runs: Int, medals: Int) throws {
+        let here = (0..<runs).map { effort("\($0)", day: $0, km: 6, seconds: 2_000 + Double($0)) }
+        #expect(try #require(Medals(here, kind: .running).offer(planned: 6_000)).holders.count == medals)
+    }
+
+    @Test func offerFromTheNearestDistance() throws {
+        let runs = [effort("lone", day: 9, km: 6, seconds: 1_900)]
+            + [4.0, 8.0, 12.0].flatMap { km in (0..<2).map { effort("\(Int(km))-\($0)", day: $0, km: km, seconds: km * 340 + Double($0)) } }
+        let offer = try #require(Medals(runs, kind: .running).offer(planned: 6_000))
+        #expect(offer.distance == 4_000 && offer.isElsewhere && offer.best.id == "4-0" && offer.prompt == nil)
+        #expect(try #require(Medals(runs, kind: .running).offer(planned: 11_000)).distance == 12_000)
+    }
+
+    @Test func offerWithOneHereAndNoMedals() throws {
+        let runs = [effort("a", day: 1, km: 6, seconds: 2_000), effort("b", day: 2, km: 10, seconds: 3_500)]
+        let offer = try #require(Medals(runs, kind: .running).offer(planned: 6_000))
+        #expect(offer.best.id == "a" && offer.holders.isEmpty && !offer.isElsewhere && offer.prompt == .again(metres: 6_000))
+    }
+
+    @Test func offerWithNoneHereAndNoMedals() throws {
+        let offer = try #require(Medals([effort("b", day: 2, km: 10, seconds: 3_500)], kind: .running).offer(planned: 6_000))
+        #expect(offer.best.id == "b" && offer.isElsewhere && offer.prompt == .anyTwice)
+        #expect(Medals([], kind: .running).offer(planned: 6_000) == nil)
+    }
+
+    @Test func offerWithNoDistanceSetIsTheOneDoneMost() throws {
+        // Nine runs belong to 6 km, and ten to 10 km with its two of 10.4.
+        #expect(try #require(Medals(boardRuns, kind: .running).offer(planned: nil)).distance == 10_000)
+        let level = [effort("a", day: 1, km: 5, seconds: 1_700), effort("b", day: 2, km: 5, seconds: 1_710),
+                     effort("c", day: 3, km: 3, seconds: 1_000), effort("d", day: 4, km: 3, seconds: 1_010)]
+        #expect(try #require(Medals(level, kind: .running).offer(planned: nil)).distance == 3_000)
+    }
+}
+
+@Suite struct MedalWinTests {
+    /// Runs of 6 km in the order they were done.
+    private func win(_ seconds: [Double], km: Double = 6) -> MedalWin? {
+        Medals(seconds.enumerated().map { effort("\($0)", day: $0, km: km, seconds: $1) }, kind: .running).win(ofWorkout: "\(seconds.count - 1)")
+    }
+
+    @Test func aNewBronze() throws {
+        let won = try #require(win([2_000, 2_010, 2_030, 2_040, 2_020]))
+        #expect(won.medal == .bronze && won.workouts == 5 && won.story == .upFrom(place: 4, medal: nil))
+        #expect(names(won.before) == ["gold 0", "silver 1", "bronze 2"])
+        #expect(names(won.after) == ["gold 0", "silver 1", "bronze 4"])
+    }
+
+    @Test func bronzeToSilver() throws {
+        let won = try #require(win([2_000, 2_010, 2_040, 2_020, 2_005]))
+        #expect(won.medal == .silver && won.story == .upFrom(place: 3, medal: .bronze))
+    }
+
+    @Test func gold() throws {
+        #expect(try #require(win([2_000, 2_010, 1_990])).story == .upFrom(place: 2, medal: nil))
+        #expect(try #require(win([2_030, 2_010, 1_990])).story == .fastest(place: 1, of: 3))
+    }
+
+    @Test func theFirstAtThisDistance() throws {
+        let won = try #require(win([2_000, 1_990]))
+        #expect(won.medal == .gold && won.before.isEmpty && won.story == .first)
+        #expect(win([1_990, 2_000]) == nil)
+        #expect(win([2_000]) == nil)
+    }
+
+    @Test func thirdOfThreeHeldNoMedal() throws {
+        #expect(try #require(win([2_000, 2_010, 2_020, 1_990])).story == .upFrom(place: 3, medal: nil))
+    }
+
+    @Test func aPlaceTooFarBackIsNotNamed() throws {
+        let ten = (0..<10).map { 2_000 + Double($0) }
+        #expect(try #require(win(ten + [2_100, 2_000.5])).story == .fastest(place: 2, of: 12))
+    }
+
+    @Test func theBetterOfTwoPlays() throws {
+        let before = [effort("a", day: 1, km: 1, seconds: 240), effort("b", day: 2, km: 1, seconds: 300), effort("c", day: 1, km: 3, seconds: 900)]
+        let today = [effort("one", day: 5, km: 1, seconds: 250, workout: "today"), effort("three", day: 5, km: 3, seconds: 880, workout: "today")]
+        let medals = Medals(before + today, kind: .running)
+        #expect(names(medals.medals(ofWorkout: "today")) == ["gold three", "silver one"])
+        #expect(try #require(medals.win(ofWorkout: "today")).distance == 3_000)
+    }
+
+    @Test func goesOverTheWireWhole() throws {
+        let won = try #require(win([2_000, 2_010, 2_040, 2_020, 2_005]))
+        #expect(try JSONDecoder().decode(MedalWin.self, from: JSONEncoder().encode(won)) == won)
+    }
+}
+
+@Suite struct MarkerStackTests {
+    /// A 6 km run on the iPhone's strip, at every 10 m of it.
+    @Test func neverMovedAlongTheStrip() {
+        let width = 342.0, whole = 6_000.0
+        for metres in stride(from: 0.0, through: whole, by: 10) {
+            let seconds = metres * 0.335, you = metres / whole * width
+            let theirs = [Medal.gold: 0.333, .silver: 0.338, .bronze: 0.341].mapValues { seconds / $0 }
+            let placed = MarkerStack.place(theirs.map { StripMarker(id: $0, x: $1 / whole * width, gap: metres - $1) },
+                                           you: you, width: width, touching: 17)
+            #expect(placed.count == 3)
+            for marker in placed {
+                let real = theirs[marker.id]!
+                #expect(abs(marker.x - min(real, whole) / whole * width) < 0.5)
+                #expect(real > metres ? marker.lift <= 0 : marker.lift >= 0)
+            }
+            for (place, one) in placed.enumerated() {
+                #expect(one.lift != 0 || abs(one.x - you) >= 17 || marksTheEnd(one.x, width), "hidden behind you at \(metres) m")
+                for other in placed.dropFirst(place + 1) {
+                    #expect(abs(one.x - other.x) >= 14 || one.lift != other.lift, "one hides another at \(metres) m")
+                }
+            }
+        }
+    }
+
+    private func marksTheEnd(_ x: Double, _ width: Double) -> Bool { x == width }
+
+    @Test func theNearestStandsClosestToTheLine() {
+        let placed = MarkerStack.place([.init(id: "far", x: 108, gap: -140), .init(id: "near", x: 101, gap: -20), .init(id: "behind", x: 96, gap: 70)],
+                                       you: 100, width: 342, touching: 17)
+        #expect(placed == [.init(id: "near", x: 101, lift: -12), .init(id: "behind", x: 96, lift: 12), .init(id: "far", x: 108, lift: -18)])
+    }
+}
