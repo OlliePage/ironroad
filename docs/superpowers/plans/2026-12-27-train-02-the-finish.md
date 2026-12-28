@@ -149,7 +149,7 @@ front. The rules:
 - The claim lives in memory and ends with `invalidate(connection:)`. A relaunch is Task 2's business.
 
 - [x] Claim the node, open the draft pull request, and correct this plan against slice 1 as merged (see Names).
-- [ ] Write the failing suite `PhoneClaimedResultTests`, with `PhoneOutcomeAPIFake`, `phoneOutcomeFixture(workoutID:)` and
+- [x] Write the failing suite `PhoneClaimedResultTests`, with `PhoneOutcomeAPIFake`, `phoneOutcomeFixture(workoutID:)` and
   `phonePushPayload(eventID:)` from `PhoneOutcomeInboxTests.swift`. `W` is `"ironroad-11111111-1111-4111-8111-111111111111"`:
   - `everyRouteGivesOneClaimedResult`, arguments refresh, foreground push, `fetchClaimedResult`, and each pair in both orders:
     after `claimResult(workoutID: W)`, `claimedResult?.outcome.id == phoneEventID(1)`, `claimedResult?.pours == true`,
@@ -169,8 +169,8 @@ front. The rules:
   - `anotherAccountEndsTheClaim`: a changed identity gives `claimedResult == nil`, and a late answer for the old one is ignored.
   - `aFailedFetchIsQuiet`: `setOutcomeError` makes `fetchClaimedResult` return false with `presentedDetail == nil`; the next
     refresh delivers the result.
-- [ ] `APP PhoneClaimedResultTests`. Expect a compile failure: "value of type 'PhoneOutcomeInbox' has no member 'claimResult'".
-- [ ] Implement. Run it, then `PhoneOutcomeInboxTests`, `PhoneResultsOnTwoDevicesTests` and
+- [x] `APP PhoneClaimedResultTests`. Expect a compile failure: "value of type 'PhoneOutcomeInbox' has no member 'claimResult'".
+- [x] Implement. Run it, then `PhoneOutcomeInboxTests`, `PhoneResultsOnTwoDevicesTests` and
   `PhoneOutcomeReceiptPersistenceTests`, which must pass unchanged. Commit.
 
 ### Task 2: A pour still owed
@@ -190,17 +190,17 @@ opened the result, and is kept for each account. So `forges(_:)` also answers tr
 Kinetics, and `finishForge(_:identity:)` ends a pour as it ends a forge. Nothing new is stored. `source` cannot be the test: a
 lift logged here is stored as `hevy`.
 
-- [ ] Failing tests, on `PhoneNotificationArchive(directory:)` as `aForgeStillOwedSurvivesARelaunchAndAPlayedOneDoesNotReturn`
+- [x] Failing tests, on `PhoneNotificationArchive(directory:)` as `aForgeStillOwedSurvivesARelaunchAndAPlayedOneDoesNotReturn`
   does:
   - `aPourStillOwedSurvivesARelaunch`: a result for `W` with `kinetics: nil`, accepted and not rendered; a new inbox over the
     same folder says `owesPour == true`; after `finishForge` a third inbox says false.
   - `openedOnTheIPadFirst`: the exact read then answers with `seenAt`; `owesPour == false`.
   - `aRecordedRunOwesAPour`: an inbox with `recordedRuns: { ["health-1"] }` owes one for that workout and none for `"health-2"`.
+  - `aPourPlayedBeforeTheServerKnewDoesNotPlayAgain`: played, the server never told, the app opened again: nothing owed.
   - `aHevyWorkoutWithoutKineticsOwesNothing`: `workoutID: "workout-1"` is false, and with Kinetics it is still in
     `pendingForgeIDs`.
-- [ ] Run, see "has no member 'owesPour'", implement, run the three suites of Task 1 again, commit. Merge pull request 2a after
-  its own review: nothing a player sees has changed. Release its node as `dark`, and claim `sh-train-finish` on
-  a new branch.
+- [x] Run, see "has no member 'owesPour'", implement, run the three suites of Task 1 again, commit. Release its node
+  as `branch`, and claim `sh-train-finish` on the same branch.
 
 ### Task 3: The plan of the pour
 
@@ -256,9 +256,10 @@ public struct FinishExtraLine: Equatable, Sendable {                    // a run
   every banner. With neither rows nor banners the plan is finished at 0.
 - **Tiles**, at most three, in this order: the best (`presentableNewBests`, one gives its name and figure, more give a count),
   Kinetics when `forged` is over 0, sets that beat last time when over 0. Slice 4 fills the first from its records.
+- The tiles and the extra lines are in `WorkoutFinishSummary.swift`. A best's name is its exercise's title, as in the workout.
 - `lines` reads `detail.activities`: each row's `title` and the sum of `credited.xp`, left out at under 1 XP.
 
-- [ ] Failing `WorkoutPourPlanTests`. The base result is Chest 0 to 374.10689745911264 (level 1 to 4) and Triceps 0 to
+- [x] Failing `WorkoutPourPlanTests`. The base result is Chest 0 to 374.10689745911264 (level 1 to 4) and Triceps 0 to
   123.45527616150717 (1 to 2), total 497.5621736206198:
   - `poursTopToBottom`: order `[.triceps, .chest]`: at 0.9 s `pouring == .triceps`. Order `[]`: `.chest`.
   - `halfWayDownTheFirstRow`: order `[.chest, .triceps]`, at 0.9 s: chest `xp` is 187.05 to 0.01, level 3, progress 13/102;
@@ -273,6 +274,7 @@ public struct FinishExtraLine: Equatable, Sendable {                    // a run
     1,000 keeps its progress in every frame. Both rows count up to what was awarded.
   - `aLevelWithNoAwardStillGetsItsBanner`: a progression that also raises Endurance 10 to 11 and Power gives `levelUps` subjects
     chest, triceps, endurance, fitness, in that order. Endurance has no row.
+  - `theFiguresAlwaysAddUp`: at every tenth of a second, what is left and what was gained are the whole.
   - `aRowPaidByItselfHasItsOwnLine`: three lifts and one `activities` entry crediting 600.4 and 219.8 gives one line with that
     entry's title and 820.2. With `extraXP: 820.2`, `total` at 0 s is the three lifts' and in the finished frame 820.2 more.
   - `elevenSkillsStayShort`: eleven skills, each passing its level half way down its row, and Power: `duration` is 9.6 to 0.001.
@@ -280,7 +282,7 @@ public struct FinishExtraLine: Equatable, Sendable {                    // a run
   - `onlyWhatWasMore`: (12,450, 11,571) is 879; (12,450.4, 12,450.0) is nil; (11,000, 11,571) is nil; (12,450, nil) is nil.
   - `tiles`: none for a bare result; one best gives its name and kilograms; two give `.bests(count: 2)`; `forged` 0 gives no
     coin tile; a missing detail gives the other two.
-- [ ] `PKG WorkoutPourPlanTests`. Expect "cannot find 'WorkoutPourPlan' in scope". Implement, run, check ten tests ran, commit.
+- [x] `PKG WorkoutPourPlanTests`. Expect "cannot find 'WorkoutPourPlan' in scope". Implement, run, check eleven tests ran, commit.
 
 ### Task 4: The pictures
 

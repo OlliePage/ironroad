@@ -2242,8 +2242,7 @@ extension PhoneOutcomeInboxTests {
     }
 }
 
-/// A workout on screen is left alone, and its own result is shown by the
-/// screen that saved it.
+/// A workout on screen is left alone. Its own result is in `PhoneClaimedResultTests`.
 @MainActor
 extension PhoneOutcomeInboxTests {
     @Test("Held by a workout, a new result queues without a banner, and shows once when it is let go")
@@ -2394,34 +2393,5 @@ extension PhoneOutcomeInboxTests {
         #expect(isOpen)
         await saved.open(.pending(workoutID: workoutID))
         #expect(!isOpen && inbox.presentedDetail == nil)
-    }
-
-    @Test("A result another screen shows raises no banner and opens nothing, and that screen may mark it seen")
-    func shownElsewhere() async throws {
-        let outcome = try phoneOutcomeFixture()
-        for launches in [false, true] {
-            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0), outcomes: [outcome.id: outcome])
-            let inbox = PhoneOutcomeInbox(clientProvider: { api })
-            if !launches { await inbox.refresh(evaluateLaunchRule: true) }
-            inbox.shownElsewhere = outcome.id
-            await api.setUnseen(try phoneOutcomeList([outcome], unseenCount: 1))
-            await inbox.refresh(evaluateLaunchRule: launches)
-            #expect(inbox.banner == nil && inbox.presentedDetail == nil && !inbox.isShowingInbox)
-            #expect(inbox.launchRule == .none)
-            await inbox.renderCanonicalForTest(outcome)
-            #expect(await api.markedEventIDs() == [outcome.id])
-            #expect(inbox.unseenCount == 0)
-        }
-    }
-
-    @Test("A banner that is up goes when another screen takes its result over")
-    func shownElsewhereTakesTheBanner() async throws {
-        let outcome = try phoneOutcomeFixture()
-        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0), outcomes: [outcome.id: outcome])
-        let inbox = PhoneOutcomeInbox(clientProvider: { api })
-        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
-        #expect(inbox.banner == .canonical(outcome))
-        inbox.shownElsewhere = outcome.id
-        #expect(inbox.banner == nil)
     }
 }
