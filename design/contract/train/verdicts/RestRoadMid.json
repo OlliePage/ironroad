@@ -1,0 +1,66 @@
+{
+ "board": "6ff6d205c5318c36318231b580852746b703c4bb3a943efd2d178f44e489d2fe",
+ "source": "bdbb947b751a1ebf3881ed059a699878ecc41db07e55496915859900610237d9",
+ "photo": "513e52d25b2fb8afb93717f5141c8ddebe92a5c067e3735b117c30203b8d8ff0",
+ "commit": "3e6b81d2bacb75d5920503fd51b9c1ad51a6b0a3",
+ "builtBy": "the rest road's builder, and the lead for the bar's plates and the row height",
+ "checkedBy": "a checker who built none of it; what it found was mended and looked at again",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "painted-scene": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The top 600 points are one painted pixel-art scene: a dirt road running away between hills and pines, a dry-stone wall, a standing stone at the left. It is not a black screen, a flat colour, a gradient or a photograph."
+  },
+  "clock": {
+   "verdict": "match",
+   "note": "As drawn. Raised 3 after the comparison.",
+   "asked": "The time left, 1:36, is the biggest thing on the screen: yellow at about 104 with a dark outline, centred over the sky, with bronze-edged -15 at its left and +15 at its right."
+  },
+  "figure-rests": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The player's own figure sits on a stone at the right of the road, about 98 by 130, with its feet and the stone on the ground."
+  },
+  "bar-on-road": {
+   "verdict": "match",
+   "note": "Mended: it was one fixed picture and is now built from the plates of the next set, here 20, 10 and 1.25, each where the board has it.",
+   "asked": "The loaded bar lies on the road in front, about 310 wide, with the plates the next set needs at both ends: a blue 20, a green 10 and a small 1.25 for 82.5 kg."
+  },
+  "did-you-know": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "A strip lies across the foot of the scene, edge to edge, with a thin bronze line on top. It is not a box or card. It reads 'Did you know?' in yellow, then one sentence of at most two lines."
+  },
+  "strip-see-through": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The strip is see-through: the road's stones and grass can plainly be made out behind the words. A solid dark band fails."
+  },
+  "strip-moves-once": {
+   "verdict": "match",
+   "note": "Filmed on iPhone: it began eight seconds after the set, slid in from the right in 0.9 seconds and stood still.",
+   "asked": "The strip slides in from the right once, taking 0.9 seconds, and then stands still, never scrolling on like a news ticker. Photograph just before it enters, 200 ms in, 1 second in and 10 seconds in: absent; part way; still; in the same place."
+  },
+  "log-from-here": {
+   "verdict": "match",
+   "note": "Used by the practice journey: one tap on the road logged one set. The panel stands at 650, where the board has it.",
+   "asked": "Under the scene is the same framed panel for the next set as on the table, at the same height: number, last, 82.5 kg and the rep strip 6 to 10. One tap on a rep logs the set without leaving first."
+  },
+  "panel-advice": {
+   "verdict": "match",
+   "note": "As drawn. The gap before kg in the weight box is 4 points wider, as on the table that was accepted.",
+   "asked": "In the panel's right corner is 'Add 1.25 each side'. Above the panel are the drawn exercise, 'Bench Press' and 'Set 4 of 4'; below it are '5,508 XP' at the left and 'Last set' at the right."
+  },
+  "dawn-moves": {
+   "verdict": "match",
+   "note": "Photographed at 2:17, 1:36, 1:00 and Ready. The steps blend with the clock, which a test holds.",
+   "asked": "Daylight follows the rest. Photograph with 2:17, 1:36, 0:45 and 0:00 left: dark, with stars; half-light, the last stars fading; warm first sun; full gold day. Steps melt into each other with no jump."
+  },
+  "back-to-table": {
+   "verdict": "match",
+   "note": "Used by the practice journey: left for the sets they stayed through the next rest, until the clock was tapped.",
+   "asked": "A chevron at the top left returns to the table with rest still running along the foot, and a tap on that clock comes back here. The next rest opens on whichever was chosen last."
+  }
+ }
+}

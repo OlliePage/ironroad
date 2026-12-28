@@ -30,6 +30,11 @@ enum TrainFixture {
         case save = "Save", finishEmpty = "FinishEmpty", finishDiscard = "FinishDiscard", finishNoSignal = "FinishNoSignal"
         case finishWaiting = "FinishWaiting", finishTwice = "FinishTwice", logRowWaiting = "LogRowWaiting"
         case padFinish = "PadFinish", padFinishDiscard = "PadFinishDiscard", padFinishNoSignal = "PadFinishNoSignal", padFinishTwice = "PadFinishTwice"
+        case restStart = "RestRoadStart", restMid = "RestRoadMid", restEnd = "RestRoadEnd", restNoLine = "RestNoLine", restDumbbell = "RestDumb"
+        case restNoPicture = "RestNoPicture", restCable = "RestCable", restSprint = "RestSprint", restFirstSet = "RestFirstSet"
+        case restTableReady = "RestTableReady", padRestTable = "PadRestTable"
+        case padRestStart = "PadRestStart", padRestMid = "PadRestMid", padRestEnd = "PadRestEnd", padRestReady = "PadRestReady"
+        case padRestTall = "PadRestTall", padRestNarrow = "PadRestNarrow"
         case rush = "Rush", rushUp = "RushUp", finish = "Finish", rushDone = "RushDone", rushDoneTwoBests = "RushDoneTwoBests"
         case rushDonePlain = "RushDonePlain", rushNine = "RushNine"
         case padRush = "PadRush", padRushUp = "PadRushUp", padRushDone = "PadRushDone", padRushNarrow = "PadRushNarrow"
@@ -91,6 +96,7 @@ enum TrainFixture {
         default:
             place.isWorkoutOpen = scene != nil
             place.panel = scene?.panel
+            if let workout = scene?.workout, workout.restFace == .road { place.showRoad(after: workout.rest?.after) }
         }
     }
 

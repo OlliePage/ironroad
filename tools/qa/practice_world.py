@@ -214,8 +214,8 @@ class PracticeWorld:
         templates = json.loads((PRACTICE / 'exercise-templates.json').read_text())
         self.expect('/dev/hevy/exercise-templates', 'PUT', templates, key='webhook')
 
-    def put_routines(self) -> None:
-        self.expect('/dev/hevy/routines', 'PUT', practice_library()[0], key='webhook')
+    def put_routines(self, library: dict) -> None:
+        self.expect('/dev/hevy/routines', 'PUT', library, key='webhook')
 
     def take_hevy_down(self) -> None:
         """From now on Hevy's exercise list cannot be read, as on a day when Hevy is down."""
@@ -227,11 +227,12 @@ class PracticeWorld:
         """The practice clock, which a test may have moved on."""
         return datetime.fromisoformat(self.expect('/dev/clock', key='webhook')['now'].replace('Z', '+00:00'))
 
-    def seed(self, weeks: int = 8, routines: bool = True) -> None:
-        """The exercise list, the routines, then the history through the real webhook, its news already read."""
+    def seed(self, weeks: int = 8, routines: bool = True, library: dict | None = None) -> None:
+        """The exercise list, the routines or those of another `library`, then the history through the
+        real webhook, its news already read."""
         self.put_templates()
         if routines:
-            self.put_routines()
+            self.put_routines(library or practice_library()[0])
         for workout in history(*practice_library(), self.now(), weeks):
             self.send(workout)
         self.read_the_news()
