@@ -8,6 +8,8 @@ Ollie saw this moving on a design canvas beside two others, asked for two change
 | `02-last-blow-and-final-coin.jpg` | The strain, the last blow, and the last coin rising off an empty anvil | Approved |
 | `03-no-coin-earned.jpg` | A light workout that makes no coin | Approved |
 | `04-haptics.jpg` | What the hand feels, against the old forge's few taps | Approved to build; strengths to be tuned on a phone |
+| `05-built-iphone.jpg` | The app itself, played live in the simulator with a finger holding the last blow | Built |
+| `06-built-ipad-upright.jpg` | The app on an upright iPad | Built |
 
 - "What happens if effort from a muscle group that comes down doesn't actually get exchanged to be one kinetic?"
   is why the channel exists: a coin appears only when it fills.
