@@ -47,7 +47,7 @@ enum WatchBesideBoards {
         let train = practice.make(), session = ScriptedWatchSession()
         train.lend(session, .init(now: { practice.now }, sleep: { _ in try await Task.sleep(for: .seconds(86_400)) }))
         Task {
-            _ = await train.beside?.asked(page.isRun ? .init(activity: .running, isIndoor: false) : nil)
+            _ = await train.beside?.asked(page.isRun ? WorkoutRecordingKind(activity: .running, isIndoor: false) : nil)
             practice.now = page.instant
             session.hear(state(page))
             if let beats = page.beats { session.latest = WatchPulse(beatsPerMinute: beats, at: practice.now) }

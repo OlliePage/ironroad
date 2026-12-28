@@ -17,7 +17,7 @@ struct WatchBesideScreenTests {
     @Test("Rest shows the road, Ready for two seconds at its end, and then the next set")
     func ready() {
         let face = WatchBesideFace(), state = lift(rest: Self.six), rest = state.rest
-        #expect(face.page(state, now: Self.six + 149) == rest.map { .rest($0) })
+        #expect(face.page(state, now: Self.six + 149) == rest.map(WatchBesideFace.Page.rest))
         #expect(face.page(state, now: Self.six + 150) == .ready && face.page(state, now: Self.six + 151.9) == .ready)
         #expect(face.page(state, now: Self.six + 152) == .lift)
     }
@@ -31,7 +31,7 @@ struct WatchBesideScreenTests {
         face.follow(beaten, pulse: nil, now: Self.six + 10)
         face.follow(beaten, pulse: nil, now: Self.six + 12)
         #expect(face.page(beaten, now: Self.six + 12.9) == .record)
-        #expect(face.page(beaten, now: Self.six + 13) == beaten.rest.map { .rest($0) })
+        #expect(face.page(beaten, now: Self.six + 13) == beaten.rest.map(WatchBesideFace.Page.rest))
         // The next workout counts from its own beginning.
         face.follow(lift(id: "b", records: 5), pulse: nil, now: Self.six + 20)
         #expect(face.page(lift(id: "b", records: 5), now: Self.six + 20) == .lift)
