@@ -3,11 +3,12 @@ import Testing
 @testable import IronroadCore
 
 @Suite struct SetRoadTests {
-    @Test func onlyWhatARunnerCanStandForHasARoad() {
+    @Test func onlyWhatCanBeDrawnHasARoad() {
         #expect(SetRoad(activity: .running)?.kit == .running)
         for activity in [ActivityType.walking, .hiking] { #expect(SetRoad(activity: activity)?.kit == .walking) }
-        // A runner beside "Rowing Machine" would be wrong, and a lift has no activity at all.
-        for activity in [ActivityType.rowing, .cycling, .swimming, .elliptical, .stairClimbing, nil] { #expect(SetRoad(activity: activity) == nil) }
+        #expect(SetRoad(activity: .rowing)?.kit == .rowing)
+        // A runner beside "Stationary Bike" would be wrong, and a lift has no activity at all.
+        for activity in [ActivityType.cycling, .swimming, .elliptical, .stairClimbing, nil] { #expect(SetRoad(activity: activity) == nil) }
     }
 
     @Test func theRoadPassesAtLastTimesPaceWhenThereIsOne() {

@@ -55,7 +55,7 @@ enum TrainFixture {
         case rushDonePlain = "RushDonePlain", rushNine = "RushNine"
         case padRush = "PadRush", padRushUp = "PadRushUp", padRushDone = "PadRushDone", padRushNarrow = "PadRushNarrow"
         case sprint = "SetsSprint", padSprint = "PadSetsSprint", sprintRunning = "SetsSprintRunning"
-        case setRoad = "SetsRoad", padSetRoad = "PadSetsRoad"
+        case setRoad = "SetsRoad", padSetRoad = "PadSetsRoad", setRiver = "SetsRiver", padSetRiver = "PadSetsRiver"
         case holdBefore = "HoldBefore", holdGetReady = "HoldGetReady", holding = "Holding", holdLonger = "HoldLonger"
         case holdFirstTime = "HoldFirstTime", holdNoPicture = "HoldNoPicture", stretch = "Stretch"
         case padHoldBefore = "PadHoldBefore", padHoldGetReady = "PadHoldGetReady", padHolding = "PadHolding", padHoldLonger = "PadHoldLonger"

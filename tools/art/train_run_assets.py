@@ -14,7 +14,7 @@ PICTURES = {
     "TrainRunFar": "far", "TrainRunGround": "ground", "TrainRunPaused": "run-paused", "TrainRunStride": "stride",
     "TrainRunFireworks": "fireworks", "TrainRunStone": "stone", "TrainMedalGold": "medal-gold", "TrainMedalSilver": "medal-silver",
     "TrainMedalBronze": "medal-bronze", "TrainCoinGold": "coin-gold", "TrainCoinSilver": "coin-silver",
-    "TrainCoinBronze": "coin-bronze", "TrainMedalSteps": "steps", "TrainRunStone": "stone",
+    "TrainCoinBronze": "coin-bronze", "TrainMedalSteps": "steps", "TrainRowStroke": "rower", "TrainRowRiver": "river",
 }
 INFO = """  "info": {
     "author": "xcode",

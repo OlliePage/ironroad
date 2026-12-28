@@ -19,14 +19,14 @@ are.
 the last) and 02b in `design/concepts/train/`.
 
 **Roadmap nodes,** one for each pull request, in a chain: `in-train-machine-bytes` (14a; depends on `sh-train-ghost`; released
-`dark`, switched off by "no screen uses it until `sh-train-river`"), `sh-train-river` (14b; depends also on `sh-train-watch-beside`
-and `sh-train-watch-run`;
-the first release), `sh-train-machines` (14c, the second). **Pull requests:**
+`dark`, switched off by "no screen uses it until `sh-train-river`"), `sh-train-river` (14b; depends on `sh-train-ghost` and `sh-train-routine-road`; the first release), `sh-train-machines` (14c, the second). **Pull requests:**
 14a bytes, total, link rules and server history (Tasks 2 to 5). 14b the river and the typed row (6, 7). 14c the link, the list,
 the race, the Watch, the release (8 to 10).
 
-**What runs beside it.** Only 14a may be built beside slice 13. 14b and 14c start once 13 has merged, because Task 6 changes the
-frame that 13's road page draws. **14b is released by itself:** a row with no machine joined is whole without the list, which is not offered until 14c.
+**The boat comes before the Watch** (Ollie, 28 December 2026: "build the boat before the Watch work"). 14b waits for neither 14a nor
+the Watch slices. It starts with a row inside a routine, which opens the river as a run opens the road (`sh-train-routine-road`), and
+then adds Row to TRAIN. 14c still waits for slice 13. `CyclePhase` and the ghost's rowing choices move to 14c, because only a joined
+machine sends a stroke rate or a live distance. **14b is released by itself:** a row with no machine joined is whole without the list, which is not offered until 14c.
 
 ## Constraints
 

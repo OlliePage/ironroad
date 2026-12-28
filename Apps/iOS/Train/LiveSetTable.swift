@@ -432,8 +432,8 @@ private struct DistanceCard: View {
             DistanceFigures(place: place, page: page, row: row, sizes: sizes)
                 .frame(maxHeight: .infinity)
             HStack(spacing: 10) {
-                if let clock = page.workout.distanceClock, clock.row == row, page.setRoad != nil {
-                    Button { place.openSetRoad() } label: { RoadMark() }
+                if let clock = page.workout.distanceClock, clock.row == row, let road = page.setRoad {
+                    Button { place.openSetRoad() } label: { JourneyMark(ground: road.kit.ground) }
                         .buttonStyle(TrainQuietButtonStyle(width: sizes.button, height: sizes.button, text: sizes.buttonText))
                         .accessibilityIdentifier("train.set-road.open")
                 }

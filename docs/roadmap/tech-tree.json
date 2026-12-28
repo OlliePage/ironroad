@@ -14643,19 +14643,19 @@
       "id": "sh-train-river",
       "area": "shell",
       "title": "The boat and the river",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Rowing on the river, with the distance typed in until a machine is joined.",
       "depends": [
-        "in-train-machine-bytes",
-        "sh-train-watch-beside",
-        "sh-train-watch-run"
+        "sh-train-ghost",
+        "sh-train-routine-road"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-14-row-a-boat.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-river — drawing the river and the boat for a row in a routine"
     },
     {
       "id": "sh-train-boxed-pictures",

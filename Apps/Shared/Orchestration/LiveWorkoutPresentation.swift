@@ -60,7 +60,7 @@ struct LiveWorkoutPresentation {
     }
 
     /// Nil when last time had no such set.
-    /// The road of the set whose clock runs. Nil for a row, a ride and a swim.
+    /// The road of the set whose clock runs. Nil for a ride, a swim and stairs.
     var setRoad: SetRoad? {
         workout.distanceClock.flatMap { clock in
             SetRoad(activity: workout.block(clock.row.block).flatMap(figures)?.activity?.type, last: last(clock.row))

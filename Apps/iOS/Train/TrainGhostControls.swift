@@ -128,7 +128,32 @@ struct TrainRunViewSwitch: View {
     }
 }
 
-/// A road between its two edges, for a button that opens one.
+/// For a button that opens the road, or the river.
+struct JourneyMark: View {
+    let ground: JourneyKit.Ground
+
+    var body: some View {
+        if ground == .road { RoadMark() } else { WavesMark() }
+    }
+}
+
+/// Two waves.
+struct WavesMark: View {
+    var body: some View {
+        Canvas { context, _ in
+            for (y, colour) in [(6.0, IronroadStyle.cream), (15, IronroadStyle.figure)] {
+                context.stroke(Path { wave in
+                    wave.move(to: CGPoint(x: 1, y: y))
+                    wave.addCurve(to: CGPoint(x: 12, y: y), control1: CGPoint(x: 5, y: y - 5), control2: CGPoint(x: 8, y: y - 5))
+                    wave.addCurve(to: CGPoint(x: 23, y: y), control1: CGPoint(x: 16, y: y + 5), control2: CGPoint(x: 19, y: y + 5))
+                }, with: .color(colour), lineWidth: 3)
+            }
+        }
+        .frame(width: 24, height: 20)
+    }
+}
+
+/// A road between its two edges.
 struct RoadMark: View {
     var body: some View {
         Canvas { context, _ in

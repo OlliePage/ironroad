@@ -1,8 +1,8 @@
 import IronroadCore
 import SwiftUI
 
-/// A run or a walk done as a set of a workout, while its clock runs: the road
-/// goes by over the clock. On iPhone it has the whole screen, and on iPad the
+/// A run, a walk or a row done as a set of a workout, while its clock runs: the
+/// road or the river goes by over the clock. On iPhone it has the whole screen, and on iPad the
 /// place of the sets. Nothing measures it here, so nobody is raced and no
 /// distance is shown but the one the set asks for.
 struct SetRoadScreen<Foot: View>: View {
@@ -88,6 +88,6 @@ private struct SetRoadScene: View {
                 }
             }
         }
-        .task { if art == nil { art = await JourneyArt.load() } }
+        .task { if art == nil { art = await JourneyArt.load(road.kit) } }
     }
 }
