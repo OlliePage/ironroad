@@ -1,0 +1,2 @@
+Not generated. Laid out in HTML from the approved LockScreen board and the app's own drawn exercise pictures, 28 December 2026, and photographed with headless Chrome.
+The sources are design/contract/train/source/Lock*.dc.html. The last panel, with -1 and +1, is a question to Ollie and is in no contract.
