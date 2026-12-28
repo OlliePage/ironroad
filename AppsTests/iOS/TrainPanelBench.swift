@@ -89,6 +89,9 @@ final class PanelBench {
     private var restHasEnded = false
 
     var files: LiveWorkoutFiles { LiveWorkoutFiles(directory: folder) }
+    private var trialFolder: URL { folder.appendingPathComponent("trial", isDirectory: true) }
+    /// The trial record as it is on the disk.
+    var trialLines: [String] { TrialRecordFile(directory: trialFolder).text.split(separator: "\n").map(String.init) }
 
     init() throws { defaults.set(try JSONEncoder().encode(TrainParts([.lift, .lockScreen])), forKey: "ironroad.train.parts.one") }
 
@@ -107,7 +110,8 @@ final class PanelBench {
             files: files, restAlert: announcer, askForAlerts: {
                 self.asked += 1
                 return self.alertsAreAllowed
-            }, areAlertsAllowed: { self.alertsAreAllowed }))
+            }, areAlertsAllowed: { self.alertsAreAllowed }, trial: TrialRecordFile(directory: trialFolder)))
+        announcer.said = { [weak store] in store?.note($0, ofRest: $1) }
         return App(store: store, host: TrainPanelHost(store: store, run: run, panel: panel))
     }
 

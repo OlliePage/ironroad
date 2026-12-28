@@ -69,14 +69,14 @@ struct RunUpkeep: ViewModifier {
     }
 }
 
-/// "Send trial record", in Settings while runs are switched on.
+/// "Send trial record", in Settings while lifts or runs are switched on.
 struct TrialRecordRow: View {
     @Environment(LiveWorkoutStore.self) private var train: LiveWorkoutStore?
     @Environment(LiveRun.self) private var run: LiveRun?
 
     var body: some View {
         let files = TrialRecordFile.toShare(own: run?.trialRecord)
-        if train?.home?.parts[.run] == true, !files.isEmpty {
+        if let parts = train?.home?.parts, parts[.lift] || parts[.run], !files.isEmpty {
             ShareLink(items: files) { Text(SettingsCopy.sendTrialRecord) }
                 .buttonStyle(SettingsButtonStyle(weight: .quiet))
                 .accessibilityIdentifier("phone.settings.trial-record")

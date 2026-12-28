@@ -17,18 +17,25 @@ struct TrialReplayTests {
         try #require(try TrialReplay.read(record("running", events).text).first)
     }
 
-    @Test("Two workouts in one file are two, each with its own header, and every sort of event comes back")
-    func aFileOfTwoWorkouts() throws {
+    @Test("Three workouts in one file are three, each with its own header, and every sort of event comes back")
+    func aFileOfThreeWorkouts() throws {
         let run: [(Double, TrialEvent)] = [
             (0, .session(.started)), (4.5, .signal(.good)), (60, .app(.asleep)), (130.2, .gap(.heart, seconds: 40)), (131, .linkDropped), (132, .link(.helping)),
             (300, .age(.distance, seconds: 2)), (300, .session(.finished)), (305, .save(.health, .ok)), (306.1, .save(.track, .serverError)),
         ]
         let walk: [(Double, TrialEvent)] = [(0, .session(.started)), (9, .session(.lostToAnotherApp))]
-        let workouts = try TrialReplay.read(Self.record("running", run).text + Self.record("walking indoor", walk).text)
-        try #require(workouts.count == 2)
-        #expect(workouts.map(\.header.kind) == ["running", "walking indoor"] && workouts[0].header.build == "3700")
+        let lift: [(Double, TrialEvent)] = [
+            (0, .session(.started)), (30, .setLogged(.app)), (30, .rest(.started)), (32, .rest(.leftToNotice)), (60, .rest(.cutShort)),
+            (60, .setLogged(.lockScreen)), (60, .rest(.started)), (61, .press(.tooSoon)), (151, .restOver(.panel, late: 1)), (160, .setTakenBack),
+            (170, .hold(.started)), (220, .hold(.ended)), (221, .setLogged(.watch)), (300, .restOver(.tap, late: 0)), (400, .save(.submission, .asked)),
+        ]
+        let workouts = try TrialReplay.read(Self.record("running", run).text + Self.record("walking indoor", walk).text
+                                             + Self.record("lift", lift).text)
+        try #require(workouts.count == 3)
+        #expect(workouts.map(\.header.kind) == ["running", "walking indoor", "lift"] && workouts[0].header.build == "3700")
         #expect(workouts[0].events == run.map { TrialReplay.Event(seconds: $0.0, event: $0.1) })
         #expect(workouts[1].events == walk.map { TrialReplay.Event(seconds: $0.0, event: $0.1) })
+        #expect(workouts[2].events == lift.map { TrialReplay.Event(seconds: $0.0, event: $0.1) })
     }
 
     @Test("A last line cut short is left out, though what is left of it can be read")
@@ -41,8 +48,9 @@ struct TrialReplayTests {
         #expect(throws: TrialReplay.Failure.noHeader) { try TrialReplay.read("0.0, session started\n") }
     }
 
-    @Test("A heart rate, a place or a distance is not something a record can say", arguments: [
+    @Test("A heart rate, a place, a distance, a weight or a count is not something a record can say", arguments: [
         "12.0, heart 151", "12.0, place 51.45 -2.58", "12.0, gap distance 17 at 51.45", "12.0, session started 5000", "12.0, gap distance 017",
+        "12.0, set logged app 80 8", "12.0, set 8", "12.0, rest over panel 1 press",
     ])
     func onlyItsOwnWords(line: String) {
         #expect(throws: TrialReplay.Failure.unknown(line)) { try TrialReplay.read(Self.record("running", []).text + line + "\n") }

@@ -216,6 +216,7 @@ struct IronroadApp: App {
         _lampSpends = StateObject(wrappedValue: lampSpends)
         // Rest ends once: on the Lock Screen's panel, or by an ordinary notice.
         let lockScreen = TrainPanelController(panels: TrainPanelActivities(), defaults: .standard)
+        let restEnd = RestEndAnnouncer(notice: LocalRestAlert(), panel: lockScreen, awake: AppAwake())
         let trainServices = LiveWorkoutStore.Services(
             client: {
                 settings.configuration.map {
@@ -225,18 +226,20 @@ struct IronroadApp: App {
             scope: { settings.accountScope },
             energy: { energyStore.isKnown ? RecoveryEnergyXPCalculator.tier(for: energyStore.balance) : nil },
             isReady: TrainBuild.isReady && !isUISmokeTest,
-            restAlert: RestEndAnnouncer(notice: LocalRestAlert(), panel: lockScreen, awake: AppAwake()),
+            restAlert: restEnd,
             askForAlerts: {
                 await notifications.requestPermissionFromUser()
                 return notifications.authorizationState.permitsDelivery
             },
             areAlertsAllowed: { await SystemPhoneNotificationCenter().authorizationState().permitsDelivery },
-            health: isUISmokeTest ? nil : LiftHealthWriter())
+            health: isUISmokeTest ? nil : LiftHealthWriter(),
+            trial: .shared)
         #if DEBUG
         let liveWorkout = TrainFixture.makeStore() ?? LiveWorkoutStore(trainServices)
         #else
         let liveWorkout = LiveWorkoutStore(trainServices)
         #endif
+        restEnd.said = { [weak liveWorkout] in liveWorkout?.note($0, ofRest: $1) }
         _liveWorkout = State(initialValue: liveWorkout)
         let liveRun = isUISmokeTest ? nil : RunRecording.make(
             settings: settings, cardio: cardioStore, inbox: notifications.inbox, askForAlerts: { await notifications.requestPermissionFromUser() })
