@@ -10089,6 +10089,19 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "pl-build-queue",
+      "area": "platform",
+      "title": "A queue that compiles everybody's work together",
+      "status": "active",
+      "size": "M",
+      "summary": "Every agent built by itself, one after another, and they waited on each other. Each now hands in a branch with the tests it wants. Everything waiting is joined, compiled once and tested once, and every error goes back to the branch that brought it, while the rest goes on.",
+      "session": "claude/pl-build-queue — Writing submit, the joining, the log and the blame",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "A tool for building the app, not a player-facing release requirement."
+    },
+    {
       "id": "pl-testflight-ready-notice",
       "area": "platform",
       "title": "Phone notice when a TestFlight build is ready",
