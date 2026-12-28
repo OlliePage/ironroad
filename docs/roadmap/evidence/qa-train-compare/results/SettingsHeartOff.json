@@ -1,0 +1,18 @@
+{
+ "last-row": {
+  "verdict": "match",
+  "note": "Picture: the last row, under \"Lock Screen panel\": outlined heart, name in cream, grey line, switch at the right, as the rows above. The name fits one line where the board breaks it."
+ },
+ "off-words": {
+  "verdict": "match",
+  "note": "\"From your Watch, through this iPhone nearby.\""
+ },
+ "starts-off": {
+  "verdict": "match",
+  "note": "It is off until it is turned on, also where Bluetooth was allowed already. Off there is no key, and without a key neither device starts Bluetooth for it. NearbyRelayTests and PadBesideLinkTests have it."
+ },
+ "only-with-watch": {
+  "verdict": "match",
+  "note": "The row is there with a paired Watch and Watch workouts on. An iPad's Settings has none."
+ }
+}

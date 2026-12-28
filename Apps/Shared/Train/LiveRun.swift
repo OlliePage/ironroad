@@ -365,7 +365,7 @@ final class LiveRun {
         }
         if let cadence = reading.cadence {
             var turns = next.turns ?? TurnCount()
-            turns.take(isPaused ? 0 : cadence, at: at)
+            if isPaused { turns.pause(at: at) } else { turns.take(cadence, at: at) }
             next.turns = turns
         }
         body = next
@@ -375,11 +375,12 @@ final class LiveRun {
     private static let goesOnAfter = 10.0
 
     /// Nothing measures it after all, so there is nobody to race, and the player
-    /// says how far at the end.
+    /// says how far at the end. The road still goes by at a pace that was set.
     private func goWithout() {
         guard let old = body, old.metres == nil, old.distanceSource != .typed else { return }
+        let pace = old.race?.race.ghost.flatMap { $0.kind == .setPace ? $0 : nil }
         body?.distanceSource = .typed
-        body?.race = RaceState(activity: old.activity, plannedMetres: old.plannedMetres, ghost: nil)
+        body?.race = RaceState(activity: old.activity, plannedMetres: old.plannedMetres, ghost: pace)
         write()
         moved?(.turned)
     }
@@ -521,7 +522,7 @@ final class LiveRun {
         let at = now
         body?.clock.pause(at: at)
         body?.pauseRace(at: at)
-        body?.turns?.take(0, at: at)
+        body?.turns?.pause(at: at)
         // From here to `resume` the track is level. The last stroke before a pause
         // is on the machine too, and at the end it is taken in.
         let last = event == .finished ? distance?.newest?.metres : nil

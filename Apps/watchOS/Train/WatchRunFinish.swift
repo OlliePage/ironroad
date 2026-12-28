@@ -12,12 +12,16 @@ struct WatchRunFinish: View {
     private static let skills: [Skill] = [.endurance, .conditioning, .calves, .quads, .hamstrings, .glutes]
 
     var body: some View {
-        if let outcome = run.result?.workoutOutcome {
-            if run.hasPoured, let card = KineticCard(outcome.kinetics, isForged: true) {
+        if let win = run.wonMedal {
+            WatchMedalScreen(win: win, kind: medalKind, heldAt: run.isPosed ? WatchMedalScreen.boardMoment : nil, isUp: { run.medalIsUp() }) {
+                if run.wonMedal != nil, !run.medalIsDone() { leave(run.result?.workoutOutcome) }
+            }
+        } else if let outcome = run.result?.workoutOutcome {
+            if run.hasPoured, let card = run.kinetics {
                 WatchKineticScreen(card: card) { leave(outcome) }
             } else {
                 WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: Self.skills), since: run.resultAt ?? .now, time: run.time) {
-                    if KineticCard(outcome.kinetics, isForged: true) != nil { run.hasPoured = true } else { leave(outcome) }
+                    if !run.poured() { leave(outcome) }
                 }
             }
         } else if run.isAskingToDiscard, let body = run.live.body {
@@ -32,6 +36,8 @@ struct WatchRunFinish: View {
             .containerIdentifier("watch.run.finish.page")
         }
     }
+
+    private var medalKind: MedalKind { run.live.ending.flatMap { MedalKind($0.activity, isIndoor: $0.isIndoor) } ?? .running }
 
     private func leave(_ outcome: WorkoutOutcomePayload?) {
         run.leave()
@@ -133,7 +139,7 @@ struct WatchRunFinish: View {
                 }
                 .multilineTextAlignment(.center).minimumScaleFactor(0.7)
                 .placed(scale, 10, 132, 188, 62)
-                WatchDoneButton(scale: scale) { leave(nil) }
+                WatchDoneButton(scale: scale) { if !run.pressedDone() { leave(nil) } }
             } else {
                 ProgressView().tint(WatchTrainColour.gold).placed(scale, 84, 144, 40, 40)
             }

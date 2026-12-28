@@ -37,7 +37,9 @@ struct LiftRecordTiles: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     PhoneNewBestRosette(size: 28)
-                    words(tile.name, size: 16).foregroundStyle(IronroadStyle.cream)
+                    // "one-rep" is one word, never two lines.
+                    words(tile.name.replacingOccurrences(of: "one-rep", with: "one-\u{2060}rep"), size: 16)
+                        .foregroundStyle(IronroadStyle.cream)
                 }
                 // Two lines of a name or one, the figures of a row stand level.
                 .frame(minHeight: 36)

@@ -1,0 +1,51 @@
+{
+ "board": "c40ec57c8da99f64386c1d7bd170037b05029e4c6efc4bd61bcaa038787bdcc4",
+ "source": "e64e1f1ae072ef80849cfb06ab29580e73dcfc1d120e9d9861141195b9b44aac",
+ "photo": "37c0f45d95319e74a471a7875aa2d6c78fd6f17e3582e23c41945dc4d4dcdffb",
+ "commit": "eea754530",
+ "builtBy": "the builder of lifting from the Watch",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "three-things": {
+   "verdict": "match",
+   "note": "A rosette, the figure and the name of the record, and nothing else.",
+   "asked": "There are three things and no more, top to bottom: a rosette, \"104 kg\", and \"Best one-rep max\". No exercise name, no gain and no picture of a lifter."
+  },
+  "figure-biggest": {
+   "verdict": "match",
+   "note": "Picture: \"104 kg\" yellow with a dark edge across the middle, the line beneath in cream about a third of its size.",
+   "asked": "\"104 kg\" is the biggest, yellow with a dark outline (60-point letters), across the middle. The line beneath is cream and about a third of the size."
+  },
+  "says-which-record": {
+   "verdict": "match",
+   "note": "\"Best one-rep max\", \"Best weight\", \"Most reps\", \"Biggest set\", or \"More than you weigh\".",
+   "asked": "The line says which record it is, in words: \"Best one-rep max\" here, a different line for a heaviest weight, most reps or best set."
+  },
+  "rosette-art": {
+   "verdict": "match",
+   "note": "Picture: the drawn rosette, pleated blue, two tails, gold centre, as large as on the board. WatchSet's is the same drawing.",
+   "asked": "The rosette is the drawn one, 78 points: pleated blue ribbon, two tails, round gold centre. The same drawing as beside the rep on WatchSet."
+  },
+  "light-round-edge": {
+   "verdict": "match",
+   "note": "By the code: sets off at 0.15 s from the top centre, clockwise, meets its tail at 1.65 s, sparks from 1.6 to 2.4 s with a wide glow, and is gone by 2.88 s. The curve is the board's own.",
+   "asked": "Photograph at 0.2, 0.9, 1.7, 1.9 and 3 s. 0.2: a gold light sets off from the top centre of the screen's edge. 0.9: it has drawn part of the way round, clockwise, leaving a gold trail. 1.7: the trail meets its own tail at the top and the edge is a whole gold ring. 1.9: a small spark by the rosette and a wider glow. 3: the ring and spark have gone."
+  },
+  "once-only": {
+   "verdict": "match",
+   "note": "The light is drawn from the seconds since the set, and after 2.88 s there is nothing to draw. It cannot come round again.",
+   "asked": "The light goes round once and does not repeat. (The board loops only so that it can be watched.)"
+  },
+  "one-tap-on-wrist": {
+   "verdict": "match",
+   "note": "One tap on the wrist as the page opens, then three seconds, then the rest. WatchTrainTests has it.",
+   "asked": "The screen comes up full size after the set that beat the record, with one tap on the wrist. It leaves by itself after about three seconds and rest begins."
+  },
+  "one-record-per-set": {
+   "verdict": "match",
+   "note": "One line a set, the one-rep max first. A warm-up and a lift never done before have none. Only going past the player's own weight comes before it, once in a lift's life, as slice 4 settled.",
+   "asked": "A set that beats two records shows one, the one-rep max first. A first-ever lift or a warm-up shows none."
+  }
+ }
+}

@@ -1,10 +1,10 @@
 {
  "board": "629997ff5667105353aea84d0992cfdafd19119cd0db46264c92dd39355ed3b1",
  "source": "bdbb947b751a1ebf3881ed059a699878ecc41db07e55496915859900610237d9",
- "photo": "f1047b39aad693261b2b82868c01a8c36c2f0ca980ed68959098b82788001cf8",
- "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
- "builtBy": "set table builder",
- "checkedBy": "independent checker of the set table, who also mended what differed",
+ "photo": "934b338f8601e390ce4f034332407372b0104e0752dcccbdd88f5bde4fd755b5",
+ "commit": "eea754530",
+ "builtBy": "set table builder, and the builder of records for the rosette",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "dumbbell-picture": {
@@ -33,14 +33,20 @@
    "asked": "The clock at the foot reads 1:36 and its amber line covers about two thirds of the width, starting from the left."
   },
   "comes-next": {
-   "verdict": "match",
-   "note": "Overhead Press and Lateral Raise, 44 lower than drawn: the third set still to do, which the board leaves out, stands above them as on Main.",
+   "verdict": "agreed",
+   "ollieSaid": "28 December 2026, asked \"Show exercises you have finished?\": \"B\", still listed",
+   "note": "Picture: Overhead Press and Lateral Raise with picture, sets, weight and grey XP. Code: the finished Bench Press is listed in green at the foot, below this picture.",
    "asked": "Below the set are the exercises still to come, Overhead Press and Lateral Raise, each with its own drawn picture, sets, weight and grey XP. Finished Bench Press is not among them."
   },
   "rest-as-main": {
    "verdict": "match",
    "note": "Laid over Main and Hit: heads, columns, rows, panel and foot agree to a point.",
    "asked": "Everything else matches the board Main, and the clock along the foot matches the board Hit."
+  },
+  "rosette-on-twelve": {
+   "verdict": "match",
+   "note": "Picture: whole over the top edge of 12, 30 points, and over no other cell. 28 kg for 12 is the first to beat 38.5.",
+   "asked": "The record rosette hangs over 12."
   }
  }
 }

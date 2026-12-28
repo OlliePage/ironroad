@@ -1,0 +1,47 @@
+{
+ "board": "7390c9a94a4f2a1be00bb7651fbc57a841115e14b5194aa8a9bbedc5f7c0da64",
+ "source": "f715bf952498a120125cbc21399677077efcf6b1310d9a11c10357265766cade",
+ "photo": "34b07d05a95770dd104ed86be304ab15294d5aae928c88bab40114352ecf6282",
+ "commit": "eea754530",
+ "builtBy": "the builders of the treadmill and the bicycle",
+ "checkedBy": "independent checker of the rides, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "waiting": {
+   "verdict": "match",
+   "note": "Code: \"62 waiting\" from the moment it is reached (test \"A level that is reached waits, until another is on the way in this run\").",
+   "asked": "The green words above the strip now read \"62 waiting\", in place of a distance."
+  },
+  "no-interruption": {
+   "verdict": "match",
+   "note": "Code: nothing is put over the page on the way: the words, the ring and the fireworks are all there is, and the XP is the same sum as before (TrainRunRace.swift).",
+   "asked": "Nothing covers the figures or has to be pressed. There is no pop-up or full-screen medal, and the XP does not jump."
+  },
+  "stone": {
+   "verdict": "agreed",
+   "note": "Picture: the stone with its gold \"62\" and winged shoe stands behind the riders, passing at the left. It moves on the ghosts' scale and so slower than the road. Ollie was asked about the stone on a run; a ride has the same stone.",
+   "ollieSaid": "Slower, further back (28 December 2026)",
+   "asked": "Photograph with 100 m, 50 m and 0 m left. The drawn milestone with a large gold \"62\" and a winged shoe on it comes in from the right at the speed of the road, stands on the verge, and passes behind you to the left."
+  },
+  "fireworks": {
+   "verdict": "match",
+   "note": "Code: 34 drawings in 2.35 s, three bursts of gold, blue and red, once for a level, drifting back with the stone (JourneyFrameTests: fireworksHaveAnEnd, aLevelComesOnceAndNotAgainAfterTheAppWasClosed). Not filmed.",
+   "asked": "From the moment of reaching it, photograph at 0, 300, 900 and 2,400 ms. Three small drawn bursts, gold, blue and red, open above the stone and behind the rider, drift back with it, and are gone by 2,400 ms."
+  },
+  "once": {
+   "verdict": "match",
+   "note": "Code: what has been shown is kept with the ride, so neither a pause, the other view nor opening the app again brings it back (JourneyFrameTests: aLevelComesOnceAndNotAgainAfterTheAppWasClosed).",
+   "asked": "The fireworks come once for that level. Pausing and going on, or changing view and back, does not set them off again."
+  },
+  "ring-green": {
+   "verdict": "match",
+   "note": "Picture: the ring round the winged shoe is green, and the gold square is past it.",
+   "asked": "The ring round the winged shoe on the strip has turned from brown to green, and your gold square is on or past it."
+  },
+  "rest-as-ride": {
+   "verdict": "differs",
+   "note": "Picture: no marker at the left edge. The ghost is on the road at +184 m, behind the stone. Mended after this photograph (0201cb3e8): from about 112 m it is a marker on an iPhone. The rider, the figures and the caption are as on Ride.",
+   "asked": "Everything else matches Ride: rider, ride-figures and caption. The ghost's marker at the left edge is as on RunFar."
+  }
+ }
+}
