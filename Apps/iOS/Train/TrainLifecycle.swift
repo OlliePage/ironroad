@@ -40,7 +40,10 @@ struct TrainLifecycle: ViewModifier {
             }
             .onChange(of: store.saved) { _, saved in
                 guard let saved, store.isSaved else { return }
-                Task { await openResult(of: saved) }
+                Task {
+                    await SavedResult(inbox: inbox, connection: connection, refresh: refresh,
+                                      isAwaited: { place.isWorkoutOpen && store.saved == saved }).open(saved)
+                }
             }
             // The finish of a saved workout is only a page. Whatever closes it
             // loses nothing, and its result comes as any other's does.
@@ -78,30 +81,5 @@ struct TrainLifecycle: ViewModifier {
             .transformEnvironment(\.workoutInstant) { if TrainFixture.board != nil { $0 = TrainFixture.instant } }
             .transformEnvironment(\.workoutMoment) { if TrainFixture.board != nil { $0 = TrainFixture.moment } }
             #endif
-    }
-
-    /// The result of the workout just saved, in the place of its finish. It is
-    /// opened while the finish is still up, which then closes behind it, so that
-    /// neither the page beneath nor a banner is seen on the way.
-    private func openResult(of saved: WorkoutOutbox.Saved) async {
-        let workoutID: String, resultID: String?
-        switch saved {
-        case .scored(let workout, let result): (workoutID, resultID) = (workout, result)
-        case .pending(let workout): (workoutID, resultID) = (workout, nil)
-        case .waitingForSignal, .alreadyInLog, .setAside: return
-        }
-        // Another workout may have been saved, or the player may have gone on.
-        func isStillAwaited() -> Bool { place.isWorkoutOpen && store.saved == saved }
-        if let resultID, await inbox.openResult(id: resultID) { return }
-        // The server has it and has not paid it yet, or its result could not be
-        // read. It is asked for again, and after a while only the app's own round is.
-        var tries = 0
-        while isStillAwaited() {
-            if tries < 4 { await refresh() }
-            guard isStillAwaited() else { return }
-            if let outcome = inbox.canonicalWorkout(for: workoutID, connection: connection()) { return inbox.open(outcome) }
-            tries += 1
-            do { try await Task.sleep(for: .seconds(5)) } catch { return }
-        }
     }
 }

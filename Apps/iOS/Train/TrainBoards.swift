@@ -78,6 +78,8 @@ enum TrainBoards {
             (machine.id, 65, 10, [1_558]), (machine.id, 67.5, 8, [1_360, 1_551, 1_745, 1_943, 2_145]),
             (weightedDip.id, 10, 8, [1_643]), (weightedDip.id, 12.5, 6, [1_300, 1_537, 1_781, 2_029, 2_284]),
             (assistedDip.id, 20, 8, [1_349]), (assistedDip.id, 17.5, 6, [1_109, 1_311, 1_519, 1_731, 1_948]),
+            // Only the finish says to an XP what these three pay.
+            ("422B08F1", TrainFixture.board?.isFinish == true ? 10 : 0, 15, [625.0 / 3]),
             (pushUp.id, nil, 13, [1_350, 1_471, 1_594, 1_719, 1_846]),
             // By fives of seconds.
             (plank.id, nil, 7, [638, 744, 853, 965, 1_080]),

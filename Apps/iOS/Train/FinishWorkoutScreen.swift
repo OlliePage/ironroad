@@ -9,20 +9,20 @@ private struct FinishSizes {
     let row: CGFloat, rowGap: CGFloat, icon: CGFloat, name: CGFloat, bar: CGFloat, light: CGFloat, barTop: CGFloat
     let save: CGFloat, saveText: CGFloat, keep: CGFloat, keepText: CGFloat, discard: CGFloat
     let book: CGFloat, saved: CGFloat, savedTop: CGFloat, note: CGFloat, noteTop: CGFloat, done: CGFloat, doneText: CGFloat
-    /// From the top of the book to the foot of DONE.
+    /// From the top of the book to DONE.
     let ending: CGFloat
     let foot: CGFloat
 
     static let phone = FinishSizes(
-        size: 20, total: 92, totalLine: 78, totalTop: 10, noSets: 52, caption: 26, captionTop: 2, head: 160,
+        size: 20, total: 92, totalLine: 78, totalTop: 10, noSets: 52, caption: 26, captionTop: 2, head: 168,
         row: 74, rowGap: 14, icon: 56, name: 26, bar: 16, light: 5, barTop: 6,
         save: 68, saveText: 28, keep: 56, keepText: 24, discard: 48,
-        book: 100, saved: 26, savedTop: 12, note: 20, noteTop: 4, done: 60, doneText: 24, ending: 316, foot: 0)
+        book: 100, saved: 26, savedTop: 12, note: 20, noteTop: 7, done: 60, doneText: 24, ending: 256, foot: 34)
     static let pad = FinishSizes(
         size: 26, total: 112, totalLine: 92, totalTop: 16, noSets: 64, caption: 30, captionTop: 6, head: 180,
         row: 92, rowGap: 18, icon: 66, name: 31, bar: 18, light: 6, barTop: 7,
         save: 76, saveText: 32, keep: 64, keepText: 26, discard: 64,
-        book: 80, saved: 30, savedTop: 4, note: 22, noteTop: 2, done: 76, doneText: 32, ending: 242, foot: 40)
+        book: 80, saved: 30, savedTop: 4, note: 22, noteTop: 2, done: 76, doneText: 32, ending: 152, foot: 40)
 }
 
 /// The end of a workout: what it is worth, Save, and every way that can go. It
@@ -82,7 +82,8 @@ struct FinishWorkoutScreen: View {
             heading.frame(height: sizes.head, alignment: .top)
             if page.foot == .empty {
                 Image("NavTrain").resizable().interpolation(.none).scaledToFit().frame(width: 150, height: 150)
-                    .frame(maxHeight: .infinity)
+                    .padding(.top, isPad ? 0 : 100)
+                    .frame(maxHeight: .infinity, alignment: isPad ? .center : .top)
             } else {
                 ScrollView {
                     VStack(spacing: 0) { ForEach(page.skills, content: skill) }.padding(.horizontal, isPad ? 0 : 6)
@@ -120,7 +121,9 @@ struct FinishWorkoutScreen: View {
             .foregroundStyle(IronroadStyle.figure)
             .shadow(color: .black, radius: 0, x: page.total == nil ? 3 : 4, y: page.total == nil ? 3 : 4)
             .lineLimit(1)
+            // Only for its width: the line is lower than the face's own.
             .minimumScaleFactor(0.5)
+            .fixedSize(horizontal: false, vertical: true)
             .frame(height: sizes.totalLine)
             .padding(.top, sizes.totalTop)
             .accessibilityIdentifier("train.finish.total")
@@ -221,27 +224,30 @@ struct FinishWorkoutScreen: View {
             Color.clear.frame(height: isPad ? sizes.save + 12 + sizes.keep : sizes.save + 24 + sizes.keep + sizes.discard)
         case .saved(let words, let note):
             VStack(spacing: 0) {
-                PhoneLogIcon.journal.frame(width: sizes.book, height: sizes.book)
-                Text(words)
-                    .font(IronroadStyle.gameFont(size: sizes.saved))
-                    .foregroundStyle(IronroadStyle.cream)
-                    .padding(.top, sizes.savedTop)
-                    .accessibilityIdentifier("train.finish.saved")
-                if let note {
-                    IronroadStyle.wordsText(note, size: sizes.note)
-                        .font(IronroadStyle.gameFont(size: sizes.note))
-                        .foregroundStyle(IronroadStyle.muted)
-                        .padding(.top, sizes.noteTop)
-                        .accessibilityIdentifier("train.finish.note")
+                VStack(spacing: 0) {
+                    PhoneLogIcon.journal.frame(width: sizes.book, height: sizes.book)
+                    Text(words)
+                        .font(IronroadStyle.gameFont(size: sizes.saved))
+                        .foregroundStyle(IronroadStyle.cream)
+                        .padding(.top, sizes.savedTop)
+                        .accessibilityIdentifier("train.finish.saved")
+                    if let note {
+                        IronroadStyle.wordsText(note, size: sizes.note)
+                            .font(IronroadStyle.gameFont(size: sizes.note))
+                            .foregroundStyle(IronroadStyle.muted)
+                            .padding(.top, sizes.noteTop)
+                            .accessibilityIdentifier("train.finish.note")
+                    }
                 }
-                Spacer(minLength: 16)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, 8)
+                .frame(minHeight: sizes.ending, alignment: .top)
                 Button(WorkoutLogCopy.done, action: leave)
                     .buttonStyle(TrainStartButtonStyle(height: sizes.done, text: sizes.doneText))
                     .accessibilityIdentifier("train.finish.done")
             }
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(minHeight: sizes.ending)
+            .padding(.bottom, isPad ? 0 : 4)
         }
     }
 
@@ -351,7 +357,7 @@ private struct FinishSheet<Content: View>: View {
                     .transition(.opacity)
                 VStack(spacing: 0) {
                     Capsule().fill(TrainPalette.quietEdge).frame(width: 44, height: 5).padding(.top, 12)
-                    content.padding(.horizontal, 16)
+                    content.padding(.horizontal, 16).padding(.bottom, 6)
                 }
                 .frame(maxWidth: .infinity)
                 .background {
@@ -365,8 +371,6 @@ private struct FinishSheet<Content: View>: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-        // The page stands in from the window's sides, and this does not.
-        .padding(.horizontal, -16)
         .animation(moment == nil ? .easeOut(duration: SetHitMotion.riseTime) : nil, value: isOpen)
     }
 }
@@ -386,7 +390,7 @@ struct DiscardQuestion: View {
                 .font(IronroadStyle.gameFont(size: isCard ? 32 : 30))
                 .foregroundStyle(IronroadStyle.cream)
                 .frame(height: isCard ? 32 : 34)
-                .padding(.top, isCard ? 26 : 20)
+                .padding(.top, isCard ? 26 : 12)
             Text(WorkoutLogCopy.cannotBeBroughtBack(count))
                 .font(IronroadStyle.gameFont(size: isCard ? 21 : 20))
                 .foregroundStyle(IronroadStyle.muted)
@@ -434,7 +438,7 @@ struct AlreadyInLogQuestion: View {
                 .font(IronroadStyle.gameFont(size: isCard ? 32 : 30))
                 .foregroundStyle(IronroadStyle.cream)
                 .frame(height: 34)
-                .padding(.top, isCard ? 24 : 20)
+                .padding(.top, isCard ? 24 : 12)
             HStack(spacing: isCard ? 16 : 14) {
                 PhoneLogIcon.journal.frame(width: isCard ? 60 : 50, height: isCard ? 60 : 50)
                 VStack(alignment: .leading, spacing: 2) {

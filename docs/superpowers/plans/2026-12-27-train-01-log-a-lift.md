@@ -856,6 +856,13 @@ func answer(_ id: String, saveBoth: Bool) async -> Saved?
 - Otherwise Discard asks once and says what goes: "Discard 12 sets?", "They can't be brought back.", with Discard and "Keep them".
 - **Save, in this order:** write the unsent file; remove the draft; clear the workout; send. A launch that finds both a draft and
   an unsent file with its ID removes the draft.
+- **A clock that runs fast.** A phone more than two minutes ahead gets 400 with the reason "endedAt". That workout is not set
+  aside: it is kept and the same bytes are sent again, as for no signal, because the server takes them once its own clock has
+  passed that time. When it was first refused is kept with it, and after a day of the same answer it is set aside. (Decided
+  28 December 2026, after the first look went out.)
+- A finished workout this app cannot open (damaged, or a newer app's) is said plainly on TRAIN and in the Log. Its file is never
+  deleted: OK on a damaged one renames it, and a newer app's stays where that app will find it.
+- "Could not keep your last change" says what to do if it stays. New fields in the kept files are optional.
 - 200 removes the file. `already_in_log` keeps it with its question. 400, 413 and `logged_workout_conflict` keep it set aside, and say
   so. 401, 403, 429, 503, a lost answer and no signal keep it and try the same bytes again: after Save, on becoming active, and on
   each `workoutCoordinator.cycleFinished`. One send at a time.
@@ -866,13 +873,16 @@ func answer(_ id: String, saveBoth: Bool) async -> Saved?
 - Already there: "Already in your Log", its title and when it ended, "KEEP ONE" (removes the file)
   and "Keep both" (rewrites the body with `keepBoth: true`, same ID, whole file, then sends). If the app closes on the question,
   TRAIN and the Log show the row with it.
-- [ ] Failing store tests: `diedBetween`: files as left after writing and before removing give one workout and one send; a lost
+- [x] Failing store tests: `diedBetween`: files as left after writing and before removing give one workout and one send; a lost
   answer then a retry sends identical bytes; 503 keeps, 400 and 413 set aside, 409 keeps the question and `sendUnsent` skips it; "Keep
   both" sends the same `id` with `keepBoth` true; "KEEP ONE" leaves no file and sends nothing; sign-out with one
   unsent, sign-in again: it sends, and never under the other player's key; two `sendUnsent` at once send once.
-- [ ] Failing `FinishWorkoutTests`: each `Saved` gives its own sentence; none names a device literally; 52 min for 51 m 40 s;
+- [x] Failing `FinishWorkoutTests`: each `Saved` gives its own sentence; none names a device literally; 52 min for 51 m 40 s;
   nothing logged has no Save button; the total on the finish is `reading.total`.
-- [ ] `APP LiveWorkoutStoreTests` and `APP FinishWorkoutTests` fail. Implement, run. Photograph 8, 9, 11, 12, 19, 21. Commit.
+- [x] `APP LiveWorkoutStoreTests` and `APP FinishWorkoutTests` fail. Implement, run. Photograph 8, 9, 11, 12, 19, 21. Commit.
+- As built: the sending is `WorkoutOutbox`, which the store owns, and its tests are `SaveWorkoutTests`. `save()` answers nil when
+  nothing could be written. The result opens first and the finish closes behind it, so neither TRAIN nor a banner is seen
+  between them. The server's `already_in_log` also says when the one in the Log ended, which the board shows.
 
 ### Task 18: In the Log, marked
 **Files:** `Sources/IronroadCore/WorkoutPayloads.swift`, `SQLiteWorkoutHistoryStore.swift` (210, 230, 366),
@@ -886,10 +896,10 @@ there), sent by the server on every row, those read from a frozen original too, 
 - One small badge on Home's latest workout, the Log row and the detail, on both devices. Unsent workouts stand at the top of the
   Log: title, sets, "Waiting to be sent", the question or the reason it was set aside, with Remove only for the last two. Remove
   on a scored lift is today's `DELETE`; a pending one answers 404, so the phone hides Remove until it is scored.
-- [ ] Failing tests: `ironroad-…` gives "ironroad", a bare UUID and `activity-hevy-…` "hevy", `activity-health…` and `derived-…`
+- [x] Failing tests: `ironroad-…` gives "ironroad", a bare UUID and `activity-hevy-…` "hevy", `activity-health…` and `derived-…`
   "health"; a payload
   without `badge` decodes; `"badge": "lantern"` decodes and draws nothing; a frozen original keeps its badge.
-- [ ] `PKG SQLiteWorkoutHistoryStoreTests` fails. Implement, run, with `ActivityReceiptsTests` unchanged. Photograph 10 and 13.
+- [x] `PKG SQLiteWorkoutHistoryStoreTests` fails. Implement, run, with `ActivityReceiptsTests` unchanged. Photograph 10 and 13.
   Commit.
 
 ### Task 19: The whole of it, on the practice server

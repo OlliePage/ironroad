@@ -300,6 +300,166 @@ final class IronroadTrainTests: XCTestCase {
         XCTAssertFalse(element("phone.outcome.inbox").exists)
     }
 
+    // MARK: - The finish
+
+    private func turnForThisDevice() {
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+    }
+
+    private func finishOne(answer: String) {
+        turnForThisDevice()
+        launch("--ironroad-train-answer", answer)
+        startWorkout()
+        log(10, rows: 1)
+        tap("train.finish")
+        XCTAssertTrue(app.buttons["train.finish.save"].waitForExistence(timeout: 10), "Finish did not open its page")
+    }
+
+    /// A comma of the house face is a picture, so it is not in what is read back.
+    private func words(_ identifier: String, are expected: String, line: UInt = #line) {
+        let words = app.staticTexts[identifier].firstMatch
+        let isSaid = expectation(for: NSPredicate(format: "exists == true AND label == %@", expected), evaluatedWith: words)
+        if XCTWaiter.wait(for: [isSaid], timeout: 15) != .completed {
+            XCTFail("\(identifier) says \(words.exists ? words.label : "nothing")", line: line)
+        }
+    }
+
+    private func isGone(_ identifier: String, line: UInt = #line) {
+        XCTAssertTrue(element(identifier).waitForNonExistence(timeout: 10), "\(identifier) is still there", line: line)
+    }
+
+    private func done(line: UInt = #line) {
+        tap("train.finish.done")
+        isGone("train.finish.page", line: line)
+        XCTAssertTrue(element("train.page").waitForExistence(timeout: 10), "DONE did not return to TRAIN", line: line)
+        XCTAssertFalse(app.buttons["train.bar"].exists, "The bar outlived its workout", line: line)
+    }
+
+    /// Closed and opened again, with what was on the disk.
+    private func comeBack(_ more: String...) {
+        app.terminate()
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-train-fixture", "--ironroad-train-keeps"] + more
+        app.launch()
+    }
+
+    func testAFinishedWorkoutIsGoneOnWithAndThenSaved() throws {
+        finishOne(answer: "pending")
+        photograph("finish")
+        let total = app.staticTexts["train.finish.total"].label
+        tap("train.finish.keep-going")
+        waitForRows(1, "gone on with")
+        log(5, rows: 2)
+        tap("train.finish")
+        XCTAssertTrue(app.buttons["train.finish.save"].waitForExistence(timeout: 10))
+        XCTAssertNotEqual(app.staticTexts["train.finish.total"].label, total)
+        // The app may close on this page too.
+        comeBack("--ironroad-train-answer", "pending")
+        tap("train.bar")
+        tap("train.finish.save")
+        words("train.finish.caption", are: "XP on its way")
+        words("train.finish.saved", are: "Saved")
+        photograph("finish-waiting")
+        done()
+    }
+
+    func testDiscardAsksOnlyWhenThereIsSomethingToLose() throws {
+        turnForThisDevice()
+        launch()
+        startWorkout()
+        tap("train.finish")
+        XCTAssertTrue(app.buttons["train.finish.discard"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["train.finish.save"].exists, "There is nothing to save")
+        photograph("finish-empty")
+        tap("train.finish.discard")
+        isGone("train.finish.page")
+        XCTAssertFalse(app.buttons["train.bar"].exists)
+        tap("train.start")
+        log(10, rows: 1)
+        tap("train.finish")
+        tap("train.finish.discard")
+        XCTAssertTrue(app.staticTexts["Discard 1 set?"].waitForExistence(timeout: 5))
+        photograph("finish-discard")
+        tap("train.discard.keep")
+        isGone("train.panel.discard")
+        XCTAssertTrue(app.buttons["train.finish.save"].exists)
+        tap("train.finish.discard")
+        tap("train.discard.discard")
+        isGone("train.finish.page")
+        XCTAssertTrue(element("train.page").waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["train.bar"].exists)
+        // It is nowhere on the disk either.
+        comeBack()
+        XCTAssertTrue(app.buttons["phone.navigation.train"].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["train.bar"].waitForExistence(timeout: 3))
+    }
+
+    func testAWorkoutWithNoSignalWaitsInTheLogAndThenGoes() throws {
+        finishOne(answer: "none")
+        tap("train.finish.save")
+        words("train.finish.saved", are: "Saved on this \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone")")
+        words("train.finish.note", are: "Sends when there is signal")
+        photograph("finish-no-signal")
+        done()
+        tap("phone.navigation.adventure-log")
+        words("train.unsent.words", are: "Waiting to be sent")
+        XCTAssertFalse(app.buttons["train.unsent.remove"].exists, "One that only waits cannot be removed")
+        photograph("log-waiting")
+        comeBack("--ironroad-train-answer", "none")
+        tap("phone.navigation.adventure-log")
+        words("train.unsent.words", are: "Waiting to be sent")
+        comeBack("--ironroad-train-answer", "pending")
+        tap("phone.navigation.adventure-log")
+        isGone("train.unsent.words")
+    }
+
+    func testOneAlreadyInTheLogIsAskedAbout() throws {
+        finishOne(answer: "there")
+        tap("train.finish.save")
+        XCTAssertTrue(app.buttons["train.there.keep-one"].waitForExistence(timeout: 15))
+        photograph("finish-twice")
+        // Beside the question, which puts it away and settles nothing.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        isGone("train.panel.there")
+        tap("train.finish.save")
+        tap("train.there.keep-both")
+        words("train.finish.saved", are: "Saved")
+        done()
+
+        // Closed on the question, it is asked on TRAIN and in the Log.
+        finishOne(answer: "there")
+        tap("train.finish.save")
+        XCTAssertTrue(app.buttons["train.there.keep-one"].waitForExistence(timeout: 15))
+        comeBack("--ironroad-train-answer", "there")
+        tap("phone.navigation.train")
+        words("train.unsent.words", are: "Already in your Log")
+        photograph("train-asks")
+        tap("phone.navigation.adventure-log")
+        // TRAIN stays under the Log with the same row. The Log's is the later of the two,
+        // and is touched by its place: an iPad on its side says that neither can be.
+        let keepOne = app.buttons.matching(identifier: "train.unsent.keep-one").element(boundBy: 1)
+        XCTAssertTrue(keepOne.waitForExistence(timeout: 10), "The Log does not ask")
+        photograph("log-asks")
+        keepOne.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        isGone("train.unsent.words")
+    }
+
+    func testOneTheServerWillNotTakeIsKeptUntilItIsRemoved() throws {
+        finishOne(answer: "refused")
+        tap("train.finish.save")
+        words("train.finish.note", are: "Ironroad could not take this workout so it has no XP.")
+        photograph("finish-refused")
+        done()
+        tap("phone.navigation.adventure-log")
+        words("train.unsent.words", are: "Ironroad could not take this workout so it has no XP.")
+        photograph("log-refused")
+        tap("train.unsent.remove")
+        words("train.unsent.words", are: "It can't be brought back.")
+        tap("train.unsent.keep")
+        tap("train.unsent.remove")
+        tap("train.unsent.remove-now")
+        isGone("train.unsent.words")
+    }
+
     // MARK: - Before a set can be logged
 
     private func photograph(_ name: String) {
