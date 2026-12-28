@@ -66,6 +66,14 @@ public enum DeathResolver {
 /// The pile sheds one unit per elapsed interval, lowest value first, so the
 /// stakes rise toward the item the player actually cares about.
 public enum PileRot {
+    /// When the next unit goes from a pile dropped at `droppedAt`: the first
+    /// whole interval still ahead of `now`.
+    public static func nextLoss(droppedAt: Date, now: Date, rules: CombatRules = .default) -> Date {
+        let interval = TimeInterval(rules.pileRotIntervalDays) * 86_400
+        let past = max(0, (now.timeIntervalSince(droppedAt) / interval).rounded(.down))
+        return droppedAt.addingTimeInterval((past + 1) * interval)
+    }
+
     public static func remaining(
         dropped: [ItemStack],
         droppedAt: Date,

@@ -17,6 +17,10 @@ final class PhoneJourneyStore: ObservableObject {
         case walking
         /// Stopped on a node until its notice is read or its encounter closes.
         case arrival(JourneyArrivalStep)
+        /// The card for what a lost fight left, come to on a walk or opened
+        /// from the map, with what went wrong if picking it up did.
+        case pile(JourneyPile, failure: String?)
+        case pickingUp(JourneyPile)
         case notice(String)
         /// The spend's answer never arrived; the same ordinal goes out again.
         case failed(JourneyWalkPlan, String)
@@ -29,6 +33,9 @@ final class PhoneJourneyStore: ObservableObject {
     @Published private(set) var state: JourneyStatePayload?
     @Published private(set) var displayedLeg: Int
     @Published private(set) var phase: Phase = .idle
+    /// Nil until the server has said, and from one too old to say where.
+    @Published private var fallen: PilePayload?
+    private var timesPickedUp = 0
 
     let region: WorldMapRegion
     private let makeClient: (() throws -> SkillsAPIClient)?
@@ -79,8 +86,16 @@ final class PhoneJourneyStore: ObservableObject {
 
     func refresh() async {
         guard !isDemo, let client = try? makeClient?() else { return }
-        guard let read = try? await client.journey() else { return }
-        accept(read)
+        let pickedUpBefore = timesPickedUp
+        async let dropped = try? client.pile()
+        if let read = try? await client.journey() { accept(read) }
+        // One asked for before a pile was picked up would put it back.
+        if let read = await dropped, timesPickedUp == pickedUpBefore { fallen = read }
+    }
+
+    /// What lies on the road from lost fights, for the plate on the map.
+    var pile: JourneyPile? {
+        state.flatMap { JourneyPile(in: fallen, regionID: region.id, position: $0.position) }
     }
 
     private func accept(_ read: JourneyStatePayload) {
@@ -186,20 +201,63 @@ final class PhoneJourneyStore: ObservableObject {
         await continueWalk()
     }
 
-    /// The encounter card for the node the walk stopped on has closed, by
-    /// Walk On, a fight's ending, or a failure to open it.
-    func encounterClosed() async {
-        guard case .arrival(let step) = phase, case .encounter = step.show else { return }
+    /// The encounter card the walk stopped for has closed, by Walk On, a
+    /// fight's ending, or a failure to open it. A traveller knocked out there
+    /// is back at a campfire, so the rest of the walk is not walked.
+    func encounterClosed(knockedOut: Bool = false) async {
+        guard let waiting = waitingEncounter else { return }
+        guard knockedOut else { return await continueWalk() }
+        let end = queue.last?.leg ?? waiting.leg
+        queue = []
+        noticeAfterWalk = nil
+        phase = .idle
+        // Still at the walk's end, the state is from before the fall: the
+        // avatar stays where it fell until a read says where it woke.
+        if let state, state.position != end { displayedLeg = state.position }
+    }
+
+    struct WaitingEncounter: Equatable {
+        let speciesID: String
+        let leg: Int
+    }
+
+    var waitingEncounter: WaitingEncounter? {
+        guard case .arrival(let step) = phase, case .encounter(let speciesID) = step.show else { return nil }
+        return WaitingEncounter(speciesID: speciesID, leg: step.leg)
+    }
+
+    // MARK: What was dropped
+
+    func openPile() {
+        guard phase == .idle, let pile else { return }
+        phase = .pile(pile, failure: nil)
+    }
+
+    func leavePile() async {
+        guard case .pile = phase else { return }
         await continueWalk()
     }
 
-    var waitingEncounter: String? {
-        guard case .arrival(let step) = phase, case .encounter(let speciesID) = step.show else { return nil }
-        return speciesID
+    /// The server takes each pile once, so a retry after a lost answer finds
+    /// nothing left and the things already in the inventory.
+    func pickUpPile() async {
+        guard case .pile(let pile, _) = phase, pile.isInReach else { return }
+        phase = .pickingUp(pile)
+        do {
+            let client = try client()
+            _ = try await client.recoverPile()
+            timesPickedUp += 1
+            // Only what is still ahead is left. A read that fails keeps that much.
+            fallen = (try? await client.pile()) ?? fallen?.leaving(regionID: region.id, reachedBy: state?.position ?? 0)
+            await continueWalk()
+        } catch {
+            let writeKeyMissing = (error as? SkillsAPIError) == .writeNotConfigured
+            phase = .pile(pile, failure: writeKeyMissing ? JourneyPileCopy.writeKey : JourneyPileCopy.failed)
+        }
     }
 
     private func walk(_ steps: [JourneyArrivalStep], then closingNotice: String? = nil) async {
-        queue = steps
+        queue = JourneyArrivalSteps.stopping(steps, atPileIn: fallen, regionID: region.id)
         noticeAfterWalk = closingNotice
         await continueWalk()
     }
@@ -208,8 +266,14 @@ final class PhoneJourneyStore: ObservableObject {
         while !queue.isEmpty {
             let step = queue.removeFirst()
             phase = .walking
-            displayedLeg = step.leg
-            try? await Task.sleep(for: Self.stepPause)
+            if displayedLeg != step.leg {
+                displayedLeg = step.leg
+                try? await Task.sleep(for: Self.stepPause)
+            }
+            if case .pile(let pile) = step.show {
+                phase = .pile(pile, failure: nil)
+                return
+            }
             if step.show != nil {
                 phase = .arrival(step)
                 return
@@ -227,6 +291,10 @@ final class PhoneJourneyStore: ObservableObject {
 
     func title(of node: WorldMapNode) -> String {
         ParchmentMapProjection(region: region, avatarLegIndex: displayedLeg).title(for: node)
+    }
+
+    func title(ofLeg leg: Int) -> String {
+        region.node(atLegIndex: leg).map(title(of:)) ?? region.name
     }
 
     private func client() throws -> SkillsAPIClient {
