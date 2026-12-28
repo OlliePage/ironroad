@@ -126,7 +126,12 @@
   .total .row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; }
   .total .big { font-family: var(--display); font-size: 56px; line-height: 1; font-weight: 500; color: var(--ink); }
   .total .big small { font-size: 22px; color: var(--ink-3); margin-left: 2px; }
-  .total .cap { color: var(--ink-2); font-size: 14px; }
+  .total .cap { color: var(--ink-2); font-size: 14px; flex: 1 1 100%; }
+  .total .week { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 0 18px; border-left: 1px solid var(--rule); padding-left: 16px; }
+  .total .week[hidden] { display: none; }
+  .total .week b { font-family: var(--display); font-size: 26px; line-height: 1.1; font-weight: 500; }
+  .total .week span { font-size: 12.5px; color: var(--ink-2); }
+  .total .week .span { grid-column: 1 / -1; color: var(--ink-3); }
   .total .day { font-size: 12.5px; color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: 10px; }
   .total .day b { color: var(--ink); font-weight: 500; }
   .stack { display: flex; gap: 2px; height: 14px; border-radius: 3px; overflow: hidden; background: var(--surface-2); }
@@ -404,7 +409,8 @@
     <div class="total" aria-label="Overall completion">
       <div class="row">
         <div class="big"><span class="num" id="total-pct">0</span><small>%</small></div>
-        <p class="cap">of the planned work is done, counting bigger pieces for more</p>
+        <div class="week" id="total-week" hidden></div>
+        <p class="cap">The percentage is how much of all the planned work is done, counting bigger pieces for more.</p>
       </div>
       <div class="stack" id="total-stack" role="img" aria-label="Nodes by status"></div>
       <div class="tally" id="total-legend"></div>
@@ -604,7 +610,7 @@ bash tools/roadmap/publish_pages.sh</pre>
   // ---------- burn-up ----------
   (function burnup() {
     const raw = (computed.burnup && computed.burnup.points) || [];
-    if (!raw.length) return;  // a copy built before its own commit carries no history
+    if (!raw.length) return;  // built where Git has no master to read
     const pts = raw.map(p => ({ t: Date.parse(p.t), total: p.total, done: p.done, pct: p.pct, hash: p.hash }));
     const last = pts[pts.length - 1];
     const num = v => v.toLocaleString('en-GB', { maximumFractionDigits: 1 });
@@ -625,6 +631,16 @@ bash tools/roadmap/publish_pages.sh</pre>
       dayLine.innerHTML = `${then ? 'Last 24 hours' : 'Since ' + esc(stamp(base.t))}: <b>${esc(signed(last.done - base.done))}</b> points finished; total scope <b>${esc(signed(last.total - base.total))}</b> points (${esc(pct(base.pct))} → ${esc(pct(last.pct))} %).`;
     }
     dayLine.hidden = false;
+
+    // Cards, not points, over seven days: what a reader would count. Beside the
+    // percentage they say why it moved, or why it did not.
+    const weekAgo = Date.now() - 7 * 864e5;
+    const start = raw.filter(p => Date.parse(p.t) <= weekAgo).pop() || raw[0];
+    const end = raw[raw.length - 1];
+    const week = document.getElementById('total-week');
+    week.innerHTML = `<b class="num">${esc(num(end.finished - start.finished).replace('-', '−'))}</b><b class="num">${esc(num(end.cards - start.cards).replace('-', '−'))}</b>` +
+      '<span>finished</span><span>added</span><span class="span">in the last 7 days</span>';
+    week.hidden = false;
 
     document.getElementById('burnup-section').hidden = false;
     const plot = document.getElementById('burnup-plot');
