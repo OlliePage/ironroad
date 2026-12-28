@@ -15,7 +15,7 @@ struct WatchTrainFinishScreen: View {
 
     var body: some View {
         if let outcome = train.result?.workoutOutcome {
-            WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: WorkoutFinishSummary.order(finish.workout, finish.figures)),
+            WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: WorkoutFinishSummary.order(finish.workout, finish.figures), pets: outcome.petWins),
                              since: train.resultAt ?? .now, time: train.time) { leave(outcome) }
         } else if train.isAskingToDiscard {
             WatchDiscardScreen(sets: finish.workout.setsDone, xp: finish.reading?.total,
@@ -158,6 +158,9 @@ struct WatchSavedScreen: View {
                 ScrollView {
                     VStack(spacing: scale(8)) {
                         ForEach(frame.rows, id: \.skill) { row in line(row, scale).id(row.skill) }
+                        if frame.isFinished {
+                            ForEach(outcome.petWins, id: \.self) { pet in petLine(pet, scale) }
+                        }
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.bottom, scale(6))
@@ -166,6 +169,9 @@ struct WatchSavedScreen: View {
                 .onChange(of: frame.pouring) { _, skill in
                     if let skill { withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(skill) } }
                 }
+                .onChange(of: frame.isFinished) { _, isFinished in
+                    if isFinished, let pet = outcome.petWins.last { withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(Self.petID(pet)) } }
+                }
             }
             // Between the total and Done, so that neither has a row beneath it.
             .placed(scale, 0, 60, 208, 132, alignment: .top)
@@ -173,8 +179,23 @@ struct WatchSavedScreen: View {
                 .foregroundStyle(WatchTrainColour.figure).outlined(scale(1.5))
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .placed(scale, 20, 28, 176, 28, alignment: .leading)
-            if let notice = frame.banner { banner(notice, scale) }
+            if let notice = frame.banner {
+                banner(notice.subject.skill, "\(notice.subject.skill?.displayName ?? HomeHeadline.primaryTitle) \(notice.finalLevel)", scale)
+            } else if let pet = frame.pet {
+                banner(pet, PetWinPresentation.title(pet), scale)
+            }
         }
+    }
+
+    private static func petID(_ pet: Skill) -> String { "pet." + pet.rawValue }
+
+    /// It stays under the skills once its banner has gone, as on a result.
+    private func petLine(_ pet: Skill, _ scale: WatchBoardScale) -> some View {
+        Text(PetWinPresentation.title(pet))
+            .font(IronroadStyle.gameFont(size: scale(17))).foregroundStyle(WatchTrainColour.figure)
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .accessibilityIdentifier("watch.train.pet")
+            .id(Self.petID(pet))
     }
 
     private func line(_ row: WorkoutPourPlan.Row, _ scale: WatchBoardScale) -> some View {
@@ -204,11 +225,11 @@ struct WatchSavedScreen: View {
         .frame(width: scale(180), height: scale(36))
     }
 
-    private func banner(_ notice: LevelUpNotificationPreview, _ scale: WatchBoardScale) -> some View {
+    private func banner(_ skill: Skill?, _ words: String, _ scale: WatchBoardScale) -> some View {
         let shape = RoundedRectangle(cornerRadius: scale(14))
         return HStack(spacing: scale(8)) {
-            if let skill = notice.subject.skill { WatchTrainFrame(scale: scale, side: 40, inside: 34) { SkillIcon(skill: skill) } }
-            Text("\(notice.subject.skill?.displayName ?? HomeHeadline.primaryTitle) \(notice.finalLevel)")
+            if let skill { WatchTrainFrame(scale: scale, side: 40, inside: 34) { SkillIcon(skill: skill) } }
+            Text(words)
                 .font(IronroadStyle.gameFont(size: scale(24))).foregroundStyle(WatchTrainColour.done)
                 .lineLimit(1).minimumScaleFactor(0.6)
         }

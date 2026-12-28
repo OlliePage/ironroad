@@ -67,6 +67,8 @@ struct IronroadWatchApp: App {
             #if DEBUG
             if WatchNotificationRetryProof.isRequested {
                 WatchNotificationRetryProof()
+            } else if WatchPetProof.isRequested {
+                WatchPetProof(coordinator: notifications)
             } else if EquipmentArtProof.isRequested {
                 EquipmentArtProof()
             } else if EquipmentDiscoveryProof.isRequested {
