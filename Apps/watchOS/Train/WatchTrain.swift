@@ -127,6 +127,7 @@ final class WatchTrain {
     @ObservationIgnored private var skillsBefore: [Skill: Double] = [:]
     @ObservationIgnored private var hasLoggedAll = false
     @ObservationIgnored private var homeReadAt: Date?
+    @ObservationIgnored private var hasAskedHealth = false
 
     init(store: LiveWorkoutStore, session: any WatchWorkoutKeeping, restAlert: WatchRestAlert? = nil, services: Services) {
         self.store = store
@@ -194,6 +195,15 @@ final class WatchTrain {
         await sendKept()
         // The launcher's own cells depend on it, but it need not be asked at every raise of the wrist.
         if homeReadAt.map({ now.timeIntervalSince($0) > 900 }) ?? true { await readHome() }
+        await askHealth()
+    }
+
+    /// Before the first workout, as Apple has it, and with the app in front. Left until START on the iPhone, Health's
+    /// question would open on a wrist that nobody is looking at. Apple shows it only for what it has not asked.
+    private func askHealth() async {
+        guard !hasAskedHealth, store.isAway != true, offersLifts || offersRuns, !isBusy, !isStarting, beside?.isHelping != true else { return }
+        hasAskedHealth = true
+        await session.ask(for: nil)
     }
 
     func wentAway() {

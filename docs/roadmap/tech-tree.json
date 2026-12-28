@@ -14828,7 +14828,7 @@
       "id": "sh-train-beside-link",
       "area": "shell",
       "title": "Watch and iPhone share one workout",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "The two talk during a workout, and either can go quiet without harm.",
       "depends": [
@@ -14842,7 +14842,8 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/pl-train-tonight"
+      "branch": "claude/sh-train-beside-switch",
+      "session": "claude/sh-train-beside-switch — the link between iPhone and Watch, checked step by step against Apple's own pages, and mended where it differs"
     },
     {
       "id": "sh-train-drawn-bar",

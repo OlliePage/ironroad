@@ -138,6 +138,29 @@ struct WatchBesideSessionTests {
         #expect(refused.session.discarded == 1 && refused.session.finished == 0)
     }
 
+    @Test("Health's question is open for two minutes: once it is answered the iPhone is found, and the heart has its thirty seconds from then")
+    func slowQuestion() async throws {
+        let bench = HelpingBench()
+        bench.session.whileAsked = { await bench.pass(120) }
+        try await bench.helping()
+        #expect(bench.session.mirrored == 1 && bench.helper.state?.workoutID == HelpingBench.id)
+        #expect(!bench.helper.heartIsMissing(at: bench.now + 29) && bench.helper.heartIsMissing(at: bench.now + 30))
+    }
+
+    @Test("Apple never says whether the iPhone has the session: the Watch looks again, and goes by itself if it hears nothing")
+    func silentMirror() async throws {
+        let bench = HelpingBench()
+        bench.session.mirrorIsSilent = true
+        let asking = Task { await bench.helper.asked(nil) }
+        defer { asking.cancel() }
+        for _ in 0..<400 where bench.session.mirrored == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(bench.helper.isHelping && bench.session.mirrored == 1)
+        await bench.pass(15.1)
+        #expect(bench.session.mirrored == 2)
+        await bench.pass(885)
+        #expect(!bench.helper.isHelping && bench.session.discarded == 1 && bench.session.finished == 0)
+    }
+
     @Test("Closed in the middle, the app opens again and throws away what was left. It does not touch a workout of the player's own")
     func appClosed() async throws {
         let bench = HelpingBench()
@@ -264,6 +287,21 @@ struct WatchBesideSessionTests {
         bench.hear(rest: .init(startedAt: bench.now - 90, endsAt: bench.now - 10))
         await bench.settle()
         #expect(bench.haptics.isEmpty)
+    }
+
+    @Test("The iPhone's own notice of a rest is silent here only where this Watch taps for that rest")
+    func iPhonesNotice() async throws {
+        let bench = HelpingBench()
+        await bench.train.becameActive()
+        // Not helping, or helping and out of reach since before the rest: the notice is the only word of it.
+        #expect(!bench.train.taps(for: RestAlert.category, at: bench.now))
+        try await bench.helping()
+        #expect(!bench.train.taps(for: RestAlert.category, at: bench.now))
+        bench.hear(rest: .init(startedAt: bench.now, endsAt: bench.now + 60))
+        await bench.pass(60.1)
+        #expect(bench.haptics == [.restOver] && bench.train.taps(for: RestAlert.category, at: bench.now))
+        // It never hears how long a run was to be.
+        #expect(!bench.train.taps(for: TimeAlert.category, at: bench.now))
     }
 
     @Test("A record and an overtake are each felt once, and those from before it joined are not")
