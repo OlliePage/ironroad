@@ -50,6 +50,22 @@ Read against master at `853bd0eba`, before the first edit. Where a task below sa
   which includes Location in its UIBackgroundModes". The Watch bundle names it, and the release check asks for it.
 - `MedalWatch` and `MedalWatchWon` wait for the medals, which are being built beside this.
 
+Decided while it was built:
+- **Whose copy of a run is sent.** The Watch passes over any workout in Health that Ironroad recorded itself (Apple's external ID and an
+  Ironroad source), in `WatchOutingReader`. A list of what was recorded here would have been too late: Health can hand the copy over
+  before the run is sent, and the server pays whichever reaches it first.
+- **The gap is judged when the wrist measures.** Health gives a distance every few seconds. Told every second, the ghost would seem to
+  go by between two readings and be passed again at the next, with a tap each time. `RaceState` compares both at the moment of the
+  reading, and draws the road on at your pace for up to six seconds.
+- **START asks for Health and location first,** and only then starts the clock and writes the run down.
+- **The distance can be typed** when nothing measured the run, and also when what measured it stopped for good (the app was closed and
+  Apple no longer had the session). It opens at the distance that was set, or at what was measured.
+- **To pause:** a touch on the page brings up one wide PAUSE button for four seconds, so that a wet sleeve cannot stop a run. Both side
+  buttons together do it at once. The board shows neither.
+- **The trial record stays on the Watch.** Slice 8 built no way to bring it to the iPhone, and this slice adds none.
+- `WatchRunSending.swift` was not needed: `LiveRun` and `RunSender` do all of it. The page's own model is `WatchRun.swift`. The practice
+  server and the states are in `WatchRunPractice.swift`, and the tests of Tasks 3, 4, 6, 7 and 8 in `WatchRunTests.swift`.
+
 ## Constraints
 - **The boards are a contract** (Ollie, 27 December 2026): `design/contract/train/README.md`. Take sizes, colours, words and timings
   from `source/`. Where this plan and a board differ, the board wins. A fresh agent who built none of it compares each screen; the

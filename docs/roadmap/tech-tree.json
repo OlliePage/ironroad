@@ -3131,10 +3131,10 @@
     {
       "id": "sh-watch-live-cardio",
       "area": "shell",
-      "title": "Live cardio XP on the Watch",
-      "status": "designed",
+      "title": "Live cardio XP on the Watch, superseded",
+      "status": "out",
       "size": "M",
-      "summary": "During a Watch-recorded cardio workout the Watch shows XP accrued and the distance to the next level, updated on wrist-raise, no haptics, no audio; the figure is provisional and no level-up banner fires from it. The Watch already reads finished outings and cycling power (sh-watch-first), so this adds heart rate and the one being recorded; the privacy wording changes for it. Decision 25.",
+      "summary": "Built as part of sh-train-watch-run.",
       "depends": [
         "pr-cardio",
         "sh-watch",
@@ -3143,7 +3143,7 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#25-the-watch-shows-live-cardio-xp"
       ],
-      "updated": "2026-12-27"
+      "updated": "2026-12-28"
     },
     {
       "id": "sh-friends",
@@ -4170,7 +4170,6 @@
         "en-polish",
         "sh-prologue",
         "in-backfill",
-        "sh-watch-live-cardio",
         "sh-watch-workout-style",
         "sh-watch-character-home",
         "sh-watch-equipment-art",

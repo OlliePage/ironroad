@@ -897,7 +897,7 @@ separate destination; this correction does not move them into Inventory.
 
 **iPhone widget.** Medium size: 6-tile subset — total level plus the five lowest skills.
 
-**Watch complication.** Customisable — pick which skill it shows, or total level, or lowest skill. Not fixed to lowest, which would flicker between skills week to week as you train them. During a Watch-recorded cardio workout the Watch shows XP accrued and the distance to the next level, updated on wrist-raise, provisional, silent (decision 25).
+**Watch complication.** Customisable — pick which skill it shows, or total level, or lowest skill. Not fixed to lowest, which would flicker between skills week to week as you train them. During a Watch-recorded cardio workout the Watch shows XP accrued and the distance to the next level, updated on wrist-raise, provisional, silent (decision 25; since 28 December 2026 it counts live, with one tap on the wrist as you pass the ghost, and still no sound).
 
 **September 13 first release:** Ollie requested independently selectable **Fitness**,
 **Energy** and **Kinetics** complications. Their current facts, supported slots,
