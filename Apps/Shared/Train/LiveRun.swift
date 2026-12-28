@@ -363,6 +363,11 @@ final class LiveRun {
     /// The zone the heart is in now, 1 to 5. Nil with no fresh reading.
     var heartZone: Int? { body.flatMap { zone($0, at: now) } }
 
+    /// Of a heart that is in no run of this device's: the iPhone's workout, which this Watch helps with.
+    func zone(of beats: Double) -> Int? {
+        services.heartReference().map { HeartZones.zone(beats: beats, reference: $0, constants: ScoringVersion.current.cardio) }
+    }
+
     private func zone(_ body: RunBody, at now: Date) -> Int? {
         guard let heart, heart.isFresh(at: now), let reference = services.heartReference() else { return nil }
         let version = body.figures.flatMap { ScoringVersion.supported(id: $0.scoringVersion) } ?? .current
