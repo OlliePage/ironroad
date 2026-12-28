@@ -3081,7 +3081,9 @@
         "sh-train-routines-new"
       ],
       "evidence": [
-        "docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md"
+        "docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md",
+        "docs/superpowers/plans/2026-12-28-exercises.md",
+        "docs/superpowers/plans/2026-12-28-one-routine-screen.md"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."

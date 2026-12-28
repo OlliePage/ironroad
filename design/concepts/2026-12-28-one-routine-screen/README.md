@@ -32,6 +32,6 @@ private to Ollie: https://claude.ai/artifact/WgKyPZyjhdaHTrGFiLspUD
 
 Made up for the pictures: the past sessions, what came from Hevy, the Winter block folder, Full Body's XP, some exercises
 and sets, and Day 5's levels in reach.
-The gym bike and the rowing boat are drawn over the app's own cyclist and rower for these pictures. The real ones are drawn with the build.
+The gym bike and the rowing boat are drawn over the app's own cyclist and rower for these pictures. They are kept in `art/`, for the build to start from.
 Two earlier versions, the big card kept above the list and the plain list in TRAIN, were dropped on the same day: Ollie
 found them confusing side by side and asked for one interface.

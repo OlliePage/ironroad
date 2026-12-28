@@ -188,7 +188,9 @@ Part 1 first, then Part 2, each with its own release. They can be built side by 
 undrawn here were drawn on the same day, `07` to `12`: what an update says, "Newer in Hevy" and its two versions, choosing a
 folder, and a past swim in TRAIN. Nothing is built until Ollie has seen them.
 
-**Build plan for Part 1:** `docs/superpowers/plans/2026-12-28-routine-library.md`.
+**Build plans:** Part 1, `docs/superpowers/plans/2026-12-28-routine-library.md`. Part 2 is four releases in two plans:
+`2026-12-28-exercises.md` (a time as well as a distance, then Exercises in TRAIN) and `2026-12-28-one-routine-screen.md`
+(one screen, then Exercises in the week).
 
 ## Not in this
 
