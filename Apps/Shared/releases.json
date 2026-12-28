@@ -5,6 +5,7 @@
       "date": "2026-12-28",
       "label": "Server v54",
       "notes": [
+        "As a skill levels up after a workout, its new bar starts with a sliver of green, not empty.",
         "Finish a workout in Train and the bell no longer counts the result you have just watched.",
         "A workout's page from Home now counts its sets without the warm-ups, as Train does.",
         "When Hevy isn't answering, Refresh on your routines now says so in about ten seconds.",
