@@ -6633,7 +6633,7 @@
       "id": "sh-forge-again-in-log",
       "area": "shell",
       "title": "Watch the forge again from the Log",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "A workout's page in the Log plays its forge again, from Workout details. It pays nothing.",
       "depends": [
@@ -6643,8 +6643,7 @@
         "Tests/iOSUITests/IronroadJourneyTests.swift",
         "teardown 2026-12-28: freed 5.7 GB; worktree kept (no worktree at that path); simulators: 1 removed, 0 kept"
       ],
-      "updated": "2026-12-28",
-      "branch": "claude/forge-again-in-log"
+      "updated": "2026-12-28"
     },
     {
       "id": "sh-forge-muscle-blows",
