@@ -13598,7 +13598,7 @@
       "id": "nt-train-lock-screen-run",
       "area": "outcomes",
       "title": "Follow a run from the Lock Screen",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "The same panel shows distance, pace, heart rate and the ghost during a run.",
       "depends": [
@@ -13609,8 +13609,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-11-the-locked-phone.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/nt-train-lock-screen-run — A run on the Lock Screen: distance, pace, heart, gap to the ghost; a record's line"
     },
     {
       "id": "sh-small-faults-releases",
