@@ -14318,6 +14318,22 @@
       "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-needs-distance",
+      "area": "shell",
+      "title": "Say how far you went before you save",
+      "status": "active",
+      "size": "S",
+      "summary": "With no distance measured, Save stays grey on every device until the player says how far they went, and no XP is shown.",
+      "session": "claude/sh-train-needs-distance — Save waits for a distance on iPhone, iPad and Watch",
+      "depends": [
+        "sh-train-watch-row-ride",
+        "sh-train-exercises"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "A rule Ollie decided on 28 December 2026 for his own app; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-log-iphone",
       "area": "shell",
       "title": "Log a lifting workout on iPhone and iPad",

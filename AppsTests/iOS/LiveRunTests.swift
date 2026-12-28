@@ -308,7 +308,59 @@ struct LiveRunTests {
         #expect(sent.metres.isEmpty && sent.distanceSource == .typed && sent.distanceMetres == 3_000 && sent.isIndoor)
     }
 
+    /// The first fix stood still, so it is 0 and not nothing.
+    @Test("With no distance it is not saved, and waits for one with the app closed and opened too", arguments: [nil, 0] as [Double?])
+    func waitsForADistance(measured: Double?) async throws {
+        let device = Device()
+        device.isMeasured = measured != nil
+        let run = device.open(measured.map { [ScriptedRun.Distance(second: 5, metres: $0)] } ?? [])
+        _ = await run.start(Self.outdoors, target: .seconds(1_200))
+        await device.pass(run, through: 90)
+        await run.finish()
+        #expect(run.asksHowFar && run.preview == .noDistance)
+        await run.save()
+        #expect(run.isFinishing && run.saved == nil && run.unsent.isEmpty && device.server.runs.isEmpty)
+
+        let again = device.open()
+        await again.load()
+        #expect(again.isFinishing && again.asksHowFar && again.body?.runID == run.body?.runID && again.body?.clock.activeSeconds(at: device.now) == 90)
+        again.type(metres: 300)
+        await again.save()
+        #expect(try device.server.submissions().map(\.distanceMetres) == [300])
+    }
+
+    @Test("Keep going takes back what was typed, and whatever was measuring it has the word again")
+    func keepsWhatMeasuresIt() async throws {
+        let device = Device(), run = device.open([.init(second: 5, metres: 0), .init(second: 30, metres: 60)])
+        #expect(await run.start(Self.outdoors, target: .metres(5_000)))
+        let source = run.body?.distanceSource
+        await device.pass(run, through: 10)
+        await run.finish()
+        run.type(metres: 5_000)
+        #expect(run.body?.distance == 5_000 && run.body?.distanceSource == .typed)
+        run.keepGoing()
+        await device.pass(run, through: 30)
+        #expect(run.body?.distance == 60 && run.body?.distanceSource == source && source != .typed)
+        await run.finish()
+        #expect(!run.asksHowFar)
+    }
+
     private static let bike = WorkoutRecordingKind(activity: .cycling, isIndoor: true)
+
+    @Test("A gym bike's ride is saved without its distance, and outdoors one is not", arguments: [true, false])
+    func rideWithNoDistance(isIndoor: Bool) async throws {
+        let device = Device()
+        device.isMeasured = false
+        let run = device.open()
+        _ = await run.start(.init(activity: .cycling, isIndoor: isIndoor), target: .seconds(1_800))
+        device.now = Self.start + 1_800
+        await run.finish()
+        #expect(run.asksHowFar)
+        await run.save()
+        guard isIndoor else { #expect(run.isFinishing && device.server.runs.isEmpty); return }
+        let paid = try #require(try device.server.submissions().first)
+        #expect(run.body == nil && paid.distanceMetres == nil && paid.averageWatts == nil && paid.method == .durationEstimate)
+    }
 
     @Test("A gym's bike is paid by its watts, and how far it went goes in its track alone")
     func indoorRide() async throws {
@@ -341,6 +393,7 @@ struct LiveRunTests {
         await run.finish()
         guard case .figures(let byItsTime) = run.preview else { Issue.record("No figures for its time"); return }
         run.type(metres: 20_000)
+        #expect(run.preview == .figures(byItsTime))
         run.type(watts: 5_000)
         #expect(run.asksHowFar && run.asksWatts && run.body?.typedWatts == nil)
         run.type(watts: watts)
