@@ -82,6 +82,8 @@ struct ChooserModelTests {
         #expect(theirs[1].isNew && theirs[2].isNewer && ours.map(\.topSkill) == theirs.map(\.topSkill))
 
         #expect(planning.topLine == "ADD TO MONDAY 28" && planning.button == "Add to Monday" && planning.goesBack && !planning.canPress)
+        #expect(planning.weekHead == "THIS WEEK" && training.weekHead == "THIS WEEK")
+        #expect(Self.model(.planning(day: Self.now.addingTimeInterval(7 * 86_400))).weekHead == "THAT WEEK")
         #expect(training.topLine == "TRAIN NOW" && training.button == "START" && !training.goesBack && training.canPress)
         #expect(planning.ticked.isEmpty && planning.opensAt == nil && theirs.allSatisfy { !$0.isTicked && $0.reason == nil && !$0.isPlanned })
         #expect(planning.xp == "≈ 0" && planning.week == "≈ 50,000" && planning.weekKinetics == "+12" && planning.inReach.isEmpty)
@@ -121,6 +123,9 @@ struct ChooserModelTests {
         #expect(several.ticked == [push, old] && several.canPress && several.xp == "≈ 15,000" && several.week == "≈ 65,000")
         #expect(several.weekKinetics == "+16" && several.notEstimated == 0)
         #expect(several.groups.map(\.summary) == ["3 routines · 1 ticked", "1 routine", "3 sessions · 1 ticked"])
+        // The list stays where it opened.
+        let other = Self.model(ticked: [push])
+        #expect(other.ticked == [push] && other.opensAt == .routine("legs"))
         // One that has been deleted since leaves TRAIN with its own choice again.
         #expect(Self.model(ticked: [.routine("gone")]).ticked == [.routine("legs")])
         // Yoga is not one that START can begin.
@@ -152,6 +157,7 @@ struct ChooserModelTests {
         #expect(Self.rows(model).allSatisfy { $0.topSkill == "back" && $0.meta == "6 exercises" })
         #expect(model.canPress && model.startsPlan == "p" && model.xp == nil && model.week == nil && model.weekKinetics == nil && model.notEstimated == 0)
         #expect(try Self.row(model, .routine("push")).reason == "Planned for today")
+        #expect(try Self.row(Self.model(library: nil), .pastSession("workout:a")).xp == nil, "it may have been read for another day")
         #expect(!Self.model(home: nil, library: nil, past: nil).canPress)
     }
 
