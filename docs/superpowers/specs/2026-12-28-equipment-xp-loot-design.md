@@ -62,7 +62,8 @@ XP from swims).
    Changing clothes later, or a second app's recording of the same run, moves
    nothing. No migration.
 3. **The level is judged as the session is counted:** a piece adds nothing to a
-   session from before its level was reached.
+   session from before its level was reached. The levels asked for are part of the
+   versioned rules, so editing the item table cannot change what a past session paid.
 4. **Finds.** Each piece rolls by itself, like the four weapons. Prayer pieces
    roll only in a mindful sitting, Endurance pieces only in an activity that
    earned Endurance XP, the goggles only in a swim. A common piece is 1 in 150, an
@@ -106,3 +107,12 @@ XP from swims).
 5. **Finding XP gear in fights.** Not settled on 14 October; it belongs to
    `fi-progression-loot-sources`.
 6. **A session that earns no XP** still finds nothing.
+
+## Numbers worth Ollie's eye
+
+- *Is about one pet for every level 99's worth of XP right, so that 63% have found
+  a skill's pet by the time they reach 99?*
+- *An uncommon piece is 1 in 400, so a whole Still-Hour or Tidewalker outfit takes
+  about 900 full-size sessions of its kind. Should these outfits come faster?*
+- *Should the bare XP for Prayer and Endurance fall now that gear can raise it, as
+  lifting's did?* Built as no.

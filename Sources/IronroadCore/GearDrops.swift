@@ -79,7 +79,7 @@ public struct GearDropTable: Sendable, Equatable {
 
     /// This table with only the skill gear that a session can find
     /// (`SkillGearRules.isFound`), and everything else in it.
-    func found(inSessionEarning baseXPBySkill: [Skill: Double], activity: ActivityType?) -> GearDropTable {
+    public func found(inSessionEarning baseXPBySkill: [Skill: Double], activity: ActivityType?) -> GearDropTable {
         GearDropTable(entries: entries.filter { entry in
             guard let piece = SkillGearRules.live.piece(entry.itemID) else { return true }
             return SkillGearRules.live.isFound(piece, inSessionEarning: baseXPBySkill, activity: activity)
