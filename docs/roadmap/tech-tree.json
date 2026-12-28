@@ -12634,16 +12634,18 @@
       "id": "in-train-true-ghost",
       "area": "ingest",
       "title": "A ghost runs the run as it was run",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "A past run is replayed with its sprints, slow stretches and stops, not at one even pace.",
-      "session": "claude/distracted-diffie-9bfb1c — Keeping pauses, and the ghost's replay",
       "depends": [
         "in-train-track"
       ],
-      "evidence": [],
+      "evidence": [
+        "Tests/IronroadCoreTests/GhostTests.swift"
+      ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/distracted-diffie-9bfb1c"
     },
     {
       "id": "in-train-run-history",
