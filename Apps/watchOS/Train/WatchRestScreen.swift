@@ -52,9 +52,10 @@ struct WatchStrikeScreen: View {
 /// The warm light on the stone behind what was just won.
 struct WatchTrainGlow: View {
     let scale: WatchBoardScale
+    var colour = Color(hex: 0xC8853A)
 
     var body: some View {
-        RadialGradient(stops: [.init(color: Color(hex: 0xC8853A).opacity(0.53), location: 0), .init(color: Color(hex: 0xC8853A).opacity(0.13), location: 0.38),
+        RadialGradient(stops: [.init(color: colour.opacity(0.53), location: 0), .init(color: colour.opacity(0.13), location: 0.38),
                                .init(color: .clear, location: 0.62)],
                        center: .init(x: 0.5, y: 0.38), startRadius: 0, endRadius: scale(186))
     }
@@ -114,7 +115,7 @@ struct WatchRestScreen: View {
     private func heart(_ now: Date, _ scale: WatchBoardScale) -> some View {
         if let pulse = train.session.pulse(at: now) {
             HStack(spacing: scale(5)) {
-                SkillIcon(skill: .conditioning).frame(width: scale(20), height: scale(20))
+                WatchRunHeart(size: scale(20))
                 Text(String(pulse)).font(IronroadStyle.gameFont(size: scale(22)))
                     .foregroundStyle(train.pulseAtSet.map { pulse <= $0 } == true ? WatchTrainColour.done : WatchTrainColour.cream)
                     .outlined(scale(1))

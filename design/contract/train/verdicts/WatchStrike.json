@@ -1,0 +1,46 @@
+{
+ "board": "22d1a3cc30a63f39967fe8e6fbc1115ffe1362b350798c40e661f116c626463f",
+ "source": "f1cba7112b6461026e887a3b8dde1a39c807fe4af982211d7ced861b25e6186a",
+ "photo": "306d84abdd0ec8174c90d17945c41e5661c0932c0c000b0887b61ce8fba538d8",
+ "commit": "eea754530",
+ "builtBy": "the builder of lifting from the Watch",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "xp-biggest": {
+   "verdict": "match",
+   "note": "Picture: \"+1,747\" yellow with a hard dark shadow on a bronze plate with a gold edge, in the upper half.",
+   "asked": "\"+1,747 XP\" is by far the biggest thing, yellow with a hard dark shadow (48-point letters), on a bronze plate with a gold edge in the upper half."
+  },
+  "says-xp": {
+   "verdict": "match",
+   "note": "\"+1,747 XP\" on one line.",
+   "asked": "The letters XP stand beside the number, on the same line. It is never a bare \"+1,747\"."
+  },
+  "three-muscles": {
+   "verdict": "match",
+   "note": "Picture: three framed pictures in one row with 784, 709 and 254 in yellow beneath, which make 1,747.",
+   "asked": "Beneath it, three small framed pictures in one row, each with its own share in yellow under it, most first: 784, 709, 254. They add up to the big number."
+  },
+  "muscle-art": {
+   "verdict": "match",
+   "note": "Picture: the app's own chest, back of the arm and shoulder.",
+   "asked": "The three pictures are the app's own drawn muscles: chest, back of the arm, shoulder. Not letters or plain icons."
+  },
+  "glow-behind": {
+   "verdict": "match",
+   "note": "Picture: a soft warm glow behind the plate that is gone before the edges.",
+   "asked": "A soft warm glow lies on the stone behind the plate, fading out before the edges."
+  },
+  "nothing-more": {
+   "verdict": "match",
+   "note": "A figure and the muscles. No level, no praise, no button.",
+   "asked": "No level, no praise and no button on this screen."
+  },
+  "goes-by-itself": {
+   "verdict": "match",
+   "note": "It goes after two seconds, and the rest is what comes. WatchTrainTests has it.",
+   "asked": "It leaves by itself after a second or two and rest begins. Nothing has to be tapped."
+  }
+ }
+}

@@ -14,6 +14,30 @@ The questions were put to Ollie as below, each with two answers to choose from.
 4. **Can releases go out before every built screen has been compared with its drawing?** "Yes, release now": comparing goes on
    beside a release, and faults are fixed in the next one.
 
+Four more, later that evening, each asked beside a picture of the drawing and of the built screen:
+
+5. **Setting up a run on the Watch: a button to choose a distance, a time or no target?** "Keep the button". The lines `crown` and
+   `all-on-one` of `WatchRunSetUp` that say otherwise are out of date.
+6. **A run with no target on the iPhone: what fills the page above START?** "Who to run with": the rows of `RunPick`, not the road of
+   `RunPickNone`.
+7. **How big should the exercise pictures be when swapping?** "Smaller and sharp": a size at which every drawn pixel is a whole number
+   of the screen's. The same rule is taken for the exercise pictures of every other page, on iPhone and iPad.
+8. **Should the exercise being replaced have a red Remove button?** "Keep Remove", while nothing of it has been logged.
+
+Four more, asked without pictures:
+
+9. **A gym bike that shows no distance: should Save work anyway?** "Save either way". Its XP never depends on the distance. Runs, walks and
+   rows still ask for one first. The line `typed-if-no-machine` of `PadRideDone` is out of date; `RideDoneAsk` stands.
+10. **Visitors after a gym workout, built but switched off.** "Names and art first": Ollie is brought names and pictures to choose from,
+    then they are switched on. An exception, by Ollie's own choice, to "switched on by default".
+11. **Should a personal best pay extra XP beside its rosette?** "Rosette only": XP stays tied to the work done. `pr-personal-record-bonus`
+    is off the plan.
+12. **Should gear wear out as it is used, and need repairing?** "Yes, it wears out": gear loses strength with use and is repaired at a
+    campfire once the world opens. Its rules are still to be designed. No gear wears before it can be repaired.
+
+Asked whether Sign in with Apple should go live straight after the Train release, Ollie answered: "yes, release Sign in with Apple
+straight after".
+
 **Switched on by default.** In Ollie's words: "I really dislike doing all the work to merge and release things and have it switched
 off and it be forgotten. So if it's merged and deployed, it should be switched on by default, and that applies to every feature.
 Otherwise it's just going to get forgotten." So a part goes out on. What is not ready to be used is not merged yet. The world, fights

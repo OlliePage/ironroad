@@ -97,7 +97,7 @@ struct WatchRoutineListScreen: View {
             Task { await train.refreshFromHevy() }
         } label: {
             WatchTrainTurning().stroke(Color(hex: 0xFFE7B0), style: .init(lineWidth: scale(2.4), lineJoin: .miter))
-                .frame(width: scale(17), height: scale(17))
+                .frame(width: scale(14.7), height: scale(14.7))
                 .rotationEffect(.degrees(turn))
         }
         .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 38, height: 38, corner: 19, pressed: 1))

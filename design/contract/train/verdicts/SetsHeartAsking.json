@@ -1,0 +1,21 @@
+{
+ "board": "0a6db451294f07cda4b755503e1bac5e0023fe422d673bb9b986e7102bc4dea4",
+ "source": "3bef0dff7a8a15b522bdcf0ce34c80fc20a33e252e175910dc6f98b2b68f8b6f",
+ "photo": "0dfbfcb623c28e0c960254a06ff76ec3966dbcfdcb4be6c22d9e51189a41a4d6",
+ "commit": "eea754530",
+ "builtBy": "the builder of Watch and iPhone together",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "asking": {
+   "verdict": "match",
+   "note": "Picture: a grey heart and three dots in the pill.",
+   "asked": "The heart is grey, with three dots in place of the figure."
+  },
+  "only-after-tap": {
+   "verdict": "match",
+   "note": "At START nothing shows while the Watch is asked. After a tap on the grey heart it does. PhoneBesideScreensTests has it.",
+   "asked": "It shows after a tap on the grey heart, and not at START."
+  }
+ }
+}

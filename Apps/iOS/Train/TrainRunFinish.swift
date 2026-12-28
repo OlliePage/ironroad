@@ -267,7 +267,7 @@ struct TrainRunFinish: View {
         .allowsHitTesting(saved == .no)
         .onChange(of: typing) { _, now in typed = now == nil ? nil : "" }
         // It begins at the distance that was set.
-        .onAppear { if page.asksHowFar, reading.body.typedMetres == nil, let planned = reading.body.plannedMetres { actions.type(planned) } }
+        .onAppear { if page.asksHowFar, !hasCleared, reading.body.typedMetres == nil, let planned = reading.body.plannedMetres { actions.type(planned) } }
         .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) { figuresFoot = $0 }
     }
 
@@ -352,7 +352,7 @@ struct TrainRunFinish: View {
                 hasCleared = false
                 actions.type(metres)
             } else if words.allSatisfy({ "0., ".contains($0) }) {
-                // It can be saved without one.
+                // Save waits until there is one again, but for a gym bike's.
                 hasCleared = true
                 actions.type(0)
             }
