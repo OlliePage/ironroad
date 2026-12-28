@@ -131,7 +131,12 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
             SELECT id, title, type, primary_muscle_group, is_custom FROM exercise_template
             WHERE \(isVisibleTemplate) ORDER BY id
             """, arguments: visibleTemplateArguments(for: user))
-        return rows.map { row in
+        // Those made in Ironroad count as Hevy's custom ones do, removed or not:
+        // what was lifted in one still stands.
+        let own = try SQLiteOwnExerciseStore.kept(withRemoved: true, in: db, for: user).map(\.exercise).map {
+            LiftTemplate(id: $0.id, title: $0.name, type: $0.template.type, skill: $0.main, isCustom: true)
+        }
+        return own + rows.map { row in
             let id: String = row["id"]
             let title: String? = row["title"]
             let type: String? = row["type"]

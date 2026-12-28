@@ -15,6 +15,7 @@ public struct TrainService: Sendable {
     private let forecasts: XPForecastService
     let workouts: any LoggedWorkoutStore
     let ownRoutines: (any OwnRoutineStore)?
+    let ownExercises: (any OwnExerciseStore)?
     private let history: any WorkoutHistoryStore
     private let templates: PlayerExerciseTemplates
     private let library: (any TrainExerciseStore)?
@@ -26,12 +27,13 @@ public struct TrainService: Sendable {
 
     public init(forecasts: XPForecastService, workouts: any LoggedWorkoutStore, history: any WorkoutHistoryStore,
                 templates: PlayerExerciseTemplates, library: (any TrainExerciseStore)? = nil, countsHistory: Bool = false,
-                parts: Set<TrainPart>, ownRoutines: (any OwnRoutineStore)? = nil,
+                parts: Set<TrainPart>, ownRoutines: (any OwnRoutineStore)? = nil, ownExercises: (any OwnExerciseStore)? = nil,
                 records: (any LiftRecordsStore)? = nil, historyEnabled: Bool = false,
                 now: @escaping @Sendable () -> Date = Date.init) {
         self.forecasts = forecasts
         self.workouts = workouts
         self.ownRoutines = ownRoutines
+        self.ownExercises = ownExercises
         self.history = history
         self.templates = templates
         self.library = library
@@ -277,7 +279,8 @@ public struct TrainService: Sendable {
         return TrainFiguresPayload(player: player, exercises: ids.map { id in
             // An exercise nobody can look up is kept, with nothing to score it by.
             let template = templates[id]
-            let movement = CanonicalLiftMovements.entry(for: id)?.movement
+            // Nothing is read out of a name the player typed.
+            let movement = OwnExerciseID.isOwn(id) ? nil : CanonicalLiftMovements.entry(for: id)?.movement
                 ?? template?.title.map { LiftMovement.parse(title: $0, templateType: template?.type) }
             return TrainExerciseFigures(
                 templateID: id, title: template?.title ?? id, shortName: movement?.name, mark: movement?.mark,

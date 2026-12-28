@@ -243,6 +243,7 @@ public enum WebhookRouter {
         registerTrainRoutes(on: players, service: train, ingest: ingest, workoutOutcomes: workoutOutcomes, now: now, logger: logger)
         registerActivityTrackRoutes(on: players, service: train, tracks: activityTracks, now: now, logger: logger)
         registerOwnRoutineRoutes(on: players, service: train, now: now, logger: logger)
+        registerOwnExerciseRoutes(on: players, service: train, now: now, logger: logger)
         registerWorkoutSourceRoutes(on: players, sources: workoutSources, now: now, logger: logger)
 
         // What `GET /sync` says, which the operator's summary repeats.
@@ -1114,7 +1115,7 @@ public enum WebhookRouter {
             healthActivities, activityAnswers, sessionDrops, workoutEnergyXP, energySnapshots,
             workoutOutcomes, notificationPreferences, devicePushRegistrations, fights, bag, mixing,
             drinking, lamps, journey, shop, randomEvents, diaries, content, train, activityTracks,
-            workoutSources, train?.ownRoutines
+            workoutSources, train?.ownRoutines, train?.ownExercises
         ]
         let writeStoresReady = writeStores.allSatisfy { $0 != nil } && (xpForecast != nil || !xpForecastEnabled)
 

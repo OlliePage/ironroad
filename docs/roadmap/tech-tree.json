@@ -12831,7 +12831,7 @@
       "id": "in-train-own-exercise",
       "area": "ingest",
       "title": "The server keeps your own exercises",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "An exercise you made pays the muscles you chose for it.",
       "depends": [
@@ -12840,8 +12840,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-10-your-own-exercise.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-own-exercise — The server keeps exercises a player made, and pays the muscles they chose"
     },
     {
       "id": "in-train-machine-bytes",

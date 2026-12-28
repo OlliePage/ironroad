@@ -907,8 +907,12 @@ public struct XPForecastService: Sendable {
 
     /// The kept copy of Hevy's stays exactly as Hevy sent it.
     private func library(from cached: XPForecastCachedLibrary?, for user: UserID) async throws -> CurrentLibrary? {
-        let own = try await ownRoutines?.live(for: user) ?? []
-        let ids = Set(own.flatMap { $0.exercises.map(\.templateID) })
+        let kept = try await ownRoutines?.live(for: user) ?? []
+        let ids = Set(kept.flatMap { $0.exercises.map(\.templateID) })
+        // An exercise the player made is called what they call it now.
+        let made = ids.filter(OwnExerciseID.isOwn).sorted()
+        let names = try await made.isEmpty ? [:] : templates.knownTemplates(forIDs: made, for: user).compactMapValues(\.title)
+        let own = kept.map { $0.calling(names) }
         let last = try await ids.isEmpty ? [:] : workouts?.lastSets(templateIDs: ids.sorted(), for: user) ?? [:]
         let lastSets = last.mapValues { (sets: $0.sets, doneAt: $0.doneAt) }
         let sources = Dictionary(own.compactMap { routine in routine.sourceRoutineID.map { ($0, routine.id) } },

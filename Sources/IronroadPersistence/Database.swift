@@ -2738,6 +2738,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v99-train-routine") { db in
             try migrateOwnRoutines(in: db)
         }
+        // `in-train-own-exercise`: exercises a player made
+        // (`SQLiteOwnExerciseStore`).
+        migrator.registerMigration("v100-own-exercise") { db in
+            try migrateOwnExercises(in: db)
+        }
         return migrator
     }
 }

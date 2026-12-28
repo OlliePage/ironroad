@@ -233,6 +233,18 @@ Added 28 December 2026. Under the same switch as lifts typed in Ironroad.
   it can be brought back, until the account is erased.
 - **Who else:** nobody. It is never sent to Hevy, whose own routine stays as it was.
 
+## Exercises made in Ironroad
+
+Added 28 December 2026. Under the same switch as lifts typed in Ironroad.
+
+- **From:** the player, who names an exercise that is in no list.
+- **Sent when it is made or corrected:** a made-up id, its name in the player's own words, the muscles they chose for it and
+  whether it is counted in kilograms and repetitions, repetitions or time (`OwnExercise.swift`).
+- **Kept:** the newest copy only, with when it was made and last changed (`own_exercise`, `SQLiteOwnExerciseStore.swift`). A
+  removed one stays on the server, because workouts and routines may still name it, until the account is erased. Its name is
+  also in each workout and routine it was used in, as every exercise's is.
+- **Who else:** nobody. It is never sent to Hevy, and no other player sees it.
+
 ## From Hevy
 
 ### 7. Workouts

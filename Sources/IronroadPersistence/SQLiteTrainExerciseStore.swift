@@ -5,7 +5,7 @@ import IronroadCore
 import IronroadServer
 
 /// The exercise library as one player may see it, with what they did last.
-/// Two queries, however long the library is.
+/// Three queries, however long the library is.
 public struct SQLiteTrainExerciseStore: TrainExerciseStore {
     private let database: IronroadDatabase
 
@@ -14,7 +14,8 @@ public struct SQLiteTrainExerciseStore: TrainExerciseStore {
     public func exercises(historyEnabled: Bool, for user: UserID) async throws -> [TrainKnownExercise] {
         try await database.writer.read { db in
             let last = try Self.last(historyEnabled: historyEnabled, in: db, for: user)
-            return try Row.fetchAll(db, sql: """
+            let own = try SQLiteOwnExerciseStore.kept(in: db, for: user).map { TrainKnownExercise(own: $0, last: last[$0.exercise.id]) }
+            return try own + Row.fetchAll(db, sql: """
                 SELECT id, title, type, primary_muscle_group, secondary_muscle_groups, is_custom FROM exercise_template
                 WHERE \(SQLiteLiftRecordsStore.isVisibleTemplate) ORDER BY id
                 """, arguments: SQLiteLiftRecordsStore.visibleTemplateArguments(for: user)).map { row in

@@ -8,9 +8,10 @@ struct TrainExerciseListTests {
     private static let now = Date(timeIntervalSince1970: 1_798_394_640)
 
     private static func listing(_ id: String, _ title: String? = nil, movement: String? = nil, _ kind: LiftEntryKind = .weighted,
-                                main: [Skill] = [.chest], doneDaysAgo: Double? = nil) -> TrainExerciseListing {
+                                main: [Skill] = [.chest], doneDaysAgo: Double? = nil, madeDaysAgo: Double? = nil) -> TrainExerciseListing {
         TrainExerciseListing(id: id, title: title ?? id, movement: movement, entryKind: kind, mainSkills: main,
-                             last: doneDaysAgo.map { .init(at: now.addingTimeInterval(-$0 * 86_400)) })
+                             last: doneDaysAgo.map { .init(at: now.addingTimeInterval(-$0 * 86_400)) },
+                             madeAt: madeDaysAgo.map { now.addingTimeInterval(-$0 * 86_400) })
     }
 
     @Test("A swap offers the same movement, then what was done before, then what shares most, then by name")
@@ -36,6 +37,17 @@ struct TrainExerciseListTests {
         #expect(TrainExerciseOrder.matching("developpe", in: all).map(\.id) == ["2"])
         #expect(TrainExerciseOrder.matching("", in: all).map(\.id) == ["3", "2", "1", "4"])
         #expect(TrainExerciseOrder.matching("", skill: .back, in: all).map(\.id) == ["4"])
+    }
+
+    @Test("One just made stands first, and below what has been done since")
+    func own() {
+        let bench = Self.listing("bench"), made = Self.listing("mine", madeDaysAgo: 2)
+        let all = [bench, Self.listing("done before", doneDaysAgo: 5), Self.listing("done since", doneDaysAgo: 1), made]
+        #expect(TrainExerciseOrder.matching("", in: all).map(\.id) == ["done since", "mine", "done before", "bench"])
+        #expect(TrainExerciseOrder.same(as: bench, in: all).map(\.id) == ["done since", "mine", "done before"])
+        // Once done, that day counts and not the day it was made.
+        #expect(TrainExerciseOrder.matching("", in: [Self.listing("older", doneDaysAgo: 4, madeDaysAgo: 1), all[1], Self.listing("newer", doneDaysAgo: 3)])
+            .map(\.id) == ["newer", "older", "done before"])
     }
 
     @Test("The last time's best set, by what the exercise is counted in, and never a warm-up", arguments: [

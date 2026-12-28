@@ -501,6 +501,7 @@ public struct ServerComposition {
             train = TrainService(forecasts: xpForecast, workouts: loggedWorkouts, history: stores.workoutHistory,
                                  templates: stores.playerTemplates, library: stores.trainExercises,
                                  countsHistory: settings.liftHistoryImportEnabled, parts: trainParts, ownRoutines: stores.ownRoutines,
+                                 ownExercises: stores.ownExercises,
                                  records: stores.liftRecords, historyEnabled: settings.liftHistoryImportEnabled, now: now)
         }
 

@@ -68,7 +68,8 @@ Apple Health or Hevy, or removed in the app.
 **From you:** the weight you type in, the workouts you log in Ironroad, the sessions you plan and the choices you make
 in the game. A workout you log is kept as you sent it: its name, times, exercises and sets, with the weights,
 repetitions, times and distances you typed. Routines you make or change in Ironroad are kept too, with a deleted
-one kept so that it can be brought back. Ironroad passes neither on to Hevy. What you choose
+one kept so that it can be brought back. So are exercises you make up, with the name you give each and the
+muscles you choose; one you remove is kept for the workouts it is in. Ironroad passes none of them on to Hevy. What you choose
 on your Watch goes straight from it to my server, unless you turn off "Watch can make changes" on your iPhone.
 
 **From your iPhone, iPad and Watch:** what notifications need, which is the address Apple uses to reach your device,

@@ -12,7 +12,6 @@ public struct PlayerExerciseTemplates: Sendable {
     private let own: Own
 
     /// `own` is the one place that answers for a player's own exercises.
-    /// Nobody can make one yet, so it finds none.
     public init(library: any ExerciseTemplateProviding, own: @escaping Own = { _, _ in [:] }) {
         self.library = library
         self.own = own
@@ -54,5 +53,7 @@ public struct PlayerExerciseTemplates: Sendable {
 
 extension ServerStores {
     /// The only place a server's is made.
-    public var playerTemplates: PlayerExerciseTemplates { PlayerExerciseTemplates(library: exerciseTemplates) }
+    public var playerTemplates: PlayerExerciseTemplates {
+        PlayerExerciseTemplates(library: exerciseTemplates, own: { [ownExercises] in try await ownExercises?.templates(ids: $0, for: $1) ?? [:] })
+    }
 }
