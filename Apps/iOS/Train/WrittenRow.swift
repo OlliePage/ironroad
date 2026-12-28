@@ -18,6 +18,8 @@ final class WrittenRow: RunSource {
     private var stood = 0.0
     private var last = Date.distantPast
     private let isBehind: Bool
+    /// The row was over, and five minutes later somebody rowed 640 m on it.
+    private(set) var unclaimed: Double?
 
     init(_ board: TrainFixture.Board, at instant: Date, moment: Double) {
         isBehind = board == .rowBehind
@@ -37,7 +39,8 @@ final class WrittenRow: RunSource {
         body = made
         for second in stride(from: 1.0, through: seconds, by: 1) { reach(start.addingTimeInterval(second)) }
         let here = start.addingTimeInterval(seconds)
-        if [.rowPause, .rowGhost, .padRowPause].contains(board) { hold(at: here) }
+        if [.machineWho, .padMachineWho].contains(board) { unclaimed = 640 }
+        if [.rowPause, .rowGhost, .padRowPause].contains(board) || unclaimed != nil { hold(at: here) }
         if board == .rowGhost { body?.stepRace(isFaster: true, at: here.addingTimeInterval(1)) }
         if WrittenRace.plays { Task { await play() } }
     }
@@ -67,6 +70,7 @@ final class WrittenRow: RunSource {
     func refusals(for kind: WorkoutRecordingKind) -> [String] { [] }
     func runsToRace(_ activity: ActivityType) -> RunsToRace? { activity == .rowing ? runs : nil }
     func answer(_ answer: ActivityAnswer) {}
+    func say(isOurs: Bool) { unclaimed = nil }
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {}
 
     func reading(at now: Date) -> RunReading? {

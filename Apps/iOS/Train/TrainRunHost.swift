@@ -36,6 +36,9 @@ protocol RunSource: AnyObject, Observable {
     /// What joins a gym machine. Nil where nothing can.
     var machine: MachineSession? { get }
     var race: RaceActions { get }
+    /// Metres on the machine that may be somebody else's, which only the player can say (`LiveRun.unclaimed`).
+    var unclaimed: Double? { get }
+    func say(isOurs: Bool)
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async
     func answer(_ answer: ActivityAnswer)
     /// Reads the run before this one.
@@ -55,6 +58,8 @@ extension RunSource {
     var race: RaceActions { RaceActions() }
     func runsToRace(_ activity: ActivityType) -> RunsToRace? { nil }
     var machine: MachineSession? { nil }
+    var unclaimed: Double? { nil }
+    func say(isOurs: Bool) {}
     func readBefore() async {}
     func settle() async {}
 }
@@ -185,6 +190,12 @@ struct TrainRunHost: ViewModifier {
                         }
                     }
                     .background(IronroadStyle.background.ignoresSafeArea())
+                    // It has no way past but an answer. RESUME on the Lock Screen and the Watch still goes on.
+                    .overlay {
+                        FinishSheet(isOpen: source.unclaimed != nil, width: isPad ? 520 : nil, putAway: {}) {
+                            MachineQuestion(metres: source.unclaimed ?? 0, answer: source.say)
+                        }
+                    }
                     .overlay(alignment: .top) {
                         if let words = source.problem { TrainNotice(words: words, isPad: isPad) }
                     }

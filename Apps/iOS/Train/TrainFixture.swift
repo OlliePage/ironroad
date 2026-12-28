@@ -98,9 +98,13 @@ enum TrainFixture {
         /// A ride on a gym's bike that says how far, on one that says nothing, and one outdoors before START.
         case ride = "Ride", rideBehind = "RideBehind", rideLevel = "RideLevel", ridePause = "RidePause", rideGhost = "RideGhost", ridePlain = "RidePlain"
         case rideDone = "RideDone", padRideDone = "PadRideDone"
+        /// On an iPad beside a machine that says how far: a treadmill, whose numbers alone are `padRunPlain`, and a bike.
+        case padRun = "PadRun", padRunPause = "PadRunPause", padRide = "PadRide", padRidePause = "PadRidePause", padRidePlain = "PadRidePlain"
         case ridePick = "RidePick", rideClock = "RideClock", rideDoneAsk = "RideDoneAsk"
         /// A row on a machine. Those on the way are in `WrittenRow`.
         case row = "Row", rowBehind = "RowBehind", rowPause = "RowPause", rowGhost = "RowGhost", rowPlain = "RowPlain"
+        /// Whose are the metres that came after five minutes with nobody there?
+        case machineWho = "MachineWho", padMachineWho = "PadMachineWho"
         case padRow = "PadRow", padRowPause = "PadRowPause", padRowPlain = "PadRowPlain"
         case rowDone = "RowDone", runDoneRow = "RunDoneRow", runSavedRow = "RunSavedRow", padRowDone = "PadRowDone"
         case pickNobody = "PickNobody", pickRun = "PickRun"
@@ -157,7 +161,7 @@ enum TrainFixture {
         case .padRushUp: 2.6
         case .rushUp: 4.3
         // As dark as it gets, and long after the two presses.
-        case .runPause, .ridePause, .rowPause, .padRowPause: 0.4
+        case .runPause, .ridePause, .rowPause, .padRowPause, .padRunPause, .padRidePause: 0.4
         case .medalPause: 64
         case .runGhost, .rideGhost, .rowGhost: 42
         // Of the climb: each with its medal in the sky.
@@ -202,7 +206,7 @@ enum TrainFixture {
                 place.run.source = RunProof(board, at: instant)
             }
             // The boards of the numbers are the slice before the road's.
-            place.run.showsRoad = (board.isRow || board == .rideClock || board.isRace) && ![.runPlain, .medalNumbers, .ridePlain, .rowPlain, .padRowPlain].contains(board)
+            place.run.showsRoad = (board.isRow || board == .rideClock || board.isRace) && ![.runPlain, .medalNumbers, .ridePlain, .rowPlain, .padRowPlain, .padRunPlain, .padRidePlain].contains(board)
             place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest, .medalHistory: .fastest][board]
             place.run.isChoosing = board == .runDoneDiscard
             if board.setsUpRun {

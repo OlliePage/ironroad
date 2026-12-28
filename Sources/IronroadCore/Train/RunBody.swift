@@ -182,7 +182,14 @@ extension RunBody {
         asked.since.forEach { clock.countAfterAll(from: $0) }
         // Finish was pressed over the question, and ended it then.
         if let end = finishPressedAt { clock.pause(at: end) }
-        if let total { reach(total, at: end(at: now)) }
+        guard let total else { return }
+        // Its track lay level for that long, and now rises over it.
+        if let metres, total > metres, let first = asked.since.first {
+            let from = max(0, first.timeIntervalSince(clock.startedAt)), step = Double(ActivityTrackSubmission.stepSeconds)
+            while Double(track.count) * step > from, track.last == metres { track.removeLast() }
+            reachedSeconds = min(reachedSeconds, max(from, Double(track.count) * step))
+        }
+        reach(total, at: end(at: now))
     }
 }
 

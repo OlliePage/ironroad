@@ -132,7 +132,7 @@ final class RunProof: RunSource {
 
         let isWalk = [B.runDoneWalk, .runSavedWalk].contains(board), isRow = board.isRow, isRide = board.isRide
         let activity: ActivityType = isRide ? .cycling : isRow ? .rowing : isWalk ? .walking : .running
-        let isTyped = board.isTypedRow || [B.runClock, .runDoneAsk, .padRunPlain, .padRunHeart, .padRunTall, .padRunNarrow, .padRunTallHeart,
+        let isTyped = board.isTypedRow || [B.runClock, .runDoneAsk, .padRunHeart, .padRunTall, .padRunNarrow, .padRunTallHeart,
                                            .padRunNarrowHeart, .padRunHeld, .padRunDoneAsk, .rideClock, .rideDoneAsk].contains(board)
         let isDone = board.endsRun
         // To the end where it is one, and how far that is.
@@ -203,7 +203,8 @@ extension TrainFixture.Board {
     /// Its distance is typed.
     var isTypedRow: Bool { [.rowClock, .rowDoneAsk, .padRowClock].contains(self) }
     /// On a machine, and not at its end.
-    var isRowOnItsWay: Bool { [.row, .rowBehind, .rowPause, .rowGhost, .rowPlain, .padRow, .padRowPause, .padRowPlain].contains(self) }
+    var isRowOnItsWay: Bool { [.row, .rowBehind, .rowPause, .rowGhost, .rowPlain, .padRow, .padRowPause, .padRowPlain,
+                                       .machineWho, .padMachineWho].contains(self) }
     /// On a bicycle: a gym's, but for `ridePick`.
     var isRide: Bool { rawValue.hasPrefix("Ride") || rawValue.hasPrefix("PadRide") }
     /// The finish of one that a machine measured.
@@ -211,7 +212,10 @@ extension TrainFixture.Board {
     var picksGhost: Bool { [.pickDone, .pickFast, .pickHistory, .pickNear, .pickPace, .medalHistory, .medalPick, .medalTwo, .medalOne, .medalNear, .medalNone, .medalNew].contains(self) }
     /// Somebody can be raced on it.
     var isRace: Bool { [.runPick, .runPlain, .run, .runBehind, .runFar, .runPass, .runPause, .runGhost, .pickNobody, .pickRun, .medalRun, .medalNumbers, .medalPause,
-                               .ridePick, .ride, .rideBehind, .rideLevel, .ridePause, .rideGhost, .ridePlain].contains(self) || picksGhost }
+                               .ridePick, .ride, .rideBehind, .rideLevel, .ridePause, .rideGhost, .ridePlain, .padRide, .padRidePause, .padRidePlain].contains(self)
+        || picksGhost || isOnTreadmill }
+    /// On an iPad, beside a treadmill that says how far.
+    var isOnTreadmill: Bool { [.padRun, .padRunPause, .padRunPlain].contains(self) }
     var isPaidRun: Bool { [.runSavedRun, .runSavedWalk, .runSavedRow, .runDonePlain, .padRunSaved, .medalDone, .padMedalDone].contains(self) }
     /// What it wins, in `MedalClimbReview`'s words.
     var medal: String? {
@@ -229,7 +233,7 @@ extension TrainFixture.Board {
                       .padRunDoneSame].contains(self)
     }
     var isRun: Bool {
-        setsUpRun || endsRun || isRace || isRow || isRide || [.runPlain, .runBare, .runLooking, .runClock, .runHeld, .padRunPlain, .padRunHeart, .padRunTall, .padRunNarrow,
+        setsUpRun || endsRun || isRace || isRow || isRide || [.runPlain, .runBare, .runLooking, .runClock, .runHeld, .padRunHeart, .padRunTall, .padRunNarrow,
                                  .padRunTallHeart, .padRunNarrowHeart, .padRunHeld].contains(self)
     }
     /// 06:58 before it, 07:21 on the way, 07:32 at the end.

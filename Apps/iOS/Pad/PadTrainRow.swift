@@ -1,9 +1,10 @@
 import IronroadCore
 import SwiftUI
 
-/// A row that is measured, on a wide iPad: the river over the figures, or the
-/// figures alone, going and held (boards `PadRow`, `PadRowPause` and
-/// `PadRowPlain`). A narrower window has the iPhone's column.
+/// Anything that a machine measures, on a wide iPad: the river or the road over
+/// the figures, or the figures alone, going and held (boards `PadRow`, `PadRun`
+/// and `PadRide`, each with its `Pause` and `Plain`). A narrower window has the
+/// iPhone's column.
 struct PadTrainRow: View {
     /// Of the whole window.
     let height: CGFloat
