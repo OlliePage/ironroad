@@ -163,8 +163,10 @@ public enum PlateRule {
 - **One end only.** Six `BB` entries load one end of the bar, so they are clear: template IDs `923874CA`, `D7D7FCCE`,
   `983274DD`, `C732C341`, `1837BA23`, `08A2974E`. They stand as IDs in one private set with that reason.
 - **One dumbbell.** "In each hand" is false for `724CDE60`, `F1E57334`, `F3717B0E`, `3D0C7C75`, `67280085`, `026FD047`,
-  `8347DFD1`, `7593855D`, `05293BCA`, `F6948F17`, `DA5430FC`, `D1CD146F`, `72297E8C` and `5DA40761`. Read all 67 `DB` rows and
-  their pictures, and correct this set, before writing it. They still show the pair, as the design says, and have no sentence.
+  `8347DFD1`, `7593855D`, `05293BCA`, `F6948F17`, `DA5430FC`, `D1CD146F`, `72297E8C` and `5DA40761`, and, after reading all 67 `DB`
+  rows and their pictures, for `3765684D`, `6127A3AD`, `FAB6EB2F` and `937292AB`, which are done with one at least as often. They
+  still show the pair, as the design says, and have no sentence.
+- **For the screens:** `LiveWorkout.nextKit` and `nextAdvice` put both together for the next set; `WorkoutLogCopy.advice(_:)` words it.
 - **Sums** in whole hundredths of a kilogram, never in `Double`: `perSide = (total - bar) / 2`, then from the heaviest plate
   down.
 - **Advice** for a barbell: nothing when either weight leaves something over or is lighter than the bar; before the block's
@@ -206,10 +208,10 @@ public enum RestRoad {
     public static func showsRoad(_ moment: Moment) -> Bool
     public static func faceAfterLeaving(_ moment: Moment) -> RestFace     // .table while resting, else moment.face
 }
-// LiveWorkout, all optional so that a draft from slice 1 still reads
+// `Moment` has a public init, its members in that order. LiveWorkout, all optional so that a draft from slice 1 still reads
 public var restFace: RestFace?                // nil means .road
 public var restLine: RestLine?; public var linesShown: [String]?       // Task 3
-public var hold: HoldClock?                                            // Task 7
+public var hold: HoldClock?                                            // Task 7, which adds it
 ```
 
 - `phase`: `.ready` from `endsAt` for 2 seconds, then `.over`. Before that, `.starting` for 2 seconds from `startedAt`, then
@@ -244,8 +246,8 @@ public var hold: HoldClock?                                            // Task 7
   - `theSetOpensByItself`: shown and `.ready` is true on both pages; shown and `.over` is false in two columns and true in one.
 - [ ] Failing `LiveWorkoutTests`: `moreRestAfterTheEnd`: `moveRest(by: 15, now: 18:02:31)` ends at 18:02:46; at 18:02:00 it ends
   at 18:02:45. `lessRest`: `moveRest(by: -15, now: 18:02:20)` ends at 18:02:20 and its phase is `.ready`; at 18:00:30 it ends at
-  18:02:15; at 18:02:31 it stays 18:02:30. A slice 1 draft without the new fields reads with all four nil. Logging the last set
-  leaves `rest == nil`.
+  18:02:15; at 18:02:31 it stays 18:02:30. A slice 1 draft without the new fields still reads (`LiveWorkoutDraftTests.oldDraft`). Logging the last
+  set leaves `rest == nil` (slice 1's `restLength`).
 - [ ] `PKG RestRoadTests` fails to compile. Implement, run both, commit.
 
 ### Task 3: The line on the strip
@@ -272,9 +274,10 @@ public struct RestLine: Codable, Equatable, Sendable {
   for any muscle.
 - Facts for one muscle stand in the file's order, starting `day % count` along, where `day` is the workout's start in whole days
   since 1970 in the player's time zone. Otherwise three facts would greet every session in the same order.
-- The store chooses as a rest of 45 seconds or more starts, and keeps the line in the draft, so a closed app shows the same one. Undo takes away the
+- `LiveWorkout.chooseRestLine(facts:timeZone:)` does it, and `LiveWorkoutStore.change` calls it whenever the rest is another one;
+  the facts are its `Services.restFacts`. The store chooses as a rest of 45 seconds or more starts, and keeps the line in the draft, so a closed app shows the same one. Undo takes away the
   rest but not the memory of the line.
-- Headings: "Your note" for a note, "Did you know?" for the others.
+- Headings: "Your note" for a note, "Did you know?" for the others: `WorkoutLogCopy.heading(_:)`.
 
 - [ ] Failing `RestLineTests`: a note comes before a fact; the same note is not chosen twice; "Elbows in.\n Slow." reads "Elbows
   in. Slow."; three triceps facts on day 1 give the second, then the third, then the first, then one for any muscle, then nil;

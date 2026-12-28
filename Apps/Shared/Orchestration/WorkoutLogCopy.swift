@@ -37,6 +37,19 @@ public enum WorkoutLogCopy {
     /// The alert when a rest ends on a locked screen.
     public static let restIsOver = "Rest is over"
 
+    /// At the head of the line on the rest road.
+    public static func heading(_ kind: RestLine.Kind) -> String { kind == .note ? "Your note" : "Did you know?" }
+    /// Beside the weight on the rest road: what to do before the next set.
+    public static func advice(_ advice: PlateRule.Advice) -> String {
+        switch advice {
+        case .eachSide(let plates): "\(plates.map(number).joined(separator: " + ")) each side"
+        case .add(let kilograms): "Add \(number(kilograms)) each side"
+        case .takeOff(let kilograms): "Take off \(number(kilograms)) each side"
+        case .justTheBar: "Just the bar"
+        case .inEachHand(let kilograms): "\(number(kilograms)) in each hand"
+        }
+    }
+
     public static func rest(_ clock: String) -> String { "Rest \(clock)" }
     public static func last(_ figure: String) -> String { "Last \(figure)" }
     /// Beside a workout's own XP, which says the unit.
@@ -179,7 +192,8 @@ public enum WorkoutLogCopy {
          updateToSend(on: "iPhone"), unsentCouldNotBeRead(on: "iPhone"), saveWorkout, keepGoing, keepGoingAlone, discard, noSetsYet, xpOnItsWay,
          saved, saved(on: "iPhone"), sendsWithSignal, alreadyInLog, keepOne, keepBoth, waitingToBeSent, remove, understood, refusedAsInvalid,
          refusedAsTooLarge, refusedAsConflict, discard(sets: 1), discard(sets: 16), cannotBeBroughtBack(1), cannotBeBroughtBack(16),
-         keep(1), keep(16), minutes(3_100),
+         keep(1), keep(16), minutes(3_100), heading(.note), heading(.fact), advice(.eachSide([20, 10, 1.25])), advice(.add(1.25)),
+         advice(.takeOff(10)), advice(.justTheBar), advice(.inEachHand(28)),
          plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)]
     }
 

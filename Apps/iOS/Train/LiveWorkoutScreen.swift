@@ -308,7 +308,7 @@ struct LiveWorkoutScreen: View {
                          notice: store.saysAlertsAreOff ? WorkoutLogCopy.alertsOff(on: DeviceWords.kind) : nil) { seconds in
                 store.change { $0.moveRest(by: seconds, now: store.now) }
                 // Below nought it is over, and what waited for it goes on.
-                if store.workout?.rest == nil { goOn() }
+                if let rest = store.workout?.rest, rest.endsAt <= store.now { goOn() }
             }
             .background(alignment: .top) { footGround() }
         } else if isPad, !isAllDone {

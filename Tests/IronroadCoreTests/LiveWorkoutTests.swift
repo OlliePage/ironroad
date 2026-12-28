@@ -35,7 +35,7 @@ struct LiveWorkoutTests {
         #expect(workout.current?.block == workout.blocks[0].id)
     }
 
-    @Test("Rest moves by fifteens, and below now it is over")
+    @Test("Rest moves by fifteens, and below now it ends now, as any other does")
     func movedRest() throws {
         var workout = TrainSample.workout([.init("a", sets: 2, rest: 90)])
         try workout.log(.repetitions(8), at: at(0))
@@ -49,7 +49,8 @@ struct LiveWorkoutTests {
         #expect(workout.rest?.endsAt == at(1, 15))
         #expect(workout.restLength == 90)
         workout.moveRest(by: -15, now: at(1, 10))
-        #expect(workout.rest == nil)
+        #expect(workout.rest?.endsAt == at(1, 10))
+        #expect(workout.rest.map { RestRoad.phase($0, now: at(1, 10)) } == .ready)
     }
 
     @Test("A finished exercise stays in hand until the player goes on, and a superset is one exercise")
@@ -226,14 +227,14 @@ struct LiveWorkoutTests {
         #expect(workout.inHand == ids[1] && current() == ids[1])
     }
 
-    @Test("Fifteen more after the rest is over are fifteen from now")
+    @Test("Fifteen more after the rest is over are fifteen from now, and fifteen fewer are nothing")
     func moreRest() throws {
         var workout = TrainSample.workout([.init("a", sets: 2, rest: 90)])
         try workout.log(.repetitions(8), at: at(0))
         workout.moveRest(by: 15, now: at(5))
         #expect(workout.rest?.endsAt == at(5, 15))
         workout.moveRest(by: -15, now: at(6))
-        #expect(workout.rest == nil)
+        #expect(workout.rest?.endsAt == at(5, 15))
     }
 
     @Test("Taking out the last set to do ends the rest before it")

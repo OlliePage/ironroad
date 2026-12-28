@@ -116,6 +116,13 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     /// earlier version has none.
     public private(set) var opened: UUID?
     public private(set) var distanceClock: DistanceClock?
+    /// Optional, all three, or a draft from before the rest road would not be
+    /// read. No face means the road.
+    public var restFace: RestFace?
+    /// The line for the rest that is running (`chooseRestLine`).
+    public internal(set) var restLine: RestLine?
+    /// Every line this workout has shown, by its ID, so that none comes twice.
+    public internal(set) var linesShown: [String]?
     public var figures: TrainFiguresPayload
     /// The XP figure on screen, which never falls because of a sum done again.
     public var shownXP: Double
@@ -349,11 +356,11 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         if distanceClock?.row.block != id { distanceClock = nil }
     }
 
-    /// Below now it is over, and what is put on a rest already over counts from now.
+    /// Below now it ends now, as any other rest does. What is put on one already
+    /// over counts from now, and nothing can be taken off it.
     public mutating func moveRest(by seconds: TimeInterval, now: Date) {
-        guard let rest else { return }
-        let end = (seconds > 0 ? max(rest.endsAt, now) : rest.endsAt).addingTimeInterval(seconds)
-        self.rest = end > now ? Rest(after: rest.after, startedAt: rest.startedAt, endsAt: end) : nil
+        guard let rest, seconds > 0 || rest.endsAt > now else { return }
+        self.rest?.endsAt = max(now, max(rest.endsAt, now).addingTimeInterval(seconds))
     }
 
     /// How long the rest was to be, whatever has since been put on it or taken off.
