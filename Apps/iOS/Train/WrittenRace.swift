@@ -23,7 +23,7 @@ final class WrittenRace: RunSource {
     /// Of a ride of 20 km on a gym's bike, against 30.0 km/h.
     private static let rideGaps: [(km: Double, metres: Double)] = [(0, 0), (2, -40), (5, -85), (8, -160), (10, -152), (10.7, -132), (11.4, -112.5), (13.5, 1.5),
                                                                   (14.2, 80.6), (14.75, 187), (15.3, 181), (20, 232), (21, 232)]
-    private static let runClock = clock(gaps, secondsPerKilometre: 338), rideClock = clock(rideGaps, secondsPerKilometre: 120)
+    private static let runClock = paced(clock(gaps, secondsPerKilometre: 338)), rideClock = clock(rideGaps, secondsPerKilometre: 120)
 
     /// Seconds at each metre.
     private static func clock(_ gaps: [(km: Double, metres: Double)], secondsPerKilometre: Double) -> [Double] {
@@ -42,6 +42,16 @@ final class WrittenRace: RunSource {
             }
             return (km - gap / 1_000) * secondsPerKilometre
         }
+    }
+    /// The boards' own paces, which the page takes from the last thirty seconds. The time at each place stays.
+    private static func paced(_ clock: [Double]) -> [Double] {
+        var paced = clock
+        for (place, pace) in [(2_600, 0.354), (3_620, 0.332)] {
+            let from = place - Int((30 / pace).rounded()), late = clock[place] - Double(place - from) * pace - clock[from]
+            for metre in from - 80..<from { paced[metre] += late * Double(metre - from + 80) / 80 }
+            for metre in from..<place { paced[metre] = clock[place] - Double(place - metre) * pace }
+        }
+        return paced
     }
     /// Where a ride's next level is.
     private static let rideLevel = 14_650.0
@@ -72,10 +82,11 @@ final class WrittenRace: RunSource {
     private var started = Date.distantPast
 
     init(_ board: TrainFixture.Board, at instant: Date, moment: Double?) {
-        // You go past at 4.00 km, and the words have come up half a second later.
-        let moment = moment ?? (board == .runPass ? 0.5 : 0)
+        let moment = moment ?? 0
         let isRide = board.isRide
-        let written = isRide ? Self.pastRides(instant) : board.isOfMedals ? Self.ranked(Self.runs(of: board, instant))
+        // Held, a run with medals has their switches too, which `MedalPause` shows. The other three on an iPhone were drawn with none.
+        let isChosen = board.isOfMedals || [.runPause, .runGhost, .runNear].contains(board)
+        let written = isRide ? Self.pastRides(instant) : isChosen ? Self.ranked(Self.runs(of: board, instant))
             : Self.pastRuns(instant, isIndoor: board.isOnTreadmill)
         self.isRide = isRide
         isOnMachine = isRide || board.isOnTreadmill
@@ -96,7 +107,10 @@ final class WrittenRace: RunSource {
         // A hair past it, or the metre is not quite run.
         let place = Self.at ?? Self.places[board.rawValue] ?? (isRide ? 13.93 : 4.18)
         let opened = clock[min(Int((place * 1_000).rounded()), clock.count - 1)] + 0.001
-        begin(at: (Self.plays ? .now : instant).addingTimeInterval(-opened - moment), against: runs.ghost, medals: runs.medalGhosts)
+        var ghost = runs.ghost
+        // The other boards were drawn before there were any.
+        if !board.isOfMedals { ghost?.medal = nil }
+        begin(at: (Self.plays ? .now : instant).addingTimeInterval(-opened - moment), against: ghost, medals: runs.medalGhosts)
         for second in stride(from: 1.0, to: opened, by: 1) { reach(started.addingTimeInterval(second)) }
         let here = started.addingTimeInterval(opened)
         reach(here)
@@ -144,7 +158,7 @@ final class WrittenRace: RunSource {
         switch board {
         case .medalTwo: return keeping(["22-12", "2-10", "16-9"])
         case .medalOne: return keeping(["22-12", "2-10"])
-        case .medalNone: return all.filter { ["22-12", "19-12", "6-12"].contains($0.id) }
+        case .medalNone, .runPause, .runGhost, .runNear: return all.filter { ["22-12", "19-12", "6-12"].contains($0.id) }
         case .medalNew: return []
         default: return all
         }

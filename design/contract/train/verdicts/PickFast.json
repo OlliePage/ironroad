@@ -1,0 +1,36 @@
+{
+ "board": "69ceba14d17516c9a9e8052b033c1e4d4fa0948909ad117dd8b38efc17ca0589",
+ "source": "1fd7473f4e8e711615c413aa8ad313e53d99f33bf7ead1151a94144770577b46",
+ "photo": "65fd9e2530d592f742c5681b973f83de744e25cfb44757c759fc5220310f48fa",
+ "commit": "eea754530",
+ "builtBy": "race builder",
+ "checkedBy": "independent checker of the race and its medals",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "back-to-top": {
+   "verdict": "match",
+   "note": "By the code (TrainGhostPicker): each order is a new list, so it opens at its first row. No test scrolls it.",
+   "asked": "Changing the order while scrolled down returns the list to its first row."
+  },
+  "fastest-chosen": {
+   "verdict": "match",
+   "note": "5:33, 5:38 and 5:41 under 6 km, and then 10 km.",
+   "asked": "\"Fastest\" has the brown fill and gold letters, and the list is grouped by distance, 6 km first because it is set, with the quickest pace first in each group: 5:33, 5:38, 5:41. (The picture is older; changed on 28 December 2026.)"
+  },
+  "no-months": {
+   "verdict": "match",
+   "note": "Only distances as headings.",
+   "asked": "There are no month names in this list. Each run gives its day and month, such as \"14 November\"."
+  },
+  "best-rosette": {
+   "verdict": "match",
+   "note": "None.",
+   "asked": "No run carries a rosette, though the picture shows one. Medals take its place in the release after this slice (changed on 28 December 2026)."
+  },
+  "rest-as-pickhist": {
+   "verdict": "match",
+   "note": "As on PickHist.",
+   "asked": "Everything else matches PickHist: panel-shape, panel-top, three-sorts and row."
+  }
+ }
+}
