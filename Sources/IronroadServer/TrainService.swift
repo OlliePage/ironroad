@@ -150,8 +150,8 @@ public struct TrainService: Sendable {
             plan.kind == .routine ? cards.first { $0.routineID == standing[plan.routineID] ?? plan.routineID } : nil
         }
         let planned = today.map { plan, xp in
-            let card = card(of: plan)
-            return TrainPlannedToday(planID: plan.id, routineID: card?.routineID, title: card?.title ?? plan.snapshot.title ?? "Routine", xp: xp,
+            let current = card(of: plan)
+            return TrainPlannedToday(planID: plan.id, routineID: current?.routineID, title: current?.title ?? plan.snapshot.title ?? "Routine", xp: xp,
                                      plannedAt: plan.plannedAt, pastSessionID: plan.kind == .pastSession ? plan.routineID : nil)
         }
         // What an older app opens on: only ever a routine.

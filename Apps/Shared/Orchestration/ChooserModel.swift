@@ -55,7 +55,8 @@ public struct ChooserModel: Equatable, Sendable {
     public let groups: [Group]
     /// What is ticked, whether or not a search shows it.
     public let ticked: Set<ChooserPick>
-    /// What TRAIN has ticked, to have in view when the list opens.
+    /// What TRAIN ticks by itself, to have in view when the list opens. It stays
+    /// when the player ticks another, so that nothing moves under their finger.
     public let opensAt: ChooserPick?
     /// Today's plan that START begins, by its own ID, so that the changes made
     /// for the day are done and the finished workout settles it. Nil when it is
@@ -65,14 +66,17 @@ public struct ChooserModel: Equatable, Sendable {
     public let startsExercise: WorkoutRecordingKind?
     /// What is ticked, and the week with it. Nil without a reading.
     public let xp, week, weekKinetics: String?
+    /// "THIS WEEK", or "THAT WEEK" for a day in a later one.
+    public let weekHead: String
     /// How many of those ticked are not in `xp` whole.
     public let notEstimated: Int
     /// The levels the ticked one would bring if it were done now, two at most.
     public let inReach: [XPForecastLevelUpPayload]
 
-    /// `library` and `past` as they were read for the day being planned, or, in
-    /// training, for today: leave out one read for another day. `ticked` is one
-    /// place's alone, and nil until the player ticks something there.
+    /// `library` as it was read for the day being planned, or, in training, for
+    /// today: leave out one read for another day. `past` is read with it, and
+    /// with no `library` its rows have no XP. `ticked` is one place's alone, and
+    /// nil until the player ticks something there.
     public init(way: ChooserWay, home: TrainHomePayload?, library: XPForecastRoutineLibraryPayload?, past: XPForecastPastSessionListPayload?,
                 ticked: Set<ChooserPick>?, search: String, newIDs: Set<String>, now: Date, calendar: XPForecastCalendar) {
         let isTraining = way == .training
@@ -110,7 +114,7 @@ public struct ChooserModel: Equatable, Sendable {
         }
         for plan in loose { list(.plan(plan.planID), nil) }
         for routine in routines { list(.routine(routine.id), routine.estimate) }
-        for session in sessions { list(.pastSession(session.id), session.estimate) }
+        for session in sessions { list(.pastSession(session.id), library == nil ? nil : session.estimate) }
         let worth = Dictionary(figures.map { ($0.pick, $0.figure) }, uniquingKeysWith: { first, _ in first })
         let asked = Set((ticked ?? []).map { asked -> ChooserPick in
             if case .plan(let id) = asked, let plan = plans.first(where: { $0.planID == id }) { return pick(of: plan) }
@@ -159,7 +163,7 @@ public struct ChooserModel: Equatable, Sendable {
                     rows: found.map { session in
                         // A Health activity has nothing more to show than its row.
                         row(.pastSession(session.id), title: session.title, meta: XPForecastText.pastSessionMeta(session, calendar: calendar),
-                            hasPage: session.source == .workout)
+                            skill: session.estimate?.topSkill, hasPage: session.source == .workout)
                     },
                     empty: sessions.isEmpty ? "No past sessions in the last \(past.days) days" : nil))
             }
@@ -188,17 +192,19 @@ public struct ChooserModel: Equatable, Sendable {
             sessions.first { .pastSession($0.id) == pick && $0.source == .activity }?.title ?? planned[pick].flatMap { $0.isActivity ? $0.title : nil }
         }
         startsExercise = activity.flatMap { ChooserText.recorded[$0] }
-        opensAt = isTraining ? chosen.first : nil
+        opensAt = isTraining ? suggested : nil
         goesBack = !isTraining
         switch way {
         case .training:
             topLine = WorkoutLogCopy.trainNow
+            weekHead = ChooserText.thisWeek
             button = WorkoutLogCopy.start
             // Of what only Health recorded, START begins what Ironroad records too.
             canPress = !chosen.isEmpty && (activity == nil || startsExercise != nil)
         case .planning(let day):
             let title = calendar.dayTitle(calendar.day(containing: day))
             topLine = "ADD TO \(title.uppercased())"
+            weekHead = calendar.weekOffset(of: day, from: now) == 0 ? ChooserText.thisWeek : "THAT WEEK"
             button = "Add to \(title.split(separator: " ").first.map(String.init) ?? title)"
             canPress = !chosen.isEmpty
         }
@@ -304,6 +310,8 @@ private struct Folder {
 }
 
 private enum ChooserText {
+    static let thisWeek = "THIS WEEK"
+
     /// "6 exercises · 1 not estimated".
     static func meta(exerciseCount count: Int, coverage: XPForecastCoveragePayload?) -> String {
         let exercises = "\(count) exercise\(count == 1 ? "" : "s")"
