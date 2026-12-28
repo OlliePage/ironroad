@@ -98,7 +98,7 @@ struct VistaStepTests {
     @Test("No mark is drawn past the stop it stands for, however short the legs")
     func shortLeg() throws {
         let region = try WorldGenerator.road(
-            id: "short", name: "Short", seed: 5, biome: "ash_moor", boss: "anvil", legMetres: 60,
+            id: "short", name: "Short", seed: 5, biome: "lowland_moor", boss: "anvil", legMetres: 60,
             stops: [("a", "waypoint", "A"), ("b", "campfire", "B"), ("c", "boss", "C")])
         let route = try #require(VistaRoute(region: region))
         let steps = VistaSteps.around(
