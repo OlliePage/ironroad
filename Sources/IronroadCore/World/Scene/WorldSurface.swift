@@ -1,5 +1,5 @@
 /// The ground as it is drawn: the contract's land (§6.3), met by the road
-/// without a step and trodden level at every stop, on a grid of half-metre
+/// without a step and trodden smooth at every stop, on a grid of half-metre
 /// corners. Everything that stands in a scene is stood on this grid's
 /// triangles, so nothing floats over the picture or sinks into it.
 struct WorldSurface: Sendable {
@@ -7,13 +7,14 @@ struct WorldSurface: Sendable {
     static let carriagewayMM = 1_200.0
     /// The bank between the road's edge and the open ground.
     private static let bankMM = 800.0
-    /// A short cut is a path, not a road.
-    static let pathMM = 700.0
+    /// How far beyond the road the land takes to reach its full rise or fall.
+    /// The contract's 2.8 metres makes an eight-metre hill a cliff at the
+    /// road's edge, which the approved camera would look straight down on.
+    private static let hillsideMM = 12_000.0
 
     let terrain: WorldTerrain
     private let region: WorldRegion
     private let stops: [(position: WorldPoint, radiusMM: Double)]
-    private let isPath: [Bool]
 
     init(region: WorldRegion, terrain: WorldTerrain) {
         self.region = region
@@ -23,7 +24,6 @@ struct WorldSurface: Sendable {
             let own = node.kind == "boss" ? bossRadius : nil
             return (node.road, Double(own ?? WorldRegistry.stageRadiusMM))
         }
-        isPath = region.legs.map { $0.kind == "shortcut" }
     }
 
     /// One region's draws. Pass the same one for every corner of a tile.
@@ -47,25 +47,23 @@ struct WorldSurface: Sendable {
         let road = Double(column.sampleY) + Self.rise(on: leg, atS: column.sMM) * column.along
 
         let stop = nearestStop(x: x, z: z)
-        // Level inside a stop, the land's own again three metres further out.
+        // Smooth inside a stop, the land's own again three metres further out.
         let wild = Self.clamp((stop.distance - stop.radius + 1_000) / 3_000)
         let bank = Self.clamp((fromMiddle - Self.carriagewayMM) / Self.bankMM)
-        // The relief starts at the nearest sample's distance, which is a
-        // little over the distance from the middle, so the road stays level.
-        let relief = fromMiddle <= Self.carriagewayMM ? 0 : column.relief
-        let height = road + (Double(column.baseMM) * bank + relief) * wild
+        let hill = Self.clamp((fromMiddle - Self.carriagewayMM) / Self.hillsideMM)
+        let height = road + (Double(column.baseMM) * bank + column.swellMM * hill) * wild
         let water = column.water.map { WorldMath.mm($0) }
 
-        // A ragged edge. The lattice is the ground's own, read far from any
-        // region, so no new draw is needed.
+        // The trodden middle, with a ragged edge, and the open ground of a
+        // stop. A short cut is trodden like any road: a narrower one would end
+        // in a hard line where the two meet. The lattice is the ground's own,
+        // read far from any region, so no new draw is needed.
         let ragged = WorldNoise.noise2(noise, Double(x) / 1_500 + 4_096, Double(z) / 1_500 + 4_096)
-        var shows = isPath[column.leg]
-            ? 0.6 * (1 - Self.clamp((fromMiddle - Self.pathMM * 0.6 - 200 * ragged) / 400))
-            : 1 - Self.clamp((fromMiddle - 900 - 500 * ragged) / 600)
-        shows = max(shows, 0.8 * Self.clamp((stop.radius * 0.8 - stop.distance - 600 * ragged) / 1_500))
+        let trodden = 1 - Self.clamp((fromMiddle - 500 - 500 * ragged) / 500)
+        let open = 0.8 * Self.clamp((stop.radius * 0.8 - stop.distance - 600 * ragged) / 1_500)
         return Corner(
             heightMM: height, waterMM: water.flatMap { Double($0) > height ? $0 : nil },
-            roadPerMille: WorldMath.mm(shows * 1000), leg: column.leg, sMM: column.sMM)
+            roadPerMille: WorldMath.mm(max(trodden, open) * 1000), leg: column.leg, sMM: column.sMM)
     }
 
     /// From the middle of the nearest road. Between two samples that is the

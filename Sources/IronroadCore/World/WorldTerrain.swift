@@ -52,7 +52,7 @@ public struct WorldTerrain: Sendable {
     /// the same one for every point of a region.
     public func ground(x: Int, z: Int, noise: WorldStreams) -> Ground {
         let made = column(x: x, z: z, noise: noise)
-        let land = Double(made.sampleY) + Double(made.baseMM) + made.relief
+        let land = Double(made.sampleY) + Double(made.baseMM) + made.swellMM * made.ramp
         if let water = made.water, water >= land { return Ground(heightMM: WorldMath.mm(water), isWater: true) }
         return Ground(heightMM: WorldMath.mm(land), isWater: false)
     }
@@ -70,8 +70,10 @@ public struct WorldTerrain: Sendable {
         let along: Double
         let across: Double
         let baseMM: Int
-        /// The land's own rise or fall, nothing at the road's edge.
-        let relief: Double
+        /// How far the land itself rises or falls here, once it is clear of
+        /// the road, and how much of that shows this near to it (§6.3).
+        let swellMM: Double
+        let ramp: Double
         /// The water's height, on the side of the road that has any.
         let water: Double?
     }
@@ -88,7 +90,7 @@ public struct WorldTerrain: Sendable {
         return Column(
             leg: leg, sMM: sample.sMM, sampleY: sample.position.y,
             along: dx * sample.tangent.x + dz * sample.tangent.z, across: u,
-            baseMM: numbers.baseMM, relief: Double(numbers.amplitudeMM) * (2.0 * n - 1.0) * ramp,
+            baseMM: numbers.baseMM, swellMM: Double(numbers.amplitudeMM) * (2.0 * n - 1.0), ramp: ramp,
             water: isWaterSide ? numbers.waterMM.map { Double(sample.position.y) + Double($0) } : nil)
     }
 
