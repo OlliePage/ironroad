@@ -64,3 +64,8 @@ script can read the canvas by itself. A screen that was never drawn is drawn on 
 The eight rest screens and the twelve of a hold drawn on 28 December 2026 (AD-050 and AD-052 in the decision log), and the
 twenty of a run drawn that day for slice 6, the six of slice 4 (a lift's page, the finish with several records, the iPad's record
 in reach), three of the medals (`MedalPage`, `PadMedalGold`, `PadMedalDone`) the nine of a player's own exercise for slice 10 and the Watch's two lists of exercises for slice 8 (`WatchSwap`, `WatchAdd`), are not on the canvas yet, so `live` calls them gone from it. Once they are there, take each one's file from the canvas and pin it again.
+
+`DoneListed` (slice 19) comes from another canvas, https://claude.ai/artifact/RNXY5Yw94aiLnSzPkLuR5S , so `live` calls it gone as well. Its
+picture was drawn from the board's file with the app's own art. The answer behind it (Ollie, 28 December 2026, "B": finished exercises are
+still listed) is newer than two lines slice 1 was judged by, which say they are not: `last-exercise` of `SetsCable` and `comes-next` of
+`SetsDumbbell`. Whoever compares those two screens next answers both lines with it.

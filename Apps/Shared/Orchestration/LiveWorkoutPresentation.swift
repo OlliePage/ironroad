@@ -232,8 +232,9 @@ struct LiveWorkoutPresentation {
         let sets = [set.target, last(row), set.set]
         let changed = set.set.repetitions == set.target?.repetitions ? nil : set.set.repetitions
         // One that is logged and being put right opens on what it says.
+        let holds = set.loggedAt == nil ? sets : [set.set]
         let aim = kind(block) == .timed
-            ? (set.loggedAt == nil ? sets : [set.set]).lazy.compactMap { $0?.durationSeconds }.first.map { Int(($0 / Double(LiveWorkoutScorer.holdStep)).rounded()) }
+            ? holds.lazy.compactMap { $0?.durationSeconds }.first.map { Int(($0 / Double(LiveWorkoutScorer.holdStep)).rounded()) }
             : changed ?? sets.lazy.compactMap { $0?.repetitions }.first
         return min(max(1, aim ?? Self.usualAim), LiveWorkoutScorer.stripLength(workout, row: row))
     }

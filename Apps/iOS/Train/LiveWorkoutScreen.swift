@@ -72,7 +72,7 @@ struct LiveWorkoutScreen: View {
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.workout" : "train.workout.shrunk")
         .task(id: store.hit?.id) { await followHit() }
-        .task(id: RoadTurn(workout: workout, isBlocked: place.panel != nil || workout.reopened != nil, waits: store.roadWaitsUntil, isPad: isPad)) { await followRest() }
+        .task(id: RoadTurn(workout: workout, isBlocked: isRoadBlocked, waits: store.roadWaitsUntil, isPad: isPad)) { await followRest() }
         .task(id: restEnd) { await goOnWhenRestEnds() }
         .task(id: workout.hold) { await followHold() }
         .task(id: workout.unpriced) { await priceNew() }
@@ -97,6 +97,9 @@ struct LiveWorkoutScreen: View {
             // Another set was logged, and that one is followed instead.
         }
     }
+
+    /// Nothing opens over a panel, nor over a finished exercise the player has open again.
+    private var isRoadBlocked: Bool { place.panel != nil || workout.reopened != nil }
 
     /// What the road opens or closes by, but for the time.
     private struct RoadTurn: Equatable {

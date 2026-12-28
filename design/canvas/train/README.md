@@ -8,7 +8,7 @@ Boards for built or planned slices are in `design/contract/train/`; that folder 
 - `Kin*`: the same runner drawn for the Forge, a short screen and the Watch.
 - `Map`: the inked map, slice 16. Held: Ollie asked how its mountains scale (slice 16's plan, "Held").
 - `DoneListed`: finished exercises listed in green, chosen by Ollie on 28 December 2026 for card `sh-train-finished-list`. It comes from
-  another canvas, https://claude.ai/artifact/RNXY5Yw94aiLnSzPkLuR5S , so it is not in `canvas.json`.
+  another canvas, https://claude.ai/artifact/RNXY5Yw94aiLnSzPkLuR5S , so it is not in `canvas.json`. Now pinned in `design/contract/train/` too, slice 19.
 - `Count`, `Piece-i6t9`: working pieces, not screens.
 
 Before building from a board, compare it with the live canvas: https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9 .
