@@ -1974,7 +1974,7 @@
       "id": "wd-region-tiers",
       "area": "world",
       "title": "Regions tiered behind bosses",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Defeating a region's boss opens the next terrain, with a higher Move Point cost per leg and harder species as the tier rises (every third region, in the world contract); bosses gate the next tier and nothing else; the current region never runs dry. Region progression is world state and never replays. Move Points do not grow with level, so the only price ladder on record, 1, 2, 4, 7 and 10 a leg, is a stand-in for Ollie to look at. Dens, gathering places and a fair walk back to the boss need generator 1.1.0. Decisions 9 and 27.",
       "depends": [
@@ -1987,7 +1987,8 @@
         "docs/superpowers/plans/2026-12-22-next-features/tiers.md",
         "docs/superpowers/plans/2026-12-22-next-features/dens.md"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-28",
+      "session": "claude/wd-region-tiers — a beaten boss opens the next region, with dens and gathering places, behind the closed world"
     },
     {
       "id": "wd-move-point-economy",

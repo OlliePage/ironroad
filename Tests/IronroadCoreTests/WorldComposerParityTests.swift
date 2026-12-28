@@ -26,10 +26,10 @@ struct WorldComposerParityTests {
     private static func strings(_ value: WorldJSON) -> [String] { (value.arrayValue ?? []).compactMap(\.stringValue) }
 
     private static func region(levels: WorldJSON?, params overrides: WorldJSON?, seed: WorldJSON?) throws -> WorldRegion {
-        var params = WorldGenParams.default
+        var params = WorldGenParams(generator: "1.0.0")
         if case .object(let fields) = overrides { try params.apply(overrides: fields) }
         return try WorldGenerator.generate(
-            seed: #require(UInt64(seed?.stringValue ?? "", radix: 16)), levels: ints(#require(levels)), params: params)
+            version: "1.0.0", seed: #require(UInt64(seed?.stringValue ?? "", radix: 16)), levels: ints(#require(levels)), params: params)
     }
 
     private static func goldenRegion(_ name: String) throws -> WorldRegion {

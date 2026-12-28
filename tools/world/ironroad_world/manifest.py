@@ -23,7 +23,6 @@ from pathlib import Path
 
 import numpy as np
 
-from . import contract
 from .document import canonical_json
 from .validate import Finding
 
@@ -131,6 +130,7 @@ def _fingerprint(inputs: list[dict], toolchain: dict) -> str:
 def build_manifest(
     *,
     kind: str,
+    contract_version: str,
     spec_path,
     source_paths=(),
     output_paths=(),
@@ -142,7 +142,7 @@ def build_manifest(
     `spec_path` is the spec (or region document, for a `compose`d vista) that
     was built; `source_paths` are any further inputs it names (for a vista,
     the region document it was composed from); `output_paths` are every file
-    the build wrote.
+    the build wrote. `contract_version` is the output document's own.
     """
     spec_entry = _hash_entry(spec_path)
     inputs = [dict(spec_entry)]
@@ -169,7 +169,7 @@ def build_manifest(
     fingerprint = _fingerprint(inputs, toolchain)
 
     return {
-        "contract": contract.CONTRACT_VERSION,
+        "contract": contract_version,
         "kind": kind,
         "spec": spec_entry,
         "inputs": inputs,

@@ -1,0 +1,624 @@
+{
+  "biome_bands": [
+    {
+      "biome": "shingle_coast",
+      "from_depth": 0,
+      "to_depth": 3
+    },
+    {
+      "biome": "flooded_causeway",
+      "from_depth": 3,
+      "to_depth": 5
+    },
+    {
+      "biome": "lowland_moor",
+      "from_depth": 5,
+      "to_depth": 9
+    }
+  ],
+  "boss": {
+    "id": "ash_king",
+    "node": "the_ash_king"
+  },
+  "content_size": {
+    "height": 1360,
+    "width": 1024
+  },
+  "contract": "1.1.0",
+  "generator": "1.1.0",
+  "id": "region_0000000000000009",
+  "legs": [
+    {
+      "arc_mm": 132660,
+      "control_mm": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -12334,
+          -4383,
+          42240
+        ],
+        [
+          -25410,
+          -8766,
+          84252
+        ],
+        [
+          -38594,
+          -13149,
+          126232
+        ]
+      ],
+      "cost_mp": 11,
+      "from": "wrack_head",
+      "id": "wrack_head_shingle_spring",
+      "kind": "road",
+      "length_m": 132,
+      "to": "shingle_spring"
+    },
+    {
+      "arc_mm": 180889,
+      "control_mm": [
+        [
+          -38594,
+          -13149,
+          126232
+        ],
+        [
+          -74922,
+          -7533,
+          174042
+        ],
+        [
+          -109484,
+          -1918,
+          223087
+        ],
+        [
+          -141839,
+          3698,
+          273679
+        ]
+      ],
+      "cost_mp": 15,
+      "from": "shingle_spring",
+      "id": "shingle_spring_gull_rest",
+      "kind": "road",
+      "length_m": 180,
+      "to": "gull_rest"
+    },
+    {
+      "arc_mm": 156033,
+      "control_mm": [
+        [
+          -141839,
+          3698,
+          273679
+        ],
+        [
+          -186260,
+          3571,
+          300720
+        ],
+        [
+          -229568,
+          3443,
+          329541
+        ],
+        [
+          -274136,
+          3316,
+          356346
+        ]
+      ],
+      "cost_mp": 13,
+      "from": "gull_rest",
+      "id": "gull_rest_low_causeway",
+      "kind": "road",
+      "length_m": 156,
+      "to": "low_causeway"
+    },
+    {
+      "arc_mm": 144444,
+      "control_mm": [
+        [
+          -274136,
+          3316,
+          356346
+        ],
+        [
+          -307037,
+          4689,
+          391375
+        ],
+        [
+          -344731,
+          6062,
+          421441
+        ],
+        [
+          -377722,
+          7435,
+          456377
+        ]
+      ],
+      "cost_mp": 12,
+      "from": "low_causeway",
+      "id": "low_causeway_salt_cart",
+      "kind": "road",
+      "length_m": 144,
+      "to": "salt_cart"
+    },
+    {
+      "arc_mm": 168667,
+      "control_mm": [
+        [
+          -377722,
+          7435,
+          456377
+        ],
+        [
+          -422120,
+          2393,
+          490511
+        ],
+        [
+          -466972,
+          -2649,
+          524043
+        ],
+        [
+          -511894,
+          -7691,
+          557482
+        ]
+      ],
+      "cost_mp": 14,
+      "from": "salt_cart",
+      "id": "salt_cart_long_ditch",
+      "kind": "road",
+      "length_m": 168,
+      "to": "long_ditch"
+    },
+    {
+      "arc_mm": 132658,
+      "control_mm": [
+        [
+          -511894,
+          -7691,
+          557482
+        ],
+        [
+          -550978,
+          -10857,
+          577786
+        ],
+        [
+          -587082,
+          -14023,
+          603253
+        ],
+        [
+          -626210,
+          -17189,
+          623482
+        ]
+      ],
+      "cost_mp": 11,
+      "from": "long_ditch",
+      "id": "long_ditch_peat_rest",
+      "kind": "road",
+      "length_m": 132,
+      "to": "peat_rest"
+    },
+    {
+      "arc_mm": 96300,
+      "control_mm": [
+        [
+          -626210,
+          -17189,
+          623482
+        ],
+        [
+          -654994,
+          -19076,
+          637627
+        ],
+        [
+          -682560,
+          -20962,
+          653882
+        ],
+        [
+          -709349,
+          -22849,
+          671482
+        ]
+      ],
+      "cost_mp": 8,
+      "from": "peat_rest",
+      "id": "peat_rest_peat_cairn",
+      "kind": "road",
+      "length_m": 96,
+      "to": "peat_cairn"
+    },
+    {
+      "arc_mm": 120684,
+      "control_mm": [
+        [
+          -709349,
+          -22849,
+          671482
+        ],
+        [
+          -742691,
+          -26104,
+          693733
+        ],
+        [
+          -779086,
+          -29360,
+          710695
+        ],
+        [
+          -813273,
+          -32615,
+          731482
+        ]
+      ],
+      "cost_mp": 10,
+      "from": "peat_cairn",
+      "id": "peat_cairn_moor_den",
+      "kind": "road",
+      "length_m": 120,
+      "to": "moor_den"
+    },
+    {
+      "arc_mm": 156793,
+      "control_mm": [
+        [
+          -813273,
+          -32615,
+          731482
+        ],
+        [
+          -857520,
+          -37746,
+          758844
+        ],
+        [
+          -903197,
+          -42877,
+          783730
+        ],
+        [
+          -948374,
+          -48008,
+          809482
+        ]
+      ],
+      "cost_mp": 13,
+      "from": "moor_den",
+      "id": "moor_den_the_ash_king",
+      "kind": "road",
+      "length_m": 156,
+      "to": "the_ash_king"
+    },
+    {
+      "arc_mm": 146745,
+      "control_mm": [
+        [
+          -274136,
+          3316,
+          356346
+        ],
+        [
+          -304359,
+          4689,
+          394779
+        ],
+        [
+          -334582,
+          6062,
+          433213
+        ],
+        [
+          -364805,
+          7435,
+          471646
+        ]
+      ],
+      "cost_mp": 10,
+      "from": "low_causeway",
+      "id": "low_causeway_low_cache",
+      "kind": "road",
+      "length_m": 120,
+      "to": "low_cache"
+    },
+    {
+      "arc_mm": 170909,
+      "control_mm": [
+        [
+          -364805,
+          7435,
+          471646
+        ],
+        [
+          -413835,
+          2393,
+          500258
+        ],
+        [
+          -462864,
+          -2649,
+          528870
+        ],
+        [
+          -511894,
+          -7691,
+          557482
+        ]
+      ],
+      "cost_mp": 12,
+      "from": "low_cache",
+      "id": "low_cache_long_ditch",
+      "kind": "road",
+      "length_m": 144,
+      "to": "long_ditch"
+    }
+  ],
+  "levels": [
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    30,
+    90,
+    90,
+    40,
+    20
+  ],
+  "music": {
+    "air": 397,
+    "drone": 193,
+    "tempo": 908,
+    "weight": 193
+  },
+  "name": "The Shingle",
+  "nodes": [
+    {
+      "depth": 0,
+      "id": "wrack_head",
+      "kind": "waypoint",
+      "lane": 0,
+      "name": "Wrack Head",
+      "position": {
+        "x": 541,
+        "y": 1265
+      },
+      "road": {
+        "x_mm": 0,
+        "y_mm": 0,
+        "z_mm": 0
+      }
+    },
+    {
+      "depth": 1,
+      "gather_table": "spring",
+      "id": "shingle_spring",
+      "kind": "gather",
+      "lane": 0,
+      "name": "Shingle Spring",
+      "position": {
+        "x": 494,
+        "y": 1135
+      },
+      "road": {
+        "x_mm": -38594,
+        "y_mm": -13149,
+        "z_mm": 126232
+      }
+    },
+    {
+      "depth": 2,
+      "id": "gull_rest",
+      "kind": "campfire",
+      "lane": 0,
+      "name": "Gull Rest",
+      "position": {
+        "x": 501,
+        "y": 1005
+      },
+      "road": {
+        "x_mm": -141839,
+        "y_mm": 3698,
+        "z_mm": 273679
+      }
+    },
+    {
+      "depth": 3,
+      "id": "low_causeway",
+      "kind": "waypoint",
+      "lane": 0,
+      "name": "Low Causeway",
+      "position": {
+        "x": 509,
+        "y": 875
+      },
+      "road": {
+        "x_mm": -274136,
+        "y_mm": 3316,
+        "z_mm": 356346
+      }
+    },
+    {
+      "depth": 4,
+      "id": "salt_cart",
+      "kind": "merchant",
+      "lane": 0,
+      "name": "Salt Cart",
+      "position": {
+        "x": 532,
+        "y": 745
+      },
+      "road": {
+        "x_mm": -377722,
+        "y_mm": 7435,
+        "z_mm": 456377
+      }
+    },
+    {
+      "depth": 5,
+      "id": "long_ditch",
+      "kind": "waypoint",
+      "lane": 0,
+      "name": "Long Ditch",
+      "position": {
+        "x": 517,
+        "y": 615
+      },
+      "road": {
+        "x_mm": -511894,
+        "y_mm": -7691,
+        "z_mm": 557482
+      }
+    },
+    {
+      "depth": 6,
+      "id": "peat_rest",
+      "kind": "campfire",
+      "lane": 0,
+      "name": "Peat Rest",
+      "position": {
+        "x": 508,
+        "y": 485
+      },
+      "road": {
+        "x_mm": -626210,
+        "y_mm": -17189,
+        "z_mm": 623482
+      }
+    },
+    {
+      "depth": 7,
+      "id": "peat_cairn",
+      "kind": "event",
+      "lane": 0,
+      "name": "Peat Cairn",
+      "position": {
+        "x": 505,
+        "y": 355
+      },
+      "road": {
+        "x_mm": -709349,
+        "y_mm": -22849,
+        "z_mm": 671482
+      }
+    },
+    {
+      "depth": 8,
+      "id": "moor_den",
+      "kind": "den",
+      "lane": 0,
+      "name": "Moor Den",
+      "position": {
+        "x": 484,
+        "y": 225
+      },
+      "road": {
+        "x_mm": -813273,
+        "y_mm": -32615,
+        "z_mm": 731482
+      },
+      "species": "fell_wolf"
+    },
+    {
+      "depth": 9,
+      "id": "the_ash_king",
+      "kind": "boss",
+      "lane": 0,
+      "name": "The Ash King",
+      "position": {
+        "x": 494,
+        "y": 95
+      },
+      "road": {
+        "x_mm": -948374,
+        "y_mm": -48008,
+        "z_mm": 809482
+      }
+    },
+    {
+      "depth": 4,
+      "id": "low_cache",
+      "kind": "treasure",
+      "lane": 1,
+      "name": "Low Cache",
+      "position": {
+        "x": 694,
+        "y": 745
+      },
+      "road": {
+        "x_mm": -364805,
+        "y_mm": 7435,
+        "z_mm": 471646
+      }
+    }
+  ],
+  "params": {
+    "affinity_gain": 1000,
+    "boss_camp_gap_min": 3,
+    "camp_first_max": 3,
+    "camp_gap_max": 5,
+    "den_max": 2,
+    "den_min": 1,
+    "forks_max": 2,
+    "gate_ladder": [
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90
+    ],
+    "gate_weights": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      3,
+      1,
+      3,
+      3,
+      3
+    ],
+    "gather_max": 2,
+    "gather_min": 1,
+    "largest_single_spend": 18,
+    "leg_cost_max": 15,
+    "leg_cost_min": 8,
+    "legs_max": 15,
+    "legs_min": 9,
+    "metres_per_mp": 12,
+    "region_index": 4,
+    "reveal_legs": 4,
+    "shortcuts_max": 2
+  },
+  "seed": "0000000000000009"
+}
