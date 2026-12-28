@@ -17,6 +17,8 @@ struct TrialRecordTests {
         let back = TrialRecord(record.text)
         #expect(back == record && back.lines.dropFirst() == ["0.0, session started", "84.0, gap distance 17"])
         #expect(TrialRecord.header(try #require(back.lines.first)) == Self.header("running"))
+        // What the next event's time is counted from, once the app has been closed and opened again.
+        #expect(back.startedAt == Self.header("running").startedAt && TrialRecord().startedAt == nil)
     }
 
     @Test("The oldest event goes first, and a header with its last one")

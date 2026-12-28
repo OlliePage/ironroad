@@ -12597,7 +12597,7 @@
       "id": "qa-train-replay",
       "area": "quality",
       "title": "Every Train workout replayed together",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "All that Train built is checked again as one, before it is tried on real devices.",
       "depends": [
@@ -12637,7 +12637,8 @@
         "docs/superpowers/plans/2026-12-27-train-17-tried-and-mended.md"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/qa-train-replay — The reader that replays a trial record as a test, and the page for Ollie"
     },
     {
       "id": "qa-train-hands-on",

@@ -67,6 +67,9 @@ public struct TrialRecord: Sendable, Equatable {
 
     public var text: String { lines.map { $0 + "\n" }.joined() }
 
+    /// START of the workout it is on, to the second. Nil before the first.
+    public var startedAt: Date? { lines.last { $0.hasPrefix("{") }.flatMap { Self.header($0) }?.startedAt }
+
     public static func header(_ line: String) -> TrialRecordHeader? {
         try? JSONDecoder.trial.decode(TrialRecordHeader.self, from: Data(line.utf8))
     }
