@@ -8,7 +8,7 @@ gives them the iPhone's numbers.
 name, wherever the file was there already, and the animation lines of the lift, finish, rest and hold screens with commits from
 the same day. No number of an accepted screen was changed or lost since. The pill came later and has only its board to be held to.
 
-**Two curves have never been the board's** (rows 6 and 27). Both are small. The mends are at the foot and are not made yet.
+**Two curves were never the board's** (rows 6 and 27). Both are small. They were mended after this reading, in ff3e55720, as written at the foot. Nothing has been built or run with them yet.
 
 This is a reading of the code and the boards. Nothing was built, run or filmed for it.
 
@@ -101,7 +101,7 @@ More skills than fit in 7.7 s are shortened together (plan 2). Push A takes 7.6 
 ## The two mends
 
 Neither can change a figure or a length. The first makes Hit's `total-waits` truer, which wants the total "at normal size" at
-1,270 ms: it is 1.035 there now and would be 1.003. By hand, the tests of `swell` hold with it. The second has no test.
+1,270 ms: it was 1.035 there and is now 1.003. By hand, the tests of `swell` hold with it. The second has no test.
 
 ```diff
 --- Apps/Shared/Orchestration/LiveWorkoutPresentation.swift, SetHitMotion.swell
