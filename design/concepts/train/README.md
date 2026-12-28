@@ -32,7 +32,7 @@ playable boards are at <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 | `09-locked-phone` | The Lock Screen panel at rest over, with no rest, all done, a first-time lift, a hold, the longest name and a body-weight lift, with −1 and +1 for the reps | Look approved with the `LockScreen` board; −1 and +1 chosen by Ollie, 28 December 2026; the other states proposed |
 | `09-locked-phone-run` | The Lock Screen panel of a run: behind, nobody to race, no heart rate, paused, after the app has gone, and with no distance. Then a lift's record on it | Look approved with the `RunLock` board; these states proposed, 28 December 2026 |
 | `06-where-it-fits` | Where the new tab and screens sit | Proposed |
-| `map-proof/sheet`, `map-proof/growing` | Twenty made-up runs drawn as inked maps by `tools/art/run_map_proof.py`, and three filling in | Sent to Ollie on 27 December 2026. Not yet approved |
+| `map-proof/sheet`, `map-proof/growing` | Twenty made-up runs drawn as inked maps by `tools/art/run_map_proof.py`, and three filling in | Look approved by Ollie on 28 December 2026: "Do these run maps look like maps somebody drew?" "Yes". How the red mountains scale is open |
 
 **Rejected by Ollie, 27 December 2026; do not bring back:** the forge scene and struck coin during
 a set, the red head splat, the iPhone's full-screen medal (the Watch's stays, with the light Ollie asked for round its edge), level-ups during a workout, "Bench taken?", a record

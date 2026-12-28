@@ -23,17 +23,23 @@ and `sh-train-map` (16c; `shell`, L; after that). 16a and 16b are released as `d
 **Pull requests, merged in order:** 16a layout and progress, no screen (Tasks 2, 3). 16b painter and art (4). 16c the view, the finish, the
 release (5 to 7).
 
-## Held: how level mountains scale (28 December 2026)
+## The look is approved; how level mountains scale is still open (28 December 2026)
 
-**Do not build this slice yet.** Shown the maps, Ollie did not say whether they look hand drawn, and asked instead: "So those red
+**The look: yes.** At about 20:46 on 28 December 2026 Ollie was shown `design/concepts/train/map-proof/sheet.png`, twenty made-up runs
+drawn as maps, was asked "Do these run maps look like maps somebody drew?" and answered **"Yes"**, told that a builder would start that night.
+So the maps may be built. **That "Yes" settles the look and not the scaling:** the question below had been asked a few minutes earlier and is
+not answered. Which mountains stand, how big they are and what they are named is kept in one small function, written last, and nothing else
+leans on its numbers. A run with no levels has no red mountain, which needs no decision.
+
+**The question that is open.** Earlier that evening, shown the maps, Ollie had asked: "So those red
 mountains are when there are level-ups in that specific run. How does this scale and generalise? What if there are no levels to be had?
 What if the user would level up 5 times, or 15 times, or 25 times? How does it scale?"
 
 This plan does not answer that: it allows four mountains, one for each level, and leaves a fifth to the strip.
 
 **Proposed by Claude, not decided by Ollie:** one mountain for each skill, not for each level; taller the more levels it gained; named
-with the range, such as "Calves 48 to 53". No levels means no red mountain. Ollie sees maps with 0, 1, 5, 15 and 25 levels before
-anything here is built. They are drawn: `design/concepts/train/map-proof/levels-ring.png` and `levels-city-blocks.png`, by
+with the range, such as "Calves 48 to 53". No levels means no red mountain. Ollie is being shown maps with 0, 1, 5, 15 and 25 levels.
+They are drawn: `design/concepts/train/map-proof/levels-ring.png` and `levels-city-blocks.png`, by
 `docs/handover/2026-12-28-train/tools/draw_map_levels.py`. A run pays five skills at most (Endurance, Conditioning, Calves, Quads and
 Hamstrings: `ActivityScoringRules.swift`), so a run's map never has more than five. All five found room on the three routes tried (ring,
 city blocks, lollipop); narrow routes such as the track and the canal are untried. Size a rock by its height, 46 + 30 times the square root
