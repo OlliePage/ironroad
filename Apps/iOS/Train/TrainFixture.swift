@@ -170,6 +170,8 @@ enum TrainFixture {
         case .rush, .padRush: 0.75
         case .padRushUp: 2.6
         case .rushUp: 4.3
+        // You have just gone past, and the words are up.
+        case .runPass: 0.5
         // As dark as it gets, and long after the two presses.
         case .runPause, .ridePause, .rowPause, .padRowPause, .padRunPause, .padRidePause: 0.4
         case .medalPause: 64
