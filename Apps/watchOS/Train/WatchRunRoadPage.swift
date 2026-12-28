@@ -86,7 +86,7 @@ struct WatchRunGoing: View {
     }
 
     private func pause(_ scale: WatchBoardScale) -> some View {
-        Button(RunCopy.pause) {
+        Button(RunCopy.pause.uppercased()) {
             run.showsPause = false
             run.live.pause()
         }
@@ -138,24 +138,23 @@ private struct WatchRunRoad: View {
                 .placed(scale, 118, 138, 1, 66)
             if let beats = numbers.beats {
                 HStack(spacing: scale(5)) {
-                    Image("WatchHitPoints").resizable().interpolation(.none).scaledToFit().frame(width: scale(28), height: scale(28))
-                        // The picture stands on black.
-                        .blendMode(.screen)
+                    WatchRunHeart(size: scale(28))
                     Text(beats).font(IronroadStyle.gameFont(size: scale(36))).foregroundStyle(WatchTrainColour.cream).lineLimit(1)
                 }
                 .placed(scale, 125, 138, 80, 32, alignment: .leading)
                 .accessibilityIdentifier("watch.run.heart")
             }
-            if let pace = numbers.pace {
+            // Pause stands over all from here down.
+            if let pace = numbers.pace, !run.showsPause {
                 HStack(alignment: .firstTextBaseline, spacing: scale(3)) {
-                    Text(pace).font(IronroadStyle.gameFont(size: scale(28))).foregroundStyle(WatchTrainColour.cream)
+                    Text(pace).font(IronroadStyle.gameFont(size: scale(28))).foregroundStyle(numbers.isFast ? WatchTrainColour.done : WatchTrainColour.cream)
                     Text(RunCopy.eachKilometre).font(IronroadStyle.gameFont(size: scale(15))).foregroundStyle(WatchTrainColour.quiet)
                 }
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .placed(scale, 128, 178, 76, 28, alignment: .leading)
                 .accessibilityIdentifier("watch.run.pace")
             }
-            WatchRunStrip(reading: reading, scale: scale)
+            if !run.showsPause { WatchRunStrip(reading: reading, scale: scale) }
         }
     }
 
@@ -164,8 +163,8 @@ private struct WatchRunRoad: View {
     private func left(_ numbers: RunNumbers) -> some View {
         if let distance = numbers.distance {
             WatchRunDistance(distance: distance, size: 54, unit: 15, unitColour: WatchTrainColour.quiet, scale: scale)
-                .placed(scale, 12, 138, 104, 44, alignment: .leading)
-            if let line = numbers.next ?? numbers.xp {
+                .placed(scale, 12, 130, 104, 54, alignment: .leading)
+            if let line = numbers.next ?? numbers.xp, !run.showsPause {
                 IronroadStyle.wordsText(line, size: scale(18)).font(IronroadStyle.gameFont(size: scale(18)))
                     .foregroundStyle(numbers.next == nil ? WatchTrainColour.quiet : WatchTrainColour.done)
                     .lineLimit(1).minimumScaleFactor(0.7)
@@ -178,15 +177,26 @@ private struct WatchRunRoad: View {
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .placed(scale, 12, 138, 102, 44, alignment: .leading)
                 .accessibilityIdentifier("watch.run.clock")
-            Text(numbers.isLooking ? RunCopy.lookingForYou : RunCopy.noDistance)
-                .font(IronroadStyle.gameFont(size: scale(16))).foregroundStyle(WatchTrainColour.quiet)
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .placed(scale, 12, 185, 104, 20, alignment: .leading)
+            if !run.showsPause {
+                Text(numbers.isLooking ? RunCopy.lookingForYou : RunCopy.noDistance)
+                    .font(IronroadStyle.gameFont(size: scale(16))).foregroundStyle(WatchTrainColour.quiet)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .placed(scale, 12, 185, 104, 20, alignment: .leading)
+            }
         }
     }
 }
 
-/// "4.18 km", the largest thing on its page.
+/// The heart beside its rate.
+struct WatchRunHeart: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image(Skill.conditioning.assetName).resizable().interpolation(.none).frame(width: size, height: size)
+    }
+}
+
+/// "4.18 km", the largest thing on its page. Its box is as tall as its letters, or they shrink to fit it.
 struct WatchRunDistance: View {
     let distance: String
     let size: CGFloat, unit: CGFloat
@@ -258,8 +268,8 @@ struct WatchRunScene: View {
 
     private func instant(_ race: RaceState, _ body: RunBody, _ reading: RunReading?, _ now: Date) -> RaceInstant {
         var instant = race.instant(atRaceSeconds: body.clock.raceSeconds(at: now))
-        guard body.metres != nil, reading?.isMeasured == false else { return instant }
-        // What measured it has gone. The road goes by at an ordinary pace, with nobody on it.
+        guard let reading, !reading.isMeasured else { return instant }
+        // Nothing measures it, or no longer. The road goes by at an ordinary pace, with nobody on it.
         let blind = RaceInstant(you: instant.you + body.clock.activeSeconds(at: now) * race.kit.usualSpeed)
         (instant.you, instant.isStanding) = (blind.you, body.clock.isPaused)
         (instant.ghosts, instant.stones, instant.name) = ([], [], nil)
@@ -379,7 +389,7 @@ struct WatchRunWristDown: View {
                     Color.black
                     if let distance = numbers.distance {
                         WatchRunDistance(distance: distance, size: 64, unit: 18, unitColour: WatchTrainColour.quiet, scale: scale)
-                            .placed(scale, 16, 62, 180, 56, alignment: .leading)
+                            .placed(scale, 16, 58, 180, 64, alignment: .leading)
                     }
                     Text(numbers.paused == nil ? RunCopy.minutes(reading.body.clock.activeSeconds(at: now)) : RunCopy.pausedHead)
                         .font(IronroadStyle.gameFont(size: scale(36))).foregroundStyle(WatchTrainColour.cream)

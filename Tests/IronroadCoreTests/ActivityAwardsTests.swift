@@ -11,6 +11,8 @@ struct ActivityAwardsTests {
         let health = ActivityAwards.healthRecordID(workoutUUID: "8F2B41C0-7E9D-4A65-83BA-1E7C9D05F3A2")
         #expect(health == "health-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2")
         let activity = ActivityAwards.activityID(foundingRecordID: hevy)
+        #expect(ActivityAwards.workoutID(foundingActivityID: activity) == "00000000-0000-0000-0000-000000000000")
+        for other in ["activity-health-0a", "activity-hevy--3", "activity-hevy-w", "w"] { #expect(ActivityAwards.workoutID(foundingActivityID: other) == nil) }
         #expect(activity == "activity-hevy-00000000-0000-0000-0000-000000000000-4")
         #expect(ActivityAwards.isActivityAwardID(activity))
         #expect(!ActivityAwards.isActivityAwardID("derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"))
