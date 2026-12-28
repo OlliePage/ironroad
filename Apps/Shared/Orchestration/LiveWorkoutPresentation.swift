@@ -70,11 +70,12 @@ struct LiveWorkoutPresentation {
     func rows(_ block: LiveWorkout.Block) -> [Row] {
         let own = figures(block), kind = kind(block)
         let marks = SetComparison.marks(block.rows.map(\.set.kind)), records = LiveRecords(workout)
+        let inPanel = workout.correcting ?? workout.current
         return zip(block.rows, marks).map { row, mark in
             let reference = LiveWorkout.RowReference(block: block.id, row: row.id), last = last(reference)
-            let beaten = row.loggedAt == nil ? nil : SetComparison.line(row.set, last: last, kind: kind)
+            let beaten = row.loggedAt == nil || reference == inPanel ? nil : SetComparison.line(row.set, last: last, kind: kind)
             return Row(id: reference, mark: mark, kind: row.set.kind,
-                       state: row.loggedAt != nil ? .logged : reference == workout.current ? .current : .toDo,
+                       state: reference == inPanel ? .current : row.loggedAt != nil ? .logged : .toDo,
                        last: beaten ?? last.flatMap { Self.lastWords($0, kind: kind) }
                            ?? (own?.isFirstTime == true && own?.lastSets.isEmpty == true ? WorkoutLogCopy.firstTime : nil),
                        beatsLast: beaten != nil, load: Self.load(row.set, kind: kind), count: Self.count(row.set, kind: kind),
@@ -133,6 +134,13 @@ struct LiveWorkoutPresentation {
             ($0.loggedCount < $0.rows.count || partners.contains($0.id)) && $0.id != workout.inHand && $0.id != workout.next
         }
     }
+
+    /// The same where the finished ones have a place of their own below them.
+    var toDo: [LiveWorkout.Block] { stillToCome.filter { !$0.isFinished } }
+
+    /// Those with nothing left to do, in the workout's order, a superset's
+    /// partner as any other. Without the one in hand, whose sets are above.
+    var finished: [LiveWorkout.Block] { workout.blocks.filter { $0.isFinished && $0.id != workout.inHand } }
 
     /// "3 sets, 45 kg", and "Set 2 of 3, 28 kg" for one begun. The one in hand
     /// has its sets beside it, so it says only which.
@@ -223,8 +231,9 @@ struct LiveWorkoutPresentation {
         guard let block = workout.block(row.block), let set = workout.row(row) else { return Self.usualAim }
         let sets = [set.target, last(row), set.set]
         let changed = set.set.repetitions == set.target?.repetitions ? nil : set.set.repetitions
+        // One that is logged and being put right opens on what it says.
         let aim = kind(block) == .timed
-            ? sets.lazy.compactMap { $0?.durationSeconds }.first.map { Int(($0 / Double(LiveWorkoutScorer.holdStep)).rounded()) }
+            ? (set.loggedAt == nil ? sets : [set.set]).lazy.compactMap { $0?.durationSeconds }.first.map { Int(($0 / Double(LiveWorkoutScorer.holdStep)).rounded()) }
             : changed ?? sets.lazy.compactMap { $0?.repetitions }.first
         return min(max(1, aim ?? Self.usualAim), LiveWorkoutScorer.stripLength(workout, row: row))
     }

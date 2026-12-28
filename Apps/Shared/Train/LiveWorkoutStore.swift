@@ -274,6 +274,10 @@ final class LiveWorkoutStore {
 
     func undoLast(in block: UUID) { change { $0.undoLast(in: block) } }
 
+    /// What a set of a finished exercise should have said. It changes where it
+    /// stands (`LiveWorkout.putRight`): only `log` ever logs one.
+    func putRight(_ entry: LiveWorkout.Entry? = nil) { try? change { try $0.putRight(entry) } }
+
     /// DONE on a run, a row or a ride: the time typed, else the clock's.
     func logDistance(_ row: LiveWorkout.RowReference) { try? change { try $0.logDistance(row, at: now) } }
 
@@ -614,7 +618,7 @@ final class LiveWorkoutStore {
     private func showFigures(_ workout: LiveWorkout, _ scorer: LiveWorkoutScorer?, _ reading: LiveWorkoutScorer.Reading?) {
         self.reading = reading
         road = try? scorer?.road(workout, at: now)
-        guard let current = workout.current,
+        guard let current = workout.correcting ?? workout.current,
               workout.figures.exercises.first(where: { $0.templateID == workout.block(current.block)?.templateID })?.entryKind != .distance
         else {
             strip = []
