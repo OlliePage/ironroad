@@ -241,7 +241,7 @@ final class WrittenRace: RunSource {
     }
 
     private func hold(at now: Date) {
-        body?.turns?.take(0, at: now)
+        body?.turns?.pause(at: now)
         body?.clock.pause(at: now)
         body?.pauseRace(at: now)
     }

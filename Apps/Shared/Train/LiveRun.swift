@@ -365,7 +365,7 @@ final class LiveRun {
         }
         if let cadence = reading.cadence {
             var turns = next.turns ?? TurnCount()
-            turns.take(isPaused ? 0 : cadence, at: at)
+            if isPaused { turns.pause(at: at) } else { turns.take(cadence, at: at) }
             next.turns = turns
         }
         body = next
@@ -522,7 +522,7 @@ final class LiveRun {
         let at = now
         body?.clock.pause(at: at)
         body?.pauseRace(at: at)
-        body?.turns?.take(0, at: at)
+        body?.turns?.pause(at: at)
         // From here to `resume` the track is level. The last stroke before a pause
         // is on the machine too, and at the end it is taken in.
         let last = event == .finished ? distance?.newest?.metres : nil

@@ -94,8 +94,12 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         #expect(near(turns.count(at: Date(timeIntervalSince1970: 60)), 90, 1e-6) && turns.perMinute(at: Date(timeIntervalSince1970: 61)) == 90)
         // Three seconds without a word, and they stop. A pause stops them at once.
         #expect(near(turns.count(at: Date(timeIntervalSince1970: 300)), 93, 1e-6) && turns.perMinute(at: Date(timeIntervalSince1970: 300)) == nil)
-        turns.take(0, at: Date(timeIntervalSince1970: 60))
+        for second in 60..<70 { turns.pause(at: Date(timeIntervalSince1970: Double(second))) }
         #expect(near(turns.count(at: Date(timeIntervalSince1970: 300)), 90, 1e-6))
+        // What was last heard stays to be read until the pedals go round again.
+        #expect(turns.held == 90 && turns.perMinute(at: Date(timeIntervalSince1970: 70)) == 0)
+        turns.take(84, at: Date(timeIntervalSince1970: 71))
+        #expect(turns.held == nil && turns.perMinute(at: Date(timeIntervalSince1970: 71)) == 84)
 
         func ride(_ metres: Double, turns: Double? = nil, standing: Bool = false) -> JourneyFrame {
             var instant = RaceInstant(you: metres)
