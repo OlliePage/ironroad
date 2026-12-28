@@ -537,7 +537,8 @@ final class LiveRun {
     func keepGoing() {
         guard isFinishing else { return }
         body?.finishPressedAt = nil
-        (body?.typedMetres, body?.typedWatts) = (nil, nil)
+        body?.typedMetres = nil
+        body?.typedWatts = nil
         body?.save = .running
         // Its sources are gone if the app was closed on the finish.
         if let body, distance == nil, listening.isEmpty {
