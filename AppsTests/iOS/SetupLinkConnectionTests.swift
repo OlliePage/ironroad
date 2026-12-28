@@ -43,27 +43,28 @@ struct SetupLinkConnectionTests {
 
     private static func device(connectedBy saved: ServerWorldCredentials?) throws -> Device {
         let written = Written()
-        let settings = ConnectionSettings(defaults: try #require(UserDefaults(suiteName: "setup-link-\(UUID().uuidString)")),
-            activatesConnectivity: false, loadsStoredValues: false, bundledCredentials: { _ in nil },
+        let defaults = try #require(UserDefaults(suiteName: "setup-link-\(UUID().uuidString)"))
+        let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false, loadsStoredValues: false, bundledCredentials: { _ in nil },
             phoneProfileLoader: { .missing }, phoneProfileWriter: { _ in written.count += 1; return 0 })
         if let saved {
-            try #require(settings.save(serverURLString: saved.urlString, readKey: saved.readKey, appWriteKey: saved.appWriteKey,
-                                       notificationWriteKey: saved.notificationWriteKey, accountTag: saved.accountTag,
-                                       appleUserID: saved.appleUserID))
+            #expect(settings.save(serverURLString: saved.urlString, readKey: saved.readKey, appWriteKey: saved.appWriteKey,
+                                  notificationWriteKey: saved.notificationWriteKey, accountTag: saved.accountTag,
+                                  appleUserID: saved.appleUserID))
         }
         return Device(settings: settings, written: written)
     }
 
     private static func link(_ credentials: ServerWorldCredentials) throws -> URL {
-        try #require(URL(string: "ironroad://connect?code=" + SetupCode.encode(credentials)))
+        let code = try SetupCode.encode(credentials)
+        return try #require(URL(string: "ironroad://connect?code=" + code))
     }
 
     /// Whole, cut short, for a server nobody knows, able only to read, and with nothing in it.
     private static func links() throws -> [URL] {
         let elsewhere = ServerWorldCredentials(urlString: "https://elsewhere.invalid", readKey: "r", appWriteKey: "a", notificationWriteKey: "n")
         let reading = ServerWorldCredentials(urlString: another.urlString, readKey: "r", appWriteKey: "", notificationWriteKey: "")
-        return try [link(another), #require(URL(string: String(link(another).absoluteString.dropLast(30)))), link(elsewhere), link(reading),
-                    #require(URL(string: "ironroad://connect"))]
+        let whole = try link(another), short = String(whole.absoluteString.dropLast(30))
+        return [whole, try #require(URL(string: short)), try link(elsewhere), try link(reading), try #require(URL(string: "ironroad://connect"))]
     }
 
     @Test("Opening any link leaves a connected iPhone and iPad exactly as they were, shared keys or signed in",
@@ -176,7 +177,8 @@ struct SetupLinkConnectionTests {
         #expect(form.setupCode == "half" && form.linked != nil)
         var typed = Self.another
         typed.readKey = "typed-read"
-        #expect(form.apply(try SetupCode.encode(typed)) == .asksToReplace)
+        let code = try SetupCode.encode(typed)
+        #expect(form.apply(code) == .asksToReplace)
         #expect(form.typedReplacement != nil && form.linkedReplacement == nil)
     }
 }
