@@ -58,6 +58,9 @@ enum PhoneOutcomeLaunchRule: Sendable, Equatable {
 
 enum PhoneOutcomeDetail: Identifiable, Sendable, Equatable {
     case canonical(WorkoutOutcomePayload)
+    /// Only a past workout's forge, played again from its page in the Log. It
+    /// is no news: it pays nothing, and is never marked as seen.
+    case forgeAgain(WorkoutOutcomePayload)
     case correction(CorrectionOutcomePayload)
     case decayDigest(DecayDigestOutcomePayload)
     case connectionRequired(eventID: String, envelope: CachedNotificationEnvelope?)
@@ -66,6 +69,7 @@ enum PhoneOutcomeDetail: Identifiable, Sendable, Equatable {
     var id: String {
         switch self {
         case .canonical(let outcome): outcome.id
+        case .forgeAgain(let outcome): "forge-again:\(outcome.id)"
         case .correction(let correction): correction.id
         case .decayDigest(let digest): digest.id
         case .connectionRequired(let eventID, _), .unavailable(let eventID, _):
@@ -78,7 +82,7 @@ enum PhoneOutcomeDetail: Identifiable, Sendable, Equatable {
         case .canonical(let outcome): .outcome(outcome)
         case .correction(let correction): .correction(correction)
         case .decayDigest(let digest): .decayDigest(digest)
-        case .connectionRequired, .unavailable: nil
+        case .forgeAgain, .connectionRequired, .unavailable: nil
         }
     }
 

@@ -559,6 +559,15 @@ final class IronroadJourneyTests: XCTestCase {
         see("phone.workout.set.0.new-best")
         tap("phone.panel.back")
         see("phone.workout.new-best.2")
+        // Its forge plays again, and ends back on the same page.
+        for _ in 0..<8 where !element("phone.workout.details").exists { app.swipeUp() }
+        tapInView("phone.workout.details")
+        tapInView("phone.workout.forge-again")
+        tap("phone.forge.advance")
+        read("phone.forge.advance", "== 'Done'", 20)
+        tap("phone.forge.advance")
+        gone("phone.forge.advance")
+        see("phone.workout.forge-again")
         tap("phone.panel.back")
         // Whether two recordings are one workout is asked, and answered once.
         tapRow("Leg day")

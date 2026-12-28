@@ -11,6 +11,8 @@ struct PhoneKineticsForgeView: View {
     let totalXP: Double
     let receipt: KineticsForgeReceipt
     let onContinue: () -> Void
+    /// The button's words once it is over.
+    let doneTitle: String
     /// Shows one moment, for a picture. The button is pressed at three seconds.
     let previewTime: Double?
     /// The scene beside the words, or above them, in a panel that has its own
@@ -27,11 +29,12 @@ struct PhoneKineticsForgeView: View {
     @GestureState private var isPressing = false
 
     init(awards: [WorkoutOutcomeSkillAward], totalXP: Double, receipt: KineticsForgeReceipt, onContinue: @escaping () -> Void,
-         previewTime: Double? = nil, isWide: Bool = false, close: @escaping () -> Void = {}, skip: @escaping () -> Void = {}) {
+         doneTitle: String = "View rewards", previewTime: Double? = nil, isWide: Bool = false, close: @escaping () -> Void = {}, skip: @escaping () -> Void = {}) {
         self.awards = awards
         self.totalXP = totalXP
         self.receipt = receipt
         self.onContinue = onContinue
+        self.doneTitle = doneTitle
         self.previewTime = previewTime
         self.isWide = isWide
         self.close = close
@@ -112,7 +115,7 @@ struct PhoneKineticsForgeView: View {
         switch forge.phase {
         case .counting, .ready: "Forge your effort"
         case .forging: "Forging…"
-        case .done: "View rewards"
+        case .done: doneTitle
         }
     }
 
