@@ -8,7 +8,10 @@ final class IronroadTrainOwnExerciseTests: XCTestCase {
 
     override func setUpWithError() throws { continueAfterFailure = false }
     override func tearDownWithError() throws {
-        if (testRun?.totalFailureCount ?? 0) > 0 { photograph("Failed") }
+        if (testRun?.totalFailureCount ?? 0) > 0 {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "Failed"; shot.lifetime = .keepAlways; add(shot)
+        }
         app.terminate()
     }
 

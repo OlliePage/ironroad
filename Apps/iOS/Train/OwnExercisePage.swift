@@ -179,7 +179,7 @@ struct OwnExercisePage: View {
         } label: {
             Text(WorkoutLogCopy.removeExercise)
                 .font(IronroadStyle.gameFont(size: 20))
-                .foregroundStyle(TrainPalette.failure)
+                .foregroundStyle(TrainPalette.danger)
                 .padding(.horizontal, 16)
                 .frame(height: 44)
                 .contentShape(Rectangle())

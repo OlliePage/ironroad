@@ -284,7 +284,7 @@ enum TrainFixture {
         let read = TrainFiguresPayload(player: known.player, exercises: ids.compactMap { id in
             if let own = known.exercises.first(where: { $0.templateID == id }) { return own }
             if let own = made.withLock({ $0[id] }) {
-                let shares = [(own.main, 1)] + own.others.map { ($0, 0.33) }
+                let shares: [(Skill, Double)] = [(own.main, 1)] + own.others.map { ($0, 0.33) }
                 return TrainExerciseFigures(templateID: id, title: own.name, entryKind: own.counted.entryKind, needsWeight: false,
                                             shares: shares.map { .init(skill: $0.0.rawValue, share: $0.1) }, lastSets: [])
             }

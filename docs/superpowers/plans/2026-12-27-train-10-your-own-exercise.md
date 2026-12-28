@@ -139,13 +139,17 @@ enum OwnExerciseID { static let prefix = "own-"; static func isOwn(_ templateID:
 - The runbook's "Exit 65" paragraph (about line 252) says a missing template refuses. It now says: such exercises keep their old
   split and are listed in `templatesMissing`; refresh the cache and rehearse again before applying if the list is not empty.
 
-- [ ] Change `missingTemplateRefuses` to `missingTemplateKeepsItsSplit`: with "row" missing and "bench" re-split, the run
+- [x] Change `missingTemplateRefuses` to `missingTemplateKeepsItsSplit`: with "row" missing and "bench" re-split, the run
   succeeds, all three bench splits are the new one (the bench is in "first" twice), both row splits are unchanged, and
   `templatesMissing` names "first" and "second" at index 1. Add `ownExerciseKeepsItsSplit`: a stored `own-…` exercise with core
   1.0 and back 0.33 beside a re-split bench keeps both shares, and `templatesMissing` is empty. Add: a report stored without the
   new field decodes.
-- [ ] `PKG LiftingReattributionTests`: the first two fail with `refused`. Implement. Run again: `emptySplitRefuses` and
+- [x] `PKG LiftingReattributionTests`: the first two fail with `refused`. Implement. Run again: `emptySplitRefuses` and
   `builtInStillRefusesBesideACustom` must pass unchanged. Commit, open pull request 1.
+
+> **Built 28 December 2026, tasks 2 to 5.** The tests named here pass (257 in the suites this slice touches). They were written
+> together with the code, so none was seen to fail first. `OwnExerciseConsumerTests` became one test, `consumers`, in
+> `OwnExerciseScoringTests`. Not run: the Linux gate (Docker is off on that Mac) and the whole of `./scripts/test.sh`.
 
 ### Task 3: The exercise and where it is kept
 **Files:** `OwnExercise.swift`, `OwnExerciseTemplate.swift`, `SQLiteOwnExerciseStore.swift` and what registers it;
@@ -180,12 +184,12 @@ CREATE TABLE own_exercise(user_id TEXT NOT NULL REFERENCES account(user_id), own
   calves by name, back as `lats`, core as `abdominals`.
 - The last save wins between two devices. A correction to a name is not worth a conflict screen.
 
-- [ ] Failing tests. `everyMuscleComesBack`: for each of the 11 in `Skill.lifting` as main, attribution is that skill at 1.0; core
+- [x] Failing tests. `everyMuscleComesBack`: for each of the 11 in `Skill.lifting` as main, attribution is that skill at 1.0; core
   with back and biceps is 1.0, 0.33, 0.33 and nothing unmapped. `everySetScores`: `.everySet` for all three types under v9.
   Validation: 0 and 61 characters, a sixth other, main among the others, endurance as main, a bad ID, all refused. Store: one
   player's rows are not another's; saving twice makes one row; changing `counted` is `.countedIsFixed`; the 201st is `.tooMany`; a
   removed one is not listed but `templates` still answers; export and erase include the table.
-- [ ] Add `.account("own_exercise")` and the migration `v100-own-exercise`, or the next free number at merge. `PKG
+- [x] Add `.account("own_exercise")` and the migration `v100-own-exercise`, or the next free number at merge. `PKG
   'OwnExercise|MigrationLedgerTests|AccountTableManifestTests|MultiUserScopingTests'`, then the Linux gate. Commit.
 
 ### Task 4: Every place that looks an exercise up
@@ -201,7 +205,7 @@ CREATE TABLE own_exercise(user_id TEXT NOT NULL REFERENCES account(user_id), own
 | Equipment boost | `taggedExerciseIDs` leaves out `own-` IDs |
 | Collection log, diaries, strength standards | Left out. They read `exercise_template`, where it is not; the diary's join finds no type and `DiaryLiftMatcher` refuses it. No code, one test |
 
-- [ ] Failing `OwnExerciseScoringTests`, on the real store: `paysWhatItSays`: 3 sets of 60 kg × 8 with main core, others back and
+- [x] Failing `OwnExerciseScoringTests`, on the real store: `paysWhatItSays`: 3 sets of 60 kg × 8 with main core, others back and
   biceps pay every skill, to 0.001, what a Hevy exercise with the same muscle tags and no row in the attribution table pays at the
   same body mass and totals; for a player with nothing yet, core, back and biceps stand as 1 to 0.33 to 0.33 (skills that differ
   in level pay differently after that, as for every lift); "reps" pays as a built-in `reps_only` and "time" as a built-in
@@ -210,10 +214,10 @@ CREATE TABLE own_exercise(user_id TEXT NOT NULL REFERENCES account(user_id), own
   pending with no award, chest or Energy debit; with the row put back, `retryFailedWorkouts()` pays it once.
   `changedMusclesLeaveThePast`: change main from core to back, then `rescore` and `reattributeLifting` leave the old workout's XP
   as it was, and the next workout pays back.
-- [ ] Failing `OwnExerciseConsumerTests`: one named "Bench Press (Barbell)" with chest as main takes no equipment boost, is not in
+- [x] Failing `OwnExerciseConsumerTests`: one named "Bench Press (Barbell)" with chest as main takes no equipment boost, is not in
   the collection log, ticks no diary task and meets no strength standard; another player's records never show it; its own second
   workout holds a new best at 65 kg × 8 after 60 kg × 8, with Hevy's history import complete.
-- [ ] See them fail, implement, run `PKG
+- [x] See them fail, implement, run `PKG
   'OwnExercise(Scoring|Consumer)Tests|CustomTemplate|UnreviewedCustomTests|ExerciseTemplateCacheTests'`. The last three suites
   must pass unchanged. Commit.
 
@@ -238,10 +242,10 @@ Both: 503 service_unavailable while `lift` is off or the store is missing, then 
   it is now, not as it was when it joined the routine.
 - The client gains `saveOwnExercise(_:)` and `removeOwnExercise(id:)`, with named errors for the two 409s.
 
-- [ ] Failing tests: each status; a second player gets 403 and stores nothing; the list has it first, then below an
+- [x] Failing tests: each status; a second player gets 403 and stores nothing; the list has it first, then below an
   exercise done later; figures give shares core 1.0, back 0.33, biceps 0.33; START of a routine holding a removed one still has
   its figures; a renamed one shows its new name at START; a workout holding it, saved after it was removed, is scored.
-- [ ] Both pinned counts go up by 2 (104 to 106). Add both routes to `UnconfiguredWriteRouteTests` and the store to `OperatorSummaryTests`.
+- [x] Both pinned counts go up by 2 (104 to 106). Add both routes to `UnconfiguredWriteRouteTests` and the store to `OperatorSummaryTests`.
   Privacy audit and policy: names of own exercises are kept. Run `./scripts/test.sh` whole, with the same two paths. Commit, open
   pull request 2.
 

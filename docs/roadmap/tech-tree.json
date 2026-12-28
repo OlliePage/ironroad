@@ -12814,35 +12814,39 @@
       "id": "in-train-resplit",
       "area": "ingest",
       "title": "Scoring again never stops on a missing exercise",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "An exercise that no longer exists keeps the XP it earned.",
       "depends": [
         "sh-train-routines"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/LiftingReattributionTests.swift",
         "docs/superpowers/plans/2026-12-27-train-10-your-own-exercise.md"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-own-exercise — One missing exercise no longer refuses the whole account when old lifts are divided again"
+      "branch": "claude/sh-train-own-exercise"
     },
     {
       "id": "in-train-own-exercise",
       "area": "ingest",
       "title": "The server keeps your own exercises",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "An exercise you made pays the muscles you chose for it.",
       "depends": [
         "in-train-resplit"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/OwnExerciseScoringTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteOwnExerciseStoreTests.swift",
+        "Tests/IronroadServerTests/OwnExerciseRouteTests.swift",
         "docs/superpowers/plans/2026-12-27-train-10-your-own-exercise.md"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-own-exercise — The server keeps exercises a player made, and pays the muscles they chose"
+      "branch": "claude/sh-train-own-exercise"
     },
     {
       "id": "in-train-machine-bytes",
