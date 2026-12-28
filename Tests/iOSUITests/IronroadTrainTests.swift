@@ -734,13 +734,16 @@ final class IronroadTrainTests: XCTestCase {
         return try XCTUnwrap(Int(app.staticTexts["train.finish.total"].label.filter(\.isNumber)))
     }
 
+    private var closeResult: XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == 'Close' OR identifier == 'pad.outcome.close'")).firstMatch
+    }
+
     private func isOnTheResult(line: UInt = #line) {
-        let close = app.buttons.matching(NSPredicate(format: "label == 'Close' OR identifier == 'pad.outcome.close'")).firstMatch
-        XCTAssertTrue(close.waitForExistence(timeout: 40), "The result did not open", line: line)
+        XCTAssertTrue(closeResult.waitForExistence(timeout: 40), "The result did not open", line: line)
         // Its XP counts up.
         Thread.sleep(forTimeInterval: 3)
         photograph("practice-result")
-        close.tap()
+        closeResult.tap()
         XCTAssertTrue(element("train.page").waitForExistence(timeout: 10), "Closing the result did not return to TRAIN", line: line)
         XCTAssertFalse(element("train.finish.page").exists, line: line)
         XCTAssertFalse(app.buttons["train.bar"].exists, "The bar outlived its workout", line: line)
@@ -788,6 +791,19 @@ final class IronroadTrainTests: XCTestCase {
         XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 20))
     }
 
+    /// A launch opens the one result nobody has seen, if the workout has been paid
+    /// by then, and tells of the diary's task that the heavier squat finished.
+    /// Either is over the whole page, and is put away first.
+    private func openTheLog(line: UInt = #line) {
+        let log = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'phone.adventure-log.screen', 'pad.log.page'}")).firstMatch
+        for _ in 1...4 where !log.exists {
+            tap("phone.navigation.adventure-log", line: line)
+            if log.waitForExistence(timeout: 5) { return }
+            for over in [app.buttons["Continue"], closeResult] where over.exists { over.tap() }
+        }
+        XCTAssertTrue(log.exists, "The Log did not open", line: line)
+    }
+
     func testAWorkoutOutlivesAClosedAppAndAStoppedServer() async throws {
         let server = try await startLegs()
         logTheSquats()
@@ -807,17 +823,14 @@ final class IronroadTrainTests: XCTestCase {
         tap("phone.navigation.adventure-log")
         words("train.unsent.words", are: "Waiting to be sent")
         try await openAgain { try await server.start() }
-        tap("phone.navigation.adventure-log")
+        openTheLog()
         XCTAssertTrue(loggedHere.firstMatch.waitForExistence(timeout: 40), "It did not go by itself")
         isGone("train.unsent.words")
         XCTAssertEqual(loggedHere.count, 1)
         photograph("practice-log-after")
         // Opened once more it has nothing left to send.
         try await openAgain()
-        // The heavier squat also finished a diary's task, which is told over Home and takes the next tap.
-        let told = app.buttons["Continue"]
-        if told.waitForExistence(timeout: 10) { told.tap() }
-        tap("phone.navigation.adventure-log")
+        openTheLog()
         XCTAssertTrue(loggedHere.firstMatch.waitForExistence(timeout: 20))
         try await server.check(ironroad: 1, hevy: 0, shown: shown)
     }
