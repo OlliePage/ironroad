@@ -21,7 +21,8 @@ of its speed, the old motion had four faults:
 
 - **Opening.** The whole page, gold frame included, slides out from behind the bar its tab stands
   on and settles about 4 points past its place: down from the top bar, up from the bottom one, and
-  sideways from the iPad's rail. A spring of 0.46 s with a bounce of 0.15.
+  sideways from the iPad's rail. A spring of 0.46 s with a bounce of 0.15, and none on iPad, where
+  the page ends at the window's edge.
 - **Shutting.** The same way back, in 0.3 s, with no bounce.
 - **Tab to tab.** The frame stays. Its neck slides to the pressed tab, or grows afresh when the tab
   is on the other bar, and the new page comes up with a drift of 14 points, in 0.23 s.

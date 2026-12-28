@@ -17,11 +17,11 @@ enum PhoneShellOverlayLayout {
     static let surfaceOpacity = 0.68
     /// An iPad's page is three times as wide, so more of the gate shows through it.
     static let padSurfaceOpacity = 0.80
-    /// An opened page is at rest by now. It has all but arrived in half the time.
-    static let presentationAnimationDuration = 0.7
     /// Ollie turned down a page that opened in 0.24 s as a flash (8 Sep 2026)
     /// and chose this one, the stone drawer (28 Dec 2026).
     static let opening = Animation.spring(duration: 0.46, bounce: 0.15)
+    /// An iPad's page ends a point from the window's edge, with no room to run past it.
+    static let padOpening = Animation.spring(duration: 0.46, bounce: 0)
     static let shutting = Animation.timingCurve(0.4, 0.1, 0.7, 1, duration: 0.3)
     static let crossing = Animation.timingCurve(0.2, 0.75, 0.25, 1, duration: 0.23)
     /// The wall behind darkens as the page covers it, and lightens as it leaves.
@@ -253,6 +253,7 @@ private struct PhoneDrawerSurface: View, Animatable {
     var crossed: CGFloat
     let drawer: PhoneShellDrawer
     let source: CGRect
+    let tabEdge: ShellEdge
     let crossing: PhoneShellCrossing
     let opacity: Double
 
@@ -266,9 +267,9 @@ private struct PhoneDrawerSurface: View, Animatable {
         let box = drawer.panel.offsetBy(dx: offset.width, dy: offset.height)
         let shut = min(1, max(0, 1 - reveal))
         let progress = crossing.progress(at: crossed)
-        let slides = crossing.fromEdge == drawer.edge
+        let slides = crossing.fromEdge == tabEdge
         let outline = PhoneConnectedPanelShape(source: slides ? between(crossing.from, source, progress) : source,
-                                               panel: box, edge: drawer.edge, neck: slides ? 1 : progress)
+                                               panel: box, edge: tabEdge, neck: slides ? 1 : progress)
         ZStack(alignment: .topLeading) {
             shadow(of: box).opacity(min(1, shut * 5))
             outline
@@ -427,6 +428,9 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
     @State private var reveal: CGFloat = 0
     @State private var transitionID = 0
     @State private var crossing = PhoneShellCrossing()
+    /// The bar the page slides from. A tab on the other bar, pressed while a
+    /// page is shutting, must not throw it across the screen.
+    @State private var slideEdge = ShellEdge.top
 
     private var wellFrame: CGRect { layout.well }
     private var panelFrame: CGRect { layout.panel }
@@ -435,7 +439,7 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
     }
     private var source: CGRect { displayed.flatMap { tabFrames[$0] } ?? .zero }
     private var drawer: PhoneShellDrawer {
-        PhoneShellDrawer(layout: layout, edge: displayed.map(layout.sourceEdge) ?? .top)
+        PhoneShellDrawer(layout: layout, edge: slideEdge)
     }
 
     var body: some View {
@@ -449,9 +453,9 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                 .allowsHitTesting(displayed != nil)
 
             ZStack(alignment: .topLeading) {
-                if displayed != nil {
+                if let displayed {
                     PhoneDrawerSurface(reveal: reveal, crossed: crossing.count, drawer: drawer, source: source,
-                                       crossing: crossing, opacity: surfaceOpacity)
+                                       tabEdge: layout.sourceEdge(for: displayed), crossing: crossing, opacity: surfaceOpacity)
                         .allowsHitTesting(false)
                 }
 
@@ -526,10 +530,12 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
             let run = transitionID
             if let new {
                 let old = displayed
+                if old == nil { slideEdge = layout.sourceEdge(for: new) }
                 displayed = new
-                withAnimation(PhoneShellOverlayLayout.opening) { reveal = 1 }
+                withAnimation(layout.style == .pad ? PhoneShellOverlayLayout.padOpening : PhoneShellOverlayLayout.opening) { reveal = 1 }
                 if let old, old != new { cross(from: old, to: new) }
             } else if let closing = displayed {
+                slideEdge = layout.sourceEdge(for: closing)
                 withAnimation(PhoneShellOverlayLayout.shutting, completionCriteria: .removed) {
                     reveal = 0
                 } completion: {

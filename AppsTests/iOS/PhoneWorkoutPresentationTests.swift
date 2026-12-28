@@ -940,7 +940,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     private func settle() async throws {
         // Capture the page's footer once it has slid into place and settled,
         // not on its way there.
-        try await Task.sleep(for: .seconds(PhoneShellOverlayLayout.presentationAnimationDuration + 0.15))
+        try await Task.sleep(for: .seconds(0.85))
     }
 
     private func assertRenderedTotal(_ expected: Int, in text: String) {
