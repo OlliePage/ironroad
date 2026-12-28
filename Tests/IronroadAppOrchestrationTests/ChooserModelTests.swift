@@ -113,6 +113,21 @@ struct ChooserModelTests {
         #expect(first.ticked == [.routine("push")] && Self.rows(first).allSatisfy { $0.reason == nil })
     }
 
+    @Test("While planning, what is in the week already says on which days, and TRAIN says only of today")
+    func whatIsInTheWeekAlready() throws {
+        let monday = Self.now, wednesday = monday.addingTimeInterval(2 * 86_400)
+        let week = ["push": [wednesday, monday, monday.addingTimeInterval(3_600)], "activity:run": [wednesday]]
+        func model(_ way: ChooserWay) -> ChooserModel {
+            ChooserModel(way: way, home: Self.home(), library: Self.library(), past: Self.past, ticked: nil, search: "", newIDs: [], week: week, now: Self.now,
+                         calendar: Self.calendar)
+        }
+        let planning = model(.planning(day: wednesday)), push = try Self.row(planning, .routine("push"))
+        #expect(push.reason == "Planned for Monday, Wednesday" && push.isPlanned && !push.isTicked && planning.ticked.isEmpty)
+        #expect(try Self.row(planning, .pastSession("activity:run")).reason == "Planned for Wednesday")
+        #expect(Self.rows(planning).filter { $0.reason != nil }.count == 2)
+        #expect(try Self.row(model(.training), .routine("push")).reason == nil)
+    }
+
     @Test("In TRAIN a tick takes the last one's place, and in planning it is added or taken out")
     func trainTicksOnePlanningSeveral() {
         let planning = ChooserWay.planning(day: Self.now), push = ChooserPick.routine("push"), old = ChooserPick.pastSession("workout:a")

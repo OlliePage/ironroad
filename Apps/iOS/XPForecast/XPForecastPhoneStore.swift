@@ -700,7 +700,19 @@ final class XPForecastPhoneStore {
                                                              takesExercises: $0.takesExercises, takesLifts: $0.takesLifts)
         }
         return ChooserModel(way: .planning(day: day), home: home, library: shown, past: pastSessions, ticked: ticked, search: search,
-                            newIDs: newRoutineIDs, now: today, calendar: calendar)
+                            newIDs: newRoutineIDs, week: planned(inWeekOf: day), now: today, calendar: calendar)
+    }
+
+    /// When each routine and past session is still planned for in that week, by its ID. Nothing
+    /// while another week is on show.
+    private func planned(inWeekOf day: Date) -> [String: [Date]] {
+        let tiles = weekModel.tiles, start = calendar.day(containing: day).start
+        guard tiles.contains(where: { $0.day.start == start }) else { return [:] }
+        var dates: [String: [Date]] = [:]
+        for session in tiles.flatMap(\.sessions) {
+            if let id = session.routineID { dates[id, default: []].append(session.plannedAt) }
+        }
+        return dates
     }
 
     /// Nil while what was read last is for another day of the week.

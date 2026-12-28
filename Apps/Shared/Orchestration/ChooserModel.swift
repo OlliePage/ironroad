@@ -11,6 +11,14 @@ public enum ChooserPick: Hashable, Sendable {
     /// Today's plan of a routine that has gone, or of a past session that is
     /// not in the list.
     case plan(String)
+
+    /// What the lists and the plans call it. Nil for a plan with no row of its own there.
+    fileprivate var listedID: String? {
+        switch self {
+        case .routine(let id), .pastSession(let id): id
+        case .plan: nil
+        }
+    }
 }
 
 /// "Your routines", the same list for planning a workout and for starting one.
@@ -23,9 +31,9 @@ public struct ChooserModel: Equatable, Sendable {
         /// "≈ 9,738", or "?" when nothing in it could be estimated. Nil with no
         /// estimate.
         public let xpText: String?
-        /// Why TRAIN ticks it.
+        /// Why TRAIN ticks it, or the days that it is in the week already.
         public let reason: String?
-        /// `reason` is that it is planned for today.
+        /// `reason` is that it is planned.
         public let isPlanned: Bool
         /// The raw skill it trains most, for its picture.
         public let topSkill: String?
@@ -86,9 +94,11 @@ public struct ChooserModel: Equatable, Sendable {
     /// in both. `library` as it was read for the day being planned, or, in training, for
     /// today: leave out one read for another day. `past` is read with it, and
     /// with no `library` its rows have no XP. `ticked` is one place's alone, and
-    /// nil until the player ticks something there.
+    /// nil until the player ticks something there. `week` is for planning: when
+    /// each routine and past session is planned for in the day's week, by its ID.
     public init(way: ChooserWay, home: TrainHomePayload?, library: XPForecastRoutineLibraryPayload?, past: XPForecastPastSessionListPayload?,
-                ticked: Set<ChooserPick>?, search: String, newIDs: Set<String>, now: Date, calendar: XPForecastCalendar) {
+                ticked: Set<ChooserPick>?, search: String, newIDs: Set<String>, week plannedFor: [String: [Date]] = [:], now: Date,
+                calendar: XPForecastCalendar) {
         let isTraining = way == .training
         let folders = isTraining ? home.map { Folder.training($0, in: library) } ?? Folder.planning(library) : Folder.planning(library)
         let routines = folders.flatMap(\.routines), sessions = past?.sessions ?? []
@@ -142,10 +152,12 @@ public struct ChooserModel: Equatable, Sendable {
 
         func row(_ pick: ChooserPick, title: String, meta: String, skill: String? = nil, isFromHevy: Bool = false,
                  isNew: Bool = false, isNewer: Bool = false, hasPage: Bool) -> Row {
-            let isPlanned = planned[pick] != nil, figure = worth[pick] ?? Figure()
+            let figure = worth[pick] ?? Figure()
+            var plannedWords = planned[pick] == nil ? nil : WorkoutLogCopy.plannedForToday
+            if !isTraining, let id = pick.listedID, let dates = plannedFor[id] { plannedWords = ChooserCopy.planned(for: dates, in: calendar) }
             return Row(id: pick, title: title, meta: meta, xpText: figure.xpText,
-                       reason: isPlanned ? WorkoutLogCopy.plannedForToday : isTraining && pick == reasonForLongest ? WorkoutLogCopy.longestSince : nil,
-                       isPlanned: isPlanned, topSkill: figure.estimate == nil ? skill : figure.estimate?.topSkill, isEstimated: figure.isEstimated,
+                       reason: plannedWords ?? (isTraining && pick == reasonForLongest ? WorkoutLogCopy.longestSince : nil),
+                       isPlanned: plannedWords != nil, topSkill: figure.estimate == nil ? skill : figure.estimate?.topSkill, isEstimated: figure.isEstimated,
                        isTicked: marks.contains(pick), isFromHevy: isFromHevy, isNew: isNew, isNewer: isNewer, hasPage: hasPage)
         }
         func isFound(_ title: String) -> Bool { search.isEmpty || title.localizedCaseInsensitiveContains(search) }
@@ -271,9 +283,18 @@ public enum ChooserCopy {
     }
 
     /// "Add to Wednesday".
-    public static func add(to day: Date, in calendar: XPForecastCalendar) -> String {
+    public static func add(to day: Date, in calendar: XPForecastCalendar) -> String { "Add to \(weekday(day, in: calendar))" }
+
+    /// "Planned for Monday, Wednesday".
+    static func planned(for dates: [Date], in calendar: XPForecastCalendar) -> String {
+        var days: [String] = []
+        for day in dates.sorted().map({ weekday($0, in: calendar) }) where !days.contains(day) { days.append(day) }
+        return "Planned for " + days.joined(separator: ", ")
+    }
+
+    private static func weekday(_ day: Date, in calendar: XPForecastCalendar) -> String {
         let title = calendar.dayTitle(calendar.day(containing: day))
-        return "Add to \(title.split(separator: " ").first.map(String.init) ?? title)"
+        return title.split(separator: " ").first.map(String.init) ?? title
     }
 }
 
