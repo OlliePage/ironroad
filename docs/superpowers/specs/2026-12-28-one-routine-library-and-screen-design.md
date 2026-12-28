@@ -101,6 +101,32 @@ same in both. These differ:
 10. **iPad.** The list is on the right in both. On the left is the week, or the ticked routine with the levels in reach.
 11. **Watch.** Its list keeps its look. It reads the same library, and ticks and starts by rules 1 to 3.
 
+## Just one thing (proposed, waiting for Ollie)
+
+Ollie, 28 December 2026: "I'm looking for a single exercise, like a run or a swim or a cycle or a walk, whereas a routine has
+sets and multiple things. What if I just want to have one thing and what if I also just want to have it as a one-off rather
+than a recurring thing that I save as a routine?"
+
+**Today.** Build 3638 can record a run or a walk from a Run tile on TRAIN, below the levels in reach. It is easy to miss and does not
+say that walks are in it. There is no cycle and no swim, one lift can be started alone only while there are no routines, and
+planning offers a run or a swim only by copying a past one.
+
+**Proposed.** Under the line at the top, two choices: **Routines** and **Just one thing**. Routines is what stands above.
+
+12. **Just one thing** lists Run, Walk, Cycle, Swim, Row and Any exercise, each with the last time it was done. It is the same in
+    planning and in TRAIN. It replaces the Run button at the top. New routine shows only beside Routines.
+13. **Tapping one** opens its page: how far, or no distance, and START or Add to Monday. A run or a walk opens the page that exists, with
+    its ghosts. Any exercise opens the list of exercises, and the one picked is the whole workout.
+14. **Nothing is saved as a routine.** It goes in the Log and pays XP like any other workout.
+15. **How far is measured where the iPhone can:** a run, a walk, and a cycle outside. For a swim, a rower and a gym bike it keeps the
+    time and asks how far at the end. A distance is never made up. Joining a rower or a bike to the iPhone is `sh-train-treadmill-bike`
+    and its neighbours; a swim measured by the Watch is still version 2 of Train.
+16. **A planned one** shows on its day with its distance, and TRAIN ticks it by rule 1.
+
+This changes rule 7: a swim can be started, so a past one is no longer dimmed in TRAIN.
+
+Pictures: `13-just-one-thing-training`, `14-just-one-thing-planning`, `15-a-swim`.
+
 # For whoever builds it
 
 ## Approaches
@@ -152,7 +178,7 @@ changing routines on the Watch.
 
 - Updates run only when the button is pressed, so the list never moves by itself.
 - A deleted routine is kept on the server, but there is no screen to bring it back after the six seconds.
-- Run is on TRAIN only, because it starts a run there and then.
+- Run is on TRAIN only, because it starts a run there and then. *(To be replaced by "Just one thing", if Ollie approves it.)*
 - A past lifting workout can be started from TRAIN. Until now only a routine could.
 - Finishing one of two planned workouts leaves the other planned (Part 2, rule 2).
 - Planning's XP uses the weights last lifted (Part 1, rule 8).

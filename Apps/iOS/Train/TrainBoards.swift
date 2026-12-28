@@ -17,7 +17,7 @@ enum TrainBoards {
         /// Its best one-rep max, where that is not `best`.
         var record: Double?
         var shares: [(skill: Skill, share: Double)] = []
-        let targets: [LoggedSet]
+        var targets: [LoggedSet]
         /// Last time's sets, where they were not the targets.
         var last: [LoggedSet]?
         var superset: Int?
