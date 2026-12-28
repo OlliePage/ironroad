@@ -324,11 +324,19 @@ final class IronroadJourneyTests: XCTestCase {
     }
 
     /// Every figure in each finished row: the set's number, last time's, its own and its XP. The last row is one button.
+    /// Read from one picture of the screen, because the clocks change it between two questions.
     private func finished() -> [[String]] {
+        guard let screen = try? app.snapshot() else { return [] }
+        var rows: [CGRect] = [], figures: [(place: CGRect, words: [String])] = [], left: [any XCUIElementSnapshot] = [screen]
+        while let one = left.popLast() {
+            left += one.children.reversed()
+            if one.identifier == "train.row.logged" { rows.append(one.frame) }
+            if one.elementType == .staticText || one.identifier == "train.undo" {
+                figures.append((one.frame, one.label.components(separatedBy: ", ")))
+            }
+        }
         // The row's identifier stands behind its figures and not round them.
-        let figures = (app.staticTexts.allElementsBoundByIndex + app.buttons.matching(identifier: "train.undo").allElementsBoundByIndex)
-            .map { (place: $0.frame, words: $0.label.components(separatedBy: ", ")) }
-        return app.descendants(matching: .any).matching(identifier: "train.row.logged").allElementsBoundByIndex.map(\.frame).map { row in
+        return rows.map { row in
             figures.filter { row.contains(CGPoint(x: $0.place.midX, y: $0.place.midY)) }.flatMap(\.words)
         }
     }

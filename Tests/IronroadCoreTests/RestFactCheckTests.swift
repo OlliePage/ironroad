@@ -30,7 +30,7 @@ struct RestFactCheckTests {
         (row(text: "No full stop"), "full stop"),
         (row(muscle: "cardio"), "muscle"),
         (row(citation: "nobody"), "not in citation"),
-        (row(text: "Follow your schedule."), "wording rules")
+        (row(text: "Three times a week."), "wording rules")
     ])
     func refused(_ row: RestFactRow, _ words: String) {
         let found = Self.problems(row)

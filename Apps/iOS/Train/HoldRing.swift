@@ -268,7 +268,8 @@ struct HoldButtons: View {
     @Environment(\.workoutInstant) private var still
 
     var body: some View {
-        TimelineView(.explicit([hold.tappedAt, hold.startedAt])) { timeline in
+        // By the second, as the words are: at the one moment it begins to count, `.explicit` did not wake it.
+        TimelineView(.periodic(from: hold.tappedAt, by: 1)) { timeline in
             let isCounting = (still ?? max(timeline.date, .now)) >= hold.startedAt
             HStack(spacing: sizes.buttonGap) {
                 Button(WorkoutLogCopy.stop) { store.stopHold() }

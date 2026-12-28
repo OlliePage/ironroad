@@ -17259,7 +17259,7 @@ enum BuiltInContent {
           "id" : "triceps-overhead-study",
           "muscle" : "triceps",
           "position" : 70,
-          "text" : "In a 12-week study triceps grew more from overhead arm extensions."
+          "text" : "Over 12 weeks, triceps grew more from overhead arm extensions."
         },
         {
           "citationID" : "mitchell-2023",
@@ -17395,7 +17395,7 @@ enum BuiltInContent {
           "id" : "glutes-full-squat",
           "muscle" : "glutes",
           "position" : 240,
-          "text" : "In a 10-week study full squats grew the glutes more than half squats."
+          "text" : "Over 10 weeks, full squats grew the glutes more than half squats."
         },
         {
           "citationID" : "plotkin-2023",

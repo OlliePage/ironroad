@@ -75,7 +75,7 @@ enum TrainBoards {
     private static let noPictureHoldID = "no-picture-hold"
     private static let ringPlank = Lift(id: noPictureHoldID, name: "Long Lever Plank with Feet on the Rings", kind: .timed, best: plank.best,
                                         shares: plank.shares, targets: plank.targets, last: plank.last)
-    private static let hamstring = Lift(id: "527DA061", name: "Seated hamstring", kind: .timed, best: 110, shares: [(.flexibility, 0.113)],
+    private static let hamstring = Lift(id: "527DA061", name: "Seated hamstring", kind: .timed, best: 110, shares: [(.flexibility, 0.0551)],
                                         targets: plank.targets, last: plank.last)
     private static func sprints(_ count: Int) -> Lift {
         Lift(id: "9283BABA", name: "Sprints", kind: .distance,
