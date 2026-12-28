@@ -88,6 +88,8 @@ public struct SQLiteStoreSet: Sendable {
     public let ownRoutines: SQLiteOwnRoutineStore
     public let ownExercises: SQLiteOwnExerciseStore
     public let workoutSources: SQLiteWorkoutSourceStore
+    /// The two stores that are tied to one player, for anybody but `user`.
+    private let hevyStores: @Sendable (UserID) -> PlayerHevyStores
 
     public init(
         database: IronroadDatabase,
@@ -178,28 +180,29 @@ public struct SQLiteStoreSet: Sendable {
         self.drinking = SQLiteItemDrinkStore(database: database)
         self.lamps = SQLiteLampStore(database: database, rules: lampRules, liveDecay: decayDigestEnabled,
             bodyMassResolver: datedBodyMassResolver)
-        self.ingestLedger = SQLiteIngestLedger(
-            database: database,
-            now: now,
-            user: user
-        )
+        let ledger: @Sendable (UserID) -> SQLiteIngestLedger = { SQLiteIngestLedger(database: database, now: now, user: $0) }
+        self.ingestLedger = ledger(user)
         self.workoutImport = SQLiteWorkoutImportStore(database: database)
         self.skillXP = SQLiteSkillXPStore(database: database)
-        self.workoutScores = SQLiteWorkoutScoreStore(
-            database: database,
-            bodyMassResolver: datedBodyMassResolver,
-            energyXPDeadlinePolicy: energyXPDeadlinePolicy,
-            workoutXPFinalizationPolicy: workoutXPFinalizationPolicy,
-            now: now,
-            user: user,
-            clueScrollRules: clueScrollRules,
-            content: workoutOutcomeContent,
-            deliveryCreationEnabled: deliveryCreationEnabled,
-            liftingVisitorsEnabled: liftingVisitorsEnabled,
-            randomEventsEnabled: randomEventsEnabled,
-            randomEventRules: randomEventRules,
-            mixingEnabled: mixingEnabled
-        )
+        let scores: @Sendable (UserID) -> SQLiteWorkoutScoreStore = { player in
+            SQLiteWorkoutScoreStore(
+                database: database,
+                bodyMassResolver: datedBodyMassResolver,
+                energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+                workoutXPFinalizationPolicy: workoutXPFinalizationPolicy,
+                now: now,
+                user: player,
+                clueScrollRules: clueScrollRules,
+                content: workoutOutcomeContent,
+                deliveryCreationEnabled: deliveryCreationEnabled,
+                liftingVisitorsEnabled: liftingVisitorsEnabled,
+                randomEventsEnabled: randomEventsEnabled,
+                randomEventRules: randomEventRules,
+                mixingEnabled: mixingEnabled
+            )
+        }
+        self.workoutScores = scores(user)
+        self.hevyStores = { PlayerHevyStores(ingestLedger: ledger($0), workoutScores: scores($0)) }
         self.exerciseTemplates = SQLiteExerciseTemplateCache(
             database: database,
             timeToLive: exerciseTemplateTimeToLive,
@@ -420,7 +423,8 @@ public struct SQLiteStoreSet: Sendable {
             ownRoutines: ownRoutines,
             ownExercises: ownExercises,
             trainExercises: trainExercises,
-            workoutSources: workoutSources
+            workoutSources: workoutSources,
+            hevyStores: hevyStores
         )
     }
 }

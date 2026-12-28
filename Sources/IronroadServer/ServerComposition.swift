@@ -215,6 +215,7 @@ public struct ServerComposition {
     public let runner: DetachedBackgroundRunner
     public let recoveredWorkoutIDs: [String]
     public let workoutImport: WorkoutImportService?
+    let othersLifts: OthersLifts?
 
     public static func build(
         stores: ServerStores,
@@ -305,25 +306,17 @@ public struct ServerComposition {
         // diary write taken under the scoring lock's serialization gate for
         // a push nobody will send. Nil (every caller that does not pass
         // both flags, e.g. the QA server) means no diary work runs here at
-        // all, exactly as before this feature existed. Bound to a typed
-        // local first, not written as a ternary directly in the call below:
-        // the compiler cannot infer the closure's type through a ternary at
-        // that call site.
+        // all, exactly as before this feature existed.
         //
-        // The second closure is the same hook for a mindful award, which
+        // The closure here is the same hook for a mindful award, which
         // arrives through the API rather than the webhook, so its route
         // hands over the account it recorded the award for. A workout is
         // already scored in the background; an award has a phone waiting for
         // its answer, so its judging is handed to the runner. One cut short
         // loses nothing: the next judging finds the same sitting.
-        let diaryMaterialise: (@Sendable (Date) async throws -> Void)?
+        let judgesDiaries = diariesEnabled && diaryPushEnabled
         let mindfulAwardMaterialise: (@Sendable (Date, UserID) async -> Void)?
-        if diariesEnabled && diaryPushEnabled {
-            diaryMaterialise = { date in
-                guard let diaries = stores.diaries else { return }
-                let user = try currentUser.user(origin: .webhookDelivery)
-                _ = try await diaries.diaries(at: date, for: user)
-            }
+        if judgesDiaries {
             mindfulAwardMaterialise = { date, user in
                 await runner.run {
                     do {
@@ -336,66 +329,17 @@ public struct ServerComposition {
                 }
             }
         } else {
-            diaryMaterialise = nil
             mindfulAwardMaterialise = nil
         }
 
         let player = try currentUser.user(origin: .webhookDelivery)
-        // Scoring alone reads both. The importers below ask Hevy what Hevy has.
-        let fetchToScore: @Sendable (String) async throws -> HevyWorkout = { workoutID in
-            guard LoggedWorkouts.isLoggedHere(workoutID: workoutID) else { return try await fetchWorkout(workoutID) }
-            guard let kept = try await stores.loggedWorkouts?.stored(workoutID: workoutID, for: player) else {
-                throw LoggedWorkoutNotStored(workoutID: workoutID)
-            }
-            return LoggedWorkoutAdapter.workout(kept.submission, startedAt: kept.startedAt, endedAt: kept.endedAt)
-        }
-        let processor = ScoringWorkoutProcessor(
-            fetchWorkout: fetchToScore,
-            templates: stores.playerTemplates.provider(for: player),
-            scoreStore: stores.workoutScores,
-            configuration: BodyweightConfiguration(
-                bodyMassKilograms: settings.bodyMassKilograms
-            ),
-            scoringVersion: settings.scoringVersion,
-            bodyMassKilogramsAt: { date in
-                guard let provider = stores.bodyMassProvider else { return settings.bodyMassKilograms }
-                let user = try currentUser.user(origin: .webhookDelivery)
-                guard let reading = try await provider.bodyMass(on: date, for: user) else {
-                    throw WorkoutScoring.Error.bodyMassRequired
-                }
-                return reading.kilograms
-            },
-            isRepeat: { workoutID, interval, sets in
-                try await stores.loggedWorkouts?.markRepeat(
-                    workoutID: workoutID, sharing: interval, sets: sets, at: now(), for: player) ?? false
-            },
-            leavesOut: { workoutID, endedAt in
-                guard let sources = stores.workoutSources, try await !sources.hevy(for: player).wasOn(at: endedAt) else { return false }
-                try await sources.leaveOut(workoutID: workoutID, endedAt: endedAt, at: now(), for: player)
-                return true
-            },
-            clueScrollRules: settings.clueScrollRules,
-            mixingEnabled: mixingEnabled,
-            outfits: outfits,
-            logger: logger,
-            diaryMaterialise: diaryMaterialise
-        )
-
-        let ingest = WebhookIngestService(
-            authenticator: WebhookAuthenticator(expectedHeader: settings.webhookSecret),
-            ledger: stores.ingestLedger,
-            processor: MeteredWorkoutProcessor(
-                processor: processor, meter: meter, user: player),
-            archive: FileRawBodyArchive(directory: settings.archiveDirectory, now: now),
-            runner: runner,
-            logger: logger,
-            now: now
-        )
-        let failedRetryService = FailedWorkoutRetryService(
-            ingest: ingest,
-            interval: settings.failedIngestRetryInterval,
-            logger: logger
-        )
+        let assembly = HevyAssembly(stores: stores, settings: settings, ownPlayer: player, judgesDiaries: judgesDiaries,
+                                    mixingEnabled: mixingEnabled, outfits: outfits, meter: meter, now: now, logger: logger)
+        let scoring = assembly.scoring(
+            for: player, with: PlayerHevyStores(ingestLedger: stores.ingestLedger, workoutScores: stores.workoutScores),
+            templates: stores.playerTemplates.provider(for: player), runner: runner, fetchWorkout: fetchWorkout)
+        let (processor, ingest) = (scoring.processor, scoring.ingest)
+        let failedRetryService = assembly.retry(scoring)
         let energyXPTimeoutService = RecoveryEnergyXPTimeoutService(
             store: stores.workoutEnergyXPTimeouts,
             policy: settings.energyXPDeadlinePolicy,
@@ -433,6 +377,17 @@ public struct ServerComposition {
             && settings.workoutReconciliationInterval > .zero
         // One for the report route and the heartbeat below.
         let players = stores.signIns.map { store in { @Sendable () async throws -> [UserID] in try await store.players() } }
+
+        // Everybody else's lifts. No Hevy is read for them, so a workout that
+        // was not logged here is never one of theirs.
+        let othersLifts = stores.hevyStores.map { own in
+            OthersLifts(servers: player, everybody: EveryPlayer(player, open: players), workouts: stores.loggedWorkouts, runner: runner, logger: logger) { other in
+                assembly.scoring(for: other, with: own(other), templates: stores.playerTemplates.provider(for: other), runner: runner,
+                                 fetchWorkout: { throw LoggedWorkoutNotStored(workoutID: $0) }).ingest
+            }
+        }
+        try await othersLifts?.recover()
+
         let monitoring = stores.monitoring.map {
             MonitoringReportBuilder(
                 store: $0,
@@ -502,7 +457,7 @@ public struct ServerComposition {
                                  templates: stores.playerTemplates, library: stores.trainExercises,
                                  countsHistory: settings.liftHistoryImportEnabled, parts: trainParts, ownRoutines: stores.ownRoutines,
                                  ownExercises: stores.ownExercises,
-                                 records: stores.liftRecords, historyEnabled: settings.liftHistoryImportEnabled, now: now)
+                                 records: stores.liftRecords, historyEnabled: settings.liftHistoryImportEnabled, others: othersLifts, now: now)
         }
         // Planning offers the ready-made routines to whom TRAIN does.
         var planning = xpForecast
@@ -589,6 +544,11 @@ public struct ServerComposition {
             services.append(UsageRecordingService(meter: meter, store: usage, now: now, logger: logger))
         }
         services.append(failedRetryService)
+        if let othersLifts {
+            services.append(FailedWorkoutRetryService(
+                interval: settings.failedIngestRetryInterval, retry: { try await othersLifts.retry() },
+                sleep: { try await Task.sleep(for: $0) }, logger: logger))
+        }
         if let pushDelivery {
             services.append(pushDelivery)
         }
@@ -719,7 +679,8 @@ public struct ServerComposition {
             services: services,
             runner: runner,
             recoveredWorkoutIDs: recoveredWorkoutIDs,
-            workoutImport: workoutImport
+            workoutImport: workoutImport,
+            othersLifts: othersLifts
         )
     }
 }

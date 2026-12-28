@@ -168,6 +168,14 @@ public struct WebhookIngestService: Sendable {
         return .pending
     }
 
+    /// Tries again the lifts logged in Ironroad that could not be scored, one
+    /// after another. One that is being scored now is left alone.
+    func retryLogged() async throws -> [String] {
+        let left = try await ledger.recoverableWorkoutIDs().filter { LoggedWorkouts.isLoggedHere(workoutID: $0) }
+        for workoutID in left { _ = await submitLogged(workoutID: workoutID) }
+        return left
+    }
+
     private func submit(workoutID: String, isRecovery: Bool) async -> Outcome {
         let claimed: Bool
         do {
@@ -205,9 +213,11 @@ public struct WebhookIngestService: Sendable {
     /// ownership boundary as a webhook delivery. Claim every row before
     /// scheduling any work: if SQLite becomes unavailable part-way through,
     /// the process can fail boot without having launched a partial batch.
+    ///
+    /// `isMine` leaves the rest to another queue of the same player's.
     @discardableResult
-    public func recoverPendingWorkouts() async throws -> [String] {
-        let candidates = try await ledger.recoverableWorkoutIDs()
+    public func recoverPendingWorkouts(where isMine: @Sendable (String) -> Bool = { _ in true }) async throws -> [String] {
+        let candidates = try await ledger.recoverableWorkoutIDs().filter(isMine)
         var claimed: [String] = []
         claimed.reserveCapacity(candidates.count)
 
