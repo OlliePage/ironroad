@@ -13,8 +13,9 @@ struct SQLiteOwnRoutineStoreTests {
         let database: IronroadDatabase
         let store: SQLiteOwnRoutineStore
 
-        init() throws {
+        init() async throws {
             database = try .inMemory()
+            try await SQLiteAccountStore(database: database).prepareOwner(readKey: "the owner's read key", at: at)
             store = SQLiteOwnRoutineStore(database: database)
         }
 
@@ -35,7 +36,7 @@ struct SQLiteOwnRoutineStoreTests {
 
     @Test("A routine is kept as it was sent, and each change of it is one revision more")
     func keeps() async throws {
-        let world = try World()
+        let world = try await World()
         var routine = Self.routine()
         guard case .saved(let first) = try await world.save(routine) else { Issue.record("not saved"); return }
         #expect(first.revision == 1 && first.exercises == routine.exercises)
@@ -50,7 +51,7 @@ struct SQLiteOwnRoutineStoreTests {
 
     @Test("A change made from an older copy is refused with the newest one")
     func changedElsewhere() async throws {
-        let world = try World()
+        let world = try await World()
         let routine = Self.routine()
         _ = try await world.save(routine)
         var theirs = routine, mine = routine
@@ -63,7 +64,7 @@ struct SQLiteOwnRoutineStoreTests {
 
     @Test("One of Hevy's has one version of the player's, and a second device is shown the first")
     func oneForEachSource() async throws {
-        let world = try World()
+        let world = try await World()
         guard case .saved(let first) = try await world.save(Self.routine("First", source: "hevy-1")) else { Issue.record("not saved"); return }
         #expect(try await world.save(Self.routine("Second", source: "hevy-1")) == .changed(first))
         #expect(try await world.store.delete(id: first.id, at: Self.at, for: .owner))
@@ -82,7 +83,7 @@ struct SQLiteOwnRoutineStoreTests {
 
     @Test("Only restoring brings a deleted one back, at the revision it had")
     func deleting() async throws {
-        let world = try World()
+        let world = try await World()
         let routine = Self.routine()
         guard case .saved(let kept) = try await world.save(routine) else { Issue.record("not saved"); return }
         #expect(try await world.store.delete(id: routine.id, at: Self.at, for: .owner))
@@ -100,7 +101,7 @@ struct SQLiteOwnRoutineStoreTests {
 
     @Test("The newest made is first, a hundred is the most, and a deleted one makes room")
     func most() async throws {
-        let world = try World()
+        let world = try await World()
         for index in 0..<100 { _ = try await world.save(Self.routine("\(index)"), after: Double(index)) }
         #expect(try await world.titles().prefix(2) == ["99", "98"])
         #expect(try await world.save(Self.routine("One more"), after: 100) == .tooMany)
@@ -111,7 +112,7 @@ struct SQLiteOwnRoutineStoreTests {
 
     @Test("A ready-made one that is deleted stays away until it is brought back")
     func starters() async throws {
-        let world = try World()
+        let world = try await World()
         for _ in 0..<2 { #expect(try await world.store.delete(id: "starter-push", at: Self.at, for: .owner)) }
         #expect(try await world.store.removedStarters(for: .owner) == ["starter-push"])
         #expect(try await world.store.removedStarters(for: UserID("friend")) == [])

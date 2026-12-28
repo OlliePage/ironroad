@@ -69,9 +69,8 @@ public enum OwnRoutineAdapter {
     /// Hevy's library with the player's own routines in it. One made from a
     /// routine of Hevy's stands in its place and its folder; the others come
     /// first among those in no folder. Nil when there is neither. `sources` is
-    /// Hevy's ID to the player's.
-    public static func merged(hevy: HevyRoutineLibrary?, own: [HevyRoutine], sources: [String: String], at date: Date)
-        -> HevyRoutineLibrary? {
+    /// Hevy's ID to the player's. If Hevy was never read, its time is long ago.
+    public static func merged(hevy: HevyRoutineLibrary?, own: [HevyRoutine], sources: [String: String]) -> HevyRoutineLibrary? {
         guard hevy != nil || !own.isEmpty else { return nil }
         let folders = hevy?.folders ?? []
         let ownByID = Dictionary(own.compactMap { routine in routine.id.map { ($0, routine) } }, uniquingKeysWith: { first, _ in first })
@@ -88,7 +87,7 @@ public enum OwnRoutineAdapter {
             routines: own.filter { !placed.contains($0.id ?? "") } + theirs,
             folders: folders.enumerated().compactMap { index, folder in
                 folder.id.map { HevyRoutineFolder(id: $0, index: Double(index), title: folder.title) }
-            }, fetchedAt: hevy?.fetchedAt ?? date)
+            }, fetchedAt: hevy?.fetchedAt ?? .distantPast)
     }
 
     /// The one way to find a routine by its ID: itself, or the player's own that

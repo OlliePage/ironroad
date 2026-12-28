@@ -35,6 +35,7 @@ struct OwnRoutineLibraryTests {
         /// `routines` nil is a player whose Hevy was never read.
         init(_ routines: [HevyRoutine]? = [hevy("push", "Push"), hevy("legs", "Legs")], connection: String = "test") async throws {
             database = try .inMemory()
+            try await SQLiteAccountStore(database: database).prepareOwner(readKey: "the owner's read key", at: OwnRoutineLibraryTests.now)
             stores = SQLiteStoreSet(
                 database: database, user: .owner, energyXPDeadlinePolicy: .default, workoutXPFinalizationPolicy: .immediateNeutral,
                 now: { OwnRoutineLibraryTests.now }, projectionBodyMassResolver: { _, _, _ in 80 }, mixingEnabled: true,
