@@ -10,6 +10,7 @@ extension PhoneWorkoutOutcomeScreen {
             Group {
                 switch detail {
                 case .canonical(let outcome): padResult(outcome, window: proxy.size)
+                case .forgeAgain: EmptyView()
                 case .correction(let correction):
                     padChanges(.correction(correction), window: proxy.size, facts: PadSkillChanges(
                         rows: Self.shownChanges(correction.skills, awardedSkills: []),
