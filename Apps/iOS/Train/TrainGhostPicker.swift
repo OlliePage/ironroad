@@ -146,9 +146,9 @@ struct TrainRunHistoryPanel: View {
 
     private func word(_ order: RunHistoryList.Order) -> String {
         switch order {
-        case .newest: "Newest"
-        case .fastest: "Fastest"
-        case .nearest: "Nearest \(RaceWords.kilometres(runs.plannedMetres ?? 0))"
+        case .newest: RaceWords.newest
+        case .fastest: RaceWords.fastest
+        case .nearest: RaceWords.nearest(runs.plannedMetres ?? 0)
         }
     }
 

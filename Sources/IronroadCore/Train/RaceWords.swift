@@ -4,10 +4,19 @@ import Foundation
 public enum RaceWords {
     public static let lastTime = "Last time", usual = "Your usual", setPace = "Set a pace", nobody = "Nobody", justAhead = "Just ahead"
     public static let history = "History", runWith = "Run with", walkWith = "Walk with", justTheRoad = "Just the road"
-    public static let inFront = "You're in front", withYou = "With you", stepsOfPace = "5 seconds at a time", averagePace = "average pace"
+    public static let inFront = "You're in front", withYou = "With you", stepsOfPace = "5 seconds at a time"
     /// The four choices while paused, which share one row.
     public static let usualShort = "Usual", bestShort = "Best"
     public static let slower = "Slower", faster = "Faster"
+    /// The orders of History.
+    public static let newest = "Newest", fastest = "Fastest"
+    public static func nearest(_ metres: Double) -> String { "Nearest \(kilometres(metres))" }
+
+    /// Every sentence there is, for the check on what the app says.
+    public static let all = [lastTime, usual, setPace, nobody, justAhead, history, runWith, walkWith, justTheRoad, inFront, withYou, stepsOfPace,
+                             usualShort, bestShort, slower, faster, newest, fastest, nearest(6_000), gap(14), gap(-9), kilometre(4),
+                             finish(pace: 330, metres: 6_000), count(47, activity: .running), last(10, activity: .walking), best(6_000, kind: .running),
+                             caption(ghost: nil, average: 341, unit: .perKilometre)]
 
     public static func best(_ metres: Double, kind: MedalKind) -> String { "Your best \(MedalWords.distance(metres, kind: kind))" }
 
