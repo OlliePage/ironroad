@@ -1,0 +1,31 @@
+{
+ "board": "412e8873fc8b2d8e60d168d2c41da370054d007a90506cc84cd99156f0a5e854",
+ "source": "d587aa90194527fac6a3a92b1efbbedab981395c25671103cbf96a61e7641294",
+ "photo": "e11d777dc94d1f67af87ada045e39850304aa1391454a627f2e360cd015a88fc",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "first-time": {
+   "verdict": "match",
+   "note": "On one line, the XP blank.",
+   "asked": "Each logged set has a green row and a tick, and says 'First time' in the Last column on one line. Its XP column is blank: no zero, dash or question mark."
+  },
+  "total-waits": {
+   "verdict": "match",
+   "note": "7,188. A test holds that nothing rises.",
+   "asked": "The total stays at 7,188 as these sets are logged, and no plate rises from them."
+  },
+  "strip-reps-only": {
+   "verdict": "match",
+   "note": "Reps alone in the middle of the cell, 10 in the middle.",
+   "asked": "The strip's cells keep their size and hold only the reps, in the middle of the cell, with nothing beneath. 10 is in the middle of the strip with a yellow edge. One tap logs."
+  },
+  "road": {
+   "verdict": "match",
+   "note": "Ends at the mark, chest green, no triceps.",
+   "asked": "The bar ends at last time's cream mark, because what this workout will pay is not known yet. Chest has a green ring and there is no triceps marker."
+  }
+ }
+}

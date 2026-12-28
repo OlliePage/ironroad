@@ -1,0 +1,46 @@
+{
+ "board": "368cbce3f9ccc328a276d99df261b899ade281a3c8998d741190ee2bd00fb1fa",
+ "source": "eb330ab5ce7d50e9b5ebcfa00e13316950dd7197caad2e79ca17ae2d772478c4",
+ "photo": "a44000fd13d66e9b7aa984ed6719c3a01f668a5277db19eb9cad14bcc6b56122",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "weight-panel": {
+   "verdict": "match",
+   "note": "From 752, with 86 x 54 buttons. The kg stands under 2 to the right of the board.",
+   "asked": "The weight panel takes the place of the rest clock at the bottom: 402 wide, from 752 to the bottom edge, dark brown (#1C170F) with a thin bronze line along its top. It holds a minus button at the left and a plus at the right, each 86 by 54, and between them '30' in yellow at 46 with 'kg' in grey."
+  },
+  "each-hand": {
+   "verdict": "match",
+   "note": "Just those words.",
+   "asked": "Beneath the weight, in grey at 20, are just the words 'each hand'. The weight is that of one dumbbell."
+  },
+  "dumbbell-steps": {
+   "verdict": "match",
+   "note": "-2 and +2.",
+   "asked": "The buttons read '−2' and '+2'."
+  },
+  "typing": {
+   "verdict": "match",
+   "note": "The same panel as Load, whose figure was tapped and typed in the running app.",
+   "asked": "Tapping the big figure opens the number keys so any weight can be typed. The strip and its XP follow as the weight changes."
+  },
+  "weight-button-lit": {
+   "verdict": "match",
+   "note": "The yellow edge and the 8-point gap, both mended to the board. Used in the running app: a second tap closes it.",
+   "asked": "While the panel is open the weight button in the current set has a 2-point yellow edge and reads '30 kg', with the same 8-point gap before 'kg' as on the Load board. Tapping it again, or logging the set, closes the panel and the rest clock comes back if a rest is running."
+  },
+  "carries-on": {
+   "verdict": "match",
+   "note": "Set 3 shows 30 and 10. A test holds that finished sets stay.",
+   "asked": "A changed weight carries to the sets after it that still matched: set 3 is dim and now shows 30 and 10. Finished sets never change, and the strip stays at 10."
+  },
+  "room-for-picture": {
+   "verdict": "match",
+   "note": "The same heights as the other weight panels, with nothing where the picture will go.",
+   "asked": "The buttons, the weight and the words under it sit at the same heights as on the Load board, so the drawn weights can grow above them later without moving them. In slice 1 there is no empty space or outline where that picture will go."
+  }
+ }
+}

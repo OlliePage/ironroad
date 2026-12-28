@@ -1,0 +1,46 @@
+{
+ "board": "03f36c6d0d90be217f76c08944893b957c5934eb3ccad4813b4f0e6600a44754",
+ "source": "b68426a6e1f5c558f1cbb8298d2e866cd3a443588e94653dce56eaaa68c26aec",
+ "photo": "ed7c5ca9ed42551a14b056374f63ba78a92c9f0adc6a3db73395583113ed7b23",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rail-and-page": {
+   "verdict": "differs",
+   "note": "As drawn but for the frame, which is the app's own on every tab: its rail is 96 wide, not 92, and the page stands about 9 in and 7 down from the drawn one, with the dungeon behind it. The same as on PadTrainHome. Ollie to say.",
+   "asked": "The page sits inside the app's own frame: the rail of drawn tabs down the left (92 wide), then one framed page to its right with a 2 point bronze border (#C8A452). TRAIN is the lit tab, yellow, and its border joins the page."
+  },
+  "train-icon-drawn": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The TRAIN tab carries a drawn dumbbell with steel heads and a brown handle, at the same size and finish as the drawings on the other tabs. It is not a plain symbol."
+  },
+  "exercises-down-left": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The routine's five exercises run down the left column in order, each row with its own drawn picture (60 × 60), its name, \"4 sets, 80 kg × 8\" under the name, and its XP in figures at the right."
+  },
+  "pays-card": {
+   "verdict": "match",
+   "note": "12,627, then 5,207, 4,115 and 3,305, clear of the pictures.",
+   "asked": "Below the exercises one card gives the whole session: 12,627 as the largest figure in the column, then a bar each for Triceps 5,207, Chest 4,115 and Shoulders 3,305, longest first, each with its drawn skill picture. No bar touches or crosses a picture."
+  },
+  "start-button": {
+   "verdict": "match",
+   "note": "Used in the running app: one press opened the first exercise at its first set.",
+   "asked": "START is one full-width button at the foot of the left column (340 × 60, brown #77502B with a yellow border). One press opens the first exercise with its first set ready to log."
+  },
+  "names-whole": {
+   "verdict": "match",
+   "note": "Whole; Push A as typed.",
+   "asked": "Every exercise name is whole, on a second line if it has to be. None is cut off with dots. The routine's name at the top is as typed, 'Push A', never in capitals."
+  },
+  "nothing-dead": {
+   "verdict": "match",
+   "note": "Nothing on the right.",
+   "asked": "In slice 1 the right-hand list of all exercises is left out, with no greyed-out or dead buttons where it would go."
+  }
+ }
+}

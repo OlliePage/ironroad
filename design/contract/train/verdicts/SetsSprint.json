@@ -1,0 +1,56 @@
+{
+ "board": "afb4de45f2574e938334e9f1a37015aaaf623a14804df69d01a4b06a50a5b825",
+ "source": "bdbb947b751a1ebf3881ed059a699878ecc41db07e55496915859900610237d9",
+ "photo": "9b3702f877b6ae0265cba2f76e7ddad202111673b9cbfba3d895b3372156140a",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "distance-heads": {
+   "verdict": "match",
+   "note": "m and time; no kg or reps.",
+   "asked": "The column heads read Set, Last, 'm', 'time' and XP. No 'kg' or 'reps' appears on the screen."
+  },
+  "sprint-rows": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Three finished green rows show 400, then 1:30, 1:31 and 1:32, each with last time's set in the 'Last' column (such as '400 m 1:31')."
+  },
+  "sprint-xp": {
+   "verdict": "match",
+   "note": "2,428 three times. Tests hold when XP waiting is said.",
+   "asked": "Each finished sprint shows its own XP in yellow, 2,428 here, and the three count in the 7,285 at the top. 'XP waiting' stands there only for a sprint whose XP cannot be known before Save; the place is never blank or 0."
+  },
+  "same-frame": {
+   "verdict": "match",
+   "note": "390 x 164. The lines and Last 1:32 were mended to their places.",
+   "asked": "The next set is in the same framed panel as a lift, about 390 by 164, with '400 m' as its largest words (58, yellow) at the left and 'Last 1:32' in grey at the right. There is no rep strip."
+  },
+  "start-now": {
+   "verdict": "match",
+   "note": "Used in the running app: START NOW, DONE and one row, with no other screen, and the clock right after the app was closed.",
+   "asked": "Across the foot of the panel is one gold-edged bronze button, START NOW, about 354 by 66. Pressing it runs a clock in the same panel and the button becomes DONE, which logs the time as a row. No map, ghost, race or other screen opens."
+  },
+  "typed-instead": {
+   "verdict": "match",
+   "note": "Used in the running app: 1:35 was typed. The distance is typed the same way.",
+   "asked": "The distance and the time in the panel can each be tapped and typed, so a sprint can be logged without running the clock."
+  },
+  "runner-picture": {
+   "verdict": "differs",
+   "note": "A running figure, but the app's own, on a treadmill, as the iPad board PadSetsSprint draws. This board draws a runner with no treadmill, and that drawing is still only a proposal in design/concepts/train/art/runner.png. Ollie to say which.",
+   "asked": "The exercise's drawing is a running figure."
+  },
+  "no-level-markers": {
+   "verdict": "match",
+   "note": "None. Half full. The mark for last time stands at the end, since 14,570 is where the line ends; the board draws it a little short.",
+   "asked": "The thin bar under the total has no muscle markers, because no lifting level is in reach. With 7,285 of 14,570 the bar is filled about half way."
+  },
+  "rest-as-main": {
+   "verdict": "match",
+   "note": "Laid over Main and Hit: heads, columns, rows, panel and foot agree to a point.",
+   "asked": "Everything else matches the board Main, and the clock along the foot matches the board Hit."
+  }
+ }
+}

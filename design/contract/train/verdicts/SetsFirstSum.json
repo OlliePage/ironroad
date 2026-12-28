@@ -1,0 +1,31 @@
+{
+ "board": "d2a9e9f343ca31f891c307364b25e337fd72aad448a754570b7bb8aa29b07d8b",
+ "source": "6b61fa10b95f9868bfe224fa4dd004207640bacf8e9cfd54da3f6932d1d49779",
+ "photo": "4b90824e9307a017398c0d398269b83dd1127a8221e074491ea8745b0e410ce4",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "one-sum": {
+   "verdict": "match",
+   "note": "+4,491 straight up from the row over 7,188. A test lands it on 11,679.",
+   "asked": "When the last planned set is logged, one plate reading '+4,491' rises straight up from that row to the total, the same plate and the same timing as on Hit. The board shows it part of the way up, with the total still 7,188; when it lands the total reads 11,679."
+  },
+  "rows-stay-blank": {
+   "verdict": "match",
+   "note": "Three green rows, First time, no XP.",
+   "asked": "All three rows are green and ticked, say 'First time' and have no XP, before and after the sum. The sum is never split between them."
+  },
+  "next-invites": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "With every set done, the next exercise is in the bronze-edged card under 'Add a set': its 58-point picture, 'Overhead Press', '3 sets, 45 kg', 1,661 in grey and a gold-edged 'NEXT EXERCISE' button 58 high."
+  },
+  "rest-starts": {
+   "verdict": "match",
+   "note": "2:30 with the line full.",
+   "asked": "The rest starts at 2:30 with its orange line full."
+  }
+ }
+}

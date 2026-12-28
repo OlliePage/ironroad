@@ -1,0 +1,46 @@
+{
+ "board": "e3cb7faf829b6acbf5ac5dbbc1e753645ecf0e62e43744d63c85fbe633600f7e",
+ "source": "bdbb947b751a1ebf3881ed059a699878ecc41db07e55496915859900610237d9",
+ "photo": "92c5c04a8543b85143b8772f0ddf773469f11e8ca9bce785fcc92abfddda0895",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "cable-picture": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The exercise's drawing shows a figure at a cable stack pushing a rope down, not a barbell or dumbbell picture."
+  },
+  "aim-twelve": {
+   "verdict": "match",
+   "note": "294, 327, 360, 393 and 427.",
+   "asked": "The strip is centred on 12, with 10 and 14 at the ends: 294, 327, 360, 393, 427."
+  },
+  "past-last-time": {
+   "verdict": "match",
+   "note": "12,087, past the mark, with nothing said.",
+   "asked": "The total, 12,087, is above last time's 11,571, and the yellow fill has passed the small cream mark for last time. Nothing pops up to say so."
+  },
+  "triceps-waits": {
+   "verdict": "match",
+   "note": "Chest green, triceps dull.",
+   "asked": "The chest marker's ring is green. The triceps marker at the end of the bar is still dull, because the fill has not reached it."
+  },
+  "last-exercise": {
+   "verdict": "match",
+   "note": "Nothing under Add a set. The third set still to do stands above it, as Main shows a set to come; the board leaves it out.",
+   "asked": "This is the last exercise, so nothing is listed under 'Add a set'. The space is left empty, with no 'up next' heading."
+  },
+  "no-plates": {
+   "verdict": "match",
+   "note": "None.",
+   "asked": "No plates or 'each side' words appear anywhere for a cable exercise."
+  },
+  "rest-as-main": {
+   "verdict": "match",
+   "note": "Laid over Main and Hit: heads, columns, rows, panel and foot agree to a point.",
+   "asked": "Everything else matches the board Main, and the clock along the foot matches the board Hit."
+  }
+ }
+}
