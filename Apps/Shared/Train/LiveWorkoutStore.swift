@@ -683,25 +683,61 @@ final class LiveWorkoutStore {
             if canLog { services.files.keep(home: read, scope: asked) }
             parts = read.parts
             services.defaults.set(try? JSONEncoder().encode(read.parts), forKey: Self.partsKey(asked))
-            if read.problem == "library_unavailable", !hasAskedForRoutines { await refreshRoutines() }
+            if read.problem == "library_unavailable", !hasAskedForRoutines { await refreshRoutines(isFirst: true) }
         } catch {
             guard asked == scope, !Task.isCancelled else { return }
             note(error)
         }
     }
 
+    /// What the last refresh brought, for six seconds.
+    private(set) var updateWords: String?
+    /// Hevy's IDs of the routines that came with it, marked until the next one
+    /// or until the app is closed.
+    private(set) var newRoutineIDs: Set<String> = []
+    @ObservationIgnored private var fadingUpdate: Task<Void, Never>?
+    /// Planning lists the same routines.
+    @ObservationIgnored var onUpdate: (XPForecastRoutineLibraryPayload) -> Void = { _ in }
+
+    /// Planning refreshes the same library, and TRAIN's rows say the same of it.
+    func updated(_ library: XPForecastRoutineLibraryPayload) {
+        guard let update = library.update else { return }
+        newRoutineIDs = Set(update.added)
+    }
+
     /// The player pulled the page down: the routines are read from Hevy again,
-    /// and then the page.
-    func refreshRoutines() async {
-        guard services.isReady else { return }
+    /// and then the page. What came in is said, but not of the first reading.
+    @discardableResult
+    func refreshRoutines(isFirst: Bool = false) async -> String? {
+        guard services.isReady else { return nil }
         hasAskedForRoutines = true
+        let asked = scope
+        var words: String?
         if let client = services.client() {
             // Whether or not Hevy answers, the page is read again and says what is wrong.
-            _ = try? await client.xpForecastRoutines(plannedAt: nil, weekStart: nil, weekEnd: nil,
-                                                     timeZone: TimeZone.current.identifier, energy: services.energy(),
-                                                     refresh: true)
+            let library = try? await client.xpForecastRoutines(plannedAt: nil, weekStart: nil, weekEnd: nil,
+                                                               timeZone: TimeZone.current.identifier, energy: services.energy(),
+                                                               refresh: true)
+            if let library, asked == scope, !isFirst {
+                updated(library)
+                onUpdate(library)
+                words = WorkoutLogCopy.update(library)
+            }
         }
         await refreshHome()
+        guard asked == scope else { return nil }
+        say(update: words)
+        return words
+    }
+
+    private func say(update words: String?) {
+        fadingUpdate?.cancel()
+        updateWords = words
+        guard words != nil else { return }
+        fadingUpdate = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(6)) } catch { return }
+            self?.updateWords = nil
+        }
     }
 
     private func note(_ error: any Error) {
@@ -839,6 +875,8 @@ final class LiveWorkoutStore {
         if problem == .couldNotWrite, let workout { write(workout) }
         scope = next
         hasAskedForRoutines = false
+        say(update: nil)
+        newRoutineIDs = []
         forgetWorkout()
         ending = nil
         outbox.load(scope: next)

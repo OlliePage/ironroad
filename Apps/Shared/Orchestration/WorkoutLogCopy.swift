@@ -2,9 +2,18 @@ import Foundation
 import IronroadCore
 
 /// What a routine's page has to say about a change to it.
-enum RoutineNotice: CaseIterable {
-    case ownVersion, exerciseRemoved, routineDeleted, versionDeleted
-    case notSavedYet, changedElsewhere, deletedElsewhere, notDeleted, refused
+enum RoutineNotice: Equatable {
+    case ownVersion, exerciseRemoved, routineDeleted
+    /// To the folder of that name, or out of its folder.
+    case moved(String?)
+    /// Which of the two versions is the routine now.
+    case yoursStays, hevysNow
+    case notSavedYet, changedElsewhere, deletedElsewhere, notDeleted, notMoved, notChanged, notOpened, refused
+
+    static let all: [RoutineNotice] = [
+        .ownVersion, .exerciseRemoved, .routineDeleted, .moved("Winter block"), .moved(nil), .yoursStays, .hevysNow,
+        .notSavedYet, .changedElsewhere, .deletedElsewhere, .notDeleted, .notMoved, .notChanged, .notOpened, .refused
+    ]
 }
 
 /// The words of TRAIN and of a workout logged in Ironroad, in one table so
@@ -134,13 +143,54 @@ public enum WorkoutLogCopy {
         case .ownVersion: "Your own version now. The one in Hevy stays as it was."
         case .exerciseRemoved: "Exercise removed"
         case .routineDeleted: "Routine deleted"
-        case .versionDeleted: "Your version is gone. The one from Hevy is back."
+        case .moved(let folder): folder.map { "Moved to \($0)" } ?? "Moved out of its folder"
+        case .yoursStays: "Yours stays."
+        case .hevysNow: "Hevy's version now."
         case .notSavedYet: "Not saved yet. It goes when there is signal."
         case .changedElsewhere: "Changed on another device. This is the newest copy."
         case .deletedElsewhere: "Deleted on another device."
         case .notDeleted: "Not deleted. That needs a signal."
+        case .notMoved: "Not moved. That needs a signal."
+        case .notChanged: "Not changed. That needs a signal."
+        case .notOpened: "That needs a signal."
         case .refused: "Ironroad could not keep that change."
         }
+    }
+
+    // Hevy's routines, which Ironroad keeps.
+    public static let newerInHevy = "Newer in Hevy", look = "LOOK", newRow = "New"
+    public static let hevysVersion = "HEVY'S VERSION", keepMine = "Keep mine", useHevys = "Use Hevy's"
+    public static let moveToFolder = "Move to a folder", noFolder = "No folder", newFolder = "New folder"
+    public static let nameTheFolder = "Name the folder", moveIn = "Move"
+    /// What a refresh brought. Nil from a server that does not say.
+    static func update(_ update: RoutineUpdate?, problem: Bool) -> String? {
+        if problem { return "Hevy did not answer. Your routines are as they were." }
+        guard let update else { return nil }
+        let parts = [(update.added.count, "added"), (update.updated, "updated"), (update.newer, "newer in Hevy")].filter { $0.0 > 0 }
+        return parts.isEmpty ? "Nothing new in Hevy" : parts.map { "\($0.0) \($0.1)" }.joined(separator: ", ")
+    }
+    /// The same of a refreshed list. A player whose Hevy was never read is not
+    /// told that it did not answer.
+    static func update(_ library: XPForecastRoutineLibraryPayload) -> String? {
+        update(library.update, problem: library.problem != nil && library.fetchedAt != nil)
+    }
+    /// Hevy's exercises in order, then those only the player has. The first of
+    /// an exercise is held against the first. `mark` says how the player's own
+    /// differs, and is nil where it does not: a weight alone is no difference.
+    static func hevysVersion(_ hevys: RoutineDocument, mine: RoutineDocument) -> [(exercise: RoutineDocument.Exercise, mark: String?)] {
+        var left = mine.exercises
+        func working(_ exercise: RoutineDocument.Exercise) -> Int { exercise.sets.count { !$0.set.isWarmUp } }
+        func contents(_ exercise: RoutineDocument.Exercise) -> [LoggedSet] {
+            exercise.sets.map { LoggedSet(kind: $0.set.kind, repetitions: $0.set.repetitions, durationSeconds: $0.set.durationSeconds, distanceMetres: $0.set.distanceMetres) }
+        }
+        let theirs = hevys.exercises.map { exercise -> (exercise: RoutineDocument.Exercise, mark: String?) in
+            guard let index = left.firstIndex(where: { $0.templateID == exercise.templateID }) else { return (exercise, "not in yours") }
+            let own = left.remove(at: index)
+            if working(own) != working(exercise) { return (exercise, "yours has \(working(own))") }
+            let isSame = contents(own) == contents(exercise) && own.restSeconds == exercise.restSeconds && (own.notes ?? "") == (exercise.notes ?? "")
+            return (exercise, isSame ? nil : "changed")
+        }
+        return theirs + left.map { ($0, "Only in yours") }
     }
 
     // The finish.
@@ -344,7 +394,10 @@ public enum WorkoutLogCopy {
          plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)]
             + (LiftRecordKind.allCases.map { RecordLine.record($0, figure: 82.5) } + [.moreThanYouWeigh(kilograms: 82.5)])
                 .flatMap { [recordName($0), recordFigure($0)] }
-            + RoutineNotice.allCases.map(routineNotice) + exerciseList
+            + RoutineNotice.all.map(routineNotice) + exerciseList
+            + [newerInHevy, look, newRow, hevysVersion, keepMine, useHevys, moveToFolder, noFolder, newFolder, nameTheFolder, moveIn, "yours has 3", "not in yours", "changed",
+               "Only in yours", update(.init(added: ["a"], updated: 1, newer: 1), problem: false) ?? "",
+               update(.init(added: [], updated: 0, newer: 0), problem: false) ?? "", update(nil, problem: true) ?? ""]
     }
 
     /// Registers this table under `workoutLog`, the same way
