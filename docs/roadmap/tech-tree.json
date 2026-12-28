@@ -12746,6 +12746,20 @@
       "updated": "2026-12-28"
     },
     {
+      "id": "qa-train-one-screen-boards",
+      "area": "quality",
+      "title": "The one routine screen joins the Train contract",
+      "status": "active",
+      "size": "S",
+      "summary": "The one routine screen was built from drawings that Ollie approved and that nobody could compare it with, because none of them was in the build contract. Bring each in with its source, its picture and its list, give each an example page, take out the three old boards whose pages have gone, and say what is to be photographed.",
+      "session": "claude/qa-train-one-screen-boards — bringing the approved drawings of the one routine screen into the Train contract",
+      "depends": [
+        "sh-one-routine-screen"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "qa-roadmap-pages-built-not-kept",
       "area": "quality",
       "title": "The two roadmap pages are built, not kept in the repository",
