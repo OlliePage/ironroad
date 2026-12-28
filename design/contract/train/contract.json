@@ -259,6 +259,7 @@
   ],
   "14": [
    "in-train-machine-bytes",
+   "sh-train-routine-road",
    "sh-train-river",
    "sh-train-machines"
   ],
@@ -4375,6 +4376,56 @@
     }
    ]
   },
+  "PadSetsRoad": {
+   "board": "PadSetsRoad",
+   "device": "ipad",
+   "slice": "14",
+   "picture": "6cbadf3f777df83407cb77b2a09a509e02771eaf47af2c125bbfbbe970fa32cc",
+   "title": "A run inside a routine on the iPad, on its road",
+   "figures": "1194 x 834, status bar 18:04. As SetsRoad: Intervals, 26:10, Sprints 4 of 6, 7,285.",
+   "must": [
+    {
+     "id": "place",
+     "kind": "layout",
+     "text": "The scene has the place of the sets, 698 by 440 with round corners. The exercises, Swap and Finish stay at the left as they were."
+    },
+    {
+     "id": "clock",
+     "kind": "look",
+     "text": "The clock is yellow at 148 points under the scene at the left. At the right are the distance in cream and last time in grey, both at 32."
+    },
+    {
+     "id": "done",
+     "kind": "layout",
+     "text": "One gold-edged DONE, 698 by 76, is along the foot, where a hold has its buttons."
+    },
+    {
+     "id": "shrink",
+     "kind": "behaviour",
+     "text": "The down arrow at the top left of the scene goes back to the sets, where the clock runs on in the set's card."
+    },
+    {
+     "id": "scene",
+     "kind": "art",
+     "text": "The road, the wall, the hills and the runner are those of a run on its own, and stand on the scene's own pixels."
+    },
+    {
+     "id": "moves",
+     "kind": "motion",
+     "text": "The road goes by at the pace of last time, from left to right under the runner, who runs on the spot in the middle. With no last time it goes at an ordinary pace. It never stops, turns or jumps while the clock runs."
+    },
+    {
+     "id": "no-race",
+     "kind": "words",
+     "text": "There is no ghost, no name over anyone and no distance covered, as nothing measures it. The only distance is the one the set asks for."
+    },
+    {
+     "id": "done-logs",
+     "kind": "behaviour",
+     "text": "DONE stops the clock, writes the row with its time and XP, starts the rest and leaves the scene."
+    }
+   ]
+  },
   "PadSetsSprint": {
    "board": "PadRest",
    "device": "ipad",
@@ -8337,6 +8388,66 @@
     }
    ]
   },
+  "SetsRoad": {
+   "board": "SetsRoad",
+   "device": "iphone",
+   "slice": "14",
+   "picture": "5d07eb24d823ce2cbf2e31cfe0da3b3a89790af006f808bbfef503186f4d2ca4",
+   "title": "A run inside a routine, on its road",
+   "figures": "402 x 874, status bar 18:04. Intervals, the fourth of six Sprints: 1:14 on the clock, 400 m, last time 1:32.",
+   "must": [
+    {
+     "id": "whole-screen",
+     "kind": "layout",
+     "text": "The scene has the whole width and the top 318 points, behind the status bar, with a bronze line of 4 points at its foot. The sets are not seen."
+    },
+    {
+     "id": "clock",
+     "kind": "look",
+     "text": "The clock is yellow at 180 points with a dark edge, as on RunClock, midway between the name and DONE. It counts up once a second."
+    },
+    {
+     "id": "facts",
+     "kind": "words",
+     "text": "The exercise's name stands under the scene in cream at 30. Under the clock are the distance in cream at the left and last time in grey at the right, both at 30."
+    },
+    {
+     "id": "done",
+     "kind": "layout",
+     "text": "One gold-edged DONE, 370 by 66, stands 18 points above the foot of the safe area."
+    },
+    {
+     "id": "shrink",
+     "kind": "behaviour",
+     "text": "The down arrow at the top left goes back to the sets, where the clock runs on in the set's card. A mark beside DONE there opens the scene again."
+    },
+    {
+     "id": "typing",
+     "kind": "behaviour",
+     "text": "A tapped distance or time is typed at the foot, in the place of DONE, and the clock is smaller while it is."
+    },
+    {
+     "id": "scene",
+     "kind": "art",
+     "text": "The road, the wall, the hills and the runner are those of a run on its own (RunRoad), at the same size."
+    },
+    {
+     "id": "moves",
+     "kind": "motion",
+     "text": "The road goes by at the pace of last time, from left to right under the runner, who runs on the spot in the middle. With no last time it goes at an ordinary pace. It never stops, turns or jumps while the clock runs."
+    },
+    {
+     "id": "no-race",
+     "kind": "words",
+     "text": "There is no ghost, no name over anyone and no distance covered, as nothing measures it. The only distance is the one the set asks for."
+    },
+    {
+     "id": "done-logs",
+     "kind": "behaviour",
+     "text": "DONE stops the clock, writes the row with its time and XP, starts the rest and leaves the scene."
+    }
+   ]
+  },
   "SetsSprint": {
    "board": "RestRoad",
    "device": "iphone",
@@ -8413,7 +8524,7 @@
     {
      "id": "done",
      "kind": "words",
-     "text": "The gold-edged button, 354 by 66, now reads just 'DONE', exactly where START NOW was."
+     "text": "The gold-edged button reads just 'DONE' and is 66 high. At its left is a square mark, as high, that opens the moving road again (SetsRoad). The two fill the 354 that START NOW had."
     },
     {
      "id": "done-logs",
