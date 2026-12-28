@@ -914,8 +914,10 @@ there), sent by the server on every row, those read from a frozen original too, 
 - [ ] `python3 scripts/snapshot_rehearsal.py all --preapprove-rehearsal`, then on that copy: `GET /train` lists the real routines,
   one workout is saved, and its result equals the preview to 1 XP. The copy uses a made-up body weight, so take the preview from
   the same copy.
-- [ ] Do the steps in "The contract for this slice", on iPhone and iPad, the new states included; differences mended. Parts of a board
-  that belong to a later slice (rosettes, Swap, the drawn bar, tiles) are listed under that slice, never called a match here.
+- [x] Do the steps in "The contract for this slice", on iPhone and iPad, the new states included; differences mended. Parts of a board
+  that belong to a later slice (rosettes, Swap, the drawn bar, tiles) are listed under that slice, never called a match here. **As
+  built:** every line of slice 1 has its verdict. Five screens still differ and wait for Ollie: the iPad's own frame (PadPlan,
+  PadTrainHome, PadTrainPortrait, PadTrainNarrow) and which runner SetsSprint draws. `gate --slice 1` refuses until Ollie has said.
 - [x] `python3 tools/art/validate_art.py`, `./scripts/test.sh`, `make app-check-full` once, on the branch. **As built:** the full
   check's parts were run on the node's own simulators. What failed is not Train's: `testRegisteredRetryRestoresLostServerRegistration`
   ends on "Registering", and five Watch screen tests refuse the 46 mm Watch that the full check picks.
