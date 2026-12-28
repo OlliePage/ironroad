@@ -127,7 +127,7 @@ struct RoutinePencil: Shape {
     }
 }
 
-/// How long it is, what it pays, and the skills it raises.
+/// How long it is, what it pays, what it paid last time, and the skills it raises.
 private struct RoutineSummary: View {
     let page: RoutineStore.Page
     /// Off where it stands beside the name.
@@ -147,6 +147,13 @@ private struct RoutineSummary: View {
                 }
             }
             .frame(minHeight: 36)
+            if let xp = page.start.lastXP {
+                IronroadStyle.numberText(WorkoutLogCopy.lastTime(XPFormat.whole(xp)), size: 18)
+                    .font(IronroadStyle.gameFont(size: 18))
+                    .foregroundStyle(IronroadStyle.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("train.routine.last")
+            }
             HStack(spacing: 14) {
                 ForEach(skills, id: \.skill) { skill, xp in
                     VStack(alignment: .leading, spacing: 0) {
