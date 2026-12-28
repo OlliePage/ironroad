@@ -1,0 +1,18 @@
+{
+  "title-routines": {
+    "verdict": "match",
+    "note": "Read. \"Routines\" in yellow in the place of the page's title, with a way back before it."
+  },
+  "sets-and-minutes": {
+    "verdict": "match",
+    "note": "Read. \"16 sets, about 52 min\" in grey under the name."
+  },
+  "new-routine-tile": {
+    "verdict": "match",
+    "note": "Read. An empty routine with every exercise at the right. It is kept once it has one. RoutineStoreTests.newRoutine."
+  },
+  "card-opens-routine": {
+    "verdict": "match",
+    "note": "Read. A tap opens that routine's page and starts nothing. IronroadTrainRoutineTests.testARoutineIsChangedAndStarted."
+  }
+}

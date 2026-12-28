@@ -1,0 +1,41 @@
+{
+ "board": "f82c74931193f931d7112edffc86990b1960c704eeacc8d1fc852183c77d3574",
+ "source": "573ffb418f8678989090d54a759202f5a15ac7e193ef313d55f1e20da37e9046",
+ "photo": "c94e01dc749836d646311a311675bd7fb71a280f28b0e93c8ea82f8ab4090964",
+ "commit": "eea754530",
+ "builtBy": "the medals' builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "words": {
+   "verdict": "match",
+   "note": "Read. MedalClimbTests has both lines.",
+   "asked": "\"Silver, 6 km\" in gold, and under it \"Up from bronze last time\"."
+  },
+  "feel": {
+   "verdict": "match",
+   "note": "Read, not photographed in motion. 4.0 s. A light tap at each landing and a firmer one with the medal. MedalClimbTests.",
+   "asked": "It lasts 4 seconds. Each hop has a light tap, and the medal a firmer one."
+  },
+  "steps": {
+   "verdict": "match",
+   "note": "Seen beside the board. Three steps in that order, each with its coin and the board's own pace, before the hills at dusk, the wall and the grass.",
+   "asked": "Three stone steps in the top of the screen, bronze lowest at the left, silver, then gold at the right, before the road's own hills at dusk, wall and grass. Each has its small medal and its pace."
+  },
+  "page-dimmed": {
+   "verdict": "match",
+   "note": "Seen. Dark but there: the total, \"XP waiting\" and the five skills, none paid, and no button. The example's total is 36,426, as on RunSavedRun, and the board's 36,420.",
+   "asked": "Under the steps the rest of the page is dark but still there: the total, \"XP waiting\" and the five skills, none of them paid yet. No button shows."
+  },
+  "you-stand": {
+   "verdict": "match",
+   "note": "Seen. You on the middle step, bronze tinted on the lowest, gold on the highest.",
+   "asked": "You stand on the middle step. The run that held it has hopped down to bronze, tinted in that metal, and gold has not moved."
+  },
+  "sharp": {
+   "verdict": "match",
+   "note": "Measured in the photograph. The medal is in its last turn at this moment, so three of its columns are 8 of the screen's pixels and the rest 9. Down, all are 9. At rest all are 9, as on MedalBronze and MedalGold. The figures and coins have hard edges.",
+   "asked": "The medal, its number and every figure stand on whole pixels of the screen, none blurred or uneven."
+  }
+ }
+}
