@@ -3880,7 +3880,8 @@
         "pl-app-check-reads-once",
         "pl-release-1227",
         "pl-release-1228",
-        "pl-train-join"
+        "pl-train-join",
+        "pl-train-mends"
       ],
       "evidence": [],
       "updated": "2026-12-28"
@@ -13498,6 +13499,20 @@
       "session": "claude/pl-train-join — joining records, medals, the Lock Screen run, your own exercise and the Watch's run, and testing them once",
       "depends": [
         "pl-train-release-route"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
+      "id": "pl-train-mends",
+      "area": "platform",
+      "title": "Train's third joined release",
+      "status": "active",
+      "size": "S",
+      "summary": "Join the mends that bring the built screens to their drawings, and the reading of gym machines, build and test them once, and release them.",
+      "session": "claude/pl-train-mends — joining the mends from the comparison with the drawings, and the reading of gym machines, to test them once",
+      "depends": [
+        "pl-train-join"
       ],
       "evidence": [],
       "updated": "2026-12-28"
