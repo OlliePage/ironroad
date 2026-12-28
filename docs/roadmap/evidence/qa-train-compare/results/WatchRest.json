@@ -1,4 +1,20 @@
 {
+ "clock-biggest": {
+  "verdict": "match",
+  "note": "Picture: \"1:36\" yellow with a dark edge across the upper middle, the biggest thing."
+ },
+ "road-behind": {
+  "verdict": "match",
+  "note": "Picture: the painted road fills the screen, with the app's own figure on the rock at the lower right."
+ },
+ "time-round-edge": {
+  "verdict": "match",
+  "note": "Picture: the amber line runs clockwise round the edge from the top centre, about two-thirds of the way."
+ },
+ "heart-top-left": {
+  "verdict": "match",
+  "note": "Picture: heart and 121 at the top left, level with the clock. The heart was 18 of its 20 points; mended in WatchRestScreen.swift (1c4f258d8), so a new photograph is due. From the code: with no reading both are absent."
+ },
  "heart-turns-green": {
   "verdict": "match",
   "note": "Cream until it is back to the heart rate read as the last set began, and green from there. That reading is taken as the set's page opens. WatchTrainTests has it."

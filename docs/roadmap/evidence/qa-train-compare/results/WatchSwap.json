@@ -1,4 +1,12 @@
 {
+ "heading": {
+  "verdict": "match",
+  "note": "Picture: the back button, \"Swap exercise\" in gold under it, then \"Works the same muscles\" in grey with the three muscles at its right."
+ },
+ "cards": {
+  "verdict": "match",
+  "note": "Picture: picture in a dark box, name, and \"Last time 65 kg ×10\" in grey. The figures were smaller than drawn; mended in WatchTrainStyle.swift (1c4f258d8), so a new photograph is due."
+ },
  "later-today": {
   "verdict": "match",
   "note": "\"Later today: do it now\" for one still to come today, and \"New to you\" for one never done."
