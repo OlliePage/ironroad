@@ -239,7 +239,9 @@ final class MachineSession {
         guard let startedAt else { return ask(now) }
         if odometer == nil { odometer = MachineOdometer(kind: wanted, secondsAlready: now.timeIntervalSince(startedAt)) }
         odometer?.take(whole ?? part, at: now)
-        guard let metres = odometer?.metres, odometer?.figure != nil else { return }
+        // A Concept2 sends its strokes and then its metres at one moment. The first must not
+        // take the turn of the second, or the workout is a message behind all the way.
+        guard part.metres != nil, let metres = odometer?.metres, odometer?.figure != nil else { return }
         let isDue = said.map { $0.signal != .good || now.timeIntervalSince($0.at) >= Self.sayEvery } ?? true
         if isDue { tell(DistanceReading(metres: metres, at: now, signal: .good)) }
     }
@@ -262,6 +264,8 @@ final class MachineSession {
 
     private func sayLost() {
         guard startedAt != nil, let odometer, said?.signal != .lost else { return }
+        // The last of them can have come too soon after the one before to be told.
+        if let said, said.metres < odometer.metres { tell(DistanceReading(metres: odometer.metres, at: odometer.heardAt ?? clock(), signal: .good)) }
         tell(DistanceReading(metres: odometer.metres, at: odometer.heardAt ?? clock(), signal: .lost))
     }
 
