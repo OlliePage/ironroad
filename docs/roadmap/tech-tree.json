@@ -12428,15 +12428,19 @@
       "id": "qa-roadmap-pages-built-not-kept",
       "area": "quality",
       "title": "The two roadmap pages are built, not kept in the repository",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Any two branches that each moved a card clashed in both built pages, because each page holds the whole graph on one line, so open pull requests had to be joined by hand several times a day. Only the graph is kept now. The two pages are built from it where they are needed, ignored by Git, and still published after every push to master.",
-      "session": "claude/qa-roadmap-pages-built-not-kept — taking the two built pages out of the repository",
       "depends": [
         "qa-roadmap-live-truth"
       ],
-      "evidence": [],
-      "updated": "2026-12-28"
+      "evidence": [
+        "docs/roadmap/README.md",
+        "https://github.com/OlliePage/ironroad/pull/484",
+        "tools/roadmap/tests/test_pages_built_not_kept.py"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/qa-roadmap-pages-built-not-kept"
     },
     {
       "id": "in-activity-loot",
