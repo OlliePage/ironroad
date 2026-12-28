@@ -132,6 +132,20 @@ struct RoutineLibraryRouteTests {
         }
     }
 
+    /// The app from before the library says "The one from Hevy is back." when it deletes a version.
+    @Test("An app that does not ask for Hevy's to go deletes only the player's version")
+    func deletingFromAnOlderApp() async throws {
+        try await withServer { (server: Server) async throws in
+            let own = try await server.change("push")
+            #expect(try await server.ask(.delete, own).status == .noContent)
+            #expect(try await server.titles() == ["Push", "Legs"])
+            #expect(try await server.ask(.post, own + "/restore").status == .ok)
+            #expect(try await server.titles() == ["Mine", "Legs"])
+            #expect(try await server.ask(.delete, own + "?hevys=true").status == .noContent)
+            #expect(try await server.titles() == ["Legs"])
+        }
+    }
+
     @Test("Hevy's newer version is read, kept waiting, and taken once")
     func hevysVersion() async throws {
         try await withServer { (server: Server) async throws in

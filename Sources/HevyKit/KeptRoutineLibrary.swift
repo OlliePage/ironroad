@@ -18,14 +18,26 @@ public struct KeptRoutineLibrary: Equatable, Sendable {
         public var folderID: Int?
         public var position: Int
         public var deletedAt: Date?
+        /// Those it had in Hevy before. A workout done in Hevy says only the
+        /// title of its routine.
+        public var pastTitles: [String]
 
-        public init(id: String, taken: HevyRoutine, sent: HevyRoutine? = nil, folderID: Int?, position: Int, deletedAt: Date? = nil) {
+        public init(id: String, taken: HevyRoutine, sent: HevyRoutine? = nil, folderID: Int?, position: Int, deletedAt: Date? = nil,
+                    pastTitles: [String] = []) {
             self.id = id
             self.taken = taken
             self.sent = sent
             self.folderID = folderID
             self.position = position
             self.deletedAt = deletedAt
+            self.pastTitles = pastTitles
+        }
+
+        /// The library holds this one of Hevy's from now on.
+        public mutating func take(_ routine: HevyRoutine) {
+            if let title = taken.title, title != routine.title, !pastTitles.contains(title) { pastTitles.append(title) }
+            taken = routine
+            sent = nil
         }
     }
 
@@ -95,8 +107,7 @@ public struct KeptRoutineLibrary: Equatable, Sendable {
                 row.sent = routine
             } else {
                 if isChanged && standing[id] == nil || isMoved { updated += 1 }
-                row.taken = routine
-                row.sent = nil
+                row.take(routine)
             }
             row.folderID = folderID
             row.position = position
@@ -122,6 +133,13 @@ public struct KeptRoutineLibrary: Equatable, Sendable {
         let ids = Set(theirs.map(\.id))
         let rest = folders.filter { !ids.contains($0.id) }.sorted { ($0.id < 0 ? 1 : 0, $0.position) < ($1.id < 0 ? 1 : 0, $1.position) }
         folders = (theirs + rest.map { (id: $0.id, title: $0.title) }).enumerated().map { Folder(id: $1.id, title: $1.title, position: $0) }
+    }
+
+    /// The titles that workouts done in Hevy from it may have. One that
+    /// another routine has now is that one's.
+    public func titles(of routine: Routine) -> [String] {
+        let others = Set(routines.filter { $0.id != routine.id && $0.deletedAt == nil }.compactMap(\.taken.title))
+        return [routine.taken.title].compactMap { $0 } + routine.pastTitles.filter { $0 != routine.taken.title && !others.contains($0) }
     }
 
     // MARK: Listing

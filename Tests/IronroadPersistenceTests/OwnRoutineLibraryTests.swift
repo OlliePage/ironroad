@@ -94,7 +94,7 @@ struct OwnRoutineLibraryTests {
         }
 
         func delete(_ id: String) async throws {
-            #expect(try await stores.ownRoutines.delete(id: id, at: OwnRoutineLibraryTests.now, for: .owner))
+            #expect(try await stores.ownRoutines.delete(id: id, andHevys: true, at: OwnRoutineLibraryTests.now, for: .owner))
         }
 
         /// A workout logged in Ironroad from a routine, or, with none, one Hevy sent.
@@ -227,6 +227,27 @@ struct OwnRoutineLibraryTests {
         #expect(card.title == "Push B" && card.lastDoneAt == Self.now.addingTimeInterval(-600) && card.lastXP != nil && card.isNewerInHevy == false)
         #expect(try await world.plan().source == .newerAvailable)
         #expect(try await world.start(own.id).title == "Push B")
+    }
+
+    /// A workout done in Hevy says only the title of the routine it was done from.
+    @Test("What was done in Hevy still counts once Hevy gives the routine another name", arguments: ["untouched", "keep", "take"])
+    func lastTimeSurvivesANewName(_ answer: String) async throws {
+        let world = try await World()
+        let done = Self.now.addingTimeInterval(-600), newer = "2026-10-06T08:00:00Z"
+        try await world.done("Push", routineID: nil, at: done, minutes: 40)
+        if answer != "untouched" { try await world.change("push") { $0.title = "Mine" } }
+        _ = try await world.refresh([Self.hevy("push", "Push B", updated: newer), Self.hevy("legs", "Legs")])
+        if answer != "untouched" {
+            #expect(try await world.stores.ownRoutines.answer(id: "push", takesHevys: answer == "take", revision: newer, at: Self.now, for: .owner))
+        }
+        let card = try #require(try await world.home().routines.first { $0.title == (answer == "keep" ? "Mine" : "Push B") })
+        #expect(card.lastDoneAt == done && card.lastXP != nil)
+
+        // Unless another routine has the old name now.
+        _ = try await world.refresh([Self.hevy("push", "Push B", updated: newer), Self.hevy("legs", "Push", updated: newer)])
+        let cards = try await world.home().routines
+        #expect(cards.first { $0.title == "Push" }?.lastDoneAt == done)
+        #expect(cards.first { $0.title == card.title }?.lastDoneAt == nil)
     }
 
     @Test("The badge stays on one of Hevy's that the player has changed, and one made here has none")

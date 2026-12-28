@@ -73,8 +73,7 @@ extension SQLiteOwnRoutineStore {
                 return (row.taken.revision ?? "") == revision && takesHevys == (mine == nil)
             }
             guard (sent.revision ?? "") == revision else { return false }
-            row.taken = sent
-            row.sent = nil
+            row.take(sent)
             try Self.keep(row, in: db, for: user)
             if takesHevys {
                 try db.execute(sql: "UPDATE train_routine SET deleted_at = ? WHERE user_id = ? AND source_routine_id = ? AND deleted_at IS NULL",
@@ -105,7 +104,8 @@ extension SQLiteOwnRoutineStore {
     private static func keptRoutine(_ row: Row) throws -> KeptRoutineLibrary.Routine {
         func routine(_ json: String) throws -> HevyRoutine { try APIJSONCoding.decode(HevyRoutine.self, from: Data(json.utf8)) }
         return .init(id: row["source_routine_id"], taken: try routine(row["taken_json"]), sent: try (row["sent_json"] as String?).map(routine),
-                     folderID: row["folder_id"], position: row["position"], deletedAt: (row["deleted_at"] as Double?).map(Date.init(timeIntervalSince1970:)))
+                     folderID: row["folder_id"], position: row["position"], deletedAt: (row["deleted_at"] as Double?).map(Date.init(timeIntervalSince1970:)),
+                     pastTitles: try APIJSONCoding.decode([String].self, from: Data((row["past_titles_json"] as String).utf8)))
     }
 
     static func keptRow(_ id: String, in db: Database, for user: UserID) throws -> KeptRoutineLibrary.Routine? {
@@ -114,14 +114,16 @@ extension SQLiteOwnRoutineStore {
     }
 
     private static func keep(_ row: KeptRoutineLibrary.Routine, in db: Database, for user: UserID) throws {
-        func json(_ routine: HevyRoutine) throws -> String { String(decoding: try APIJSONCoding.encode(routine), as: UTF8.self) }
+        func json(_ routine: some Encodable) throws -> String { String(decoding: try APIJSONCoding.encode(routine), as: UTF8.self) }
         try db.execute(sql: """
-            INSERT INTO train_library_routine (user_id, source_routine_id, taken_json, sent_json, folder_id, position, deleted_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO train_library_routine (user_id, source_routine_id, taken_json, sent_json, folder_id, position, deleted_at,
+                past_titles_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (user_id, source_routine_id) DO UPDATE SET taken_json = excluded.taken_json, sent_json = excluded.sent_json,
-                folder_id = excluded.folder_id, position = excluded.position, deleted_at = excluded.deleted_at
+                folder_id = excluded.folder_id, position = excluded.position, deleted_at = excluded.deleted_at,
+                past_titles_json = excluded.past_titles_json
             """, arguments: [user.rawValue, row.id, try json(row.taken), try row.sent.map(json), row.folderID, row.position,
-                             row.deletedAt?.timeIntervalSince1970])
+                             row.deletedAt?.timeIntervalSince1970, try json(row.pastTitles)])
     }
 
     private static func keep(_ folder: KeptRoutineLibrary.Folder, in db: Database, for user: UserID) throws {
@@ -168,6 +170,7 @@ func migrateRoutineLibrary(in db: Database) throws {
             folder_id INTEGER,
             position INTEGER NOT NULL,
             deleted_at DOUBLE,
+            past_titles_json TEXT NOT NULL,
             PRIMARY KEY (user_id, source_routine_id)
         );
         CREATE TABLE train_library_folder (

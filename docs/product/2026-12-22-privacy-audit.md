@@ -233,7 +233,8 @@ Added 28 December 2026. Under the same switch as lifts typed in Ironroad.
   it can be brought back, until the account is erased.
 - **Hevy's routines are kept too:** each as it was last read from Hevy, a newer one waiting for the player's answer, the
   folders, and where the player put each routine (`train_library` and the three tables beside it,
-  `SQLiteRoutineLibrary.swift`). They are read only when the player presses the button for it, and erased with the account.
+  `SQLiteRoutineLibrary.swift`). They are read when the player presses the button for it, and
+  once by themselves for a player whose Hevy was never read. They are erased with the account.
 - **Who else:** nobody. It is never sent to Hevy, whose own routine stays as it was.
 
 ## From Hevy

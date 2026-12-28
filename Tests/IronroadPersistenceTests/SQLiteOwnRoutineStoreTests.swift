@@ -67,7 +67,7 @@ struct SQLiteOwnRoutineStoreTests {
         let world = try await World()
         guard case .saved(let first) = try await world.save(Self.routine("First", source: "hevy-1")) else { Issue.record("not saved"); return }
         #expect(try await world.save(Self.routine("Second", source: "hevy-1")) == .changed(first))
-        #expect(try await world.store.delete(id: first.id, at: Self.at, for: .owner))
+        #expect(try await world.store.delete(id: first.id, andHevys: true, at: Self.at, for: .owner))
         guard case .saved(let second) = try await world.save(Self.routine("Second", source: "hevy-1")) else { Issue.record("not saved"); return }
         #expect(try await world.store.restore(id: first.id, for: .owner) == .changed(second))
         // Another player's own of the same is their own business.
@@ -86,8 +86,8 @@ struct SQLiteOwnRoutineStoreTests {
         let world = try await World()
         let routine = Self.routine()
         guard case .saved(let kept) = try await world.save(routine) else { Issue.record("not saved"); return }
-        #expect(try await world.store.delete(id: routine.id, at: Self.at, for: .owner))
-        #expect(try await world.store.delete(id: routine.id, at: Self.at, for: .owner))
+        #expect(try await world.store.delete(id: routine.id, andHevys: true, at: Self.at, for: .owner))
+        #expect(try await world.store.delete(id: routine.id, andHevys: true, at: Self.at, for: .owner))
         #expect(try await world.titles() == [])
         #expect(try await world.save(routine) == .gone)
         #expect(try await world.save(routine, base: 1) == .gone)
@@ -95,7 +95,7 @@ struct SQLiteOwnRoutineStoreTests {
         #expect(try await world.titles() == ["Push A"])
         #expect(try await world.save(Self.routine(), base: 4) == .gone)
         let nobody = RoutineDocument.newID()
-        #expect(try await world.store.delete(id: nobody, at: Self.at, for: .owner) == false)
+        #expect(try await world.store.delete(id: nobody, andHevys: true, at: Self.at, for: .owner) == false)
         #expect(try await world.store.restore(id: nobody, for: .owner) == nil)
     }
 
@@ -106,14 +106,14 @@ struct SQLiteOwnRoutineStoreTests {
         #expect(try await world.titles().prefix(2) == ["99", "98"])
         #expect(try await world.save(Self.routine("One more"), after: 100) == .tooMany)
         let oldest = try #require(try await world.store.live(for: .owner).last)
-        _ = try await world.store.delete(id: oldest.id, at: Self.at, for: .owner)
+        _ = try await world.store.delete(id: oldest.id, andHevys: true, at: Self.at, for: .owner)
         guard case .saved = try await world.save(Self.routine("One more"), after: 100) else { Issue.record("not saved"); return }
     }
 
     @Test("A ready-made one that is deleted stays away until it is brought back")
     func starters() async throws {
         let world = try await World()
-        for _ in 0..<2 { #expect(try await world.store.delete(id: "starter-push", at: Self.at, for: .owner)) }
+        for _ in 0..<2 { #expect(try await world.store.delete(id: "starter-push", andHevys: true, at: Self.at, for: .owner)) }
         #expect(try await world.store.removedStarters(for: .owner) == ["starter-push"])
         #expect(try await world.store.removedStarters(for: UserID("friend")) == [])
         #expect(try await world.titles() == [])

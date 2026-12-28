@@ -71,13 +71,13 @@ public struct SQLiteOwnRoutineStore: OwnRoutineStore {
         }
     }
 
-    public func delete(id: String, at date: Date, for user: UserID) async throws -> Bool {
+    public func delete(id: String, andHevys: Bool, at date: Date, for user: UserID) async throws -> Bool {
         try await database.writer.write { db in
             if let row = try Self.row(id, in: db, for: user) {
                 guard row["deleted_at"] as Double? == nil else { return true }
                 try db.execute(sql: "UPDATE train_routine SET deleted_at = ? WHERE user_id = ? AND routine_id = ?",
                                arguments: [date.timeIntervalSince1970, user.rawValue, id])
-                if let source = try Self.document(row["body_json"]).sourceRoutineID { try Self.deleteKept(source, at: date, in: db, for: user) }
+                if andHevys, let source = try Self.document(row["body_json"]).sourceRoutineID { try Self.deleteKept(source, at: date, in: db, for: user) }
                 return true
             }
             if let kept = try Self.keptRow(id, in: db, for: user) {

@@ -17,9 +17,10 @@ public protocol OwnRoutineStore: Sendable {
     /// `routine` is a validated one. `baseRevision` is that of the copy it was
     /// changed from, and nought for a new one.
     func save(_ routine: RoutineDocument, baseRevision: Int, at: Date, for user: UserID) async throws -> OwnRoutineSaving
-    /// Any routine, by any ID it stands under: one of Hevy's goes with the
-    /// player's version of it. True again for one already deleted.
-    func delete(id: String, at: Date, for user: UserID) async throws -> Bool
+    /// Any routine, by any ID it stands under. With `andHevys`, one of Hevy's
+    /// goes with the player's version of it; without, it stands again. True
+    /// again for one already deleted.
+    func delete(id: String, andHevys: Bool, at: Date, for user: UserID) async throws -> Bool
     /// Undoes exactly that. Nil when there is no such routine.
     func restore(id: String, for user: UserID) async throws -> OwnRoutineSaving?
     /// The ready-made routines this player does not want to see.

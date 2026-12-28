@@ -59,12 +59,14 @@ extension WebhookRouter {
             } catch { return failure(error, "save") }
         }
 
-        players.delete("/train/routines/:routineID", .appWrite) { _, context, caller -> Response in
+        // An app from before the library does not ask for Hevy's to go, and tells the player that it is back.
+        players.delete("/train/routines/:routineID", .appWrite) { request, context, caller -> Response in
             let (routines, refusal) = open(to: caller)
             guard let routines else { return refusal }
             guard let id = routineID(context) else { return invalid("id") }
             do {
-                return try await routines.delete(id: id, at: now(), for: caller.user) ? Response(status: .noContent) : notFound()
+                return try await routines.delete(id: id, andHevys: request.uri.queryParameters["hevys"] == "true", at: now(), for: caller.user)
+                    ? Response(status: .noContent) : notFound()
             } catch { return failure(error, "delete") }
         }
 

@@ -42,7 +42,7 @@ struct SQLiteRoutineLibraryTests {
             return try await store.library(for: user).library(own: own.map(OwnRoutineAdapter.routine), documents: own).folders
                 .map { "\($0.title): \($0.routines.map { $0.title ?? "" }.joined(separator: " "))" }
         }
-        func delete(_ id: String) async throws { #expect(try await store.delete(id: id, at: at.addingTimeInterval(60), for: .owner)) }
+        func delete(_ id: String) async throws { #expect(try await store.delete(id: id, andHevys: true, at: at.addingTimeInterval(60), for: .owner)) }
     }
 
     private static func hevys(_ id: String, title: String? = nil, revision: String = "one") -> HevyRoutine {
@@ -211,7 +211,7 @@ struct SQLiteRoutineLibraryTests {
         }
         let friend = try UserID("friend")
         #expect(try await world.store.library(for: friend) == .empty)
-        #expect(try await world.store.delete(id: "push", at: Self.at, for: friend) == false)
+        #expect(try await world.store.delete(id: "push", andHevys: true, at: Self.at, for: friend) == false)
         #expect(try await world.store.move(id: "push", to: .none, for: friend) == .noRoutine)
         try await world.take([Self.hevys("push", title: "Theirs")], for: friend)
         #expect(try await world.listed() == ["Split: push legs"])
