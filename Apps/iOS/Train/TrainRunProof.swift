@@ -156,6 +156,7 @@ final class RunProof: RunSource {
         case .cycling: (20_000, 2_372)
         case .rowing: (5_000, 1_360)
         case .walking: (4_400, 3_010)
+        case _ where board == .kinShort: (400, 138)
         default: (6_000, 2_008)
         }
         let seconds: Double = isDone || isWalk ? whole.seconds : isRide ? 1_665 : 1_408
@@ -193,11 +194,19 @@ final class RunProof: RunSource {
         signal = isTyped ? nil : board == .runLooking ? .looking : .good
         heart = [B.runPlain, .padRunHeart, .padRunTallHeart, .padRunNarrowHeart, .runHeld].contains(board) ? 159 : nil
         if isDone {
-            let ahead: Double = isRide ? 232 : isWalk ? 140 : isRow ? 44 : 58
+            let ahead: Double = isRide ? 232 : isWalk ? 140 : isRow ? 44 : board == .kinShort ? -8 : 58
             before = RunHistoryItem(id: "before", recordID: nil, title: "Run", startedAt: start.addingTimeInterval(-86_400 * 5), activeSeconds: seconds,
-                                    raceSeconds: seconds, distanceMetres: (isTyped && !isRide ? 5_000 : RunBoards.metres(activity)) - ahead, hasTrack: true, source: "ironroad")
+                                    raceSeconds: seconds, distanceMetres: (isTyped && !isRide ? 5_000 : whole.metres) - ahead, hasTrack: true, source: "ironroad")
         }
-        if board.isPaidRun { result = .init(outcome: RunBoards.result(made, carried: board == .runDonePlain ? nil : 1_500, hasChest: board != .runDonePlain), pours: true) }
+        if board.isPaidRun {
+            let carried: Double? = switch board {
+            case .runDonePlain: nil
+            case .kinShort: 900
+            default: 1_500
+            }
+            result = .init(outcome: RunBoards.result(made, of: board.isPaidByMedals ? RunBoards.medals : nil, carried: carried, hasChest: board != .runDonePlain),
+                           pours: !board.isForged)
+        }
         win = board.medal.flatMap(MedalClimbReview.win)
         owesClimb = win != nil && !board.isPaidRun
         stage = switch board {
@@ -246,7 +255,11 @@ extension TrainFixture.Board {
     }
     /// On an iPad, beside a treadmill that says how far.
     var isOnTreadmill: Bool { [.padRun, .padRunPause, .padRunPlain].contains(self) }
-    var isPaidRun: Bool { [.runSavedRun, .runSavedWalk, .runSavedRow, .runDonePlain, .padRunSaved, .medalDone, .padMedalDone].contains(self) }
+    var isPaidRun: Bool { [.runSavedRun, .runSavedWalk, .runSavedRow, .runDonePlain, .padRunSaved, .medalDone, .padMedalDone, .kinForge, .kinForged, .kinShort].contains(self) }
+    /// Its Kinetics have been forged, or there was too little for one.
+    var isForged: Bool { [.medalDone, .padMedalDone, .kinForged, .kinShort].contains(self) }
+    /// Drawn with the medals' XP, which is 6 less than a run's own boards have.
+    var isPaidByMedals: Bool { [.medalDone, .padMedalDone, .kinForge, .kinForged].contains(self) }
     /// What it wins, in `MedalClimbReview`'s words.
     var medal: String? {
         switch self {
@@ -286,8 +299,8 @@ enum RunBoards {
         }
         return activity == .walking
             ? [(.endurance, 8_602, 61, 18_490), (.calves, 2_839, 47, 5_905), (.quads, 2_839, 55, 3_500), (.glutes, 2_840, 51, 4_100)]
-            : [(.endurance, 15_701, 61, 18_490), (.conditioning, 5_181, 58, 7_000), (.calves, 5_181, 47, 5_905), (.quads, 5_181, 55, 3_500),
-               (.hamstrings, 5_181, 49, 1_450)]
+            : [(.endurance, 15_700.86, 61, 18_490), (.conditioning, 5_181.28, 58, 7_000), (.calves, 5_181.28, 47, 5_905),
+               (.quads, 5_181.28, 55, 3_500), (.hamstrings, 5_181.28, 49, 1_450)]
     }
     static func total(_ activity: ActivityType) -> Double { activity == .cycling ? 21_640 : activity == .walking ? 17_120 : activity == .rowing ? 24_208 : 36_426 }
 
@@ -299,8 +312,12 @@ enum RunBoards {
                            })
     }
 
-    static func result(_ body: RunBody, carried: Double?, hasChest: Bool) -> WorkoutOutcomePayload {
-        let share = (body.distance ?? 0) / metres(body.activity), all = awards(body.activity)
+    /// 36,420 XP, and a little over so that no part of it is lost in the division.
+    static let medals = 36_420.2
+
+    /// `paid`: what a board has in all, where that is not what its distance is worth.
+    static func result(_ body: RunBody, of paid: Double? = nil, carried: Double?, hasChest: Bool) -> WorkoutOutcomePayload {
+        let share = paid.map { $0 / total(body.activity) } ?? (body.distance ?? 0) / metres(body.activity), all = awards(body.activity)
         // The total is made before the rows are rounded, so the five do not add up to it.
         let rest = (total(body.activity) - all.reduce(0) { $0 + $1.xp }) / Double(all.count)
         return TrainLogBoards.result(body.kind.name, hasChest: hasChest, all.map {

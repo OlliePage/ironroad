@@ -85,11 +85,14 @@ public struct JourneyFrame: Sendable, Equatable {
         dusk = instant.dusk
         let cycles = yourCycles ?? instant.you / kit.metresPerCycle
         let isAfloat = kit.figure == .boat, squeeze = kit.metresToOne, pixel = Self.scale(width: width, height: height)
-        /// Points right of where a figure is, and art pixels up. A boat is drawn a little to the right of the middle.
+        let aside = Self.aside(kit, width: width, height: height)
+        // The wrist's river is cut off under the bar, so its boats float higher up it, clear of that.
+        let raised = isAfloat && width < Self.widestWrist ? 16.0 : 0
+        /// Points right of where a figure is, and art pixels up.
         func place(_ cycles: Double, isStanding: Bool) -> (x: Double, y: Double) {
-            guard isAfloat else { return (0, 0) }
+            guard isAfloat else { return (aside, 0) }
             let surge = isStanding ? (x: 0, y: 0) : kit.surge(cycles)
-            return ((5.5 + surge.x) * pixel, surge.y)
+            return (aside + surge.x * pixel, raised + surge.y)
         }
         /// Whoever sits on a bicycle sits still where the pedals stopped, for the metres have stopped as well.
         func pose(_ cycles: Double, isStanding: Bool) -> Pose { isStanding && kit.figure != .bicycle ? .standing : .stride(kit.drawing(cycles)) }
@@ -131,6 +134,13 @@ public struct JourneyFrame: Sendable, Equatable {
 
     /// A road narrower than this is a Watch's.
     static let widestWrist = 260.0
+
+    /// Points to the right of the middle that everybody is drawn. A boat is long, and on the wrist a boat or a bicycle leaves room for whoever is behind.
+    public static func aside(_ kit: JourneyKit, width: Double, height: Double) -> Double {
+        guard kit.figure != .runner else { return 0 }
+        if width < widestWrist { return 18 }
+        return kit.figure == .boat ? 5.5 * scale(width: width, height: height) : 0
+    }
 
     /// The least at which the hills reach the top, 188 of the art's pixels up:
     /// 2 on iPhone and 2.5 on iPad. On the wrist it is 1, or two would not fit.

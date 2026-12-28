@@ -1,0 +1,14 @@
+{
+  "long-name": {
+    "verdict": "match",
+    "note": "Read. Smaller, on as many lines as it needs. Never cut or in capitals."
+  },
+  "new-opens": {
+    "verdict": "match",
+    "note": "Read. Straight to the list of exercises, and named by what is put in it. RoutineStoreTests.newRoutine."
+  },
+  "tap-opens": {
+    "verdict": "match",
+    "note": "Read. A tap opens its page and starts nothing."
+  }
+}

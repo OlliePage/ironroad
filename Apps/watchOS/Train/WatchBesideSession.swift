@@ -26,6 +26,8 @@ final class WatchBesideSession: BesideHelping {
         /// False while the Watch has a workout of its own, or may have.
         var isFree: () async -> Bool = { false }
         var haptic: (WatchOutcomeHaptic) -> Void = { _ in }
+        /// Of so many beats a minute, 1 to 5. Nil until the player's own figures are known.
+        var zone: (Double) -> Int? = { _ in nil }
         var trial: TrialRecordFile?
     }
 
@@ -43,6 +45,12 @@ final class WatchBesideSession: BesideHelping {
     private var reader = BesideReader()
     private var beganAt = Date.distantPast
     private var hasHeart = false
+    /// The race of a row or a ride, which is drawn on between messages.
+    private(set) var road = BesideRoad()
+    /// Time in each zone, by this Watch's own heart rate. It is shown, and goes nowhere.
+    private var zones = HeartZoneClock()
+    /// The clock when the Watch came, if it was late. What went before that is in no zone.
+    private var zonesFrom: Double?
 
     @ObservationIgnored private let session: any WatchWorkoutKeeping
     @ObservationIgnored private let services: Services
@@ -72,6 +80,8 @@ final class WatchBesideSession: BesideHelping {
     func pulse(at now: Date) -> Int? { isHelping ? session.pulse(at: now) : nil }
     /// Health gives no heart rate, and never says why.
     func heartIsMissing(at now: Date) -> Bool { isHelping && !hasHeart && now.timeIntervalSince(beganAt) >= Self.heartIsLateAfter }
+    /// The five add up to the clock, or to the time since the Watch came if that was late.
+    func zoneSeconds(at now: Date) -> [Double] { counted(to: now).seconds }
 
     // MARK: - From beginning to end
 
@@ -87,8 +97,14 @@ final class WatchBesideSession: BesideHelping {
         let own = turn, began = now
         (isHelping, reader, lostAt, hasHeart, toldAt) = (true, BesideReader(), nil, false, nil)
         (beganAt, heardAt, lookedAt) = (began, began, began)
+        (road, zones, zonesFrom) = (BesideRoad(), HeartZoneClock(), nil)
         let readings = session.pulses()
-        listening = Task { [weak self] in for await reading in readings { self?.tell(reading) } }
+        listening = Task { [weak self] in
+            for await reading in readings {
+                self?.count(reading)
+                self?.tell(reading)
+            }
+        }
         await session.help(kind, at: began)
         // Let go meanwhile: the player began a workout here, or Health said no.
         guard own == turn else { return false }
@@ -118,7 +134,7 @@ final class WatchBesideSession: BesideHelping {
         guard isHelping else { return leaving }
         turn += 1
         note(.link(.ended))
-        (isHelping, reader, lostAt) = (false, BesideReader(), nil)
+        (isHelping, reader, lostAt, road) = (false, BesideReader(), nil, BesideRoad())
         listening?.cancel()
         clock?.cancel()
         leaving = Task { [session] in await session.discard() }
@@ -149,12 +165,22 @@ final class WatchBesideSession: BesideHelping {
         for tap in reader.take(data) { services.haptic(tap == .record ? .record : .overtake) }
         // One of another workout, or of an app too new to read, is no word about this one.
         if reader.state != before { heardAt = now }
+        road.take(reader.state, at: now)
+        if isFirst, let state = reader.state {
+            let gone = state.activeSeconds(at: now)
+            // It is asked at START, and takes a moment to come. Those first seconds are in the lowest zone.
+            zonesFrom = gone > Self.heartIsLateAfter ? gone : 0
+        }
         guard reader.state?.ended != true else {
             letGo()
             return
         }
         // It could not be sent before there was a workout to send it for.
-        if isFirst, let pulse = session.latest { tell(.init(beats: Double(pulse.beatsPerMinute), at: pulse.at)) }
+        if isFirst, let pulse = session.latest {
+            let reading = HeartRateReading(beats: Double(pulse.beatsPerMinute), at: pulse.at)
+            count(reading)
+            tell(reading)
+        }
         tick(now: now)
     }
 
@@ -211,6 +237,21 @@ final class WatchBesideSession: BesideHelping {
 
     // MARK: - What the heart says
 
+    /// The time up to now belongs to the zone before it, as in a run of the Watch's own.
+    private func count(_ reading: HeartRateReading) {
+        guard isHelping, reader.state != nil else { return }
+        zones = counted(to: now)
+        zones.add(0, zone: services.zone(reading.beats))
+    }
+
+    private func counted(to now: Date) -> HeartZoneClock {
+        var zones = zones
+        if let state = reader.state, let zonesFrom {
+            zones.add(state.activeSeconds(at: now) - zonesFrom - zones.seconds.reduce(0, +), zone: nil)
+        }
+        return zones
+    }
+
     /// Once a second at most. One that is not heard is not sent again: the next is on its way.
     private func tell(_ reading: HeartRateReading) {
         guard isHelping else { return }
@@ -230,6 +271,7 @@ extension WatchTrain {
     func lend(_ helper: any WatchWorkoutKeeping, _ services: WatchBesideSession.Services) {
         var services = services
         services.isFree = { [weak self] in await self?.isFree() ?? false }
+        services.zone = { [weak self] in self?.run?.live.zone(of: $0) }
         let beside = WatchBesideSession(session: helper, services: services)
         session.willStart = { [weak beside] in await beside?.letGo().value }
         self.beside = beside

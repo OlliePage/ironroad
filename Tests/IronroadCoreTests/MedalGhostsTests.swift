@@ -47,6 +47,11 @@ import Testing
         let race = race([.gold, .silver], ghost: ghost(.best), seconds: 600), instant = race.instant(atRaceSeconds: 600)
         #expect(instant.ghosts.map(\.medal) == [.gold, .silver] && instant.ghosts.map(\.isMain) == [true, false])
         #expect(race.strip(instant, flagMetres: 6_000).ghost == nil && race.strip(instant, flagMetres: 6_000).medals.map(\.medal) == [.gold, .silver])
+        // Nobody switched it on, and its name wears it all the same.
+        var best = ghost(.best)
+        best?.medal = .gold
+        let alone = self.race([], ghost: best, seconds: 600)
+        #expect(alone.medals.isEmpty && alone.instant(atRaceSeconds: 600).ghosts.map(\.medal) == [.gold])
     }
 
     @Test("Switched on at ten minutes, it is where its own run was then")
