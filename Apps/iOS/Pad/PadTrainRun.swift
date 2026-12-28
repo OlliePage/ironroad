@@ -17,7 +17,7 @@ struct PadTrainRun: View {
             if proxy.size.width >= Self.widest {
                 if isPaused { PadRunPaused(read: read, actions: actions) } else {
                     PadRunNumbers(read: read, actions: actions).overlay(alignment: .topTrailing) {
-                        if let showsRoad { TrainRunViewSwitch(showsRoad: showsRoad).padding(.top, 20).padding(.trailing, 76) }
+                        if let showsRoad { TrainRunViewSwitch(showsRoad: showsRoad, ground: read(.now).body.ground).padding(.top, 20).padding(.trailing, 76) }
                     }
                 }
             } else if isPaused {
@@ -93,7 +93,7 @@ private struct PadRunPaused: View {
         RunTimeline(read: read) { reading in
             let page = RunNumbers(reading)
             VStack(spacing: 0) {
-                RunHeldRoad(metres: reading.body.metres ?? 0, words: page.paused ?? "", size: 52, edge: 76)
+                RunHeldRoad(metres: reading.body.metres ?? 0, ground: reading.body.ground, words: page.paused ?? "", size: 52, edge: 76)
                     .frame(maxHeight: .infinity)
                 HStack(alignment: .bottom, spacing: 24) {
                     VStack(alignment: .leading, spacing: 6) {

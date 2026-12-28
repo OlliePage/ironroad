@@ -4,14 +4,16 @@ import IronroadCore
 /// The words of a run or a walk recorded in Ironroad. They register as
 /// `trainRun`, which may say how far and how fast, as TRAIN's own words may.
 public enum RunCopy {
-    public static let run = "Run", walk = "Walk"
+    public static let run = "Run", walk = "Walk", rowingMachine = "Rowing machine"
 
     // Before START.
     public static let howFar = "How far", noDistance = "No distance"
     public static func kilometres(_ whole: Int) -> String { "\(whole) km" }
+    /// "5,000 m".
+    public static func metres(_ metres: Double) -> String { "\(XPFormat.whole(metres)) m" }
     /// "Outdoor run".
     public static func name(_ kind: WorkoutRecordingKind) -> String {
-        (kind.isIndoor ? "Indoor " : "Outdoor ") + (kind.activity == .walking ? walk : run).lowercased()
+        kind.activity == .rowing ? rowingMachine : (kind.isIndoor ? "Indoor " : "Outdoor ") + (kind.activity == .walking ? walk : run).lowercased()
     }
     public static func locationIsOff(on device: String) -> String { "Location is off for Ironroad, so this \(device) can't measure how far you go." }
     public static let healthIsOff = "Apple Health is off for Ironroad, so this won't be in Health."
@@ -25,7 +27,7 @@ public enum RunCopy {
     public static func minutes(_ seconds: Double) -> String { "\(Int(max(0, seconds) / 60)) min" }
 
     // On the way.
-    public static let kilometresHead = "km", time = "Time", pausedHead = "Paused", pace = "Pace /km", average = "Average"
+    public static let kilometresHead = "km", metresHead = "m", rowPace = "Pace /500 m", time = "Time", pausedHead = "Paused", pace = "Pace /km", average = "Average"
     public static let pause = "Pause", resume = "RESUME", finishGold = "FINISH", finish = "Finish"
     public static let lookingForYou = "Looking for you", noPace = "–"
     public static func paused(_ clock: String) -> String { "Paused \(clock)" }
@@ -41,9 +43,9 @@ public enum RunCopy {
     public static func ahead(_ metres: Int) -> String { metres == 0 ? "0 m" : (metres > 0 ? "+" : "−") + "\(XPFormat.whole(metres)) m" }
     /// Both times of a run that was paused.
     public static func bothTimes(_ activity: ActivityType, active: String, all: String) -> String {
-        "\(active) \(activity == .walking ? "walking" : "running"), \(all) in all"
+        "\(active) \(activity == .walking ? "walking" : activity == .rowing ? "rowing" : "running"), \(all) in all"
     }
-    public static func discard(_ activity: ActivityType) -> String { activity == .walking ? "Discard this walk?" : "Discard this run?" }
+    public static func discard(_ activity: ActivityType) -> String { activity == .walking ? "Discard this walk?" : activity == .rowing ? "Discard this row?" : "Discard this run?" }
     public static let keepIt = "Keep it"
     public static let later = "Later"
 
@@ -65,10 +67,10 @@ public enum RunCopy {
     public static let checkDistance = "Check the distance"
 
     static var all: [String] {
-        RunAim.kinds.map(name) + [run, walk, howFar, noDistance, kilometres(6), locationIsOff(on: "iPhone"), healthIsOff,
+        RunAim.kinds.map(name) + [run, walk, rowingMachine, howFar, noDistance, kilometres(6), metres(5_000), metresHead, rowPace, locationIsOff(on: "iPhone"), healthIsOff,
             kilometresHead, time, pausedHead, pace, average, pause, resume, finishGold, finish, lookingForYou, noPace, paused("0:48"), xp("25,377"),
             next(level: 62, metres: 820), next(level: 62, metres: 1_240), xpWaiting, lastTime, howFarDidYouGo, ahead(58), ahead(-1_200), ahead(0),
-            bothTimes(.running, active: "33:48", all: "35:48"), bothTimes(.walking, active: "33:48", all: "35:48"), discard(.running), discard(.walking),
+            bothTimes(.running, active: "33:48", all: "35:48"), bothTimes(.walking, active: "33:48", all: "35:48"), discard(.running), discard(.walking), discard(.rowing), bothTimes(.rowing, active: "33:48", all: "35:48"),
             runGold, walkGold, outdoors, indoors, evenPace, ghost, eachKilometre, towardsFaster, minutes(1_408), checkDistance, keepIt, later, nextKinetic, forge, forgeTitle, skip, kinetics(1), kinetics(9), towards("1,500"), pace(335), distance(4_180)] + RunPanelCopy.all + RaceWords.all
     }
 

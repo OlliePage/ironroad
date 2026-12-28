@@ -114,10 +114,11 @@ struct GhostFigure: View {
 /// The road, or the figures alone.
 struct TrainRunViewSwitch: View {
     @Binding var showsRoad: Bool
+    var ground = JourneyKit.Ground.road
 
     var body: some View {
         HStack(spacing: 0) {
-            Button { showsRoad = true } label: { RoadMark() }
+            Button { showsRoad = true } label: { JourneyMark(ground: ground) }
                 .buttonStyle(TrainPartStyle(isChosen: showsRoad, text: 20)).frame(width: 46).accessibilityIdentifier("train.run.show-road")
             Button("12") { showsRoad = false }
                 .buttonStyle(TrainPartStyle(isChosen: !showsRoad, text: 20)).frame(width: 46).accessibilityIdentifier("train.run.show-figures")

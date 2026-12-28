@@ -133,7 +133,7 @@ final class HealthKitDiaryOutingClient: DiaryOutingHealthReading, @unchecked Sen
                 uuid: workout.uuid, type: workout.workoutActivityType,
                 isIndoor: workout.metadata?[HKMetadataKeyIndoorWorkout] as? Bool ?? false,
                 start: workout.startDate, end: workout.endDate, duration: workout.duration,
-                distanceMetres: workout.totalDistance?.doubleValue(for: .meter()), ascentMetres: ascent
+                distanceMetres: workout.metres, ascentMetres: ascent
             )
         }
         return (mapped, workouts.count, workouts.map(\.endDate).max())

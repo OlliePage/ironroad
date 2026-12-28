@@ -1,7 +1,7 @@
 import IronroadCore
 import SwiftUI
 
-/// Before a run: how far, which of the four kinds, and START. The runner waits
+/// Before a run: how far, which kind, and START. The runner waits
 /// on the road where the ghosts to race will stand (`RunPick`).
 struct TrainRunSetUp: View {
     @Binding var aim: RunAim
@@ -51,7 +51,7 @@ struct TrainRunSetUp: View {
                 }
                 .scrollBounceBehavior(.basedOnSize)
             } else {
-                RunRoad(metres: 0)
+                RunRoad(metres: 0, ground: JourneyKit.kit(for: aim.kind.activity).ground)
                     .overlay(alignment: .top) { IronroadStyle.phoneBronze.frame(height: 4) }
                     .overlay(alignment: .bottom) { IronroadStyle.phoneBronze.frame(height: 4) }
                     .padding(.top, isPad ? 24 : 18)
@@ -125,7 +125,7 @@ struct TrainRunSetUp: View {
         HStack(spacing: 8) {
             step("−", by: -1, id: "train.run.nearer").opacity(aim.canGoNearer ? 1 : 0.35).disabled(!aim.canGoNearer)
             Text(aim.words)
-                .font(IronroadStyle.gameFont(size: isPad ? 64 : aim.kilometres == nil ? 38 : 52))
+                .font(IronroadStyle.gameFont(size: isPad ? 64 : aim.plannedMetres == nil ? 38 : 52))
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
@@ -144,7 +144,7 @@ struct TrainRunSetUp: View {
             .accessibilityIdentifier(id)
     }
 
-    // MARK: - The four kinds
+    // MARK: - The kinds
 
     @ViewBuilder
     private func panel(_ anchor: Anchor<CGRect>?) -> some View {
@@ -153,7 +153,7 @@ struct TrainRunSetUp: View {
                 GeometryReader { proxy in
                     Color.black.opacity(0.6).ignoresSafeArea().contentShape(Rectangle()).onTapGesture { isChoosing = false }
                         .accessibilityIdentifier("train.panel.scrim")
-                    PadPanelCard(anchor: proxy[anchor], page: proxy.size, size: CGSize(width: 320, height: 4 * 62 + 8), side: .above) { kinds }
+                    PadPanelCard(anchor: proxy[anchor], page: proxy.size, size: CGSize(width: 320, height: CGFloat(RunAim.kinds.count) * 62 + 8), side: .above) { kinds }
                 }
                 .modifier(TapsOnceStill())
             }

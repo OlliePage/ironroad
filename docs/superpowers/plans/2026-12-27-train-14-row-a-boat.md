@@ -25,7 +25,7 @@ the race, the Watch, the release (8 to 10).
 
 **The boat comes before the Watch** (Ollie, 28 December 2026: "build the boat before the Watch work"). 14b waits for neither 14a nor
 the Watch slices. It starts with a row inside a routine, which opens the river as a run opens the road (`sh-train-routine-road`), and
-then adds Row to TRAIN. 14c still waits for slice 13. `CyclePhase` and the ghost's rowing choices move to 14c, because only a joined
+then adds Row to TRAIN (`sh-train-row`, Task 7). 14c still waits for slice 13. `CyclePhase` and the ghost's rowing choices move to 14c, because only a joined
 machine sends a stroke rate or a live distance. **14b is released by itself:** a row with no machine joined is whole without the list, which is not offered until 14c.
 
 ## Constraints

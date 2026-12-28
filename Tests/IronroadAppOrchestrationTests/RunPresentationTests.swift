@@ -53,6 +53,24 @@ struct RunPresentationTests {
         #expect(again.words == "42 km")
     }
 
+    @Test("A row is set in steps of 500 m, and keeps its own distance")
+    func aimOfARow() {
+        var aim = RunAim()
+        aim.kilometres = 7
+        aim.kind = RunAim.kinds[4]
+        #expect(aim.words == "5,000 m" && aim.plannedMetres == 5_000 && RunCopy.name(aim.kind) == "Rowing machine")
+        aim.step(1)
+        #expect(aim.words == "5,500 m" && aim.plannedMetres == 5_500)
+        aim.step(-10)
+        #expect(aim.words == "500 m" && aim.canGoNearer)
+        aim.step(-1)
+        #expect(aim.words == "No distance" && aim.plannedMetres == nil && !aim.canGoNearer)
+        aim.step(100)
+        #expect(aim.words == "42,000 m" && !aim.canGoFurther)
+        aim.kind = RunAim.kinds[0]
+        #expect(aim.words == "7 km")
+    }
+
     @Test("Beside a ghost the third figure is the gap, and its pace is the one to be quick by")
     func againstAGhost() throws {
         // 1,000 m in 330 s, and the ghost does a kilometre in 340.
@@ -78,7 +96,7 @@ struct RunPresentationTests {
             aim.kind = kind
             return aim.usesLocation
         }
-        #expect(uses == [true, false, true, false])
+        #expect(uses == [true, false, true, false, false])
     }
 
     @Test("The figures on the way, from a steady run")
@@ -182,6 +200,20 @@ struct RunPresentationTests {
         body.typedMetres = 3_200
         page = RunFinish(.init(body: body, now: at(1_200), signal: nil))
         #expect(page.asksHowFar && page.canSave && page.figures.map(\.words) == ["20:00", "6:15"])
+    }
+
+    @Test("A row is typed in metres, with its pace for 500 m")
+    func typedRow() {
+        var body = run(.rowing, isIndoor: true, planned: 5_000, metres: nil, seconds: 0)
+        body.finishPressedAt = at(1_360)
+        #expect(RunNumbers(.init(body: body, now: at(60), signal: nil)).title == "Rowing machine")
+        var page = RunFinish(.init(body: body, now: at(1_360), signal: nil))
+        #expect(page.name == "Rowing machine" && page.suggested == "5000" && page.unit == "m" && !page.canSave)
+        body.typedMetres = RunFinish.metres("5000", .rowing)
+        page = RunFinish(.init(body: body, now: at(1_360), signal: nil))
+        #expect(page.canSave && page.figures.map(\.words) == ["22:40", "2:16"] && page.figures.last?.caption == "Pace /500 m")
+        // On foot the field is in kilometres, as before.
+        #expect(RunFinish.metres("3.2", .running) == 3_200 && RunFinish.metres("2000", .running) == nil && RunFinish.metres("", .rowing) == nil)
     }
 
     @Test("The skills of a run are always in the game's order")

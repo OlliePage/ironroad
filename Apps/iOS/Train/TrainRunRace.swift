@@ -42,7 +42,7 @@ struct TrainRunRacePages: View {
                          turn: { turn($0) }, showsRoad: $showsRoad, actions: actions, race: race)
         } else if read(.now).body.clock.isPaused {
             TrainRunPaused(read: read, isPad: isPad, actions: actions)
-                .overlay(alignment: .topTrailing) { TrainRunViewSwitch(showsRoad: $showsRoad).padding(.top, isPad ? 24 : 8).padding(.trailing, isPad ? 28 : 14) }
+                .overlay(alignment: .topTrailing) { TrainRunViewSwitch(showsRoad: $showsRoad, ground: read(.now).body.ground).padding(.top, isPad ? 24 : 8).padding(.trailing, isPad ? 28 : 14) }
         } else {
             TrainRunNumbers(read: read, isPad: isPad, actions: actions, showsRoad: $showsRoad)
         }
@@ -73,7 +73,7 @@ struct TrainRunRace: View {
                     TrainRunRoad(race: race, clock: reading.body.clock)
                         .frame(height: isPad ? 460 : 318)
                         .overlay(alignment: .topTrailing) {
-                            TrainRunViewSwitch(showsRoad: $showsRoad).padding(.top, 62).padding(.trailing, isPad ? 28 : 14)
+                            TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground).padding(.top, 62).padding(.trailing, isPad ? 28 : 14)
                         }
                 }
                 IronroadStyle.phoneBronze.frame(height: 4)

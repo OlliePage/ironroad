@@ -58,7 +58,7 @@ enum HealthWorkoutMapping {
             end: workout.endDate,
             heartRateSamples: [],
             activeEnergyKilocalories: energy,
-            distanceMetres: workout.totalDistance?.doubleValue(for: .meter()),
+            distanceMetres: workout.metres,
             activityType: mappedActivityType,
             activeSeconds: workout.duration,
             averageWatts: averageWatts,
@@ -134,5 +134,13 @@ enum HealthWorkoutMapping {
         case .pilates: .pilates
         default: nil
         }
+    }
+}
+
+extension HKWorkout {
+    /// How far it went. A row's distance may be in its samples and not in Health's own total.
+    var metres: Double? {
+        let sum = totalDistance ?? (workoutActivityType == .rowing ? statistics(for: HKQuantityType(.distanceRowing))?.sumQuantity() : nil)
+        return sum?.doubleValue(for: .meter())
     }
 }

@@ -231,7 +231,7 @@ final class RunSender {
     /// ID, and the outing would be counted twice.
     static func outing(_ body: RunBody) -> DiaryOutingPayload? {
         guard case .some(let answer) = body.healthAnswer, answer != .noAnswer,
-              let kind: DiaryOutingKind = body.activity == .running ? .running : body.activity == .walking ? .walking : nil else { return nil }
+              let kind: DiaryOutingKind = body.activity == .running ? .running : body.activity == .walking ? .walking : body.activity == .rowing ? .rowing : nil else { return nil }
         let (id, start, end) = window(body, answer), active = min(body.clock.activeSeconds(at: end), end.timeIntervalSince(start))
         guard active > 0 else { return nil }
         return DiaryOutingPayload(id: id, kind: kind, startedAt: start, endedAt: end, durationSeconds: active,

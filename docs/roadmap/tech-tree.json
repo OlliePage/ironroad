@@ -12611,7 +12611,8 @@
         "sh-train-lift-page",
         "sh-train-medals-road",
         "sh-train-routine-road",
-        "sh-train-boxed-pictures"
+        "sh-train-boxed-pictures",
+        "sh-train-row"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-17-tried-and-mended.md"
@@ -14220,6 +14221,21 @@
       "releaseExemption": "Part of Your own routines, an addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-row",
+      "area": "shell",
+      "title": "Start a row from TRAIN",
+      "status": "active",
+      "size": "M",
+      "summary": "A row recorded by itself, timed on the river, with the distance typed at the end, saved to Apple Health and paid.",
+      "session": "claude/sh-train-row — adding the rowing machine to the kinds before START",
+      "depends": [
+        "sh-train-river"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-own-exercise",
       "area": "shell",
       "title": "Your own exercise",
@@ -14276,7 +14292,7 @@
       "size": "L",
       "summary": "Join a Concept2 rower and row the river against the ghost. Not finished until it has worked on a real machine.",
       "depends": [
-        "sh-train-river"
+        "sh-train-row"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-14-row-a-boat.md"
@@ -14645,7 +14661,7 @@
       "title": "The boat and the river",
       "status": "active",
       "size": "M",
-      "summary": "Rowing on the river, with the distance typed in until a machine is joined.",
+      "summary": "A row in a routine is a boat on the river while its clock runs, on iPhone and iPad.",
       "depends": [
         "sh-train-ghost",
         "sh-train-routine-road"

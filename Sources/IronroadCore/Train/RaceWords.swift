@@ -51,7 +51,7 @@ public enum RaceWords {
         return "Last \(words[min(max(runs, 2), 10) - 2]) \(outing(activity))s"
     }
 
-    private static func outing(_ activity: ActivityType) -> String { activity == .walking ? "walk" : "run" }
+    private static func outing(_ activity: ActivityType) -> String { activity == .walking ? "walk" : activity == .rowing ? "row" : "run" }
 
     /// Under the chart: "Last time, 5:38 /km".
     public static func caption(ghost: Ghost?, average: Double?, unit: PaceUnit) -> String {
