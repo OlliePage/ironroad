@@ -3413,13 +3413,28 @@
         "sh-friends",
         "sh-leaderboard",
         "pl-privacy-policy",
-        "pl-data-deletion"
+        "pl-data-deletion",
+        "pl-accounts-rest"
       ],
       "evidence": [
         "HANDOVER.md#multi-user-seams",
         "docs/superpowers/specs/2026-12-22-sign-in-design.md"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28"
+    },
+    {
+      "id": "pl-accounts-rest",
+      "area": "platform",
+      "title": "The last places that take the server for one player's",
+      "status": "active",
+      "size": "S",
+      "summary": "Section 6 of the sign-in design lists every place that assumed one player. This goes through each against today's code and mends what the cards for Hevy, lifting, friends, sign-in and deletion leave: a friend who comes in finds every part on, a history of their own that starts empty, and nothing of Ollie's. What an iPhone tells a Watch about the medals and the resting heart rate is numbered, so an older word never wins.",
+      "session": "claude/pl-accounts-rest — Going through section 6 of the sign-in design against today's code",
+      "depends": [
+        "pl-auth"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
     },
     {
       "id": "pl-privacy",
