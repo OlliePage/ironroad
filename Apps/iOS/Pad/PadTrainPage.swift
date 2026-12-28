@@ -15,7 +15,7 @@ struct PadTrainPage: View {
     let startEmpty: (() -> Void)?
     /// The page of all the routines. Nil on a server with no exercises to make one from.
     let openList: (() -> Void)?
-    var run: (() -> Void)?
+    var openExercises: (() -> Void)?
 
     private let sizes = TrainSizes.pad
 
@@ -35,9 +35,9 @@ struct PadTrainPage: View {
                                             open: { open(chosen.routineID) })
                         TrainInReach(levels: chosen.inReach, record: chosen.recordInReach, snapshots: snapshots, sizes: sizes)
                     }
-                    if run != nil || openList != nil {
+                    if openExercises != nil || openList != nil {
                         HStack(spacing: sizes.tileGap) {
-                            if let run { TrainRunTile(isPad: true, open: run) }
+                            if let openExercises { TrainExercisesTile(isPad: true, open: openExercises) }
                             if let openList { TrainRoutinesTile(isPad: true, open: openList) }
                         }
                         .padding(.top, chosen == nil ? 0 : sizes.tileGap)

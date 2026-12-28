@@ -1,7 +1,7 @@
 import IronroadCore
 import SwiftUI
 
-/// Every exercise, to change one for or to add to the workout. It takes the
+/// Every exercise, to change one for, to add to the workout or to do by itself. It takes the
 /// place of the sets and leaves the rest clock under it; on iPad the workout's
 /// own exercises stay beside it.
 struct ExerciseListScreen: View {
@@ -35,6 +35,8 @@ struct ExerciseListScreen: View {
     }
 
     private var isSwap: Bool { list.leaving != nil }
+    /// The first tap is the choice.
+    private var takesOne: Bool { isSwap || list.choice == .only }
     private var isAlike: Bool { isSwap && !showsAll && !list.alike.isEmpty }
     private var words: String { search.trimmingCharacters(in: .whitespaces) }
     private var shown: [TrainExerciseListing] { list.matching(search, skill: skill) }
@@ -115,7 +117,7 @@ struct ExerciseListScreen: View {
         guard form.kept == nil else { return corrected(listing) }
         search = ""
         skill = nil
-        if isSwap { choose([listing]) } else if let toggle { toggle(listing) } else { chosen.append(listing.id) }
+        if takesOne { choose([listing]) } else if let toggle { toggle(listing) } else { chosen.append(listing.id) }
     }
 
     private func removed() {
@@ -139,7 +141,7 @@ struct ExerciseListScreen: View {
 
     private var heading: some View {
         HStack(spacing: 12) {
-            Text(isSwap ? WorkoutLogCopy.swapExercise : WorkoutLogCopy.addExercises)
+            Text(isSwap ? WorkoutLogCopy.swapExercise : takesOne ? WorkoutLogCopy.allExercises : WorkoutLogCopy.addExercises)
                 .font(IronroadStyle.gameFont(size: 34))
                 .foregroundStyle(IronroadStyle.figure)
             Spacer(minLength: 0)
@@ -327,14 +329,14 @@ struct ExerciseListScreen: View {
         let isHere = list.state(listing) == .alreadyHere, place = chosen.firstIndex(of: listing.id)
         let picture: CGFloat = isAlike ? 76 : 60
         return Button {
-            if isSwap { choose([listing]) } else { chosen = ExerciseListPresentation.toggled(listing.id, in: chosen) }
+            if takesOne { choose([listing]) } else { chosen = ExerciseListPresentation.toggled(listing.id, in: chosen) }
         } label: {
             HStack(spacing: 12) {
                 TrainExerciseArt(templateID: listing.id, staysInside: isAlike).frame(width: picture, height: picture)
                 words(listing.title, list.line(listing), size: isAlike ? 26 : 23)
                 // Room for its pencil, which is a button of its own.
                 if listing.own != nil { Color.clear.frame(width: 44, height: 44) }
-                if !isSwap { marker(place, isHere: isHere) }
+                if !takesOne { marker(place, isHere: isHere) }
             }
             .padding(EdgeInsets(top: 6, leading: 8, bottom: 6, trailing: 14))
             .frame(minHeight: isAlike ? 88 : 78)
@@ -345,7 +347,7 @@ struct ExerciseListScreen: View {
         .buttonStyle(.plain)
         .allowsHitTesting(!isHere)
         .accessibilityIdentifier("train.list.exercise")
-        .overlay(alignment: .trailing) { pencil(listing).padding(.trailing, isSwap ? 14 : 58) }
+        .overlay(alignment: .trailing) { pencil(listing).padding(.trailing, takesOne ? 14 : 58) }
     }
 
     private func words(_ name: String, _ line: String, size: CGFloat) -> some View {

@@ -361,7 +361,7 @@ struct TrainScreen: View {
     let startEmpty: (() -> Void)?
     /// The page of all the routines. Nil on a server with no exercises to make one from.
     let openList: (() -> Void)?
-    var run: (() -> Void)?
+    var openExercises: (() -> Void)?
 
     private static let card = "card"
 
@@ -394,9 +394,9 @@ struct TrainScreen: View {
 
     @ViewBuilder
     private var tiles: some View {
-        if run != nil || openList != nil {
+        if openExercises != nil || openList != nil {
             HStack(spacing: sizes.tileGap) {
-                if let run { TrainRunTile(isPad: sizes.start > 62, open: run) }
+                if let openExercises { TrainExercisesTile(isPad: sizes.start > 62, open: openExercises) }
                 if let openList { TrainRoutinesTile(isPad: sizes.start > 62, open: openList) }
             }
             .padding(.top, sizes.tileGap)
