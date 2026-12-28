@@ -34,15 +34,17 @@ struct VistaLook: Sendable, Equatable {
     /// times this; the camera here has no exposure of its own to bring it down.
     static let middayLux: Float = 3_200
     private static let middaySkyPerMille: Float = 500
+    /// Every land's soil and growth, roughly: what light picks up off the ground.
+    private static let earth = WorldTint(92, 88, 62)
 
-    init(light: WorldLighting, air: WorldAir, ground: WorldTint) {
+    init(light: WorldLighting, air: WorldAir) {
         keyDirection = SIMD3(Float(light.toward.x), Float(light.toward.y), Float(light.toward.z)) / 1_000_000
         keyColour = light.key
         keyLux = Self.middayLux * Float(light.keyPerMille) / 1000
         castsShadows = light.shadowPerMille >= 200
         zenith = light.sky
         horizon = air.haze
-        bounce = ground.mixed(with: WorldTint(0, 0, 0), perMille: 550)
+        bounce = air.haze.mixed(with: Self.earth, perMille: 700)
         skyExponent = log2(max(Float(light.skyPerMille), 1) / Self.middaySkyPerMille)
         let colour = air.haze.linear
         haze = Haze(
@@ -108,7 +110,7 @@ struct VistaCost: Sendable, Equatable {
         }
         for tile in tiles {
             add(.ground(tile))
-            if let water = VistaMeshData.water(tile, colour: WorldTint(0, 0, 0)) { add(water) }
+            if let water = VistaMeshData.water(tile) { add(water) }
         }
         let block = VistaMeshData.block(halfWidth: 1, height: 1, colour: WorldTint(0, 0, 0)).triangles
         for thing in things {

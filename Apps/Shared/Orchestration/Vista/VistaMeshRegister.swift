@@ -2,7 +2,7 @@ import Foundation
 import IronroadCore
 
 /// The approved models there are, by asset id, and what to draw for one there
-/// is not. Art arrives by adding a file and a row to `WorldMeshes/manifest.json`;
+/// is not. Art arrives by adding a file and a row to `WorldMeshes/WorldMeshes.json`;
 /// no code changes. A row that is wrong is left out and named, never guessed at.
 struct VistaMeshRegister: Sendable, Equatable {
     struct Entry: Codable, Sendable, Equatable {
@@ -58,6 +58,7 @@ struct VistaMeshRegister: Sendable, Equatable {
     }
 
     var count: Int { entries.count }
+    var files: [String] { entries.values.map(\.file) }
     func entry(for asset: String) -> Entry? { entries[asset] }
 
     private static func fault(in row: Entry, isRepeat: Bool) -> String? {

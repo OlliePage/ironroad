@@ -1,8 +1,8 @@
 import Foundation
-import IronroadCore
 import Testing
 
 @testable import IronroadAppOrchestration
+@testable import IronroadCore
 
 /// The walk as it is shown (wd-journey-view): the feet keep a true pace, the
 /// traveller stops exactly where the server put them, and nothing here can
@@ -175,6 +175,16 @@ struct VistaCameraTests {
 /// A stop of the journey is a place in the generated world.
 @Suite("Vista route")
 struct VistaRouteTests {
+    @Test("The journey's own region: a road for each of its legs, and its stops in the journey's order")
+    func lowlands() throws {
+        let route = try #require(VistaRoute(region: .lowlands))
+        #expect(route.lastStop == WorldMapRegion.lowlands.legCount - 1)
+        for stop in 1...route.lastStop {
+            let leg = route.place(alongMM: route.alongMM(stop: stop)).leg
+            #expect(WorldRegion.lowlands.legs.first { $0.id == leg }?.to == WorldMapRegion.lowlands.node(atLegIndex: stop)?.id)
+        }
+    }
+
     private func route(seed: UInt64) throws -> (WorldRegion, VistaRoute) {
         let region = try WorldGenerator.generate(seed: seed, levels: Array(repeating: 40, count: 15))
         return (region, try #require(VistaRoute(region: region)))

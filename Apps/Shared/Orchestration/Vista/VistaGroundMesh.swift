@@ -54,11 +54,12 @@ extension VistaMeshData {
 
     /// The water over one tile, or nothing where it is dry. The fourth colour
     /// number is how deep the water is, 0 at the shore and 1 at a metre.
-    static func water(_ tile: WorldGroundTile, colour: WorldTint) -> VistaMeshData? {
+    static func water(_ tile: WorldGroundTile) -> VistaMeshData? {
         guard tile.isWet else { return nil }
         let side = WorldGroundTile.corners
         let corner = tile.origin
-        let tint = colour.linear
+        // Deep and dull: what shines on it is the sky, which changes.
+        let tint = WorldTint(44, 66, 70).linear
         var mesh = VistaMeshData()
         var made: [Int: UInt32] = [:]
 

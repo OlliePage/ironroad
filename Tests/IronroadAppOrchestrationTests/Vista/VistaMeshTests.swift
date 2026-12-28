@@ -1,8 +1,8 @@
 import Foundation
-import IronroadCore
 import Testing
 
 @testable import IronroadAppOrchestration
+@testable import IronroadCore
 
 /// The ground and the blocks as meshes (wd-journey-view).
 @Suite("Vista meshes")
@@ -45,14 +45,15 @@ struct VistaMeshTests {
         let bounds = try #require(mesh.bounds)
         #expect(bounds.low.x == 0 && bounds.low.z == 0 && abs(bounds.high.x - 8) < 0.001 && abs(bounds.high.z - 8) < 0.001)
         #expect(far.origin == SIMD3(2_000, 0, -248))
-        #expect(mesh.vertices[0].colour == SIMD4(1, 0, 0, 1))
-        #expect(mesh.vertices[5].colour == SIMD4(0, 1, 0, 0))
+        func isNear(_ a: SIMD4<Float>, _ b: SIMD4<Float>) -> Bool { ((a - b) * (a - b)).sum() < 1e-6 }
+        #expect(isNear(mesh.vertices[0].colour, SIMD4(1, 0, 0, 1)))
+        #expect(isNear(mesh.vertices[5].colour, SIMD4(0, 1, 0, 0)))
     }
 
     @Test("Water lies over every cell with a wet corner, level, and a dry tile has none")
     func water() throws {
-        #expect(VistaMeshData.water(tile(wet: false), colour: WorldTint(0, 0, 255)) == nil)
-        let water = try #require(VistaMeshData.water(tile(), colour: WorldTint(0, 0, 255)))
+        #expect(VistaMeshData.water(tile(wet: false)) == nil)
+        let water = try #require(VistaMeshData.water(tile()))
         // Wet corners 0 to 2 each way touch the cells 0 to 2: nine of them.
         #expect(water.triangles == 18 && water.vertices.count == 16)
         #expect(water.vertices.allSatisfy { $0.position.y == 0.25 })
@@ -151,8 +152,7 @@ struct VistaLookTests {
                 sky: WorldTint(168, 186, 205), skyPerMille: sky, shadowPerMille: shadow),
             air: WorldAir(
                 weather: "clear", haze: WorldTint(150, 160, 170), hazeFromMM: 30_000, hazeToMM: 60_000, hazePerMille: 350,
-                rainPerMille: 250, windMMPerSecond: 2_000, windToward: WorldFacing(xE6: 1_000_000, zE6: 0)),
-            ground: WorldTint(124, 138, 85))
+                rainPerMille: 250, windMMPerSecond: 2_000, windToward: WorldFacing(xE6: 1_000_000, zE6: 0)))
     }
 
     @Test("Midday is the measure: half the sun is half the light, half the sky one step down")
