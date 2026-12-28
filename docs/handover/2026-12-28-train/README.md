@@ -29,11 +29,12 @@ Every other package and server test passed in the 16:53 attempt. The app's scree
   A pushed branch or master holds all of this session's work; nothing has to be copied from that Mac.
 - Copy `memory/*.md` from this folder into your own project memory folder, so the notes load by themselves. On a laptop, follow
   "Laptop exception" in `CLAUDE.md`: no external drive is needed.
-- **Release from the M5 Mac mini.** It holds the signing key, the App Store Connect key and the receipt proving which server is live
-  (`.git/ironroad-rehearsals/v53`). `make update-after-server` waits for that receipt and would not find it elsewhere.
-  Do the mends anywhere, merge them, then run `make update-after-server` on the M5 in
-  `/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/release-app` after
-  `git merge --ff-only refs/remotes/origin/master`. It stops if a server file changed: then the server goes out first.
+- **The M4 Mac mini can release too.** Checked on 28 December: it has Xcode, the App Store Connect settings, the tools and 801 GB free,
+  and it put builds 3607 to 3611 on TestFlight between 23 and 27 December. Its last run, 27 December 18:39, stopped before uploading; the reason was
+  not looked into. After the mends are merged, run `make update` in its checkout, `~/Developer/ironroad`. Plain `make update` does not wait
+  for a server. `make update-after-server` does, and looks for a receipt that only the M5 has (`.git/ironroad-rehearsals/v53`).
+  Server v53 is already live, so use the plain one unless a server file changed (`SERVER_INPUTS` in `scripts/testflight_upload.py`).
+  Start it in a session opened on the M4 itself: over SSH its signing key stays locked. It has Xcode 27.3, the M5 has 27.0.
 - Logs on the M5: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/release-train-all/` and
   `Scratch/ironroad/testflight/runs/20261228T170151Z-56f364f2/upload.log`.
 
