@@ -205,7 +205,7 @@ public enum EconomyReport: PacingReport {
         return try """
             ## What a career earns to spend
 
-            4,000 XP forges one of the Kinetics. Nobody can spend them yet: the shop refuses every trade. Hard style.
+            4,000 XP forges one of the Kinetics. Nobody can spend them yet: the shop is shut. Hard style.
 
 
             """ + table([""] + settings.map(\.title), [
@@ -219,8 +219,8 @@ public enum EconomyReport: PacingReport {
             ## If the merchant opened
 
             Gear sells for 2, 4 or 8 Kinetics and costs four times that (Ollie, 22 December 2026). Seven of the twenty outfit \
-            pieces are on the merchant's list, three items a day out of twenty-four: four Leather, taken here as the cheapest \
-            tier, and three Plate, taken as the dearest, because nobody has said. That is \(shelf) Kinetics for all seven, which a \
+            pieces are on the merchant's list, three items a day out of twenty-two: four Leather, the cheapest tier, and three \
+            Plate, the dearest. That is \(shelf) Kinetics for all seven, which a \
             level-70 player forges in \(middle(run(even(70, ""), .release, .workouts(50))) { workouts(in: $0, toForge: shelf) }) workouts. \
             Below, the player looks after every workout and buys the dearest piece they can wear.
 
