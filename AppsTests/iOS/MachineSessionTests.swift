@@ -61,11 +61,10 @@ struct MachineSessionTests {
         }
 
         func say(isMoving: Bool = true) {
-            let speed = isMoving ? 4.0 : 0
+            let speed = isMoving ? 4.0 : 0, turns = isMoving ? 90 : 0, watts = isMoving ? 200 : 0
             switch kind {
             case .running: link.onPacket?(ScriptedMachineLink.treadmill(speed: speed, metres: metres, seconds: seconds))
-            case .cycling:
-                link.onPacket?(ScriptedMachineLink.bike(speed: speed, metres: metres, seconds: seconds, cadence: isMoving ? 90 : 0, watts: isMoving ? 200 : 0))
+            case .cycling: link.onPacket?(ScriptedMachineLink.bike(speed: speed, metres: metres, seconds: seconds, cadence: turns, watts: watts))
             case .rowing, .skiing: link.say(metres: metres, seconds: seconds, isMoving: isMoving, beats: beats)
             }
         }
@@ -289,7 +288,8 @@ struct MachineSessionTests {
         #expect(run.body?.metres == 272 && run.unclaimed == nil && run.body?.clock.activeSeconds(at: gym.now) == 378)
     }
 
-    @Test("A machine that never says how far is let go of, with nobody to race, and the player is asked at the end", arguments: [MachineKind.rowing, .running])
+    @Test("A machine that never says how far is let go of, with nobody to race, and the player is asked at the end",
+          arguments: [MachineKind.rowing, .running])
     func noDistance(on kind: MachineKind) async throws {
         let gym = Gym(kind), run = gym.open()
         gym.join()
