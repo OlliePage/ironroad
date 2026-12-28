@@ -244,7 +244,7 @@ public struct RunReading: Equatable, Sendable {
     public var heartZone: Int?
     /// Nil while its XP cannot be known.
     public var worth: RunWorth?
-    /// The newest run before this one, of the same activity.
+    /// The newest run before this one, of the same activity and in the same place, indoors or out.
     public var before: RunHistoryItem?
     /// Strokes a minute, by the machine. Nil without one.
     public var cadence: Double?

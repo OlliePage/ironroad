@@ -51,9 +51,12 @@ public struct LoggedWorkoutSubmission: Codable, Sendable, Equatable {
     /// The player has been told this one is already in the Log and wants both.
     public let keepBoth: Bool
     public let exercises: [Exercise]
+    /// The plan it was started from, which it settles. Sent only for one that
+    /// `GET /train` named, for an older server refuses a key it does not know.
+    public let planID: String?
 
     public init(schemaVersion: Int, id: String, routineID: String?, title: String, startedAt: Date, endedAt: Date,
-                keepBoth: Bool, exercises: [Exercise]) {
+                keepBoth: Bool, exercises: [Exercise], planID: String? = nil) {
         self.schemaVersion = schemaVersion
         self.id = id
         self.routineID = routineID
@@ -62,10 +65,12 @@ public struct LoggedWorkoutSubmission: Codable, Sendable, Equatable {
         self.endedAt = endedAt
         self.keepBoth = keepBoth
         self.exercises = exercises
+        self.planID = planID
     }
 }
 
 public enum LoggedWorkoutLimits {
+    public static let planIDBytes = 64
     public static let exercises = 40
     public static let setsPerExercise = 30
     public static let sets = 500
@@ -116,6 +121,9 @@ public enum LoggedWorkouts {
         func isWhole(_ text: String) -> Bool { !text.utf8.contains(0) }
         try require(isWhole(submission.title), "title")
         try require(isWhole(submission.routineID ?? ""), "routineID")
+        if let planID = submission.planID {
+            try require(isWhole(planID) && (1...LoggedWorkoutLimits.planIDBytes).contains(planID.utf8.count), "planID")
+        }
         for exercise in submission.exercises {
             try require(!exercise.templateID.isEmpty && isWhole(exercise.templateID), "templateID")
             try require(isWhole(exercise.title), "title")
@@ -133,7 +141,7 @@ public enum LoggedWorkouts {
         return LoggedWorkoutSubmission(
             schemaVersion: submission.schemaVersion, id: submission.id, routineID: submission.routineID,
             title: submission.title, startedAt: submission.startedAt, endedAt: endedAt, keepBoth: submission.keepBoth,
-            exercises: submission.exercises)
+            exercises: submission.exercises, planID: submission.planID)
     }
 
     /// Two lifting workouts that share at least half the shorter one's time are

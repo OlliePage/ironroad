@@ -46,7 +46,7 @@ final class TrainRunTests: XCTestCase {
         app.launch()
         if !element("train.page").waitForExistence(timeout: 20) { tap("phone.navigation.train") }
         photograph("01 Train")
-        tap("train.exercises.open")
+        tap("chooser.exercises")
         photograph("01b Exercises")
         tap("train.exercises.\(exercise)")
         see("train.run.setup")
@@ -78,7 +78,8 @@ final class TrainRunTests: XCTestCase {
         openRun()
         if !element("train.target.figure").exists { tap("train.target.distance") }
         let far = element("train.target.figure")
-        while !far.label.hasPrefix("5 ") { app.buttons[(Double(far.label.prefix { $0 != " " }) ?? 0) < 5 ? "train.target.more" : "train.target.less"].tap() }
+        for _ in 0..<40 where !far.label.hasPrefix("5 ") { app.buttons[(Double(far.label.prefix { $0 != " " }) ?? 0) < 5 ? "train.target.more" : "train.target.less"].tap() }
+        XCTAssertTrue(far.label.hasPrefix("5 "), "Set to \(far.label)")
         photograph("02 How far")
         tap("train.run.start")
         see("train.run.looking")
@@ -117,7 +118,14 @@ final class TrainRunTests: XCTestCase {
     func testMedalsRunAlongAndOneIsWon() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
         openRun("running.outdoor", "--ironroad-train-medal", "silver")
-        while !element("train.run.medal.gold.off").waitForExistence(timeout: 2) || !app.buttons["train.run.medal.gold.off"].isHittable { app.swipeUp() }
+        // All of it stands over START without scrolling, with a pace open as well.
+        tap("train.run.with.setPace")
+        see("train.run.pace.faster")
+        let medal = element("train.run.medal.gold.off")
+        XCTAssertTrue(medal.waitForExistence(timeout: 10))
+        XCTAssertLessThanOrEqual(medal.frame.maxY, app.buttons["train.run.start"].frame.minY, "The medals are under START")
+        photograph("19 A pace open")
+        tap("train.run.with.lastTime")
         photograph("20 Medals off")
         tap("train.run.medal.gold.off")
         tap("train.run.medal.bronze.off")
@@ -129,6 +137,11 @@ final class TrainRunTests: XCTestCase {
         see("train.run.road")
         sleep(8)
         photograph("22 On the road")
+        // The same run on its map, with the same three ways to look at it.
+        tap("train.view.map")
+        see("train.run.map")
+        sleep(3)
+        photograph("22 On the map")
         tap("train.run.show-figures")
         see("train.run.medal-gap.gold")
         XCTAssertFalse(element("train.run.medal-gap.silver").exists, "Silver was not switched on")
@@ -277,7 +290,7 @@ final class TrainRunTests: XCTestCase {
         app.launch()
         try server.connect(app)
         tap("phone.navigation.train")
-        tap("train.exercises.open")
+        tap("chooser.exercises")
         tap("train.exercises.running.outdoor")
         tap("train.run.start")
         allow()
@@ -326,6 +339,71 @@ final class TrainRunTests: XCTestCase {
         XCTAssertGreaterThan(total ?? 0, 0)
     }
 
+    /// A treadmill run by time, put in today from the week, is what TRAIN then opens at, already
+    /// set. Taken out again, TRAIN opens on the routines, and on a lift planned the same way. Run as the one before, on an iPhone.
+    func testARunPlannedForTodayIsWhatTrainOpensAt() throws {
+        let server = try PracticeServer()
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-home-first"]
+        app.launch()
+        try server.connect(app)
+        func plan(_ identifier: String) {
+            see(identifier)
+            app.bringIntoView(identifier)
+            tap(identifier)
+        }
+        plan("phone.home.forecast.toggle")
+        plan("phone.home.forecast.set-up")
+        plan("phone.forecast.plan.add")
+        tap("chooser.exercises")
+        photograph("plan-1 Exercises")
+        tap("train.exercises.running.indoor")
+        tap("train.target.time")
+        let minutes = element("train.target.figure").label
+        XCTAssertTrue(element("train.run.worth").waitForExistence(timeout: 20), "It does not say what it would pay")
+        photograph("plan-2 the run")
+        tap("train.run.start")
+        see("phone.forecast.plan.change")
+        photograph("plan-3 its day")
+
+        tap("phone.navigation.train")
+        see("train.exercises.planned")
+        photograph("plan-4 TRAIN")
+        tap("train.exercises.running.indoor")
+        see("train.run.setup")
+        XCTAssertEqual(element("train.target.figure").label, minutes)
+        tap("train.run.close")
+
+        // Home is as it was left, at the week.
+        tap("phone.navigation.home")
+        plan("phone.forecast.plan.change")
+        tap("train.run.remove")
+        XCTAssertTrue(element("phone.forecast.plan.change").waitForNonExistence(timeout: 20), "It is still in the day")
+        tap("phone.navigation.train")
+        see("chooser.press")
+
+        // One lift from the list of every exercise goes in at once, and START is on it.
+        tap("phone.navigation.home")
+        plan("phone.forecast.plan.add")
+        tap("chooser.exercises")
+        plan("train.exercises.all")
+        see("train.list.search")
+        element("train.list.search").tap()
+        element("train.list.search").typeText("Bench\n")
+        photograph("plan-5 every exercise")
+        // There are several, and any will do.
+        see("train.list.exercise")
+        element("train.list.exercise").tap()
+        see("phone.forecast.plan.remove")
+        photograph("plan-6 the lift in its day")
+        tap("phone.navigation.train")
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chooser.row.plan.'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "TRAIN does not have the lift")
+        see("chooser.reason")
+        photograph("plan-7 TRAIN has the lift")
+        XCTAssertTrue(app.buttons["chooser.press"].isEnabled)
+    }
+
     /// On a machine that is not there (`ScriptedMachineLink`), rowed by itself at 4 m/s. Its link goes a minute after
     /// it is joined and is back half a minute later, and the app is closed and opened in between.
     /// `tools/qa/check_train.py phone --routine r-legs-a --test TrainRunTests/testARowOnAMachineIsKeptAndPaid`.
@@ -336,6 +414,9 @@ final class TrainRunTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Reconnecting"].firstMatch.waitForExistence(timeout: 90), "It does not say that the link is gone")
         let before = metres
         photograph("row-2 the link is gone")
+        // As a player closes it, which keeps the row as it stands.
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) || app.wait(for: .runningBackgroundSuspended, timeout: 5), "It is still in front")
         app.terminate()
         app.launch()
         XCTAssertTrue(element("train.run.distance").waitForExistence(timeout: 30), "The row did not come back")
@@ -371,8 +452,32 @@ final class TrainRunTests: XCTestCase {
         XCTAssertTrue(element("train.run.finish").waitForNonExistence(timeout: 10), "The row is still there")
     }
 
-    /// From the list of ten to the river, on a machine that is joined.
-    private func startRow(on script: String, beforeStart: () -> Void = {}) throws {
+    /// A belt at 10 km/h. Run as the two before it.
+    func testATreadmillRunIsKeptAndPaid() async throws {
+        try startRow(on: "treadmill", "running.indoor")
+        reach(0.05)
+        photograph("treadmill-1 on the road")
+        tap("train.run.pause")
+        see("train.run.resume")
+        let held = element("train.run.distance").label
+        // The belt runs on without the player.
+        sleep(5)
+        XCTAssertEqual(element("train.run.distance").label, held)
+        photograph("treadmill-2 held")
+        tap("train.run.resume")
+        reach((Double(held) ?? 0) + 0.02)
+        tap("train.run.finish")
+        see("train.finish.save")
+        XCTAssertFalse(app.textFields["train.run.typed"].exists, "The machine said how far, and it asks")
+        photograph("treadmill-3 finish")
+        tap("train.finish.save")
+        let paid = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'XP'"), object: element("train.finish.caption"))
+        XCTAssertEqual(XCTWaiter.wait(for: [paid], timeout: 90), .completed, "It was not paid")
+        photograph("treadmill-4 paid")
+    }
+
+    /// From the list of ten to the road or the river, on a machine that is joined.
+    private func startRow(on script: String, _ exercise: String = "rowing.indoor", beforeStart: () -> Void = {}) throws {
         let server = try PracticeServer()
         app = XCUIApplication()
         app.launchArguments = ["--ironroad-home-first"]
@@ -382,8 +487,8 @@ final class TrainRunTests: XCTestCase {
         app.launchArguments = ["--ironroad-home-first", "--ironroad-machine=\(script)"]
         app.launch()
         tap("phone.navigation.train")
-        tap("train.exercises.open")
-        tap("train.exercises.rowing.indoor")
+        tap("chooser.exercises")
+        tap("train.exercises.\(exercise)")
         tap("train.run.machine")
         let machine = app.buttons["train.machines.row"].firstMatch
         XCTAssertTrue(machine.waitForExistence(timeout: 20), "No machine is in the list")
