@@ -64,7 +64,7 @@ struct TrainRunNumbers: View {
                 if page.distance == nil, !page.isLooking {
                     // The clock is all there is, so it has the middle of the page.
                     Spacer(minLength: 0)
-                    RunBackdrop(page: page, clock: width / 2)
+                    RunBackdrop(page: page, clock: width / 2, scale: isPad ? min(1.8, max(1, width / 358)) : 1)
                     Spacer(minLength: 0)
                 } else {
                     RunBackdrop(page: page).padding(.top, page.xp == nil ? 38 : showsRoad == nil ? 44 : 6)
@@ -122,11 +122,15 @@ struct RunXPLine: View {
 struct RunBackdrop: View {
     let page: RunNumbers
     var clock: CGFloat = 148
+    /// An iPad's column is wider than an iPhone's, and all of it grows with the heart in it (board `PadRunTallHeart`).
+    var scale: CGFloat = 1
     private var hasHeart: Bool { page.beats != nil }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if hasHeart { RunZoneBars(zones: page.zones, height: 226, gap: 4, label: 18, time: 16).frame(height: 250, alignment: .top) }
+            if !page.zones.isEmpty {
+                RunZoneBars(zones: page.zones, height: 226 * scale, gap: 4, label: 18 * scale, time: 16 * scale).frame(height: 250 * scale, alignment: .top)
+            }
             VStack(alignment: .leading, spacing: 0) {
                 Group {
                     if page.isLooking {
@@ -139,24 +143,24 @@ struct RunBackdrop: View {
                         }
                     } else {
                         VStack(alignment: .leading, spacing: 4) {
-                            RunBigFigure(words: page.clock, size: hasHeart ? 148 : clock, id: "train.run.clock").foregroundStyle(IronroadStyle.figure)
+                            RunBigFigure(words: page.clock, size: hasHeart ? 148 * scale : clock, id: "train.run.clock").foregroundStyle(IronroadStyle.figure)
                             if !hasHeart { Text(RunCopy.time).font(IronroadStyle.gameFont(size: clock / 6)).foregroundStyle(IronroadStyle.muted) }
                         }
                     }
                 }
                 .darkEdge(2)
-                .frame(height: page.distance == nil && !page.isLooking && !hasHeart ? clock * 1.05 : 116)
+                .frame(height: page.distance == nil && !page.isLooking && !hasHeart ? clock * 1.05 : 116 * scale)
                 if let heart = page.beats {
-                    HStack(spacing: 12) {
-                        SkillIcon(skill: .conditioning).frame(width: 66, height: 66)
-                        RunBigFigure(words: heart, size: 96, id: "train.run.beats").foregroundStyle(IronroadStyle.cream)
+                    HStack(spacing: 12 * scale) {
+                        SkillIcon(skill: .conditioning).frame(width: 66 * scale, height: 66 * scale)
+                        RunBigFigure(words: heart, size: 96 * scale, id: "train.run.beats").foregroundStyle(IronroadStyle.cream)
                     }
                     .darkEdge(2)
-                    .frame(height: 76)
-                    .padding(.top, 5)
+                    .frame(height: 76 * scale)
+                    .padding(.top, 5 * scale)
                 }
             }
-            .padding(.top, 14)
+            .padding(.top, 14 * scale)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }

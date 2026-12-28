@@ -148,6 +148,9 @@ struct RunPresentationTests {
         let page = RunNumbers(reading)
         #expect(page.beats == "159" && page.zones.map(\.time) == ["3:46", "6:24", "12:03", "1:15", "0:00"])
         #expect(page.zones.map(\.isNow) == [false, false, false, true, false] && page.zones[2].share == 1 && page.zones[4].isEmpty)
+        // Without the player's highest heart rate there is a figure and no zones.
+        reading.heartZone = nil
+        #expect(RunNumbers(reading).beats == "159" && RunNumbers(reading).zones.isEmpty)
         reading.now = at(1_411)
         #expect(RunNumbers(reading).beats == nil && RunNumbers(reading).zones.isEmpty)
     }

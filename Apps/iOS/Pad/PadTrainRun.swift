@@ -47,7 +47,7 @@ private struct PadRunNumbers: View {
                 Spacer(minLength: 0)
                 if let now = page.beats {
                     ZStack(alignment: .bottom) {
-                        RunZoneBars(zones: page.zones, height: 400, gap: 8, label: 32, time: 28)
+                        if !page.zones.isEmpty { RunZoneBars(zones: page.zones, height: 400, gap: 8, label: 32, time: 28) }
                         HStack(alignment: .bottom, spacing: 24) {
                             clock(page, size: 250, height: 200)
                             Spacer(minLength: 0)

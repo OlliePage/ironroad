@@ -40,7 +40,8 @@ final class AppAwake: AwakeHolding {
 
 /// Says that rest is over once, in one voice (`RestEndVoice`). The store tells
 /// it of a rest only while the player is away, and takes it back when they
-/// return, undo, save or discard.
+/// return, undo, save or discard. While a Watch helps the wrist is told instead,
+/// and a Watch that is lost half way leaves the rest of the wait to this.
 @MainActor
 final class RestEndAnnouncer: RestAlerting {
     private let notice: any RestAlerting
@@ -48,6 +49,10 @@ final class RestEndAnnouncer: RestAlerting {
     private let awake: any AwakeHolding
     private let now: () -> Date
     private let wait: @MainActor (TimeInterval) async throws -> Void
+    /// The Watch taps the wrist (`WatchBeside`).
+    var watchIsHelping: () -> Bool = { false }
+    /// The rest to be told of, whoever tells it.
+    private var wanted: (endsAt: Date, title: String, body: String)?
     /// There while the panel is to say it.
     private var waiting: Task<Void, Never>?
 
@@ -61,8 +66,21 @@ final class RestEndAnnouncer: RestAlerting {
     }
 
     func set(endsAt: Date, title: String, body: String) {
-        cancel()
-        switch RestEndVoice.choose(endsAt: endsAt, now: now(), appIsActive: false, panelIsShown: panel.isShown, awakeFor: awake.secondsLeft) {
+        wanted = (endsAt, title, body)
+        choose()
+    }
+
+    /// The Watch has begun to help, or cannot be heard any more.
+    func watchChanged() {
+        // One that is over has been told of already.
+        if let wanted, wanted.endsAt > now() { choose() }
+    }
+
+    private func choose() {
+        beQuiet()
+        guard let (endsAt, title, body) = wanted else { return }
+        switch RestEndVoice.choose(endsAt: endsAt, now: now(), appIsActive: false, panelIsShown: panel.isShown, awakeFor: awake.secondsLeft,
+                                   watchIsHelping: watchIsHelping()) {
         case .none: break
         case .notice: notice.set(endsAt: endsAt, title: title, body: body)
         case .panel:
@@ -78,6 +96,11 @@ final class RestEndAnnouncer: RestAlerting {
     }
 
     func cancel() {
+        wanted = nil
+        beQuiet()
+    }
+
+    private func beQuiet() {
         notice.cancel()
         waiting?.cancel()
         waiting = nil
