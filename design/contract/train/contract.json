@@ -185,6 +185,7 @@
    "PadOwnTall.dc.html": "4218ad40646cd830fdea5de7f8888f57c431cd622f948c6643b9884b2e0876eb",
    "WatchSwap.dc.html": "cef91a08953da4480e1228025f87585d58852e117917d80a88be1ea134442e9c",
    "WatchAdd.dc.html": "18a8130154c028f43df169a94301c2491bb32a84e6cbc1bc31b9be504642d457",
+   "WatchChange.dc.html": "521fc1a61310fedef175207ea2c43d80adc9faf616812a2d2fba2fd953c99aa6",
    "WatchRunRoutines.dc.html": "c4dc1620302f7ba756bcad0d949feef8a597d934f9acf9f2dde9db7af48a36cb",
    "WatchRunSetUp.dc.html": "b920541a96ef5fa4012c69783598cb60cc511dc351f1bf962f2ba6aa3d89265a",
    "WatchRunWith.dc.html": "4f1e059aff2d79e4a63ed633c236c70ba48741612ed21ddd32b89960c7d709ab",
@@ -293,6 +294,9 @@
   ],
   "19": [
    "sh-train-finished-list"
+  ],
+  "20": [
+   "sh-train-watch-correct"
   ]
  },
  "states": {
@@ -10215,6 +10219,46 @@
      "kind": "look",
      "text": "The page is dark cracked stone and the drums are shaded darker at top and bottom so they look round. No plain black background.",
      "ruling": "d49ede0f-01a2-4d39-9c1e-cc9a7c3f1c74"
+    }
+   ]
+  },
+  "WatchChange": {
+   "board": "WatchChange",
+   "device": "watch",
+   "slice": "20",
+   "picture": "53491aa4823fa7c90d1ce299c4b428ef6f1f86db1a5500cc9d60d05bc7ec565d",
+   "title": "Looking back at a set of a finished exercise",
+   "figures": "Clock 18:04. Bench Press, set 4 of 4, 80 kg × 8, all four logged. Drum neighbours 77.5 and 82.5, × 7 and × 9. Incline Press is next.",
+   "must": [
+    {
+     "id": "as-watch-set",
+     "kind": "layout",
+     "text": "The page is WatchSet's: the back button and the blocks, the name, the two drums and the two arrows, each in its place and at its size."
+    },
+    {
+     "id": "rests",
+     "kind": "look",
+     "text": "Neither drum is lit: both have the dull edge and cream figures, 80 kg and × 8. The first three blocks are green, and the one shown is yellow."
+    },
+    {
+     "id": "change",
+     "kind": "words",
+     "text": "In the tick's place is a dark button of the same size, 'Change'. Every logged set of a finished exercise has it. An exercise still going on keeps 'Undo' on its last logged set."
+    },
+    {
+     "id": "opens",
+     "kind": "behaviour",
+     "text": "A tap makes it WatchSet as it opens: the reps lit, the crown turning them, and the gold tick, or DONE for a hold or a distance. It begins at what was logged."
+    },
+    {
+     "id": "stands",
+     "kind": "behaviour",
+     "text": "The tick changes that set where it stands, and 'Change' is back. It is still one set, no rest starts, no page of XP or of a record comes, and the set that was next is still next."
+    },
+    {
+     "id": "left",
+     "kind": "behaviour",
+     "text": "An arrow or the back button without the tick leaves the set as it was."
     }
    ]
   },

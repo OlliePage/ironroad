@@ -34,7 +34,7 @@ struct WatchSetScreen: View {
                 }
                 foot(page.kind(block), set, scale)
             }
-            .focusable(set.loggedAt == nil)
+            .focusable(train.isOpen(row))
             .focused($hasCrown)
             .digitalCrownRotation($crown, from: -100_000, through: 100_000, by: 1, sensitivity: .low, isContinuous: false,
                                   isHapticFeedbackEnabled: true)
@@ -46,6 +46,7 @@ struct WatchSetScreen: View {
             }
             .onAppear { hasCrown = true }
             .onChange(of: row) { hasCrown = true }
+            .onChange(of: train.isOpen(row)) { hasCrown = true }
             .containerIdentifier("watch.train.set")
         }
     }
@@ -105,7 +106,7 @@ struct WatchSetScreen: View {
     @ViewBuilder
     private func drums(_ page: LiveWorkoutPresentation, _ block: LiveWorkout.Block, _ set: LiveWorkout.SetRow, _ scale: WatchBoardScale,
                        clocked: TimeInterval?) -> some View {
-        let kind = page.kind(block), figures = train.figures(row), isOpen = set.loggedAt == nil
+        let kind = page.kind(block), figures = train.figures(row), isOpen = train.isOpen(row)
         if let first = train.drum(.first, row) {
             WatchDrum(drum: first, isLit: isOpen && train.lit == .first, scale: scale) { value, isChosen in
                 kind == .distance ? WorkoutLogCopy.number(value) + (isChosen ? " m" : "")
@@ -134,10 +135,11 @@ struct WatchSetScreen: View {
         ZStack(alignment: .topLeading) {
             step(-1, scale).placed(scale, 10, 182, 36, 42)
             step(1, scale).placed(scale, 162, 182, 36, 42)
-            if set.loggedAt == nil {
+            if train.isOpen(row) {
                 Button { train.tick() } label: {
                     if kind == .timed || kind == .distance {
-                        Text(kind == .distance && (train.isTiming || train.figures(row).hasOwnTime) ? WorkoutLogCopy.doneOnWatch : WorkoutLogCopy.startOnWatch)
+                        let isDone = set.loggedAt != nil || kind == .distance && (train.isTiming || train.figures(row).hasOwnTime)
+                        Text(isDone ? WorkoutLogCopy.doneOnWatch : WorkoutLogCopy.startOnWatch)
                     } else {
                         WatchTrainTick().stroke(WatchTrainColour.figure, lineWidth: scale(5.7)).frame(width: scale(27), height: scale(18))
                     }
@@ -150,6 +152,11 @@ struct WatchSetScreen: View {
                     .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 100, height: 50, corner: 15, text: 22))
                     .placed(scale, 54, 179, 100, 50)
                     .accessibilityIdentifier("watch.train.undo")
+            } else if train.canChange {
+                Button(WorkoutLogCopy.change) { train.change() }
+                    .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 100, height: 50, corner: 15, text: 22))
+                    .placed(scale, 54, 179, 100, 50)
+                    .accessibilityIdentifier("watch.train.change")
             }
         }
     }

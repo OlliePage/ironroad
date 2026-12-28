@@ -180,6 +180,8 @@ final class WatchTrain {
     func becameActive() async {
         store.isAway = false
         store.load()
+        // One left open as the app closed. Its page is not on the screen any more.
+        if workout?.correcting != shown { closeReopened() }
         settle()
         priceNew()
         if let workout, workout.finishedAt == nil, session.state == .idle { await takeUpSession(workout) }
@@ -347,12 +349,14 @@ final class WatchTrain {
     }
 
     func showOverview() {
+        closeReopened()
         left = shown
         shown = nil
         added = nil
     }
 
     private func show(_ row: LiveWorkout.RowReference?) {
+        closeReopened()
         shown = row
         lit = .second
         added = nil
@@ -450,7 +454,7 @@ final class WatchTrain {
 
     func figures(_ row: LiveWorkout.RowReference) -> Figures {
         guard let workout, let set = workout.row(row) else { return Figures(count: 1) }
-        if set.loggedAt == nil, let kept = figures[row.row] { return kept }
+        if isOpen(row), let kept = figures[row.row] { return kept }
         let page = LiveWorkoutPresentation(workout: workout, reading: nil, road: nil), last = page.last(row)
         let isLogged = set.loggedAt != nil
         let count = isLogged ? set.set.repetitions : nil
@@ -486,7 +490,7 @@ final class WatchTrain {
     }
 
     func turn(by notches: Int) {
-        guard let shown, workout?.row(shown)?.loggedAt == nil, page == .set(shown), let drum = drum(lit, shown) else { return }
+        guard let shown, isOpen(shown), page == .set(shown), let drum = drum(lit, shown) else { return }
         let value = drum.turned(by: notches).value
         guard value != drum.value else { return }
         var own = figures(shown)
@@ -501,15 +505,19 @@ final class WatchTrain {
 
     // MARK: - A set
 
+    /// Its drums turn, and it has the gold button: a set still to do, or a logged one being put right.
+    func isOpen(_ row: LiveWorkout.RowReference) -> Bool { workout?.row(row)?.loggedAt == nil || workout?.correcting == row }
+
     /// The clock of a run, a row or a ride is going on the set shown.
     var isTiming: Bool { shown != nil && workout?.distanceClock?.row == shown }
 
     /// The tick. It logs the set shown; a hold and a distance begin with it.
     func tick() {
-        guard let workout, let shown, workout.row(shown)?.loggedAt == nil, page == .set(shown) else { return }
+        guard let workout, let shown, isOpen(shown), page == .set(shown) else { return }
         // A second touch of the finger that logged the last one.
         if let lastTick, abs(now.timeIntervalSince(lastTick)) < 1 { return }
         lastTick = now
+        if workout.correcting == shown { return putRight(shown) }
         let own = figures(shown), instant = now
         func toHand(_ workout: inout LiveWorkout) { if workout.current?.block != shown.block { workout.bringForward(shown.block) } }
         switch kind(shown) {
@@ -547,10 +555,55 @@ final class WatchTrain {
         }
     }
 
-    /// Only the exercise's last logged set can be taken back.
+    /// Only the last logged set of an exercise still going on can be taken back.
     var canUndo: Bool {
-        guard let shown, let block = workout?.block(shown.block) else { return false }
+        guard let shown, let block = workout?.block(shown.block), !block.isFinished else { return false }
         return block.rows.last { $0.loggedAt != nil }?.id == shown.row
+    }
+
+    /// Any set of a finished one can be put right instead. The page has gone on
+    /// from it by itself, so here the player has always come back to it.
+    var canChange: Bool {
+        guard let shown, workout?.block(shown.block)?.isFinished == true else { return false }
+        return !isOpen(shown)
+    }
+
+    /// Opens it on the drums as it was logged. Nothing is changed before the
+    /// tick, and leaving the page changes nothing.
+    func change() {
+        guard canChange, let shown else { return }
+        // Both buttons stand in one place, so one touch must not press both.
+        if let lastTick, abs(now.timeIntervalSince(lastTick)) < 1 { return }
+        lastTick = now
+        figures[shown.row] = nil
+        lit = .second
+        store.change { workout in
+            workout.bringForward(shown.block)
+            workout.correct(shown)
+        }
+    }
+
+    /// The set as it should have been, by the same rule as on the iPhone
+    /// (`LiveWorkout.putRight`). In one change, so all of it is kept or none.
+    private func putRight(_ row: LiveWorkout.RowReference) {
+        let own = figures(row)
+        let entry: LiveWorkout.Entry = switch kind(row) {
+        case .timed: .hold(seconds: own.seconds ?? 0)
+        case .distance: .distance(metres: own.metres.flatMap { $0 > 0 ? $0 : nil }, seconds: own.seconds ?? 0)
+        case .weighted, .weightedBodyweight, .assisted, .bodyweight: .repetitions(own.count)
+        }
+        try? store.change { workout in
+            if let weight = own.weight, workout.row(row)?.set.weightKilograms != weight { workout.setWeight(weight, row) }
+            try workout.putRight(entry)
+            workout.closeReopened()
+        }
+        // What it pays now is in the total. No page of its own tells of it.
+        seenHit = store.hit?.id
+        skillsBefore = store.reading?.xpBySkill ?? [:]
+    }
+
+    private func closeReopened() {
+        if workout?.reopened != nil { store.change { $0.closeReopened() } }
     }
 
     func undo() {

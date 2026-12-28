@@ -302,7 +302,7 @@ final class WatchTrainPractice {
 enum WatchTrainProof {
     enum Page: String {
         case home = "WatchHome", homeDown = "WatchHomeDown", routines = "WatchRoutines", routinesNew = "WatchRoutinesNew", routinesTurn = "WatchRoutinesTurn"
-        case overview = "WatchOverview", actions = "WatchActions", discard = "WatchDiscard", set = "WatchSet", long = "WatchLong"
+        case overview = "WatchOverview", actions = "WatchActions", discard = "WatchDiscard", set = "WatchSet", long = "WatchLong", change = "WatchChange"
         case strike = "WatchStrike", medal = "WatchMedal", swap = "WatchSwap", add = "WatchAdd", rest = "WatchRest", save = "WatchSave", saved = "WatchSaved"
         case play, undo, weight, ready, hold, holding, distance, running, bodyweight, waiting, twice, empty
 
@@ -400,6 +400,11 @@ enum WatchTrainProof {
             }
             await set()
             if state == .undo { train.move(-1) }
+            if state == .change {
+                await set()
+                await set()
+                train.move(-1)
+            }
             if state == .weight { train.lit = .first; train.turn(by: 1) }
             if state == .medal { train.turn(by: 1) }
             if [.strike, .medal, .rest, .ready].contains(state) { train.tick() }

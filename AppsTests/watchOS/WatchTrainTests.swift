@@ -280,6 +280,97 @@ struct WatchTrainTests {
         #expect(train.workout?.setsDone == 2)
     }
 
+    @Test("A set of a finished exercise is changed where it stands: its time, the rest and the next set stay, and nothing is said of it")
+    func changed() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        for _ in 0..<3 { await set(train, practice) }
+        // The last of its four, with the rest after it going on.
+        train.tick()
+        await practice.pass(3)
+        let before = try #require(train.workout), bench = before.blocks[0]
+        try #require(bench.isFinished && before.rest != nil)
+        train.showOverview()
+        train.open(bench)
+        #expect(train.canChange && !train.canUndo)
+        // Turned and left alone.
+        train.change()
+        train.turn(by: -2)
+        #expect(train.shown.map { train.figures($0).count } == 6)
+        train.move(-1)
+        #expect(train.workout == before)
+
+        await practice.pass(2)
+        let third = try #require(train.shown)
+        train.change()
+        // The same finger again, on the button that has come in its place.
+        train.tick()
+        #expect(train.workout?.correcting == third)
+        await practice.pass(2)
+        train.turn(by: -2)
+        train.lit = .first
+        train.turn(by: 1)
+        train.tick()
+        var after = try #require(train.workout)
+        #expect(after.blocks[0].rows.map(\.set.repetitions) == [8, 8, 6, 8])
+        #expect(after.blocks[0].rows.map(\.set.weightKilograms) == [80, 80, 82.5, 80])
+        #expect(after.blocks[0].rows.map(\.loggedAt) == bench.rows.map(\.loggedAt))
+        #expect(after.rest == before.rest && after.current == before.current && after.reopened == nil && train.page == .set(third))
+
+        // One that is better now is in the total, and has no page of its own.
+        let total = after.shownXP
+        await practice.pass(2)
+        train.move(-1)
+        train.change()
+        train.turn(by: 4)
+        await practice.pass(2)
+        train.tick()
+        after = try #require(train.workout)
+        #expect(after.shownXP > total && train.strike == nil && train.record == nil)
+    }
+
+    @Test("A finished hold and a finished run are changed by their seconds, and one left open as the app closes is as it was")
+    func changedSeconds() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice, "every")
+        func seconds(_ block: Int) -> [Double?] { train.workout?.blocks[block].rows.map(\.set.durationSeconds) ?? [] }
+        train.open(try #require(train.workout?.blocks.first))
+        for _ in 0..<2 {
+            train.tick()
+            let hold = try #require(train.workout?.hold)
+            await practice.pass(hold.endsAt.timeIntervalSince(practice.now) + 0.1)
+            await practice.pass(3)
+            train.leaveRest()
+            await practice.pass(2)
+        }
+        for _ in 0..<2 {
+            train.tick()
+            await practice.pass(90)
+            train.tick()
+            await practice.pass(3)
+            train.leaveRest()
+            await practice.pass(2)
+        }
+        try #require(train.workout?.blocks.prefix(2).allSatisfy(\.isFinished) == true)
+        for (block, notches) in [(0, 1), (1, -5)] {
+            train.open(try #require(train.workout?.blocks[block]))
+            train.change()
+            train.turn(by: notches)
+            await practice.pass(2)
+            train.tick()
+            await practice.pass(2)
+        }
+        #expect(seconds(0) == [45, 50] && seconds(1) == [90, 85] && train.workout?.blocks[1].rows[1].set.distanceMetres == 400)
+        #expect(train.workout?.hold == nil && train.workout?.distanceClock == nil)
+
+        let kept = train.workout
+        train.change()
+        train.turn(by: 3)
+        #expect(train.workout?.correcting != nil)
+        let again = practice.make()
+        await again.becameActive()
+        #expect(again.page == .overview && again.workout == kept)
+    }
+
     @Test("A hold logs what was held, and a distance the time its clock ran")
     func holdAndDistance() async throws {
         let practice = WatchTrainPractice(), train = try await begun(practice, "every")

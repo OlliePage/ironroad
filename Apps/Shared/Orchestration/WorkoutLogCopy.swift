@@ -34,6 +34,8 @@ public enum WorkoutLogCopy {
     public static let finish = "Finish"
     public static let finishAll = "FINISH"
     public static let allSetsDone = "All sets done"
+    /// On a set of a finished exercise, on the Watch.
+    public static let change = "Change"
     /// Under the name of an exercise with nothing left to do.
     public static let finished = "Finished"
     public static let nextExercise = "NEXT EXERCISE"
@@ -415,7 +417,7 @@ public enum WorkoutLogCopy {
 
     static var all: [String] {
         [title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp,
-         finish, finishAll, allSetsDone, finished, nextExercise, addSet, startNow, done, typeIt, getIntoPlace, stop, holdLonger, then, topLevel, toGo("893"), levelAtSave(42),
+         finish, finishAll, allSetsDone, change, finished, nextExercise, addSet, startNow, done, typeIt, getIntoPlace, stop, holdLonger, then, topLevel, toGo("893"), levelAtSave(42),
          firstTime, xpWaiting, setHead, lastHead, xpHead,
          kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet,
          eachHand, added, ofHelp, ready, lastSet, restIsOver,
