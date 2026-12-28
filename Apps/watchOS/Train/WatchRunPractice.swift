@@ -13,7 +13,7 @@ final class WatchRunServer {
     var track = 201
     var hasFigures = true
     var player = WatchRunServer.newcomer
-    /// What every run sent here is said to have won.
+    /// What every run sent here is said to have won, but for one that is asked about.
     var medal: MedalWin?
     /// The newest first.
     var history: [RunHistoryItem] = []
@@ -57,7 +57,7 @@ final class WatchRunServer {
                 submissionID: sent.submissionID, activityID: id,
                 linkState: [.pending, .pendingInWorkout].contains(answer) ? .pending : .founding, method: .performanceDistance, explanation: "", baseXP: [],
                 duplicate: answer == .another)
-            receipt.medal = medal
+            if receipt.linkState != .pending { receipt.medal = medal }
             return try (200, APIJSONCoding.encode(receipt))
         case ("POST", "activities", "track"):
             tracks.append(body)

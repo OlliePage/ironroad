@@ -1190,9 +1190,9 @@ final class ConnectionSettings: NSObject, ObservableObject {
     /// On the iPhone they are the switches themselves, and on its Watch what the iPhone last sent for this player.
     var medalSwitches: WatchMedalSwitches? {
         #if os(iOS)
-            RunsToRace.switches(in: defaults, scope: savedAccountScope)
+            return RunsToRace.switches(in: defaults, scope: savedAccountScope)
         #else
-            .parse(defaults.data(forKey: Self.medalsKey(savedAccountScope)))
+            return .parse(defaults.data(forKey: Self.medalsKey(savedAccountScope)))
         #endif
     }
 
