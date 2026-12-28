@@ -171,7 +171,7 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
         #expect(points.allSatisfy { abs($0.value) <= 120 })
     }
 
-    @Test(arguments: [([3.0, -4.0], 20.0), ([14, -36], 50), ([70], 90), ([], 20)])
+    @Test(arguments: [([3.0, -4.0], 20.0), ([14.0, -36.0], 50.0), ([70.0], 90.0), ([], 20.0)] as [([Double], Double)])
     func aSmallLeadNeverFillsTheChart(values: [Double], scale: Double) { #expect(GapChart.scale(values) == scale) }
 }
 

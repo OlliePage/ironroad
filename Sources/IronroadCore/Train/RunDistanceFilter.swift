@@ -112,7 +112,8 @@ public struct RunDistanceFilter: Codable, Sendable, Equatable {
             legs += line
             self.anchor = place
             metres = max(metres, legs)
-        } else if fix.speed != nil {
+        } else if fix.speed != nil, recent.count == Self.places {
+            // Fewer than five are not yet a middle, and a start would jump.
             metres = max(metres, legs + line)
         }
     }

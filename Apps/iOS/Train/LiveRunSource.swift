@@ -62,7 +62,7 @@ final class LiveRunSource: RunSource {
             worth = RunWorth(total: figures.total, bySkill: figures.bySkill,
                              next: figures.nextLevel.map { .init(level: $0.level, metres: $0.metresAway) })
         }
-        return RunReading(body: body, now: now, signal: run.signal, heart: run.heartRate, heartZone: run.heartZone, worth: worth,
+        return RunReading(body: body, now: now, signal: run.signal, heart: run.heart, heartZone: run.heartZone, worth: worth,
                           before: before?.runID == body.runID ? before?.item : nil, isTooFast: answer == .checkDistance)
     }
 

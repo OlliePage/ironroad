@@ -67,7 +67,7 @@ struct LiveRunTests {
         schemaVersion: 1, scoringVersion: 9, instant: start, bodyMassKilograms: 80, energyMultiplier: 1, trainingMultiplier: nil,
         comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: [])
 
-    private final class Device {
+    @MainActor private final class Device {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("run-\(UUID().uuidString)", isDirectory: true)
         let defaults = UserDefaults(suiteName: "run-\(UUID().uuidString)")!
         let server = Server()
@@ -82,14 +82,14 @@ struct LiveRunTests {
 
         /// The app, opened.
         func open(_ lines: [ScriptedRun.Distance] = [], heart: [ScriptedRun.Heart] = [], healthWait: Duration = .seconds(10)) -> LiveRun {
-            let server = server, script = ScriptedRun(distance: lines, heartRate: heart), isMeasured = isMeasured
+            let server = server, script = ScriptedRun(distance: lines, heart: heart), isMeasured = isMeasured
             self.script = script
             return LiveRun(.init(
                 client: {
                     SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: self.scope, appWriteKey: "key-\(self.scope)",
                                     transport: { try await server.respond($0) })
                 }, scope: { self.scope }, now: { self.now }, defaults: defaults, files: files, recorder: script.recorder,
-                distance: { _, _ in isMeasured ? script.distance : nil }, heartRate: { script.heartRate }, heartReference: { self.reference },
+                distance: { _, _ in isMeasured ? script.distance : nil }, heart: { script.heart }, heartReference: { self.reference },
                 claim: { self.claims.append($0) }, release: { self.claims.append("-" + $0) }, recorded: recorded, healthWait: healthWait,
                 followsTime: false))
         }

@@ -24,13 +24,14 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
         super.init()
     }
 
-    /// Asks for what a run writes, and for the heart rate and the route it
-    /// reads back. Health shows its sheet only for what it has not asked about.
+    /// Asks for what a run writes, and for the heart rate other devices put there.
+    /// Its own workouts and routes an app may always read back, and Health shows
+    /// its sheet only for what it has not asked about.
     func ask() async {
         guard HKHealthStore.isHealthDataAvailable() else { return }
         try? await store.requestAuthorization(
             toShare: [.workoutType(), HKSeriesType.workoutRoute(), Self.distance, HKQuantityType(.activeEnergyBurned)],
-            read: [.workoutType(), HKSeriesType.workoutRoute(), SessionHeartRateSource.type])
+            read: [SessionHeartRateSource.type])
     }
 
     private var isAllowed: Bool { HKHealthStore.isHealthDataAvailable() && store.authorizationStatus(for: .workoutType()) == .sharingAuthorized }
