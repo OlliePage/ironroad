@@ -73,10 +73,16 @@ final class RunMap {
 
         func progress(metres: Double) -> MapProgress { course.progress(metres: metres + offset) }
 
+        /// Metres along this lap, of metres along the whole way.
+        func marker(_ along: Double) -> Double { course.progress(metres: along).marker }
+
+        /// In the page's own units.
+        func point(_ along: Double) -> PagePoint { pictures.layout.point(atMetres: marker(along)) }
+
         /// Changes with the ground under it, and with every lap, when the ink begins again.
-        func sheet(metres: Double) -> String {
+        func sheet(_ along: Double) -> String {
             let page = pictures.layout.page
-            return "\(progress(metres: metres).lap) \(course.isWhole) \(page.metresAcross) \(page.centre.east) \(page.centre.north)"
+            return "\(course.progress(metres: along).lap) \(course.isWhole) \(page.metresAcross) \(page.centre.east) \(page.centre.north)"
         }
     }
 
@@ -103,6 +109,8 @@ final class RunMap {
     static let shortest = 200.0
 
     private(set) var page: Page?
+    /// Who stands on it, and where. It changes every other second, in a few steps, and not at all while nobody moves.
+    private(set) var shown: MapRunners?
     @ObservationIgnored private let routes: any SavedRouteReading
     @ObservationIgnored private let painter: InkedMapPainter
     @ObservationIgnored private var runID: UUID?
@@ -125,7 +133,7 @@ final class RunMap {
         isBusy = true
         defer { isBusy = false }
         if runID != body.runID {
-            (page, route, known, ground, mountains) = (nil, nil, nil, nil, [])
+            (page, shown, route, known, ground, mountains) = (nil, nil, nil, nil, nil, [])
             (runID, asked, paintedAt) = (body.runID, nil, .distantPast)
         }
         let isOver = body.finishPressedAt != nil
@@ -156,6 +164,29 @@ final class RunMap {
             offset = 0
         }
         if await lay(course, offset: offset, body, metres: metres, at: now, size: size, scale: scale) { asked = asks }
+    }
+
+    /// Brings everybody to where they are now, in about a second. Each step is a picture to draw, so there is one for every point
+    /// they go, eight at most: at a run's own pace there is one or two, and the screen is still until the next time.
+    func show(_ body: RunBody, at now: Date, width: CGFloat, isStill: Bool) async {
+        guard let page, page.runID == body.runID else { return }
+        let next = MapRunners(body, at: now, offset: page.offset)
+        guard next != shown else { return }
+        if !isStill, let from = shown {
+            let steps = Self.steps(from, next, on: page, width: width)
+            for step in 1..<steps {
+                shown = from.towards(next, Double(step) / Double(steps))
+                do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
+            }
+        }
+        shown = next
+    }
+
+    static func steps(_ from: MapRunners, _ next: MapRunners, on page: Page, width: CGFloat) -> Int {
+        var far = page.point(from.you).distance(to: page.point(next.you))
+        if let old = from.ghost, let new = next.ghost { far = max(far, page.point(old).distance(to: page.point(new))) }
+        let points = far * Double(width) / 1_000
+        return points.isFinite ? Int(min(8, max(1, points.rounded(.up)))) : 1
     }
 
     private func course(of run: RunHistoryItem, from origin: RoutePlace) async -> MapCourse? {
@@ -190,8 +221,14 @@ final class RunMap {
         guard let pictures = try? await painter.pictures(for: layout, size: size, scale: scale), runID == body.runID else { return false }
         if isNew { paintedAt = now }
         (ground, mountains) = (wanted, all)
-        page = Page(runID: body.runID, pictures: pictures, course: course, metres: metres, offset: offset,
-                    levels: MapLevels(now: levels.now, mountains: all), isOver: isOver)
+        let made = Page(runID: body.runID, pictures: pictures, course: course, metres: metres, offset: offset,
+                        levels: MapLevels(now: levels.now, mountains: all), isOver: isOver)
+        // On another ground, or on the next lap, nobody walks there from where they stood on the last one.
+        let there = made.sheet(metres + offset)
+        if shown.map({ last?.sheet($0.you) != there || made.sheet($0.you) != there }) ?? true {
+            shown = MapRunners(body, at: now, offset: offset)
+        }
+        page = made
         return true
     }
 

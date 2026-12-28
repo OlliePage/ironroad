@@ -41,10 +41,9 @@ struct TrainRunRacePages: View {
             // The width decides, and never the device.
             GeometryReader { proxy in
                 if proxy.size.width >= PadTrainRow.narrowest {
-                    PadTrainRow(height: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom, read: read, offers: runs?.offers ?? [],
-                                ghost: { runs?.ghost(for: $0) }, showsRoad: $showsRoad, actions: actions, race: race)
-                        // Its map has a corner of its own, which is still to come.
-                        .environment(nil as RunDesk?)
+                    let edges = proxy.safeAreaInsets
+                    PadTrainRow(window: CGSize(width: proxy.size.width + edges.leading + edges.trailing, height: proxy.size.height + edges.top + edges.bottom),
+                                read: read, offers: runs?.offers ?? [], ghost: { runs?.ghost(for: $0) }, showsRoad: $showsRoad, actions: actions, race: race)
                 } else {
                     column(isPad: proxy.size.width >= 700)
                 }
@@ -98,7 +97,7 @@ struct TrainRunRace: View {
             let page = RunNumbers(reading)
             VStack(spacing: 0) {
                 if let desk, showsMap {
-                    TrainRunMap(reading: reading, desk: desk)
+                    TrainRunMap(run: reading.body, desk: desk)
                         .frame(height: isPad ? 460 : 318)
                         .padding(.top, Self.overMap)
                         .overlay(alignment: .topTrailing) {
@@ -142,23 +141,22 @@ struct TrainRunRace: View {
 
     @ViewBuilder
     private func measured(_ reading: RunReading, _ page: RunNumbers) -> some View {
-        let body = reading.body
-        // The map shows as well where everybody is, and held the ghost's buttons need the room.
-        if !(showsMap && body.clock.isPaused), let strip = body.strip(at: reading.now) { TrainRunStrip(strip: strip).padding(.top, 8) }
+        let body = reading.body, hasMedals = medals?.holders.isEmpty == false
+        // The map shows as well where everybody is, and held under it the medals need the room.
+        if !(showsMap && body.clock.isPaused && hasMedals), let strip = body.strip(at: reading.now) { TrainRunStrip(strip: strip).padding(.top, 8) }
         HStack(alignment: .bottom, spacing: 8) {
             RunLead(page: page)
             Spacer(minLength: 0)
             TrainRunPaused.heart(page)
         }
         .frame(height: 78)
-        .padding(.top, 18)
-        RaceFigures(page: page).padding(.top, 18)
+        .padding(.top, showsMap ? 14 : 18)
+        RaceFigures(page: page).padding(.top, showsMap ? 16 : 18)
         if body.clock.isPaused {
-            let hasMedals = medals?.holders.isEmpty == false
             TrainGhostControls(ghost: body.race?.race.ghost, kit: .kit(for: body.activity), offers: offers, step: race.step,
                                choose: { ghost($0).map(race.choose) }, stayAhead: { race.choose(.justAhead(kit: .kit(for: body.activity))) })
                 .padding(.horizontal, isPad ? 0 : -6)
-                .padding(.top, hasMedals ? 14 : showsMap ? 24 : 46)
+                .padding(.top, hasMedals ? 14 : showsMap && !isPad ? 0 : 46)
             if let medals, hasMedals, let race = body.race {
                 MedalSwitches(offer: medals, on: Set(race.medals.map(\.medal)), withYou: MedalGhosts.withYou(medals.holders, ghost: race.race.ghost),
                               hasDates: false, turn: turn)

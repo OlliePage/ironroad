@@ -56,7 +56,7 @@ final class WrittenRace: RunSource {
     /// Nil before START.
     private var body: RunBody?
     private var stood = 0.0
-    /// The board of the map has another level than the road's.
+    /// The boards of the map have another level than the road's.
     private var calves = 49
     private var last = Date.distantPast
     private var started = Date.distantPast
@@ -80,7 +80,7 @@ final class WrittenRace: RunSource {
         }
         guard !board.setsUpRun else { return }
 
-        if board == .runMap { calves = 47 }
+        if board.isOnMap { calves = 47 }
         // A hair past it, or the metre is not quite run.
         let place = Self.at ?? Self.places[board.rawValue] ?? (isRide ? 13.93 : 4.18)
         let opened = clock[min(Int((place * 1_000).rounded()), clock.count - 1)] + 0.001
@@ -88,8 +88,9 @@ final class WrittenRace: RunSource {
         for second in stride(from: 1.0, to: opened, by: 1) { reach(started.addingTimeInterval(second)) }
         let here = started.addingTimeInterval(opened)
         reach(here)
-        if [.runPause, .runGhost, .runLockPause, .medalPause, .ridePause, .rideGhost].contains(board) { hold(at: here) }
-        if board == .runGhost {
+        if [.runPause, .runGhost, .runLockPause, .medalPause, .ridePause, .rideGhost, .runNear, .padRunGhost].contains(board) { hold(at: here) }
+        if board == .runNear { body?.race(.justAhead(kit: .running), at: here.addingTimeInterval(1)) }
+        if [.runGhost, .padRunGhost].contains(board) {
             body?.stepRace(isFaster: true, at: here.addingTimeInterval(1))
             body?.stepRace(isFaster: true, at: here.addingTimeInterval(1.1))
         }

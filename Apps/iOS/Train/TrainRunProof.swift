@@ -203,7 +203,7 @@ extension TrainFixture.Board {
     /// Its distance is typed.
     var isTypedRow: Bool { [.rowClock, .rowDoneAsk, .padRowClock].contains(self) }
     /// On a machine, and not at its end.
-    var isRowOnItsWay: Bool { [.row, .rowBehind, .rowPause, .rowGhost, .rowPlain, .padRow, .padRowPause, .padRowPlain].contains(self) }
+    var isRowOnItsWay: Bool { [.row, .rowBehind, .rowPause, .rowGhost, .rowPlain, .rowMap, .padRow, .padRowPause, .padRowPlain, .padRowMap].contains(self) }
     /// On a bicycle: a gym's, but for `ridePick`.
     var isRide: Bool { rawValue.hasPrefix("Ride") || rawValue.hasPrefix("PadRide") }
     /// The finish of one that a machine measured.
@@ -211,7 +211,8 @@ extension TrainFixture.Board {
     var picksGhost: Bool { [.pickDone, .pickFast, .pickHistory, .pickNear, .pickPace, .medalHistory, .medalPick, .medalTwo, .medalOne, .medalNear, .medalNone, .medalNew].contains(self) }
     /// Somebody can be raced on it.
     var isRace: Bool { [.runPick, .runPlain, .run, .runMap, .runBehind, .runFar, .runPass, .runPause, .runGhost, .pickNobody, .pickRun, .medalRun, .medalNumbers, .medalPause,
-                               .ridePick, .ride, .rideBehind, .rideLevel, .ridePause, .rideGhost, .ridePlain].contains(self) || picksGhost }
+                               .ridePick, .ride, .rideBehind, .rideLevel, .ridePause, .rideGhost, .ridePlain, .runNear, .rideMap,
+                               .padRun, .padRunMap, .padRunGhost, .padRide, .padRideMap].contains(self) || picksGhost }
     var isPaidRun: Bool { [.runSavedRun, .runSavedWalk, .runSavedRow, .runDonePlain, .padRunSaved, .medalDone, .padMedalDone].contains(self) }
     /// What it wins, in `MedalClimbReview`'s words.
     var medal: String? {

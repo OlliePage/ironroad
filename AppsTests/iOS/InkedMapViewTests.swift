@@ -1,5 +1,6 @@
 import Foundation
 import IronroadCore
+import Observation
 import Testing
 
 @testable import Ironroad
@@ -82,6 +83,26 @@ struct InkedMapViewTests {
         #expect(page.course.ground == .paintedRoad)
         #expect(page.progress(metres: 5_400).lap == 2)
         #expect(abs(page.progress(metres: 5_400).marker - 400) < 0.001)
+    }
+
+    /// Every change of `shown` is a picture drawn, and a map that is open for an hour may not draw many.
+    @Test func itIsDrawnOnlyWhenSomebodyHasMoved() async throws {
+        let map = RunMap(routes: Written(), painter: InkedMapPainter()), id = UUID()
+        let here = body(4_980, id: id, source: .machine)
+        await map.update(here, at: start, routeFile: nil, ghostRun: nil, size: size, scale: 1)
+        let page = try #require(map.page)
+        #expect(map.shown?.you == 4_980)
+        await confirmation(expectedCount: 0) { drawn in
+            withObservationTracking { _ = map.shown } onChange: { drawn() }
+            await map.show(here, at: start, width: 402, isStill: false)
+        }
+        // Three metres are less than a point of the screen, and a kilometre is no more than eight pictures.
+        #expect(RunMap.steps(MapRunners(you: 1_000), MapRunners(you: 1_003), on: page, width: 402) == 1)
+        #expect(RunMap.steps(MapRunners(you: 1_000), MapRunners(you: 2_000), on: page, width: 402) == 8)
+
+        // On to the second lap nobody goes back over the first.
+        await map.update(body(5_020, id: id, source: .machine), at: start, routeFile: nil, ghostRun: nil, size: size, scale: 1)
+        #expect(map.shown?.you == 5_020)
     }
 
     @Test func aHalfWrittenLineIsReadWhenItIsWhole() async throws {

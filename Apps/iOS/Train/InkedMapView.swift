@@ -1,73 +1,97 @@
 import IronroadCore
 import SwiftUI
 
-/// Whoever is on the map with you. All their metres count along the map's own road.
+/// You, and whoever is on the map with you. All their metres count along the map's own way, laps and all.
 struct MapRunners: Equatable {
     struct Coin: Equatable {
         let medal: Medal
-        let metres: Double
+        var metres: Double
         /// You less them: below nothing when they are in front.
         let gap: Double
     }
 
+    var you: Double
     /// Whoever you race: their name, how far you are in front of them, and where they are.
     var name: String?
     var gap = 0.0
     var ghost: Double?
     var medals: [Coin] = []
 
-    init() {}
+    init(you: Double) { self.you = you }
 
     /// By the readings, as everything on the map is. The road runs on a little between two of them.
-    init(_ race: RaceState?, raceSeconds: Double, metres: Double) {
-        guard let instant = race?.instant(atRaceSeconds: raceSeconds), race?.isMeasured == true else { return }
+    init(_ body: RunBody, at now: Date, offset: Double) {
+        let you = (body.metres ?? 0) + offset
+        self.you = you
+        guard let race = body.race, race.isMeasured else { return }
+        let instant = race.instant(atRaceSeconds: body.clock.raceSeconds(at: now))
         name = instant.name
         gap = instant.gap
-        ghost = instant.ghosts.first(where: \.isMain).map { metres - instant.gap(to: $0) }
+        ghost = instant.ghosts.first(where: \.isMain).map { you - instant.gap(to: $0) }
         medals = instant.medals.compactMap { runner in
             let gap = instant.gap(to: runner)
-            return runner.medal.map { Coin(medal: $0, metres: metres - gap, gap: gap) }
+            return runner.medal.map { Coin(medal: $0, metres: you - gap, gap: gap) }
         }
+    }
+
+    /// Part of the way to the next. What is written is the next one's already.
+    func towards(_ next: MapRunners, _ share: Double) -> MapRunners {
+        func between(_ from: Double, _ to: Double) -> Double { from + (to - from) * share }
+        var runners = next
+        runners.you = between(you, next.you)
+        if let ghost, let there = next.ghost { runners.ghost = between(ghost, there) }
+        runners.medals = next.medals.map { coin in
+            var coin = coin
+            if let last = medals.first(where: { $0.medal == coin.medal }) { coin.metres = between(last.metres, coin.metres) }
+            return coin
+        }
+        return runners
     }
 }
 
+/// How much larger things stand on it than on an iPhone: whoever is there, and the dot of each kilometre.
+struct MapSizes: Equatable {
+    var marks = 1.0
+    var dots = 1.0
+    /// The badge's letters, in points.
+    var words = 20.0
+    /// The small square in an iPad's corner has no room for a word.
+    var hasWords = true
+
+    static let phone = MapSizes()
+    static let pad = MapSizes(marks: 1.6, dots: 2.2, words: 26)
+    static let corner = MapSizes(marks: 1.35, dots: 1.35, hasWords: false)
+}
+
 /// A page of the map with the run on it: the still pictures, the ink as far as you have got, and you. It knows metres along a
-/// road and nothing of what is done on it.
+/// road and nothing of what is done on it. Nothing here moves by itself: a new picture is drawn when somebody has moved, and
+/// only what moved is drawn again.
 struct InkedMapView: View {
     let page: RunMap.Page
     let activity: ActivityType
-    let metres: Double
-    var runners = MapRunners()
+    let runners: MapRunners
+    var sizes = MapSizes.phone
     /// Over: no marks stand on it, and it shows where the run ended.
     var isOver = false
-    @Environment(\.workoutInstant) private var still
 
     private var layout: InkedMapLayout { page.pictures.layout }
 
     var body: some View {
-        let progress = page.progress(metres: metres), isStill = still != nil || isOver
-        // A new route is measured to every other second, and a known one to every second.
-        let glide: Animation? = isStill ? nil : .linear(duration: layout.isWhole ? 1 : 2)
+        let marker = page.marker(runners.you)
         ZStack {
             picture(page.pictures.land)
             InkedMapRocks(layout: layout, levels: page.levels)
-            InkedMapWay(pictures: page.pictures, marker: progress.marker).animation(glide, value: progress.marker)
+            InkedMapWay(pictures: page.pictures, marker: marker)
             picture(page.pictures.over)
-            InkedMapNames(page: page, activity: activity, isOver: isOver, end: progress.marker)
-            if !isOver {
-                InkedMapMarks(page: page, runners: runners, you: progress.marker, ghost: runners.ghost.map(place) ?? progress.marker)
-                    .animation(glide, value: progress.marker)
-            }
+            // Where you are matters to it only at the end, and on a new route, which has no dots in front of you.
+            InkedMapNames(page: page, activity: activity, sizes: sizes, isOver: isOver, end: isOver || !layout.isWhole ? marker : 0)
+            if !isOver { InkedMapMarks(page: page, runners: runners, sizes: sizes) }
         }
         // A lap begun again is a dry map, and the ink does not run back round it.
-        .id(page.sheet(metres: metres))
+        .id(page.sheet(runners.you))
         .transition(.opacity)
         .clipped()
-        .containerIdentifier("train.run.map")
     }
-
-    /// Metres of the run, as metres along this lap.
-    private func place(_ metres: Double) -> Double { page.progress(metres: metres).marker }
 
     private func picture(_ image: CGImage) -> some View { Image(decorative: image, scale: 1).resizable().interpolation(.high) }
 }
@@ -93,14 +117,10 @@ private struct InkedMapRocks: View {
 }
 
 /// The road as far as you have got, soaked in red. A new route has no road yet but the part that has been run.
-private struct InkedMapWay: View, Animatable {
+private struct InkedMapWay: View {
     let pictures: InkedMapPictures
-    var marker: Double
-
-    nonisolated var animatableData: Double {
-        get { marker }
-        set { marker = newValue }
-    }
+    /// Metres along this lap.
+    let marker: Double
 
     var body: some View {
         Canvas { context, size in
@@ -133,6 +153,7 @@ private struct InkedMapWay: View, Animatable {
 private struct InkedMapNames: View {
     let page: RunMap.Page
     let activity: ActivityType
+    let sizes: MapSizes
     let isOver: Bool
     let end: Double
 
@@ -145,15 +166,15 @@ private struct InkedMapNames: View {
             for metres in MapMarks.dots(activity, upTo: layout.isWhole ? page.course.lapMetres : end) {
                 let place = spot(way.point(atMetres: metres))
                 func dot(_ radius: Double) -> Path { Path(ellipseIn: CGRect(x: place.x - radius, y: place.y - radius, width: 2 * radius, height: 2 * radius)) }
-                context.fill(dot(3.6), with: .color(Self.pole))
-                context.fill(dot(2.2), with: .color(Self.cream))
+                context.fill(dot(3.6 * sizes.dots), with: .color(Self.pole))
+                context.fill(dot(2.2 * sizes.dots), with: .color(Self.cream))
             }
-            if let first = way.points.first { flag(at: spot(first), tall: 18, colour: Self.red, context) }
+            if let first = way.points.first { flag(at: spot(first), tall: 18 * sizes.marks, colour: Self.red, context) }
             if isOver { ring(from: way, spot, unit, context) }
             for peak in layout.country.peaks {
                 let isReached = page.levels.isReached(peak)
                 flag(at: spot(peak.summit), tall: 1.2 * StandingPeak.flag * unit, colour: isReached ? Self.red : nil, context)
-                if let words = page.levels.words(peak) { name(words, in: peak.name, unit, context) }
+                if sizes.hasWords, let words = page.levels.words(peak) { name(words, in: peak.name, unit, context) }
             }
         }
     }
@@ -170,7 +191,7 @@ private struct InkedMapNames: View {
     /// A pole on this place, with a swallow-tailed flag: filled, or only its outline.
     private func flag(at foot: CGPoint, tall: Double, colour: Color?, _ context: GraphicsContext) {
         let top = Double(foot.y) - tall, bottom = top + tall * 0.42
-        let near = Double(foot.x) + 1, far = near + tall * 0.6, notch = near + tall * 0.44
+        let near = Double(foot.x) + 1, line = 1.2 * sizes.marks, far = near + tall * 0.6, notch = near + tall * 0.44
         let corners = [CGPoint(x: near, y: top), CGPoint(x: far, y: top), CGPoint(x: notch, y: (top + bottom) / 2), CGPoint(x: far, y: bottom),
                        CGPoint(x: near, y: bottom)]
         let cloth = Path { path in
@@ -178,13 +199,13 @@ private struct InkedMapNames: View {
             path.closeSubpath()
         }
         if let colour { context.fill(cloth, with: .color(colour)) }
-        context.stroke(cloth, with: .color(Self.pole), lineWidth: 1.2)
-        context.stroke(Path { $0.addLines([foot, CGPoint(x: foot.x, y: top - 1)]) }, with: .color(Self.pole), lineWidth: 2.4)
+        context.stroke(cloth, with: .color(Self.pole), lineWidth: line)
+        context.stroke(Path { $0.addLines([foot, CGPoint(x: foot.x, y: top - 1)]) }, with: .color(Self.pole), lineWidth: 2 * line)
     }
 
     /// Both lines in the room kept for them. A long name is set smaller, and never runs out of it.
     private func name(_ words: (name: String, levels: String), in room: PageBox, _ unit: Double, _ context: GraphicsContext) {
-        let middle = room.middle.x * unit
+        let middle = room.middle.x * unit, rim = 1.5 * sizes.marks
         let lines: [(String, [Double], Double)] = [(words.name, [40, 33, 27, 22], 0.24), (words.levels, [53, 40, 33], 0.76)]
         for (text, sizes, down) in lines {
             var drawn = Text(verbatim: text).font(IronroadStyle.gameFont(size: sizes[0] * unit))
@@ -194,8 +215,8 @@ private struct InkedMapNames: View {
             }
             let level = (room.top + room.height * down) * unit
             let edge = context.resolve(drawn.foregroundStyle(Self.pole))
-            for x in [-1.5, 0, 1.5] {
-                for y in [-1.5, 0, 1.5] where x != 0 || y != 0 { context.draw(edge, at: CGPoint(x: middle + x, y: level + y)) }
+            for x in [-rim, 0, rim] {
+                for y in [-rim, 0, rim] where x != 0 || y != 0 { context.draw(edge, at: CGPoint(x: middle + x, y: level + y)) }
             }
             context.draw(drawn.foregroundStyle(Self.cream), at: CGPoint(x: middle, y: level))
         }
@@ -203,54 +224,48 @@ private struct InkedMapNames: View {
 }
 
 /// You, whoever you race, and the badge that says how far apart you are.
-private struct InkedMapMarks: View, Animatable {
+private struct InkedMapMarks: View {
     let page: RunMap.Page
     let runners: MapRunners
-    /// Metres along this lap.
-    var you: Double
-    var ghost: Double
+    let sizes: MapSizes
 
-    nonisolated var animatableData: AnimatablePair<Double, Double> {
-        get { AnimatablePair(you, ghost) }
-        set { (you, ghost) = (newValue.first, newValue.second) }
-    }
-
-    private static let square = 18.0, coin = 17.0
     private static let rim = Color(hex: 0x33414E)
+    private var square: Double { 18 * sizes.marks }
 
     var body: some View {
         Canvas { context, size in
             let layout = page.pictures.layout, unit = Double(size.width) / 1_000
-            func spot(_ metres: Double) -> CGPoint {
-                let point = layout.point(atMetres: metres)
+            func spot(_ along: Double) -> CGPoint {
+                let point = page.point(along)
                 return CGPoint(x: point.x * unit, y: point.y * unit)
             }
-            medals(size, context, spot)
+            medals(context, spot)
             // On a new route nobody in front has a road to stand on. The badge still says how far off they are.
-            if runners.ghost != nil, layout.isWhole || runners.gap >= 0 {
-                let place = spot(ghost), circle = Path(ellipseIn: CGRect(x: place.x - 6, y: place.y - 6, width: 12, height: 12))
+            if let ghost = runners.ghost, layout.isWhole || runners.gap >= 0 {
+                let place = spot(ghost), reach = 6 * sizes.marks
+                let circle = Path(ellipseIn: CGRect(x: place.x - reach, y: place.y - reach, width: 2 * reach, height: 2 * reach))
                 context.fill(circle, with: .color(JourneyScene.ghostName))
-                context.stroke(circle, with: .color(Self.rim), lineWidth: 2)
+                context.stroke(circle, with: .color(Self.rim), lineWidth: 2 * sizes.marks)
             }
-            let here = spot(you), side = Self.square
+            let here = spot(runners.you), side = square
             let box = CGRect(x: here.x - side / 2, y: here.y - side / 2, width: side, height: side)
             context.fill(Path(box), with: .color(IronroadStyle.background))
-            context.fill(Path(box.insetBy(dx: 3, dy: 3)), with: .color(IronroadStyle.figure))
-            badge(beside: here, size, unit, context)
+            context.fill(Path(box.insetBy(dx: side / 6, dy: side / 6)), with: .color(IronroadStyle.figure))
+            if sizes.hasWords { badge(beside: here, size, unit, context) }
         }
         .allowsHitTesting(false)
     }
 
     /// Each at its own place on the road. One that you would hide steps off it, up when it is in front.
-    private func medals(_ size: CGSize, _ context: GraphicsContext, _ spot: (Double) -> CGPoint) {
-        let isWhole = page.pictures.layout.isWhole, own = spot(you), side = Self.coin
+    private func medals(_ context: GraphicsContext, _ spot: (Double) -> CGPoint) {
+        let isWhole = page.pictures.layout.isWhole, own = spot(runners.you), side = 17 * sizes.marks, near = 15 * sizes.marks
         var taken: [CGRect] = []
         for coin in runners.medals.sorted(by: { abs($0.gap) < abs($1.gap) }) {
             let isAhead = coin.gap < 0, step = isAhead ? -1.0 : 1
             guard isWhole || !isAhead else { continue }
-            let place = spot(page.progress(metres: coin.metres).marker)
+            let place = spot(coin.metres)
             var box = CGRect(x: place.x - side / 2, y: place.y - side / 2, width: side, height: side)
-            if abs(own.x - place.x) < 15, abs(own.y - place.y) < 15 { box.origin.y = own.y - side / 2 + step * 17 }
+            if abs(own.x - place.x) < near, abs(own.y - place.y) < near { box.origin.y = own.y - side / 2 + step * side }
             while taken.contains(where: { $0.insetBy(dx: 2, dy: 2).intersects(box) }) { box.origin.y += step * side }
             taken.append(box)
             context.draw(Image(coin.medal.coin).interpolation(.none), in: box)
@@ -260,14 +275,14 @@ private struct InkedMapMarks: View, Animatable {
     private func badge(beside place: CGPoint, _ size: CGSize, _ unit: Double, _ context: GraphicsContext) {
         guard let name = runners.name else { return }
         let colour = runners.gap.rounded() < 0 ? IronroadStyle.lagging : IronroadStyle.progress
-        let gap = IronroadStyle.numberText(RaceWords.gap(runners.gap), size: 20).foregroundStyle(colour)
-        let words = context.resolve(Text("\(Text(verbatim: name).foregroundStyle(JourneyScene.ghostName)) \(gap)").font(IronroadStyle.gameFont(size: 20)))
+        let gap = IronroadStyle.numberText(RaceWords.gap(runners.gap), size: sizes.words).foregroundStyle(colour)
+        let words = context.resolve(Text("\(Text(verbatim: name).foregroundStyle(JourneyScene.ghostName)) \(gap)").font(IronroadStyle.gameFont(size: sizes.words)))
         let room = words.measure(in: CGSize(width: size.width - 32, height: 60))
         let page = PageBox(left: 0, top: 0, right: size.width, bottom: size.height)
         let names = self.page.pictures.layout.country.peaks.map { peak in
             PageBox(left: peak.name.left * unit, top: peak.name.top * unit, right: peak.name.right * unit, bottom: peak.name.bottom * unit)
         }
-        let box = MapMarks.badge(width: room.width + 16, height: room.height + 3, beside: PagePoint(x: place.x, y: place.y), reach: Self.square / 2,
+        let box = MapMarks.badge(width: room.width + 16, height: room.height + 3, beside: PagePoint(x: place.x, y: place.y), reach: square / 2,
                                  in: page, avoiding: names)
         let frame = CGRect(x: box.left, y: box.top, width: box.width, height: box.height)
         context.fill(Path(roundedRect: frame, cornerRadius: 4), with: .color(IronroadStyle.background.opacity(0.77)))
@@ -287,37 +302,69 @@ private extension MapLevels {
 
 // MARK: - Where it is shown
 
-/// The map in the road's place while a run goes, or is held.
-struct TrainRunMap: View {
-    let reading: RunReading
+/// The map of the run that is going, or is held, whatever its size.
+struct LiveMap: View {
+    let run: RunBody
     let desk: RunDesk
-    @State private var size = CGSize.zero
+    var sizes = MapSizes.phone
+    @Environment(\.workoutInstant) private var still
+
+    var body: some View {
+        let shown = desk.map.shown
+        ZStack {
+            IronroadStyle.background
+            if let page = desk.map.page, page.runID == run.runID, !page.isOver, let shown {
+                InkedMapView(page: page, activity: run.activity, runners: shown, sizes: sizes)
+            }
+        }
+        .animation(still == nil ? .easeInOut(duration: 0.4) : nil, value: shown.flatMap { desk.map.page?.sheet($0.you) })
+    }
+}
+
+/// Keeps the map up with the run for as long as it can be seen, and no longer. With the iPhone locked, the app put away or
+/// another view chosen, nothing of it is read, laid or drawn.
+struct FollowsMap: ViewModifier {
+    let run: RunBody
+    /// Nil where there is no map to keep.
+    let desk: RunDesk?
+    /// Of the whole map, in points.
+    let size: CGSize
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.workoutInstant) private var still
     @Environment(\.displayScale) private var displayScale
 
+    /// With any of it changed the map is brought up at once: a ghost just chosen is where it should be before the finger is gone.
+    private struct Asked: Equatable {
+        let isSeen: Bool
+        let size: CGSize
+        let ghost: Ghost?
+        let isHeld: Bool
+    }
+
+    func body(content: Content) -> some View {
+        let asked = Asked(isSeen: desk != nil && scenePhase == .active, size: size, ghost: run.race?.race.ghost, isHeld: run.clock.isPaused)
+        content.task(id: asked) {
+            guard asked.isSeen else { return }
+            await desk?.followMap(still: still, size: size, scale: displayScale)
+        }
+    }
+}
+
+/// The map in the road's place on iPhone, while a run goes or is held.
+struct TrainRunMap: View {
+    let run: RunBody
+    let desk: RunDesk
+    @State private var size = CGSize.zero
+
     var body: some View {
-        let run = reading.body, metres = run.metres ?? 0
-        ZStack {
-            IronroadStyle.background
-            if let page = desk.map.page, page.runID == run.runID, !page.isOver {
-                InkedMapView(page: page, activity: run.activity, metres: metres,
-                             runners: MapRunners(run.race, raceSeconds: run.clock.raceSeconds(at: reading.now), metres: metres))
+        LiveMap(run: run, desk: desk)
+            .overlay(alignment: .top) {
+                // It comes out of the dark under the clock, as on the board.
+                LinearGradient(colors: [IronroadStyle.background, IronroadStyle.background.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 40)
             }
-        }
-        .animation(still == nil ? .easeInOut(duration: 0.4) : nil, value: desk.map.page?.sheet(metres: metres))
-        .overlay(alignment: .top) {
-            // It comes out of the dark under the clock, as on the board.
-            LinearGradient(colors: [IronroadStyle.background, IronroadStyle.background.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 40)
-        }
-        .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
-        .task(id: size) {
-            while !Task.isCancelled {
-                let began = ContinuousClock.now
-                await desk.updateMap(at: still ?? .now, size: size, scale: displayScale)
-                // A long new route takes longer, and is then drawn less often.
-                do { try await Task.sleep(for: max(Duration.seconds(2), (ContinuousClock.now - began) * 4)) } catch { return }
-            }
-        }
+            .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
+            .modifier(FollowsMap(run: run, desk: desk, size: size))
+            .containerIdentifier("train.run.map")
     }
 }
 
@@ -330,6 +377,12 @@ struct RunFinishPicture<Place: View>: View {
     @State private var hasNone = false
     @Environment(RunDesk.self) private var desk: RunDesk?
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.scenePhase) private var scenePhase
+
+    private struct Asked: Equatable {
+        let size: CGSize
+        let isSeen: Bool
+    }
 
     /// Only GPS leaves a route, and one that hardly went anywhere is no picture.
     private var expectsMap: Bool {
@@ -344,12 +397,15 @@ struct RunFinishPicture<Place: View>: View {
         if expectsMap, !hasNone {
             ZStack {
                 IronroadStyle.background
-                if let page { InkedMapView(page: page, activity: reading.body.activity, metres: reading.body.distance ?? 0, isOver: true) }
+                if let page {
+                    InkedMapView(page: page, activity: reading.body.activity, runners: MapRunners(you: (reading.body.distance ?? 0) + page.offset), isOver: true)
+                }
             }
+            .containerIdentifier("train.run.map")
             .animation(.easeInOut(duration: 0.4), value: page == nil)
             .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
-            .task(id: size) {
-                guard size.width > 0 else { return }
+            .task(id: Asked(size: size, isSeen: scenePhase == .active)) {
+                guard size.width > 0, scenePhase == .active else { return }
                 // Save waits for none of this.
                 for _ in 0..<8 where page == nil {
                     await desk?.updateMap(at: .now, size: size, scale: displayScale)

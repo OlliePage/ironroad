@@ -159,6 +159,20 @@ final class RunDesk {
         await map.update(body, at: now, routeFile: source.routeFile, ghostRun: past, size: size, scale: scale)
     }
 
+    /// Every other second for as long as whoever asks has the map on the screen, with the screen at rest in between.
+    func followMap(still: Date?, size: CGSize, scale: CGFloat) async {
+        guard size.width > 0, size.height > 0 else { return }
+        while !Task.isCancelled {
+            let began = ContinuousClock.now
+            await updateMap(at: still ?? .now, size: size, scale: scale)
+            // A long new route takes longer, and is then drawn less often.
+            let next = began + max(Duration.seconds(2), (ContinuousClock.now - began) * 4), now = still ?? Date.now
+            guard !Task.isCancelled else { return }
+            if let body = source?.reading(at: now)?.body { await map.show(body, at: now, width: size.width, isStill: still != nil) }
+            do { try await Task.sleep(until: next, clock: .continuous) } catch { return }
+        }
+    }
+
     func close() {
         isSettingUp = false
         source?.machine?.letGo()
