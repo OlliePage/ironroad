@@ -69,7 +69,7 @@ public enum DecayDigest {
 /// push presentation names the skill(s) at risk (`nt-decay-warning-ux`, D1
 /// and D2 — reverses decision 23's "counting rather than naming" rule): one
 /// push per digest names up to two skills by name and a count of the rest
-/// ("Prayer, Chest and 2 more are fading"), never a bare number. Third
+/// ("Prayer, Chest and 2 more are in atrophy"), never a bare number. Third
 /// review, should-fix: this used to cite Ollie's answer (b), which is a
 /// different decision — several *quiet-hours* notifications held overnight
 /// being sent as themselves at 6am rather than merged, `nt-quiet-hours`'s
@@ -241,11 +241,11 @@ public enum DecayDigestContentV1 {
         let body: String
         switch skills.count {
         case 1:
-            title = "\(names[0]) is fading"
+            title = "\(names[0]) is in atrophy"
             let row = skills[0]
             body = "Level \(row.levelBefore) drops to \(row.levelAfter) by \(deadline). \(practiceHint(for: row.skill))"
         case 2:
-            title = "\(names[0]) and \(names[1]) are fading"
+            title = "\(names[0]) and \(names[1]) are in atrophy"
             // Never "a level": a skill can drop more than one
             // (should-fix, second review) — "are due to drop" states the
             // fact without claiming a magnitude the digest hasn't checked.
@@ -253,7 +253,7 @@ public enum DecayDigestContentV1 {
             // `DisplayCopyPolicy.Banned.counts`.
             body = "Both are due to drop by \(deadline) unless you practise them."
         default:
-            title = "\(names[0]), \(names[1]) and \(names.count - 2) more are fading"
+            title = "\(names[0]), \(names[1]) and \(names.count - 2) more are in atrophy"
             body = "All \(names.count) are due to drop by \(deadline) unless you practise them."
         }
         return try WorkoutOutcomePresentationPayload(contentVersion: 1, category: .decayWarning,

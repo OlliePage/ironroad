@@ -620,7 +620,7 @@ public enum NotificationPreference: String, CaseIterable, Sendable, Equatable {
         case .levelUps: "Level ups"
         case .lootReady: "Loot ready"
         case .zeroXPDiagnostics: "Zero XP diagnostics"
-        case .decayWarnings: "Decay warnings"
+        case .decayWarnings: "Atrophy warnings"
         case .bonusEvents: "Bonus events"
         }
     }

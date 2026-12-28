@@ -2696,7 +2696,7 @@ struct PhoneWorkoutHistoryChanges: View {
         ForEach(outcome?.energyChecks ?? []) { PhoneEnergyCheckRow(check: $0) }
         ForEach(adjustments ?? []) { change in
             VStack(alignment: .leading, spacing: 3) {
-                IronroadStyle.numberText("\(change.kind == "decay" ? "Decay" : change.kind == "award" ? "Award" : "Progression") adjustment · \(EnergyHistoryPresentation.signedXP(change.xpChange)) XP", size: look.size(15, 16))
+                IronroadStyle.numberText("\(change.kind == "decay" ? "Atrophy" : change.kind == "award" ? "Award" : "Progression") adjustment · \(EnergyHistoryPresentation.signedXP(change.xpChange)) XP", size: look.size(15, 16))
                     .foregroundStyle(EnergyHistoryPresentation.colour(change.xpChange))
                     .fixedSize(horizontal: false, vertical: true)
                 Text(change.occurredAt.formatted(date: .abbreviated, time: .shortened))

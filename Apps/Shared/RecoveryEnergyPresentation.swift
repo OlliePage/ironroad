@@ -424,7 +424,7 @@ enum EnergyHistoryPresentation {
             return samples.map(\.historyLine) + ["Includes related activity and later progression changes.",
                 "This entry was removed. Its original result is preserved here.", "Original result · removed",
                 "Original bonus XP", "Energy verified", "Saved balance change", "Muscle memory · +10 XP",
-                "Progression adjustment · −10 XP", "Award adjustment · +10 XP", "Decay adjustment · −10 XP",
+                "Progression adjustment · −10 XP", "Award adjustment · +10 XP", "Atrophy adjustment · −10 XP",
                 "Balance adjustment", "LOAD OLDER HISTORY", "LOADING…", "Older history could not be loaded. Try again."]
         }
     }()

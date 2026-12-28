@@ -107,7 +107,7 @@ public enum FadingNoticeCopy {
         guard !payload.saved.isEmpty else { return nil }
         let left = payload.stillFading.count
         let body = "\(workoutTitle) saved \(list(payload.saved.map(\.skill))). "
-            + (left == 0 ? "Nothing is fading now." : left == 1 ? "1 skill is still fading." : "\(left) skills are still fading.")
+            + (left == 0 ? "Nothing is in atrophy now." : left == 1 ? "1 skill is still in atrophy." : "\(left) skills are still in atrophy.")
         if let words { return Words(title: words.title, body: words.body + " " + body) }
         let back = payload.saved.filter(\.isBackToBest)
         let title = switch back.count {

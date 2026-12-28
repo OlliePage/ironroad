@@ -1,5 +1,8 @@
 # Fading you can see, and do something about
 
+> **28 December 2026:** the Home panel and the words here are replaced by `2026-12-28-atrophy-plan-design.md`.
+> It is called atrophy, and the panel is joined to the plan.
+
 **Date:** 2026-12-27. **Status:** approved by Ollie, in build.
 **Boards:** https://claude.ai/artifact/KJyJvkYcoHbkfATKKBxsas (private; 15 screens).
 

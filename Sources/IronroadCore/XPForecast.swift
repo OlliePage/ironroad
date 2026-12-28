@@ -214,7 +214,7 @@ public enum XPForecast {
             case .noAddedWeightPlanned: "Sets with no added or assisting weight count at body weight."
             case .flexibilityFirstOfDay: "Counts flexibility as your first of the day."
             case .pendingEnergyAtTodaysTier: "Recent sessions still settling count at today's Energy."
-            case .pauseStaysOn: "Assumes your decay pause stays on."
+            case .pauseStaysOn: "Assumes your atrophy pause stays on."
             case .heartRateEffortRepeated: "Repeats the heart-rate effort of your earlier session."
             case .comebackBonus:
                 "Includes a comeback bonus, \(SessionBonus(kind: .comeback, multiplier: Comeback.multiplier).figure)."
