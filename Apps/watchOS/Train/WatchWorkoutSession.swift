@@ -379,7 +379,9 @@ final class ScriptedWatchSession: WatchWorkoutKeeping {
     private(set) var finished = 0
     private(set) var discarded = 0
 
-    func ask(for run: WorkoutRecordingKind?) async {}
+    /// Health's question, asked before any workout.
+    private(set) var asked = 0
+    func ask(for run: WorkoutRecordingKind?) async { asked += 1 }
     func start(workoutID: String, run: WorkoutRecordingKind?, at start: Date) async {
         await willStart?()
         started.append(workoutID)
@@ -428,6 +430,10 @@ final class ScriptedWatchSession: WatchWorkoutKeeping {
     private(set) var helped: [WorkoutRecordingKind?] = []
     private(set) var mirrored = 0
     var cannotMirror = false
+    /// Apple says neither that the iPhone has the session nor that it has not.
+    var mirrorIsSilent = false
+    /// Health's question is open for this long.
+    @ObservationIgnored var whileAsked: (@MainActor () async -> Void)?
     /// What went to the iPhone.
     private(set) var told: [Data] = []
     /// A helper's session was going when the app closed.
@@ -437,6 +443,7 @@ final class ScriptedWatchSession: WatchWorkoutKeeping {
 
     func help(_ kind: WorkoutRecordingKind?, at start: Date) async {
         helped.append(kind)
+        await whileAsked?()
         startedAt = start
         state = isRefused ? .refused : .running
     }
@@ -444,6 +451,7 @@ final class ScriptedWatchSession: WatchWorkoutKeeping {
         mirrored += 1
         if cannotMirror { throw CancellationError() }
         (self.received, self.lost) = (received, lost)
+        if mirrorIsSilent { try await Task.sleep(for: .seconds(86_400)) }
     }
     func send(_ data: Data) async throws { told.append(data) }
     func discardHelper() async { if hasHelper { (hasHelper, discarded) = (false, discarded + 1) } }

@@ -22,6 +22,8 @@ final class WatchTrainPractice {
     var result: ProgressionInboxItem?
     var scope = "practice"
     var heartReference = WatchHeartReference(maximum: 190, resting: 55)
+    /// The medals switched on on the iPhone.
+    var medals: Set<Medal> = []
     /// The trial record as each sending took it to the iPhone.
     private(set) var records: [String] = []
     /// What the server says and has heard of a run.
@@ -96,7 +98,8 @@ final class WatchTrainPractice {
             obstacle: { [weak self] in self?.obstacle },
             sendRecord: record.send,
             isLifting: isLifting,
-            healthIsOff: { session.isRefused }), session: session, live: .init(
+            healthIsOff: { session.isRefused },
+            medals: { [weak self] _ in self?.medals ?? [] }), session: session, live: .init(
             client: { client }, scope: { [weak self] in self?.scope ?? "" }, now: { [weak self] in self?.now ?? Date() }, defaults: defaults, files: files,
             recorder: recorder,
             distance: { [weak self] _, _ in WatchDistanceSource(session: session, now: { self?.now ?? Date() }) },

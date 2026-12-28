@@ -73,6 +73,17 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         #expect(river(0.3).ghosts.first?.pose != river(0.3).you)
     }
 
+    /// The figures of board `MedalWatch` are 4, 6 and 8 points over the ghost's, and those on the iPhone up to 11.
+    @Test func theMedalsRunALittleFurtherUpTheRoad() {
+        let ghosts = [JourneyGhost(metres: 90, isMain: true)] + Medal.allCases.map { JourneyGhost(metres: 100, isMain: false, medal: $0) }
+        func further(_ width: Double, _ height: Double) -> [Double] {
+            let frame = frame(100, ghosts: ghosts, width: width, height: height), ghost = frame.ghosts.last?.top ?? 0
+            return Medal.allCases.map { medal in (frame.ghosts.first { $0.ghost.medal == medal }?.top ?? 0) - ghost }
+        }
+        #expect(further(208, 143) == [4, 6, 8])
+        #expect(further(402, 318) == [4, 7.5, 11])
+    }
+
     /// The bar of the figures cuts the river off, and whoever is behind needs room at the left.
     @Test func onTheWristABoatStandsRightOfTheMiddleAndClearOfTheBar() {
         func frame(_ kit: JourneyKit, width: Double, height: Double) -> JourneyFrame { JourneyFrame(RaceInstant(you: 0), kit: kit, width: width, height: height) }

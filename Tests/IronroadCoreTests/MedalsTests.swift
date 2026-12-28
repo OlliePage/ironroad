@@ -235,4 +235,15 @@ private func names(_ holders: [MedalHolder]) -> [String] { holders.map { "\($0.m
                                        you: 100, width: 342, touching: 17)
         #expect(placed == [.init(id: "near", x: 101, lift: -12), .init(id: "behind", x: 96, lift: 12), .init(id: "far", x: 108, lift: -18)])
     }
+
+    /// Board `MedalWatch`: gold 34 m in front, silver 30 m and bronze 67 m behind, on 164 points for 6 km.
+    @Test func onTheWristTheyStandALittleCloserToTheLine() {
+        let ghosts = [JourneyGhost(metres: 4_272, isMain: true, medal: .silver), JourneyGhost(metres: 4_336, isMain: false, medal: .gold),
+                      JourneyGhost(metres: 4_235, isMain: false, medal: .bronze)]
+        let strip = RunStrip(you: 4_302, ghosts: ghosts, plannedMetres: 6_000, stones: LevelStones(levels: [:]))
+        let places = strip.places(width: 164, first: 10, each: 5)
+        #expect(places.map(\.id) == [.silver, .gold, .bronze])
+        #expect(places.map(\.lift) == [10, -10, 15])
+        #expect(strip.ghost == nil, "silver stands for whoever you race")
+    }
 }

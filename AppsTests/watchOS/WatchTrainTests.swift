@@ -547,6 +547,22 @@ struct WatchTrainTests {
         #expect(train.isOffered)
     }
 
+    @Test("Health is asked once, as the app opens and before any workout, and never where there is no TRAIN")
+    func healthFirst() async {
+        let practice = WatchTrainPractice(), train = practice.make()
+        await train.becameActive()
+        #expect(practice.session.asked == 1 && practice.session.started.isEmpty)
+        train.wentAway()
+        await train.becameActive()
+        #expect(practice.session.asked == 1)
+
+        let without = WatchTrainPractice()
+        without.parts = .init([])
+        let other = without.make()
+        await other.becameActive()
+        #expect(without.session.asked == 0)
+    }
+
     @Test("A routine new in Hevy says so and stands by itself among the old ones")
     func newRoutine() async throws {
         let practice = WatchTrainPractice()
