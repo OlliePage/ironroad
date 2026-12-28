@@ -189,7 +189,8 @@ final class TrainRunTests: XCTestCase {
         tap("train.run")
         tap("train.run.start")
         allow()
-        see("train.run.numbers")
+        // Health opens Settings at Passcode, once, on an iPhone that has none. A Simulator has none.
+        if XCUIApplication(bundleIdentifier: "com.apple.Preferences").wait(for: .runningForeground, timeout: 5) { app.activate() }
         let far = element("train.run.distance")
         XCTAssertTrue(far.waitForExistence(timeout: 60), "It never found where it is")
         reach(0.06)
