@@ -1,6 +1,12 @@
 import Foundation
 import IronroadCore
 
+/// What a routine's page has to say about a change to it.
+enum RoutineNotice: CaseIterable {
+    case ownVersion, exerciseRemoved, routineDeleted, versionDeleted
+    case notSavedYet, changedElsewhere, deletedElsewhere, notDeleted, refused
+}
+
 /// The words of TRAIN and of a workout logged in Ironroad, in one table so
 /// that `DisplayCopyRegistry` can judge them. They register under
 /// `workoutLog`, which may name an exercise, a load and a set, because logging
@@ -85,6 +91,24 @@ public enum WorkoutLogCopy {
     public static func updateToSend(on device: String) -> String { "Update Ironroad to send a finished workout kept on this \(device)." }
     public static func unsentCouldNotBeRead(on device: String) -> String {
         "A finished workout on this \(device) could not be read, so it was not sent. Its file has been kept."
+    }
+
+    // A routine's own page.
+    public static let deleteRoutine = "Delete routine", undo = "Undo", restHead = "rest", addWeight = "Add kg"
+    public static let noExercisesYet = "No exercises yet"
+    public static func noWeightYet(sets count: Int) -> String { "\(sets(count)), no weight yet" }
+    static func routineNotice(_ kind: RoutineNotice) -> String {
+        switch kind {
+        case .ownVersion: "Your own version now. The one in Hevy stays as it was."
+        case .exerciseRemoved: "Exercise removed"
+        case .routineDeleted: "Routine deleted"
+        case .versionDeleted: "Your version is gone. The one from Hevy is back."
+        case .notSavedYet: "Not saved yet. It goes when there is signal."
+        case .changedElsewhere: "Changed on another device. This is the newest copy."
+        case .deletedElsewhere: "Deleted on another device."
+        case .notDeleted: "Not deleted. That needs a signal."
+        case .refused: "Ironroad could not keep that change."
+        }
     }
 
     // The finish.
@@ -223,9 +247,10 @@ public enum WorkoutLogCopy {
          refusedAsTooLarge, refusedAsConflict, discard(sets: 1), discard(sets: 16), cannotBeBroughtBack(1), cannotBeBroughtBack(16),
          keep(1), keep(16), minutes(3_100), heading(.note), heading(.fact), advice(.eachSide([20, 10, 1.25])), advice(.add(1.25)),
          advice(.takeOff(10)), advice(.justTheBar), advice(.inEachHand(28)),
+         deleteRoutine, undo, restHead, addWeight, noExercisesYet, noWeightYet(sets: 3),
          xp, moreThanLastTime("879"), bestOneRepMax, struck, beatLastTime, best(104), newBests(2),
          kinetics(3), openTheChest,
-         plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)]
+         plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)] + RoutineNotice.allCases.map(routineNotice)
     }
 
     /// Registers this table under `workoutLog`, the same way

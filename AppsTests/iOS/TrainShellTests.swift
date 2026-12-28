@@ -50,7 +50,7 @@ struct TrainShellTests {
         let settings = settings(), store = store(client(), still: still), place = ShellPlace()
         await store.refreshHome()
         if let workout {
-            store.adopt(home: TrainFixture.home, opened: nil, workout: workout, problem: nil)
+            store.adopt(home: TrainFixture.home, routine: nil, workout: workout, problem: nil)
         } else {
             try await store.start(routineID: "push-a")
         }
@@ -224,17 +224,17 @@ struct TrainShellTests {
         let store = Self.store(Self.client(isOffline: { isOffline })), place = TrainPlace()
         await store.refreshHome()
         isOffline = true
-        place.isRoutineOpen = true
+        place.openRoutine("push-a", store)
         let host = try WorkoutViewHost(TrainPage(store: store, place: place, skills: .trainReview(TrainFixture.skills), openWorkout: {})
             .environment(\.shellLayout, ShellLayout.make(size: CGSize(width: 1_196, height: 800), inFight: false)))
         defer { host.close() }
         host.window.frame = CGRect(x: 0, y: 0, width: 1_100, height: 800)
         try await Self.settle()
-        #expect(store.opened == nil && store.homeProblem == .noSignal)
+        #expect(store.routines.page == nil && store.homeProblem == .noSignal)
         isOffline = false
         await store.refreshHome()
         try await Self.settle()
-        #expect(store.opened?.routineID == "push-a")
+        #expect(store.routines.page?.document.id == "push-a")
     }
 
     /// The first one here, in a gym with no signal: nothing of it was kept by an earlier START.

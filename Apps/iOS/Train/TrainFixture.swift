@@ -1,6 +1,7 @@
 #if DEBUG
 import Foundation
 import IronroadCore
+import Synchronization
 import UserNotifications
 
 /// TRAIN without a server. `--ironroad-train-fixture` answers its reads for the
@@ -19,6 +20,8 @@ enum TrainFixture {
     enum Board: String, CaseIterable {
         // `Train` is `TrainHome` until the tiles of later releases stand on it.
         case train = "Train", home = "TrainHome", noSignal = "TrainNoSignal", padHome = "PadTrainHome", padPick = "PadTrainPick"
+        case routine = "RoutinePage", routineEdit = "RoutineEdit", routineLoad = "RoutineLoad", routineStart = "RoutineStart"
+        case padRoutine = "PadRoutine", padRoutineSets = "PadRoutineSets"
         case padPlan = "PadPlan", shrunkOnHome = "Home", shrunkOnLog = "PadTrainShrunk"
         case logRow = "LogRowIronroad", logDetail = "LogDetailIronroad"
         case workout = "Main", workoutUpright = "PadTrainPortrait", workoutNarrow = "PadTrainNarrow", padSet = "PadSet"
@@ -95,7 +98,14 @@ enum TrainFixture {
     static func arrange(_ place: TrainPlace) {
         switch board {
         case .padPick: place.chosenRoutineID = "pull-b"
-        case .padPlan: place.isRoutineOpen = true
+        case .padPlan, .routine, .routineEdit, .routineLoad, .routineStart, .padRoutine, .padRoutineSets:
+            place.isRoutineOpen = true
+            guard let routine, [.routineEdit, .routineLoad, .padRoutineSets].contains(board) else { return }
+            let open = routine.routine.exercises[0]
+            place.routineExercise = open.id
+            if board == .routineLoad, let set = open.sets.first(where: { !$0.set.isWarmUp }) {
+                place.panel = .weight(.init(block: open.id, row: set.id))
+            }
         case .shrunkOnHome, .shrunkOnLog: break
         default:
             place.isWorkoutOpen = scene != nil
@@ -126,7 +136,7 @@ enum TrainFixture {
         guard let board else { return store }
         store.asDrawn = TrainBoards.drawn
         store.skillsAsDrawn = board.isFinish ? TrainBoards.finishGains : nil
-        store.adopt(home: home, opened: board == .padPlan ? TrainBoards.planned : nil, workout: scene?.workout,
+        store.adopt(home: home, routine: routine, workout: scene?.workout,
                     problem: isOffline ? .noSignal : nil)
         // By the app's own way, so its XP is on its way as it would be.
         if let tap = scene?.tap { store.log(tap) }
@@ -173,12 +183,37 @@ enum TrainFixture {
         guard let url = request.url else { throw URLError(.badURL) }
         let path = url.path.split(separator: "/").map(String.init)
         if request.httpMethod == "POST", path == ["train", "workouts"] { return try save(request, url) }
+        if path.count >= 3, path.prefix(2) == ["train", "routines"], request.httpMethod != "GET" { return try keep(request, url) }
         let body: Data? = switch (request.httpMethod ?? "GET", path.count) {
         case ("GET", 1) where path == ["train"]: try APIJSONCoding.encode(home)
-        case ("GET", 3) where path.prefix(2) == ["train", "routines"]: try APIJSONCoding.encode(board == nil ? start : TrainBoards.planned)
+        case ("GET", 3) where path.prefix(2) == ["train", "routines"]: try APIJSONCoding.encode(kept.withLock { $0[path[2]] }.map(start.carrying) ?? routine ?? (board == nil ? start : TrainBoards.planned))
         default: nil
         }
         return (body ?? Data(), HTTPURLResponse(url: url, statusCode: body == nil ? 404 : 200, httpVersion: nil, headerFields: nil)!)
+    }
+
+    /// The routine a board is of.
+    static let routine: TrainStartPayload? = switch board {
+    case .padPlan: TrainBoards.planned
+    case .routine, .routineEdit, .routineLoad, .padRoutine, .padRoutineSets: TrainBoards.own(TrainBoards.planned)
+    case .routineStart: TrainBoards.own(TrainBoards.starter)
+    default: nil
+    }
+
+    /// The routines changed here, as a server would have them.
+    private static let kept = Mutex<[String: RoutineDocument]>([:])
+
+    /// What the server says to a change, and to the end, of a routine.
+    private static func keep(_ request: URLRequest, _ url: URL) throws -> (Data, URLResponse) {
+        func answer(_ status: Int, _ body: Data) -> (Data, URLResponse) {
+            (body, HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!)
+        }
+        guard request.httpMethod == "PUT" else { return answer(request.httpMethod == "DELETE" ? 204 : 404, Data()) }
+        let sent = try APIJSONCoding.decode(RoutineSaveRequest.self, from: request.httpBody ?? Data())
+        var document = sent.routine
+        document.revision = sent.baseRevision + 1
+        kept.withLock { $0[document.id] = document }
+        return answer(200, try APIJSONCoding.encode(RoutinePayload(routine: document)))
     }
 
     private static let asked = arguments.firstIndex(of: "--ironroad-train-answer")

@@ -579,6 +579,7 @@ struct PhoneRootScreen: View {
             }
         }
         .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
+        .modifier(RoutineHost(store: liveWorkout, place: place.train, isPhone: shellLayout.style == .phone))
         .modifier(LiveWorkoutHost(store: liveWorkout, place: place.train, layout: shellLayout, isInFront: workoutIsInFront,
                                   inbox: outcomeInbox, services: pourServices, openTrain: openTrain, finishClosed: finishClosed))
         .task { widgetPublisher.synchronize() }
@@ -1326,7 +1327,7 @@ struct PhoneRootScreen: View {
             // the list, and otherwise goes back to a workout that is going.
             if destination == .train, shellLayout.style == .pad, liveWorkout.workout != nil || place.train.isRoutineOpen {
                 if workoutIsInFront { shrinkWorkout() }
-                else if place.train.isRoutineOpen, shell.openDestination == .train { place.train.isRoutineOpen = false }
+                else if place.train.isRoutineOpen, shell.openDestination == .train { place.train.closeRoutine(liveWorkout) }
                 else if liveWorkout.workout != nil { place.train.isWorkoutOpen = true }
                 if shell.openDestination != .train { shell.select(.train) }
                 return
@@ -1477,8 +1478,11 @@ struct PhoneRootScreen: View {
                 return PhoneShellTitle(text: workout.title, clockFrom: workout.startedAt, size: 34, colour: IronroadStyle.cream)
             }
             let size: CGFloat? = layout.panel.width < 760 ? nil : 36
-            if place.train.isRoutineOpen, let home = liveWorkout.home, let card = TrainPage.chosen(in: home, place: place.train) {
-                return PhoneShellTitle(text: card.title, size: size)
+            if place.train.isRoutineOpen {
+                let name = place.train.routineTitle(liveWorkout)
+                return PhoneShellTitle(text: name, field: AnyView(
+                    RoutineName(store: liveWorkout.routines, title: name, size: size ?? 30) { place.train.closeRoutine(liveWorkout) }
+                        .frame(maxWidth: 560)))
             }
             return PhoneShellTitle(text: "TRAIN", size: size)
         default: return nil

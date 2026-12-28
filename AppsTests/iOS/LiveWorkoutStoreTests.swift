@@ -421,7 +421,7 @@ struct LiveWorkoutStoreTests {
         await store.refreshHome()
         #expect(store.home == Self.home && store.homeProblem != nil)
         try await store.start(routineID: "push-a")
-        #expect(store.workout?.title == "Push A" && store.opened == Self.start("push-a"))
+        #expect(store.workout?.title == "Push A")
         #expect(try device.draft().body == store.workout)
         // One never opened here cannot be made up.
         store.discard()
@@ -544,7 +544,7 @@ struct LiveWorkoutStoreTests {
         await #expect(throws: (any Error).self) { try await store.start(routineID: "push-a") }
         // One that is there all the same cannot be changed, finished or thrown away.
         let going = LiveWorkout(Self.start("push-a"), id: UUID(), at: device.now)
-        store.adopt(home: Self.home, opened: nil, workout: going, problem: nil)
+        store.adopt(home: Self.home, routine: nil, workout: going, problem: nil)
         store.log(.repetitions(8))
         store.change { $0.endRest(); $0.bringForward($0.blocks[1].id) }
         await store.beginFinish()

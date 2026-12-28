@@ -99,7 +99,7 @@ struct TrainRoutineBigCard: View {
     let card: TrainRoutineCard
     let sizes: TrainSizes
     let start: () -> Void
-    /// iPad: a tap on the card, not on START, opens the routine's own page.
+    /// A tap on the card, not on START, opens the routine's own page.
     var open: (() -> Void)?
 
     private var skills: [Skill] { card.skills.prefix(3).compactMap(Skill.init(rawValue:)) }
@@ -252,6 +252,7 @@ struct TrainScreen: View {
     let sizes: TrainSizes
     let start: (String) -> Void
     let choose: (String) -> Void
+    let open: (String) -> Void
 
     private static let card = "card"
 
@@ -260,7 +261,8 @@ struct TrainScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     if let chosen {
-                        TrainRoutineBigCard(card: chosen, sizes: sizes, start: { start(chosen.routineID) })
+                        TrainRoutineBigCard(card: chosen, sizes: sizes, start: { start(chosen.routineID) },
+                                            open: { open(chosen.routineID) })
                             .id(Self.card)
                         TrainInReach(levels: chosen.inReach, snapshots: snapshots, sizes: sizes)
                     }

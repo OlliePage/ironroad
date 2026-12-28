@@ -159,6 +159,23 @@ enum TrainBoards {
     static let pushA = payload([bench, incline(), overhead(), lateral(), rope])
     static let planned = payload([bench(0.9999), incline(2_340.0 / 2_253), overhead(1_740.0 / 1_661), lateral(642.0 / 625), rope])
 
+    /// The same as one of the player's own, whose page the boards draw.
+    static func own(_ start: TrainStartPayload) -> TrainStartPayload {
+        let made = start.routine
+        return start.carrying(RoutineDocument(id: "ir-00000000-0000-4000-8000-000000000001", title: made.title, titleIsTyped: true, revision: 1,
+                                              createdAt: TrainFixture.instant, exercises: made.exercises))
+    }
+
+    /// A ready-made routine before any weight of it is known.
+    static let starter: TrainStartPayload = {
+        func lift(_ id: String, _ name: String, _ count: Int, _ skills: [Skill]) -> Lift {
+            Lift(id: id, name: name, shares: skills.enumerated().map { ($1, 1 / Double($0 + 1)) }, targets: sets(count, nil, 10), last: [])
+        }
+        return payload([lift("6A6C31A5", "Lat Pulldown", 3, [.back, .biceps]), lift("55E6546F", "Bent Over Row (Barbell)", 4, [.back, .biceps]),
+                        lift("BE640BA0", "Face Pull", 3, [.shoulders]), lift("37FCC2BB", "Bicep Curl (Dumbbell)", 3, [.biceps, .forearms])],
+                       title: "Pull", lastXP: nil)
+    }()
+
     // MARK: - The workouts
 
     /// A board's workout, as it stood before the tap the board is of.

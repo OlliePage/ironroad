@@ -125,6 +125,24 @@ struct LiveWorkoutFiles {
         try FileManager.default.moveItem(at: url(unreadable.file, scope), to: url("damaged-" + unreadable.file, scope))
     }
 
+    // MARK: - Routines changed here and not sent yet
+
+    /// By the routine's own name. One that cannot be read is left where it is.
+    func routines(scope: String) -> [String: RoutineSaves] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder(scope).path)) ?? []
+        var routines: [String: RoutineSaves] = [:]
+        for name in names where name.hasPrefix("routine-") {
+            guard let data = try? read(name, scope), let saves = try? JSONDecoder().decode(RoutineSaves.self, from: data),
+                  let id = saves.document?.id else { continue }
+            routines[id] = saves
+        }
+        return routines
+    }
+
+    func write(_ routine: RoutineSaves, id: String, scope: String) throws { try write(JSONEncoder().encode(routine), "routine-\(id).json", scope) }
+
+    func removeRoutine(id: String, scope: String) throws { try remove("routine-\(id).json", scope) }
+
     // MARK: - For a day with no signal
 
     // Copies of what the server said last. Losing one costs a read, so nothing

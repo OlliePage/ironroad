@@ -1,0 +1,481 @@
+import IronroadCore
+import SwiftUI
+
+/// A figure that counts to its new value.
+struct CountingXP: View, Animatable {
+    var xp: Double
+    let isPartial: Bool
+    var unit = ""
+    let size: CGFloat
+
+    nonisolated var animatableData: Double {
+        get { xp }
+        set { xp = newValue }
+    }
+
+    var body: some View {
+        IronroadStyle.numberText(XPFormat.whole(xp) + (isPartial ? "+" : "") + unit, size: size)
+            .font(IronroadStyle.gameFont(size: size))
+            .foregroundStyle(IronroadStyle.figure)
+            .fixedSize()
+    }
+}
+
+/// The routine's name, typed where it stands, between the way back and a pencil.
+struct RoutineName: View {
+    let store: RoutineStore
+    let title: String
+    /// The page's own size for a short name. A long one is smaller, on two lines.
+    let size: CGFloat
+    let back: () -> Void
+
+    @State private var typed: String?
+    @FocusState private var isTyping: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button(action: back) {
+                RoutineBack().stroke(IronroadStyle.cream, lineWidth: 2.5)
+                    .frame(width: 9, height: 18)
+                    .frame(width: 36, height: 48, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("train.routine.back")
+            TextField("", text: Binding(get: { typed ?? title }, set: keep), axis: .vertical)
+                .lineLimit(1...2)
+                .font(IronroadStyle.gameFont(size: title.count > 24 ? 22 : title.count > 16 ? min(28, size) : size))
+                .foregroundStyle(IronroadStyle.figure)
+                .tint(IronroadStyle.figure)
+                .autocorrectionDisabled()
+                .submitLabel(.done)
+                .focused($isTyping)
+                .accessibilityIdentifier("train.routine.name")
+            Button { isTyping = true } label: {
+                RoutinePencil().fill(TrainPalette.heads).frame(width: 18, height: 18)
+                    .frame(width: 36, height: 48)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("train.routine.rename")
+        }
+        .frame(minHeight: 50)
+        .onChange(of: isTyping) { _, isTyping in typed = isTyping ? title : nil }
+    }
+
+    /// A field of two lines gives Return as a new line, and here it means done.
+    private func keep(_ text: String) {
+        guard isTyping else { return }
+        guard !text.contains("\n") else {
+            isTyping = false
+            return
+        }
+        typed = String(text.prefix(RoutineDocument.titleLength.upperBound))
+        store.rename(text)
+    }
+}
+
+private struct RoutineBack: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.midY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        }
+    }
+}
+
+/// The boards' pencil, one step to a point.
+private struct RoutinePencil: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            func bar(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat) { path.addRect(CGRect(x: x, y: y, width: width, height: 1)) }
+            bar(12, 1, 3); bar(11, 2, 5); bar(10, 3, 7)
+            for step in 0..<8 { bar(CGFloat(9 - step), CGFloat(4 + step), 7) }
+            bar(1, 12, 7); bar(1, 13, 6)
+            for step in 0..<3 { bar(1, CGFloat(14 + step), 5 - CGFloat(step) * 0.5) }
+        }
+    }
+}
+
+/// How long it is, what it pays, and the skills it raises.
+private struct RoutineSummary: View {
+    let page: RoutineStore.Page
+
+    var body: some View {
+        let plan = page.plan, skills = Array(plan.skills.prefix(4)), most = skills.first?.xp ?? 0
+        VStack(spacing: 6) {
+            HStack(spacing: 10) {
+                RoutineSize(page: page, size: 20)
+                if page.isHevys { HevyMark() }
+                Spacer(minLength: 0)
+                if plan.total >= 0.5 {
+                    CountingXP(xp: plan.total, isPartial: plan.isPartial, unit: " XP", size: 32)
+                        .animation(.easeOut(duration: 0.4), value: plan.total)
+                        .accessibilityIdentifier("train.routine.total")
+                }
+            }
+            .frame(minHeight: 36)
+            HStack(spacing: 14) {
+                ForEach(skills, id: \.skill) { skill, xp in
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 5) {
+                            SkillIcon(skill: skill).frame(width: 30, height: 30)
+                            if xp > 0 {
+                                IronroadStyle.numberText(XPFormat.whole(xp), size: 20)
+                                    .font(IronroadStyle.gameFont(size: 20))
+                                    .foregroundStyle(IronroadStyle.cream)
+                                    .fixedSize()
+                            }
+                        }
+                        .frame(height: 34)
+                        if most > 0 { RoutineBar(share: xp / most, height: 5) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+    }
+}
+
+struct RoutineSize: View {
+    let page: RoutineStore.Page
+    let size: CGFloat
+
+    var body: some View {
+        let isEmpty = page.document.exercises.isEmpty
+        IronroadStyle.wordsText(isEmpty ? WorkoutLogCopy.noExercisesYet
+                                    : WorkoutLogCopy.size(sets: page.document.workingSetCount, minutes: page.minutes), size: size)
+            .foregroundStyle(IronroadStyle.muted)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("train.routine.size")
+    }
+}
+
+struct RoutineBar: View {
+    let share: Double
+    let height: CGFloat
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(TrainPalette.roadGround)
+                Capsule().fill(IronroadStyle.figure).frame(width: proxy.size.width * min(1, max(0, share)))
+            }
+        }
+        .frame(height: height)
+        .animation(.easeOut(duration: 0.4), value: share)
+    }
+}
+
+/// Its exercises one under another, each to be dragged by its grip. `content`
+/// is what one looks like, open or not.
+struct RoutineCards<Card: View>: View {
+    let page: RoutineStore.Page
+    let gap: CGFloat
+    let move: (UUID, Int) -> Void
+    /// The exercise, whether it is the one lifted, and what its grip answers to.
+    @ViewBuilder let card: (RoutineDocument.Exercise, Bool, AnyGesture<Void>) -> Card
+
+    @State private var drag: RoutineDrag?
+    @State private var heights: [UUID: CGFloat] = [:]
+    /// A drag the system ends without a word, as a call does, puts the card back.
+    @GestureState private var isHeld = false
+
+    var body: some View {
+        let exercises = page.document.exercises
+        let from = drag.flatMap { drag in exercises.firstIndex { $0.id == drag.exercise } }
+        let tall = exercises.map { heights[$0.id] ?? 0 }
+        let to = from.map { RoutineDrag.target(from: $0, offset: drag?.offset ?? 0, heights: tall, gap: gap) }
+        VStack(spacing: gap) {
+            ForEach(Array(exercises.enumerated()), id: \.element.id) { index, exercise in
+                let isLifted = index == from
+                let shift = if let from, let to, !isLifted { RoutineDrag.shift(of: index, from: from, to: to, by: tall[from] + gap) } else { CGFloat(0) }
+                card(exercise, isLifted, grip(exercise.id))
+                    .onGeometryChange(for: CGFloat.self, of: \.size.height) { heights[exercise.id] = $0 }
+                    .shadow(color: .black.opacity(isLifted ? 0.8 : 0), radius: isLifted ? 13 : 0, y: isLifted ? 10 : 0)
+                    .offset(y: isLifted ? drag?.offset ?? 0 : shift)
+                    .animation(drag == nil || isLifted ? nil : .easeInOut(duration: 0.18), value: shift)
+                    .zIndex(isLifted ? 1 : 0)
+                    .id(exercise.id)
+            }
+        }
+        .onChange(of: isHeld) { _, isHeld in if !isHeld { drag = nil } }
+    }
+
+    private func grip(_ id: UUID) -> AnyGesture<Void> {
+        AnyGesture(DragGesture(minimumDistance: 0, coordinateSpace: .global)
+            .updating($isHeld) { _, isHeld, _ in isHeld = true }
+            .onChanged { drag = RoutineDrag(exercise: id, offset: $0.translation.height) }
+            .onEnded { value in
+                let exercises = page.document.exercises
+                drag = nil
+                guard let from = exercises.firstIndex(where: { $0.id == id }) else { return }
+                let to = RoutineDrag.target(from: from, offset: value.translation.height, heights: exercises.map { heights[$0.id] ?? 0 }, gap: gap)
+                if to != from { move(id, to) }
+            }
+            .map { _ in })
+    }
+}
+
+/// One routine, to start from and to change, in one column. Every change is
+/// kept as it is made.
+struct RoutinePage: View {
+    let store: RoutineStore
+    let place: TrainPlace
+    let page: RoutineStore.Page
+    /// Off where the shell's own title says the name.
+    let showsName: Bool
+    let margin: CGFloat
+    let start: () -> Void
+    let close: () -> Void
+
+    private let sizes = RoutineSizes.phone
+    private var isOpen: Bool { page.document.exercises.contains { $0.id == place.routineExercise } }
+
+    var body: some View {
+        VStack(spacing: 6) {
+            VStack(spacing: 2) {
+                if showsName {
+                    RoutineName(store: store, title: page.document.title, size: 36, back: close)
+                }
+                RoutineSummary(page: page)
+            }
+            .padding(.horizontal, margin)
+            ScrollViewReader { reader in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        RoutineCards(page: page, gap: sizes.gap, move: { store.move(exercise: $0, to: $1) }) { exercise, isLifted, grip in
+                            card(exercise, isLifted, grip)
+                        }
+                        if !page.isHevys { RoutineDelete(store: store, close: close).padding(.top, 14) }
+                    }
+                    .padding(EdgeInsets(top: 4, leading: margin, bottom: 150, trailing: margin))
+                }
+                .scrollIndicators(.hidden)
+                .scrollDismissesKeyboard(.interactively)
+                .onChange(of: place.routineExercise) { _, open in
+                    if let open { withAnimation(.easeOut(duration: 0.32)) { reader.scrollTo(open, anchor: .top) } }
+                }
+                .onChange(of: place.panel) { _, panel in
+                    // The sheet is at the foot, and the set it changes stays in sight above it.
+                    if let row = panel?.row { withAnimation(.easeOut(duration: 0.26)) { reader.scrollTo(row.row, anchor: UnitPoint(x: 0.5, y: 0.3)) } }
+                }
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if !isOpen, !page.document.exercises.isEmpty {
+                Button(WorkoutLogCopy.start, action: start)
+                    .buttonStyle(TrainStartButtonStyle(height: 60, text: 24))
+                    .accessibilityIdentifier("train.start")
+                    .padding(EdgeInsets(top: 20, leading: margin, bottom: 8, trailing: margin))
+                    .background {
+                        LinearGradient(stops: [.init(color: IronroadStyle.background.opacity(0), location: 0),
+                                               .init(color: IronroadStyle.background, location: 0.26)], startPoint: .top, endPoint: .bottom)
+                            .ignoresSafeArea(edges: .bottom)
+                    }
+            }
+        }
+        .modifier(RoutinePanels(store: store, place: place, page: page))
+        .containerIdentifier("train.routine-page")
+    }
+
+    private func card(_ exercise: RoutineDocument.Exercise, _ isLifted: Bool, _ grip: AnyGesture<Void>) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 10), isThis = place.routineExercise == exercise.id
+        return VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                RoutineExerciseRow(facts: .init(exercise: exercise, page: page), sizes: sizes) { place.openExercise(exercise.id) }
+                if isThis {
+                    Button { place.closeExercise() } label: {
+                        TrainChevron().stroke(IronroadStyle.muted, lineWidth: 2.5)
+                            .frame(width: 14, height: 7)
+                            .rotationEffect(.degrees(180))
+                            .frame(width: 44, height: sizes.row)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("train.routine.shut")
+                } else if !isOpen, page.document.exercises.count > 1 {
+                    RoutineGrip(sizes: sizes).highPriorityGesture(grip)
+                }
+            }
+            if isThis {
+                RoutineSets(store: store, place: place, page: page, exercise: exercise, sizes: sizes)
+                    .padding(EdgeInsets(top: 0, leading: 10, bottom: 10, trailing: 10))
+            }
+        }
+        .background(isLifted ? TrainPalette.lifted : isThis ? TrainPalette.openCard : TrainPalette.card, in: shape)
+        .overlay { shape.strokeBorder(isThis ? IronroadStyle.phoneBronze : TrainPalette.edge, lineWidth: isThis ? 2 : 1) }
+    }
+}
+
+/// It asks nothing first: Undo stands on the list it goes back to.
+struct RoutineDelete: View {
+    let store: RoutineStore
+    let close: () -> Void
+    @State private var isAsking = false
+
+    var body: some View {
+        Button {
+            guard !isAsking else { return }
+            isAsking = true
+            Task {
+                if await store.delete() { close() }
+                isAsking = false
+            }
+        } label: {
+            Text(WorkoutLogCopy.deleteRoutine)
+                .font(IronroadStyle.gameFont(size: 20))
+                .foregroundStyle(TrainPalette.failure)
+                .padding(.horizontal, 16)
+                .frame(height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("train.routine.delete")
+    }
+}
+
+/// The weight of a set, its type, or a distance and a time, on a sheet that
+/// comes up from the foot of the sets. A tap anywhere above closes it.
+struct RoutinePanels: ViewModifier {
+    let store: RoutineStore
+    let place: TrainPlace
+    let page: RoutineStore.Page
+    @State private var keyboardRoom: CGFloat = 0
+    @Environment(\.shellLayout) private var shellLayout
+
+    func body(content: Content) -> some View {
+        let sheet = sheet
+        content
+            .overlay {
+                ZStack(alignment: .bottom) {
+                    if let sheet {
+                        Color.black.opacity(sheet.isKind ? 0.72 : 0.001)
+                            .ignoresSafeArea()
+                            .contentShape(Rectangle())
+                            .onTapGesture { place.panel = nil }
+                            .accessibilityIdentifier("train.panel.scrim")
+                            .transition(.opacity)
+                        VStack(spacing: 0) {
+                            if !sheet.isKind { Capsule().fill(TrainPalette.quietEdge).frame(width: 44, height: 5).padding(.top, 10) }
+                            sheet.content
+                        }
+                        .padding(.bottom, sheet.isKind ? 0 : 14)
+                        .frame(maxWidth: 402)
+                        .background {
+                            let shape = UnevenRoundedRectangle(topLeadingRadius: sheet.isKind ? 22 : 0, topTrailingRadius: sheet.isKind ? 22 : 0)
+                            shape.fill(sheet.isKind ? IronroadStyle.phoneBronze : TrainPalette.quietEdge)
+                                .overlay { shape.fill(TrainPalette.foot).padding(.top, sheet.isKind ? 2 : 1) }
+                                .ignoresSafeArea(edges: .bottom)
+                        }
+                        // The iPad's shell stands still under a keyboard.
+                        .padding(.bottom, shellLayout.style == .pad ? keyboardRoom : 0)
+                        .transition(.move(edge: .bottom))
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .animation(.easeOut(duration: 0.26), value: sheet == nil)
+            }
+            .padKeyboardRoom($keyboardRoom)
+    }
+
+    private struct Sheet {
+        let isKind: Bool
+        let content: AnyView
+    }
+
+    private var sheet: Sheet? {
+        guard let panel = place.panel, let row = panel.row, let exercise = page.document.exercises.first(where: { $0.id == row.block }),
+              let index = exercise.sets.firstIndex(where: { $0.id == row.row }) else { return nil }
+        let figures = page.figures(exercise), set = exercise.sets[index].set
+        func change(_ field: RoutineEdits.Field) { store.change(field, set: row.row, of: row.block) }
+        switch panel {
+        case .weight:
+            return Sheet(isKind: false, content: AnyView(
+                WeightPanel(kilograms: set.weightKilograms, kind: figures?.entryKind ?? .weighted, mark: figures?.mark, place: place, isCard: false) {
+                    change(.weight($0))
+                }))
+        case .kind:
+            return Sheet(isKind: true, content: AnyView(
+                SetKindPanel(kinds: exercise.sets.map(\.set.kind), index: index, isCard: false, choose: { kind in
+                    place.panel = nil
+                    change(.kind(kind))
+                }, remove: {
+                    place.panel = nil
+                    store.removeSet(row.row, of: row.block)
+                })))
+        case .entry(_, let field):
+            return Sheet(isKind: false, content: AnyView(
+                TypedEntryPanel(field: field, set: set, place: place, isCard: false, keepDistance: { change(.metres($0)) },
+                                keepTime: { change(.seconds($0)) })))
+        case .typedHold, .discard:
+            return nil
+        }
+    }
+}
+
+/// iPhone: a routine has the whole screen, as a workout has, and stands under it.
+struct RoutineHost: ViewModifier {
+    let store: LiveWorkoutStore
+    let place: TrainPlace
+    let isPhone: Bool
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            ZStack {
+                if isPhone, place.isRoutineOpen {
+                    ZStack(alignment: .top) {
+                        if let page = store.routines.page {
+                            RoutinePage(store: store.routines, place: place, page: page, showsName: true, margin: 16,
+                                        start: { place.startRoutine(store) }, close: { place.closeRoutine(store) })
+                        } else {
+                            // Never read here, and no signal yet.
+                            VStack(spacing: 20) {
+                                RoutineName(store: store.routines, title: place.routineTitle(store), size: 36) { place.closeRoutine(store) }
+                                TrainProblemNotice(store: store)
+                            }
+                            .padding(.horizontal, 16)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        }
+                    }
+                    .padding(.top, 2)
+                    .overlay(alignment: .bottom) { UndoStrip(store: store.routines).padding(.horizontal, 16).padding(.bottom, 96) }
+                    .background { IronroadStyle.background.ignoresSafeArea() }
+                    .transition(.move(edge: .trailing))
+                }
+            }
+            .animation(.easeOut(duration: 0.26), value: place.isRoutineOpen)
+        }
+    }
+}
+
+extension TrainPlace {
+    func openRoutine(_ id: String, _ store: LiveWorkoutStore) {
+        chosenRoutineID = id
+        closeExercise()
+        isRoutineOpen = true
+        store.openRoutine(id)
+    }
+
+    /// By its card until it has been read.
+    func routineTitle(_ store: LiveWorkoutStore) -> String {
+        store.routines.page?.document.title ?? store.home.flatMap { TrainPage.chosen(in: $0, place: self)?.title } ?? ""
+    }
+
+    func closeRoutine(_ store: LiveWorkoutStore) {
+        // Its own version has another name than the one it was opened by.
+        if let id = store.routines.page?.document.id { chosenRoutineID = id }
+        isRoutineOpen = false
+        closeExercise()
+        store.routines.close()
+    }
+
+    /// START on a routine's page: with the newest change, whether or not the
+    /// server has it. A workout already going is opened instead.
+    func startRoutine(_ store: LiveWorkoutStore) {
+        guard let start = store.routines.page?.start, (try? store.start(start)) != nil else { return }
+        closeRoutine(store)
+        isWorkoutOpen = true
+    }
+}

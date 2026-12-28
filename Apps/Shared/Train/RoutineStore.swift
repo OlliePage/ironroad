@@ -1,0 +1,486 @@
+import Foundation
+import IronroadCore
+import Observation
+
+/// The routine open on its page, and every routine changed here whose change
+/// the server has not taken. A change is on disk before it is on screen, and
+/// goes to the server by itself: there is no Save button to forget.
+@MainActor @Observable
+final class RoutineStore {
+    /// The routine on the page. Its document is as the page shows it, with the
+    /// weights START would offer.
+    struct Page {
+        fileprivate(set) var document: RoutineDocument
+        /// What START begins, with nothing read and nothing sent first.
+        fileprivate(set) var start: TrainStartPayload
+        fileprivate(set) var plan: RoutinePlan
+        /// Changed since it was opened, so nothing read may take its place.
+        fileprivate var isChanged = false
+
+        var isHevys: Bool { !document.isOwn && !StarterRoutines.isStarter(document.id) }
+        /// Nil for one with nothing in it, or while a distance has no time.
+        var minutes: Int? { RoutineEdits.minutes(document.exercises, recentSeconds: start.recentSeconds ?? []) }
+
+        func figures(_ exercise: RoutineDocument.Exercise) -> TrainExerciseFigures? {
+            start.figures.exercises.first { $0.templateID == exercise.templateID }
+        }
+    }
+
+    struct Notice: Equatable {
+        let id = UUID()
+        let kind: RoutineNotice
+        var canUndo: Bool { [.exerciseRemoved, .routineDeleted, .versionDeleted].contains(kind) }
+        /// Seconds it stays.
+        var time: Double { canUndo ? 6 : 4.2 }
+    }
+
+    private struct StripKey: Equatable {
+        let exercise: UUID, set: UUID, start: TrainStartPayload
+    }
+
+    private enum Removed {
+        case exercises([RoutineDocument.Exercise], of: String)
+        case routine(RoutineDocument)
+    }
+
+    private(set) var page: Page?
+    private(set) var notice: Notice?
+
+    /// A page that draws routines is out of date: after a change, and again
+    /// with `isSaved` once the server has it.
+    @ObservationIgnored var changed: (_ isSaved: Bool) -> Void = { _ in }
+
+    @ObservationIgnored private let services: LiveWorkoutStore.Services
+    @ObservationIgnored private var scope: String
+    @ObservationIgnored private var saves: [String: RoutineSaves] = [:]
+    /// The routine the page was opened by, which may be Hevy's while its own version is on it.
+    @ObservationIgnored private var asked: String?
+    /// Deleted since the list was last read.
+    @ObservationIgnored private var deleted: Set<String> = []
+    @ObservationIgnored private var removed: Removed?
+    @ObservationIgnored private var strip: (key: StripKey, xp: [SetXP])?
+    @ObservationIgnored private var timers: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored private var sending: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored private var fading: Task<Void, Never>?
+    /// The player is told once that a change waits, and not at each try.
+    @ObservationIgnored private var hasSaidUnsaved = false
+
+    init(_ services: LiveWorkoutStore.Services) {
+        self.services = services
+        scope = services.scope()
+        load()
+    }
+
+    private func load() {
+        guard services.isReady, services.canLog else { return }
+        saves = services.files.routines(scope: scope).filter { $0.value.hasUnsent }
+    }
+
+    /// The other player's changes stay on disk under their own name.
+    func accountChanged(to scope: String) {
+        timers.values.forEach { $0.cancel() }
+        (timers, sending, saves, deleted, removed) = ([:], [:], [:], [], nil)
+        page = nil
+        asked = nil
+        notice = nil
+        hasSaidUnsaved = false
+        self.scope = scope
+        load()
+    }
+
+    // MARK: - What the rest of the app reads
+
+    private var unsent: [RoutineDocument] { saves.values.filter(\.hasUnsent).compactMap(\.document) }
+
+    /// `payload` with what was changed here and is not on the server yet. The
+    /// routine may still go by the name Hevy's had.
+    func applied(to payload: TrainStartPayload) -> TrainStartPayload {
+        unsent.first { $0.id == payload.routineID || $0.sourceRoutineID == payload.routineID }.map(payload.carrying) ?? payload
+    }
+
+    /// The list with the same changes, so that it never says what the page did not.
+    func applied(to home: TrainHomePayload) -> TrainHomePayload {
+        let unsent = unsent
+        guard !unsent.isEmpty || !deleted.isEmpty else { return home }
+        func card(_ card: TrainRoutineCard) -> TrainRoutineCard? {
+            if deleted.contains(card.routineID) { return nil }
+            guard let own = unsent.first(where: { $0.id == card.routineID || $0.sourceRoutineID == card.routineID }) else { return card }
+            return TrainRoutineCard(
+                routineID: own.id, title: own.title, folderTitle: card.folderTitle, source: "ironroad", exerciseCount: own.exercises.count,
+                setCount: own.workingSetCount, minutes: RoutineEdits.minutes(own.exercises, recentSeconds: card.minutes.map { [Double($0) * 60] } ?? []),
+                lastXP: card.lastXP, lastDoneAt: card.lastDoneAt, skills: card.skills, templateIDs: own.exercises.map(\.templateID),
+                inReach: card.inReach)
+        }
+        return TrainHomePayload(schemaVersion: home.schemaVersion, parts: home.parts, suggested: home.suggested.flatMap(card),
+                                routines: home.routines.compactMap(card), problem: home.problem, fetchedAt: home.fetchedAt)
+    }
+
+    /// The list has been read again, so it no longer has what was deleted.
+    func listWasRead() { deleted = [] }
+
+    // MARK: - The page
+
+    /// The page has been asked for and shows what is read of `id` from now on.
+    func open(_ id: String) {
+        asked = id
+        page = nil
+    }
+
+    /// Shows `start`, or a newer reading of what is on the page already.
+    func show(_ start: TrainStartPayload, for id: String) {
+        guard asked == id else { return }
+        let document = start.routine
+        if let page, isOnPage(start.routineID, page) {
+            guard !page.isChanged, saves[page.document.id] == nil else { return }
+            // The same routine keeps its IDs, or an open card would shut.
+            let isSame = page.document.id == document.id && page.document.title == document.title && page.start.exercises == start.exercises
+            if isSame {
+                self.page = make(page.document, start)
+                return
+            }
+        }
+        hasSaidUnsaved = false
+        page = make(document, start)
+    }
+
+    private func isOnPage(_ id: String, _ page: Page) -> Bool { page.document.id == id || page.document.sourceRoutineID == id }
+
+    private func make(_ document: RoutineDocument, _ start: TrainStartPayload, isChanged: Bool = false) -> Page {
+        let start = start.carrying(document)
+        return Page(document: start.routine, start: start, plan: RoutinePlan(start, document: document, at: services.now()), isChanged: isChanged)
+    }
+
+    /// What the open set would pay with each count. Kept, because the page is
+    /// drawn again at every touch and this takes longer than all the rest of it.
+    func strip(set: UUID, of exercise: UUID) -> [SetXP] {
+        guard let page else { return [] }
+        let asked = StripKey(exercise: exercise, set: set, start: page.start)
+        if let strip, strip.key == asked { return strip.xp }
+        let xp = page.plan.strip(set: set, of: exercise)
+        strip = (asked, xp)
+        return xp
+    }
+
+    /// The page is left, or the app is: what has not gone goes now.
+    func sendNow() { for id in Array(saves.keys) { Task { await send(id) } } }
+
+    func close() {
+        sendNow()
+        asked = nil
+        page = nil
+        saves = saves.filter { $0.value.hasUnsent }
+        if notice?.kind == .exerciseRemoved { clearNotice() }
+    }
+
+    // MARK: - Changing it
+
+    /// The first change to one of Hevy's, or to a ready-made one, makes the
+    /// player's own. Hevy's stays as it was.
+    func edit(_ change: (inout RoutineDocument) -> Void) {
+        guard let page else { return }
+        let before = page.document
+        var document = before
+        change(&document)
+        guard document != before else { return }
+        if !document.isOwn {
+            if page.isHevys { say(.ownVersion) }
+            document = document.ownVersion(at: services.now())
+        }
+        if !document.titleIsTyped {
+            document.title = RoutineEdits.name(mainSkills: document.exercises.map { exercise in page.figures(exercise)?.mainSkill })
+        }
+        keep(document, page.start)
+    }
+
+    private func keep(_ document: RoutineDocument, _ start: TrainStartPayload) {
+        var saves = self.saves[document.id] ?? RoutineSaves(saved: document.revision > 0 ? page?.document : nil)
+        saves.changed(document, at: services.now())
+        self.saves[document.id] = saves
+        write(document.id)
+        page = make(document, start, isChanged: true)
+        changed(false)
+        schedule(document.id)
+    }
+
+    func change(_ field: RoutineEdits.Field, set: UUID, of exercise: UUID) {
+        let now = services.now()
+        edit { document in
+            guard let index = document.exercises.firstIndex(where: { $0.id == exercise }) else { return }
+            document.exercises[index] = RoutineEdits.change(field, set: set, in: document.exercises[index], at: now)
+        }
+    }
+
+    /// The name is whatever is typed. Nothing typed at all keeps the last one.
+    func rename(_ title: String) {
+        let title = String(title.replacingOccurrences(of: "\n", with: " ").prefix(RoutineDocument.titleLength.upperBound))
+        guard !title.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        edit {
+            $0.title = title
+            $0.titleIsTyped = true
+        }
+    }
+
+    func addSet(to exercise: UUID) -> UUID? {
+        var made: UUID?
+        edit { document in
+            guard let index = document.exercises.firstIndex(where: { $0.id == exercise }),
+                  document.exercises[index].sets.count < LoggedWorkoutLimits.setsPerExercise,
+                  document.exercises.reduce(0, { $0 + $1.sets.count }) < LoggedWorkoutLimits.sets else { return }
+            let last = document.exercises[index].sets.last
+            let set = RoutineDocument.PlannedSet(set: last?.set.with(kind: "normal") ?? LoggedSet(kind: "normal"), weightTypedAt: last?.weightTypedAt)
+            document.exercises[index].sets.append(set)
+            made = set.id
+        }
+        return made
+    }
+
+    /// The last set of an exercise takes the exercise with it.
+    func removeSet(_ set: UUID, of exercise: UUID) {
+        if page?.document.exercises.first(where: { $0.id == exercise })?.sets.map(\.id) == [set] { return remove(exercise: exercise) }
+        edit { document in
+            guard let index = document.exercises.firstIndex(where: { $0.id == exercise }) else { return }
+            document.exercises[index].sets.removeAll { $0.id == set }
+        }
+    }
+
+    func moveRest(of exercise: UUID, by seconds: Int) {
+        edit { document in
+            guard let index = document.exercises.firstIndex(where: { $0.id == exercise }) else { return }
+            let rests = RoutineDocument.rests
+            document.exercises[index].restSeconds = min(max(document.exercises[index].restSeconds + seconds, rests.lowerBound), rests.upperBound)
+        }
+    }
+
+    func move(exercise: UUID, to place: Int) {
+        edit { document in
+            guard let from = document.exercises.firstIndex(where: { $0.id == exercise }) else { return }
+            let moved = document.exercises.remove(at: from)
+            document.exercises.insert(moved, at: min(max(0, place), document.exercises.count))
+        }
+    }
+
+    func remove(exercise: UUID) {
+        guard let before = page?.document, before.exercises.contains(where: { $0.id == exercise }) else { return }
+        edit { $0.exercises.removeAll { $0.id == exercise } }
+        guard let id = page?.document.id else { return }
+        removed = .exercises(before.exercises, of: id)
+        say(.exerciseRemoved)
+    }
+
+    // MARK: - Deleting it
+
+    /// Only one of the player's own, or a ready-made one. Nothing goes until the
+    /// server has said so, because a routine that came back would be worse.
+    /// True once it is gone.
+    func delete() async -> Bool {
+        guard let page, !page.isHevys else { return false }
+        let document = page.document, asked = scope
+        timers.removeValue(forKey: document.id)?.cancel()
+        // One on its way would bring it back.
+        await sending[document.id]?.value
+        guard asked == scope, let client = services.client() else {
+            if asked == scope { failedToDelete(document.id) }
+            return false
+        }
+        do { try await client.deleteRoutine(id: document.id) } catch {
+            if asked == scope { failedToDelete(document.id) }
+            return false
+        }
+        guard asked == scope else { return false }
+        timers.removeValue(forKey: document.id)?.cancel()
+        saves[document.id] = nil
+        try? services.files.removeRoutine(id: document.id, scope: scope)
+        deleted.insert(document.id)
+        removed = .routine(document)
+        self.page = nil
+        say(document.sourceRoutineID == nil ? .routineDeleted : .versionDeleted)
+        changed(true)
+        return true
+    }
+
+    private func failedToDelete(_ id: String) {
+        say(.notDeleted)
+        schedule(id)
+    }
+
+    /// Puts back what the notice says is gone. One that fails keeps its Undo.
+    func undo() async {
+        guard let removed else { return }
+        switch removed {
+        case .exercises(let exercises, let id):
+            guard page?.document.id == id else { return }
+            clearNotice()
+            edit { $0.exercises = exercises }
+        case .routine(let document):
+            let asked = scope
+            guard let client = services.client() else { return }
+            fading?.cancel()
+            do {
+                _ = try await client.restoreRoutine(id: document.id)
+            } catch is XPForecastRoutineIsGone where document.isOwn {
+                // It was deleted before the server ever had it.
+                guard asked == scope else { return }
+                var saves = RoutineSaves()
+                var again = document
+                again.revision = 0
+                saves.changed(again, at: services.now())
+                self.saves[document.id] = saves
+                write(document.id)
+                schedule(document.id)
+            } catch {
+                if asked == scope { fade() }
+                return
+            }
+            guard asked == scope else { return }
+            deleted.remove(document.id)
+            clearNotice()
+            changed(true)
+        }
+    }
+
+    // MARK: - What the page says
+
+    private func say(_ kind: RoutineNotice) {
+        if ![.exerciseRemoved, .routineDeleted, .versionDeleted].contains(kind) { removed = nil }
+        notice = Notice(kind: kind)
+        fade()
+    }
+
+    private func fade() {
+        fading?.cancel()
+        guard let notice else { return }
+        fading = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(notice.time)) } catch { return }
+            if self?.notice == notice { self?.clearNotice() }
+        }
+    }
+
+    private func clearNotice() {
+        fading?.cancel()
+        notice = nil
+        removed = nil
+    }
+
+    // MARK: - Sending
+
+    /// Tries everything that waits, once. Asked when the app opens and when the
+    /// signal may be back.
+    func send() async { for id in Array(saves.keys) { await send(id) } }
+
+    private func write(_ id: String) {
+        guard let saves = saves[id] else { return }
+        try? services.files.write(saves, id: id, scope: scope)
+    }
+
+    private func schedule(_ id: String) {
+        timers.removeValue(forKey: id)?.cancel()
+        guard let date = saves[id]?.sendAt() else { return }
+        let wait = date.timeIntervalSince(services.now())
+        timers[id] = Task { [weak self] in
+            if wait > 0 { do { try await Task.sleep(for: .seconds(wait)) } catch { return } }
+            guard !Task.isCancelled else { return }
+            await self?.send(id)
+        }
+    }
+
+    private func send(_ id: String) async {
+        guard let client = services.client(), let next = saves[id]?.sending() else { return }
+        write(id)
+        keepForStart(next.document)
+        let asked = scope
+        let task = Task {
+            let answer = await Self.answer(client, next)
+            guard asked == scope else { return }
+            sending[id] = nil
+            answered(answer, id)
+        }
+        sending[id] = task
+        await task.value
+    }
+
+    private static func answer(_ client: SkillsAPIClient, _ next: (document: RoutineDocument, baseRevision: Int)) async -> RoutineSaves.Answer {
+        do {
+            return .saved(revision: try await client.saveRoutine(next.document, baseRevision: next.baseRevision))
+        } catch let changed as RoutineChangedElsewhere {
+            return .changedElsewhere(changed.routine)
+        } catch is XPForecastRoutineIsGone {
+            return .gone
+        } catch is RoutineRefused {
+            return .refused
+        } catch {
+            return .noAnswer
+        }
+    }
+
+    private func answered(_ answer: RoutineSaves.Answer, _ id: String) {
+        guard var saves = saves[id] else { return }
+        saves.answered(answer, at: services.now())
+        self.saves[id] = saves
+        let isOnPage = page?.document.id == id
+        switch answer {
+        case .noAnswer:
+            write(id)
+            if isOnPage, !hasSaidUnsaved {
+                hasSaidUnsaved = true
+                say(.notSavedYet)
+            }
+            schedule(id)
+            return
+        case .saved:
+            hasSaidUnsaved = false
+        case .changedElsewhere(let newest):
+            if isOnPage, let page { replace(page, with: newest) }
+            say(.changedElsewhere)
+        case .gone:
+            if isOnPage { page = nil }
+            deleted.insert(id)
+            say(.deletedElsewhere)
+        case .refused:
+            if isOnPage, let page, let kept = saves.document { replace(page, with: kept) }
+            say(.refused)
+        }
+        if saves.hasUnsent {
+            write(id)
+            schedule(id)
+        } else {
+            try? services.files.removeRoutine(id: id, scope: scope)
+            if let kept = saves.document, answer != .gone { keepForStart(kept) }
+            // Off the page there is nothing more to follow. On it, the revision is.
+            if !isOnPage || answer == .gone || answer == .refused { self.saves[id] = nil }
+            if case .saved(let revision) = answer, isOnPage, let page {
+                var document = page.document
+                document.revision = revision
+                self.page = make(document, page.start, isChanged: true)
+            }
+            changed(true)
+        }
+    }
+
+    private func replace(_ page: Page, with document: RoutineDocument) {
+        self.page = make(document, page.start)
+        let missing = Set(document.exercises.map(\.templateID)).subtracting(page.start.figures.exercises.map(\.templateID))
+        guard !missing.isEmpty else { return }
+        Task { await readFigures() }
+    }
+
+    /// The figures for every exercise on the page, when one is new to it.
+    private func readFigures() async {
+        guard let page, let client = services.client() else { return }
+        var seen: Set<String> = []
+        let ids = page.document.exercises.map(\.templateID).filter { seen.insert($0).inserted }, asked = page.document.id, now = services.now()
+        guard let figures = try? await client.trainFigures(ids: ids, startedAt: now, at: now, energy: services.energy()),
+              let page = self.page, page.document.id == asked else { return }
+        let start = TrainStartPayload(schemaVersion: page.start.schemaVersion, routineID: page.start.routineID, title: page.start.title,
+                                      exercises: page.start.exercises, figures: figures, lastXP: page.start.lastXP,
+                                      document: page.document, recentSeconds: page.start.recentSeconds)
+        self.page = make(page.document, start, isChanged: page.isChanged)
+    }
+
+    /// For START from TRAIN on a day with no signal.
+    private func keepForStart(_ document: RoutineDocument) {
+        let names = [document.id, document.sourceRoutineID].compactMap { $0 }
+        let start = page.flatMap { $0.document.id == document.id ? $0.start : nil }
+            ?? names.lazy.compactMap { services.files.keptStart(routineID: $0, scope: scope) }.first
+        if let start { services.files.keep(start: start.carrying(document), scope: scope) }
+    }
+}

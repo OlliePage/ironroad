@@ -14038,7 +14038,7 @@
       "id": "sh-train-routines",
       "area": "shell",
       "title": "Your own routines",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Make, change and delete routines on iPhone and iPad, or start from three ready-made ones.",
       "depends": [
@@ -14047,8 +14047,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-09-your-own-routines.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-routines — The page of one routine: change it, copy it, start it"
     },
     {
       "id": "sh-train-own-exercise",

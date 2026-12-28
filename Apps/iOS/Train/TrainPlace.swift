@@ -48,6 +48,22 @@ final class TrainPlace {
     /// On iPad the chosen routine is open as a page of its exercises.
     var isRoutineOpen = false
 
+    /// The exercise whose sets are open on a routine's page, and which of them.
+    var routineExercise: UUID?
+    var routineSet: UUID?
+
+    func openExercise(_ id: UUID) {
+        panel = nil
+        routineSet = nil
+        routineExercise = routineExercise == id ? nil : id
+    }
+
+    func closeExercise() {
+        panel = nil
+        routineSet = nil
+        routineExercise = nil
+    }
+
     /// The rest road is up, over the sets.
     private(set) var isRoadOpen = false
     /// The set whose rest it has opened in: by itself it does so once in each.
@@ -66,6 +82,7 @@ final class TrainPlace {
         showsRoutineList = false
         chosenRoutineID = nil
         isRoutineOpen = false
+        closeExercise()
     }
 
     // MARK: - The rest road

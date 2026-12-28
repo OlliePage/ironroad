@@ -42,6 +42,13 @@ struct TrainPage: View {
         .task(id: routineRead) {
             if let id = routineRead.routineID { await store.read(routineID: id) }
         }
+        .overlay(alignment: .bottom) {
+            if !place.isRoutineOpen || shellLayout.style == .pad { UndoStrip(store: store.routines).padding(.bottom, 10) }
+        }
+        // Deleted here, or on another device while it was open.
+        .onChange(of: store.routines.page == nil) { _, isGone in
+            if isGone, place.isRoutineOpen { place.closeRoutine(store) }
+        }
         .containerIdentifier("train.page")
     }
 
@@ -71,23 +78,33 @@ struct TrainPage: View {
     private func page(_ home: TrainHomePayload, in size: CGSize) -> some View {
         let layout = TrainPageLayout.make(size: size, widestList: 340)
         let chosen = Self.chosen(in: home, place: place)
-        let isRoutineOpen = place.isRoutineOpen && shellLayout.style == .pad
-        if layout.columns == 2 || isRoutineOpen {
-            PadTrainPage(home: home, chosen: chosen, opened: store.opened, plan: store.plan, isRoutineOpen: isRoutineOpen,
-                         snapshots: skills.snapshots, layout: layout, start: start, choose: choose, open: open)
+        if place.isRoutineOpen, shellLayout.style == .pad {
+            routine(layout)
+        } else if layout.columns == 2 {
+            PadTrainPage(home: home, chosen: chosen, snapshots: skills.snapshots, layout: layout, start: start, choose: choose, open: open)
         } else {
             TrainScreen(home: home, chosen: chosen, snapshots: skills.snapshots,
-                        sizes: size.width < 500 ? .phone : .pad, start: start, choose: choose)
+                        sizes: size.width < 500 ? .phone : .pad, start: start, choose: choose, open: open)
+        }
+    }
+
+    /// On iPad a routine is this page's own. On iPhone it has the screen (`RoutineHost`).
+    @ViewBuilder
+    private func routine(_ layout: TrainPageLayout) -> some View {
+        if let page = store.routines.page {
+            if layout.columns == 2 {
+                PadTrainRoutine(store: store.routines, place: place, page: page, layout: layout,
+                                start: { place.startRoutine(store) }, close: { place.closeRoutine(store) })
+            } else {
+                RoutinePage(store: store.routines, place: place, page: page, showsName: false, margin: 0,
+                            start: { place.startRoutine(store) }, close: { place.closeRoutine(store) })
+            }
         }
     }
 
     private func choose(_ routineID: String) { place.chosenRoutineID = routineID }
 
-    private func open(_ routineID: String) {
-        guard shellLayout.style == .pad else { return }
-        place.chosenRoutineID = routineID
-        place.isRoutineOpen = true
-    }
+    private func open(_ routineID: String) { place.openRoutine(routineID, store) }
 
     /// START, or back to the workout that is already going.
     private func start(_ routineID: String) {

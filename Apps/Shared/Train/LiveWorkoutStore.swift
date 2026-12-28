@@ -92,7 +92,7 @@ final class LiveWorkoutStore {
     var isAway: Bool? {
         didSet {
             guard isAway != oldValue else { return }
-            if isAway == false { settleHold() }
+            if isAway == false { settleHold() } else { routines.sendNow() }
             followRest()
         }
     }
@@ -115,17 +115,8 @@ final class LiveWorkoutStore {
     private(set) var problem: DraftProblem?
     private(set) var home: TrainHomePayload?
     private(set) var homeProblem: HomeProblem?
-    /// The routine open on its own page (iPad), as START would begin it.
-    private(set) var opened: TrainStartPayload? {
-        didSet {
-            plan = opened.map { opened in
-                let workout = LiveWorkout(opened, id: UUID(), at: now)
-                return LiveWorkoutPresentation(workout: workout, reading: nil, road: try? LiveWorkoutScorer(opened.figures)?.road(workout, at: now))
-            }
-        }
-    }
-    /// What doing it as planned would pay.
-    private(set) var plan: LiveWorkoutPresentation?
+    /// The routine on its own page, and those changed here.
+    let routines: RoutineStore
     /// The parts of Train the server has switched on, as last read for this account.
     private(set) var parts: TrainParts
     /// Routines nobody has read from Hevy yet are read once without being asked for.
@@ -138,8 +129,10 @@ final class LiveWorkoutStore {
     init(_ services: Services) {
         self.services = services
         outbox = WorkoutOutbox(services)
+        routines = RoutineStore(services)
         scope = services.scope()
         parts = Self.keptParts(scope, in: services.defaults)
+        routines.changed = { [weak self] in self?.routinesChanged(isSaved: $0) }
         load()
     }
 
@@ -164,7 +157,7 @@ final class LiveWorkoutStore {
     /// is written.
     func load() {
         guard services.isReady, canLog else { return }
-        if home == nil { home = services.files.keptHome(scope: scope) }
+        if home == nil { home = services.files.keptHome(scope: scope).map(routines.applied) }
         outbox.load(scope: scope)
         if let workout {
             if problem == .couldNotWrite { write(workout) }
@@ -431,6 +424,7 @@ final class LiveWorkoutStore {
     func sendUnsent() async {
         guard services.isReady, canLog else { return }
         await outbox.send()
+        await routines.send()
     }
 
     /// Which to keep, where the Log has one like it.
@@ -572,7 +566,8 @@ final class LiveWorkoutStore {
         do {
             let read = try await client.trainHome(energy: services.energy(), timeZone: TimeZone.current.identifier)
             guard asked == scope else { return }
-            home = read
+            routines.listWasRead()
+            home = routines.applied(to: read)
             homeProblem = nil
             if canLog { services.files.keep(home: read, scope: asked) }
             parts = read.parts
@@ -619,11 +614,13 @@ final class LiveWorkoutStore {
         do {
             guard let client = services.client() else { throw SkillsAPIError.notConfigured }
             // A gym's weak signal can take a quarter of a minute to say no.
-            let payload = try await client.trainStart(routineID: routineID, energy: services.energy(), patience: kept == nil ? nil : 5)
+            let payload = routines.applied(to: try await client.trainStart(routineID: routineID, energy: services.energy(),
+                                                                           patience: kept == nil ? nil : 5))
             // Another player's now, or a routine nobody waits for any more.
             guard asked == scope, !Task.isCancelled else { throw CancellationError() }
             if canLog { services.files.keep(start: payload, scope: asked) }
-            opened = payload
+            // Its own page may be waiting for it, with no signal until now.
+            routines.show(payload, for: routineID)
             return payload
         } catch {
             guard asked == scope, !Task.isCancelled else { throw error }
@@ -635,8 +632,7 @@ final class LiveWorkoutStore {
             }
             note(error)
             guard let kept else { throw error }
-            opened = kept
-            return kept
+            return routines.applied(to: kept)
         }
     }
 
@@ -647,10 +643,34 @@ final class LiveWorkoutStore {
         guard try mayStart() else { return }
         let payload = try await payload(routineID: routineID)
         guard try mayStart() else { return }
+        begin(payload)
+    }
+
+    /// The same with the routine as it is on its page, which needs no signal.
+    func start(_ payload: TrainStartPayload) throws {
+        guard canLog else { throw CancellationError() }
+        if try mayStart() { begin(payload) }
+    }
+
+    private func begin(_ payload: TrainStartPayload) {
         let started = LiveWorkout(payload, id: UUID(), at: now)
         write(started)
         showFigures(started)
         workout = started
+    }
+
+    // MARK: - A routine's own page
+
+    /// As it was last read here at once, and then as the server has it.
+    func openRoutine(_ id: String) {
+        routines.open(id)
+        if canLog, let kept = services.files.keptStart(routineID: id, scope: scope) { routines.show(routines.applied(to: kept), for: id) }
+        Task { await read(routineID: id) }
+    }
+
+    private func routinesChanged(isSaved: Bool) {
+        home = home.map(routines.applied)
+        if isSaved { Task { await refreshHome() } }
     }
 
     /// Whether another workout may begin. Throws when there is one on the disk
@@ -663,9 +683,12 @@ final class LiveWorkoutStore {
 
     #if DEBUG
     /// What a board shows, for its photograph.
-    func adopt(home: TrainHomePayload, opened: TrainStartPayload?, workout: LiveWorkout?, problem: HomeProblem?) {
+    func adopt(home: TrainHomePayload, routine: TrainStartPayload?, workout: LiveWorkout?, problem: HomeProblem?) {
         self.home = home
-        self.opened = opened
+        if let routine {
+            routines.open(routine.routineID)
+            routines.show(routine, for: routine.routineID)
+        }
         self.workout = workout
         homeProblem = problem
         parts = home.parts
@@ -690,7 +713,7 @@ final class LiveWorkoutStore {
         outbox.load(scope: next)
         home = nil
         homeProblem = nil
-        opened = nil
+        routines.accountChanged(to: next)
         parts = Self.keptParts(next, in: services.defaults)
         load()
     }
