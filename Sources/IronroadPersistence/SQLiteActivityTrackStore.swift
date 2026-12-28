@@ -73,7 +73,7 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
                 efforts = efforts[(place + 1)...]
             }
             let runs = efforts.lazy.filter { !$0.isDeleted }.prefix(limit + 1)
-            let medals: [String: Medal] = everyMedal(of: kind, all).reduce(into: [:]) { $0[$1.effort.id] = $1.medal }
+            let medals: [String: Medal] = medalHolders(kind, all).reduce(into: [:]) { $0[$1.effort.id] = $1.medal }
             let items = try runs.prefix(limit).map { run in
                 RunHistoryItem(id: run.id, recordID: run.recordID, title: run.title, startedAt: Date(timeIntervalSince1970: run.startedAt),
                                activeSeconds: run.activeSeconds, raceSeconds: run.raceSeconds, distanceMetres: run.metres, hasTrack: run.hasTrack,
