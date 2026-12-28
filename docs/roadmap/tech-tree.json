@@ -11945,6 +11945,24 @@
       "updated": "2026-12-23"
     },
     {
+      "id": "qa-train-canvas-rest",
+      "area": "quality",
+      "title": "The last boards of the Train canvas compared",
+      "status": "branch",
+      "size": "S",
+      "summary": "Six boards of the Train canvas never joined the build contract, so nobody has compared them with the app: KinForge, KinShort, KinWatch, RestRoad, PadRest and RunDone. For each, say which contract states already cover its moments, check what they leave out, above all the motion between them, and join the rest to the contract.",
+      "depends": [
+        "sh-train-run"
+      ],
+      "evidence": [
+        "Apps/iOS/Train/TrainRunFinish.swift",
+        "design/contract/train/README.md",
+        "design/contract/train/contract.json"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/qa-train-canvas-rest"
+    },
+    {
       "id": "qa-train-compare",
       "area": "quality",
       "title": "Train's joined screens compared",

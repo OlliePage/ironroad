@@ -86,5 +86,21 @@ The eight rest screens and the twelve of a hold drawn on 28 December 2026 (AD-05
 twenty of a run drawn that day for slice 6, the six of slice 4 (a lift's page, the finish with several records, the iPad's record
 in reach), three of the medals (`MedalPage`, `PadMedalGold`, `PadMedalDone`), the nine of a player's own exercise for slice 10, the Watch's two lists of exercises for slice 8 (`WatchSwap`, `WatchAdd`) and the four of a run and a row inside a routine (`SetsRoad`, `SetsRiver` and the iPad's two) and the three of a row that nothing measures (`RowClock`, `RowDoneAsk` and `PadRowClock`) and the three of a ride (`RidePick`, `RideClock` and `RideDoneAsk`) and the six of joining a machine (`MachineList`, `MachineNone`, `MachineJoined`, `MachineWho`, `PadMachineList` and `PadMachineWho`) and the three of the switch in Settings for slice 12 (`SettingsHeartOff`, `SettingsHeartOn` and `SettingsHeartRefused`), are not on the canvas yet, so `live` calls them gone from it. Once they are there, take each one's file from the canvas and pin it again.
 
+## The playable boards, and the Kinetics
+
+Three boards of the canvas are played and not looked at. Their moments are screens here:
+
+| Board | Its moments | The motion between them is asked by |
+|---|---|---|
+| `RestRoad` | `RestRoadStart`, `RestRoadMid`, `RestRoadEnd`, `RestDumb`, `RestCable`, `RestSprint`; its sets are `SetsDumbbell`, `SetsCable`, `SetsSprint` | `opens-itself`, `strip-comes-later`, `dawn-moves`, `strip-moves-once`, `back-to-table`, `strip-gone`, `stays-until-logged` |
+| `PadRest` | `PadRestStart`, `PadRestMid`, `PadRestEnd`, `PadRestReady`; its sets are `PadSetsDumbbell`, `PadSetsCable`, `PadSetsSprint` | `sunrise-tells-time`, `ticker-strip`, `tap-shows-sets`, `ready-then-sets`, `strip-then-gone` |
+| `RunDone` | `RunDoneRun`, `RunDoneWalk`, `RunDoneRow`, `RunSavedRun`, `RunSavedWalk`, `RunSavedRow` | `pour-motion`. The board fills all the bars together, and that line, which is newer, fills one at a time |
+
+`KinForge` is a run's finish with its Kinetics, before the forge and, as `KinForged`, after it. `KinShort` is one too short to make any, and `WatchRunKinetics`
+is the canvas's `KinWatch`. The boards' files are the canvas's own. Their pictures were drawn from those files on 28 December 2026 with the app's own art, the
+two of `KinForge` and the one of `KinShort` under the map of `RunSavedRun`. They are newer than two lines, which have the chest as soon as the XP is in: `chest`
+of `RunSavedRun` and its like, and `chest-after` of `PadRunDone`. The order is medal, XP, forge, chest
+(`docs/superpowers/specs/2026-12-28-medal-ghosts-design.md`, "Kinetics at the finish").
+
 `RunPickKind`, `RowPick` and `RowPickKind` were taken out on 28 December 2026: the kind is chosen from the ten Exercises, and each has a page
 of its own. Those pages are drawn in `design/concepts/2026-12-28-one-routine-screen/` (13, 15, 17 and 19), which Ollie approved that day.
