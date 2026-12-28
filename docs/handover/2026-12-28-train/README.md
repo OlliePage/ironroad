@@ -94,11 +94,24 @@ approval gate". Each has its plan in `docs/superpowers/plans/`; the design is
 | Trophies on the running road | `2026-12-28-train-medals.md`, spec `2026-12-28-medal-ghosts-design.md` | sh-train-medals, sh-train-medals-road. The climb and its rules are merged but hidden. Whole-pixel sprites on iPad |
 | No written plan yet | | sh-train-lift-page, sh-train-stretches, sh-train-friends |
 
-Smaller things still to do: swap and add on the Watch; records at the finish; a "record in reach" tile; upload the finish, rest,
-hold and Lock Screen boards to the canvas; larger iPad paintings for the closed gate and lamp stone; iPad road photographs;
-sending older outings with real Health history now runs are on; the empty bar on the iPad rush screen; the Log's bell count after
-a Train workout; the routine picker's Refresh waiting three times ten seconds; "20 sets" counting warm-ups; the run panel going
-stale after 30 seconds; `RestRoadScreenTests` flaking at width 402; `PhoneResultsOnTwoDevicesTests` using a fixed 15 January 2027 time.
+Smaller things still to do:
+
+- Upload the finish, rest, hold and Lock Screen boards to the canvas.
+- Larger iPad paintings for the closed gate and lamp stone; iPad road photographs.
+- The empty bar on the iPad rush screen.
+- The Log's bell count after a Train workout.
+- The routine picker's Refresh waiting three times ten seconds.
+- "20 sets" counting warm-ups on the workout Ironroad holds. TRAIN's cards leave them out since `d40ce71a0`.
+- `RestRoadScreenTests` flaking at width 402; `PhoneResultsOnTwoDevicesTests` using a fixed 15 January 2027 time.
+
+Smaller things that were on this list and are done:
+
+- ~~Swap and add on the Watch~~: `31261c9ea`.
+- ~~Records at the finish, and a "record in reach" tile~~: `fce53f459`.
+- ~~The run panel going stale after 30 seconds~~: `226bac0da` made it two minutes, the soonest that iOS allows.
+- ~~Sending older outings with real Health history now runs are on~~: read through on 28 December, and a run saved in Ironroad cannot
+  be paid twice this way. What pays leaves out Ironroad's own workouts by who wrote them (`e038619cb`). An older outing goes only to
+  the diaries (`0ba551618`), where nothing pays XP and an old one ticks nothing. Only a real phone can show the sending itself.
 
 ## Ollie's answers of 28 December 2026, evening
 

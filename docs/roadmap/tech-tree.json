@@ -13978,6 +13978,21 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-small-things",
+      "area": "shell",
+      "title": "Train's small faults, mended",
+      "status": "active",
+      "size": "S",
+      "summary": "The small faults left on Train's list: the Lock Screen panel going stale in a run, warm-ups counted as sets, the bell after a workout, the iPad's rush bar, and older outings from Health never paid twice.",
+      "session": "claude/sh-train-small-things — mending them one by one",
+      "depends": [
+        "sh-train-in-ironroad"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "Part of an addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-watch-reasons",
       "area": "shell",
       "title": "The Watch understands why it was refused",
