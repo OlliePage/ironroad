@@ -1491,8 +1491,10 @@ struct PhoneRootScreen: View {
     private var plansWeek: Bool { shell.openDestination == .home && place.plan.isOpen }
 
     private func title(for destination: ShellDestination, in layout: ShellLayout) -> PhoneShellTitle? {
-        // On an iPhone the board gives only TRAIN's name another size.
-        guard layout.style == .pad else { return destination == .train ? PhoneShellTitle(text: WorkoutLogCopy.trainNow, size: 26) : nil }
+        // On an iPhone it is the first line of the list, as "ADD TO MONDAY 28" is of the week's (`ChooserHeader`).
+        guard layout.style == .pad else {
+            return destination == .train ? PhoneShellTitle(text: WorkoutLogCopy.trainNow, size: 22, colour: IronroadStyle.cream) : nil
+        }
         switch destination {
         case .home where place.plan.isOpen: return PhoneShellTitle(text: "PLAN YOUR WEEK")
         case .train:
