@@ -63,9 +63,10 @@ public struct TrainPanelState: Codable, Hashable, Sendable {
     }
 
     public struct Rest: Codable, Hashable, Sendable {
-        /// As it was when this was written. `ahead` is the rest after a hold that is still going on.
-        public enum Phase: String, Codable, Sendable { case ahead, running, over }
+        /// As it was when this was written.
+        public enum Phase: String, Codable, Sendable { case running, over }
 
+        /// Still to come while a hold goes on.
         public let startedAt: Date
         public let endsAt: Date
         public let phase: Phase
@@ -86,32 +87,23 @@ public struct TrainPanelState: Codable, Hashable, Sendable {
 
     // MARK: - The clock
 
-    /// `standing` is drawn at its whole length and `over` as "0:00".
-    public enum Clock: Equatable, Sendable { case none, standing(TimeInterval), counting(ClosedRange<Date>), over }
+    /// The system draws a range that has not begun at its whole length, and sets it going
+    /// and stops it at 0:00 by itself. `over` is drawn as "0:00".
+    public enum Clock: Equatable, Sendable { case none, counting(ClosedRange<Date>), over }
 
-    /// `isStale` is the system's word that `staleAt` has passed: it redraws the
-    /// panel then, with the app asleep.
+    /// `isStale` is the system's word that `staleAt` has passed. It comes up to two minutes
+    /// after the panel was last updated, however soon `staleAt` is, so nothing may wait for it.
     public static func clock(_ rest: Rest?, isStale: Bool) -> Clock {
         guard let rest else { return .none }
+        if rest.phase == .over || isStale { return .over }
         // The phone's clock may have been put back, and a range that runs backwards stops the extension.
-        let range = min(rest.startedAt, rest.endsAt)...rest.endsAt
-        switch rest.phase {
-        case .over: return .over
-        case .running: return isStale ? .over : .counting(range)
-        // Nobody says how the system draws a range that has not begun, so it is
-        // given one only once it has. That one stops at 0:00 by itself.
-        case .ahead: return isStale ? .counting(range) : .standing(rest.endsAt.timeIntervalSince(rest.startedAt))
-        }
+        return .counting(min(rest.startedAt, rest.endsAt)...rest.endsAt)
     }
 
-    /// When a lift's rest ends, or begins if a hold is still going on. Nil when there is no more to come.
+    /// When a lift's rest ends. Nil when there is no more to come.
     public var staleAt: Date? {
-        guard case .lift(let lift) = body, let rest = lift.rest else { return nil }
-        return switch rest.phase {
-        case .ahead: rest.startedAt
-        case .running: rest.endsAt
-        case .over: nil
-        }
+        guard case .lift(let lift) = body, let rest = lift.rest, rest.phase == .running else { return nil }
+        return rest.endsAt
     }
 
     /// The same, at the moment its rest ends. Nil where there is none to end.

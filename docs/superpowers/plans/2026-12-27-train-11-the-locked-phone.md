@@ -323,16 +323,18 @@ notifications refused neither voice speaks, as the line the player was shown say
   It is switched on for everybody after it passes on Ollie's own locked iPhone, by slice 17's rule in Task 4.
 
 ### Task 7: The panel itself, and a build Apple accepts
-**Written on 28 December 2026 with a release running, so none of Tasks 7 and 8 has been compiled.** Only the Python tests of the scripts
-have run. What differs from the text below and from Task 3:
-- `Rest.isOver` became `phase`: `ahead` (a hold still goes on), `running` or `over`. Nobody says how iOS draws a range that has not begun, so
-  until the hold ends the panel has the coming rest as still words and a full bar. The stale date is then the hold's end, and the
-  system's redraw starts the clock. Look at this on a simulator with the app asleep.
+**Written, compiled and tried on 28 December 2026**; the pull request (#513) says what has been seen to work and what has not. What differs
+from the text below and from Task 3:
+- `Rest.isOver` became `phase`: `running` or `over`. The rest after a hold is given to iOS as a range before it begins: it is drawn at its
+  whole length and starts by itself. It waited for the system's redraw at the stale date at first, and stood at 1:30 after the hold had
+  ended: iOS plans to mark a panel stale two minutes after its last update at the soonest (its log: asked for 15:13:47, set for 15:14:57).
+  **Nothing on a panel may wait for a stale date that is less than two minutes away** (seen on the iOS 27 simulator).
+  Task 11's 30 seconds for a run has to be thought of again.
 - `picture` moved from `NextSet` to `Lift`, so that "All sets done" keeps the last exercise's, and `NextSet` gained `count` for the island.
 - The figure is 64 points, 42⅔ and 21⅓ in the island, so that each drawn pixel covers a whole number of the screen's.
 - `NavTrain` moved to a catalogue of its own, `Apps/Shared/TrainIcon.xcassets`: the one it was in is 32 MB, too much for the extension.
 - The practice server still has `lift` alone; `check_train.py phone --panel` adds `lockScreen`, so the other journeys have no panel over them.
-- Look too at whether a picture of 256 dots (Plank and Push Up among them) stops the panel from starting, and at the open island's height.
+- The 80 exercise pictures of 256 dots were cut to 64, each dot the same.
 
 **Files:** `TrainPanelView.swift`, `TrainLiveActivity.swift`, `IronroadSkillsWidget.swift`, `project.yml`, the release scripts and their
 tests, `TrainPanelViewTests.swift`.

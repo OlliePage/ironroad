@@ -13535,7 +13535,7 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/nt-train-lock-screen — It compiles and its package tests pass; the app tests and the try on a simulator are next"
+      "session": "claude/nt-train-lock-screen — Trying the panel on a locked simulator: the rest after a hold now starts by itself"
     },
     {
       "id": "nt-train-lock-screen-run",

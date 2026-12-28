@@ -104,9 +104,8 @@ struct TrainPanelStateTests {
         workout.startHold(targetSeconds: 60, at: Self.six)
         let end = try #require(workout.hold?.endsAt), state = Self.state(workout, at: Self.six + 20), lift = Self.lift(state)
         #expect(lift.next?.name == "press" && lift.next?.rowID == workout.blocks[1].rows[0].id && lift.answer == nil)
-        // It stands until the hold ends. The system draws it again then, and it runs.
-        #expect(TrainPanelState.clock(lift.rest, isStale: false) == .standing(150) && state.staleAt == end)
-        #expect(TrainPanelState.clock(lift.rest, isStale: true) == .counting(end...end + 150))
+        // It has its range before that begins: the system is late to draw a panel again, and sets a clock going by itself.
+        #expect(TrainPanelState.clock(lift.rest, isStale: false) == .counting(end...end + 150) && state.staleAt == end + 150)
         // It is what the app says once the hold has logged itself.
         workout.settleHold(now: end + 40)
         let after = Self.lift(workout, at: end + 40)

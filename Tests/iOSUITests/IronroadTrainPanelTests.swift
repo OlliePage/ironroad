@@ -28,13 +28,26 @@ final class IronroadTrainPanelTests: XCTestCase {
         // The warm-up is done, so the panel has the first of the four sets.
         pullDownTheLockScreen()
         see(system, "train.panel.log")
-        XCTAssertTrue(system.staticTexts.matching(Self.says("Set 1 of 4")).firstMatch.exists, "It does not show the next set")
+        seeOnPanel("Set 1 of 4")
         photograph("panel-before")
+        // Each of these starts the app again by itself. The set is six at 97.5 kg.
+        for (button, words) in [("more", "× 7"), ("fewer", "× 6"), ("fewer", "× 5"), ("more", "× 6")] {
+            app.terminate()
+            element(system, "train.panel." + button).tap()
+            seeOnPanel(words)
+        }
+        app.terminate()
+        let before = secondsLeft()
+        element(system, "train.panel.rest").tap()
+        let isLonger = expectation(for: NSPredicate { [self] _, _ in secondsLeft() > before }, evaluatedWith: nil)
+        wait(for: [isLonger], timeout: 15)
+        photograph("panel-after-15")
+        app.terminate()
         // The second lands on the button of the set after, which the first has just put there.
         let logSet = element(system, "train.panel.log").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         logSet.tap()
         logSet.tap()
-        XCTAssertTrue(system.staticTexts.matching(Self.says("Set 2 of 4")).firstMatch.waitForExistence(timeout: 15), "It does not show the set after")
+        seeOnPanel("Set 2 of 4")
         photograph("panel-after")
 
         app.launch()
@@ -55,12 +68,124 @@ final class IronroadTrainPanelTests: XCTestCase {
         XCTAssertTrue(element(system, "train.panel.log").waitForNonExistence(timeout: 10), "The panel is still there")
     }
 
+    /// While a hold goes on the panel shows the set after it, whose buttons do
+    /// nothing yet. Its rest stands still, and begins by itself as the hold ends.
+    func testAHoldOnTheLockScreen() {
+        _ = open("LockHold", seconds: 0)
+        tap(app, "train.hold.start")
+        // Five seconds to get into place, and then forty-five.
+        let over = Date() + 50
+        lock()
+        see(system, "train.panel.log")
+        photograph("hold-before")
+        let before = panelWords()
+        XCTAssertTrue(before.contains("1:30"), "The rest does not stand still: \(before)")
+        for button in ["rest", "fewer", "more", "log"] {
+            element(system, "train.panel." + button).tap()
+            wait(until: Date() + 1.5)
+            XCTAssertEqual(panelWords(), before, button)
+        }
+        app.terminate()
+        wait(until: over + 5)
+        photograph("hold-over")
+        let left = secondsLeft()
+        XCTAssertTrue((70..<90).contains(left), "\(left) seconds are left, five after the hold: \(panelWords())")
+    }
+
+    /// Nobody is there to redraw it at the end of the rest.
+    func testARestRunsOutWithNoApp() {
+        // Ninety-six seconds are left at the board's moment, which was eighty before the launch.
+        let end = open("LockScreen", seconds: -80) + 96
+        lock()
+        app.terminate()
+        photograph("rest-before")
+        XCTAssertGreaterThan(secondsLeft(), 0)
+        wait(until: end + 3)
+        photograph("rest-over")
+        XCTAssertTrue(system.staticTexts.matching(Self.isClock).firstMatch.exists, "No clock: \(panelWords())")
+        XCTAssertEqual(secondsLeft(), 0, "\(panelWords())")
+        XCTAssertTrue(element(system, "train.panel.log").exists)
+    }
+
+    /// The contract's photographs, which `train_contract.py capture` cannot take of a locked iPhone. Run it with
+    /// `TEST_RUNNER_IRONROAD_LOCK_PHOTOS=<folder>`: one of each `Lock` board there, and of the Dynamic Island for three.
+    func testPhotographTheLockScreen() throws {
+        let folder = try photographs()
+        for name in ["LockScreen", "LockRestOver", "LockNoRest", "LockAllDone", "LockWaiting", "LockHold", "LockLongName", "LockBodyWeight"] {
+            let drawn = open(name, seconds: 10)
+            lock()
+            wait(until: drawn)
+            try save(name, in: folder)
+            guard ["LockScreen", "LockNoRest", "LockLongName"].contains(name) else { continue }
+            system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.998))
+                .press(forDuration: 0.05, thenDragTo: system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))
+            wait(until: Date() + 2)
+            try save(name + "-island", in: folder)
+            system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.036)).press(forDuration: 1.2)
+            wait(until: Date() + 1)
+            try save(name + "-island-open", in: folder)
+        }
+    }
+
+    private func photographs() throws -> URL {
+        guard let path = ProcessInfo.processInfo.environment["IRONROAD_LOCK_PHOTOS"], !path.isEmpty else {
+            throw XCTSkip("Only for photographs, with TEST_RUNNER_IRONROAD_LOCK_PHOTOS.")
+        }
+        return URL(fileURLWithPath: path, isDirectory: true)
+    }
+
+    /// The moment at which the board's figures are true.
+    private func open(_ board: String, seconds: Double) -> Date {
+        app.launchArguments = ["--ironroad-train-state", board, "--ironroad-train-moment", String(Int(seconds * 1_000))]
+        let asked = Date()
+        app.launch()
+        return asked + seconds + 1
+    }
+
+    private func wait(until moment: Date) { Thread.sleep(forTimeInterval: max(0, moment.timeIntervalSinceNow)) }
+
+    /// Locked, and lit as a player looks at it. XCTest keeps its lock button to itself. Dimmed, the
+    /// simulator draws a still picture of some minutes ahead, so the home button lights it.
+    private func lock() {
+        for _ in 1...2 {
+            XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+            wait(until: Date() + 1)
+        }
+        XCUIDevice.shared.press(.home)
+        // The system asks once whether Ironroad may have a panel there.
+        let allow = system.buttons["Allow"].firstMatch
+        if allow.waitForExistence(timeout: 1) { allow.tap() }
+    }
+
+    private func save(_ name: String, in folder: URL) throws {
+        try XCUIScreen.main.screenshot().pngRepresentation.write(to: folder.appendingPathComponent(name + ".png"))
+    }
+
     // MARK: - Steps
 
     /// No test can lock an iPhone. This is the same cover with the same panels on it.
     private func pullDownTheLockScreen() {
         system.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.002))
             .press(forDuration: 0.1, thenDragTo: system.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.9)))
+    }
+
+    private func seeOnPanel(_ words: String, line: UInt = #line) {
+        XCTAssertTrue(system.staticTexts.matching(Self.says(words)).firstMatch.waitForExistence(timeout: 15), "The panel does not say \(words)", line: line)
+    }
+
+    private func panelWords() -> [String] {
+        let words = ["Set ", " kg", " XP"].map { NSPredicate(format: "label CONTAINS %@", $0) } + [Self.isClock]
+        return system.staticTexts.matching(NSCompoundPredicate(orPredicateWithSubpredicates: words)).allElementsBoundByIndex.map(\.label)
+    }
+
+    /// The iPhone's own clock has two figures before its colon. One that runs may be read out as minutes and seconds.
+    private static let isClock = NSPredicate(format: "label MATCHES %@ OR label CONTAINS 'minute' OR label CONTAINS 'second'", "[0-9]:[0-9]{2}")
+
+    private func secondsLeft() -> Int {
+        let clock = system.staticTexts.matching(Self.isClock).firstMatch
+        guard clock.exists else { return 0 }
+        let label = clock.label, figures = label.split { !$0.isNumber }.compactMap { Int($0) }
+        return figures.count == 2 ? figures[0] * 60 + figures[1] : (figures.first ?? 0) * (label.contains("minute") ? 60 : 1)
     }
 
     private static func says(_ words: String) -> NSPredicate { NSPredicate(format: "label CONTAINS %@", words) }

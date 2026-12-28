@@ -18,9 +18,7 @@ extension TrainPanelState {
             if after.current != nil { shown = after }
         }
         let rest = shown.rest.map { rest in
-            // Only a hold can put a rest ahead: any other that has not begun is the phone's clock put back.
-            let isAhead = workout.hold != nil && now < rest.startedAt
-            return Rest(startedAt: rest.startedAt, endsAt: rest.endsAt, phase: now >= rest.endsAt ? .over : isAhead ? .ahead : .running)
+            Rest(startedAt: rest.startedAt, endsAt: rest.endsAt, phase: now >= rest.endsAt ? .over : .running)
         }
         // Nothing has been earned by a hold that is still going on.
         let answer = workout.hold == nil ? lastAnswer(workout, reading) : nil

@@ -75,26 +75,32 @@ struct TrainPanelWords: View {
                 (Text(next.setLabel).foregroundStyle(TrainPanelPalette.quiet)
                     + Text(lift.answer.map { "  " + WorkoutLogCopy.earned($0.xp) } ?? "").foregroundStyle(TrainPanelPalette.gold))
                     .font(.system(size: 15)).lineLimit(1).minimumScaleFactor(0.7)
-                    .frame(height: isClose ? 15 : 17)
+                    .line(isClose ? 15 : 17)
                 if let aim = WorkoutLogCopy.aim(load: next.load, repetitions: next.repetitions) {
                     Text(aim)
                         .font(.system(size: isClose ? 24 : 25, weight: .bold)).foregroundStyle(TrainPanelPalette.words)
                         .lineLimit(1).minimumScaleFactor(0.6)
-                        .frame(height: isClose ? 24 : 27)
+                        .line(isClose ? 24 : 27)
                 }
             } else {
                 Text(WorkoutLogCopy.allSetsDone)
                     .font(.system(size: 25, weight: .bold)).foregroundStyle(TrainPanelPalette.words)
                     .lineLimit(1).minimumScaleFactor(0.6)
-                    .frame(height: 30)
+                    .line(30)
                 if let answer = lift.answer {
                     Text(WorkoutLogCopy.earned(answer.xp))
                         .font(.system(size: 15)).foregroundStyle(TrainPanelPalette.gold)
-                        .frame(height: 17)
+                        .line(17)
                 }
             }
         }
     }
+}
+
+private extension View {
+    /// A line as high as the drawing has it, which is less than the font's own.
+    /// Held to that height the words would shrink instead of standing a little over it.
+    func line(_ height: CGFloat) -> some View { fixedSize(horizontal: false, vertical: true).frame(height: height) }
 }
 
 /// An exercise's picture, or the plain icon. A picture is drawn on a grid of 64
@@ -106,9 +112,11 @@ struct TrainPanelPicture: View {
 
     let asset: String?
     let side: CGFloat
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        let drawn = asset == nil ? side * 50 / 64 : side
+        // The icon may stand a little outside its room, as `WholePixelImage` lets it.
+        let drawn = asset == nil ? (side * displayScale / 50).rounded() * 50 / displayScale : side
         Image(asset ?? "NavTrain")
             .resizable().interpolation(.none)
             .frame(width: drawn, height: drawn)
@@ -126,7 +134,6 @@ struct TrainPanelClock: View {
         Group {
             switch clock {
             case .none: EmptyView()
-            case .standing(let length): Text(WorkoutLogCopy.clock(length))
             case .counting(let range): Text(timerInterval: range, countsDown: true, showsHours: false)
             case .over: Text(WorkoutLogCopy.clock(0))
             }
@@ -143,7 +150,6 @@ struct TrainPanelClock: View {
     private var isLong: Bool {
         switch clock {
         case .none, .over: false
-        case .standing(let length): length >= 600
         case .counting(let range): range.upperBound.timeIntervalSince(range.lowerBound) >= 600
         }
     }
@@ -172,7 +178,6 @@ struct TrainPanelBar: View {
             switch clock {
             case .counting(let range):
                 ProgressView(timerInterval: range, countsDown: true, label: { EmptyView() }, currentValueLabel: { EmptyView() })
-            case .standing: ProgressView(value: 1)
             case .none, .over: ProgressView(value: 0)
             }
         }

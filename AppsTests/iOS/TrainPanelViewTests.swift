@@ -34,7 +34,7 @@ struct TrainPanelViewTests {
          ("LockHold", lift("Plank", (3, 3), load: "0:45", repetitions: nil, action: .open, rest: rest(.running, left: 52, of: 90), answer: .init(xp: 853))),
          ("LockLongName", lift(longestName, (2, 3), load: "12 kg", repetitions: 15, rest: rest(.running, left: 41, of: 90), answer: .init(xp: 412))),
          ("LockBodyWeight", lift("Push Up", (2, 3), load: nil, repetitions: 15, rest: rest(.running, left: 62, of: 90), answer: .init(xp: 1_204))),
-         ("a hold going on", lift(rest: rest(.ahead, left: 180))),
+         ("a hold going on", lift(rest: rest(.running, left: 180))),
          ("a long name with no rest", lift(longestName, (1, 3), load: "12 kg", repetitions: 15, rest: nil, answer: nil))]
     }
 
@@ -79,7 +79,7 @@ struct TrainPanelViewTests {
 
     @Test("Before a hold ends the rest after it stands at its whole length")
     func holdGoingOn() throws {
-        let words = try Self.words(Self.lift(rest: Self.rest(.ahead, left: 180)), width: 370)
+        let words = try Self.words(Self.lift(rest: Self.rest(.running, left: 180)), width: 370)
         #expect(words.contains("2:30"), "\(words)")
     }
 
