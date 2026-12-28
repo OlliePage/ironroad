@@ -1,0 +1,21 @@
+{
+ "board": "784957c66282cf65f97df6a2641188b64b35cca515da8dfd212a6e6bc6619deb",
+ "source": "221708d6b3112516a31b2a132dab9212a87121b102e5a7908de7fda65e352676",
+ "photo": "a30c326616a1f0741c4f111b783508fd35310d6a6c7502fc083a9458e8e0dbe5",
+ "commit": "eea754530",
+ "builtBy": "the own-exercise builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "gone": {
+   "verdict": "match",
+   "note": "Read. Out of the list as soon as the server has it. OwnExercisePageTests, and IronroadTrainOwnExerciseTests on the screen.",
+   "asked": "Its row is out of the list."
+  },
+  "undo": {
+   "verdict": "match",
+   "note": "Read. \"Exercise removed\" with \"Undo\" in a routine's own strip, for six seconds.",
+   "asked": "Along the foot: 'Exercise removed' with 'Undo' at its right, in the strip a routine's own Undo has. It goes by itself."
+  }
+ }
+}

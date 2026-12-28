@@ -1,0 +1,22 @@
+{
+  "strip-sets-reps": {
+    "verdict": "match",
+    "note": "Read. A tap sets that count and its XP. Nothing on a routine's page is ever logged. RoutinePlanTests has the strip's XP."
+  },
+  "change-carries-down": {
+    "verdict": "match",
+    "note": "Read. Later sets that still held the old figure take the new one, the others keep theirs. RoutineEditsTests."
+  },
+  "foot-controls": {
+    "verdict": "match",
+    "note": "Read. −15, the time over \"rest\", +15, \"Swap\" and a red cross that takes it out with Undo."
+  },
+  "panels-from-foot": {
+    "verdict": "match",
+    "note": "Read, not photographed in motion. Up from the foot of the right side in 0.26 s, at most 402 wide. A tap above closes it."
+  },
+  "weight-steps": {
+    "verdict": "match",
+    "note": "Read. 2 for a dumbbell and 2.5 for the rest (LoadEntry.step)."
+  }
+}

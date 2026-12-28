@@ -1,10 +1,10 @@
 {
  "board": "1611488a46f666f5de5cc49ca2bba7e935f0f4981a15a280c27e5a368a0d9efe",
  "source": "2bc02d90c41bee4bab81b458d03c03da542302212ffcca0ea2c613280bb28daa",
- "photo": "e18717bc6c00d6bfe3952f62de82f2204de7b718a18f0cff5a69a856dbdc7b90",
- "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
- "builtBy": "set table builder",
- "checkedBy": "independent checker of the set table, who also mended what differed",
+ "photo": "9361ceabbe4c5920ee105dd7cb2836073b58e165bd3377b94d4ae29494e7bb12",
+ "commit": "eea754530",
+ "builtBy": "set table builder, and the builder of records for the rosette, and the builder of any exercise for Swap",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "opened-exercise": {
@@ -31,6 +31,16 @@
    "verdict": "match",
    "note": "Used in the running app: the rest went on as another exercise was opened.",
    "asked": "The rest clock carries on across the change, and the total does not move."
+  },
+  "record-rosette": {
+   "verdict": "match",
+   "note": "Picture: whole over the top edge of 10, 30 points, and over no other cell. 45 kg for 10 is the first to beat 59.",
+   "asked": "The rosette hangs over 10."
+  },
+  "swap-button": {
+   "verdict": "match",
+   "note": "Picture: Swap at the right of the name, 66 by 40, as drawn.",
+   "asked": "'Swap' is at the right of the name."
   }
  }
 }

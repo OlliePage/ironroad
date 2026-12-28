@@ -60,6 +60,8 @@ struct TrainGapChart: View {
     var medals: [MedalLine] = []
     /// Your own pace, in seconds a kilometre: held evenly it is a small wave.
     var isPace = false
+    /// Of the caption: 17 on iPhone, and 20 across a wide iPad.
+    var text: CGFloat = 17
 
     private static let ghost = Color(hex: 0x9FB4C9)
     @Environment(\.displayScale) private var displayScale
@@ -68,7 +70,7 @@ struct TrainGapChart: View {
         VStack(alignment: .leading, spacing: 0) {
             Canvas { context, size in draw(context, size) }.frame(minHeight: 60, maxHeight: 131)
             if let caption {
-                IronroadStyle.wordsText(caption, size: 17).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(Self.ghost)
+                IronroadStyle.wordsText(caption, size: text).font(IronroadStyle.gameFont(size: text)).foregroundStyle(Self.ghost)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("train.run.chart.caption")
             }
