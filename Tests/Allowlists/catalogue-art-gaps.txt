@@ -23,23 +23,10 @@ chain_leggings
 bread
 stew
 pie
-strength_draught
-hawkeye_tonic
-stoneskin_draught
 
 # Capes, scarves and rewards from the diaries and visitors.
-tattered_cape
-knurled_tabard
-twinbell_bracers
-chalked_cape
-mile_eaters_leggings
-summit_hood
-tidewater_amulet
 lotus_band
 llama_wool_scarf
-stoker_gauntlets
-quarryman_ring
-ironbelly_sash
 willow_wreath
 
 # Coins are retired as an item (it-coins-removed): the bag draws the
