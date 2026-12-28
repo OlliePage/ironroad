@@ -299,6 +299,7 @@ struct QAServerConfigurationTests {
     func invalidComebackGate() {
         expectSameErrorAsProduction(["IRONROAD_COMEBACK_BONUS": "yes"])
         expectSameErrorAsProduction(["IRONROAD_COMEBACK_BONUS": ""])
+        expectSameErrorAsProduction(["IRONROAD_WHETSTONE": "yes"])
     }
 
 

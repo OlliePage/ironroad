@@ -96,6 +96,14 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test func whetstonesRequireExplicitActivation() throws {
+        #expect(try !ServerConfiguration.fromEnvironment(environment()).whetstonesEnabled)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_WHETSTONE": "true"])).whetstonesEnabled)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_WHETSTONE": "yes"]))
+        }
+    }
+
     @Test("The parts of Train are off until they are named, and a name nobody knows stops the server")
     func trainParts() throws {
         for (value, expected) in [(nil, []), ("", []), ("lift", [.lift]), ("lift, run,lockScreen", [.lift, .run, .lockScreen])]

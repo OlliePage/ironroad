@@ -391,7 +391,8 @@ public struct SessionRewardContext: Sendable {
 
 /// The reward sequence every recorded session runs, once its XP is
 /// committed and replay has folded it: equipment drops, Kinetics, skill
-/// pets, clue scrolls, the Roadwarden's arrival, then the workout outcome.
+/// pets, clue scrolls, the Roadwarden's arrival, Whetstones, then the
+/// workout outcome.
 /// Extracted from `SQLiteDerivedAwardStore.record` (stage 3, Task 3) without
 /// changing its behaviour, so stage 4's settlement can call it a second way
 /// — with seeded draws and no random reward at founding (owner decision 2,
@@ -439,6 +440,7 @@ func recordSessionRewards(_ context: SessionRewardContext, rules: HealthSessionR
                                               occurredAt: context.occurredAt, receivedAt: context.receivedAt,
                                               rules: rules.randomEventRules, in: db, for: user)
     }
+    try applyWhetstones(sessionID: context.awardID, occurredAt: context.occurredAt, at: context.receivedAt, in: db, for: user)
     if context.opensOutcome {
         // Decision B: the same result, congratulations and pushes as a
         // workout, in this same transaction; a retry above never reaches here.

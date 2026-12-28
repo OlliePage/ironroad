@@ -113,7 +113,7 @@ struct ItemCatalogTests {
                 }
             case .coin: #expect(item.id == ItemCatalog.coins && item.sellPrice == 1)
             case .weapon, .armour, .cosmetic: #expect(item.heals == 0 && item.potion == nil)
-            case .lamp, .fragment, .ingredient:
+            case .lamp, .whetstone, .fragment, .ingredient:
                 #expect(item.ledgerSide && item.heals == 0 && item.potion == nil)
             }
         }

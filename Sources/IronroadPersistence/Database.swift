@@ -2749,6 +2749,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v101-routine-library") { db in
             try migrateRoutineLibrary(in: db)
         }
+        // `it-charged-items`: Whetstones in use, and each session's roll for
+        // one (`SQLiteWhetstoneStore`). v102 to v109 belong to other branches.
+        migrator.registerMigration("v110-whetstone") { db in
+            try migrateWhetstones(in: db)
+        }
         return migrator
     }
 }

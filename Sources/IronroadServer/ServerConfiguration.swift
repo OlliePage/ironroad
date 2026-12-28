@@ -245,6 +245,9 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// `IRONROAD_COMEBACK_BONUS` (`pr-comeback-neglect`). Off by default: the
     /// first session after a week or more without one pays the normal rate.
     public let comebackBonusEnabled: Bool
+    /// `IRONROAD_WHETSTONE` (`it-charged-items`). Off by default: none are
+    /// found or used, though one already in use goes on paying.
+    public let whetstonesEnabled: Bool
     public let xpForecastNudgesEnabled: Bool
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
@@ -351,6 +354,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         mixingEnabled: Bool = false,
         bonusWeekendsEnabled: Bool = false,
         comebackBonusEnabled: Bool = false,
+        whetstonesEnabled: Bool = false,
         xpForecastNudgesEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
         activityScoringEnabled: Bool = false,
@@ -405,6 +409,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.trainParts = trainParts
         self.bonusWeekendsEnabled = bonusWeekendsEnabled
         self.comebackBonusEnabled = comebackBonusEnabled
+        self.whetstonesEnabled = whetstonesEnabled
         self.xpForecastNudgesEnabled = xpForecastNudgesEnabled
         self.roadwardenEnabled = roadwardenEnabled
         self.activityScoringEnabled = activityScoringEnabled
@@ -728,6 +733,12 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "false", "0": comebackBonusEnabled = false
         default: throw ConfigurationError.invalid(variable: "IRONROAD_COMEBACK_BONUS", reason: "Use true, false, 1 or 0.")
         }
+        let whetstonesEnabled: Bool
+        switch environment["IRONROAD_WHETSTONE"]?.lowercased() ?? "false" {
+        case "true", "1": whetstonesEnabled = true
+        case "false", "0": whetstonesEnabled = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_WHETSTONE", reason: "Use true, false, 1 or 0.")
+        }
         let xpForecastNudgesEnabled: Bool
         switch environment["IRONROAD_XP_FORECAST_NUDGES"]?.lowercased() ?? "false" {
         case "true", "1": xpForecastNudgesEnabled = true
@@ -1037,6 +1048,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             mixingEnabled: mixingEnabled,
             bonusWeekendsEnabled: bonusWeekendsEnabled,
             comebackBonusEnabled: comebackBonusEnabled,
+            whetstonesEnabled: whetstonesEnabled,
             xpForecastNudgesEnabled: xpForecastNudgesEnabled,
             roadwardenEnabled: roadwardenEnabled,
             activityScoringEnabled: activityScoringEnabled,
