@@ -73,7 +73,12 @@ Different cards join by themselves, whatever the day. The graph still clashes wh
 changed the same card, or each added a card in the same place: `claim.py --new` puts a card after
 the nearest id before it in its area, so two new cards clash only when no existing id falls between
 them. Your own card counts as "the same card" if master holds an earlier copy of it, so run
-`push_roadmap_to_master.sh` before joining master.
+`push_roadmap_to_master.sh` before joining master. When the graph clashes while you join master,
+this joins it card by card, or names the one card both sides changed, which you mend by hand:
+
+```sh
+python3 tools/roadmap/merge_graph.py --root . --branch "$(git branch --show-current)" --out docs/roadmap/tech-tree.json && git add docs/roadmap/tech-tree.json
+```
 
 **Joining a branch cut before 28 December 2026.** Master no longer keeps the two built pages, so
 Git reports both as deleted there and changed on the branch. Mend any other conflict, then:

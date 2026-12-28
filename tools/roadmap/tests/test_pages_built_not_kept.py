@@ -127,6 +127,23 @@ class JoinTests(RepositoryTest):
         self.publish()
         self.assertEqual(self.join("origin/master")["qa-aaa-test"]["status"], "branch")
 
+    def test_the_readme_command_joins_two_cards_added_in_the_same_place(self):
+        self.git("checkout", "-q", "-b", "two", "master")
+        self.new_card("qa-aaa-two")
+        self.git("checkout", "-q", "master")
+        self.new_card("qa-aaa-one")
+        self.git("push", "-q", "origin", "master")
+        self.git("checkout", "-q", "two")
+        joined = subprocess.run(["git", "-C", str(self.root), "merge", "origin/master"], capture_output=True)
+        self.assertNotEqual(joined.returncode, 0)  # Git alone cannot tell which card comes first
+        readme = (REPO / "docs/roadmap/README.md").read_text()
+        command = next(line for line in readme.splitlines() if line.startswith("python3 tools/roadmap/merge_graph.py"))
+        subprocess.run(command, shell=True, cwd=self.root, check=True)
+        self.git("commit", "-q", "--no-edit")
+        self.build()
+        ids = [n["id"] for n in json.loads((self.root / GRAPH).read_text())["nodes"]]
+        self.assertEqual([ids.count(nid) for nid in ("qa-aaa-one", "qa-aaa-two")], [1, 1])
+
     def test_a_new_card_can_be_added_in_the_order_the_instructions_give(self):
         """CLAUDE.md ends the command with what you are doing, straight after --summary."""
         self.git("checkout", "-q", "-b", "one", "master")
