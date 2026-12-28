@@ -170,7 +170,7 @@ import Testing
                   weightKilograms: 80, repetitions: reps, figure: figure, previousFigure: previous)
         }
         func shown(_ records: [WorkoutRecordPayload]?, frozenOriginal: Bool? = nil, sourceRemoved: Bool? = nil) -> [WorkoutRecordPayload] {
-            var page = detail([.init(index: 0, title: "Bench Press", templateID: "BB", sets: [loggedSet(0, type: "warmup", kg: 80, reps: 9), loggedSet(1, kg: 80, reps: 9)])],
+            var page = detail([.init(index: 0, title: "Bench Press", templateID: "BB", sets: [loggedSet(0, kg: 80, reps: 9, type: "warmup"), loggedSet(1, kg: 80, reps: 9)])],
                               bests: nil, frozenOriginal: frozenOriginal, sourceRemoved: sourceRemoved)
             page.records = records
             return page.presentableRecords
