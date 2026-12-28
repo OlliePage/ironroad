@@ -97,7 +97,7 @@ struct RoutineListPage: View {
     private var newCard: some View {
         Button(action: make) {
             HStack(spacing: 12) {
-                Image(systemName: "plus").font(.system(size: 18, weight: .bold))
+                TrainPlus().stroke(lineWidth: 3).frame(width: 16, height: 16)
                 Text(WorkoutLogCopy.anotherRoutine).font(IronroadStyle.gameFont(size: 24))
             }
             .foregroundStyle(IronroadStyle.figure)

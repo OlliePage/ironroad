@@ -394,3 +394,26 @@ struct RoutineDrag: Equatable {
         return 0
     }
 }
+
+struct TrainPlus: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        }
+    }
+}
+
+/// Beside a search field.
+struct TrainGlass: Shape {
+    func path(in rect: CGRect) -> Path {
+        let glass = CGRect(x: rect.minX, y: rect.minY, width: rect.width * 0.7, height: rect.height * 0.7)
+        return Path { path in
+            path.addEllipse(in: glass)
+            path.move(to: CGPoint(x: glass.midX + glass.width * 0.36, y: glass.midY + glass.height * 0.36))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        }
+    }
+}

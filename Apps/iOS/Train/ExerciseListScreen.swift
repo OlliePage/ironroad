@@ -75,7 +75,7 @@ struct ExerciseListScreen: View {
     private var finder: some View {
         VStack(spacing: 10) {
             HStack(spacing: 12) {
-                Image(systemName: "magnifyingglass").foregroundStyle(IronroadStyle.muted)
+                TrainGlass().stroke(IronroadStyle.muted, lineWidth: 2.5).frame(width: 17, height: 17)
                 TextField("", text: $search, prompt: Text(WorkoutLogCopy.search).foregroundStyle(IronroadStyle.muted))
                     .font(IronroadStyle.gameFont(size: 23))
                     .foregroundStyle(IronroadStyle.cream)
@@ -305,7 +305,7 @@ struct AddExercisesButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: "plus").font(.system(size: 18, weight: .bold)).foregroundStyle(TrainPalette.gold)
+                TrainPlus().stroke(TrainPalette.gold, lineWidth: 3).frame(width: 16, height: 16)
                 Text(WorkoutLogCopy.addExercises).font(IronroadStyle.gameFont(size: 23)).foregroundStyle(IronroadStyle.cream)
             }
             .frame(maxWidth: .infinity, minHeight: 60)
