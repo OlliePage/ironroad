@@ -57,7 +57,7 @@ struct HoldClockTests {
         TrainSample.workout([.init("press", sets: 1, rest: 60), .init("plank", sets: 2, rest: 90, kind: .timed), .init("row", sets: 1)])
     }
 
-    private static func holding(_ workout: LiveWorkout = workout()) -> LiveWorkout {
+    private static func holding(_ workout: LiveWorkout = HoldClockTests.workout()) -> LiveWorkout {
         var workout = workout
         workout.bringForward(workout.blocks[1].id)
         workout.startHold(targetSeconds: 45, at: six)
@@ -124,7 +124,8 @@ struct HoldClockTests {
     @Test("A draft kept before there were holds still opens")
     func olderDraft() throws {
         var kept = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(Self.holding())) as? [String: Any])
-        #expect(kept.removeValue(forKey: "hold") != nil)
+        let hold = kept.removeValue(forKey: "hold")
+        #expect(hold != nil)
         #expect(try JSONDecoder().decode(LiveWorkout.self, from: JSONSerialization.data(withJSONObject: kept)).hold == nil)
     }
 }
