@@ -5,8 +5,8 @@
 [Train in Ironroad](2026-12-27-train-in-ironroad-design.md). Lines marked **Ollie** are Ollie's words; everything else is Claude's
 call and can be overruled.
 
-**Working boards (playable):** the last three sections, from "Racing your medals", of <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
-**Pictures:** `design/concepts/train/09-race-your-medals.png`, `09b-medals-paused-finished-rowing.png`, `09c-medals-watch-and-ipad.png`, `09d-winning-a-medal.png`, `09e-medals-missing.png`.
+**Working boards (playable):** the last four sections, from "Racing your medals", of <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
+**Pictures:** `design/concepts/train/09-race-your-medals.png`, `09b-medals-paused-finished-rowing.png`, `09c-medals-watch-and-ipad.png`, `09d-winning-a-medal.png`, `09e-medals-missing.png`, `09f-kinetics-at-the-finish.png`.
 
 ## What it is for
 
@@ -60,8 +60,8 @@ accessibility work.
 | Choosing | `MedalPick` | "Also on the road" under "Run with": one switch for each medal, with its pace and date. The rows above are 58 high instead of 70, so it all fits. "Last time" and "Your best" wear their medal |
 | History | `MedalHist` | A medal beside each winner, in every order. "Fastest" is grouped by distance, the set one first. The rosette leaves this list; lifting keeps it |
 | The road | `MedalRun` | Each medal ghost is tinted its own metal, with a small medal overhead and no name, a little further up the road than the main one. One too far away becomes a small tab at the edge, low down: arrow, medal, gap |
-| The strip | all | A small medal for each, on the line. At true scale 40 m is 2 points, so they are spread just enough not to touch. The order is always right |
-| The map | `MedalMap` | The same small medals along the route, spread the same way |
+| The strip | all | A small medal for each, at its true distance. Those too close together to tell apart stack in a column: above the line when in front of you, below it when behind, the nearest one closest to the line |
+| The map | `MedalMap` | The same small medals at their true place on the route, stacked the same way |
 | The chart | `MedalRun` | A thin line in each metal. The scale still follows you; a medal beyond it waits at the edge |
 | Numbers | `MedalNumbers` | One row: each medal with its gap. The splits show the last three |
 | Paused | `MedalPause` | The same switches under the ghost controls. On the map page the map slides up to make room |
@@ -70,6 +70,23 @@ accessibility work.
 | Watch | `MedalWatch` | Ghosts on the road when near, and all of them on the strip. No edge tabs. It uses the switches last set on the iPhone |
 | iPad | `MedalPad` | As on the iPhone, with the medals on the corner map as well |
 | Log | `MedalLog` | The coin beside the workout's name, where lifting already has its rosette, for every kind, swims included. The best one when there are several. No pace is added to the row. The workout's own page says "Silver, 6 km" |
+
+## The bar and the road must agree
+
+**Ollie:** "there's a massive space between the current runner and Gold (because it looks like Gold is right on the milestone for levelling up the
+calves). Yet on the screen above it, Gold is right there next to the current pace, and there is no milestone… let's just make sure those two things
+are in sync when we actually come to build it."
+
+The first boards pushed the medals apart sideways so that they never touched. That made a 20 m gap look like 500 m. These rules replace it:
+
+1. **Nothing on the bar or the map is ever moved sideways.** You, the ghost, each medal, the level markers and the flag stand at their real metres. The bar is the whole distance set.
+   Only up and down may be used to keep medals apart: 12 points for the first, 6 for each one after it.
+2. **One scale on the road.** The level's stone uses the same scale as the ghosts (`GhostScale`), so whoever has passed it on the bar has passed it on the road.
+   Ghosts further than 48 m are edge tabs, as before. The stone alone is drawn further out, at the scale's own slope at 48 m, so it slides in from the edge about 130 m ahead of you.
+3. **The stone stands at the foot of the wall**, behind the runners, at 78% size, not on the road itself. It moves more slowly than the ground under your feet, and a thing further away should.
+4. **One source.** The road, tabs, bar, map, numbers and chart all read one list of metres worked out once for each frame. No view works out its own.
+
+This replaces a line in plan 07, Task 8: "A stone stands on the road only within the screen's own metres."
 
 ## When medals are missing
 
@@ -116,6 +133,28 @@ there hops down one step as you land, and the old bronze steps off. So the playe
 - **Rows, rides and swims** use the same steps and figure. **iPad:** the same, in the place the map has at the finish. Not drawn.
 - **Watch** (`MedalWatchWon`): the record screen Ollie approved, with the medal in place of the rosette and the light round the edge in its metal. "Silver", "6 km, up from bronze".
 
+## Kinetics at the finish
+
+**Ollie:** "XP gained in the session builds up to unlock different kinetics. Then… effort is forged into kinetics, and then kinetics are the currency.
+Right now, on the finishing screen, it just shows me all the XP gained, and it just says 'Open the chest.'"
+
+The finish of a run, walk, row or ride never showed them, on any board. The lifting finish shows a small "3 Kinetics" and no forging. The order is now
+**medal, XP, forge, chest**, and the forge is the one the app already plays after a Hevy workout, in the top of the screen where the medal was won:
+
+- Gold squares rise from the workout's XP and melt on the anvil. In a card below, a bar fills to 4,000 once for each Kinetic, so the player sees what makes one.
+- Three hammer blows. The third strikes the coin, and "9 Kinetics" counts up. One coin for each flies down to the card, which counts them in.
+- The card stays beside the chest: "9 Kinetics", and what is left over, "1,920 / 4,000 XP". About 5 s, and a tap skips it.
+- **The rule is unchanged:** 4,000 XP makes one Kinetic, the rest carries over, and forging takes nothing from the skills. Every figure is the server's receipt
+  (`KineticsForgeReceipt`), so the leftover from last time is counted. No new rule, no new data.
+- **None forged** (`KinShort`): no hammer. The card says "Next Kinetic" and its bar fills to where it now stands. **No chest:** the card takes the full width.
+  More than nine or so: the coins fly closer together, never for longer than a second.
+- **Nothing eligible** (a result with no receipt): no card.
+- **Watch** (`KinWatch`): one screen after the XP, the coin, "9 Kinetics" and the same bar. **iPad:** as on the iPhone, in the place the map has. Not drawn.
+- **It plays once.** A workout forged here is not forged again when its result is opened in the Log.
+
+The forge belongs to slice 6, whose finish is the first to need it, and does not wait for medals. Lifting keeps the small "3 Kinetics" it already has. Giving it this forge
+as well would make every finish the same, and is a separate small change.
+
 ## Small rules during a workout
 
 **Passing a medal** turns it over once, overhead, in 0.7 s. No words, no buzz: "You're in front" belongs to the main ghost.
@@ -135,14 +174,15 @@ there hops down one step as you land, and the old bronze steps off. So the playe
 - **Ghost.** Each medal is an ordinary `Ghost` with its own 10-second track. START never waits for one: with no signal and no copy it
   runs at its average pace and says so in History, like any other.
 - **Scene.** `JourneyFrame` takes a list of ghosts, main one first, and works out lanes, overhead medals and edge tabs. The strip and the map share
-  one function that spreads the markers.
+  one function that places the markers: true along the line, stacked across it.
 - **Art.** Seven small pictures, drawn by `tools/art/train_medals.py`: a medal and a coin in each metal, and the steps. The runner, sky, road and fireworks exist. The tint is made from the existing figures.
 
 ## Scope and order
 
 | Step | What a player gets | With |
 |---|---|---|
-| 0. Two changes to slice 7 before it is built | Nothing new. It saves building twice: `JourneyFrame` takes a list of ghosts, and "Your best" follows rule 1, so 6 km set offers "Your best 6 km" and not "Your best 5 km" | `sh-train-ghost` |
+| 0. Three changes to slice 7 before it is built | Nothing new. It saves building twice: `JourneyFrame` takes a list of ghosts, the stone uses the ghosts' scale, and "Your best" follows rule 1, so 6 km set offers "Your best 6 km" and not "Your best 5 km" | `sh-train-ghost` |
+| 0b. Kinetics at the finish | The forge and the card after a run or walk; then rows and rides, which share the page | `sh-train-run-recorder` (slice 6), or straight after it |
 | 1. Medals, and winning them | Medals in the Log (swims, rides and rows too) and History, and the climb at the finish of a run saved in Ironroad | `sh-train-medals`, straight after the ghost |
 | 2. Medals on the road | The switches, road, strip, chart, numbers and pause on iPhone, for runs and walks | `sh-train-medals` |
 | 3. Watch, rowing, iPad and bicycle, map | The same there | Inside slices 13, 14, 15 and 16. Each is a small addition to a screen that is being built anyway |
@@ -163,8 +203,9 @@ Exact lane heights and tint strength, checked against the boards; how the switch
 
 Fast tests of the rules: the 47-run fixture gives gold 23 July, silver 22 December and bronze 4 September at 6 km; two runs give only gold; a
 tie; 10.4 km counts as 10; 6.4 km as 6.5; a deleted gold; a walk never beside a run; nearest distance; each of the six rows of missing medals; five 1 km intervals in one workout give one
-medal at most. Of the climb: new bronze, bronze to silver, gold, a first medal, last time better than today. Of the markers: order kept with four within 5 m, and at both ends
-of the strip. One journey on the practice server: switch on two medals, start, pass one, pause, switch the third on, finish, save, watch the climb, see the new medal in the Log.
+medal at most. Of the climb: new bronze, bronze to silver, gold, a first medal, last time better than today. Of the markers, at every 10 m of a 6 km run with three medals: each one within half a
+point of its real place on the bar, none hidden, and the same side of the stone on the road as on the bar. Of the forge: 36,420 XP with 1,500 left over gives 9 and 1,920; 2,428 with
+900 gives none and 3,328; no receipt gives no card. One journey on the practice server: switch on two medals, start, pass one, pause, switch the third on, finish, save, watch the climb, see the new medal in the Log.
 
 ## Not checked
 

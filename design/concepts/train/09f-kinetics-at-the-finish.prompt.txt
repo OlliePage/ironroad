@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model
+date: 2026-12-28
+subject: sh-train-medals concept
+status: proposed
+prompt: A finished run's XP melted, struck and counted into the Kinetics card beside the chest, a run too short to forge one, and the Watch.
