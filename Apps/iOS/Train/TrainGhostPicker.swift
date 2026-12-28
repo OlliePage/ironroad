@@ -5,12 +5,18 @@ import SwiftUI
 struct TrainGhostPicker: View {
     @Bindable var runs: RunsToRace
     let openHistory: () -> Void
+
     private var unit: PaceUnit { JourneyKit.kit(for: runs.activity).pace }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(RaceWords.with(runs.activity))
                 .font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
+            if runs.activity == .cycling, runs.alike.isEmpty {
+                IronroadStyle.wordsText(RaceWords.noRides, size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("train.run.with.no-rides")
+            }
             ForEach(runs.offers) { row($0) }
             TrainAlsoOnTheRoad(runs: runs).padding(.top, 8)
         }
@@ -62,19 +68,26 @@ struct TrainGhostPicker: View {
         case .nobody: Color.clear
         // Until one is picked it is a list, and not somebody to race.
         case .history where offer.item == nil: Image("NavLog").resizable().interpolation(.none).scaledToFit().frame(width: 44, height: 44)
-        default: GhostFigure().opacity(isChosen ? 1 : 0.5)
+        default:
+            // A boat is longer than its place, at two of the screen's pixels to one of its own.
+            let figure = JourneyKit.kit(for: runs.activity).figure
+            GhostFigure(figure: figure, scale: figure == .boat ? 2.0 / 3 : 1).opacity(isChosen ? 1 : 0.5)
         }
     }
 
+    /// A pace falls as it quickens, and a speed rises: "−" is always the smaller figure.
     private var stepper: some View {
-        HStack(spacing: 10) {
-            Button("−") { runs.pace = unit.stepped(runs.pace, isFaster: true) }
-                .buttonStyle(TrainQuietButtonStyle(width: 74, height: 46, text: 28)).accessibilityIdentifier("train.run.pace.faster")
+        let isSpeed = unit == .kilometresPerHour
+        return HStack(spacing: 10) {
+            Button("−") { runs.pace = unit.stepped(runs.pace, isFaster: !isSpeed) }
+                .buttonStyle(TrainQuietButtonStyle(width: 74, height: 46, text: 28))
+                .accessibilityIdentifier(isSpeed ? "train.run.pace.slower" : "train.run.pace.faster")
             Text(RaceWords.steps(of: unit)).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
-            Button("+") { runs.pace = unit.stepped(runs.pace, isFaster: false) }
-                .buttonStyle(TrainQuietButtonStyle(width: 74, height: 46, text: 28)).accessibilityIdentifier("train.run.pace.slower")
+            Button("+") { runs.pace = unit.stepped(runs.pace, isFaster: isSpeed) }
+                .buttonStyle(TrainQuietButtonStyle(width: 74, height: 46, text: 28))
+                .accessibilityIdentifier(isSpeed ? "train.run.pace.faster" : "train.run.pace.slower")
         }
         .padding(.horizontal, 12).padding(.bottom, 12)
     }
@@ -120,7 +133,7 @@ struct TrainRunHistoryPanel: View {
             HStack {
                 Text(RaceWords.history).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.figure)
                 Spacer()
-                IronroadStyle.numberText(RaceWords.count(runs.runs.count, activity: runs.activity), size: 20)
+                IronroadStyle.numberText(RaceWords.count(runs.alike.count, activity: runs.activity), size: 20)
                     .font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
             }
             .padding(.horizontal, 20).padding(.vertical, 12)
@@ -153,7 +166,8 @@ struct TrainRunHistoryPanel: View {
     }
 
     private var list: some View {
-        let list = RunHistoryList(runs.alike, order: order, plannedMetres: runs.target.metres, activity: runs.activity, now: still ?? .now, calendar: .current)
+        let list = RunHistoryList(runs.alike, order: order, plannedMetres: runs.target.metres, activity: runs.activity, isIndoor: runs.isIndoor,
+                                  now: still ?? .now, calendar: .current)
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
                 ForEach(list.sections) { section in

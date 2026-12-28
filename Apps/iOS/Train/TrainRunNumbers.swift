@@ -10,6 +10,8 @@ struct RunActions {
     var keepGoing: () -> Void = {}
     /// Metres the player says it was.
     var type: (Double) -> Void = { _ in }
+    /// The average a gym bike's screen shows. Nil once the field is empty again.
+    var typeWatts: (Double?) -> Void = { _ in }
     var save: () -> Void = {}
     var discard: () -> Void = {}
     /// The finish is closed, with what was paid if it was seen.

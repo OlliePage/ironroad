@@ -34,9 +34,15 @@ public struct LevelStones: Codable, Sendable, Equatable {
     /// Where the strip ends when no distance is set.
     public private(set) var end = 1_000.0
     private var levels: [Skill: Int]
+    /// How much further the strip goes on each time. Nil for a kilometre, as in a run that an older app began.
+    private var stretch: Double?
 
     /// The levels at START.
-    public init(levels: [Skill: Int]) { self.levels = levels }
+    public init(levels: [Skill: Int], stretch: Double = 1_000) {
+        self.levels = levels
+        end = stretch
+        self.stretch = stretch == 1_000 ? nil : stretch
+    }
 
     /// `reached` is the level each skill stands at by the XP on screen, in the
     /// order they are shown. A jump over two levels of one skill names the last.
@@ -57,7 +63,7 @@ public struct LevelStones: Codable, Sendable, Equatable {
             .sorted { $0.atMetres < $1.atMetres }
         let next = self.ahead.first?.atMetres ?? 0
         if !new.isEmpty || metres >= end {
-            end = max(metres + 1_000, next)
+            end = max(metres + (stretch ?? 1_000), next)
         } else if next > end * 1.1 {
             // A guess that only wavers does not redraw the strip.
             end = next

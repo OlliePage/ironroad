@@ -55,8 +55,8 @@ extension WorkoutRecordingKind {
     /// One that can be joined by Bluetooth, to say how far (`MachineSession`).
     public var isOnRowingMachine: Bool { activity == .rowing && isIndoor }
 
-    /// Whether it is drawn on its way. There is no picture of a ride or a swim that moves.
-    public var hasRoad: Bool { [.running, .walking, .rowing].contains(activity) }
+    /// Whether it is drawn on its way. There is no picture of a swim that moves.
+    public var hasRoad: Bool { [.running, .walking, .cycling, .rowing].contains(activity) }
 
     /// The exercise that is drawn doing this, as `ActivityType.pictureTemplateID`. Hevy has no row outdoors.
     public var pictureTemplateID: String? {

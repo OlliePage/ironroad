@@ -69,6 +69,17 @@ struct TrainRecordsTests {
         #expect(store.announcements.isEmpty)
     }
 
+    @Test("A record taken out and put back is not said again, though nobody saw it the first time")
+    func putBack() throws {
+        let store = store(), first = try #require(store.workout?.current)
+        store.isAway = true
+        store.log(.repetitions(9))
+        store.isAway = false
+        store.removeSet(first)
+        store.putBackSet()
+        #expect(store.workout?.row(first)?.loggedAt == clock.now && store.announcements.isEmpty && store.hit == nil)
+    }
+
     @Test("A record put right is not said again, and its rosette goes with the figure")
     func putRight() throws {
         let store = store(), first = try #require(store.workout?.current)

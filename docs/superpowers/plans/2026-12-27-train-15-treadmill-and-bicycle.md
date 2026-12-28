@@ -110,6 +110,33 @@ Changed in `Sources/IronroadCore/Train/`: `Machines/FitnessMachineParser.swift`,
 and location wording says
 rides); `scripts/prepare_testflight.py` if it checks those words; the two privacy documents; `releases.json`.
 
+## Corrected against the code of 28 December 2026
+
+- 15a is cut from pull request 556 and does not wait for `sh-train-machines`: slice 14's readers (`in-train-machine-bytes`) are in it.
+- `MachineRawLogTests` is in `MachineLinkRulesTests.swift`, and `GhostChoicesTests` in `GhostRaceTests.swift`.
+- The function is `GhostChoices.offers(from:plannedMetres:activity:isIndoor:pace:picked:now:calendar:)`. `GhostChoices.among(_:isIndoor:)` keeps the
+  rides of one sort for the History list and the medals as well.
+- `PowerAverage.samples(to: end)` takes the end of the workout, so that no sample is longer than it. A Concept2's samples all have the average,
+  because its monitor sends no watts of the moment. What stands on its monitor at the first word may be the last person's, also when it says that it is
+  under way, and is left out: the average is of what is ridden from there.
+- The history's distance for a ride paid without one comes from its track, else its outing, else the one set Hevy logged for it. That
+  last covers a gym bike that a Watch recorded without a distance and Hevy with one: it was in no list before.
+- `isIndoor` is left out of the answer, not sent as null, where nothing says it.
+- 15c is cut from 15a joined with the river (`sh-train-row`, pull request 562), whose `JourneyKit` it adds a kit to. It does not wait for the
+  Bluetooth link: a machine gives its distance as a `RaceDistanceSource`, and its watts and turns to `LiveRun.hear(_:at:)`.
+- What a workout is paid by is said once, in `RunBody.evidence(metres:activeSeconds:)`, for the preview and for what is sent.
+- `RunPreviewTests` and `RunDistanceFilterTests` are in `RunDistanceTests.swift`; `Ghost` and `GhostChoicesTests` in `GhostRaceTests.swift`.
+- `JourneyKit.metresToOne` is 4 for a ride. The board `Ride` has 1.15 points a metre, a quarter of a run's 4.6: at 30 km/h two riders are soon 50 m
+  apart, which on foot is out of sight.
+- **No rider with a foot down.** The contract's own line for `RidePause` is "sits still on the bicycle, hands on the bars, both feet on the pedals", which
+  is the drawing the pedals stopped at. No new art.
+- With no machine the finish also has room for the average watts on the bike's own screen. They may be left empty: the ride is then paid by its time, at
+  half. Typed watts go to the server and not to Health, which holds what was measured.
+- `racesIndoor` keeps the History, the pace, the medals and the last time of rides indoors apart from those outdoors, on the device as on the server.
+- **Waits for other branches:** the Watch beside a ride (`BesideState`, `WatchBesideScreenTests`, `aRideAsksTheWatch`), which is slices 12 and 14b, and
+  joining a bike, which is slice 14b and Task 5.
+- An indoor ride now takes part in the medals of `MedalKind.indoorCycling`, which until now only Hevy's and older outings did.
+
 ## Tasks
 
 ### Task 1: Read this plan again against the code of that day
@@ -141,15 +168,15 @@ either is set take speed and distance and stop.
 (5); 9 heart rate (1); 10 effort (1); 11 seconds (2); 12 seconds left (2). Distance is bit 4 here and bit 2 elsewhere.
 A PM5 on a bike uses Concept2's format already read in slice 14, with `averageWatts` from `0033`.
 
-- [ ] Failing `FitnessMachineParserTests`, bytes worked out by hand. Treadmill `0C 05 B0 04 29 09 00 0F 00 09 00 96 BE 02` is
+- [x] Failing `FitnessMachineParserTests`, bytes worked out by hand. Treadmill `0C 05 B0 04 29 09 00 0F 00 09 00 96 BE 02` is
   3.333 m/s, 2,345 m, 150 beats, 702 s. The same with bit 5 set as well gives speed and distance only. `resistanceOneOrTwoBytes`:
   bike `FE 0B A8 0C B8 0B B4 00 B0 00 4C 36 00 0A 00 D4 00 C9 00 2C 01 58 02 0A 94 81 06` (27 bytes) is 9.0 m/s, 90 turns, 13,900
   m, 212 W, average 201 W, 148 beats, 1,665 s; with `0A 00` cut to `0A` (26 bytes) every figure is the same; cut to 20 bytes it is
   9.0 m/s, 90 turns, 13,900 m and nothing more.
-- [ ] Failing `MachineOdometerTests`: `theBeltRunsOnWhilePaused`: 1,000, set aside, 1,080, taken up again, 1,090 gives 1,010. A
+- [x] Failing `MachineOdometerTests`: `theBeltRunsOnWhilePaused`: 1,000, set aside, 1,080, taken up again, 1,090 gives 1,010. A
   treadmill read every second whose figure moves 100 m at a time, 36 s apart, gives 1,000 and then 1,100 with no jump. A bike's
   reset at a paused console goes on from what was reached.
-- [ ] Failing `MachineRawLogTests`: `heartRateIsBlanked` for both packets above: `96` and `94` become `00` and nothing else
+- [x] Failing `MachineRawLogTests`: `heartRateIsBlanked` for both packets above: `96` and `94` become `00` and nothing else
   changes; a treadmill packet with bit 5 or 6 set is cut before that field, because where its heart rate sits is not known.
 - [ ] `PKG 'FitnessMachineParserTests|MachineOdometerTests|MachineRawLogTests'`, expect missing members, implement, pass, commit.
 
@@ -166,7 +193,7 @@ The common standard sends the watts of the moment: each value holds until the ne
 Concept2 sends no watts, only the average of the piece (`averageWatts`): keep it with the piece's seconds, and weight the pieces
 after a reset. Where a reading has both, `watts` is used.
 
-- [ ] Failing `PowerAverageTests`: 100 W for 60 s then 200 W for 30 s is 133.3. 200 W for 60 s then 0 W for 60 s is 100.
+- [x] Failing `PowerAverageTests`: 100 W for 60 s then 200 W for 30 s is 133.3. 200 W for 60 s then 0 W for 60 s is 100.
   `alwaysZeroIsNotMeasured` is nil. A pause of 60 s at 250 W changes nothing. Concept2: 201 W at 600 s, a reset, 150 W at 300 s is
   184.0. 100 W for 57 s, then one reading of 200 W and 30 s of silence, is 105.0. Encode, decode, carry on.
 - [ ] `PKG PowerAverageTests`, implement, 7 pass, commit.
@@ -181,12 +208,12 @@ distance as logged; an older `diary_outing` of kind `cycling` whose ride has an 
 because the app sends a distance for every outdoor ride that has one; any other ride with a distance is outdoor. Runs and rows
 without a track say null.
 
-- [ ] Failing tests in `SQLiteActivityTrackStoreTests`: an indoor ride recorded here, whose record has no distance, is listed at
+- [x] Failing tests in `SQLiteActivityTrackStoreTests`: an indoor ride recorded here, whose record has no distance, is listed at
   13,900 m and `isIndoor` true. `anOldIndoorRideIsIndoor`: a diary outing of kind `cycling` and 20,000 m beside a record with no
   distance. `aMarkedIndoorRideIsIndoor`: kind `indoorCycling`, 20,000 m, with no record at all. A Hevy indoor bike of 10,000 m is
   indoor. An outdoor Health ride is outdoor. A ride with no distance anywhere is absent. `ActivityTrackRouteTests`: a `cycling`
   track is taken when its record has no distance; slice 6's app still decodes the answer.
-- [ ] Failing `GhostChoicesTests`: an indoor ride is offered indoor rides only, an outdoor one outdoor only, a run every run; none
+- [x] Failing `GhostChoicesTests`: an indoor ride is offered indoor rides only, an outdoor one outdoor only, a run every run; none
   gives Set a pace and Nobody.
 - [ ] Implement, `./scripts/test.sh`, commit. Review and merge 15a, release the server.
 
@@ -263,7 +290,7 @@ with no `race`. If slice 11b is in, its panel reads km and km/h.
 - [ ] Slice 6's panel of kinds gains "Outdoor ride" and "Indoor ride"; indoors has the "Machine" line. "No rides to race yet.
   This one will be here next time." where there are none. The finish shows distance, time, km/h and last time, then the skills the
   server pays; the
-  title is "Stationary bike" indoors, as drawn, and "Outdoor ride" outdoors, both in `RunCopy`.
+  title is "Gym bike" indoors and "Outdoor cycle" outdoors, the names of the ten exercises (28 December 2026).
 - [ ] Photograph every state beside its board on both devices, the iPad wide, tall and narrow, and mend. Scripts `bike`, `bikeNoWatts`,
   `concept2Bike`.
 - [ ] `TrainRideTests` on the practice server, iPhone 17 Pro and iPad: join, ride, app closed part way, finish, save: paid by

@@ -38,7 +38,7 @@ enum RunRecording {
             heart: { heart },
             heartReference: { cardio.maximumHeartRate.map { .init(maximumHeartRate: $0, restingHeartRate: cardio.restingHeartRate) } },
             prepare: { kind in
-                await recorder.ask(for: kind.activity)
+                await recorder.ask(for: kind)
                 if kind.isMeasured, measures { await GPSDistanceSource.ask() }
             },
             timeAlert: LocalRestAlert(request: TimeAlert.request, category: TimeAlert.category), askForAlerts: askForAlerts, timeIsUp: { ring() },

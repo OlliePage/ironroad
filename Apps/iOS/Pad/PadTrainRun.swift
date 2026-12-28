@@ -105,7 +105,7 @@ private struct PadRunPaused: View {
         RunTimeline(read: read) { reading in
             let page = RunNumbers(reading)
             VStack(spacing: 0) {
-                RunHeldRoad(metres: reading.body.metres ?? 0, ground: reading.body.ground, words: page.paused ?? "", size: 52, edge: 76)
+                RunHeldRoad(metres: reading.body.metres ?? 0, kit: .kit(for: reading.body.activity), words: page.paused ?? "", size: 52, edge: 76)
                     // The line has its room from the road, and the buttons stay where they are.
                     .frame(height: page.line == nil ? road : road - 56)
                 HStack(alignment: .bottom, spacing: 24) {

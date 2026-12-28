@@ -12981,7 +12981,7 @@
       "id": "in-train-ride-history",
       "area": "ingest",
       "title": "Rides are paid by effort and can be raced",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "A ride's power and distance are kept and paid.",
       "depends": [
@@ -12990,8 +12990,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-15-treadmill-and-bicycle.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/in-train-ride-history — the bytes of a treadmill and a bike, a ride's watts, and past rides in the history"
     },
     {
       "id": "sh-small-faults-dec",
@@ -14418,6 +14419,22 @@
       "session": "claude/sh-train-watch-beside — What the iPhone shows of the Watch's heart rate, and the Watch's page while it helps"
     },
     {
+      "id": "sh-train-watch-correct",
+      "area": "shell",
+      "title": "Put a finished set right on the Watch",
+      "status": "active",
+      "size": "S",
+      "summary": "On the Watch, a set of an exercise you have finished is changed where it stands. It is not logged again, no rest starts, and your place in the workout stays. The set logged last keeps Undo, and a done set taken out by mistake can be put back on iPhone, iPad and Watch.",
+      "session": "claude/sh-train-watch-correct — A finished set is changed where it stands on the Watch, by the iPhone's own rule",
+      "depends": [
+        "sh-train-finished-list",
+        "sh-train-watch-lifting"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition to Train; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-watch-run",
       "area": "shell",
       "title": "Run from the Watch",
@@ -14454,7 +14471,7 @@
       "id": "sh-train-treadmill-bike",
       "area": "shell",
       "title": "Treadmill and bicycle",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Join a treadmill or a bike and ride or run against the ghost. Not finished until it has worked on real machines.",
       "depends": [
@@ -14463,8 +14480,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-15-treadmill-and-bicycle.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-treadmill-bike — the ride, indoors and out: its rules, its recording and the bicycle on the road"
     },
     {
       "id": "sh-train-map",

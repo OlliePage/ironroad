@@ -204,6 +204,53 @@ struct RunPreviewTests {
         #expect(RunPreview.read(typed, at: start + 100) == .checkDistance)
     }
 
+    private static func ride(isIndoor: Bool, metres: Double?, seconds: Double, watts: Double? = nil, totals: [XPForecastScoringContextPayload.Totals] = [])
+        -> RunBody {
+        var body = RunBody(runID: UUID(), activity: .cycling, isIndoor: isIndoor, plannedMetres: nil, startedAt: start,
+                           distanceSource: isIndoor ? .typed : .gps, figures: player(totals: totals))
+        if let metres { body.reach(metres, at: start + seconds) }
+        body.typedWatts = watts
+        return body
+    }
+    private static func base(_ body: RunBody, _ seconds: Double) throws -> ActivityScore {
+        try ActivityScoring.score(body.evidence(metres: body.distance, activeSeconds: seconds), version: .v9)
+    }
+
+    @Test("A ride indoors is paid by its watts, however far the bike says it went", arguments: [10_000.0, 20_000, nil])
+    func paidByWatts(metres: Double?) throws {
+        let body = Self.ride(isIndoor: true, metres: metres, seconds: 1_800, watts: 150), score = try Self.base(body, 1_800)
+        #expect(score.method == .performancePower && abs(score.baseXP - 4_200) < 0.005)
+        #expect(abs((score.skillShares[.endurance] ?? 0) - 4_200) < 0.005 && abs((score.skillShares[.quads] ?? 0) - 1_386) < 0.005
+            && abs((score.skillShares[.glutes] ?? 0) - 1_386) < 0.005 && score.skillShares[.calves] == nil)
+        let shown = try Self.figures(body, 1_800), graded = try WorkoutScoring.grade(baseXPBySkill: score.skillShares, version: .v9, totalsBefore: [:])
+        #expect(shown.bySkill == graded.progressionBeforeEnergy)
+    }
+
+    @Test("With no watts it is paid by its time, at half, and outdoors by its distance")
+    func noWattsPaysByTime() throws {
+        let still = Self.ride(isIndoor: true, metres: 20_000, seconds: 1_800), indoors = try Self.base(still, 1_800)
+        #expect(indoors.method == .durationEstimate && abs(indoors.baseXP - 2_100) < 0.005)
+        #expect(try Self.figures(still, 1_800).nextLevel == nil)
+        let outdoors = try Self.base(Self.ride(isIndoor: false, metres: 20_000, seconds: 2_400, watts: 150), 2_400)
+        #expect(outdoors.method == .performanceDistance && abs(outdoors.baseXP - 12_096) < 0.005)
+        // Before anything has said its watts or its way there is no figure to show.
+        #expect(RunPreview.read(Self.ride(isIndoor: true, metres: nil, seconds: 0), at: start + 60) == .noDistance)
+    }
+
+    @Test("A ride's next level is as far off as its watts bring it")
+    func nextLevelOfARide() throws {
+        func ride(had: Double, metres: Double = 13_500, seconds: Double = 1_800) throws -> RunPreviewFigures {
+            let totals = [XPForecastScoringContextPayload.Totals(skill: "endurance", earned: had, granted: 0, decayed: 0, muscleMemory: 0)]
+                + ["quads", "glutes"].map { .init(skill: $0, earned: 5_000_000, granted: 0, decayed: 0, muscleMemory: 0) }
+            return try Self.figures(Self.ride(isIndoor: true, metres: metres, seconds: seconds, watts: 150, totals: totals), seconds)
+        }
+        let need = Double(LevelCurve.xp(forLevel: 62)), paid = try #require(try ride(had: need - 9_000).bySkill[.endurance])
+        // A tenth of what it has paid is still to go, and so is a tenth of the way.
+        let next = try #require(try ride(had: need - paid * 1.1).nextLevel)
+        #expect(next.skill == .endurance && next.level == 62 && abs(next.metresAway - 1_350) < 1)
+        #expect(try ride(had: need - paid * 1.1, metres: 400, seconds: 50).nextLevel == nil)
+    }
+
     @Test("With no distance it is paid by its time, and only once it is finished")
     func paidByItsTime() throws {
         func total(_ activity: ActivityType, isIndoor: Bool, typed: Double?, seconds: Double) throws -> Double {

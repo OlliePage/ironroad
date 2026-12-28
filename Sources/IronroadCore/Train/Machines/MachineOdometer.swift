@@ -50,6 +50,7 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
     /// When a figure last came, the same one or another.
     private var figuredAt: Date?
     private var movingSince: Date?
+    private var isSetAside = false
 
     /// - Parameters:
     ///   - secondsAlready: how long ago START was when the machine was first heard.
@@ -62,6 +63,10 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
         self.isOurs = isOurs
         self.notBefore = notBefore
     }
+
+    /// While the player is paused and stands beside a belt that runs on, what it
+    /// counts is followed and is not theirs. A rower or a bike stops by itself.
+    public mutating func setAside(_ on: Bool) { isSetAside = on }
 
     /// Takes every reading, also one with no distance: only from those can it
     /// tell that a machine shares none.
@@ -96,14 +101,14 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
             // The new piece counts from 0. After one wild reading, though, the
             // right figure is a fall too, and would count the whole row twice.
             note(.reset(at: old))
-            if new <= believable { metres += new }
+            if new <= believable { count(new) }
             machineSeconds = nil
             follow(new, now)
         } else if new - old > believable {
             note(.jump(new - old))
             follow(new, now)
         } else if new > old {
-            metres += new - old
+            count(new - old)
             follow(new, now)
         }
         // A smaller fall is held, so that what comes back is not counted twice.
@@ -145,6 +150,8 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
 
     /// The machine's own figures now, to know the same piece by.
     public var figures: MachineFigures? { figure.map { MachineFigures(metres: $0, seconds: machineSeconds ?? 0) } }
+
+    private mutating func count(_ rise: Double) { if !isSetAside { metres += rise } }
 
     private mutating func follow(_ new: Double, _ now: Date) { (figure, changedAt) = (new, now) }
 

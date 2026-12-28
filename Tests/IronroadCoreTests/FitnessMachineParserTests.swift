@@ -6,6 +6,9 @@ import Testing
 struct FitnessMachineParserTests {
     static let whole = "FF 0A 3A 8C 00 00 6F 00 6F 00 FE 00 FB 00 7B 00 71 1F 00"
     static let strokes = "00 01 00 43 00 00 00 00 00 FF"
+    /// These two are worked out by hand, until there is a recording of real ones.
+    static let treadmill = "0C 05 B0 04 29 09 00 0F 00 09 00 96 BE 02"
+    static let bike = "FE 0B A8 0C B8 0B B4 00 B0 00 4C 36 00 0A 00 D4 00 C9 00 2C 01 58 02 0A 94 81 06"
 
     @Test("Each figure is found by the flags before it")
     func figures() throws {
@@ -25,6 +28,24 @@ struct FitnessMachineParserTests {
         let short = try FitnessMachineParser.rower(hexBytes(Self.whole.replacing("7B 00", with: "7B")))
         #expect(short == whole)
         #expect(short.beatsPerMinute == 113 && short.machineSeconds == 31)
+    }
+
+    @Test("A treadmill's speed is hundredths of a kilometre an hour, and nothing after a pace is trusted")
+    func treadmill() throws {
+        let whole = try FitnessMachineParser.treadmill(hexBytes(Self.treadmill))
+        #expect(whole == MachineReading(kind: .running, metres: 2_345, machineSeconds: 702, metresPerSecond: 1_200.0 / 360, beatsPerMinute: 150))
+        let withPace = try FitnessMachineParser.treadmill(hexBytes(Self.treadmill.replacing("0C 05", with: "2C 05")))
+        #expect(withPace == MachineReading(kind: .running, metres: 2_345, metresPerSecond: 1_200.0 / 360))
+    }
+
+    @Test("A bike's watts and heart rate are found whichever width its resistance has")
+    func resistanceOneOrTwoBytes() throws {
+        let whole = try FitnessMachineParser.indoorBike(hexBytes(Self.bike))
+        #expect(whole == MachineReading(kind: .cycling, metres: 13_900, machineSeconds: 1_665, metresPerSecond: 9, cadence: 90, watts: 212,
+                                        averageWatts: 201, beatsPerMinute: 148))
+        #expect(try FitnessMachineParser.indoorBike(hexBytes(Self.bike.replacing("0A 00", with: "0A"))) == whole)
+        let cut = try FitnessMachineParser.indoorBike(Array(hexBytes(Self.bike).prefix(20)))
+        #expect(cut == MachineReading(kind: .cycling, metres: 13_900, metresPerSecond: 9, cadence: 90))
     }
 
     @Test("A message cut short gives what is certain and nothing after it")
