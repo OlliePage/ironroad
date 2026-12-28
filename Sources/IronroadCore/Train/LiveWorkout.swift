@@ -110,6 +110,11 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     /// The exercise the player is on. The next set comes from it, or from its
     /// superset, until that is done.
     public private(set) var front: UUID?
+    /// The exercise the player opened by hand, or took a set back in. Until a
+    /// set is logged it goes before its superset's turn, or a mistake in the
+    /// partner's last set could not be reached. Optional, as a draft of an
+    /// earlier version has none.
+    public private(set) var opened: UUID?
     public private(set) var distanceClock: DistanceClock?
     public var figures: TrainFiguresPayload
     /// The XP figure on screen, which never falls because of a sum done again.
@@ -149,6 +154,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
 
     /// The next set to log, or nil once every one is.
     public var current: RowReference? {
+        if let block = opened.flatMap(block), let row = block.firstLeft { return RowReference(block: block.id, row: row.id) }
         let group = superset(of: front)
         // Within a superset the partner with the fewest sets done is next, so
         // two exercises go A1, B1, A2, B2. The first in the routine breaks a tie.
@@ -161,6 +167,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     /// The exercise on the page: the one the next set comes from, or one just
     /// finished, which stays until the player goes on.
     public var inHand: UUID? {
+        if let opened { return opened }
         guard let current, superset(of: front).contains(where: { $0.id == current.block }) else { return front }
         return current.block
     }
@@ -188,7 +195,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
 
     /// The neighbouring exercises that share this one's superset number, itself
     /// included. Hevy may use a number again further down, which is another one.
-    private func superset(of id: UUID?) -> [Block] {
+    public func superset(of id: UUID?) -> [Block] {
         guard let index = blocks.firstIndex(where: { $0.id == id }) else { return [] }
         guard let number = blocks[index].supersetID else { return [blocks[index]] }
         var first = index, last = index
@@ -232,6 +239,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         if distanceClock?.row == reference { distanceClock = nil }
         // The next set is looked for from here.
         front = reference.block
+        opened = nil
         startRest(after: reference, at: instant)
     }
 
@@ -284,15 +292,18 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         change(reference) { $0.set = $0.set.with { $0.kind = kind } }
     }
 
-    /// The sets still to come that held the same weight follow it.
-    public mutating func setWeight(_ kilograms: Double?, _ reference: RowReference) {
-        guard let block = blocks.firstIndex(where: { $0.id == reference.block }),
-              let row = blocks[block].rows.firstIndex(where: { $0.id == reference.row }) else { return }
-        let old = blocks[block].rows[row].set.weightKilograms
-        for index in row..<blocks[block].rows.count {
-            let other = blocks[block].rows[index]
-            guard index == row || (other.loggedAt == nil && other.set.weightKilograms == old) else { continue }
-            blocks[block].rows[index].set = other.set.with { $0.weightKilograms = kilograms }
+    /// The sets after this one, still to do, that hold its weight.
+    public func following(_ reference: RowReference) -> Set<UUID> {
+        guard let rows = block(reference.block)?.rows, let index = rows.firstIndex(where: { $0.id == reference.row }) else { return [] }
+        return Set(rows[(index + 1)...].filter { $0.loggedAt == nil && $0.set.weightKilograms == rows[index].set.weightKilograms }.map(\.id))
+    }
+
+    /// The sets still to come that held the same weight follow it. A weight
+    /// typed or stepped changes many times on its way: hand in those that held
+    /// it at the start, or it would pick up another set's weight as it passes it.
+    public mutating func setWeight(_ kilograms: Double?, _ reference: RowReference, following: Set<UUID>? = nil) {
+        for row in (following ?? self.following(reference)).union([reference.row]) {
+            change(RowReference(block: reference.block, row: row)) { $0.set = $0.set.with { $0.weightKilograms = kilograms } }
         }
     }
 
@@ -309,6 +320,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         }
         if rest?.after == reference { rest = nil }
         front = id
+        opened = id
     }
 
     public mutating func addSet(to id: UUID, id rowID: UUID) {
@@ -324,20 +336,23 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     public mutating func removeSet(_ reference: RowReference) {
         guard let block = blocks.firstIndex(where: { $0.id == reference.block }) else { return }
         blocks[block].rows.removeAll { $0.id == reference.row }
-        if rest?.after == reference { rest = nil }
+        // Nothing is left to rest for once every set is done.
+        if rest?.after == reference || current == nil { rest = nil }
         if distanceClock?.row == reference { distanceClock = nil }
     }
 
     public mutating func bringForward(_ id: UUID) {
         guard block(id) != nil else { return }
         front = id
+        opened = id
         if distanceClock?.row.block != id { distanceClock = nil }
     }
 
-    /// Below now it is over.
+    /// Below now it is over, and what is put on a rest already over counts from now.
     public mutating func moveRest(by seconds: TimeInterval, now: Date) {
-        guard let end = rest?.endsAt.addingTimeInterval(seconds) else { return }
-        if end > now { rest?.endsAt = end } else { rest = nil }
+        guard let rest else { return }
+        let end = (seconds > 0 ? max(rest.endsAt, now) : rest.endsAt).addingTimeInterval(seconds)
+        self.rest = end > now ? Rest(after: rest.after, startedAt: rest.startedAt, endsAt: end) : nil
     }
 
     /// How long the rest was to be, whatever has since been put on it or taken off.

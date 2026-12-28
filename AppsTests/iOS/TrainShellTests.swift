@@ -143,6 +143,18 @@ struct TrainShellTests {
         }
     }
 
+    @Test("The rest's alert, tapped, brings the workout in front of a result left open")
+    func tappedAlert() async throws {
+        let shell = try await Self.shell(width: 402, page: .home)
+        defer { shell.host.close() }
+        shell.inbox.presentedDetail = .canonical(try phoneOutcomeFixture())
+        try await Self.settle()
+        #expect(shell.inbox.presentedDetail != nil)
+        PhoneWorkoutRouter.shared.pending = true
+        try await Self.settle()
+        #expect(shell.place.train.isWorkoutOpen && shell.inbox.presentedDetail == nil && !PhoneWorkoutRouter.shared.pending)
+    }
+
     @Test("On a small iPad a long routine name is whole beside a clock that has gone past the hour")
     func longName() async throws {
         let start = TrainFixture.start

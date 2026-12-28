@@ -313,6 +313,67 @@ final class IronroadTrainTests: XCTestCase {
         waitForRows(1, "back again")
     }
 
+    /// iPhone and iPad: the next set's strip slides in under the finger that
+    /// logged the one before, and a second touch must not log that one too, at
+    /// whatever count was passing. The motion is held 200 ms after the tap, and
+    /// then when it is over.
+    func testATapOnASlidingStripLogsNothing() throws {
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        for (milliseconds, rows) in [("200", 5), ("600", 6)] {
+            app = XCUIApplication()
+            app.launchArguments = ["--ironroad-train-state", UIDevice.current.userInterfaceIdiom == .pad ? "PadSet" : "Main",
+                                   "--ironroad-train-moment", milliseconds]
+            app.launch()
+            waitForRows(5, "as it opens")
+            app.buttons["train.rep.8"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            sleep(2)
+            waitForRows(rows, "a tap after \(milliseconds) ms")
+            app.terminate()
+        }
+    }
+
+    /// iPhone and iPad: one of a superset is wrong, and its partner is on the page already.
+    func testAMistakeInASupersetCanBeTakenBack() throws {
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        launch()
+        startWorkout()
+        for rows in 1...6 { log(8, rows: rows) }
+        tap("train.next-exercise")
+        exercise(is: "Lateral Raise")
+        log(15, rows: 0)
+        exercise(is: "Rope Pushdown")
+        app.descendants(matching: .any).matching(identifier: "train.exercise").matching(NSPredicate(format: "label CONTAINS 'Lateral Raise'")).firstMatch.tap()
+        exercise(is: "Lateral Raise")
+        waitForRows(1, "the partner's set")
+        tap("train.undo")
+        waitForRows(0, "undone")
+    }
+
+    /// iPad, whose list has the finished exercises too.
+    func testAFinishedExerciseStaysOpenAfterTheRest() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "An iPhone does not list them")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        launch()
+        startWorkout()
+        for count in 1...6 { log(8, rows: count) }
+        // To the very end of it, with the kind of a set open: the page stays.
+        for _ in 1...8 { tap("train.rest.less") }
+        app.buttons.matching(identifier: "train.block").element(boundBy: 2).tap()
+        XCTAssertTrue(element("train.panel.kind").waitForExistence(timeout: 5))
+        let over = expectation(for: NSPredicate(format: "label == 'Rest over'"), evaluatedWith: app.staticTexts["train.rest"])
+        wait(for: [over], timeout: 60)
+        XCTAssertFalse(element("train.panel.kind").waitForNonExistence(timeout: 3), "The exercise changed under an open panel")
+        tap("train.kind.failure")
+        waitForRows(6, "still there")
+        tap("train.next-exercise")
+        waitForRows(0, "the next exercise")
+        app.descendants(matching: .any).matching(identifier: "train.exercise").element(boundBy: 0).tap()
+        waitForRows(6, "opened again")
+        XCTAssertFalse(app.buttons["train.next-exercise"].waitForNonExistence(timeout: 3), "It went on by itself")
+        tap("train.undo")
+        waitForRows(5, "undone")
+    }
+
     /// The exercise that comes next opens as the rest ends, with nobody touching it.
     func testTheNextExerciseOpensByItself() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The same on both")
