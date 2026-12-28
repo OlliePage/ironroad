@@ -3074,7 +3074,7 @@
       "id": "sh-one-routine-screen",
       "area": "shell",
       "title": "One screen for choosing a routine",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Planning the week and TRAIN open the same Your routines screen, with the same folders, search, XP and past sessions. Only the line at the top, what is already ticked and the button differ. Beside the routines stands Exercises, for a one-off run, walk, cycle, swim, row or any single exercise, outdoors or in the gym, set by distance, by time or with no target, and never saved as a routine.",
       "depends": [
@@ -3087,7 +3087,8 @@
         "docs/superpowers/plans/2026-12-28-one-routine-screen.md"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-one-routine-screen — One screen for planning and TRAIN: the server and the list's model first"
     },
     {
       "id": "sh-complication",
@@ -6452,6 +6453,37 @@
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
       "updated": "2026-09-10"
+    },
+    {
+      "id": "sh-plan-exercises",
+      "area": "shell",
+      "title": "Exercises in the week",
+      "status": "active",
+      "size": "M",
+      "summary": "Plan a run, walk, cycle, swim or row for a day, by distance or time.",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-one-routine-screen-apps — planning a run or a swim in the apps, joined to the server's part",
+      "depends": [
+        "sh-train-exercises",
+        "sh-one-routine-screen"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
+      "id": "sh-plan-one-lift",
+      "area": "shell",
+      "title": "One lift in the week",
+      "status": "active",
+      "size": "S",
+      "summary": "Plan a single lift for a day from All exercises, with last time's sets.",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-plan-one-lift — server's part first, then All exercises while planning",
+      "depends": [
+        "sh-plan-exercises"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
     },
     {
       "id": "sh-watch-progression-items",

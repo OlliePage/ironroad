@@ -5,6 +5,8 @@ import SwiftUI
 struct ExercisesList: View {
     /// The one that is open beside it, on an iPad.
     var chosen: WorkoutRecordingKind?
+    /// Whether one is planned by itself for today.
+    var isPlanned: (WorkoutRecordingKind) -> Bool = { _ in false }
     /// False where this device cannot record one, and then there are only the others.
     var records = true
     let open: (WorkoutRecordingKind) -> Void
@@ -32,7 +34,15 @@ struct ExercisesList: View {
                 .lineLimit(1).fixedSize()
                 .frame(maxWidth: .infinity, alignment: .leading)
             ForEach(kinds, id: \.self) { kind in
-                Button(kind.choice) { open(kind) }
+                Button { open(kind) } label: {
+                    VStack(spacing: 0) {
+                        Text(kind.choice)
+                        if isPlanned(kind) {
+                            Text(ChooserCopy.plannedToday).font(IronroadStyle.gameFont(size: 13)).foregroundStyle(IronroadStyle.figure)
+                                .accessibilityIdentifier("train.exercises.planned")
+                        }
+                    }
+                }
                     .buttonStyle(ExerciseKindButtonStyle(isChosen: kind == chosen))
                     .accessibilityIdentifier("train.exercises.\(kind.activity.rawValue).\(kind.isIndoor ? "indoor" : "outdoor")")
             }
@@ -112,29 +122,5 @@ private struct ExerciseKindButtonStyle: ButtonStyle {
                     .overlay { shape.strokeBorder(isChosen ? IronroadStyle.figure : TrainPalette.quietEdge, lineWidth: isChosen ? 2 : 1) }
             }
             .contentShape(shape)
-    }
-}
-
-/// The way in, on TRAIN.
-struct TrainExercisesTile: View {
-    let isPad: Bool
-    let open: () -> Void
-
-    var body: some View {
-        Button(action: open) {
-            VStack(spacing: 4) {
-                ExercisePictureImage(assetName: "ExerciseRunner").frame(width: isPad ? 76 : 58, height: isPad ? 76 : 58)
-                Text(WorkoutLogCopy.exercisesHead).font(IronroadStyle.gameFont(size: isPad ? 24 : 20)).foregroundStyle(IronroadStyle.cream)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: isPad ? 140 : 112)
-            .background {
-                let shape = RoundedRectangle(cornerRadius: 8)
-                shape.fill(TrainPalette.card.opacity(0.93)).overlay { shape.strokeBorder(TrainPalette.edge) }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("train.exercises.open")
     }
 }

@@ -136,9 +136,8 @@ final class IronroadJourneyTests: XCTestCase {
         open("--ironroad-home-first")
         try server.connect(app)
         tap("phone.navigation.train")
-        see("train.start", 20)
-        // On an iPhone the routine that was chosen is in the card and no longer in the list.
-        if !words("train.card.title").hasPrefix("Legs A") { tapInView("train.routine.r-legs-a") }
+        see("chooser.press", 20)
+        app.routineRow("r-legs-a").tap()
         startWorkout()
         read("train.exercise.name", "== 'Squat'")
         log(8, rows: 1)
@@ -399,8 +398,8 @@ final class IronroadJourneyTests: XCTestCase {
         open("--ironroad-home-first")
         try server.connect(app)
         tap("phone.navigation.train")
-        see("train.start", 20)
-        if !words("train.card.title").hasPrefix("Legs A") { tapInView("train.routine.r-legs-a") }
+        see("chooser.press", 20)
+        app.routineRow("r-legs-a").tap()
         startWorkout()
         log(8, rows: 1)
         allowAlerts()
@@ -508,16 +507,15 @@ final class IronroadJourneyTests: XCTestCase {
         tapInView("phone.home.forecast.set-up")
         see("phone.forecast.plan")
         tapInView("phone.forecast.plan.add")
-        see("phone.forecast.picker")
+        see("chooser")
         let search = app.textFields["Search routines and past sessions"].firstMatch
         check(search.waitForExistence(timeout: 10), "There is no search")
         if !isLost {
             search.tap()
             search.typeText("swim")
         }
-        tap("phone.forecast.picker.past.activity:activity-health-5f1d2c3b-4a59-4e6f-8a7b-9c0d1e2f3a4b")
-        // The sheet's own identifier overrides the button's.
-        tap(app.buttons["Add"].firstMatch, "Add")
+        tap("chooser.row.past.activity:activity-health-5f1d2c3b-4a59-4e6f-8a7b-9c0d1e2f3a4b")
+        tap("chooser.press")
         see("phone.forecast.plan.repeats")
         tap("phone.panel.back")
         see("phone.home.forecast.session.plan-swim")
@@ -569,10 +567,9 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.panel.back")
         tapInView("phone.home.forecast.edit")
         tapInView("phone.forecast.plan.add-another")
-        see("phone.forecast.picker")
-        if !isLost, !element("phone.forecast.picker.routine.r-hills").exists { tap("phone.forecast.picker.folder.f2") }
-        tap("phone.forecast.picker.routine.r-hills")
-        tap(app.buttons["Add"].firstMatch, "Add")
+        see("chooser")
+        if !isLost { app.routineRow("r-hills").tap() }
+        tap("chooser.press")
         dismissAlert("A routine that was not added")
     }
 
@@ -1020,7 +1017,7 @@ final class IronroadJourneyTests: XCTestCase {
     }
 
     private func startWorkout(line: UInt = #line) {
-        tapInView("train.start", line: line)
+        tap("chooser.press", line: line)
         see("train.workout", 20, line: line)
         allowHealth()
     }

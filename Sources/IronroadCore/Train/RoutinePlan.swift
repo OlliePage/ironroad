@@ -90,14 +90,15 @@ public struct RoutinePlan: Sendable {
 extension TrainStartPayload {
     /// The routine as its page shows it: with the weights START would offer. An
     /// older server sends no document, and then it is made from what START has.
-    public var routine: RoutineDocument {
-        guard let document else {
-            return RoutineDocument(id: routineID, title: title, createdAt: figures.player.instant, exercises: exercises.map {
-                .init(templateID: $0.templateID, title: $0.title, notes: $0.notes, restSeconds: $0.restSeconds ?? LiveWorkout.usualRest,
-                      supersetID: $0.supersetID, sets: $0.targets.map { .init(set: $0) })
-            })
-        }
-        return filled(document)
+    public var routine: RoutineDocument { document.map(filled) ?? asBegun }
+
+    /// What START begins, set for set. A plan's changes for its day and a past
+    /// workout's own sets are here, and not in `routine`.
+    public var asBegun: RoutineDocument {
+        RoutineDocument(id: routineID, title: title, createdAt: figures.player.instant, exercises: exercises.map {
+            .init(templateID: $0.templateID, title: $0.title, notes: $0.notes, restSeconds: $0.restSeconds ?? LiveWorkout.usualRest,
+                  supersetID: $0.supersetID, sets: $0.targets.map { .init(set: $0) })
+        })
     }
 
     private func filled(_ document: RoutineDocument) -> RoutineDocument {
@@ -121,7 +122,7 @@ extension TrainStartPayload {
                 .init(templateID: $0.templateID, title: $0.title, notes: $0.notes, supersetID: $0.supersetID, restSeconds: $0.restSeconds,
                       targets: $0.sets.map(\.set))
             },
-            figures: figures, lastXP: lastXP, document: document, recentSeconds: recentSeconds)
+            figures: figures, lastXP: lastXP, document: document, recentSeconds: recentSeconds, planID: planID)
     }
 }
 

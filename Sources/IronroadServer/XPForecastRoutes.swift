@@ -158,6 +158,23 @@ extension WebhookRouter {
             } catch { return failure(error, "past session read") }
         }
 
+        // What an exercise by itself would add, before it is planned. `activity`
+        // and `indoor` say which of the ten it is, and `metres` or `seconds`
+        // what it is set to: never both, and neither with no target.
+        players.get("/forecast/exercise", .read) { request, _, caller -> Response in
+            guard let service else { return unavailable() }
+            let query = ForecastQuery(request)
+            guard let energy = query.energy, query.string("plannedAt") == nil || query.date("plannedAt") != nil,
+                  let kind = query.exerciseKind, let target = query.exerciseTarget else {
+                return apiError(.badRequest, code: "invalid_request", message: "The request is not valid.")
+            }
+            do {
+                return try apiJSONResponse(.ok, try await service.exerciseEstimate(
+                    kind: kind, target: target, plannedAt: query.date("plannedAt"),
+                    timeZone: query.string("timeZone") ?? "UTC", energy: energy.value, for: caller.user))
+            } catch { return failure(error, "exercise read") }
+        }
+
         players.get("/forecast/plans", .read) { _, _, caller -> Response in
             guard let service else { return unavailable() }
             do {
@@ -184,15 +201,10 @@ extension WebhookRouter {
             guard let service else { return unavailable() }
             do {
                 let data = try await collectXPForecastBody(request)
-                // A routine, or (`tf-planner-repeat`) a past session; never both.
-                let body: XPForecastPlanCreateRequest
-                do {
-                    body = try decodeExactJSON(XPForecastPlanCreateRequest.self, from: data,
-                                               keys: ["routineID", "plannedAt", "timeZone"])
-                } catch StrictJSONError.invalid {
-                    body = try decodeExactJSON(XPForecastPlanCreateRequest.self, from: data,
-                                               keys: ["pastSessionID", "plannedAt", "timeZone"])
-                }
+                // A routine, a past session (`tf-planner-repeat`), an exercise by
+                // itself or a lift. `createPlan` refuses none of them, and more than one.
+                let body = try decodeExactJSON(XPForecastPlanCreateRequest.self, from: data, keys: ["plannedAt", "timeZone"],
+                                               optionalKeys: ["routineID", "pastSessionID", "exercise", "templateID"])
                 let user = caller.user
                 return try apiJSONResponse(.created, try await service.createPlan(body, for: user))
             } catch { return failure(error, "plan create") }
@@ -264,4 +276,22 @@ struct ForecastQuery {
     }
 
     struct Box { let value: RecoveryEnergyXPTier? }
+
+    /// Nil unless both halves of it are there and known.
+    var exerciseKind: WorkoutRecordingKind? {
+        guard let activity = string("activity").flatMap(ActivityType.init(rawValue:)),
+              let isIndoor = string("indoor").flatMap({ Bool($0) }) else { return nil }
+        return WorkoutRecordingKind(activity: activity, isIndoor: isIndoor)
+    }
+
+    /// Nil for what is no target. None at all is `WorkoutTarget.none`, by its
+    /// full name, or it would be nil too.
+    var exerciseTarget: WorkoutTarget? {
+        switch (string("metres"), string("seconds")) {
+        case (let metres?, nil): Double(metres).map(WorkoutTarget.metres)
+        case (nil, let seconds?): Double(seconds).map(WorkoutTarget.seconds)
+        case (nil, nil): WorkoutTarget.none
+        default: nil
+        }
+    }
 }
