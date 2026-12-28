@@ -1,8 +1,8 @@
 # Ironroad — handover
 
 > **Building Train (workouts inside Ironroad)?** Start with
-> [the handover of 28 December 2026](docs/handover/2026-12-28-train/README.md): the release in progress, what is
-> designed and not built, the plans, the designs and the worktrees.
+> [the handover of 28 December 2026](docs/handover/2026-12-28-train/README.md): what is designed and not built, the
+> plans, the designs and the worktrees. Players have **build 3640 and Server v54** ([the record](docs/operations/2026-12-28-train-v54-release.md)).
 
 **SIGN IN WITH APPLE ON EVERY DEVICE, 2026-12-28 (`pl-sign-in-every-device`).** Ollie: "I just want to be able to
 sign in with Apple, and it just works", and the Watch is to be "a first-class citizen". `IRONROAD_SIGN_IN` is `owner`
