@@ -151,6 +151,12 @@ final class IronroadTrainTests: XCTestCase {
     private var loggedRows: Int { app.descendants(matching: .any).matching(identifier: "train.row.logged").count }
     private var total: String { app.staticTexts["train.total"].label }
 
+    /// Once the last set's XP, which counts up for a second and a half, is all in it.
+    private func settledTotal() -> String {
+        Thread.sleep(forTimeInterval: 2)
+        return total
+    }
+
     private func waitForRows(_ count: Int, _ words: String, line: UInt = #line) {
         let isThere = expectation(for: NSPredicate { [self] _, _ in MainActor.assumeIsolated { loggedRows == count } }, evaluatedWith: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [isThere], timeout: 10), .completed, "\(words): \(loggedRows) rows", line: line)
@@ -251,7 +257,7 @@ final class IronroadTrainTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["1:35"].exists)
 
         // Left for the Log and come back to, and closed and opened: all as it was.
-        let before = "\(total)"
+        let before = settledTotal()
         if UIDevice.current.userInterfaceIdiom == .phone { tap("train.shrink") }
         tap("phone.navigation.adventure-log")
         tap("train.bar")
@@ -267,7 +273,7 @@ final class IronroadTrainTests: XCTestCase {
         if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
         launch()
         startWorkout()
-        let before = "\(total)", aim = app.buttons["train.rep.10"]
+        let before = settledTotal(), aim = app.buttons["train.rep.10"]
         XCTAssertTrue(aim.waitForExistence(timeout: 10))
         // Slowly, from one cell to another: a tap that wanders is not one.
         let start = aim.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -785,7 +791,7 @@ final class IronroadTrainTests: XCTestCase {
     func testAWorkoutOutlivesAClosedAppAndAStoppedServer() async throws {
         let server = try await startLegs()
         logTheSquats()
-        let before = "\(total)"
+        let before = settledTotal()
         try await openAgain()
         tap("train.bar")
         waitForRows(5, "opened again")
