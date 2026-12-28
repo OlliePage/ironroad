@@ -59,6 +59,8 @@ public enum WorkoutLogCopy {
     public static let kilogramsHead = "kg", repsHead = "reps", secondsHead = "seconds", metresHead = "m", timeHead = "time"
     public static let setType = "Set type"
     public static let normalSet = "Normal set", failureSet = "Failure set", dropSet = "Drop set", removeSet = "Remove set"
+    /// Beside `undo`, once a set that was done has been taken out.
+    public static let setRemoved = "Set removed"
     /// Under the weight, whose own unit is beside it.
     public static let eachHand = "each hand", added = "added", ofHelp = "of help"
     /// Where the clock stood, once a rest has ended.
@@ -363,8 +365,8 @@ public enum WorkoutLogCopy {
         return sets(counted.count) + (first.map { ", \($0)" } ?? "")
     }
 
-    /// What one set asks for, or nil when the routine says nothing of it.
-    private static func target(_ set: LoggedSet, kind: LiftEntryKind?) -> String? {
+    /// What one set asks for, or was, or nil when nothing is said of it.
+    static func target(_ set: LoggedSet, kind: LiftEntryKind?) -> String? {
         guard let load = load(set, kind: kind) else { return set.repetitions.map(reps) }
         switch kind {
         case .distance, .timed, .bodyweight: return load
@@ -422,7 +424,7 @@ public enum WorkoutLogCopy {
         [nextOnWatch, newRecord, waitingForPhone, noHeartRate, title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp,
          finish, finishAll, allSetsDone, change, finished, nextExercise, addSet, startNow, done, typeIt, getIntoPlace, stop, holdLonger, then, topLevel, toGo("893"), levelAtSave(42),
          firstTime, xpWaiting, setHead, lastHead, xpHead,
-         kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet,
+         kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet, setRemoved,
          eachHand, added, ofHelp, ready, lastSet, restIsOver,
          restHead, logSet, open, fifteenMore, oneRepFewer, oneRepMore, aim(load: "80 kg", repetitions: 8) ?? "", count(1, of: 4), earned(1_747), lockScreenPanel, whileLocked, liveActivitiesOff, padHeart, padHeartOff, padHeartOn, bluetoothOff, padHeartFailed, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
          size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4), round(4, of: 6),

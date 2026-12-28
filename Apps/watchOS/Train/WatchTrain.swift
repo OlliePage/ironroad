@@ -59,6 +59,8 @@ final class WatchTrain {
         case routines, overview, finish, strike(Strike), record(Record), rest(LiveWorkout.Rest), hold(HoldClock), set(LiveWorkout.RowReference)
         /// Every exercise, to swap one for or to add.
         case list(ExerciseListPresentation.Choice)
+        /// A logged set just taken out, with the way back.
+        case removed(LiveWorkout.RemovedSet)
     }
 
     enum Refresh: Equatable { case still, turning, done(String), failed(String) }
@@ -120,7 +122,7 @@ final class WatchTrain {
     @ObservationIgnored private var clock: Task<Void, Never>?
     @ObservationIgnored private var retry: Task<Void, Never>?
     @ObservationIgnored private var pricing: Task<Void, Never>?
-    @ObservationIgnored private var lastTick: Date?
+    @ObservationIgnored private var lastTouch: Date?
     @ObservationIgnored private var seenHit: UUID?
     @ObservationIgnored private var skillsBefore: [Skill: Double] = [:]
     @ObservationIgnored private var hasLoggedAll = false
@@ -167,6 +169,7 @@ final class WatchTrain {
         if let strike { return .strike(strike) }
         if let record { return .record(record) }
         if let choosing { return .list(choosing) }
+        if let removed = store.removed { return .removed(removed.set) }
         guard let shown, let row = workout.row(shown) else { return .overview }
         if let hold = workout.hold, hold.row == shown { return .hold(hold) }
         if let rest = workout.rest, rest.startedAt != restLeft, row.loggedAt == nil || workout.current == nil { return .rest(rest) }
@@ -513,12 +516,17 @@ final class WatchTrain {
     /// The clock of a run, a row or a ride is going on the set shown.
     var isTiming: Bool { shown != nil && workout?.distanceClock?.row == shown }
 
+    /// A second touch of the finger that has just pressed something. The tick,
+    /// Undo and Change take each other's place, so one touch must not press two.
+    private func isSameTouch() -> Bool {
+        if let lastTouch, abs(now.timeIntervalSince(lastTouch)) < 1 { return true }
+        lastTouch = now
+        return false
+    }
+
     /// The tick. It logs the set shown; a hold and a distance begin with it.
     func tick() {
-        guard let workout, let shown, isOpen(shown), page == .set(shown) else { return }
-        // A second touch of the finger that logged the last one.
-        if let lastTick, abs(now.timeIntervalSince(lastTick)) < 1 { return }
-        lastTick = now
+        guard let workout, let shown, isOpen(shown), page == .set(shown), !isSameTouch() else { return }
         if workout.correcting == shown { return putRight(shown) }
         let own = figures(shown), instant = now
         func toHand(_ workout: inout LiveWorkout) { if workout.current?.block != shown.block { workout.bringForward(shown.block) } }
@@ -557,26 +565,26 @@ final class WatchTrain {
         }
     }
 
-    /// Only the last logged set of an exercise still going on can be taken back.
+    /// The set logged last of all can be taken back wherever it was, because a
+    /// slip of the finger is noticed straight after it. Of an exercise still
+    /// going on its last logged set can be, too.
     var canUndo: Bool {
-        guard let shown, let block = workout?.block(shown.block), !block.isFinished else { return false }
+        guard let workout, let shown, !isOpen(shown) else { return false }
+        if workout.newestLogged == shown { return true }
+        guard let block = workout.block(shown.block), !block.isFinished else { return false }
         return block.rows.last { $0.loggedAt != nil }?.id == shown.row
     }
 
-    /// Any set of a finished one can be put right instead. The page has gone on
-    /// from it by itself, so here the player has always come back to it.
+    /// Every other set of a finished one can be put right instead.
     var canChange: Bool {
         guard let shown, workout?.block(shown.block)?.isFinished == true else { return false }
-        return !isOpen(shown)
+        return !isOpen(shown) && !canUndo
     }
 
     /// Opens it on the drums as it was logged. Nothing is changed before the
     /// tick, and leaving the page changes nothing.
     func change() {
-        guard canChange, let shown else { return }
-        // Both buttons stand in one place, so one touch must not press both.
-        if let lastTick, abs(now.timeIntervalSince(lastTick)) < 1 { return }
-        lastTick = now
+        guard canChange, let shown, !isSameTouch() else { return }
         figures[shown.row] = nil
         lit = .second
         store.change { workout in
@@ -608,11 +616,11 @@ final class WatchTrain {
         if workout?.reopened != nil { store.change { $0.closeReopened() } }
     }
 
+    /// The set is to be done again, and the workout goes on from it.
     func undo() {
-        guard canUndo, let shown else { return }
+        guard canUndo, let shown, !isSameTouch() else { return }
         figures[shown.row] = nil
-        store.undoLast(in: shown.block)
-        lastTick = nil
+        store.undo(shown)
         hasLoggedAll = false
         noteHit()
         show(shown)
@@ -627,9 +635,27 @@ final class WatchTrain {
     func removeSet() {
         guard let shown else { return }
         let next = neighbour(1) ?? neighbour(-1)
-        store.change { $0.removeSet(shown) }
+        lastTouch = now
+        store.removeSet(shown)
         noteHit()
         show(next)
+        follow()
+    }
+
+    /// Undo on the page of a set taken out: the same set is there again, and on the page.
+    func putBack() {
+        guard let row = store.removed?.set.reference, !isSameTouch() else { return }
+        store.putBackSet()
+        noteHit()
+        if workout?.row(row) != nil { show(row) }
+        settle()
+    }
+
+    /// A touch anywhere else on it goes on to the next set now.
+    func leaveRemoved() {
+        guard store.removed != nil, !isSameTouch() else { return }
+        store.forgetRemoved()
+        settle()
     }
 
     func stopHold() {
@@ -676,6 +702,7 @@ final class WatchTrain {
         noteHit()
         if let until = strike?.until, now >= until { strike = nil }
         if let until = record?.until, now >= until { record = nil }
+        if let until = store.removed?.until, now >= until { store.forgetRemoved() }
         if strike == nil, record == nil { sayRecord() }
         if let rest = workout?.rest, now >= rest.endsAt {
             if restTapped != rest.startedAt {
@@ -709,7 +736,7 @@ final class WatchTrain {
     private func follow() {
         clock?.cancel()
         let rest = workout?.rest.flatMap { $0.startedAt == restLeft && $0.startedAt == restTapped ? nil : $0 }
-        let moments = [strike?.until, record?.until, rest?.endsAt, rest?.endsAt.addingTimeInterval(RestRoad.secondsReady), workout?.hold?.endsAt]
+        let moments = [strike?.until, record?.until, store.removed?.until, rest?.endsAt, rest?.endsAt.addingTimeInterval(RestRoad.secondsReady), workout?.hold?.endsAt]
         guard let next = moments.compactMap({ $0 }).filter({ $0 > now }).min() else { return }
         let wait = next.timeIntervalSince(now), sleep = services.sleep
         clock = Task { [weak self] in

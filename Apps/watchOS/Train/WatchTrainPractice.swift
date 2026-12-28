@@ -30,6 +30,8 @@ final class WatchTrainPractice {
     private(set) var claims: Set<String> = []
     private(set) var seen: [String] = []
     private(set) var sleeps: [(until: Date, wake: CheckedContinuation<Void, any Error>)] = []
+    /// Longer for a photograph, which must not lose its Undo.
+    var undoWait: Duration = .seconds(6)
     let session = ScriptedWatchSession()
     let alert = Alert()
     let files: LiveWorkoutFiles
@@ -58,7 +60,7 @@ final class WatchTrainPractice {
         let alert = WatchRestAlert(local: alert, isAwake: { session.state == .running }, now: { [weak self] in self?.now ?? Date() })
         let store = LiveWorkoutStore(.init(client: { client }, scope: { [weak self] in self?.scope ?? "" }, energy: { nil }, now: { [weak self] in self?.now ?? Date() },
                                            isReady: true, canLog: true, defaults: defaults, files: files, restAlert: alert,
-                                           figuresWait: .milliseconds(200), trial: trial))
+                                           figuresWait: .milliseconds(200), undoWait: undoWait, trial: trial))
         let train = WatchTrain(store: store, session: session, restAlert: alert, services: .init(
             now: { [weak self] in self?.now ?? Date() },
             sleep: { [weak self] in try await self?.sleep($0) },
@@ -303,7 +305,8 @@ final class WatchTrainPractice {
 enum WatchTrainProof {
     enum Page: String {
         case home = "WatchHome", homeDown = "WatchHomeDown", routines = "WatchRoutines", routinesNew = "WatchRoutinesNew", routinesTurn = "WatchRoutinesTurn"
-        case overview = "WatchOverview", actions = "WatchActions", discard = "WatchDiscard", set = "WatchSet", long = "WatchLong", change = "WatchChange"
+        case overview = "WatchOverview", actions = "WatchActions", discard = "WatchDiscard", set = "WatchSet", long = "WatchLong"
+        case change = "WatchChange", removed = "WatchRemoved"
         case strike = "WatchStrike", medal = "WatchMedal", swap = "WatchSwap", add = "WatchAdd", rest = "WatchRest", save = "WatchSave", saved = "WatchSaved"
         case play, undo, weight, ready, hold, holding, distance, running, bodyweight, waiting, twice, empty
 
@@ -336,6 +339,7 @@ enum WatchTrainProof {
         guard let state else { return nil }
         let practice = WatchTrainPractice()
         if state == .play { practice.now = Date() }
+        if state == .removed { practice.undoWait = .seconds(86_400) }
         if state == .routinesTurn { practice.order.removeAll { $0 == "pull-a" } }
         let train = practice.make()
         // The boards' own figures for the sets on them. Everything else is scored.
@@ -407,11 +411,14 @@ enum WatchTrainProof {
             }
             await set()
             if state == .undo { train.move(-1) }
-            if state == .change {
+            if state == .change || state == .removed {
                 await set()
                 await set()
+                // The last of its four is the newest of all, and has Undo.
+                train.move(-1)
                 train.move(-1)
             }
+            if state == .removed { train.removeSet() }
             if state == .weight { train.lit = .first; train.turn(by: 1) }
             if state == .medal { train.turn(by: 1) }
             if [.strike, .medal, .rest, .ready].contains(state) { train.tick() }

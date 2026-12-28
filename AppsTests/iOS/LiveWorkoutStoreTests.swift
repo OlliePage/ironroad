@@ -23,10 +23,11 @@ struct LiveWorkoutStoreTests {
         var waited: TimeInterval?
         var files: LiveWorkoutFiles { LiveWorkoutFiles(directory: folder) }
 
-        func store(canLog: Bool = true) -> LiveWorkoutStore {
+        func store(canLog: Bool = true, undoWait: Duration = .seconds(6)) -> LiveWorkoutStore {
             LiveWorkoutStore(.init(client: { self.client }, scope: { self.scope }, energy: { nil }, now: { self.now }, isReady: true,
                                    canLog: canLog, defaults: defaults, files: files,
-                                   restFacts: [.init(id: "one", muscle: nil, text: "One."), .init(id: "chest", muscle: .chest, text: "Chest.")]))
+                                   restFacts: [.init(id: "one", muscle: nil, text: "One."), .init(id: "chest", muscle: .chest, text: "Chest.")],
+                                   undoWait: undoWait))
         }
 
         private var client: SkillsAPIClient {
@@ -357,6 +358,53 @@ struct LiveWorkoutStoreTests {
         #expect(abs(paid - meant) < 0.001 && store.workout?.shownXP == paid)
         #expect(store.workout?.current == next && store.workout?.rest == rest && store.strip == strip && store.hit == nil)
         #expect(try block(store, 0).loggedCount == 3 && device.draft().body == store.workout)
+    }
+
+    @Test("A logged set taken out can be put back: paid once, with no hit and no rest, and never once the workout is over")
+    func putBack() async throws {
+        let device = Device(), store = try await started(device)
+        for _ in 0..<2 {
+            store.log(.repetitions(8))
+            device.now += 200
+        }
+        let first = try row(store, 0, 0), before = try #require(store.workout), paid = before.shownXP
+        store.removeSet(first)
+        #expect(store.removed?.set.reference == first && store.removed?.until == device.now + 6)
+        let without = try #require(store.workout)
+        #expect(try without.shownXP < paid && without.setsDone == 1 && device.draft().body == without)
+        store.putBackSet()
+        store.putBackSet()
+        let after = try #require(store.workout)
+        #expect(after.blocks == before.blocks && after.rest == before.rest && abs(after.shownXP - paid) < 0.001)
+        #expect(try store.removed == nil && store.hit == nil && store.announcements.isEmpty && device.draft().body == after)
+
+        // One still to do is as easily added again.
+        store.removeSet(try row(store, 0, 2))
+        #expect(store.removed == nil)
+        // What is finished is what was on the page.
+        store.removeSet(first)
+        await store.beginFinish()
+        store.keepGoing()
+        store.putBackSet()
+        #expect(try store.removed == nil && block(store, 0).loggedCount == 1)
+        // And an exercise that is no longer there takes the way back with it.
+        let last = try row(store, 0, 0)
+        store.removeSet(last)
+        #expect(store.removed != nil)
+        store.remove(block: last.block)
+        #expect(store.removed == nil)
+    }
+
+    @Test("The way back from a set taken out goes by itself")
+    func putBackInTime() async throws {
+        let device = Device(), store = device.store(undoWait: .milliseconds(20))
+        try await store.start(routineID: "push-a")
+        let first = try #require(store.workout?.current)
+        store.log(.repetitions(8))
+        store.removeSet(first)
+        #expect(store.removed != nil)
+        for _ in 0..<400 where store.removed != nil { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(store.removed == nil)
     }
 
     @Test("DONE on a finished run's time put right changes that set, and neither logs another nor begins a rest")

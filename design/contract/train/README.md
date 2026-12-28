@@ -66,7 +66,8 @@ Its picture was drawn from the board's file with the app's own art. The answer b
 are still listed) is newer than two lines slice 1 was judged by, which say they are not: `last-exercise` of `SetsCable` and `comes-next`
 of `SetsDumbbell`. Whoever compares those two screens next answers both lines with it.
 
-`WatchChange` (slice 20) was made from `WatchSet`'s own file on 28 December 2026 and is not on the canvas yet either.
+The three of slice 20 were made from the boards' own files on 28 December 2026 and are not on the canvas yet either: `WatchChange` and
+`WatchRemoved` from `WatchSet`, and `SetRemoved` from `SetsFirst` with the strip of `OwnUndo`.
 
 The eight rest screens and the twelve of a hold drawn on 28 December 2026 (AD-050 and AD-052 in the decision log), and the
 twenty of a run drawn that day for slice 6, the six of slice 4 (a lift's page, the finish with several records, the iPad's record

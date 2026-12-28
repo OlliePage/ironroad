@@ -265,6 +265,34 @@ struct WatchSetKindPage: View {
     }
 }
 
+/// A logged set just taken out, and the way back where a set's own Undo stands.
+/// A touch anywhere else goes on to the next set, and so does a little while.
+struct WatchRemovedScreen: View {
+    let train: WatchTrain
+    let removed: LiveWorkout.RemovedSet
+
+    var body: some View {
+        WatchTrainPage { scale in
+            Text(WorkoutLogCopy.setRemoved)
+                .font(IronroadStyle.gameFont(size: scale(22)))
+                .foregroundStyle(WatchTrainColour.cream)
+                .placed(scale, 4, 58, 200, 26)
+            if let figures = WorkoutLogCopy.target(removed.set.set, kind: train.kind(removed.reference)) {
+                IronroadStyle.numberText(figures, size: scale(22))
+                    .foregroundStyle(WatchTrainColour.quiet)
+                    .placed(scale, 4, 90, 200, 26)
+            }
+            Button(WorkoutLogCopy.undo) { train.putBack() }
+                .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 100, height: 50, corner: 15, text: 22))
+                .placed(scale, 54, 179, 100, 50)
+                .accessibilityIdentifier("watch.train.put-back")
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { train.leaveRemoved() }
+        .containerIdentifier("watch.train.removed")
+    }
+}
+
 /// A hold going on: a green line round the edge, the seconds left, and two buttons.
 struct WatchHoldScreen: View {
     let train: WatchTrain
