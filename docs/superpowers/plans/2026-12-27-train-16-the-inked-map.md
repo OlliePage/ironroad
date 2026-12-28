@@ -23,6 +23,22 @@ and `sh-train-map` (16c; `shell`, L; after that). 16a and 16b are released as `d
 **Pull requests, merged in order:** 16a layout and progress, no screen (Tasks 2, 3). 16b painter and art (4). 16c the view, the finish, the
 release (5 to 7).
 
+## Held: how level mountains scale (28 December 2026)
+
+**Do not build this slice yet.** Shown the maps, Ollie did not say whether they look hand drawn, and asked instead: "So those red
+mountains are when there are level-ups in that specific run. How does this scale and generalise? What if there are no levels to be had?
+What if the user would level up 5 times, or 15 times, or 25 times? How does it scale?"
+
+This plan does not answer that: it allows four mountains, one for each level, and leaves a fifth to the strip.
+
+**Proposed by Claude, not decided by Ollie:** one mountain for each skill, not for each level; taller the more levels it gained; named
+with the range, such as "Calves 48 to 53". No levels means no red mountain. Ollie sees maps with 0, 1, 5, 15 and 25 levels before
+anything here is built. They are drawn: `design/concepts/train/map-proof/levels-ring.png` and `levels-city-blocks.png`, by
+`docs/handover/2026-12-28-train/tools/draw_map_levels.py`. A run pays five skills at most (Endurance, Conditioning, Calves, Quads and
+Hamstrings: `ActivityScoringRules.swift`), so a run's map never has more than five. All five found room on the three routes tried (ring,
+city blocks, lollipop); narrow routes such as the track and the canal are untried. Size a rock by its height, 46 + 30 times the square root
+of the levels, because drawings differ in shape. On the smallest rocks the name hides much of the rock: mend that when building. If Ollie agrees, "4 at most", `LevelMountain` and the tests below change to match.
+
 ## Constraints
 - **What the proof taught** (`tools/art/run_map_layout.py`, reviewed 27 December 2026). The board `RunMap` still wins on looks: its red is
   brushed, with the paper showing through, and its trees keep a trace of green; the proof's red is flat and its road one even width.
