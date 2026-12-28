@@ -2771,6 +2771,13 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v109-fight-leg") { db in
             try db.execute(sql: "ALTER TABLE fight ADD COLUMN leg INTEGER")
         }
+        // `qa-session-recovery`: the plan a recorded outing was started from, so
+        // that one finished after midnight ticks off none of the next day's.
+        // Outings from before this, and from an app that does not say, keep
+        // NULL. Additive column, no CHECK; see `MigrationPortabilityTests`.
+        migrator.registerMigration("v112-planned-outing") { db in
+            try db.execute(sql: "ALTER TABLE activity_record ADD COLUMN plan_id TEXT")
+        }
         // `it-achievements`: the ranks reached with achievement points
         // (`SQLiteDiaryStore`). They fill from the ticks at the next reading.
         migrator.registerMigration("v113-achievement-rank") { db in
