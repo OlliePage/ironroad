@@ -80,11 +80,14 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
             let rows = try Row.fetchAll(db, sql: """
                 SELECT activity.activity_id, activity.scored_record_id, entry.title,
                        paying.window_start, paying.active_seconds, paying.distance_metres,
-                       (SELECT track.record_id FROM activity_track track
-                        JOIN activity_record own ON own.user_id = track.user_id AND own.record_id = track.record_id
-                        WHERE track.user_id = activity.user_id AND own.activity_id = activity.activity_id
-                          AND own.link_state <> 'pending' AND track.metres_json <> '[]'
-                        ORDER BY track.record_id <> activity.scored_record_id, track.record_id LIMIT 1) AS tracked_record_id
+                       COALESCE(
+                           (SELECT record_id FROM activity_track track
+                            WHERE track.user_id = activity.user_id AND track.record_id = activity.scored_record_id
+                              AND track.metres_json <> '[]'),
+                           (SELECT MIN(track.record_id) FROM activity_track track
+                            JOIN activity_record own ON own.user_id = track.user_id AND own.record_id = track.record_id
+                            WHERE track.user_id = activity.user_id AND own.activity_id = activity.activity_id
+                              AND own.link_state <> 'pending' AND track.metres_json <> '[]')) AS tracked_record_id
                 FROM activity
                 JOIN activity_record paying ON paying.user_id = activity.user_id AND paying.record_id = activity.scored_record_id
                 JOIN workout_log entry ON entry.user_id = activity.user_id AND entry.workout_id = activity.activity_id
