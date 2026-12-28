@@ -10,7 +10,10 @@ final class IronroadTrainRoutineTests: XCTestCase {
 
     override func tearDownWithError() throws {
         guard let app else { return }
-        if (testRun?.totalFailureCount ?? 0) > 0 { photograph("Failed interaction") }
+        if (testRun?.totalFailureCount ?? 0) > 0 {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "Failed interaction"; shot.lifetime = .keepAlways; add(shot)
+        }
         app.terminate()
         if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .portrait }
     }

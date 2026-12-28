@@ -20,11 +20,11 @@ struct TrainExerciseListTests {
             Self.listing("b new", main: [.chest]), Self.listing("A new", main: [.chest]), Self.listing("shares two", main: [.triceps, .chest]),
             Self.listing("done long ago", doneDaysAgo: 40), Self.listing("done lately", doneDaysAgo: 3), current,
             Self.listing("same with dumbbells", movement: "bench-press"), Self.listing("row", main: [.back], doneDaysAgo: 1),
-            Self.listing("press hold", .timed, main: [.chest], doneDaysAgo: 1),
+            Self.listing("press hold", nil, .timed, main: [.chest], doneDaysAgo: 1),
         ]
         #expect(TrainExerciseOrder.same(as: current, in: all).map(\.id)
             == ["same with dumbbells", "done lately", "done long ago", "shares two", "A new", "b new"])
-        #expect(TrainExerciseOrder.same(as: Self.listing("press hold 2", .timed), in: all).map(\.id) == ["press hold"])
+        #expect(TrainExerciseOrder.same(as: Self.listing("press hold 2", nil, .timed), in: all).map(\.id) == ["press hold"])
         #expect(TrainExerciseOrder.same(as: Self.listing("neck", main: []), in: all).isEmpty)
     }
 

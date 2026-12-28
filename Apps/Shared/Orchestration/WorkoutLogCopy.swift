@@ -86,8 +86,8 @@ public enum WorkoutLogCopy {
     public static func recordFigure(_ line: RecordLine) -> String {
         switch line {
         case .record(.mostReps, let count): number(count)
-        case .record(.heaviestWeight, let kilograms), .moreThanYouWeigh(let kilograms): SkillLiftsPresentation.liftedKilograms(kilograms)
-        case .record(_, let kilograms): SkillLiftsPresentation.kilograms(kilograms)
+        case .record(.heaviestWeight, let kilograms), .moreThanYouWeigh(let kilograms): KilogramCopy.liftedKilograms(kilograms)
+        case .record(_, let kilograms): KilogramCopy.kilograms(kilograms)
         }
     }
 
