@@ -13543,7 +13543,7 @@
       "id": "pl-friends-copy",
       "area": "platform",
       "title": "A clean copy of Ironroad for friends",
-      "status": "paused",
+      "status": "active",
       "size": "S",
       "summary": "One command writes a snapshot of the repository that friends can be given: the code, its tests and the design records, with a front-page README, a setup guide an agent can follow and one script that swaps in their own names. It leaves out the working history, release receipts, reviews and anything tied to one person's machine.",
       "depends": [
@@ -13552,10 +13552,10 @@
       "evidence": [
         "tools/share/README.md"
       ],
-      "updated": "2026-12-26",
+      "updated": "2026-12-28",
       "releaseExemption": "A copy of the source for friends to run themselves; the installable friend build is pl-friend-build.",
-      "branch": "claude/festive-babbage-29houx",
-      "pauseReason": "Ollie, 26 December 2026: friends join by TestFlight. The copy is finished but for its last two trial runs, and is kept for a friend who wants to work on the code."
+      "branch": "claude/pl-friends-copy",
+      "session": "claude/pl-friends-copy — the last two trial runs, as far as they go without a build, and one command for the rest"
     },
     {
       "id": "pl-account-usage",
