@@ -44,24 +44,21 @@ public enum MedalWords {
 
     /// "5:35", for the distance that kind of workout is paced by. A ride is told by its speed, "28.4".
     public static func pace(_ effort: MedalEffort, kind: MedalKind) -> String {
-        let speed = effort.metres / effort.raceSeconds
-        return switch kind {
-        case .running, .walking: DiaryFormat.clock(seconds: 1_000 / speed)
-        case .rowing: DiaryFormat.clock(seconds: 500 / speed)
-        case .swimming: DiaryFormat.clock(seconds: 100 / speed)
-        case .outdoorCycling, .indoorCycling: DiaryFormat.trimmed(speed * 3.6, maximumDecimals: 1)
+        unit(kind).figure(effort.raceSeconds / effort.metres * 1_000)
+    }
+
+    private static func unit(_ kind: MedalKind) -> PaceUnit {
+        switch kind {
+        case .running, .walking: .perKilometre
+        case .rowing: .per500Metres
+        case .swimming: .per100Metres
+        case .outdoorCycling, .indoorCycling: .kilometresPerHour
         }
     }
 
     /// "5:35 /km", "1:52 /500 m", "28.4 km/h".
     public static func paceWithUnit(_ effort: MedalEffort, kind: MedalKind) -> String {
-        let unit = switch kind {
-        case .running, .walking: "/km"
-        case .rowing: "/500 m"
-        case .swimming: "/100 m"
-        case .outdoorCycling, .indoorCycling: "km/h"
-        }
-        return pace(effort, kind: kind) + " " + unit
+        pace(effort, kind: kind) + " " + unit(kind).unit
     }
 
     static func inSentence(_ metres: Double, kind: MedalKind) -> String {

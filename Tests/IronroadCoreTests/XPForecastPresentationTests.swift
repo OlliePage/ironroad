@@ -353,6 +353,18 @@ struct XPForecastPresentationTests {
                                          calendar: calendar) == "≈ Power 40 · Dec")
     }
 
+    @Test("Warm-ups are not counted as sets, unless there is nothing else")
+    func setCount() {
+        func sets(_ kinds: String?...) -> [XPForecastRoutineSetPayload] {
+            kinds.enumerated().map { index, kind in
+                .init(index: index, kind: kind, weightKilograms: 60, repetitions: 8, repRangeStart: nil, repRangeEnd: nil,
+                      distanceMetres: nil, durationSeconds: nil)
+            }
+        }
+        #expect(XPForecastText.setCount(sets("warmup", "warmup", "normal", "dropset", nil)) == 3)
+        #expect(XPForecastText.setCount(sets("warmup", "warmup")) == 2)
+    }
+
     @Test("The month grid starts on a Monday, greys neighbouring days and marks free days")
     func month() {
         let saturday = session("p6", day: "2026-10-10", at: "2026-10-10T09:00:00Z", title: "5 km run", top: "endurance",

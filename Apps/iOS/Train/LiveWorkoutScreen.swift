@@ -29,8 +29,15 @@ struct LiveWorkoutScreen: View {
     private var hasLanded: Bool { moment.map { $0 >= SetHitMotion.landing } ?? (store.hit?.id == landed) }
     private var inHand: LiveWorkout.Block? { workout.inHand.flatMap(workout.block) }
     /// One with nothing in it yet is not done.
-    private var isAllDone: Bool { workout.current == nil && !workout.blocks.isEmpty }
+    private var isAllDone: Bool { workout.current == nil && workout.correcting == nil && !workout.blocks.isEmpty }
     private var showsRoad: Bool { place.showsRoad(workout) }
+    /// A road of either kind covers the sets.
+    private var isUnderRoad: Bool { showsRoad || !isPad && roadClock != nil }
+    /// The clock of a run or a walk that is open on its moving road.
+    /// None while a finished exercise is open again: its sets are what the player asked to see.
+    private var roadClock: LiveWorkout.DistanceClock? {
+        workout.distanceClock.flatMap { page.setRoad == nil || place.isShrunk($0) || workout.reopened != nil ? nil : $0 }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -48,6 +55,8 @@ struct LiveWorkoutScreen: View {
                         exerciseList(list)
                     } else if isPad, let hold = workout.hold {
                         holding(hold, width: layout.work.width)
+                    } else if isPad, let clock = roadClock, let road = page.setRoad {
+                        SetRoadScreen(store: store, place: place, page: page, clock: clock, road: road, isPad: true, sizes: sizes) {}
                     } else {
                         work(sizes, showsHead: layout.exercises == nil)
                     }
@@ -63,16 +72,17 @@ struct LiveWorkoutScreen: View {
         .onTapGesture { place.panel = nil }
         .overlayPreferenceValue(HitPlaceKey.self) { places in plate(places) }
         // The road fades in over the sets, and only then are they gone.
-        .opacity(showsRoad ? 0 : 1)
-        .animation(showsRoad ? .linear(duration: 0.01).delay(TrainPlace.roadFadeTime) : nil, value: showsRoad)
+        .opacity(isUnderRoad ? 0 : 1)
+        .animation(isUnderRoad ? .linear(duration: 0.01).delay(TrainPlace.roadFadeTime) : nil, value: isUnderRoad)
         .overlay { recordPopUp }
         .overlay { road }
         .overlay { holdScreen }
+        .overlay { setRoadScreen }
         .overlayPreferenceValue(PanelAnchorKey.self) { anchors in panels(anchors) }
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.workout" : "train.workout.shrunk")
         .task(id: store.hit?.id) { await followHit() }
-        .task(id: RoadTurn(workout: workout, isBlocked: place.panel != nil, waits: store.roadWaitsUntil, isPad: isPad)) { await followRest() }
+        .task(id: RoadTurn(workout: workout, isBlocked: isRoadBlocked, waits: store.roadWaitsUntil, isPad: isPad)) { await followRest() }
         .task(id: restEnd) { await goOnWhenRestEnds() }
         .task(id: workout.hold) { await followHold() }
         .task(id: workout.unpriced) { await priceNew() }
@@ -98,6 +108,10 @@ struct LiveWorkoutScreen: View {
         }
     }
 
+    /// Nothing opens over a panel, nor over a finished exercise the player has open again, nor over an Undo.
+    private var isRoadBlocked: Bool { place.panel != nil || isKeptToSets }
+    private var isKeptToSets: Bool { workout.reopened != nil || store.removed != nil }
+
     /// What the road opens or closes by, but for the time.
     private struct RoadTurn: Equatable {
         let rest: LiveWorkout.Rest?, face: RestFace?, isBlocked: Bool, waits: Date?, isPad: Bool
@@ -109,7 +123,10 @@ struct LiveWorkoutScreen: View {
 
     /// At once, and then at each moment of the rest that can change it.
     private func followRest() async {
-        func follow() { place.followRest(workout, now: store.now, isPad: isPad, isBlocked: store.roadWaitsUntil.map { $0 > store.now } ?? false) }
+        func follow() {
+            let waits = store.roadWaitsUntil.map { $0 > store.now } ?? false
+            place.followRest(workout, now: store.now, isPad: isPad, isBlocked: waits || isKeptToSets)
+        }
         follow()
         guard moment == nil, let rest = workout.rest else { return }
         let turns = [rest.startedAt.addingTimeInterval(RestRoad.secondsBeforeOpening), store.roadWaitsUntil, rest.endsAt,
@@ -122,8 +139,9 @@ struct LiveWorkoutScreen: View {
         }
     }
 
-    /// Only while a finished exercise waits for the player to go on.
-    private var restEnd: Date? { workout.next == nil ? nil : workout.rest?.endsAt }
+    /// Only while the exercise just finished waits for the player to go on. One
+    /// the player opened again stays until they leave it.
+    private var restEnd: Date? { workout.next == nil || workout.reopened != nil ? nil : workout.rest?.endsAt }
 
     /// The next exercise opens on its button, or by itself as the rest ends. A
     /// finished one opened after that, to put a set right, stays open, and so
@@ -225,6 +243,7 @@ struct LiveWorkoutScreen: View {
                 // Opened again, or come to its end, it stands where it was left.
                 .onAppear { reader.scrollTo(shownID) }
                 .onChange(of: workout.current) { show(reader) }
+                .onChange(of: workout.correcting) { show(reader) }
                 .onChange(of: place.panel) { _, panel in if panel != nil { show(reader) } }
                 // A window that turns, or a keyboard, takes room from the sets.
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) {
@@ -234,6 +253,7 @@ struct LiveWorkoutScreen: View {
                 .onChange(of: fitted.row) { reader.scrollTo(fitted.row < sizes.row ? Self.topID : shownID, anchor: fitted.row < sizes.row ? .top : nil) }
                 .onChange(of: workout.inHand) { reader.scrollTo(Self.topID, anchor: .top) }
             }
+            .overlay(alignment: .bottom) { setRemoved.padding(.horizontal, 10).padding(.bottom, 10) }
             // The iPad's shell stands still under a keyboard, so the sets make way themselves.
             .padding(.bottom, isPad ? keyboardRoom : 0)
             if isPad, showsHead, !isAllDone {
@@ -247,6 +267,15 @@ struct LiveWorkoutScreen: View {
         .padKeyboardRoom($keyboardRoom)
     }
 
+    /// A set that was done has just been taken out, and here is the way back,
+    /// in the strip a routine's own Undo has.
+    private var setRemoved: some View {
+        NoticeStrip(notice: store.removed.map { removed in
+            .init(id: removed.set.set.id, words: WorkoutLogCopy.setRemoved, undo: { store.putBackSet() },
+                  identifier: "train.set.removed", undoIdentifier: "train.set.put-back")
+        })
+    }
+
     /// The finished sets over the one in hand.
     private var finishedAbove: Int {
         guard let block = inHand else { return 0 }
@@ -258,7 +287,7 @@ struct LiveWorkoutScreen: View {
     /// What has to be in view: the set in hand, or the exercise that comes next.
     /// The one after that is under its card, and with both there the card is whole.
     private var shownID: String {
-        isPad || workout.next == nil || page.stillToCome.isEmpty ? LiveSetTable.currentID : Self.afterNextID
+        isPad || workout.next == nil || page.toDo.isEmpty ? LiveSetTable.currentID : Self.afterNextID
     }
 
     /// Only as far as it takes to have that in view.
@@ -314,15 +343,20 @@ struct LiveWorkoutScreen: View {
             }
         } else {
             VStack(spacing: 0) {
-                if workout.next == nil, !page.stillToCome.isEmpty { TrainPalette.line.frame(height: 1).padding(.bottom, 4) }
-                ForEach(page.stillToCome) { block in
+                if workout.next == nil, !(page.toDo + page.finished).isEmpty { TrainPalette.line.frame(height: 1).padding(.bottom, 4) }
+                ForEach(page.toDo) { block in
                     Button { open(block.id) } label: { other(block, page: page) }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("train.exercise")
                         // The clock's line may touch the foot of it, where nothing is drawn.
                         .background(alignment: .top) {
-                            if block.id == page.stillToCome.first?.id { Color.clear.frame(height: 70).id(Self.afterNextID) }
+                            if block.id == page.toDo.first?.id { Color.clear.frame(height: 70).id(Self.afterNextID) }
                         }
+                }
+                ForEach(page.finished) { block in
+                    Button { open(block.id) } label: { finished(block, page: page) }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("train.exercise.finished")
                 }
                 addButton.padding(.top, 8)
             }
@@ -352,6 +386,43 @@ struct LiveWorkoutScreen: View {
         }
         .frame(minHeight: 72)
         .contentShape(Rectangle())
+    }
+
+    /// Done, as a set is: green to the edges of the sets, with what it paid and
+    /// a tick. A long name makes it taller.
+    private func finished(_ block: LiveWorkout.Block, page: LiveWorkoutPresentation) -> some View {
+        HStack(spacing: 12) {
+            TrainExerciseArt(templateID: block.templateID).frame(width: 54, height: 54)
+            VStack(alignment: .leading, spacing: 0) {
+                IronroadStyle.wordsText(page.name(block), size: 26)
+                    .foregroundStyle(IronroadStyle.cream)
+                Text(WorkoutLogCopy.finished)
+                    .font(IronroadStyle.gameFont(size: 17))
+                    .foregroundStyle(IronroadStyle.muted)
+            }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            HStack(spacing: 10) {
+                if let xp = page.paidOrToCome(block) {
+                    IronroadStyle.numberText(xp, size: 26)
+                        .font(IronroadStyle.gameFont(size: 26))
+                        .foregroundStyle(IronroadStyle.figure)
+                } else {
+                    Text(WorkoutLogCopy.xpWaiting)
+                        .font(IronroadStyle.gameFont(size: 17))
+                        .foregroundStyle(TrainPalette.loggedLast)
+                }
+                TrainCheck().stroke(TrainPalette.good, lineWidth: 3).padding(2).frame(width: 20, height: 16)
+            }
+            .fixedSize()
+        }
+        .padding(.horizontal, 10)
+        .frame(minHeight: 64)
+        .background(TrainPalette.logged)
+        .contentShape(Rectangle())
+        .padding(.horizontal, -10)
+        .padding(.top, 4)
     }
 
     /// iPad: every exercise down the left, with Finish beneath.
@@ -392,7 +463,7 @@ struct LiveWorkoutScreen: View {
     /// On iPhone the weight and the typed figures take the rest clock's place.
     @ViewBuilder
     private var foot: some View {
-        if !isPad, !showsRoad, footPanel != nil {
+        if !isPad, !showsRoad, roadClock == nil, footPanel != nil {
             typing
         } else if let rest = workout.rest {
             RestClockBar(rest: rest, length: workout.restLength ?? 0, isPad: isPad, isNarrow: isPad && contentPadding < 20,
@@ -403,7 +474,17 @@ struct LiveWorkoutScreen: View {
             }
             .background(alignment: .top) { footGround() }
         } else if isPad, let hold = workout.hold {
-            holdFoot(hold)
+            workFoot { width in HoldButtons(store: store, hold: hold, sizes: Self.holdSizes(width)) }
+        } else if isPad, let clock = roadClock {
+            workFoot { _ in
+                Button(WorkoutLogCopy.done) {
+                    place.panel = nil
+                    store.logDistance(clock.row)
+                }
+                .buttonStyle(TrainStartButtonStyle(height: 76, text: 34))
+                .modifier(TapsOnceStill())
+                .accessibilityIdentifier("train.done")
+            }
         } else if isPad, !isAllDone {
             // Its place is kept between rests, or Finish would jump at every set.
             footGround().frame(height: RestClockBar.padHeight)
@@ -434,6 +515,21 @@ struct LiveWorkoutScreen: View {
         .animation(TrainPlace.roadFade(showsRoad), value: showsRoad)
     }
 
+    /// iPhone: a run or a walk has the whole screen while its clock runs.
+    private var setRoadScreen: some View {
+        ZStack {
+            if !isPad, let clock = roadClock, let road = page.setRoad {
+                GeometryReader { proxy in
+                    SetRoadScreen(store: store, place: place, page: page, clock: clock, road: road, isPad: false, sizes: .phone,
+                                  insets: proxy.safeAreaInsets) { typing }
+                        .ignoresSafeArea()
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(TrainPlace.roadFade(roadClock != nil), value: roadClock != nil)
+    }
+
     // MARK: - A hold going on
 
     /// iPhone: the hold has the whole screen, whether it began on the sets or on the road.
@@ -460,11 +556,11 @@ struct LiveWorkoutScreen: View {
             .containerIdentifier("train.hold")
     }
 
-    /// Under the ring, where the rest's clock comes when it is over.
-    private func holdFoot(_ hold: HoldClock) -> some View {
+    /// iPad: buttons along the foot, where the rest's clock comes when they are done with.
+    private func workFoot(@ViewBuilder _ buttons: @escaping (CGFloat) -> some View) -> some View {
         GeometryReader { proxy in
             let layout = TrainPageLayout.make(size: CGSize(width: proxy.size.width - 2 * contentPadding, height: proxy.size.height))
-            HoldButtons(store: store, hold: hold, sizes: Self.holdSizes(layout.work.width))
+            buttons(layout.work.width)
                 .frame(width: layout.work.width)
                 .padding(.leading, contentPadding + layout.work.minX)
                 .padding(.top, 14)
@@ -526,10 +622,10 @@ struct LiveWorkoutScreen: View {
                 store.change { $0.setKind(kind, row) }
             }, remove: {
                 place.panel = nil
-                store.change { $0.removeSet(row) }
+                store.removeSet(row)
             }))
         // The strip is in the set's own place.
-        case .typedHold, .discard, .swap, .addExercises:
+        case .typedHold, .discard, .swap, .addExercises, .folders, .hevysVersion:
             return nil
         }
     }

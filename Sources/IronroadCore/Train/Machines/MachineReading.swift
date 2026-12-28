@@ -45,12 +45,12 @@ public struct MachineReading: Equatable, Sendable {
     }
 }
 
-/// The four messages Ironroad listens to.
+/// The messages Ironroad listens to.
 public enum MachineCharacteristic: String, Codable, Sendable {
     /// Concept2's `CE060031`, `CE060032` and `CE060033`.
     case pm5General, pm5Status1, pm5Status2
-    /// `2AD1` of the common standard.
-    case rowerData
+    /// `2AD1`, `2ACD` and `2AD2` of the common standard.
+    case rowerData, treadmillData, bikeData
 }
 
 public struct MachinePacket: Equatable, Sendable {

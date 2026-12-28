@@ -238,10 +238,20 @@ public struct TrainRoutineCard: Codable, Sendable, Equatable {
     public let inReach: [XPForecastLevelUpPayload]
     /// Nil when no set of it comes near one, and from an older server.
     public let recordInReach: TrainRecordInReach?
+    /// It came from Hevy, whether or not the player has changed it since. This
+    /// and what follows are nil from an older server.
+    public let isFromHevy: Bool?
+    /// The player and Hevy have both changed it, and Hevy's version waits.
+    public let isNewerInHevy: Bool?
+    /// Nil in no folder too.
+    public let folderID: Int?
 
     public init(routineID: String, title: String, folderTitle: String?, source: String, exerciseCount: Int, setCount: Int,
                 minutes: Int?, lastXP: Double?, lastDoneAt: Date?, skills: [String], templateIDs: [String],
-                inReach: [XPForecastLevelUpPayload], recordInReach: TrainRecordInReach? = nil) {
+                inReach: [XPForecastLevelUpPayload], recordInReach: TrainRecordInReach? = nil, isFromHevy: Bool? = nil, isNewerInHevy: Bool? = nil, folderID: Int? = nil) {
+        self.isFromHevy = isFromHevy
+        self.isNewerInHevy = isNewerInHevy
+        self.folderID = folderID
         self.routineID = routineID
         self.title = title
         self.folderTitle = folderTitle
@@ -269,9 +279,12 @@ public struct TrainHomePayload: Codable, Sendable, Equatable {
     /// "library_unavailable" until the routines have been read once.
     public let problem: String?
     public let fetchedAt: Date?
+    /// Those with a routine in them, in their order. Nil from an older server.
+    public let folders: [RoutineFolder]?
 
     public init(schemaVersion: Int, parts: TrainParts, suggested: TrainRoutineCard? = nil, routines: [TrainRoutineCard] = [],
-                problem: String? = nil, fetchedAt: Date? = nil) {
+                problem: String? = nil, fetchedAt: Date? = nil, folders: [RoutineFolder]? = nil) {
+        self.folders = folders
         self.schemaVersion = schemaVersion
         self.parts = parts
         self.suggested = suggested

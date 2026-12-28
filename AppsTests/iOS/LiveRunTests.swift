@@ -71,6 +71,16 @@ struct LiveRunTests {
         schemaVersion: 1, scoringVersion: 9, instant: start, bodyMassKilograms: 80, energyMultiplier: 1, trainingMultiplier: nil,
         comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: [])
 
+    /// The notice as this device would hold it.
+    @MainActor private final class Notice: RestAlerting {
+        private(set) var said: [String] = [], endsAt: Date?
+        func set(endsAt: Date, title: String, body: String) {
+            self.endsAt = endsAt
+            said.append("\(title): \(body)")
+        }
+        func cancel() { endsAt = nil }
+    }
+
     @MainActor private final class Device {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("run-\(UUID().uuidString)", isDirectory: true)
         let defaults = UserDefaults(suiteName: "run-\(UUID().uuidString)")!
@@ -78,11 +88,15 @@ struct LiveRunTests {
         var scope = "one", now = start
         var isMeasured = true, reference: CardioXP.HeartRateReference?
         private(set) var claims: [String] = []
+        let notice = Notice()
+        /// How often the app has said by itself that the time is up.
+        private(set) var rings = 0
         /// As the app has them since it was last opened.
         private(set) var script = ScriptedRun()
         var recorder: ScriptedRecorder { script.recorder }
         var files: LiveWorkoutFiles { LiveWorkoutFiles(directory: folder) }
         lazy var recorded = RecordedRuns(defaults: defaults)
+        lazy var trial = TrialRecordFile(directory: folder)
 
         /// The app, opened.
         func open(_ lines: [ScriptedRun.Distance] = [], heart: [ScriptedRun.Heart] = [], healthWait: Duration = .seconds(10)) -> LiveRun {
@@ -94,7 +108,9 @@ struct LiveRunTests {
                                     transport: { try await server.respond($0) })
                 }, scope: { self.scope }, now: { self.now }, defaults: defaults, files: files, recorder: script.recorder,
                 distance: { _, _ in isMeasured ? script.distance : nil }, heart: { script.heart }, heartReference: { self.reference },
-                claim: { self.claims.append($0) }, release: { self.claims.append("-" + $0) }, recorded: recorded, healthWait: healthWait,
+                timeAlert: notice, timeIsUp: { self.rings += 1 },
+                claim: { self.claims.append($0) }, release: { self.claims.append("-" + $0) }, recorded: recorded, trial: trial,
+                healthWait: healthWait,
                 followsTime: false))
         }
 
@@ -134,7 +150,7 @@ struct LiveRunTests {
     /// A hundred seconds and three hundred metres, with Finish pressed.
     private func finished(_ device: Device, healthWait: Duration = .seconds(10)) async -> LiveRun {
         let run = device.open(Self.steady(100), healthWait: healthWait)
-        #expect(await run.start(Self.outdoors, plannedMetres: nil))
+        #expect(await run.start(Self.outdoors, target: .none))
         await device.pass(run, through: 100)
         await run.finish()
         return run
@@ -145,7 +161,7 @@ struct LiveRunTests {
     @Test("Six kilometres are two hundred points, and what is sent is taken")
     func track() async throws {
         let device = Device(), run = device.open(stride(from: 10, through: 2_000, by: 10).map { .init(second: Double($0), metres: Double($0) * 3) })
-        #expect(await run.start(Self.outdoors, plannedMetres: 6_000))
+        #expect(await run.start(Self.outdoors, target: .metres(6_000)))
         for second in stride(from: 10, through: 2_000, by: 10) {
             device.now = Self.start + Double(second)
             device.script.play(through: Double(second), startedAt: Self.start)
@@ -163,7 +179,7 @@ struct LiveRunTests {
     @Test("A pause stops the time that is paid, and never the race")
     func pause() async throws {
         let device = Device(), run = device.open(Self.steady(60) + [.init(second: 95, metres: 195)])
-        _ = await run.start(Self.outdoors, plannedMetres: nil)
+        _ = await run.start(Self.outdoors, target: .none)
         await device.pass(run, through: 60)
         run.pause()
         await device.pass(run, through: 90)
@@ -184,7 +200,7 @@ struct LiveRunTests {
         let device = Device(), run = device.open(Self.steady(60))
         // As quick as you are, until you stop.
         let ghost = Ghost(kind: .lastTime, name: "Last time", raceSeconds: 100, distanceMetres: 300, headStartMetres: 0)
-        #expect(await run.start(Self.outdoors, plannedMetres: nil, against: ghost))
+        #expect(await run.start(Self.outdoors, target: .none, against: ghost))
         await device.pass(run, through: 60)
         #expect(run.body?.race?.gap(at: 60) == 0)
         run.pause()
@@ -209,7 +225,7 @@ struct LiveRunTests {
             MedalGhost(medal: medal, ghost: Ghost(kind: .past(id: medal.rawValue), name: "", raceSeconds: 100, distanceMetres: metres, headStartMetres: 0,
                                                   runID: medal.rawValue))
         }
-        #expect(await run.start(Self.outdoors, plannedMetres: nil, against: nil, medals: [medal(.gold, 310)]))
+        #expect(await run.start(Self.outdoors, target: .none, against: nil, medals: [medal(.gold, 310)]))
         await device.pass(run, through: 60)
         #expect(run.body?.race?.instant(atRaceSeconds: 60).medals.map(\.metres) == [186])
         run.pause()
@@ -235,7 +251,7 @@ struct LiveRunTests {
         await run.load()
         #expect(run.hasLooked && told == [.turned])
         let ghost = Ghost(kind: .lastTime, name: "Last time", raceSeconds: 100, distanceMetres: 300, headStartMetres: 0)
-        #expect(await run.start(Self.outdoors, plannedMetres: nil, against: ghost))
+        #expect(await run.start(Self.outdoors, target: .none, against: ghost))
         #expect(told.count == 2 && told.last == .turned)
         await device.pass(run, through: 60)
         #expect(told.filter { $0 == .tookTheLead }.count == 1 && told.filter { $0 == .tick }.count >= 55)
@@ -253,7 +269,7 @@ struct LiveRunTests {
         let device = Device()
         device.isMeasured = false
         let run = device.open()
-        _ = await run.start(Self.outdoors, plannedMetres: nil, against: Ghost.justAhead(kit: .running),
+        _ = await run.start(Self.outdoors, target: .none, against: Ghost.justAhead(kit: .running),
                             medals: [MedalGhost(medal: .gold, ghost: .pace(300, kit: .running))])
         await device.pass(run, through: 20)
         let race = try #require(run.body?.race)
@@ -268,7 +284,7 @@ struct LiveRunTests {
         let device = Device()
         device.reference = .init(maximumHeartRate: 190, restingHeartRate: 60)
         let run = device.open(heart: [.init(second: 10, beats: 150), .init(second: 15, beats: 150)])
-        _ = await run.start(Self.outdoors, plannedMetres: nil)
+        _ = await run.start(Self.outdoors, target: .none)
         await device.pass(run, through: 60)
         #expect(run.body?.zones.seconds == [10, 50, 0, 0, 0])
     }
@@ -278,7 +294,7 @@ struct LiveRunTests {
         let device = Device()
         device.isMeasured = false
         let run = device.open()
-        _ = await run.start(.init(activity: .running, isIndoor: true), plannedMetres: 3_000)
+        _ = await run.start(.init(activity: .running, isIndoor: true), target: .metres(3_000))
         await device.pass(run, through: 90)
         #expect(run.signal == nil && run.body?.metres == nil && run.preview == .noDistance)
         device.now = Self.start + 1_080
@@ -292,10 +308,70 @@ struct LiveRunTests {
         #expect(sent.metres.isEmpty && sent.distanceSource == .typed && sent.distanceMetres == 3_000 && sent.isIndoor)
     }
 
+    private static let bike = WorkoutRecordingKind(activity: .cycling, isIndoor: true)
+
+    @Test("A gym's bike is paid by its watts, and how far it went goes in its track alone")
+    func indoorRide() async throws {
+        let device = Device(), run = device.open(stride(from: 5, through: 100, by: 5).map { .init(second: Double($0), metres: Double($0) * 8) })
+        #expect(await run.start(Self.bike, target: .none))
+        for second in 1...100 {
+            await device.pass(run, through: second)
+            run.hear(MachineReading(cadence: 90, watts: 201), at: device.now)
+        }
+        #expect(run.body?.turns?.perMinute(at: device.now) == 90)
+        await run.finish()
+        #expect(!run.asksWatts)
+        await run.save()
+        let paid = try #require(try device.server.submissions().first)
+        #expect(paid.distanceMetres == nil && paid.method == .performancePower && abs((paid.averageWatts ?? 0) - 201) < 0.001)
+        let track = try APIJSONCoding.decode(ActivityTrackSubmission.self, from: try #require(device.server.tracks.first))
+        #expect(track.metres.last == 800 && track.isIndoor && track.validate() == nil)
+        #expect(device.recorder.finished?.power.isEmpty == false)
+        // In the diary too, so that it is never metres on the road.
+        #expect(String(decoding: try #require(device.server.outings.first), as: UTF8.self).contains(DiaryOutingKind.indoorCycling.rawValue))
+    }
+
+    @Test("A bike that says nothing is paid by the watts that are typed, and by its time without them", arguments: [150, nil] as [Double?])
+    func typedRide(watts: Double?) async throws {
+        let device = Device()
+        device.isMeasured = false
+        let run = device.open()
+        _ = await run.start(Self.bike, target: .metres(20_000))
+        device.now = Self.start + 1_800
+        await run.finish()
+        guard case .figures(let byItsTime) = run.preview else { Issue.record("No figures for its time"); return }
+        run.type(metres: 20_000)
+        run.type(watts: 5_000)
+        #expect(run.asksHowFar && run.asksWatts && run.body?.typedWatts == nil)
+        run.type(watts: watts)
+        guard case .figures(let shown) = run.preview else { Issue.record("No figures for a typed ride"); return }
+        #expect(watts == nil ? shown == byItsTime : shown.total > byItsTime.total)
+        let track = RunSender.track(try #require(run.body), recordID: "a")
+        #expect(track.isIndoor && track.distanceMetres == 20_000 && track.metres.isEmpty)
+        await run.save()
+        let paid = try #require(try device.server.submissions().first)
+        #expect(paid.distanceMetres == nil && paid.averageWatts == watts && paid.activeSeconds == 1_800)
+        #expect(paid.method == (watts == nil ? .durationEstimate : .performancePower))
+        // A figure somebody typed is not a measurement, so Health is not given it as one.
+        #expect(device.recorder.finished?.power.isEmpty == true)
+    }
+
+    @Test("Outdoors a ride is paid by how far it went")
+    func outdoorRide() async throws {
+        let device = Device(), run = device.open(stride(from: 5, through: 100, by: 5).map { .init(second: Double($0), metres: Double($0) * 8) })
+        #expect(await run.start(.init(activity: .cycling, isIndoor: false), target: .none))
+        await device.pass(run, through: 100)
+        await run.finish()
+        #expect(!run.asksWatts)
+        await run.save()
+        let paid = try #require(try device.server.submissions().first)
+        #expect(paid.distanceMetres == 800 && paid.averageWatts == nil && paid.method == .performanceDistance && paid.activity == .cycling)
+    }
+
     @Test("Closed at any moment, it is there again and goes on without a tap")
     func takenUpAgain() async throws {
         let device = Device(), run = device.open(Self.steady(60))
-        _ = await run.start(Self.outdoors, plannedMetres: 5_000)
+        _ = await run.start(Self.outdoors, target: .metres(5_000))
         await device.pass(run, through: 60)
         let id = run.body?.runID
         // Closed for a minute, with ten seconds at most not on the disk.
@@ -322,11 +398,76 @@ struct LiveRunTests {
     @Test("One live workout on a device: a lift does not begin over a run, nor a run over a lift")
     func oneAtATime() async throws {
         let device = Device(), run = device.open()
-        _ = await run.start(Self.outdoors, plannedMetres: nil)
+        _ = await run.start(Self.outdoors, target: .none)
         let before = try device.files.readDraft(scope: "one")
         await #expect(throws: LiveWorkoutStore.RunIsGoing.self) { try await device.lift().start(routineID: "push-a") }
         #expect(try device.files.readDraft(scope: "one") == before)
-        #expect(await run.start(Self.outdoors, plannedMetres: nil) == false)
+        #expect(await run.start(Self.outdoors, target: .none) == false)
+    }
+
+    // MARK: - A time
+
+    @Test("A run of fifteen minutes has its notice at the end of them, and a run with a distance has none")
+    func itIsSetAtTheEndOfTheTime() async {
+        let device = Device(), run = device.open()
+        #expect(await run.start(Self.outdoors, target: .seconds(900)))
+        #expect(device.notice.endsAt == Self.start + 900 && device.notice.said == ["15 min done: Keep going, or press FINISH."])
+        #expect(run.body?.target == .seconds(900))
+        await run.discard()
+        #expect(device.notice.endsAt == nil)
+        #expect(await run.start(Self.outdoors, target: .metres(5_000)))
+        #expect(device.notice.endsAt == nil && device.notice.said.count == 1)
+        await run.discard()
+    }
+
+    @Test("A pause takes the notice back, and it comes later by as much")
+    func aPauseTakesItBack() async {
+        let device = Device(), run = device.open()
+        _ = await run.start(Self.outdoors, target: .seconds(900))
+        device.now = Self.start + 600
+        run.pause()
+        #expect(device.notice.endsAt == nil)
+        device.now = Self.start + 900
+        run.resume()
+        #expect(device.notice.endsAt == Self.start + 1_200)
+        await run.finish()
+        #expect(device.notice.endsAt == nil)
+        run.keepGoing()
+        #expect(device.notice.endsAt == Self.start + 1_200)
+        await run.discard()
+    }
+
+    @Test("It is told once, however often the app is closed after it")
+    func itIsToldOnce() async {
+        let device = Device(), run = device.open()
+        _ = await run.start(Self.outdoors, target: .seconds(900))
+        // Closed until two minutes past the time: the notice has said it, and the app does not say it again.
+        device.now = Self.start + 1_020
+        let again = device.open()
+        await again.load()
+        #expect(again.body?.toldTimeIsUp == true && device.rings == 0 && device.notice.said.count == 1 && device.notice.endsAt == nil)
+        again.pause()
+        again.resume()
+        let third = device.open()
+        await third.load()
+        #expect(third.body?.toldTimeIsUp == true && device.rings == 0 && device.notice.said.count == 1)
+        await third.discard()
+    }
+
+    @Test("With the app open it says so itself at the moment, and the run goes on")
+    func theRunGoesOn() async {
+        let device = Device(), run = device.open()
+        _ = await run.start(Self.outdoors, target: .seconds(900))
+        device.now = Self.start + 899
+        run.tick()
+        #expect(device.rings == 0)
+        for second in [900.0, 901, 960, 1_020] {
+            device.now = Self.start + second
+            run.tick()
+        }
+        #expect(device.rings == 1 && run.body?.clock.isPaused == false && run.body?.finishPressedAt == nil)
+        #expect(run.reading(at: device.now).map(RunNumbers.init)?.clock == "17:00")
+        await run.discard()
     }
 
     // MARK: - The finish
@@ -410,7 +551,7 @@ struct LiveRunTests {
         #expect(first.saved == .waitingForSignal && first.unsent.count == 1 && first.body == nil)
         #expect(try device.files.readDraft(scope: "one") == nil)
         first.leaveFinish()
-        #expect(await first.start(Self.outdoors, plannedMetres: nil))
+        #expect(await first.start(Self.outdoors, target: .none))
         device.now += 60
         await first.finish()
         await first.save()
@@ -418,6 +559,9 @@ struct LiveRunTests {
         device.server.answer = .ok
         await first.sendUnsent()
         #expect(first.unsent.isEmpty && device.server.runs.count == 2 && device.kept("run-").isEmpty)
+        // Each says for itself what became of it, the first one too.
+        let told = device.trial.text.components(separatedBy: "{").dropFirst()
+        #expect(told.count == 2 && told.allSatisfy { $0.contains("save submission ok") })
     }
 
     @Test("A lost answer sends the same bytes again")

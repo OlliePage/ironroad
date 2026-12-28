@@ -134,6 +134,13 @@ public enum XPForecastText {
         return "\(working.count) × \(number(first.repetitions))\(weight)"
     }
 
+    /// How many sets there are to do. Warm-ups count only where there is
+    /// nothing else, as in `LiveWorkout.setsDone`.
+    public static func setCount(_ sets: [XPForecastRoutineSetPayload]) -> Int {
+        let working = sets.count { $0.kind != "warmup" }
+        return working == 0 ? sets.count : working
+    }
+
     /// A weight or count without a trailing ".0": "82.5", "100".
     public static func number(_ value: Double) -> String {
         value == value.rounded() ? String(Int(value)) : String(format: "%.1f", value)

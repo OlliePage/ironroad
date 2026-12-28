@@ -13,9 +13,9 @@ struct TrainPanelActionTests {
     func logsWithTheAppClosed() throws {
         let bench = try PanelBench(), row = try bench.plant().blocks[0].rows[0].id
         bench.now += 60
-        #expect(bench.open().store.perform(.logSet(rowID: row, repetitions: 9)) == .go)
+        #expect(bench.open().store.perform(.logSet(rowID: row, repetitions: 8)) == .go)
         let workout = try #require(bench.open().store.workout), set = workout.blocks[0].rows[0]
-        #expect(set.set.repetitions == 9 && set.set.weightKilograms == 80 && set.loggedAt == bench.now)
+        #expect(set.set.repetitions == 8 && set.set.weightKilograms == 80 && set.loggedAt == bench.now)
         #expect(workout.rest?.startedAt == bench.now && workout.rest?.endsAt == bench.now + 150)
     }
 
@@ -28,6 +28,26 @@ struct TrainPanelActionTests {
         await app.host.press(.logSet(rowID: rows[1], repetitions: 8))
         #expect(bench.draft == once && once?.blocks[0].loggedCount == 1 && once?.rest?.endsAt == PanelBench.six + 150)
         #expect(app.store.perform(.logSet(rowID: rows[1], repetitions: 8)) == .tooSoon)
+    }
+
+    @Test("On a slow phone the second tap is told by when it was made and when the panel had been drawn")
+    func aSlowPhone() async throws {
+        let bench = try PanelBench(), workout = try bench.plant(), rows = workout.blocks[0].rows.map(\.id)
+        bench.panels.add(workout.id, .lift(workout, reading: nil, revision: 1, now: bench.now) { _ in nil })
+        let app = bench.open()
+        // The first is on the disk eight seconds before the panel shows the next set.
+        bench.panels.onUpdate = { bench.now += 8 }
+        await app.host.press(.logSet(rowID: rows[0], repetitions: 8))
+        bench.panels.onUpdate = nil
+        #expect(bench.panels.lift?.next?.rowID == rows[1])
+        let tapped = bench.now + 1
+        // And the app is long busy before it comes to the second.
+        bench.now += 20
+        await app.host.press(.logSet(rowID: rows[1], repetitions: 8), at: tapped)
+        #expect(bench.draft?.blocks[0].loggedCount == 1)
+        // One made now is for the next set.
+        await app.host.press(.logSet(rowID: rows[1], repetitions: 8))
+        #expect(bench.draft?.blocks[0].loggedCount == 2)
     }
 
     @Test("A set logged in the app since the panel was drawn is not logged again, and the panel is put right")
@@ -69,6 +89,14 @@ struct TrainPanelActionTests {
         #expect(drawn == 9)
         await bench.open().host.press(.logSet(rowID: row, repetitions: drawn))
         #expect(bench.draft?.blocks[0].rows.map(\.set.repetitions) == [9, 8, 8, 8])
+    }
+
+    @Test("A count the panel has not shown yet is still the one logged", arguments: [([1], 8, 9), ([1, 1], 8, 10), ([1, -1], 9, 8)])
+    func countNotDrawnYet(steps: [Int], drawn: Int, logged: Int) async throws {
+        let bench = try PanelBench(), row = try bench.plant().blocks[0].rows[0].id, app = bench.open()
+        for step in steps { await app.host.press(.changeRepetitions(rowID: row, by: step)) }
+        await app.host.press(.logSet(rowID: row, repetitions: drawn))
+        #expect(bench.draft?.blocks[0].rows.map(\.set.repetitions) == [logged, 8, 8, 8])
     }
 
     @Test("A count stops at one and at the end of the strip", arguments: [(30, 1), (1, -1)])

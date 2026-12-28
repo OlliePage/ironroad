@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model
+date: 2026-12-28
+subject: sh-train-watch-beside concept
+status: proposed
+prompt: Fifteen states of a workout on the iPhone with the Watch helping: ten pages of the Watch, the heart rate on the iPhone while a set is on with its two other states, and a run with heart rate on an iPad held upright and in a narrow window.

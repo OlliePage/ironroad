@@ -13,6 +13,7 @@ struct RestRoadScreen<Foot: View>: View {
     /// The weight or a typed figure, which takes the last line's place.
     @ViewBuilder let foot: Foot
     @Environment(\.workoutInstant) private var still
+    @Environment(\.watchBeside) private var beside
 
     var body: some View {
         GeometryReader { proxy in
@@ -61,8 +62,9 @@ struct RestRoadScreen<Foot: View>: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("train.road.back")
                 Spacer(minLength: 0)
+                if let beside { HeartChip(beside: beside, now: now, look: .road) }
             }
-            .padding(.leading, margin == 12 ? 4 : 0)
+            .padding(.horizontal, margin == 12 ? 4 : 0)
             HStack(spacing: 4) {
                 fifteen("−15", id: "train.rest.less", by: -15)
                 RestClockFigure(rest: rest, now: now, size: 104, readySize: 84, edge: 3)
@@ -218,10 +220,11 @@ extension View {
 
 extension LiveWorkoutStore {
     /// −15 or +15. Below nought the rest is over, and the exercise that waited
-    /// for it comes forward, unless a panel is open over the one before.
+    /// for it comes forward, unless a panel is open over the one before or the
+    /// player has a finished one open again.
     func moveRest(by seconds: TimeInterval, unless panel: TrainPlace.Panel? = nil) {
         change { $0.moveRest(by: seconds, now: now) }
-        guard panel == nil, let rest = workout?.rest, rest.endsAt <= now, let next = workout?.next else { return }
+        guard panel == nil, workout?.reopened == nil, let rest = workout?.rest, rest.endsAt <= now, let next = workout?.next else { return }
         change { $0.bringForward(next) }
     }
 }

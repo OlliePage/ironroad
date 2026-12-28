@@ -918,8 +918,14 @@ public struct XPForecastRoutineSummaryPayload: Codable, Sendable, Equatable, Ide
     /// What the routine would add on the requested day, beside the saved
     /// plan; nil when no day was asked for.
     public let estimate: XPForecastRoutineEstimatePayload?
+    /// As in `TrainRoutineCard`. Nil from an older server.
+    public let isFromHevy: Bool?
+    public let isNewerInHevy: Bool?
 
-    public init(id: String, title: String, revision: String?, exerciseCount: Int, estimate: XPForecastRoutineEstimatePayload?) {
+    public init(id: String, title: String, revision: String?, exerciseCount: Int, estimate: XPForecastRoutineEstimatePayload?,
+                isFromHevy: Bool? = nil, isNewerInHevy: Bool? = nil) {
+        self.isFromHevy = isFromHevy
+        self.isNewerInHevy = isNewerInHevy
         self.id = id
         self.title = title
         self.revision = revision
@@ -953,9 +959,13 @@ public struct XPForecastRoutineLibraryPayload: Codable, Sendable, Equatable {
     public let weekKinetics: Int64?
     /// The XP left towards the next Kinetics once that week is over.
     public let weekKineticsRemainderXP: Double?
+    /// What a refresh brought. Nil for a plain reading, and when Hevy did not
+    /// answer.
+    public let update: RoutineUpdate?
 
     public init(fetchedAt: Date?, problem: XPForecastLibraryProblem?, folders: [XPForecastRoutineFolderPayload],
-                weekXP: Double?, weekKinetics: Int64?, weekKineticsRemainderXP: Double? = nil) {
+                weekXP: Double?, weekKinetics: Int64?, weekKineticsRemainderXP: Double? = nil, update: RoutineUpdate? = nil) {
+        self.update = update
         self.fetchedAt = fetchedAt
         self.problem = problem
         self.folders = folders

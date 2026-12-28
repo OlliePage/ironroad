@@ -62,7 +62,8 @@ Decided while it was built:
   Apple no longer had the session). It opens at the distance that was set, or at what was measured.
 - **To pause:** a touch on the page brings up one wide PAUSE button for four seconds, so that a wet sleeve cannot stop a run. Both side
   buttons together do it at once. The board shows neither.
-- **The trial record stays on the Watch.** Slice 8 built no way to bring it to the iPhone, and this slice adds none.
+- **The trial record stays on the Watch.** Slice 8 built no way to bring it to the iPhone, and this slice adds none. Since then
+  `sh-train-watch-record` has (slice 8, Task 5a).
 - `WatchRunSending.swift` was not needed: `LiveRun` and `RunSender` do all of it. The page's own model is `WatchRun.swift`. The practice
   server and the states are in `WatchRunPractice.swift`, and the tests of Tasks 3, 4, 6, 7 and 8 in `WatchRunTests.swift`.
 

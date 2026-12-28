@@ -215,8 +215,10 @@ public enum DisplayCopyPolicy {
         /// there too. "session" is out because the agreed board for a routine
         /// ready to start says "This session pays" (`PadPlan` in
         /// `design/contract/train`); the plural, which counts them, is not.
+        /// "gym" is out because one of the exercises Ollie approved there is
+        /// named "Gym bike".
         public static let schedulesInAWorkoutLog: Set<String> =
-            schedules.subtracting(["workout", "workouts", "train", "routine", "session"])
+            schedules.subtracting(["workout", "workouts", "train", "routine", "session", "gym"])
     }
 
     /// The ways registered copy is judged (coordinator ruling on this

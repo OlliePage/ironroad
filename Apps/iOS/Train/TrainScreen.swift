@@ -350,6 +350,7 @@ private struct TrainRecordTile: View {
 /// TRAIN in one column: the routine to start, what it brings, and the others.
 struct TrainScreen: View {
     let home: TrainHomePayload
+    let newIDs: Set<String>
     let chosen: TrainRoutineCard?
     let snapshots: [SkillSnapshot]
     let sizes: TrainSizes
@@ -360,7 +361,7 @@ struct TrainScreen: View {
     let startEmpty: (() -> Void)?
     /// The page of all the routines. Nil on a server with no exercises to make one from.
     let openList: (() -> Void)?
-    var run: (() -> Void)?
+    var openExercises: (() -> Void)?
 
     private static let card = "card"
 
@@ -377,7 +378,7 @@ struct TrainScreen: View {
                     }
                     if chosen != nil { tiles }
                     let others = home.routines.filter { $0.routineID != chosen?.routineID }
-                    TrainRoutineList(routines: others, chosenID: nil, isEmpty: home.routines.isEmpty, sizes: sizes) { id in
+                    TrainRoutineList(routines: others, newIDs: newIDs, chosenID: nil, isEmpty: home.routines.isEmpty, sizes: sizes) { id in
                         choose(id)
                         // The card is above: from far down the list a tap would seem to do nothing.
                         withAnimation(.easeInOut(duration: 0.28)) { scroll.scrollTo(Self.card, anchor: .top) }
@@ -393,9 +394,9 @@ struct TrainScreen: View {
 
     @ViewBuilder
     private var tiles: some View {
-        if run != nil || openList != nil {
+        if openExercises != nil || openList != nil {
             HStack(spacing: sizes.tileGap) {
-                if let run { TrainRunTile(isPad: sizes.start > 62, open: run) }
+                if let openExercises { TrainExercisesTile(isPad: sizes.start > 62, open: openExercises) }
                 if let openList { TrainRoutinesTile(isPad: sizes.start > 62, open: openList) }
             }
             .padding(.top, sizes.tileGap)

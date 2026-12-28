@@ -69,6 +69,36 @@ struct TrainRecordsTests {
         #expect(store.announcements.isEmpty)
     }
 
+    @Test("A record taken out and put back is not said again, though nobody saw it the first time")
+    func putBack() throws {
+        let store = store(), first = try #require(store.workout?.current)
+        store.isAway = true
+        store.log(.repetitions(9))
+        store.isAway = false
+        store.removeSet(first)
+        store.putBackSet()
+        #expect(store.workout?.row(first)?.loggedAt == clock.now && store.announcements.isEmpty && store.hit == nil)
+    }
+
+    @Test("A record put right is not said again, and its rosette goes with the figure")
+    func putRight() throws {
+        let store = store(), first = try #require(store.workout?.current)
+        for count in [9, 8, 8, 8, 8] {
+            store.log(.repetitions(count))
+            clock.now += 1
+        }
+        store.endAnnouncements()
+        for (count, isRecord) in [(10, true), (8, false), (9, true)] {
+            store.change {
+                $0.bringForward(first.block)
+                $0.correct(first)
+            }
+            store.putRight(.repetitions(count))
+            let hits = LiveRecords(try #require(store.workout)).hits(for: first.row)
+            #expect(store.announcements.isEmpty && hits.isEmpty != isRecord, "\(count)")
+        }
+    }
+
     @Test("A finished row has the rosette for its number, and keeps its letter")
     func rows() throws {
         let store = store()

@@ -92,7 +92,7 @@ Each row goes to TestFlight as soon as it is ready. The order may change with wh
    fault goes with the next release, and a mend never waits longer for one than a day. A change of taste alters the board and the contract first,
    then the screen, so the two never part.
 6. **A release is made from its own clean checkout of master** and builders carry on meanwhile. On a busy Mac use `IRONROAD_SLOW_MAC`.
-7. **Every release keeps all the gates:** the contract verdicts for its screens, the tests, the rehearsal on a copy of the live data, the way
+7. **Every release keeps all the gates** (the contract verdicts no longer stand in front of one: Ollie, 28 December 2026, `docs/product/2026-12-28-owner-answers-train.md`): the tests, the rehearsal on a copy of the live data, the way
    back and the live checks. The check is one short one: item 4 below.
 
 ## The slices
@@ -169,7 +169,8 @@ Ollie wrote these on [the page of four questions](https://claude.ai/artifact/RNX
 | Keep the small muscle marks on the XP line while lifting? | "A": as it is now | Nothing changes. Do not remove them |
 | Show exercises you have finished? | "B": still listed | On iPhone a finished exercise stays at the bottom of the list, in green, with its XP and a tick; a tap opens it to fix a weight or add a set. Board `design/canvas/train/DoneListed.dc.html`. Card `sh-train-finished-list`, by whoever holds the lift screen |
 | Should slice 12 be built next? | "All of it in parallel." | The slices that are left are built side by side, one builder for each piece that stands alone. What needs another slice still waits for it, and the build and test limits stand |
-| Do the maps look like maps somebody drew of those runs? | Not answered. "So those red mountains are when there are level-ups in that specific run. How does this scale and generalise? What if there are no levels to be had? What if the user would level up 5 times, or 15 times, or 25 times? How does it scale?" | Slice 16 is **held**: its plan has the question and what is proposed |
+| Do these run maps look like maps somebody drew? (asked again at about 20:46, with `design/concepts/train/map-proof/sheet.png`) | "Yes" | Slice 16 is built, starting that night. This settles the look, not how the red mountains scale |
+| How do the red mountains scale? (asked by Ollie, in answer to the same question the first time) | Open. "So those red mountains are when there are level-ups in that specific run. How does this scale and generalise? What if there are no levels to be had? What if the user would level up 5 times, or 15 times, or 25 times? How does it scale?" | Only the choice of mountains, their size and their names waits: slice 16's plan has the question and what is proposed |
 
 ## Decided by Claude, told once
 
@@ -187,7 +188,7 @@ Ollie wrote these on [the page of four questions](https://claude.ai/artifact/RNX
 | Which skill a run shows | The one its planned finish time will pay. With no distance and no ghost, Conditioning until 10:00, then Endurance |
 | Menus | The app's own panels, never system sheets: a guard test forbids new ones |
 | Two levels at once in one skill | The bar runs through both, then one banner names the last, as today |
-| Runs and rows inside a lifting workout | As drawn on the Sprints board: the distance and START NOW. Pressing it runs a clock in the same card, and DONE logs the time. The distance and the time can be tapped and typed. No GPS and no ghost here: a race starts from Run |
+| Runs and rows inside a lifting workout | The distance and START NOW, as drawn on the Sprints board. Pressing it on a run or a walk opens the moving road, with the clock, the distance and DONE under it. A chevron shrinks the road to the clock in the set's card, and the card's road button opens it again. DONE logs the time. The distance and the time can be tapped and typed. Nothing measures the distance here, so there is no ghost and no figure is taken from the road. A row opens the river the same way. Asked for by Ollie on 28 December 2026 ("open the road from routines"); until then the clock ran in the card alone |
 | Activities that can be started | Run and walk in 6; row in 14; bike in 15, indoors and out. Stairs and swims still arrive from Apple Health |
 | One workout on two devices | Each device keeps its own. "Carry on here" is version 2 |
 | Who saves when Watch and iPhone are both there | Only the device it was started on. The helper throws its own Health session away, or Health would hold two |

@@ -209,22 +209,22 @@ public enum TrainPanelAction: Equatable, Sendable {
     case logSet(rowID: UUID, repetitions: Int), changeRepetitions(rowID: UUID, by: Int), addRest(seconds: Int)
 }
 public enum TrainPanelRule {
-    public static let secondsBetweenSets = 5.0                                    // from the newest `loggedAt` in the workout
-    public enum Decision: Equatable, Sendable { case go, noWorkout, notThisSet, noRest, tooSoon, openInstead }
-    public static func decide(_ action: TrainPanelAction, workout: LiveWorkout?, now: Date) -> Decision
+    public static let secondsBetweenSets = 5.0                                    // from the newest `loggedAt`, and from when the panel had been drawn after a Log set on it
+    public enum Decision: Equatable, Sendable { case go, noWorkout, notThisSet, noRest, tooSoon, openInstead, notKept }
+    public static func decide(_ action: TrainPanelAction, workout: LiveWorkout?, pressedAt: Date, lastLog: LastLog? = nil) -> Decision
 }
 // LiveWorkout:       public mutating func setRepetitions(_ count: Int, _ row: RowReference)   // an unlogged row; the strip opens on it
-// LiveWorkoutStore:  func perform(_ action: TrainPanelAction) -> TrainPanelRule.Decision;  var onWrite: (() -> Void)?
+// LiveWorkoutStore:  func perform(_ action: TrainPanelAction, pressedAt: Date? = nil, lastLog: TrainPanelRule.LastLog? = nil) -> TrainPanelRule.Decision;  var onWrite: (() -> Void)?
 //                    func followPress() async    // the alert of a rest begun by a press, in an app that no scene has said is away
-@MainActor enum TrainPanelBridge { static var handler: (@MainActor (TrainPanelAction) async -> Void)? }   // set in IronroadApp.init, before any window
+@MainActor enum TrainPanelBridge { static var handler: (@MainActor (TrainPanelAction, Date) async -> Void)? }   // set in IronroadApp.init, before any window
 struct LogSetIntent: LiveActivityIntent { @Parameter var rowID: String; @Parameter var repetitions: Int }
 struct ChangeRepetitionsIntent: LiveActivityIntent { @Parameter var rowID: String; @Parameter var by: Int }
 struct AddRestIntent: LiveActivityIntent { @Parameter var seconds: Int }
 ```
 All three intents: `isDiscoverable = false`, `openAppWhenRun = false`, `authenticationPolicy = .alwaysAllowed`. `perform()` awaits the
 handler and returns. The handler loads the draft if none is in memory, calls the store's `perform`, then awaits the alert (Task 6) and the
-panel (Task 5), because iOS may put the app to sleep as soon as it returns. The button carries the row and reps as drawn, so what was read
-is what is logged. Changed reps go in the unlogged row's own `set`, which the draft already keeps, and stop at 1 and
+panel (Task 5), because iOS may put the app to sleep as soon as it returns. The button carries the row and reps as drawn. A row that is not in hand is
+never logged; reps chosen since the panel was drawn are (`nt-train-lock-press`, 28 December 2026). Changed reps go in the unlogged row's own `set`, which the draft already keeps, and stop at 1 and
 `mostRepetitions`. The strip opened on the routine's count whatever the set said, so `aim` now puts the set's own count first where it is
 not the routine's. A set undone therefore opens on what was logged, and one added on the day on the set it was copied from. +15 adds to a running rest;
 after zero it starts 15 seconds from now. `onWrite` fires after every written change, START, load, Save, Discard and account change,

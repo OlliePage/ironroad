@@ -18,14 +18,17 @@ struct RoutineSizes {
     let set: CGFloat, figure: CGFloat, setXP: CGFloat, load: CGFloat, count: CGFloat, blockGap: CGFloat
     /// What the strip of counts and the blocks are drawn with.
     let table: SetTableSizes
+    /// A page too low for five exercises, or a whole one's sets, at the size they are drawn.
+    var isLow = false
 
     static let phone = RoutineSizes(row: 74, picture: 58, name: 26, longName: 21, facts: 20, xp: 26, grip: 44, gap: 8,
                                     set: 44, figure: 25, setXP: 24, load: 96, count: 92, blockGap: 14, table: .phone)
 
-    static func pad(work: CGFloat) -> RoutineSizes {
-        RoutineSizes(row: 70, picture: 56, name: 21, longName: 19, facts: 17, xp: 20, grip: 36, gap: 5,
-                     set: 58, figure: 32, setXP: 31, load: work < 520 ? 110 : 150, count: work < 520 ? 110 : 150, blockGap: 28,
-                     table: .make(isPad: true, columns: 2, work: work))
+    static func pad(work: CGSize) -> RoutineSizes {
+        let isLow = work.height < 740, isNarrow = work.width < 520
+        return RoutineSizes(row: isLow ? 65 : 70, picture: 56, name: 21, longName: 19, facts: 17, xp: 20, grip: 36, gap: 5,
+                            set: isLow ? 52 : 58, figure: 32, setXP: 31, load: isNarrow ? 110 : 150, count: isNarrow ? 110 : 150, blockGap: 28,
+                            table: .make(isPad: true, columns: 2, work: work.width), isLow: isLow)
     }
 }
 
@@ -107,6 +110,8 @@ struct RoutineExerciseRow: View {
     let sizes: RoutineSizes
     /// Its name in yellow, where its sets stand beside the list.
     var isChosen = false
+    /// Clear of the row's edge, where no grip stands after it.
+    var isLast = false
     let open: () -> Void
 
     var body: some View {
@@ -129,7 +134,7 @@ struct RoutineExerciseRow: View {
                         .font(IronroadStyle.gameFont(size: sizes.xp))
                         .foregroundStyle(IronroadStyle.figure)
                         .fixedSize()
-                        .padding(.trailing, 4)
+                        .padding(.trailing, isLast ? 12 : 4)
                 }
             }
             .padding(.leading, 8)
@@ -188,7 +193,7 @@ struct RoutineSets: View {
                     .font(IronroadStyle.gameFont(size: 20))
                     .foregroundStyle(IronroadStyle.muted)
                     .padding(.leading, 10 + sizes.table.block + sizes.blockGap)
-                    .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: sizes.isLow ? 42 : 46, alignment: .leading)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -303,7 +308,7 @@ struct RoutineSets: View {
             .frame(height: 38)
             .background {
                 let shape = RoundedRectangle(cornerRadius: 7)
-                shape.fill(TrainPalette.well).overlay { shape.strokeBorder(isOpen ? IronroadStyle.figure : TrainPalette.quietEdge) }
+                shape.fill(TrainPalette.well).overlay { shape.strokeBorder(TrainPalette.quietEdge) }
             }
             .contentShape(Rectangle())
         }

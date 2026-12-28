@@ -7,11 +7,12 @@ import IronroadCore
 /// as it starts; in the extension there is nothing here.
 @MainActor
 enum TrainPanelBridge {
-    static var handler: (@MainActor (TrainPanelAction) async -> Void)?
+    static var handler: (@MainActor (TrainPanelAction, Date) async -> Void)?
 
     /// Returns once everything is done: the system may put the app to sleep as
-    /// soon as the button's intent is over.
-    static func press(_ action: TrainPanelAction) async { await handler?(action) }
+    /// soon as the button's intent is over. `pressedAt` is taken as the intent
+    /// begins, because the app may be busy before it comes to this.
+    static func press(_ action: TrainPanelAction, at pressedAt: Date) async { await handler?(action, pressedAt) }
 }
 
 // Only the panel uses these three, so their titles are never shown. The system
@@ -34,7 +35,7 @@ struct LogSetIntent: LiveActivityIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        if let row = UUID(uuidString: rowID) { await TrainPanelBridge.press(.logSet(rowID: row, repetitions: repetitions)) }
+        if let row = UUID(uuidString: rowID) { await TrainPanelBridge.press(.logSet(rowID: row, repetitions: repetitions), at: Date()) }
         return .result()
     }
 }
@@ -56,7 +57,7 @@ struct ChangeRepetitionsIntent: LiveActivityIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        if let row = UUID(uuidString: rowID) { await TrainPanelBridge.press(.changeRepetitions(rowID: row, by: by)) }
+        if let row = UUID(uuidString: rowID) { await TrainPanelBridge.press(.changeRepetitions(rowID: row, by: by), at: Date()) }
         return .result()
     }
 }
@@ -74,7 +75,7 @@ struct AddRestIntent: LiveActivityIntent {
     init(seconds: Int) { self.seconds = seconds }
 
     func perform() async throws -> some IntentResult {
-        await TrainPanelBridge.press(.addRest(seconds: seconds))
+        await TrainPanelBridge.press(.addRest(seconds: seconds), at: Date())
         return .result()
     }
 }

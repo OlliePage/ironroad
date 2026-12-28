@@ -5,8 +5,11 @@ import SwiftUI
 struct TrainGhostControls: View {
     /// Nil with nobody.
     let ghost: Ghost?
+    var kit = JourneyKit.running
     /// Those there are: last time, the usual and the best.
     let offers: [GhostOffer]
+    /// On a wide iPad.
+    var isLarge = false
     let step: (_ isFaster: Bool) -> Void
     let choose: (GhostOffer) -> Void
     let stayAhead: () -> Void
@@ -15,16 +18,16 @@ struct TrainGhostControls: View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
                 Button(RaceWords.slower) { step(false) }
-                    .buttonStyle(TrainQuietButtonStyle(width: 92, height: 54, text: 22)).accessibilityIdentifier("train.run.slower")
+                    .buttonStyle(TrainQuietButtonStyle(width: isLarge ? 104 : 92, height: isLarge ? 70 : 54, text: isLarge ? 25 : 22)).accessibilityIdentifier("train.run.slower")
                 HStack(spacing: 8) {
-                    if ghost != nil { GhostTile() }
+                    if ghost != nil { GhostTile(figure: kit.figure) }
                     Text(verbatim: words).font(IronroadStyle.gameFont(size: 34)).foregroundStyle(JourneyScene.ghostName)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("train.run.ghost-pace")
                 }
                 .frame(maxWidth: .infinity)
                 Button(RaceWords.faster) { step(true) }
-                    .buttonStyle(TrainQuietButtonStyle(width: 92, height: 54, text: 22)).accessibilityIdentifier("train.run.faster")
+                    .buttonStyle(TrainQuietButtonStyle(width: isLarge ? 104 : 92, height: isLarge ? 70 : 54, text: isLarge ? 25 : 22)).accessibilityIdentifier("train.run.faster")
             }
             HStack(spacing: 0) {
                 ForEach(offers.filter { [.lastTime, .usual, .best].contains($0.row) }) { offer in
@@ -33,13 +36,13 @@ struct TrainGhostControls: View {
                 }
                 part(RaceWords.justAhead, isChosen: ghost?.kind == .justAhead, act: stayAhead).accessibilityIdentifier("train.run.ghost.justAhead")
             }
-            .modifier(TrainPartsFrame(height: 46))
+            .modifier(TrainPartsFrame(height: isLarge ? 60 : 46))
         }
     }
 
     private var words: String {
         guard let ghost else { return RaceWords.nobody }
-        return ghost.kind == .justAhead ? RaceWords.withYou : PaceUnit.perKilometre.words(ghost.secondsPerKilometre)
+        return ghost.kind == .justAhead ? RaceWords.withYou : kit.pace.words(ghost.secondsPerKilometre)
     }
 
     private func word(_ row: GhostOffer.Row) -> String {
@@ -56,7 +59,7 @@ struct TrainGhostControls: View {
     }
 
     private func part(_ word: String, isChosen: Bool, act: @escaping () -> Void) -> some View {
-        Button(word, action: act).buttonStyle(TrainPartStyle(isChosen: isChosen, text: 19))
+        Button(word, action: act).buttonStyle(TrainPartStyle(isChosen: isChosen, text: isLarge ? 22 : 19))
     }
 }
 
@@ -103,26 +106,48 @@ struct TrainPartsFrame: ViewModifier {
 
 /// A ghost's head and shoulders, beside its pace.
 private struct GhostTile: View {
+    let figure: JourneyKit.Figure
+    private var corner: CGPoint {
+        switch figure {
+        case .runner: CGPoint(x: 21.5, y: 2.3)
+        case .boat: CGPoint(x: 61.2, y: 13.6)
+        case .bicycle: CGPoint(x: 28.3, y: 0)
+        }
+    }
+
     var body: some View {
         Color(hex: 0x26303A)
-            .overlay(alignment: .topLeading) { GhostFigure(brightness: 0.72, scale: 34.0 / 30).offset(x: -21.5, y: -2.3) }
+            .overlay(alignment: .topLeading) {
+                GhostFigure(figure: figure, brightness: 0.72, scale: 34.0 / 30).offset(x: -corner.x, y: -corner.y)
+            }
             .frame(width: 34, height: 34)
             .clipShape(RoundedRectangle(cornerRadius: 6))
     }
 }
 
-/// One drawing of the runner in the ghost's colour.
+/// One drawing of the runner, the boat or the rider, in the ghost's colour.
 struct GhostFigure: View {
+    var figure = JourneyKit.Figure.runner
     var brightness: Float = 1
     /// Points to one pixel of the art.
     var scale: CGFloat = 1
 
+    private var drawings: CGFloat {
+        switch figure {
+        case .runner: 12
+        case .boat: 4
+        case .bicycle: 8
+        }
+    }
+
     var body: some View {
+        let size = CGSize(width: figure.size.width, height: figure.size.height)
         Canvas { context, _ in
             context.addFilter(.colorMatrix(.lit(red: 1.755 * brightness, green: 1.86 * brightness, blue: 1.946 * brightness)))
-            context.draw(Image("TrainRunStride").interpolation(.none), in: CGRect(x: 0, y: 0, width: 864 * scale, height: 56 * scale))
+            context.draw(Image(figure.strip).interpolation(.none),
+                         in: CGRect(x: 0, y: 0, width: size.width * drawings * scale, height: size.height * scale))
         }
-        .frame(width: 72 * scale, height: 56 * scale)
+        .frame(width: size.width * scale, height: size.height * scale)
         .clipped()
     }
 }
@@ -130,12 +155,13 @@ struct GhostFigure: View {
 /// The road, or the figures alone.
 struct TrainRunViewSwitch: View {
     @Binding var showsRoad: Bool
+    var ground = JourneyKit.Ground.road
     /// On a wide iPad it is larger, and faint so that the clock stands out.
     var isFaint = false
 
     var body: some View {
         HStack(spacing: 0) {
-            part(isChosen: showsRoad, id: "train.run.show-road", choose: { showsRoad = true }) { road }
+            part(isChosen: showsRoad, id: "train.run.show-road", choose: { showsRoad = true }) { JourneyMark(ground: ground) }
             part(isChosen: !showsRoad, id: "train.run.show-figures", choose: { showsRoad = false }) { Text(verbatim: "12") }
         }
         .padding(2)
@@ -155,8 +181,36 @@ struct TrainRunViewSwitch: View {
             button.buttonStyle(TrainPartStyle(isChosen: isChosen, text: 20))
         }
     }
+}
 
-    private var road: some View {
+/// For a button that opens the road, or the river.
+struct JourneyMark: View {
+    let ground: JourneyKit.Ground
+
+    var body: some View {
+        if ground == .road { RoadMark() } else { WavesMark() }
+    }
+}
+
+/// Two waves.
+struct WavesMark: View {
+    var body: some View {
+        Canvas { context, _ in
+            for (y, colour) in [(6.0, IronroadStyle.cream), (15, IronroadStyle.figure)] {
+                context.stroke(Path { wave in
+                    wave.move(to: CGPoint(x: 1, y: y))
+                    wave.addCurve(to: CGPoint(x: 12, y: y), control1: CGPoint(x: 5, y: y - 5), control2: CGPoint(x: 8, y: y - 5))
+                    wave.addCurve(to: CGPoint(x: 23, y: y), control1: CGPoint(x: 16, y: y + 5), control2: CGPoint(x: 19, y: y + 5))
+                }, with: .color(colour), lineWidth: 3)
+            }
+        }
+        .frame(width: 24, height: 20)
+    }
+}
+
+/// A road between its two edges.
+struct RoadMark: View {
+    var body: some View {
         Canvas { context, _ in
             for (top, foot) in [(8.0, 2.0), (16, 22)] {
                 context.stroke(Path { $0.addLines([CGPoint(x: top, y: 1), CGPoint(x: foot, y: 19)]) }, with: .color(IronroadStyle.cream), lineWidth: 2.5)

@@ -142,13 +142,20 @@ struct MachineRawLogTests {
         var log = MachineRawLog()
         let concept2 = MachinePacket(from: .pm5Status1, bytes: hexBytes("50 46 00 EE 0F 16 8D 16 30 F7 30 00 00 00 00 00 00"))
         #expect(try line(log.line(concept2, at: 12.25)) == #"{"t":12.25,"c":"pm5Status1","h":"504600ee0f16ff1630f730000000000000"}"# + "\n")
-        func common(_ hex: String) -> [UInt8] { MachineRawLog.withoutHeart(MachinePacket(from: .rowerData, bytes: hexBytes(hex))) }
+        func common(_ hex: String, _ from: MachineCharacteristic = .rowerData) -> [UInt8] {
+            MachineRawLog.withoutHeart(MachinePacket(from: from, bytes: hexBytes(hex)))
+        }
         let whole = FitnessMachineParserTests.whole
         #expect(common(whole) == hexBytes(whole.replacing("71", with: "00")))
         #expect(common(whole.replacing("7B 00", with: "7B")) == hexBytes(whole.replacing("7B 00 71", with: "7B 00")))
         // Two bytes short: the heart rate may be any of the last three.
         #expect(common("FF 0A 3A 8C 00 00 6F 00 6F 00 FE 00 FB 00 7B 71 1F") == hexBytes("FF 0A 3A 8C 00 00 6F 00 6F 00 FE 00 FB 00"))
         #expect(common(FitnessMachineParserTests.strokes) == hexBytes(FitnessMachineParserTests.strokes))
+        let treadmill = FitnessMachineParserTests.treadmill, bike = FitnessMachineParserTests.bike
+        #expect(common(treadmill, .treadmillData) == hexBytes(treadmill.replacing("96", with: "00")))
+        #expect(common(bike, .bikeData) == hexBytes(bike.replacing("94", with: "00")))
+        // How wide a treadmill's pace is nobody can say, so neither can where the heart rate after it is.
+        #expect(common(treadmill.replacing("0C 05", with: "2C 05"), .treadmillData) == hexBytes("2C 05 B0 04 29 09 00 0F 00 09 00"))
     }
 
     @Test("One of each kind a second, and every one where the machine stops, starts or begins again")

@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model
+date: 2026-12-28
+subject: sh-one-routine-screen concept
+status: approved (Ollie, 28 December 2026)
+prompt: The rower of design/concepts/records/exercises/rowing-machine.png seated in a brown rowing boat, holding an oar with a red blade, over three short lines of blue water.

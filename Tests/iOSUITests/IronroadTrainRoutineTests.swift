@@ -52,11 +52,33 @@ final class IronroadTrainRoutineTests: XCTestCase {
         if !element("train.page").exists { tap("phone.navigation.train") }
         let title = app.staticTexts["train.card.title"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 20))
+        // An iPad puts the page where the card was.
+        let name = title.label
         title.tap()
         XCTAssertTrue(element("train.routine-page").waitForExistence(timeout: 10), "A tap on the card did not open its page")
         let count = rows.count
         XCTAssertGreaterThan(count, 2)
         photograph("Page")
+
+        // Still Hevy's: into a folder of its own, out of the list, and back.
+        tap("train.routine.move")
+        tap("train.folder.new")
+        let folder = app.textFields["train.folder.name"].firstMatch
+        XCTAssertTrue(folder.waitForExistence(timeout: 10))
+        folder.tap()
+        folder.typeText("Deload")
+        photograph("Folders")
+        tap("train.folder.move")
+        let notice = app.staticTexts["train.routine.notice"].firstMatch
+        wait("It did not say where the routine went") { notice.exists && notice.label.contains("Deload") }
+        tap("train.routine.delete")
+        XCTAssertTrue(element("train.routine-page").waitForNonExistence(timeout: 10), "One of Hevy's was not deleted")
+        wait("It is still the routine to start") { title.exists && title.label != name }
+        tap("train.routine.undo")
+        wait("Undo did not bring Hevy's back") { title.label == name }
+        photograph("Undone")
+        title.tap()
+        XCTAssertTrue(element("train.routine-page").waitForExistence(timeout: 10))
 
         // The weight of a set. It is this player's own version from here on.
         rows.element(boundBy: 0).tap()

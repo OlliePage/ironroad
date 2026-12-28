@@ -117,6 +117,26 @@ struct HealthActivityFullerReadingTests {
         #expect(try await kept(database) == first)
     }
 
+    /// An hour on a gym's bike. Its watts were typed, and Apple Health is never told them.
+    private func ride(_ id: String, watts: Double?, heartRate: Double? = nil) -> HealthActivitySubmission {
+        .init(submissionID: "health-\(id)", workoutUUID: id, sourceRevision: 1, activity: .cycling,
+              startedAt: Self.now.addingTimeInterval(-3_660), endedAt: Self.now.addingTimeInterval(-60),
+              activeSeconds: 3_600, distanceMetres: nil, averageWatts: watts,
+              method: watts != nil ? .performancePower : heartRate == nil ? .durationEstimate : .heartRateFallback,
+              heartRateBaseXP: heartRate, formulaVersion: 6)
+    }
+
+    @Test("An older app sent Apple Health's copy of a ride first, and the watts typed in Ironroad still pay for it",
+          arguments: [iPad, iPhone], [nil, 2_000] as [Double?])
+    func typedWattsOutrankTheCopy(rideID: String, heartRate: Double?) async throws {
+        let alone = try await kept(database(after: ride(rideID, watts: 201)))
+        let database = try await database(after: ride(Self.iPad, watts: nil, heartRate: heartRate))
+        let receipt = try await send(ride(rideID, watts: 201), to: database)
+        #expect(receipt.duplicate && receipt.method == .performancePower)
+        let paid = try await kept(database)
+        #expect(paid.activities == 1 && paid.skills == alone.skills && paid.totals == alone.totals)
+    }
+
     @Test("An outing deleted from the Log is not paid for a fuller copy")
     func aDeletedOuting() async throws {
         let database = try await database(after: match(Self.iPad, heartRate: nil))
