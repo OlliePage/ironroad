@@ -9,7 +9,9 @@ struct IronroadWatchApp: App {
     @StateObject private var viewModel: SkillGridViewModel
     @StateObject private var notifications: WatchNotificationCoordinator
     @StateObject private var workouts: WatchWorkoutHub
+    @State private var train: WatchTrain
     @StateObject private var discoverySelection = EquipmentDiscoveryNotificationSelection.shared
+    @State private var restSelection = WatchRestSelection.shared
     @StateObject private var forecastNudgeSelection = WatchForecastNudgeSelection.shared
     @State private var outcomePath: [WatchOutcomeDestination] = []
     @State private var connectionRecovery: WatchOutcomePresentation?
@@ -38,6 +40,7 @@ struct IronroadWatchApp: App {
             _viewModel = StateObject(wrappedValue: hub.skills)
             _notifications = StateObject(wrappedValue: notifications)
             _workouts = StateObject(wrappedValue: hub)
+            _train = State(initialValue: WatchTrainProof.make() ?? WatchTrain.live(settings: settings, notifications: notifications, hub: hub))
             _outcomePath = State(initialValue: WatchMasterProof.path)
             return
         }
@@ -52,8 +55,11 @@ struct IronroadWatchApp: App {
         _settings = StateObject(wrappedValue: settings)
         _viewModel = StateObject(wrappedValue: viewModel)
         _notifications = StateObject(wrappedValue: notifications)
-        _workouts = StateObject(wrappedValue: WatchWorkoutHub(settings: settings,
-            notifications: notifications, skills: viewModel, publishesComplications: true))
+        let hub = WatchWorkoutHub(settings: settings, notifications: notifications, skills: viewModel, publishesComplications: true)
+        let train = WatchTrain.live(settings: settings, notifications: notifications, hub: hub)
+        IronroadWatchAppDelegate.train = train
+        _workouts = StateObject(wrappedValue: hub)
+        _train = State(initialValue: train)
     }
 
     var body: some Scene {
@@ -84,6 +90,7 @@ struct IronroadWatchApp: App {
                     settings: settings,
                     notifications: notifications,
                     hub: workouts,
+                    showsTrain: train.isOffered,
                     onConnect: { connectionRecovery = nil; outcomePath = [.connection] }
                 )
                 .navigationDestination(for: WatchOutcomeDestination.self) { destination in
@@ -139,7 +146,7 @@ struct IronroadWatchApp: App {
                             onConnection: { connectionRecovery = nil; outcomePath.append(.connection) })
                     case .tab(.adventureLog):
                         WatchWorkoutsListScreen(settings: settings, notifications: notifications,
-                            hub: workouts, onWorkout: { outcomePath.append(.workout($0)) })
+                            hub: workouts, train: train, onWorkout: { outcomePath.append(.workout($0)) })
                     case .tab(.inventory):
                         WatchInventoryScreen(model: workouts.equipment, skills: viewModel, settings: settings,
                             bag: workouts.bag, gear: workouts.gear, lampRitual: workouts.lampRitual,
@@ -165,7 +172,9 @@ struct IronroadWatchApp: App {
                     case .tab(.wiki):
                         Text("The Wiki is available in Ironroad on iPhone.")
                             .navigationTitle("Ironroad")
-                    case .tab(.map), .tab(.bag), .tab(.train):
+                    case .tab(.train):
+                        WatchTrainHost(train: train, leave: leaveTrain)
+                    case .tab(.map), .tab(.bag):
                         Text("Map movement and battles are available in Ironroad on iPhone.")
                             .navigationTitle("Ironroad")
                     case .workout(let id):
@@ -182,7 +191,8 @@ struct IronroadWatchApp: App {
                             .id(ReadRequestIdentity.current(settings).scope + ":" + (findID ?? workoutID ?? "all"))
                     }
                     }
-                    .toolbar(.visible, for: .navigationBar)
+                    // A workout has the whole face, to the edge that its rest runs round.
+                    .toolbar(destination == .tab(.train) ? .hidden : .visible, for: .navigationBar)
                 }
             }
             .sheet(item: $notifications.presentedOutcome) { presentation in
@@ -259,6 +269,10 @@ struct IronroadWatchApp: App {
                 connectionRecovery = nil
                 outcomePath = [destination]
             }
+            .onChange(of: restSelection.tappedAt) { _, tapped in
+                guard tapped != nil else { return }
+                openTrain()
+            }
             .onChange(of: discoverySelection.findID) { _, id in
                 guard let id else { return }
                 notifications.presentedOutcome = nil
@@ -277,6 +291,7 @@ struct IronroadWatchApp: App {
                 outcomePath = [.forecastToday]
                 forecastNudgeSelection.clear()
             }
+            .task { if restSelection.tappedAt != nil { openTrain() } }
             .task {
                 #if DEBUG
                 if WatchForecastDemo.tapped { forecastNudgeSelection.receive() }
@@ -299,16 +314,19 @@ struct IronroadWatchApp: App {
                 #endif
                 settings.requestPhoneConnectionSync()
                 workouts.setActive(scenePhase == .active)
+                if scenePhase == .active { await train.becameActive() }
                 await notifications.refreshAuthorizationAndRegistration()
             }
             .onChange(of: scenePhase) { _, phase in
                 workouts.setActive(phase == .active)
+                if phase != .active { train.wentAway() }
                 if phase == .background { notifications.didEnterBackground() }
                 if phase == .active {
                     #if DEBUG
                     if WatchMasterProof.screen != nil { return }
                     #endif
                     settings.requestPhoneConnectionSync()
+                    Task { await train.becameActive() }
                     Task { await notifications.refreshAuthorizationAndRegistration() }
                 }
             }
@@ -332,6 +350,20 @@ struct IronroadWatchApp: App {
             }
     }
 
+    private func openTrain() {
+        restSelection.tappedAt = nil
+        guard train.isBusy else { return }
+        notifications.presentedOutcome = nil
+        outcomePath = [.tab(.train)]
+    }
+
+    /// Off a finished workout: to the box it brought while that is shut, and otherwise to the launcher.
+    private func leaveTrain(_ outcome: WorkoutOutcomePayload?) {
+        guard let outcome, workouts.boxes.box(for: outcome).button == .openBox,
+              let dropID = SealedRewardReveal(reward: outcome.reward)?.dropID else { return outcomePath = [] }
+        outcomePath = [.box(dropID: dropID, entryID: outcome.workoutID)]
+    }
+
     private func openResult(_ eventID: String) {
         let expected = WatchOutcomeConnectionIdentity.current(settings)
         Task { await notifications.openResult(eventID: eventID, expectedConnection: expected) }
@@ -342,7 +374,9 @@ struct IronroadWatchApp: App {
         let recoveryScope = connectionRecoveryScope
         connectionRecovery = nil
         connectionRecoveryScope = nil
-        outcomePath = []
+        // A new key for the same player leaves their workout on the screen.
+        let keepsTrain = outcomePath == [.tab(.train)] && train.isOfAccount(settings.accountScope)
+        if !keepsTrain { outcomePath = [] }
         let expected = WatchOutcomeConnectionIdentity.current(settings)
         let currentScope = ReadRequestIdentity.current(settings).scope
         guard let recovery, settings.configuration != nil,

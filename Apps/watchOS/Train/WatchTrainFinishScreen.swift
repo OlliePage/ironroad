@@ -1,0 +1,221 @@
+import IronroadCore
+import SwiftUI
+
+/// The end of a workout: save it, go on, or throw it away. Once it is saved,
+/// what it brought pours into its skills.
+struct WatchTrainFinishScreen: View {
+    let train: WatchTrain
+    let finish: LiveWorkoutStore.Finish
+    /// Leaves the page, by way of the box if the workout brought one.
+    let done: (WorkoutOutcomePayload?) -> Void
+    @State private var isAsking = false
+
+    private var page: FinishPresentation {
+        FinishPresentation(finish: finish, saved: train.store.saved, isSaved: train.store.isSaved, hasWaited: train.hasWaited, device: "Watch")
+    }
+
+    var body: some View {
+        if let outcome = train.result?.workoutOutcome {
+            WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: WorkoutFinishSummary.order(finish.workout, finish.figures)),
+                             since: train.resultAt ?? .now, time: train.time) { leave(outcome) }
+        } else if isAsking {
+            WatchDiscardScreen(sets: finish.workout.setsDone, xp: finish.reading.map { XPFormat.whole($0.total) },
+                               discard: { Task { await train.discard() } }, keep: { isAsking = false })
+        } else {
+            WatchTrainPage { scale in
+                head(scale)
+                switch page.foot {
+                case .empty: ask(scale, canSave: false)
+                case .ask: if train.store.isSaved { question(scale) } else { ask(scale, canSave: true) }
+                case .waiting:
+                    ProgressView().tint(WatchTrainColour.gold).placed(scale, 84, 128, 40, 40)
+                case .saved(let words, let note): saved(words, note, scale)
+                }
+            }
+            .containerIdentifier("watch.train.finish.page")
+        }
+    }
+
+    private func leave(_ outcome: WorkoutOutcomePayload?) {
+        train.leave()
+        done(outcome)
+    }
+
+    @ViewBuilder
+    private func head(_ scale: WatchBoardScale) -> some View {
+        if let total = page.total {
+            IronroadStyle.numberText(total, size: scale(50))
+                .foregroundStyle(WatchTrainColour.figure).outlined(scale(2))
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .placed(scale, 4, 32, 200, 44)
+        }
+        Group {
+            if finish.workout.hasLoggedSets {
+                IronroadStyle.wordsText(caption, size: scale(16))
+            } else {
+                Text(WorkoutLogCopy.noSetsYet).font(IronroadStyle.gameFont(size: scale(20)))
+            }
+        }
+        .foregroundStyle(WatchTrainColour.cream)
+        .placed(scale, 4, 77, 200, 20)
+    }
+
+    /// "XP waiting, 16 sets".
+    private var caption: String {
+        [page.caption, WorkoutLogCopy.sets(finish.workout.setsDone)].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    @ViewBuilder
+    private func ask(_ scale: WatchBoardScale, canSave: Bool) -> some View {
+        if canSave {
+            Button(WorkoutLogCopy.saveOnWatch) { Task { await train.save() } }
+                .buttonStyle(WatchTrainButtonStyle(look: .gold, scale: scale, width: 184, height: 48))
+                .placed(scale, 12, 100, 184, 48)
+                .disabled(train.isSaving)
+                .accessibilityIdentifier("watch.train.save")
+        }
+        Button(WorkoutLogCopy.keepGoing) { train.keepGoing() }
+            .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 184, height: 36))
+            .placed(scale, 12, 154, 184, 36)
+            .accessibilityIdentifier("watch.train.keepGoing")
+        Button(WorkoutLogCopy.discard) { if canSave { isAsking = true } else { Task { await train.discard() } } }
+            .buttonStyle(WatchTrainButtonStyle(look: .red, scale: scale, width: 184, height: 36))
+            .placed(scale, 12, 196, 184, 36)
+            .accessibilityIdentifier("watch.train.finish.discard")
+    }
+
+    /// The Log has one like it already.
+    @ViewBuilder
+    private func question(_ scale: WatchBoardScale) -> some View {
+        Text(WorkoutLogCopy.alreadyInLog)
+            .font(IronroadStyle.gameFont(size: scale(19))).foregroundStyle(WatchTrainColour.heading)
+            .placed(scale, 4, 104, 200, 24)
+        Button(WorkoutLogCopy.keepOneOnWatch) { Task { await train.answer(saveBoth: false); done(nil) } }
+            .buttonStyle(WatchTrainButtonStyle(look: .gold, scale: scale, width: 184, height: 44))
+            .placed(scale, 12, 134, 184, 44)
+            .disabled(train.isSaving)
+            .accessibilityIdentifier("watch.train.keepOne")
+        Button(WorkoutLogCopy.keepBoth) { Task { await train.answer(saveBoth: true) } }
+            .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 184, height: 44))
+            .placed(scale, 12, 186, 184, 44)
+            .disabled(train.isSaving)
+            .accessibilityIdentifier("watch.train.keepBoth")
+    }
+
+    @ViewBuilder
+    private func saved(_ words: String, _ note: String?, _ scale: WatchBoardScale) -> some View {
+        VStack(spacing: scale(4)) {
+            Text(words).font(IronroadStyle.gameFont(size: scale(20))).foregroundStyle(WatchTrainColour.done)
+            if let note { Text(waiting ?? note).font(IronroadStyle.gameFont(size: scale(15))).foregroundStyle(WatchTrainColour.quiet) }
+        }
+        .multilineTextAlignment(.center)
+        .minimumScaleFactor(0.7)
+        .placed(scale, 10, 102, 188, 88)
+        WatchDoneButton(scale: scale) { leave(nil) }
+    }
+
+    /// The Watch may have signal and still not be allowed to send.
+    private var waiting: String? {
+        let id = LiveWorkoutStore.sentID(finish.workout)
+        return train.store.unsent.first { $0.id == id }.map(train.waitingWords)
+    }
+}
+
+private struct WatchDoneButton: View {
+    let scale: WatchBoardScale
+    let done: () -> Void
+
+    var body: some View {
+        Button(WorkoutLogCopy.doneOnWatch, action: done)
+            .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 184, height: 36))
+            .placed(scale, 12, 196, 184, 36)
+            .accessibilityIdentifier("watch.train.done")
+    }
+}
+
+/// The workout paid: its bars fill one skill at a time, and a level is told
+/// here for the first time.
+private struct WatchSavedScreen: View {
+    let outcome: WorkoutOutcomePayload
+    let plan: WorkoutPourPlan
+    let since: Date
+    let time: (Date) -> Date
+    let done: () -> Void
+
+    var body: some View {
+        WatchTrainPage { scale in
+            TimelineView(.animation(minimumInterval: 1 / 20)) { moment in
+                pour(plan.frame(at: time(moment.date).timeIntervalSince(since)), scale)
+            }
+            WatchDoneButton(scale: scale, done: done)
+        }
+        .containerIdentifier("watch.train.saved")
+    }
+
+    private func pour(_ frame: WorkoutPourPlan.Frame, _ scale: WatchBoardScale) -> some View {
+        ZStack(alignment: .topLeading) {
+            ScrollViewReader { reader in
+                ScrollView {
+                    VStack(spacing: scale(8)) {
+                        ForEach(frame.rows, id: \.skill) { row in line(row, scale).id(row.skill) }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, scale(6))
+                }
+                .scrollIndicators(.hidden)
+                .onChange(of: frame.pouring) { _, skill in
+                    if let skill { withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(skill) } }
+                }
+            }
+            // Between the total and Done, so that neither has a row beneath it.
+            .placed(scale, 0, 60, 208, 132, alignment: .top)
+            IronroadStyle.numberText("+\(XPFormat.whole(outcome.totalXP)) XP", size: scale(30))
+                .foregroundStyle(WatchTrainColour.figure).outlined(scale(1.5))
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .placed(scale, 20, 28, 176, 28, alignment: .leading)
+            if let notice = frame.banner { banner(notice, scale) }
+        }
+    }
+
+    private func line(_ row: WorkoutPourPlan.Row, _ scale: WatchBoardScale) -> some View {
+        HStack(spacing: scale(8)) {
+            WatchTrainFrame(scale: scale, side: 36, inside: 32) { SkillIcon(skill: row.skill) }
+            VStack(spacing: scale(3)) {
+                HStack(spacing: scale(4)) {
+                    Text(row.skill.displayName).foregroundStyle(WatchTrainColour.cream).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(String(row.level)).foregroundStyle(row.hasRisen ? WatchTrainColour.done : WatchTrainColour.figure)
+                    Spacer(minLength: 0)
+                    IronroadStyle.numberText(XPFormat.whole(row.xp), size: scale(17)).foregroundStyle(WatchTrainColour.figure)
+                }
+                .font(IronroadStyle.gameFont(size: scale(17)))
+                RoundedRectangle(cornerRadius: scale(3)).fill(WatchTrainColour.well)
+                    .overlay(alignment: .leading) {
+                        GeometryReader { proxy in
+                            RoundedRectangle(cornerRadius: scale(2))
+                                .fill(LinearGradient(colors: [Color(hex: 0x8BF5B0), Color(hex: 0x2FAE62)], startPoint: .top, endPoint: .bottom))
+                                .frame(width: proxy.size.width * min(1, max(0, row.progress)))
+                        }
+                        .padding(1)
+                    }
+                    .overlay { RoundedRectangle(cornerRadius: scale(3)).strokeBorder(WatchTrainColour.toCome) }
+                    .frame(height: scale(9))
+            }
+        }
+        .frame(width: scale(180), height: scale(36))
+    }
+
+    private func banner(_ notice: LevelUpNotificationPreview, _ scale: WatchBoardScale) -> some View {
+        let shape = RoundedRectangle(cornerRadius: scale(14))
+        return HStack(spacing: scale(8)) {
+            if let skill = notice.subject.skill { WatchTrainFrame(scale: scale, side: 40, inside: 34) { SkillIcon(skill: skill) } }
+            Text("\(notice.subject.skill?.displayName ?? HomeHeadline.primaryTitle) \(notice.finalLevel)")
+                .font(IronroadStyle.gameFont(size: scale(24))).foregroundStyle(WatchTrainColour.done)
+                .lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .padding(.horizontal, scale(10))
+        .frame(width: scale(184), height: scale(58))
+        .background(shape.fill(LinearGradient(colors: [Color(hex: 0x54401F), Color(hex: 0x33260F)], startPoint: .top, endPoint: .bottom)))
+        .overlay { shape.strokeBorder(WatchTrainColour.gold, lineWidth: 2) }
+        .placed(scale, 12, 95, 184, 58)
+    }
+}

@@ -183,6 +183,7 @@ enum WatchMasterProof {
     static var path: [WatchOutcomeDestination] {
         switch screen {
         case "home": [.tab(.home)]
+        case "train": WatchTrainProof.state == "home" ? [] : [.tab(.train)]
         case "skills": [.tab(.skills)]
         case "inventory": [.tab(.inventory)]
         case "equipment", "unarmed": [.tab(.wornEquipment)]

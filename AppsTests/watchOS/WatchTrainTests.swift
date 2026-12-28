@@ -1,0 +1,298 @@
+import Foundation
+import IronroadCore
+import Testing
+@testable import Ironroad
+
+@MainActor
+@Suite("Lifting from the Watch")
+struct WatchTrainTests {
+    private func begun(_ practice: WatchTrainPractice, _ routine: String = "push-a") async throws -> WatchTrain {
+        let train = practice.make()
+        await train.becameActive()
+        await train.start(routine)
+        try #require(train.workout != nil)
+        return train
+    }
+
+    /// Logs the set shown and lets its XP and its rest go by.
+    private func set(_ train: WatchTrain, _ practice: WatchTrainPractice) async {
+        train.tick()
+        await practice.pass(WatchTrain.strikeSeconds + 0.1)
+        train.leaveRest()
+        await practice.pass(5)
+    }
+
+    @Test("A whole workout: a routine, the crown, every set, the finish, saved once and seen here")
+    func wholeWorkout() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        #expect(train.page == .overview)
+        let first = try #require(train.workout?.blocks.first)
+        train.open(first)
+        await set(train, practice)
+        // One step on the bar, and one more repetition.
+        train.lit = .first
+        train.turn(by: 1)
+        train.lit = .second
+        train.turn(by: 1)
+        await set(train, practice)
+        #expect(train.workout?.blocks[0].rows[1].set.weightKilograms == 82.5)
+        #expect(train.workout?.blocks[0].rows[1].set.repetitions == 9)
+        while train.workout?.current != nil { await set(train, practice) }
+        for _ in 0..<50 where train.page != .finish { await Task.yield() }
+        #expect(train.page == .finish)
+
+        let sentID = try #require(train.workout.map(LiveWorkoutStore.sentID))
+        let id = LoggedWorkouts.workoutID(for: sentID)
+        practice.result = try WatchTrainPractice.outcome(workoutID: id, at: practice.now)
+        await train.save()
+        #expect(practice.sent.map(\.id) == [sentID])
+        #expect(practice.sent.first?.exercises.flatMap(\.sets).count == 11)
+        #expect(practice.claims == [id] && practice.seen == ["watch-practice-result"])
+        #expect(practice.session.started == [sentID] && practice.session.finished == 1 && practice.session.discarded == 0)
+        train.leave()
+        #expect(practice.claims.isEmpty && train.page == .routines && train.result == nil)
+    }
+
+    @Test("Closed in the middle, it comes back at the same set with its rest still running")
+    func closedAndOpened() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        train.tick()
+        let rest = try #require(train.workout?.rest)
+        let again = practice.make()
+        practice.session.state = .idle
+        await again.becameActive()
+        #expect(again.workout?.setsDone == 1 && again.workout?.rest == rest)
+        #expect(again.page == .overview && again.isBusy)
+    }
+
+    @Test("A second touch of the same finger logs no second set")
+    func doubleTouch() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        train.tick()
+        train.tick()
+        #expect(train.workout?.setsDone == 1)
+    }
+
+    @Test("The XP shows for two seconds, then the road, and the wrist is tapped once as the rest ends")
+    func restTaps() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        train.tick()
+        guard case .strike(let strike) = train.page else { Issue.record("no strike"); return }
+        #expect(strike.xp > 0 && strike.shares.map(\.skill) == [.chest, .triceps, .shoulders])
+        #expect(abs(strike.shares.reduce(0) { $0 + $1.xp } - strike.xp) < 0.01)
+        await practice.pass(2.1)
+        guard case .rest = train.page else { Issue.record("no road"); return }
+        await practice.pass(148)
+        #expect(practice.haptics == [.restOver])
+        await practice.pass(2)
+        #expect(train.page == .set(try #require(train.shown)))
+        await practice.pass(30)
+        train.settle()
+        #expect(practice.haptics == [.restOver])
+    }
+
+    @Test("A rest left early taps nobody")
+    func restLeftEarly() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        await set(train, practice)
+        await practice.pass(200)
+        #expect(practice.haptics.isEmpty)
+        guard case .set = train.page else { Issue.record("not at the set"); return }
+    }
+
+    @Test("Health refused: every set is logged and saved the same, and the alert does the tapping")
+    func withoutHealth() async throws {
+        let practice = WatchTrainPractice()
+        practice.session.isRefused = true
+        let train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        train.tick()
+        await practice.pass(1)
+        train.wentAway()
+        #expect(practice.alert.endsAt == train.workout?.rest?.endsAt)
+        await train.becameActive()
+        #expect(practice.alert.endsAt == nil)
+        await train.beginFinish()
+        await train.save()
+        #expect(practice.sent.count == 1 && practice.session.finished == 0)
+    }
+
+    @Test("With the session running no alert is set, and losing it with the wrist down sets one")
+    func alertFollowsTheSession() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        train.tick()
+        await practice.pass(1)
+        train.wentAway()
+        #expect(practice.alert.endsAt == nil)
+        practice.session.state = .takenByAnotherApp
+        #expect(practice.alert.endsAt == train.workout?.rest?.endsAt)
+    }
+
+    @Test("No signal at Save: it is kept on the Watch, and goes by itself once there is some")
+    func savedWithoutSignal() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        train.tick()
+        await train.beginFinish()
+        practice.answer = .noSignal
+        let saving = Task { await train.save() }
+        for _ in 0..<200 where !train.store.isSaved { await Task.yield() }
+        #expect(train.store.unsent.count == 1 && train.isOffered)
+        train.leave()
+        await practice.pass(5)
+        await saving.value
+        practice.answer = .pending
+        await practice.pass(60)
+        for _ in 0..<200 where !train.store.unsent.isEmpty { await Task.yield() }
+        #expect(practice.sent.count == 1 && train.store.unsent.isEmpty)
+    }
+
+    @Test("One like it is in the Log: Keep one sends nothing and leaves Health alone, Keep both sends it once")
+    func alreadyInLog() async throws {
+        for saveBoth in [false, true] {
+            let practice = WatchTrainPractice(), train = try await begun(practice)
+            train.open(try #require(train.workout?.blocks.first))
+            train.tick()
+            await train.beginFinish()
+            practice.answer = .alreadyInLog
+            await train.save()
+            #expect(practice.session.finished == 0 && practice.session.discarded == 0)
+            practice.result = try WatchTrainPractice.outcome(workoutID: try #require(practice.claims.first), at: practice.now)
+            await train.answer(saveBoth: saveBoth)
+            #expect(practice.sent.count == (saveBoth ? 1 : 0) && train.store.unsent.isEmpty)
+            #expect(practice.session.finished == (saveBoth ? 1 : 0) && practice.session.discarded == (saveBoth ? 0 : 1))
+        }
+    }
+
+    @Test("Undo takes back the exercise's last set alone, and the same figures can be logged again")
+    func undo() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        await set(train, practice)
+        await set(train, practice)
+        train.move(-1)
+        #expect(train.canUndo)
+        train.move(-1)
+        #expect(!train.canUndo)
+        train.move(1)
+        train.undo()
+        #expect(train.workout?.setsDone == 1 && train.workout?.blocks[0].rows[1].loggedAt == nil)
+        train.tick()
+        #expect(train.workout?.setsDone == 2)
+    }
+
+    @Test("A hold logs what was held, and a distance the time its clock ran")
+    func holdAndDistance() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice, "legs")
+        let blocks = try #require(train.workout?.blocks)
+        train.open(blocks[0])
+        train.tick()
+        guard case .hold(let hold) = train.page else { Issue.record("no hold"); return }
+        await practice.pass(hold.endsAt.timeIntervalSince(practice.now) + 0.1)
+        #expect(train.workout?.blocks[0].rows[0].set.durationSeconds == 45)
+        await practice.pass(3)
+        train.open(blocks[1])
+        train.tick()
+        #expect(train.isTiming)
+        await practice.pass(90)
+        train.tick()
+        let run = try #require(train.workout?.blocks.first { $0.id == blocks[1].id }?.rows[0])
+        #expect(run.set.durationSeconds.map { abs($0 - 90) < 1 } == true && run.set.distanceMetres == 400 && run.loggedAt != nil)
+    }
+
+    @Test("Without its own part on, TRAIN is not there; a kept lift brings it back")
+    func offered() async throws {
+        let practice = WatchTrainPractice()
+        practice.parts = .init([.lift])
+        let train = practice.make()
+        await train.becameActive()
+        #expect(!train.isOffered)
+        practice.parts = .init([.lift, .watch])
+        await train.openedList()
+        #expect(train.isOffered)
+    }
+
+    @Test("A routine new in Hevy says so and stands by itself among the old ones")
+    func newRoutine() async throws {
+        let practice = WatchTrainPractice()
+        let train = practice.make()
+        await train.becameActive()
+        await train.openedList()
+        #expect(train.newRoutines.isEmpty)
+        practice.order.insert("pull-c", at: 1)
+        practice.titles["pull-c"] = "Pull C"
+        await train.refreshFromHevy()
+        #expect(train.newRoutines == ["pull-c"] && train.refresh == .still)
+        practice.hasSignal = false
+        await train.refreshFromHevy()
+        #expect(train.refresh == .failed(WorkoutLogCopy.noSignal) && train.listed.count == 5)
+    }
+
+    @Test("Discard ends the session and leaves nothing to send")
+    func discard() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        train.tick()
+        await train.discard()
+        #expect(train.page == .routines && train.store.unsent.isEmpty && practice.session.discarded == 1)
+        let again = practice.make()
+        await again.becameActive()
+        #expect(again.workout == nil)
+    }
+
+    @Test("The launcher keeps its nine cells, and with TRAIN has ten in ten places")
+    func launcher() {
+        typealias Cell = WatchWorkoutDashboardDestination
+        #expect(Cell.allCases.map { $0.position(withTrain: false) } == Cell.allCases.map(\.position))
+        let ten = Cell.allCases + [.tab(.train)]
+        #expect(Set(ten.map { $0.position(withTrain: true) }).count == 10)
+        #expect(Cell.tab(.train).position(withTrain: true) == .centre)
+    }
+
+    @Test("The words for a Watch that may not send are about the key, not the signal")
+    func waitingWords() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        train.tick()
+        await train.beginFinish()
+        practice.answer = .refusedKey
+        practice.obstacle = .changesOff
+        let saving = Task { await train.save() }
+        for _ in 0..<200 where !train.store.isSaved || train.store.saved == nil { await Task.yield() }
+        let unsent = try #require(train.store.unsent.first)
+        #expect(train.waitingWords(unsent) == WatchActionCopy.message(for: .changesOff, isRetry: false))
+        train.leave()
+        await practice.pass(5)
+        await saving.value
+    }
+
+    @Test("Apple's session may keep the app awake")
+    func backgroundMode() {
+        #expect(Bundle.main.object(forInfoDictionaryKey: "WKBackgroundModes") as? [String] == ["workout-processing"])
+    }
+}
+
+extension WatchNotificationCoordinatorTests {
+    @Test("A claimed lift's result opens nowhere by itself, one tapped does, and a workout on screen is left alone")
+    func claimedResults() async throws {
+        let item = try WatchTrainPractice.outcome(workoutID: "ironroad-lift", at: Date())
+        let coordinator = WatchNotificationCoordinator(center: WatchNotificationCenterFake(state: .denied), application: WatchRemoteApplicationFake(),
+            haptics: WatchHapticFake(), installation: .init(platform: .watchos, storage: WatchMemoryInstallationStorage()),
+            environmentProvider: { nil }, appVersion: "test", receiptStorage: .memory())
+        coordinator.claimResult(workoutID: "ironroad-lift")
+        coordinator.openArrived(item)
+        #expect(coordinator.presentedOutcome == nil)
+        coordinator.releaseClaim(workoutID: "ironroad-lift")
+        coordinator.isWorkoutOnScreen = { true }
+        coordinator.openArrived(item)
+        #expect(coordinator.presentedOutcome == nil)
+        coordinator.isWorkoutOnScreen = { false }
+        coordinator.openArrived(item)
+        #expect(coordinator.presentedOutcome != nil)
+    }
+}

@@ -41,5 +41,9 @@
 	<array>
 		<string>remote-notification</string>
 	</array>
+	<key>WKBackgroundModes</key>
+	<array>
+		<string>workout-processing</string>
+	</array>
 </dict>
 </plist>

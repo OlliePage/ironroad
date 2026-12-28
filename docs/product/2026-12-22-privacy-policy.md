@@ -24,8 +24,8 @@ and the exercises, sets, weights and repetitions. If you did the latest in the t
 one earns XP and is kept like a new one.
 
 **From Apple Health:** only what you switch on. There are four switches, all off to begin with, and your iPhone
-or iPad asks you as well. Your Watch may ask too, when you let it look for your outings. Ironroad never changes anything
-in Health.
+or iPad asks you as well. Your Watch may ask too, when you let it look for your outings. Ironroad never changes
+anything in Health. The one thing it adds is a lift you do on your Watch.
 
 | Switch | What my server gets | What it never gets |
 |---|---|---|
@@ -46,7 +46,8 @@ could give me a rough idea of how long and how well you slept.
   rides, swims, yoga and similar: to the first session that earned you XP, or 30 days if there is none yet.
 - **Weigh-ins:** 14 days. **Mindfulness:** not at all.
 - **On your Watch:** Recorded workouts looks for finished runs, walks, hikes, swims and rides from the day you turned
-  it on there. It never reads your heart rate.
+  it on there, and never reads your heart rate for that. During a lift you start on the Watch it shows your heart
+  rate on the page, and keeps and sends none of it. It saves the finished lift to Apple Health.
 - **On your iPhone and iPad, never on your Watch:** Recorded workouts reads your heart rate during the past year's
   workouts, to find your highest. Sleep recovery reads your sleep since the day you first connected that device.
 

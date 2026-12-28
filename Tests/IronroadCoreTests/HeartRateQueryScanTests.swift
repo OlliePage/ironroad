@@ -7,8 +7,10 @@ import Testing
 @Suite("Heart-rate query scan")
 struct HeartRateQueryScanTests {
     private static let workoutClient = "HealthKitWorkoutClient.swift"
+    /// Shows the heart during a lift, from Apple's own session, and never sends it.
+    private static let watchSession = "WatchWorkoutSession.swift"
 
-    @Test("Every heart-rate query in the app lives in the workout client, bounded by a workout")
+    @Test("Every heart-rate query in the app lives in the workout client or the Watch's session, bounded by a workout")
     func noUnscopedHeartRateQueryExists() throws {
         // Decision 16's guard: ambient heart rate never scores. The only
         // file allowed to name the heart-rate type is the workout client,
@@ -26,6 +28,6 @@ struct HeartRateQueryScanTests {
             }
         }
         // Naming the client as well shows that the scan really read the apps.
-        #expect(readers == [Self.workoutClient], "heart rate is read outside the workout client: \(readers)")
+        #expect(Set(readers) == [Self.workoutClient, Self.watchSession], "heart rate is read outside the workout client: \(readers)")
     }
 }

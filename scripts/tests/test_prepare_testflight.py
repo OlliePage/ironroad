@@ -37,7 +37,7 @@ class PreparationTests(unittest.TestCase):
                 info.update(NSHealthShareUsageDescription='Read Health records for game progress.',
                             NSHealthUpdateUsageDescription='Ironroad does not write Health records.')
             if relative == 'Watch/Ironroad.app':
-                info.update(WKCompanionAppBundleIdentifier=tf.MAIN_ID, WKApplication=True)
+                info.update(WKCompanionAppBundleIdentifier=tf.MAIN_ID, WKApplication=True, WKBackgroundModes=['workout-processing'])
             (bundle / 'Info.plist').write_bytes(plistlib.dumps(info))
         return app
 
@@ -174,6 +174,21 @@ class PreparationTests(unittest.TestCase):
                     path.write_bytes(plistlib.dumps(info))
                     with self.subTest(app=relative, key=key, value=value), self.assertRaisesRegex(tf.UpdateError, key):
                         tf.audit(app, SHA, '3000', signed=self.entitlements)
+            path.write_bytes(original)
+        tf.audit(app, SHA, '3000', signed=self.entitlements)
+
+    def test_only_the_watch_keeps_a_workout_awake(self):
+        app = self.package()
+        for relative, modes, words in (('Watch/Ironroad.app', None, 'Watch workouts are not switched on in the app'),
+                                       ('', ['workout-processing'], 'Only a Watch app')):
+            path = app / relative / 'Info.plist'
+            original = path.read_bytes()
+            info = plistlib.loads(original)
+            info.pop('WKBackgroundModes', None)
+            if modes: info['UIBackgroundModes'] = modes
+            path.write_bytes(plistlib.dumps(info))
+            with self.subTest(app=relative), self.assertRaisesRegex(tf.UpdateError, words):
+                tf.audit(app, SHA, '3000', signed=self.entitlements)
             path.write_bytes(original)
         tf.audit(app, SHA, '3000', signed=self.entitlements)
 

@@ -163,6 +163,12 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
         if relative == 'Watch/Ironroad.app' and (info.get('WKCompanionAppBundleIdentifier') != MAIN_ID
                                                 or info.get('WKApplication') is not True):
             raise UpdateError('Watch companion metadata differs.')
+        # Without it a lift on the wrist goes to sleep. Apple refuses it on an iPhone (error 90112).
+        keeps_awake = [key for key in ('WKBackgroundModes', 'UIBackgroundModes') if 'workout-processing' in info.get(key, [])]
+        if relative == 'Watch/Ironroad.app' and keeps_awake != ['WKBackgroundModes']:
+            raise UpdateError('Watch workouts are not switched on in the app.')
+        if not relative.startswith('Watch/') and keeps_awake:
+            raise UpdateError('Only a Watch app may have workout-processing: ' + identifier)
         if not relative.startswith('Watch/') and info.get('UIDeviceFamily') != [1, 2]:
             raise UpdateError('Not built for both iPhone and iPad: ' + identifier)
         if identifier in (MAIN_ID, MAIN_ID + '.watch'):

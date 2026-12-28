@@ -102,6 +102,10 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   heart rate, sleep or date of birth. It follows the iPhone's switch, asks only when the player taps, and looks
   back no further than the day that was. Outings not sent yet wait in a file left out of backups; turning off
   "Recorded workouts" or "Watch can make changes" deletes them.
+- **A lift on the Watch (added 28 December 2026):** Apple's own workout session reads heart rate and active
+  energy while the lift goes on (`Apps/watchOS/Train/WatchWorkoutSession.swift`). The page shows the newest heart
+  rate for ten seconds. Ironroad neither keeps nor sends it. At the end the session saves one strength workout to
+  Health, with those readings and Ironroad's id for it. The server gets the sets, by the Watch's own key.
 
 ### 2. Heart rate
 

@@ -48,6 +48,16 @@ enum WatchWorkoutDashboardDestination: Hashable, CaseIterable, Identifiable {
         case .energy: "watch.energy.open-detail"
         }
     }
+    /// With TRAIN there it has the centre, and HOME and EQUIPMENT each move down one.
+    func position(withTrain: Bool) -> WatchLauncherGeometry.Position {
+        guard withTrain else { return position }
+        return switch self {
+        case .tab(.train): .centre
+        case .tab(.home): .bottomLeading
+        case .tab(.wornEquipment): .secondaryBottomLeading
+        default: position
+        }
+    }
     var position: WatchLauncherGeometry.Position {
         switch self {
         case .tab(.home): .centre
@@ -71,15 +81,23 @@ struct WatchWorkoutDashboard: View {
     let size: CGSize
     let headline: HomeHeadline?
     let unseenCount: Int?
+    var showsTrain = false
 
     var body: some View {
         let geometry = WatchLauncherGeometry(size: size, includesSecondaryCells: true)
         WatchHoneycombCanvas(geometry: geometry, showsCentreControl: true) {
-            home(geometry: geometry)
-                .position(geometry.point(for: .centre))
+            if showsTrain {
+                train(geometry: geometry)
+                    .position(geometry.point(for: .centre))
+                link(.tab(.home), geometry: geometry)
+                    .position(geometry.point(for: WatchWorkoutDashboardDestination.tab(.home).position(withTrain: true)))
+            } else {
+                home(geometry: geometry)
+                    .position(geometry.point(for: .centre))
+            }
             ForEach(WatchWorkoutDashboardDestination.allCases.filter { $0 != .tab(.home) }) { item in
                 link(item, geometry: geometry)
-                    .position(geometry.point(for: item.position))
+                    .position(geometry.point(for: item.position(withTrain: showsTrain)))
             }
         }
         .frame(width: size.width, height: size.height)
@@ -103,6 +121,21 @@ struct WatchWorkoutDashboard: View {
         }
         .buttonStyle(WatchLauncherButtonStyle(pressedScale: 0.95))
         .accessibilityIdentifier("watch.navigation.home")
+    }
+
+    private func train(geometry: WatchLauncherGeometry) -> some View {
+        NavigationLink(value: WatchOutcomeDestination.tab(.train)) {
+            VStack(spacing: 0) {
+                Image(ShellDestination.train.navigationAssetName).resizable().interpolation(.none).scaledToFit()
+                    .frame(width: geometry.destinationIconSide * 1.2, height: geometry.destinationIconSide * 1.2)
+                Text(ShellDestination.train.compactTitle)
+                    .font(IronroadStyle.gameFont(size: geometry.destinationLabelSize * 1.3))
+                    .foregroundStyle(WatchWorkoutStyle.gold)
+            }
+            .modifier(WatchWorkoutLauncherCell(geometry: geometry, emphasized: true, fill: Color(hex: 0x6B4A1C)))
+        }
+        .buttonStyle(WatchLauncherButtonStyle(pressedScale: 0.95))
+        .accessibilityIdentifier("watch.navigation.train")
     }
 
     private func link(_ item: WatchWorkoutDashboardDestination,
@@ -142,13 +175,14 @@ struct WatchWorkoutDashboard: View {
 private struct WatchWorkoutLauncherCell: ViewModifier {
     let geometry: WatchLauncherGeometry
     var emphasized = false
+    var fill: Color?
 
     func body(content: Content) -> some View {
         content
             .frame(width: geometry.destinationWidth, height: geometry.destinationHeight)
             .background(WatchLauncherHexagon().fill(LinearGradient(
-                colors: [emphasized ? WatchOSRSStyle.medallionHighlight : WatchWorkoutStyle.raised,
-                         WatchWorkoutStyle.panel], startPoint: .topLeading, endPoint: .bottomTrailing)))
+                colors: [fill ?? (emphasized ? WatchOSRSStyle.medallionHighlight : WatchWorkoutStyle.raised),
+                         fill ?? WatchWorkoutStyle.panel], startPoint: .topLeading, endPoint: .bottomTrailing)))
             .overlay {
                 WatchLauncherHexagon().strokeBorder(WatchWorkoutStyle.bronze, lineWidth: 1)
                 WatchLauncherHexagon(insetAmount: 2.5)
