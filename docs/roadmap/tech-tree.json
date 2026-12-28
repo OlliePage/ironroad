@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v50, TestFlight build 3624",
-      "commit": "700db5778 / 98c59999a",
+      "label": "Server v51, TestFlight build 3626",
+      "commit": "81d745dbd / 7c918542e",
       "date": "2026-12-28"
     }
   },
@@ -6632,7 +6632,7 @@
       "id": "sh-forge-muscle-blows",
       "area": "shell",
       "title": "The forge: a blow for every muscle",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Each trained muscle throws its effort on the anvil and lands its own blow; a coin is made only when 4,000 XP fills the channel. Full haptics and sound.",
       "depends": [
@@ -10725,7 +10725,7 @@
       "id": "pl-release-v51",
       "area": "platform",
       "title": "Server v51 and the new forge, released",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "The server that asks before a second copy of a run counts, and the app with the new forge, go out together.",
       "depends": [
@@ -10734,11 +10734,11 @@
       ],
       "evidence": [
         "Apps/iOS/Pad/PadResultForge.swift",
+        "docs/operations/2026-12-28-v51-forge-release.md",
         "docs/operations/production-runbook.md"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "One day's release; the iPhone game does not wait for it.",
-      "branch": "claude/forge-commas"
+      "releaseExemption": "One day's release; the iPhone game does not wait for it."
     },
     {
       "id": "sh-welcome-frames",
