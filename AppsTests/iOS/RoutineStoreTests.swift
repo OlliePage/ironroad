@@ -18,6 +18,10 @@ struct RoutineStoreTests {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("routine-\(UUID().uuidString)", isDirectory: true)
         let defaults = UserDefaults(suiteName: "routine-\(UUID().uuidString)")!
         var scope = "one", now = six, server = Server.answers
+        /// Whether the server does the next thing it is asked and the reply is lost.
+        var losesReply = false
+        /// Hevy's newer version, while it waits for the player's answer.
+        private(set) var isWaiting = true, tookHevys = false
         private(set) var sent: [RoutineSaveRequest] = [], asked: [String] = []
 
         func store() -> LiveWorkoutStore {
@@ -25,7 +29,7 @@ struct RoutineStoreTests {
                                    canLog: true, defaults: defaults, files: LiveWorkoutFiles(directory: folder)))
         }
 
-        private var client: SkillsAPIClient {
+        var client: SkillsAPIClient {
             SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read", appWriteKey: "write", transport: { request in
                 try await MainActor.run { try self.respond(to: request) }
             })
@@ -38,6 +42,20 @@ struct RoutineStoreTests {
                 (body, HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!)
             }
             if case .noSignal = server { throw URLError(.notConnectedToInternet) }
+            if url.lastPathComponent == "hevy" {
+                let missing = Data(#"{"error":{"code":"routine_not_found","message":"No."}}"#.utf8)
+                if method == "GET" {
+                    return isWaiting ? answer(200, try APIJSONCoding.encode(HevyVersionPayload(revision: "two", start: hevys))) : answer(404, missing)
+                }
+                let takes = try APIJSONCoding.decode(HevyVersionAnswer.self, from: request.httpBody ?? Data()).takes
+                if isWaiting { (isWaiting, tookHevys) = (false, takes) }
+                if losesReply {
+                    losesReply = false
+                    throw URLError(.networkConnectionLost)
+                }
+                return takes == tookHevys ? answer(204) : answer(409, Data(#"{"error":{"code":"routine_changed","message":"No."}}"#.utf8))
+            }
+            if method == "GET", tookHevys, url.path != "/train" { return answer(200, try APIJSONCoding.encode(hevys)) }
             if method == "GET" {
                 return answer(200, url.path == "/train" ? try APIJSONCoding.encode(home) : try APIJSONCoding.encode(start))
             }
@@ -64,6 +82,10 @@ struct RoutineStoreTests {
         .init(routineID: "push-a", title: "Push A", folderTitle: nil, source: "hevy", exerciseCount: 2, setCount: 4, minutes: 40,
               lastXP: nil, lastDoneAt: nil, skills: ["chest"], templateIDs: ["press", "fly"], inReach: []),
     ])
+
+    /// The same routine as Hevy has it now.
+    nonisolated private static let hevys = TrainStartPayload(
+        schemaVersion: 1, routineID: "push-a", title: "Push B", exercises: start.exercises, figures: start.figures, lastXP: nil)
 
     nonisolated private static let start: TrainStartPayload = {
         let set = LoggedSet(kind: "normal", weightKilograms: 80, repetitions: 8)
@@ -154,9 +176,44 @@ struct RoutineStoreTests {
         #expect(store.routines.page != nil && store.routines.notice?.kind == .notDeleted)
         device.server = .answers
         #expect(await store.routines.delete())
-        #expect(store.routines.page == nil && store.routines.notice?.kind == .versionDeleted)
+        #expect(store.routines.page == nil && store.routines.notice?.kind == .routineDeleted)
         await store.routines.undo()
         #expect(device.asked.suffix(3).contains("POST /train/routines/\(id)/restore") && store.routines.notice == nil)
+    }
+
+    /// The player's own version of Push A, on the server and on the page, and Hevy's newer one read.
+    private func looking(_ device: Device) async throws -> (LiveWorkoutStore, own: RoutineDocument, HevyVersionPayload) {
+        let (store, before) = try await opened(device)
+        store.routines.change(.weight(90), set: before.exercises[0].sets[0].id, of: before.exercises[0].id)
+        await store.routines.send()
+        return (store, try #require(store.routines.page?.document), try #require(await store.routines.readHevysVersion()))
+    }
+
+    @Test("Hevy's version taken on another device is on the page, so the next change is not lost, and Undo is offered")
+    func takenElsewhere() async throws {
+        let device = Device(), (store, own, _) = try await looking(device), other = device.client
+        try await other.answerHevy(id: own.id, takes: true, revision: "two")
+        #expect(await store.routines.readHevysVersion() == nil)
+        #expect(store.routines.page?.document.id == "push-a" && store.routines.page?.document.title == "Push B")
+        #expect(store.routines.notice?.kind == .hevysNow && store.routines.notice?.canUndo == true)
+        // The next change is a new version of the player's own.
+        let press = try #require(store.routines.page?.document.exercises.first)
+        store.routines.change(.weight(95), set: press.sets[0].id, of: press.id)
+        await store.routines.send()
+        let sent = try #require(device.sent.last)
+        #expect(sent.routine.id != own.id && sent.routine.sourceRoutineID == "push-a" && sent.baseRevision == 0)
+    }
+
+    @Test("Hevy's version taken with the reply lost: the page stays, and the same answer again takes it")
+    func takenWithTheReplyLost() async throws {
+        let device = Device(), (store, own, version) = try await looking(device)
+        device.losesReply = true
+        #expect(await store.routines.answerHevy(takes: true, version: version) == .notDone)
+        #expect(store.routines.page?.document.id == own.id && store.routines.notice?.kind == .notChanged)
+        #expect(await store.routines.answerHevy(takes: true, version: version) == .done)
+        #expect(store.routines.page?.document.title == "Push B" && store.routines.notice?.kind == .hevysNow)
+        await store.routines.undo()
+        #expect(store.routines.page?.document.id == own.id)
     }
 
     @Test("Changed on another device since: the newest copy is on the page, and nothing is sent over it")

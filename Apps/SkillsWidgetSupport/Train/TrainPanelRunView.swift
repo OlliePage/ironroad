@@ -34,17 +34,20 @@ struct TrainPanelRunFigures: View {
             row(1)
             row(0.88)
             row(0.76)
+            row(0.76, breaksName: true)
             row(0.64)
+            row(0.64, breaksName: true)
         }
     }
 
-    private func row(_ scale: CGFloat) -> some View {
+    /// The ghost's name is the longest word here, and a smaller row has the height for two lines of it.
+    private func row(_ scale: CGFloat, breaksName: Bool = false) -> some View {
         HStack(alignment: .top, spacing: 0) {
             TrainPanelRunDistance(run: run, size: large * scale)
             if run.figures.isEmpty { Spacer(minLength: 0) }
             ForEach(run.figures, id: \.self) { figure in
-                Spacer(minLength: 10)
-                TrainPanelRunFigure(figure: figure, run: run, size: small * scale)
+                Spacer(minLength: scale < 0.7 ? 8 : 10)
+                TrainPanelRunFigure(figure: figure, run: run, size: small * scale, breaksName: breaksName)
             }
         }
     }
@@ -58,8 +61,7 @@ struct TrainPanelRunDistance: View {
     var body: some View {
         Group {
             if let distance = run.distance {
-                (Text(distance) + Text(" " + RunPanelCopy.kilometres).font(.system(size: size * 18 / 42, weight: .bold)).foregroundStyle(TrainPanelPalette.quiet))
-                    .lineLimit(1).fixedSize()
+                (Text(distance) + unit).lineLimit(1).fixedSize()
             } else {
                 TrainPanelRunClock(run: run)
             }
@@ -67,6 +69,10 @@ struct TrainPanelRunDistance: View {
         .font(.system(size: size, weight: .bold).monospacedDigit())
         .foregroundStyle(TrainPanelPalette.gold)
         .frame(height: size)
+    }
+
+    private var unit: Text {
+        Text(" " + RunPanelCopy.unit(run)).font(.system(size: size * 18 / 42, weight: .bold)).foregroundStyle(TrainPanelPalette.quiet)
     }
 }
 
@@ -105,17 +111,27 @@ struct TrainPanelRunFigure: View {
     let figure: TrainPanelState.Run.Figure
     let run: TrainPanelState.Run
     let size: CGFloat
+    var breaksName = false
 
     var body: some View {
+        let words = breaksName ? Self.onTwoLines(word) : word, lines = words.contains("\n") ? 2 : 1
         VStack(alignment: .leading, spacing: 0) {
             value
                 .font(.system(size: size, weight: .bold).monospacedDigit())
                 .foregroundStyle(colour)
                 .lineLimit(1).fixedSize()
                 .frame(height: size * 28 / 23)
-            Text(word).font(.system(size: 13)).foregroundStyle(TrainPanelPalette.quiet)
-                .lineLimit(1).fixedSize().frame(height: 17)
+            Text(words).font(.system(size: 13).leading(.tight)).foregroundStyle(TrainPanelPalette.quiet)
+                .lineLimit(lines).fixedSize().frame(height: lines == 1 ? 17 : 30)
         }
+    }
+
+    /// Broken where the longer half is shortest: "Your best" over "half marathon".
+    static func onTwoLines(_ words: String) -> String {
+        let parts = words.split(separator: " ")
+        let halves = parts.indices.dropFirst().map { (parts[..<$0].joined(separator: " "), parts[$0...].joined(separator: " ")) }
+        guard let best = halves.min(by: { max($0.0.count, $0.1.count) < max($1.0.count, $1.1.count) }) else { return words }
+        return best.0 + "\n" + best.1
     }
 
     @ViewBuilder
@@ -131,7 +147,7 @@ struct TrainPanelRunFigure: View {
     private var word: String {
         switch figure {
         case .heart: RunPanelCopy.heart
-        case .pace: RunPanelCopy.pace
+        case .pace: run.isRow ? RunPanelCopy.rowPace : run.isRide ? RunPanelCopy.speed : RunPanelCopy.pace
         case .gap(let ghost): ghost.name
         case .time: RunPanelCopy.time
         case .paused: RunPanelCopy.paused
@@ -216,7 +232,7 @@ struct TrainPanelRunBrief: View {
     var body: some View {
         Group {
             if let distance = run.distance {
-                Text(hasUnit ? "\(distance) \(RunPanelCopy.kilometres)" : distance).lineLimit(1).minimumScaleFactor(0.7)
+                Text(hasUnit ? "\(distance) \(RunPanelCopy.unit(run))" : distance).lineLimit(1).minimumScaleFactor(0.7)
             } else {
                 TrainPanelRunClock(run: run)
             }

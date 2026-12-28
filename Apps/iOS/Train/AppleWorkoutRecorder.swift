@@ -4,7 +4,7 @@ import HealthKit
 import IronroadCore
 import Observation
 
-/// Records a run or a walk with Apple Health on this iPhone. Health holds the
+/// Records a run, a walk, a ride, a swim or a row with Apple Health on this iPhone. Health holds the
 /// session, the heart rate and the calories; the distance and the route are
 /// Ironroad's, so Health shows the figure the player saw.
 @available(iOS 26.0, *)
@@ -17,7 +17,16 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
     @ObservationIgnored private var session: HKWorkoutSession?
     @ObservationIgnored private var builder: HKLiveWorkoutBuilder?
 
-    private static let distance = HKQuantityType(.distanceWalkingRunning)
+    /// As Health has them: what it calls the workout, and what it keeps its distance as.
+    nonisolated private static func types(_ activity: ActivityType) -> (workout: HKWorkoutActivityType, distance: HKQuantityType) {
+        switch activity {
+        case .walking: (.walking, HKQuantityType(.distanceWalkingRunning))
+        case .cycling: (.cycling, HKQuantityType(.distanceCycling))
+        case .swimming: (.swimming, HKQuantityType(.distanceSwimming))
+        case .rowing: (.rowing, HKQuantityType(.distanceRowing))
+        default: (.running, HKQuantityType(.distanceWalkingRunning))
+        }
+    }
 
     init(heart: SessionHeartRateSource) {
         self.heart = heart
@@ -27,11 +36,12 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
     /// Asks for what a run writes, and for the heart rate other devices put there.
     /// Its own workouts and routes an app may always read back, and Health shows
     /// its sheet only for what it has not asked about.
-    func ask() async {
+    /// A ride's distance is asked for when a ride is first started, and not before. A swim's and a row's are too, and the watts of a ride indoors.
+    func ask(for kind: WorkoutRecordingKind) async {
         guard HKHealthStore.isHealthDataAvailable() else { return }
-        try? await store.requestAuthorization(
-            toShare: [.workoutType(), HKSeriesType.workoutRoute(), Self.distance, HKQuantityType(.activeEnergyBurned)],
-            read: [SessionHeartRateSource.type])
+        var writes: Set<HKSampleType> = [.workoutType(), HKSeriesType.workoutRoute(), Self.types(kind.activity).distance, HKQuantityType(.activeEnergyBurned)]
+        if kind.activity == .cycling, kind.isIndoor { writes.insert(HKQuantityType(.cyclingPower)) }
+        try? await store.requestAuthorization(toShare: writes, read: [SessionHeartRateSource.type])
     }
 
     private var isAllowed: Bool { HKHealthStore.isHealthDataAvailable() && store.authorizationStatus(for: .workoutType()) == .sharingAuthorized }
@@ -45,7 +55,7 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
         do {
             let session = try HKWorkoutSession(healthStore: store, configuration: Self.configuration(kind))
             let builder = session.associatedWorkoutBuilder()
-            take(session, builder)
+            take(session, builder, kind.activity)
             session.startActivity(with: at)
             try await builder.beginCollection(at: at)
             // At once, so that a session taken up after a crash says whose it is.
@@ -57,19 +67,27 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
 
     private static func configuration(_ kind: WorkoutRecordingKind) -> HKWorkoutConfiguration {
         let configuration = HKWorkoutConfiguration()
-        configuration.activityType = kind.activity == .walking ? .walking : .running
+        configuration.activityType = types(kind.activity).workout
         configuration.locationType = kind.isIndoor ? .indoor : .outdoor
         return configuration
     }
 
     nonisolated private static func metadata(_ kind: WorkoutRecordingKind, _ workoutID: String) -> [String: Any] {
-        [HKMetadataKeyExternalUUID: workoutID, HKMetadataKeyIndoorWorkout: kind.isIndoor]
+        var metadata: [String: Any] = [HKMetadataKeyExternalUUID: workoutID, HKMetadataKeyIndoorWorkout: kind.isIndoor]
+        if kind.activity == .swimming {
+            metadata[HKMetadataKeySwimmingLocationType] = (kind.isIndoor ? HKWorkoutSwimmingLocationType.pool : .openWater).rawValue
+        }
+        return metadata
     }
 
-    private func take(_ session: HKWorkoutSession, _ builder: HKLiveWorkoutBuilder) {
+    /// `activity` is nil for one taken up again, which says itself what it is.
+    private func take(_ session: HKWorkoutSession, _ builder: HKLiveWorkoutBuilder, _ activity: ActivityType? = nil) {
         let source = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: session.workoutConfiguration)
         // Ours goes in at the end. With both, Health would add them together.
-        source.disableCollection(for: Self.distance)
+        let kinds = [ActivityType.running, .walking, .cycling, .swimming, .rowing]
+        let mine = activity ?? kinds.first { Self.types($0).workout == session.workoutConfiguration.activityType } ?? .running
+        source.disableCollection(for: Self.types(mine).distance)
+        if mine == .cycling { source.disableCollection(for: HKQuantityType(.cyclingPower)) }
         builder.dataSource = source
         builder.delegate = heart
         session.delegate = self
@@ -129,6 +147,10 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
             }
             // Each is a permission of its own, and a no costs only itself.
             if let samples = Self.samples(figures, end) { try? await builder.addSamples(samples) }
+            let watts = figures.power.map {
+                HKQuantitySample(type: HKQuantityType(.cyclingPower), quantity: HKQuantity(unit: .watt(), doubleValue: $0.watts), start: $0.start, end: $0.end)
+            }
+            if !watts.isEmpty { try? await builder.addSamples(watts) }
             await addRoute(figures.routeFile, to: builder, end)
             try await builder.endCollection(at: end)
             // Nil on a locked iPhone, where it is saved and cannot be read back.
@@ -163,9 +185,9 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
     /// One for each ten seconds that went anywhere. Together they are the whole distance.
     private static func samples(_ figures: RecordedFigures, _ end: Date) -> [HKSample]? {
         guard let metres = figures.metres, metres > 0 else { return nil }
-        let start = figures.clock.startedAt, step = Double(ActivityTrackSubmission.stepSeconds)
+        let start = figures.clock.startedAt, step = Double(ActivityTrackSubmission.stepSeconds), type = types(figures.kind.activity).distance
         func sample(_ metres: Double, _ from: Date, _ to: Date, _ metadata: [String: Any]? = nil) -> HKSample {
-            HKQuantitySample(type: distance, quantity: HKQuantity(unit: .meter(), doubleValue: metres), start: from, end: to, metadata: metadata)
+            HKQuantitySample(type: type, quantity: HKQuantity(unit: .meter(), doubleValue: metres), start: from, end: to, metadata: metadata)
         }
         guard !figures.track.isEmpty else { 
             return [sample(metres, start, end, end.timeIntervalSince(start) < step ? nil : [HKMetadataKeyWasUserEntered: true])]

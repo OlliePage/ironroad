@@ -74,7 +74,9 @@ struct WorkoutTotals: View {
                         // The big figures stand on a lower line than the face's own.
                         .offset(y: sizes.total * 0.065)
                 }
-                Spacer(minLength: 0)
+                // What the two figures leave, and nothing they need.
+                Color.clear.frame(height: 1).frame(maxWidth: .infinity).layoutPriority(-1)
+                    .overlay(alignment: .bottom) { HeartInTotals(sizes: sizes).padding(.horizontal, -8).padding(.bottom, -5) }
                 total
             }
             .frame(height: sizes.total, alignment: .bottom)

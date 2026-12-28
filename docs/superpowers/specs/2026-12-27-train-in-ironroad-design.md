@@ -74,7 +74,9 @@ page. XP Forecast stays on Home, and finished workouts land in Log.
   as the weight itself). It marks the one-rep max record only, not a heaviest weight. On the iPad the
   weight button opens the loaded bar above the strip, so the rosette is seen moving. No level icon on a rep (**Ollie**). Tapping the last finished row undoes it. A logged set never needs a second screen.
 - **Session road.** One thin XP line across the workout, with the levels it reaches and a tick for
-  last time. A reached level is ringed, not awarded.
+  last time. A reached level is ringed, not awarded. The small muscle marks on the line stay (**Ollie**, 28 December 2026).
+- **Finished exercises (Ollie, 28 December 2026).** On iPhone they stay at the bottom of the list, in green, each with its XP and a tick.
+  A tap opens one again, to fix a weight or add a set. Board: `design/canvas/train/DoneListed.dc.html`.
 - **Weight.** Tapping it opens a drawn bar that loads the plates for that weight.
 - **Rest** starts by itself, with −15 and +15. See "Rest between sets".
 - **Swap** opens "Swap exercise": exercises for the same muscles, one tap to change.
@@ -233,8 +235,9 @@ run strip, a map, a view without animation, and larger heart rate and splits.
   sight the badge stays and a small arrow shows which way it went.
 - **Map:** the road belongs to the drawing (**Ollie**): the route is laid first and the mountains, water,
   bridges and trees are arranged round it, and the part you have run soaks in as red ink. The ink keeps
-  to the road's own width and passes behind the trees and between the bridge rails. A level is a
-  mountain already in the drawing: its rock is inked brown while it waits and red once reached, with
+  to the road's own width and passes behind the trees and between the bridge rails. Each skill that gains
+  levels is one mountain in the drawing (**Ollie**, 28 December 2026), taller the more levels it gains and
+  named with the range, such as "Calves 47 to 49"; no levels, no red mountain. Its rock is inked brown while it waits and red once reached, with
   a flag on the summit and the name lettered on or beside the rock. To prove when building: arranging scenery round
   any real route. The concept shows one hand-laid route. The scenery does not match real places.
   Levels stand on the road ahead only when following

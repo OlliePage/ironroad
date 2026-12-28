@@ -28,6 +28,8 @@ final class BesideTrialTests: XCTestCase {
                 _ = everything.waitForNonExistence(timeout: 10)
             }
         }
+        let notices = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"].firstMatch
+        if notices.waitForExistence(timeout: 10) { notices.tap() }
         sleep(2)
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         (shot.name, shot.lifetime) = ("After Health", .keepAlways)

@@ -46,12 +46,24 @@ Where this section and a task below differ, this section wins.
 - **Who is told what.** The link asks once for each workout. A Watch that shows itself late, or after the iPhone's app was closed, is told
   the workout in hand, or that there is none. `BesideHost.follow()` does this from the disk; Task 5 calls it after each change. `onWrite` and
   `moved` are one closure each and the Lock Screen's panel has both, so Task 5 has to share them.
+- **When the iPhone is quiet at the end of rest (Tasks 5 and 6 as built).** Not merely while the Watch is `.helping`: nobody knows yet how soon
+  a lost Watch is noticed, and an end that nobody tells is worse than two taps. The panel or the notice is set as without a Watch, and is
+  taken back only when a reading was taken in the last ten seconds of the rest (`HeartRateReading.freshSeconds`, the same limit as for the
+  figure on the page). An overtake goes by the same limit. A Watch that may not read the heart is never heard, so there are two taps.
+- **What the trial must settle for it:** whether the iPhone, locked and in the background, is woken for the readings of a rest's last ten
+  seconds; how often they come; how soon Apple says that a Watch has gone; and whether the notice, if both speak, is felt as a second tap.
+- **`WatchBeside`** (iPhone and iPad) says when `BesideHost.follow()` is called. It adds itself to `onWrite` and `moved` after the panel. The Watch
+  is asked once the app is in front with an unfinished workout, never by an app that iOS opened unseen.
+- **The first asking shows nothing.** The grey heart with dots is only for asking again. A run has no grey heart: going on after a pause asks.
+- **`WatchFirstHeart`** goes by the link's `latest` and not by its stream, which has one listener and may be the iPad's.
+- **The heart during a set** stands between last time's XP and the total, on iPhone and iPad (`SetsHeart`). It is left out where it has no room.
+- **On the Watch** `WatchBesideFace` chooses the page. TRAIN opens by itself when the iPhone asks, but not over a result or a page the player opened.
 - **The iPhone's own workout comes first.** `ask` does nothing for another device's workout while the iPhone has one of its own, and `send`
   and `end` do nothing for any workout but the one the link holds. Task 4b's relay goes through these.
 - **Nothing is sent only to say that the iPhone is still there.** Fifteen minutes with no change to the workout, a paused run for example, let
   the Watch go. The trial or a real workout may show that to be too soon.
-- **The trial record** is one file with one writer on each device (`TrialRecordFile.shared`). The Watch's is not sent to the iPhone: slice 8
-  did not build that. Link changes are written on each device, with no heart rate.
+- **The trial record** is one file with one writer on each device (`TrialRecordFile.shared`). The Watch's goes to its iPhone
+  (`sh-train-watch-record`). Link changes are written on each device, each under the workout they are about, with no heart rate.
 - **The trial** on paired simulators had not been held when this was written. What it must settle is in the pull request of
   `sh-train-beside-link`. Apple's part stands behind `WatchCalling` on the iPhone and `WatchWorkoutKeeping` on the Watch.
 
@@ -245,12 +257,25 @@ public enum NearbyParcel {                                         // CryptoKit'
   Bluetooth. Off deletes the key. The iPad looks only while a key is there, so nobody else is ever asked for Bluetooth.
 - The iPhone advertises one service of our own, with no name, and `bluetooth-peripheral` joins its `UIBackgroundModes` so that it is
   found in a pocket.
-  `NSBluetoothAlwaysUsageDescription`: "Ironroad passes your Watch's heart rate to your own iPad during a workout." Slice 14 adds
-  its own mode and words.
+  `NSBluetoothAlwaysUsageDescription`, one sentence for this and for slices 14 and 15: "Ironroad uses Bluetooth to pass your Watch's heart
+  rate from your iPhone to your own iPad, and to read the gym machine you pick." Slice 14 adds its own mode and leaves the words.
 - An iPad's state makes the relay `ask` the Watch as for a workout of the iPhone's own. It answers nothing while the iPhone or the
   Watch has a
   workout of its own, and lets the iPad go when one starts. Each pulse is passed on with its own time, so the 10-second rule holds.
 - `ended`, or 15 minutes' silence, ends it, as in Task 3. The iPad's rest and records then tap the wrist by the same rules.
+- **As built, 28 December 2026** (where it differs from the lines above, this wins):
+  - The key is each player's own: its Keychain account is a hash of `accountScope`, so a family's shared iPad reads only the heart of the
+    player signed in on it. No entitlement is needed: iPhone and iPad are one app with one Keychain group.
+  - A parcel also holds when it was sealed, and opens for a minute. Its length goes up in steps of 256 bytes, or 99 beats could be told from 100.
+  - The iPhone's first word to whoever listens is a sealed nothing. An iPad that can open it knows its own iPhone by it, and only then says
+    anything. A stranger's iPhone is let go after five seconds. A reading is sent to the iPad whose workout it is and to no other.
+  - `NearbyRadio` stands between the rules and Bluetooth, with `BluetoothHost` (iPhone), `BluetoothSeeker` (iPad) and a scripted one in the tests.
+  - The iPad says `.helping` only once a reading has come, and `.lost` after 20 seconds without one, so it falls back to its own end-of-rest alert.
+    Its state is said again every five minutes, for a long set. The iPhone asks a silent Watch again once a minute at most.
+  - An iPad out of reach keeps the Watch for two minutes. The iPhone then ends that workout with its own ID, and asks again when the iPad is back.
+  - The switch counts only on the iPhone where it was turned on. It is `NearbyHeart`; its row stands under the Lock Screen's.
+  - The row is shown since `sh-train-pad-heart-shown` (28 December 2026), which also drew it: boards `SettingsHeartOff`, `SettingsHeartOn` and
+    `SettingsHeartRefused`. An iPad that is looking when the switch goes off stops within a second of the key going.
 - [ASSUMPTION] An iPhone woken by Bluetooth in the background may open the Watch app (`startWatchApp`). No simulator has Bluetooth, so the
   hands-on list proves it. If it may not, the row's second line says "Keep Ironroad open on your iPhone."
 - [ ] Failing `NearbyParcelTests`: a message of 1,024 bytes in pieces of 180 joins again; out of order too; a piece lost gives nothing and
@@ -300,7 +325,7 @@ public enum NearbyParcel {                                         // CryptoKit'
 - [ ] On a paired iPhone 17 Pro and Watch simulator with simulated heart rate, against the practice server: a lift with three
   rests, the Watch app ended in the second; a run with a pause, the iPhone app ended and opened again. After each: **one** workout
   in Health, **one** on the server, and none on the Watch.
-- [ ] Privacy policy and audit: the Watch sends heart rate to your own iPhone during a workout, and the iPhone passes it to your own
+- [x] Privacy policy and audit: the Watch sends heart rate to your own iPhone during a workout, and the iPhone passes it to your own
   iPad if you
   turn that on. It is kept on neither and never goes to the server.
 - [ ] Add to slice 8's dated note under decision 25: "The same two taps, and one for passing the ghost, come while the Watch helps a

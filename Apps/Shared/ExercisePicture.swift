@@ -124,6 +124,11 @@ enum ExercisePicture {
         "243710DE": "ExerciseTreadmill",
         "9283BABA": "ExerciseTreadmill", // Sprints
         "33EDD7DB": "ExerciseWalking",
+        "AC1BB830": "ExerciseRunner", // Running
+        "D8F7F851": "ExerciseCyclist", // Cycling
+        "213AB238": "ExerciseGymBike", // Spinning
+        "7FD2EC3E": "ExerciseGymBike", // Cycling machine
+        "outdoor-row": "ExerciseRowingBoat", // Hevy has no row outdoors
 
         // Owner-accepted lift artwork, 28 Sep 2026 (batches 3–25; exclusions in approval manifest)
         "F8356514": "ExerciseHangingLegRaise", // Hanging Leg Raise

@@ -28,6 +28,9 @@ enum BesideTrial {
         return kept.bool(forKey: "beside.trial")
     }()
 
+    /// The phases that ask Apple alone, on a link of their own. The others play the app as it ships.
+    static var usesBench: Bool { isOn && ["health", "route", "lift", "own-first", "watch-first", "hold", "resume"].contains(phase ?? "") }
+
     /// The other way: `BesidePost`, and not Apple's mirrored session.
     static var usesMessages: Bool { isOn && UserDefaults.standard.string(forKey: "beside.trial.route") == "messages" }
 

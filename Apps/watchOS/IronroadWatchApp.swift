@@ -269,6 +269,10 @@ struct IronroadWatchApp: App {
                 connectionRecovery = nil
                 outcomePath = [destination]
             }
+            // START on the iPhone opens this app, on the page that helps.
+            .onChange(of: train.beside?.isHelping == true, initial: true) { _, isHelping in
+                if isHelping { showHelping() }
+            }
             .onChange(of: restSelection.tappedAt) { _, tapped in
                 guard tapped != nil else { return }
                 openTrain()
@@ -354,6 +358,13 @@ struct IronroadWatchApp: App {
         restSelection.tappedAt = nil
         guard train.isBusy else { return }
         notifications.presentedOutcome = nil
+        outcomePath = [.tab(.train)]
+    }
+
+    /// Not over a result, a box or a page that the player has opened: TRAIN is one tap away.
+    private func showHelping() {
+        train.besideFace.opened()
+        guard WatchOutingResultPlace.isFree(outcomePath), notifications.presentedOutcome == nil else { return }
         outcomePath = [.tab(.train)]
     }
 

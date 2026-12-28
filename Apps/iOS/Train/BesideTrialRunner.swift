@@ -2,6 +2,7 @@
 import Foundation
 import HealthKit
 import IronroadCore
+import UserNotifications
 
 /// THROWN AWAY. Plays a workout on the iPhone against the real `PhoneBesideLink`
 /// and the real Watch app, and writes down what Apple does (`BesideTrial`).
@@ -18,7 +19,9 @@ final class BesideTrialRunner {
     }
     private var own: AnyObject?
 
-    static func begin(settings: ConnectionSettings) { current = BesideTrialRunner(settings) }
+    static func begin(settings: ConnectionSettings, store: LiveWorkoutStore, beside: WatchBeside?) {
+        if BesideTrial.usesBench { current = BesideTrialRunner(settings) } else { BesideTrialLift.begin(store: store, beside: beside) }
+    }
 
     private init(_ settings: ConnectionSettings) {
         self.settings = settings
@@ -91,6 +94,7 @@ final class BesideTrialRunner {
     private func askHealth() async {
         await LiftHealthWriter().ask()
         if #available(iOS 26.0, *) { await AppleWorkoutRecorder(heart: SessionHeartRateSource()).ask() }
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
         say("Health lets the iPhone save workouts: \(HKHealthStore().authorizationStatus(for: .workoutType()) == .sharingAuthorized)")
     }
 

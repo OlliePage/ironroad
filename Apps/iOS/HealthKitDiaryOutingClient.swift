@@ -133,9 +133,18 @@ final class HealthKitDiaryOutingClient: DiaryOutingHealthReading, @unchecked Sen
                 uuid: workout.uuid, type: workout.workoutActivityType,
                 isIndoor: workout.metadata?[HKMetadataKeyIndoorWorkout] as? Bool ?? false,
                 start: workout.startDate, end: workout.endDate, duration: workout.duration,
-                distanceMetres: workout.totalDistance?.doubleValue(for: .meter()), ascentMetres: ascent
+                distanceMetres: Self.metres(workout), ascentMetres: ascent
             )
         }
         return (mapped, workouts.count, workouts.map(\.endDate).max())
+    }
+
+    /// Health's own total. It has none for a row, whose distance is in its samples, so one Ironroad recorded is read there.
+    private static func metres(_ workout: HKWorkout) -> Double? {
+        var sum = workout.totalDistance
+        if sum == nil, workout.workoutActivityType == .rowing, HealthWorkoutMapping.isIronroads(workout.sourceRevision.source.bundleIdentifier) {
+            sum = workout.statistics(for: HKQuantityType(.distanceRowing))?.sumQuantity()
+        }
+        return sum?.doubleValue(for: .meter())
     }
 }

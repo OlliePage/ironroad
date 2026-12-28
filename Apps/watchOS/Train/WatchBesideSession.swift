@@ -192,7 +192,10 @@ final class WatchBesideSession: BesideHelping {
         if let rest = reader.state?.rest, now >= rest.endsAt, restTapped != rest.endsAt {
             restTapped = rest.endsAt
             BesideTrial.say("the Watch taps for the end of rest, \(String(format: "%.2f", now.timeIntervalSince(rest.endsAt))) s after it")
-            if RestTap.isDue(at: now, endsAt: rest.endsAt) { services.haptic(.restOver) }
+            if RestTap.isDue(at: now, endsAt: rest.endsAt) {
+                services.haptic(.restOver)
+                note(.restIsOver(by: .tap, endsAt: rest.endsAt, now: now))
+            }
         }
         guard now.timeIntervalSince(heardAt) < Self.givesUpAfter else {
             note(.link(.silent))
@@ -240,7 +243,7 @@ final class WatchBesideSession: BesideHelping {
         Task { [session] in try? await session.send(data) }
     }
 
-    private func note(_ event: TrialEvent) { services.trial?.add(event, kind: "helping", startedAt: beganAt, at: now) }
+    private func note(_ event: TrialEvent) { services.trial?.add(event, kind: "helping", at: now, of: beganAt) }
 }
 
 extension WatchTrain {

@@ -6,7 +6,9 @@ Boards for built or planned slices are in `design/contract/train/`; that folder 
 
 - `Medal*`: trophies on the running road. Plan: `docs/superpowers/plans/2026-12-28-train-medals.md`.
 - `Kin*`: the same runner drawn for the Forge, a short screen and the Watch.
-- `Map`: the inked map, slice 16. Ollie has not yet said whether the maps look hand drawn.
+- `Map`: the inked map, slice 16. Its look was approved on 28 December 2026; how its mountains scale is open (the top of slice 16's plan).
+- `DoneListed`: finished exercises listed in green, chosen by Ollie on 28 December 2026 for card `sh-train-finished-list`. It comes from
+  another canvas, https://claude.ai/artifact/RNXY5Yw94aiLnSzPkLuR5S , so it is not in `canvas.json`. Now pinned in `design/contract/train/` too, slice 19.
 - `Count`, `Piece-i6t9`: working pieces, not screens.
 
 Before building from a board, compare it with the live canvas: https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9 .

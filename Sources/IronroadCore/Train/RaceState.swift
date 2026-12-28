@@ -120,12 +120,14 @@ public struct RaceState: Codable, Sendable, Equatable {
     private var turnedAt: Double?
     /// Missing in a run that an older app began.
     private var pacers: [Pacer]?
+    /// The link to what measures you has gone, and it is still counting.
+    private var isCut: Bool?
 
     public init(activity: ActivityType, plannedMetres: Double?, ghost: Ghost?, medals: [MedalGhost] = [], levels: [Skill: Int] = [:]) {
         self.activity = activity
         self.plannedMetres = plannedMetres
         race = GhostRace(ghost: ghost)
-        stones = LevelStones(levels: levels)
+        stones = LevelStones(levels: levels, stretch: JourneyKit.kit(for: activity).splitMetres)
         race(medals: medals)
     }
 
@@ -152,6 +154,7 @@ public struct RaceState: Codable, Sendable, Equatable {
             glide.read(metres: activeSeconds * pace, at: raceSeconds, speed: isPaused ? 0 : pace)
             return []
         }
+        isCut = nil
         if !isMeasured {
             // The first real figure. What was drawn until now was no distance.
             glide = RoadGlide()
@@ -181,6 +184,11 @@ public struct RaceState: Codable, Sendable, Equatable {
         bursts.removeAll { raceSeconds - $0.raceSeconds > Self.burstSeconds }
         return passed
     }
+
+    /// Until the next reading nobody is told to be nearer or further than they
+    /// last were. Then the truth is told at once.
+    public mutating func cutOff() { isCut = true }
+    public var isCutOff: Bool { isCut == true }
 
     public mutating func pause(atRaceSeconds seconds: Double) {
         isPaused = true
@@ -235,7 +243,7 @@ public struct RaceState: Codable, Sendable, Equatable {
         guard isMeasured, let ghost = race.metres(atRaceSeconds: raceSeconds, you: you) else { return nil }
         guard let slide, raceSeconds < slide.raceSeconds + Self.slideSeconds else { return you - ghost }
         let left = 1 - max(0, raceSeconds - slide.raceSeconds) / Self.slideSeconds
-        return GhostScale.between(slide.fromGap, you - ghost, part: 1 - left * left * left)
+        return GhostScale.between(slide.fromGap / kit.metresToOne, (you - ghost) / kit.metresToOne, part: 1 - left * left * left) * kit.metresToOne
     }
 
     public func instant(atRaceSeconds seconds: Double) -> RaceInstant {
@@ -245,14 +253,15 @@ public struct RaceState: Codable, Sendable, Equatable {
         instant.dusk = isPaused ? turned : 1 - turned
         instant.isStanding = isPaused || !glide.isMoving(at: seconds)
         guard isMeasured else { return instant }
-        if let shown = shownGap(at: seconds, you: you) {
+        if let shown = isCutOff ? race.ghost.map({ _ in lead.gap }) : shownGap(at: seconds, you: you) {
             let isStill = race.isStanding(atRaceSeconds: seconds) || race.ghost?.kind == .justAhead && instant.isStanding
             instant.ghosts = [JourneyGhost(metres: you - shown, isMain: true, medal: medalWithYou, isStanding: isStill)]
-            instant.name = race.ghost?.name
+            instant.name = isCutOff ? MachineCopy.reconnecting : race.ghost?.name
             // While you stand, the ghost still moves away between readings.
-            instant.gap = isPaused ? gap(at: seconds) ?? 0 : lead.gap
+            instant.gap = isPaused && !isCutOff ? gap(at: seconds) ?? 0 : lead.gap
         }
-        instant.ghosts += (pacers ?? []).filter { !isWithYou($0.runs) }.map { pacer in
+        let others = isCutOff ? [] : (pacers ?? []).filter { !isWithYou($0.runs) }
+        instant.ghosts += others.map { pacer in
             let ghost = pacer.runs.ghost, passedFor = pacer.passedAt.map { seconds - $0 }
             return JourneyGhost(metres: ghost.metres(atRaceSeconds: seconds, you: you), isMain: false, medal: pacer.runs.medal,
                                 isStanding: ghost.isStanding(atRaceSeconds: seconds),
@@ -266,9 +275,10 @@ public struct RaceState: Codable, Sendable, Equatable {
         return instant
     }
 
-    /// The strip under the road, from the same metres as the picture.
-    public func strip(_ instant: RaceInstant) -> RunStrip {
-        RunStrip(you: instant.you, ghosts: instant.ghosts, plannedMetres: plannedMetres, stones: stones)
+    /// The strip under the road, from the same metres as the picture. The flag
+    /// stands where the run says (`RunBody.flagMetres`): with a time set it moves with your pace.
+    public func strip(_ instant: RaceInstant, flagMetres: Double?) -> RunStrip {
+        RunStrip(you: instant.you, ghosts: instant.ghosts, plannedMetres: flagMetres, stones: stones, every: kit.splitMetres)
     }
 }
 

@@ -5,6 +5,7 @@
   "boards": {
    "Best.dc.html": "cc5031393220b3679569e3ca429da1e797b532f42b646240b340eeeb6e9b0ceb",
    "Choice.dc.html": "7a043cecb5dd95998135763e1323bbf1e1e6d57878b6d4721cd0e62b3a6a4423",
+   "DoneListed.dc.html": "89ddf8eb608acee66ee5df220dea9146bcf97a7a14faa9bd40fa638a0b7ee167",
    "Finish.dc.html": "e51b7dbbff66af538817056e1f702f71b78259cd3aeae80116ac0f4128017d8d",
    "FinishDiscard.dc.html": "c06f93ac7e7a5fa634a237f6c9d67d393af515518de0aa983a94d423a2b2cdf7",
    "FinishEmpty.dc.html": "227a2cfa129b9b7335a84df475e5e948cb4f92fcdabed5ebca6d8c36e7fca371",
@@ -135,7 +136,6 @@
    "WatchSaved.dc.html": "d1e0d8a46459677c11bd1de331fbf16a57cfdb09db1d1c6468a5fb7b451e120f",
    "WatchSet.dc.html": "82ffa9ba3d598b36f84875cf914c47c313dd94b60a2a7988d9d7ae7bf2aebb3f",
    "WatchStrike.dc.html": "f1cba7112b6461026e887a3b8dde1a39c807fe4af982211d7ced861b25e6186a",
-   "RunPickKind.dc.html": "6e7f39c0f607be4519eb7505c0379346b0c043e77ac38313292c784c2dcab0fe",
    "RunPickNone.dc.html": "81f203d82aec4034848b2a442f0a44ff5904043519e814626af928a74faf29d8",
    "RunPickRefused.dc.html": "8108610d46a605043653e40fe80b6d2da06fde29b8d3f5e2f7aaba831fe75cde",
    "RunBare.dc.html": "afe9f13627ab6631e7d3efdd5056ee5b9374c89d07a485e54b9091e11eb70f3c",
@@ -185,6 +185,9 @@
    "PadOwnTall.dc.html": "4218ad40646cd830fdea5de7f8888f57c431cd622f948c6643b9884b2e0876eb",
    "WatchSwap.dc.html": "cef91a08953da4480e1228025f87585d58852e117917d80a88be1ea134442e9c",
    "WatchAdd.dc.html": "18a8130154c028f43df169a94301c2491bb32a84e6cbc1bc31b9be504642d457",
+   "WatchChange.dc.html": "5457570538e84423931731a6d354713b52d75bbd0e25458fa3b32b66d51410f7",
+   "WatchRemoved.dc.html": "cb0556e5cb12456a5669eab005d635a2ada8fe872e31002a3e862329a4132cdc",
+   "SetRemoved.dc.html": "d74805362200c263f8e0f90dc97873c8999c140a399510424089ce9fc9d04b4d",
    "WatchRunRoutines.dc.html": "c4dc1620302f7ba756bcad0d949feef8a597d934f9acf9f2dde9db7af48a36cb",
    "WatchRunSetUp.dc.html": "b920541a96ef5fa4012c69783598cb60cc511dc351f1bf962f2ba6aa3d89265a",
    "WatchRunWith.dc.html": "4f1e059aff2d79e4a63ed633c236c70ba48741612ed21ddd32b89960c7d709ab",
@@ -193,7 +196,25 @@
    "WatchRunDone.dc.html": "7662cfb3aa8a75be2baf2a28ead901e34d457b78678611aa94accfaa09a146d0",
    "WatchRunDoneAsk.dc.html": "d31689a0dd5cf43548b1b2fac69ca20cca367ab3c857b85f31ff8d43f0445267",
    "WatchRunWaiting.dc.html": "339a3f74db72d4197e1901a63a3b8a5b65325ad715cd8fd8987b24d1ad6b265f",
-   "WatchRunSame.dc.html": "adc1e090f620de53161d0a62f18733ca188e1f0989744fd627b27ca74940455b"
+   "WatchRunSame.dc.html": "adc1e090f620de53161d0a62f18733ca188e1f0989744fd627b27ca74940455b",
+   "WatchBesideSet.dc.html": "a9ee15773ed8bc8c280fff00885ccb8470adac460804a7f8b94a3a6752966749",
+   "WatchBesideRest.dc.html": "778d2315a5588a62c84cbfc7daf645ad11d838087bc2463dd64af37f6f283a91",
+   "WatchBesideReady.dc.html": "fc02d882f11d00a5b0d153400a2e2febce6f05c17a140ab968a5ae97942ef748",
+   "WatchBesideRecord.dc.html": "1f29c9950be36c4dff11860cc1f243aff57d3eafbcfaaf790cd26240780f36a5",
+   "WatchBesideRun.dc.html": "017c5fcdbca5155a6d1b09a1088eb7da5f30b2530ff571d40ae44601c9c83187",
+   "WatchBesidePaused.dc.html": "38e20ed772adda3b1bea2e714ad306a3c77580749400f4d86f10fe4b5962b45f",
+   "WatchBesideGone.dc.html": "01bfdbf771aa4c199c546a6f58c9dbf575dfe500be9971267eae3af15df5a8b5",
+   "WatchBesideNoHeart.dc.html": "d7d4e3614ac2c30d6a577c06558a2fab7c295b949eb225b8dbb8eb80ad3666f5",
+   "WatchBesideDown.dc.html": "e7f6b9200c9b64072a0406750abee59fb22491d8c981b7169ba2c9c7593e0c82",
+   "WatchBesideLong.dc.html": "cb2d8205840f7991f7bceea15815dce5d2d4001efe41ab520a912bb00a0626c0",
+   "SetsHeart.dc.html": "81f45af0529f9a22510459f89aa7293c111ba4e40d8afa4b3d8a34670e537cb7",
+   "SetsHeartLost.dc.html": "90f9f92d29bd2a81f083a45e1fee5eac66f7e5428031b7b5d0aa48342dba14f3",
+   "SetsHeartAsking.dc.html": "3bef0dff7a8a15b522bdcf0ce34c80fc20a33e252e175910dc6f98b2b68f8b6f",
+   "PadRunTallHeart.dc.html": "3c8142a42a273c8dcdad5584bc773070fb9e2ba4299fa8567ed63749b677cf04",
+   "PadRunNarrowHeart.dc.html": "85a4b8f6521e97ccde3104219aa200a8c0bb02ead5d952eace8b3ba92e2bd8ad",
+   "SettingsHeartOff.dc.html": "918a4454fafddf62086712d7f0c136c1d0eb5dbb8f648fecba6004a804c23fcb",
+   "SettingsHeartOn.dc.html": "1fc44a07945cea53beeb430fa654337404ace24f89985bbf94a89612d2465618",
+   "SettingsHeartRefused.dc.html": "49e31537c45f6f952ffb004cd5a1a9a2ed3633e0583e4ed15c6ab8b7ee05b641"
   },
   "notScreens": [
    "Count.dc.html",
@@ -262,7 +283,8 @@
   "12": [
    "sh-train-beside-link",
    "sh-train-pad-beside",
-   "sh-train-watch-beside"
+   "sh-train-watch-beside",
+   "sh-train-pad-heart-shown"
   ],
   "13": [
    "sh-train-watch-run-adapters",
@@ -270,7 +292,9 @@
   ],
   "14": [
    "in-train-machine-bytes",
+   "sh-train-routine-road",
    "sh-train-river",
+   "sh-train-row",
    "sh-train-machines"
   ],
   "15": [
@@ -288,6 +312,12 @@
   ],
   "18": [
    "sh-train-medals-road"
+  ],
+  "19": [
+   "sh-train-finished-list"
+  ],
+  "20": [
+   "sh-train-watch-correct"
   ]
  },
  "states": {
@@ -3112,7 +3142,7 @@
     {
      "id": "title",
      "kind": "words",
-     "text": "The gold title under the picture reads \"Stationary bike\"."
+     "text": "The gold title under the picture reads \"Gym bike\". (The picture says 'Stationary bike'; changed on 28 December 2026.)"
     },
     {
      "id": "riding-figures",
@@ -3761,6 +3791,37 @@
     }
    ]
   },
+  "PadRowClock": {
+   "board": "PadRowClock",
+   "device": "ipad",
+   "slice": "14",
+   "picture": "3f6b16db6c440dfeafcafa957f5b2821e013d98010acda477d6fe49fbe0fafa4",
+   "title": "A row that nothing measures, on the iPad",
+   "figures": "1194 x 834, 07:21. Rowing machine, 23:28 on the clock, 5,000 m set. The status bar is not drawn.",
+   "clock": "07:21",
+   "must": [
+    {
+     "id": "scene",
+     "kind": "art",
+     "text": "The river has the whole width and the top 460 points, on the scene's own pixels, with a bronze line of 4 under it."
+    },
+    {
+     "id": "clock",
+     "kind": "look",
+     "text": "The clock is yellow at 200 points at the left under the scene. At the right are 'Rowing machine' in cream and the distance that was set in grey, both at 32."
+    },
+    {
+     "id": "nothing-made-up",
+     "kind": "behaviour",
+     "text": "No distance covered, pace, XP, ghost or gap is shown."
+    },
+    {
+     "id": "moves",
+     "kind": "motion",
+     "text": "The river goes by at an ordinary pace for a row, as nothing measures this one, and the oar keeps time with it. It stands still while the row is paused."
+    }
+   ]
+  },
   "PadRun": {
    "board": "PadRun",
    "device": "ipad",
@@ -4386,6 +4447,106 @@
     }
    ]
   },
+  "PadSetsRiver": {
+   "board": "PadSetsRiver",
+   "device": "ipad",
+   "slice": "14",
+   "picture": "6fd4a571d6302ff75b86e83abbcd66e35e6aa03b5d3aa1cd076fa20ff4d6fe6b",
+   "title": "A row inside a routine on the iPad, on its river",
+   "figures": "1194 x 834, status bar 18:04. As SetsRiver: Rowing, 26:10, Rowing Machine 1 of 3. What the exercise is worth, at the right of its row, is not drawn.",
+   "must": [
+    {
+     "id": "place",
+     "kind": "layout",
+     "text": "The scene has the place of the sets, 698 by 440 with round corners. The exercises, Swap and Finish stay at the left as they were."
+    },
+    {
+     "id": "clock",
+     "kind": "look",
+     "text": "The clock is yellow at 148 points under the scene at the left. At the right are the distance in cream and last time in grey, both at 32."
+    },
+    {
+     "id": "done",
+     "kind": "layout",
+     "text": "One gold-edged DONE, 698 by 76, is along the foot, where a hold has its buttons."
+    },
+    {
+     "id": "shrink",
+     "kind": "behaviour",
+     "text": "The down arrow at the top left of the scene goes back to the sets, where the clock runs on in the set's card."
+    },
+    {
+     "id": "scene",
+     "kind": "art",
+     "text": "The boat, the river and the reed bank are the iPhone's, on the scene's own pixels."
+    },
+    {
+     "id": "moves",
+     "kind": "motion",
+     "text": "The river goes by at the pace of last time and the boat stays near the middle, drawn forward a little by every stroke. The oar goes in, pulls and comes back in time with the water. The rower has their back to where the boat is going."
+    },
+    {
+     "id": "no-race",
+     "kind": "words",
+     "text": "There is no ghost, no name over anyone and no distance covered, as nothing measures it. The only distance is the one the set asks for."
+    },
+    {
+     "id": "done-logs",
+     "kind": "behaviour",
+     "text": "DONE stops the clock, writes the row with its time and XP, starts the rest and leaves the scene."
+    }
+   ]
+  },
+  "PadSetsRoad": {
+   "board": "PadSetsRoad",
+   "device": "ipad",
+   "slice": "14",
+   "picture": "6cbadf3f777df83407cb77b2a09a509e02771eaf47af2c125bbfbbe970fa32cc",
+   "title": "A run inside a routine on the iPad, on its road",
+   "figures": "1194 x 834, status bar 18:04. As SetsRoad: Intervals, 26:10, Sprints 4 of 6, 7,285.",
+   "must": [
+    {
+     "id": "place",
+     "kind": "layout",
+     "text": "The scene has the place of the sets, 698 by 440 with round corners. The exercises, Swap and Finish stay at the left as they were."
+    },
+    {
+     "id": "clock",
+     "kind": "look",
+     "text": "The clock is yellow at 148 points under the scene at the left. At the right are the distance in cream and last time in grey, both at 32."
+    },
+    {
+     "id": "done",
+     "kind": "layout",
+     "text": "One gold-edged DONE, 698 by 76, is along the foot, where a hold has its buttons."
+    },
+    {
+     "id": "shrink",
+     "kind": "behaviour",
+     "text": "The down arrow at the top left of the scene goes back to the sets, where the clock runs on in the set's card."
+    },
+    {
+     "id": "scene",
+     "kind": "art",
+     "text": "The road, the wall, the hills and the runner are those of a run on its own, and stand on the scene's own pixels."
+    },
+    {
+     "id": "moves",
+     "kind": "motion",
+     "text": "The road goes by at the pace of last time, from left to right under the runner, who runs on the spot in the middle. With no last time it goes at an ordinary pace. It never stops, turns or jumps while the clock runs."
+    },
+    {
+     "id": "no-race",
+     "kind": "words",
+     "text": "There is no ghost, no name over anyone and no distance covered, as nothing measures it. The only distance is the one the set asks for."
+    },
+    {
+     "id": "done-logs",
+     "kind": "behaviour",
+     "text": "DONE stops the clock, writes the row with its time and XP, starts the rest and leaves the scene."
+    }
+   ]
+  },
   "PadSetsSprint": {
    "board": "PadRest",
    "device": "ipad",
@@ -4407,7 +4568,7 @@
     {
      "id": "start-now-then-done",
      "kind": "behaviour",
-     "text": "The panel has one wide gold-edged button, \"START NOW\". Pressing it runs a clock in the same panel and the button becomes \"DONE\", which logs the time. The distance and the time can also be tapped and typed. No route, ghost or new screen opens."
+     "text": "The panel has one wide gold-edged button, \"START NOW\". Pressing it starts the clock and opens the moving road in the place of the sets, and \"DONE\" there logs the time. The distance and the time can also be tapped and typed. No ghost, race or map opens."
     },
     {
      "id": "no-rep-strip",
@@ -5379,7 +5540,7 @@
     {
      "id": "start-now",
      "kind": "behaviour",
-     "text": "The panel's one button is START NOW, gold-edged and about 354 by 66. Pressing it ends the rest and runs the clock in the same panel, and DONE then logs the time, as on the table (SetsSprint: start-now)."
+     "text": "The panel's one button is START NOW, gold-edged and about 354 by 66. Pressing it ends the rest, starts the clock and opens the moving road, and DONE there logs the time, as on the table (SetsSprint: start-now)."
     },
     {
      "id": "counted-in-words",
@@ -5501,6 +5662,57 @@
     }
    ]
   },
+  "RidePick": {
+   "board": "RidePick",
+   "device": "iphone",
+   "slice": "15",
+   "picture": "c3d348c0ddc0475ab4ad9db99b5e0f1657b0736b9adcde7f4b43f3c73b77b295",
+   "title": "Before a ride outdoors: how far, and who to ride with",
+   "figures": "20 km, about 41 min at the usual pace. Last time: Wednesday, 20 km, 30.0, chosen. Your usual: last five rides, 29.0. Your best 20 km: 23 December, 30.0. History: all 5 rides. Set a pace: 41:23 for 20 km, 29.0. Nobody: just the road. Medals at 20 km: gold 30.0, silver 28.9 on 12 December, bronze to win.",
+   "clock": "06:58",
+   "must": [
+    {
+     "id": "as-a-run",
+     "kind": "layout",
+     "text": "The page is the one before a run: 'TRAIN NOW' over 'Outdoor cycle' in gold, the three choices with 'Distance' chosen, '20 km' between its two buttons, six rows of one size and one gold START."
+    },
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "The heading over the rows is 'Ride with'. The rows say 'Last five rides' and 'All 5 rides', never runs."
+    },
+    {
+     "id": "speeds",
+     "kind": "words",
+     "text": "Every figure at the right is a speed with one decimal, 30.0 or 29.0, and never minutes to a kilometre."
+    },
+    {
+     "id": "rider",
+     "kind": "art",
+     "text": "The rows for a past ride, the usual and a set pace show the pale rider on the bicycle, on whole pixels, and not the runner. History shows the brown book."
+    },
+    {
+     "id": "half-a-step",
+     "kind": "behaviour",
+     "text": "With 'Set a pace' chosen, one press changes it by half a kilometre an hour and the line between its buttons reads 'Half a km/h at a time'. '+' is always faster."
+    },
+    {
+     "id": "own-kind",
+     "kind": "behaviour",
+     "text": "Only rides outdoors are listed here, and only rides on a gym bike before one of those. The medals are kept apart in the same way."
+    },
+    {
+     "id": "first-ride",
+     "kind": "words",
+     "text": "Before the first ride of its kind a line under the heading reads 'No rides to race yet. This one will be here next time.'"
+    },
+    {
+     "id": "medals",
+     "kind": "layout",
+     "text": "Under the rows is 'Also on the road' with the three places of MedalPick. The gold one is last time's own, so it reads 'With you'. The list scrolls to them under START."
+    }
+   ]
+  },
   "RideBehind": {
    "board": "Ride",
    "device": "iphone",
@@ -5561,7 +5773,7 @@
     {
      "id": "four-figures",
      "kind": "words",
-     "text": "Under the gold title \"Stationary bike\" are four figures: 20.0 \"km\", 39:32 \"Time\", 30.4 \"km/h\", and +232 m \"Last time\", green with a plus because this ride was quicker. The gap is always in metres, never in seconds.",
+     "text": "Under the gold title \"Gym bike\" are four figures: 20.0 \"km\", 39:32 \"Time\", 30.4 \"km/h\", and +232 m \"Last time\", green with a plus because this ride was quicker. The gap is always in metres, never in seconds. (The picture says 'Stationary bike'; changed on 28 December 2026.)",
      "ruling": "6f205301-d0b6-4772-b507-d83354c89da0"
     },
     {
@@ -5579,6 +5791,47 @@
      "id": "rest-as-rowdone",
      "kind": "layout",
      "text": "Everything else matches RowDone: levels-wait, three-buttons, keep-going, same-finish and pour, with one skill at a time and one banner, for Endurance 62, the only one that rose."
+    }
+   ]
+  },
+  "RideDoneAsk": {
+   "board": "RideDoneAsk",
+   "device": "iphone",
+   "slice": "15",
+   "picture": "c9073754fc71dd4d491fa4f624c93b17322254f53016dd2d60767f379fdd820a",
+   "title": "The finish of a ride nothing measured",
+   "figures": "39:32, 20.0 km and 201 W typed: 30.4 km/h, +232 m on last time, 21,640 XP waiting. Endurance 61 +13,036, Quads 55 +4,302, Glutes 51 +4,302.",
+   "clock": "07:32",
+   "must": [
+    {
+     "id": "asks-both",
+     "kind": "words",
+     "text": "Two dark fields of one size side by side, '20.0' km over 'How far did you go?' and '201' W over 'Average watts, if shown'. The distance begins at the one that was set, and the watts show a faint dash until they are typed."
+    },
+    {
+     "id": "paid-by-watts",
+     "kind": "behaviour",
+     "text": "The watts change the XP and the skills at once. The distance changes only the speed and the gap on last time, never the XP."
+    },
+    {
+     "id": "neither-needed",
+     "kind": "behaviour",
+     "text": "Without watts the ride is paid by its time, and without a distance there is no speed and no gap. SAVE WORKOUT works either way."
+    },
+    {
+     "id": "no-second-asking",
+     "kind": "behaviour",
+     "text": "A bike that told its watts itself is not asked about them, and a ride outdoors never is."
+    },
+    {
+     "id": "road-top",
+     "kind": "art",
+     "text": "The picture is the road with you sitting on the red bicycle in the middle, clear of the title 'Gym bike' at its foot."
+    },
+    {
+     "id": "skills",
+     "kind": "layout",
+     "text": "Three rows: Endurance, Quads, Glutes. The buttons stay where they are on a run's finish."
     }
    ]
   },
@@ -5770,7 +6023,7 @@
     {
      "id": "title",
      "kind": "words",
-     "text": "The gold title at the top left reads \"Stationary bike\", on one line, and does not run under the switch."
+     "text": "The gold title at the top left reads \"Gym bike\", on one line, and does not run under the switch. (The picture says 'Stationary bike'; changed on 28 December 2026.)"
     },
     {
      "id": "distance",
@@ -5799,6 +6052,52 @@
      "id": "rest-as-runplain",
      "kind": "layout",
      "text": "Everything else matches RunPlain: no-picture, zones-backdrop, zones-grow, heart-large, strip-here-too and buttons. The strip carries \"62 in 0.7 km\" and the winged shoe, and no calf."
+    }
+   ]
+  },
+  "RideClock": {
+   "board": "RideClock",
+   "device": "iphone",
+   "slice": "15",
+   "picture": "51ba4a524519efe543aefb6f7dde83c7864322c3417c771f83a552dd2a383827",
+   "title": "A ride that nothing measures, on its road",
+   "figures": "Gym bike, 27:45 on the clock, 20 km set.",
+   "clock": "07:21",
+   "must": [
+    {
+     "id": "scene",
+     "kind": "art",
+     "text": "The scene has the whole width and the top 318 points, with a bronze line of 4 under it: you on the red bicycle on the road, with the stone wall, the grass and the mountains. No exercise bike is drawn."
+    },
+    {
+     "id": "clock",
+     "kind": "look",
+     "text": "The clock is yellow at 180 points with a dark edge, nearly as wide as the page, midway between the name and the buttons."
+    },
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "'Gym bike' is under the scene in cream at 30. Under the clock is the distance that was set, in grey at 30, or nothing for 'No target'."
+    },
+    {
+     "id": "nothing-made-up",
+     "kind": "behaviour",
+     "text": "No distance covered, speed, watts, XP, ghost or gap is shown, and none shows as 0 or a dash."
+    },
+    {
+     "id": "switch",
+     "kind": "art",
+     "text": "The switch at the top right has two parts: the drawn road, filled brown, and '12'."
+    },
+    {
+     "id": "heart",
+     "kind": "behaviour",
+     "text": "With a reading, the heart and its beats stand at the right of the name and move nothing else."
+    },
+    {
+     "id": "moves",
+     "kind": "motion",
+     "text": "The road goes by at an ordinary speed for a ride, as nothing measures this one, and the pedals and wheels turn with it. All of it stands still while the ride is paused."
     }
    ]
   },
@@ -6615,6 +6914,52 @@
     }
    ]
   },
+  "RowClock": {
+   "board": "RowClock",
+   "device": "iphone",
+   "slice": "14",
+   "picture": "6f0620c4232b7130ca1893b96c24a1f835b070654bd83e96fe5d24ffd727589c",
+   "title": "A row that nothing measures, on its river",
+   "figures": "07:21. Rowing machine, 23:28 on the clock, 5,000 m set.",
+   "clock": "07:21",
+   "must": [
+    {
+     "id": "scene",
+     "kind": "art",
+     "text": "The scene has the whole width and the top 318 points, with a bronze line of 4 under it: a wooden boat with one rower on a dark blue river, a reed bank and the hills behind."
+    },
+    {
+     "id": "clock",
+     "kind": "look",
+     "text": "The clock is yellow at 180 points with a dark edge, nearly as wide as the page, midway between the name and the buttons."
+    },
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "'Rowing machine' is under the scene in cream at 30. Under the clock is the distance that was set, in grey at 30, or nothing for 'No distance'."
+    },
+    {
+     "id": "nothing-made-up",
+     "kind": "behaviour",
+     "text": "No distance covered, pace, XP, ghost or gap is shown, and none shows as 0 or a dash."
+    },
+    {
+     "id": "switch",
+     "kind": "art",
+     "text": "The switch at the top right has two parts: two drawn waves, filled brown, and '12'."
+    },
+    {
+     "id": "heart",
+     "kind": "behaviour",
+     "text": "With a reading, the heart and its beats stand at the right of the name and move nothing else."
+    },
+    {
+     "id": "moves",
+     "kind": "motion",
+     "text": "The river goes by at an ordinary pace for a row, as nothing measures this one, and the oar keeps time with it. It stands still while the row is paused."
+    }
+   ]
+  },
   "Run": {
    "board": "Run",
    "device": "iphone",
@@ -6783,6 +7128,42 @@
      "kind": "behaviour",
      "text": "The metres, time and pace here are what the joined machine itself counted, to the metre. Nothing on this page was typed.",
      "ruling": "dbf0c860-f9b5-46dc-83cb-7c0622d2b450"
+    }
+   ]
+  },
+  "RowDoneAsk": {
+   "board": "RowDoneAsk",
+   "device": "iphone",
+   "slice": "14",
+   "picture": "85688d111d087e8c2351b12d04d963605385e76517bbad9fa52ddc4493b41b5e",
+   "title": "The finish of a row nothing measured",
+   "figures": "07:32. 22:40, set to 5,000 m: 2:16 /500 m, +44 m on last time, 24,208 XP waiting. Endurance 61 +12,167, Back 56 +4,013, Hamstrings 49 +4,014, Core 44 +4,014.",
+   "clock": "07:32",
+   "must": [
+    {
+     "id": "asks",
+     "kind": "words",
+     "text": "'How far did you go?' with a dark field at its right that reads '5000' m, the distance set before START. It is typed in whole metres and has no comma."
+    },
+    {
+     "id": "follows",
+     "kind": "behaviour",
+     "text": "What is typed changes the pace, the XP and the skills at once, and can be put right until SAVE WORKOUT."
+    },
+    {
+     "id": "needs-one",
+     "kind": "behaviour",
+     "text": "With no distance there is no XP, and SAVE WORKOUT is dim."
+    },
+    {
+     "id": "river",
+     "kind": "art",
+     "text": "The picture is the river with one rower at rest in the boat, clear of the title, 'Rowing machine', at its foot."
+    },
+    {
+     "id": "row-skills",
+     "kind": "layout",
+     "text": "Four rows: Endurance, Back, Hamstrings, Core. The buttons stay where they are on a run's finish."
     }
    ]
   },
@@ -7492,7 +7873,7 @@
     {
      "id": "distance-first",
      "kind": "layout",
-     "text": "The top of the screen is \"How far\" in gold 30-point letters, and beneath it the distance, \"6 km\", centred in gold 52-point letters. It is the biggest thing on the screen."
+     "text": "At the top are the way back, 'TRAIN NOW' in small cream letters and 'Outdoor run' in gold 30-point letters. Beneath are three choices in one box, 'Distance', 'Time' and 'No target', with 'Distance' chosen, and then the distance, '6 km', in gold. It is the biggest thing on the screen. (The picture has 'How far' there; changed on 28 December 2026.)"
     },
     {
      "id": "distance-buttons",
@@ -8172,6 +8553,31 @@
     }
    ]
   },
+  "SetRemoved": {
+   "board": "SetRemoved",
+   "device": "iphone",
+   "slice": "20",
+   "picture": "22996f99990d1b41c6488a7fbd8241e4b16fcc97752c7f12e06be5518a89b14a",
+   "title": "A logged set just taken out",
+   "figures": "SetsFirst's own, but the first set of Floor Press has just been removed: set 1 60 kg x 10 done, set 2 current at 60 kg. Next Overhead Press 1,661, Lateral Raise 625 and Rope Pushdown 1,080. Rest 1:36.",
+   "must": [
+    {
+     "id": "undo",
+     "kind": "words",
+     "text": "Over the foot of the sets, just above the clock: 'Set removed' with 'Undo' at its right, in the strip a routine's own Undo has. It goes by itself after six seconds. On an iPad it lies over the foot of the sets' own column."
+    },
+    {
+     "id": "put-back",
+     "kind": "behaviour",
+     "text": "Undo puts the same set back in its place with its figures and its time, and the total is what it was. No rest starts, and no plate or record comes."
+    },
+    {
+     "id": "nothing-moves",
+     "kind": "behaviour",
+     "text": "The rest goes on as it was, and its road does not open over the strip. A set still to do goes without one."
+    }
+   ]
+  },
   "SetsFirstSum": {
    "board": "SetsFirstSum",
    "device": "iphone",
@@ -8301,6 +8707,51 @@
     }
    ]
   },
+  "DoneListed": {
+   "board": "DoneListed",
+   "device": "iphone",
+   "slice": "19",
+   "picture": "7229f7456b6c18c4ef4826e8cddffb1343daabab7a8bafd1209dfabcb9a595cc",
+   "title": "A finished exercise at the foot of the list",
+   "figures": "Push A, 24:10, 7,939 XP, last time 11,571. Overhead Press open, set 1 current at 45 kg, last 45 x 8, strip 6 (404), 7 (478), 8 (554), 9 (631), 10 (710) under a rosette. Sets 2 and 3 dim at 45 x 8. Incline Press at set 2 of 3, 28 kg, 1,502 to come. Lateral Raise 3 sets, 10 kg, 625. Bench Press finished, 7,188. No rest running.",
+   "must": [
+    {
+     "id": "green-row",
+     "kind": "look",
+     "text": "Bench Press, which is finished, is the last row of the list, on a green band (#1B3421) as wide as the set's panel, 64 high and 4 under the row above it. It has its own drawn picture at 54 points, its name in cream and 'Finished' in muted under it."
+    },
+    {
+     "id": "paid",
+     "kind": "words",
+     "text": "At the right of it '7,188' in yellow, as large as its name, and then the green tick a logged set has."
+    },
+    {
+     "id": "under-to-do",
+     "kind": "layout",
+     "text": "It stands under the exercises still to do: Incline Press, 'Set 2 of 3, 28 kg' and 1,502, and Lateral Raise, '3 sets, 10 kg' and 625, both figures in grey."
+    },
+    {
+     "id": "opens",
+     "kind": "behaviour",
+     "text": "A tap opens it at the top with all its sets ticked. The total, the rest clock, and what the Lock Screen and the Watch call the next set stay as they were, going and coming back. Nothing asks for confirmation."
+    },
+    {
+     "id": "put-right",
+     "kind": "behaviour",
+     "text": "A tap on any of its sets opens that set in the panel at its own weight and count. What is chosen there changes the set where it stands: it is still one set, no rest starts, and the total follows it."
+    },
+    {
+     "id": "adds-a-set",
+     "kind": "behaviour",
+     "text": "'Add a set' there adds one that is logged like any other, and then the workout goes on from where it was."
+    },
+    {
+     "id": "any-exercise",
+     "kind": "behaviour",
+     "text": "A superset's partner and an exercise of the player's own are listed by the same rule. A long name takes a second line and is whole."
+    }
+   ]
+  },
   "SetsOutOfOrder": {
    "board": "SetsOutOfOrder",
    "device": "iphone",
@@ -8348,6 +8799,126 @@
     }
    ]
   },
+  "SetsRiver": {
+   "board": "SetsRiver",
+   "device": "iphone",
+   "slice": "14",
+   "picture": "e23cc578ddf00757ab473aad215f406c20a53edc8b75e0226c90d084a74775b7",
+   "title": "A row inside a routine, on its river",
+   "figures": "402 x 874, status bar 18:04. The first of three on the Rowing Machine: 1:14 on the clock, 1,000 m, last time 4:42.",
+   "must": [
+    {
+     "id": "whole-screen",
+     "kind": "layout",
+     "text": "The scene has the whole width and the top 318 points, behind the status bar, with a bronze line of 4 points at its foot. The sets are not seen."
+    },
+    {
+     "id": "clock",
+     "kind": "look",
+     "text": "The clock is yellow at 180 points with a dark edge, as on RunClock, midway between the name and DONE. It counts up once a second."
+    },
+    {
+     "id": "facts",
+     "kind": "words",
+     "text": "The exercise's name stands under the scene in cream at 30. Under the clock are the distance in cream at the left and last time in grey at the right, both at 30."
+    },
+    {
+     "id": "done",
+     "kind": "layout",
+     "text": "One gold-edged DONE, 370 by 66, stands 18 points above the foot of the safe area."
+    },
+    {
+     "id": "shrink",
+     "kind": "behaviour",
+     "text": "The down arrow at the top left goes back to the sets, where the clock runs on in the set's card. A mark beside DONE there opens the scene again."
+    },
+    {
+     "id": "typing",
+     "kind": "behaviour",
+     "text": "A tapped distance or time is typed at the foot, in the place of DONE, and the clock is smaller while it is."
+    },
+    {
+     "id": "scene",
+     "kind": "art",
+     "text": "A wooden boat with one rower is on a dark blue river with a reed bank behind it, under the hills of the road. No road, wall or runner is seen."
+    },
+    {
+     "id": "moves",
+     "kind": "motion",
+     "text": "The river goes by at the pace of last time and the boat stays near the middle, drawn forward a little by every stroke. The oar goes in, pulls and comes back in time with the water. The rower has their back to where the boat is going."
+    },
+    {
+     "id": "no-race",
+     "kind": "words",
+     "text": "There is no ghost, no name over anyone and no distance covered, as nothing measures it. The only distance is the one the set asks for."
+    },
+    {
+     "id": "done-logs",
+     "kind": "behaviour",
+     "text": "DONE stops the clock, writes the row with its time and XP, starts the rest and leaves the scene."
+    }
+   ]
+  },
+  "SetsRoad": {
+   "board": "SetsRoad",
+   "device": "iphone",
+   "slice": "14",
+   "picture": "5d07eb24d823ce2cbf2e31cfe0da3b3a89790af006f808bbfef503186f4d2ca4",
+   "title": "A run inside a routine, on its road",
+   "figures": "402 x 874, status bar 18:04. Intervals, the fourth of six Sprints: 1:14 on the clock, 400 m, last time 1:32.",
+   "must": [
+    {
+     "id": "whole-screen",
+     "kind": "layout",
+     "text": "The scene has the whole width and the top 318 points, behind the status bar, with a bronze line of 4 points at its foot. The sets are not seen."
+    },
+    {
+     "id": "clock",
+     "kind": "look",
+     "text": "The clock is yellow at 180 points with a dark edge, as on RunClock, midway between the name and DONE. It counts up once a second."
+    },
+    {
+     "id": "facts",
+     "kind": "words",
+     "text": "The exercise's name stands under the scene in cream at 30. Under the clock are the distance in cream at the left and last time in grey at the right, both at 30."
+    },
+    {
+     "id": "done",
+     "kind": "layout",
+     "text": "One gold-edged DONE, 370 by 66, stands 18 points above the foot of the safe area."
+    },
+    {
+     "id": "shrink",
+     "kind": "behaviour",
+     "text": "The down arrow at the top left goes back to the sets, where the clock runs on in the set's card. A mark beside DONE there opens the scene again."
+    },
+    {
+     "id": "typing",
+     "kind": "behaviour",
+     "text": "A tapped distance or time is typed at the foot, in the place of DONE, and the clock is smaller while it is."
+    },
+    {
+     "id": "scene",
+     "kind": "art",
+     "text": "The road, the wall, the hills and the runner are those of a run on its own (RunRoad), at the same size."
+    },
+    {
+     "id": "moves",
+     "kind": "motion",
+     "text": "The road goes by at the pace of last time, from left to right under the runner, who runs on the spot in the middle. With no last time it goes at an ordinary pace. It never stops, turns or jumps while the clock runs."
+    },
+    {
+     "id": "no-race",
+     "kind": "words",
+     "text": "There is no ghost, no name over anyone and no distance covered, as nothing measures it. The only distance is the one the set asks for."
+    },
+    {
+     "id": "done-logs",
+     "kind": "behaviour",
+     "text": "DONE stops the clock, writes the row with its time and XP, starts the rest and leaves the scene."
+    }
+   ]
+  },
   "SetsSprint": {
    "board": "RestRoad",
    "device": "iphone",
@@ -8379,7 +8950,7 @@
     {
      "id": "start-now",
      "kind": "behaviour",
-     "text": "Across the foot of the panel is one gold-edged bronze button, START NOW, about 354 by 66. Pressing it runs a clock in the same panel and the button becomes DONE, which logs the time as a row. No map, ghost, race or other screen opens."
+     "text": "Across the foot of the panel is one gold-edged bronze button, START NOW, about 354 by 66. Pressing it starts the clock and opens the moving road over the sets, and DONE there logs the time as a row. No ghost, race or map opens."
     },
     {
      "id": "typed-instead",
@@ -8424,7 +8995,7 @@
     {
      "id": "done",
      "kind": "words",
-     "text": "The gold-edged button, 354 by 66, now reads just 'DONE', exactly where START NOW was."
+     "text": "The gold-edged button reads just 'DONE' and is 66 high. At its left is a square mark, as high, that opens the moving road again (SetsRoad). The two fill the 354 that START NOW had."
     },
     {
      "id": "done-logs",
@@ -9835,6 +10406,76 @@
     }
    ]
   },
+  "WatchChange": {
+   "board": "WatchChange",
+   "device": "watch",
+   "slice": "20",
+   "picture": "7880411b4f4f2634b0556b35218248ef6825baeb00009114bb0e1f190d0d331b",
+   "title": "Looking back at a set of a finished exercise",
+   "figures": "Clock 18:04. Bench Press, set 3 of 4, 80 kg × 8, all four logged. Drum neighbours 77.5 and 82.5, × 7 and × 9. Incline Press is next.",
+   "must": [
+    {
+     "id": "as-watch-set",
+     "kind": "layout",
+     "text": "The page is WatchSet's: the back button and the blocks, the name, the two drums and the two arrows, each in its place and at its size."
+    },
+    {
+     "id": "rests",
+     "kind": "look",
+     "text": "Neither drum is lit: both have the dull edge and cream figures, 80 kg and × 8. The blocks beside the one shown are green, and the one shown, the third, is yellow."
+    },
+    {
+     "id": "change",
+     "kind": "words",
+     "text": "In the tick's place is a dark button of the same size, 'Change'. Every logged set of a finished exercise has it but the one logged last of all, which has 'Undo' wherever the Watch has turned to since. An exercise still going on keeps 'Undo' on its last logged set."
+    },
+    {
+     "id": "opens",
+     "kind": "behaviour",
+     "text": "A tap makes it WatchSet as it opens: the reps lit, the crown turning them, and the gold tick, or DONE for a hold or a distance. It begins at what was logged."
+    },
+    {
+     "id": "stands",
+     "kind": "behaviour",
+     "text": "The tick changes that set where it stands, and 'Change' is back. It is still one set, no rest starts, no page of XP or of a record comes, and the set that was next is still next."
+    },
+    {
+     "id": "left",
+     "kind": "behaviour",
+     "text": "An arrow or the back button without the tick leaves the set as it was."
+    }
+   ]
+  },
+  "WatchRemoved": {
+   "board": "WatchRemoved",
+   "device": "watch",
+   "slice": "20",
+   "picture": "20bd60e652f26a4475fb6db76b1631d68794157b52e856186a145c952baa3484",
+   "title": "A logged set just taken out",
+   "figures": "Clock 18:04. 80 kg × 8, a set of Bench Press that was done.",
+   "must": [
+    {
+     "id": "says",
+     "kind": "words",
+     "text": "'Set removed' in cream, and straight under it, quieter, what the set was: 80 kg × 8."
+    },
+    {
+     "id": "undo",
+     "kind": "layout",
+     "text": "'Undo' is the dark button a set's own Undo is, in the same place and at the same size. Nothing else is on the page."
+    },
+    {
+     "id": "put-back",
+     "kind": "behaviour",
+     "text": "Undo puts the same set back in its place with its figures and its time, and shows it. No rest starts, and no page of XP or of a record comes."
+    },
+    {
+     "id": "goes",
+     "kind": "behaviour",
+     "text": "It goes by itself after six seconds, or at a touch anywhere else, and the next set is on the page. A set still to do has no such page."
+    }
+   ]
+  },
   "WatchStrike": {
    "board": "WatchStrike",
    "device": "watch",
@@ -10436,32 +11077,6 @@
    ],
    "clock": "18:04"
   },
-  "RunPickKind": {
-   "board": "RunPickKind",
-   "device": "iphone",
-   "slice": "6",
-   "picture": "585fa72a93af3dd9537eb042fc3369da55af52dd6f066097fb7a270e8d1926ae",
-   "title": "Before a run: the four kinds",
-   "figures": "Outdoor run, 6 km, at 06:58.",
-   "clock": "06:58",
-   "must": [
-    {
-     "id": "four-kinds",
-     "kind": "words",
-     "text": "A sheet from the foot holds four rows in this order: 'Outdoor run', 'Indoor run', 'Outdoor walk', 'Indoor walk'."
-    },
-    {
-     "id": "one-chosen",
-     "kind": "look",
-     "text": "Only the kind in use is in gold letters, with the drawn green tick at its right. The others are cream. A thin line stands between two rows, as in the menus of a workout."
-    },
-    {
-     "id": "page-behind",
-     "kind": "layout",
-     "text": "The page before START stands in the dark behind it, with nothing moved."
-    }
-   ]
-  },
   "RunPickNone": {
    "board": "RunPickNone",
    "device": "iphone",
@@ -10745,12 +11360,7 @@
     {
      "id": "order",
      "kind": "layout",
-     "text": "'How far' and the kind, the distance between its two buttons and START stand in a column 620 wide in the middle. The drawn road crosses the whole window between them."
-    },
-    {
-     "id": "panel",
-     "kind": "behaviour",
-     "text": "The kind opens a card of four beside its button."
+     "text": "'Outdoor run', the three choices, the distance between its two buttons, a large picture of the runner and START stand in a column 620 wide in the middle. (The picture is older; changed on 28 December 2026.)"
     }
    ]
   },
@@ -11987,6 +12597,403 @@
      "id": "answers",
      "kind": "behaviour",
      "text": "Either answer is sent and closes the finish. Left alone, it is asked again in the Log."
+    }
+   ]
+  },
+  "WatchBesideSet": {
+   "board": "WatchBesideSet",
+   "device": "watch",
+   "slice": "12",
+   "picture": "d29924a407a5591ff7979e5301d0b70649bc43ecaa8ff5d2c0f82beaebabf43a",
+   "title": "The Watch while it helps with a workout on the iPhone, a set in hand",
+   "figures": "Clock 18:30. Push A on the iPhone, 26:10 gone, heart rate 142, next Overhead Press.",
+   "must": [
+    {
+     "id": "heart-first",
+     "kind": "layout",
+     "text": "The heart and its figure are the largest thing on the page, in cream. The time of the workout is beneath in yellow."
+    },
+    {
+     "id": "next-name",
+     "kind": "words",
+     "text": "'Next' in grey over the exercise of the next set, on two lines at most, at the foot."
+    },
+    {
+     "id": "no-buttons",
+     "kind": "behaviour",
+     "text": "The way back is the only thing to press. Nothing on the page logs, changes or ends the workout."
+    },
+    {
+     "id": "back-hides",
+     "kind": "behaviour",
+     "text": "The way back opens the routines while the Watch goes on helping. Opening TRAIN again shows this page."
+    }
+   ]
+  },
+  "WatchBesideRest": {
+   "board": "WatchBesideRest",
+   "device": "watch",
+   "slice": "12",
+   "picture": "3cb4d5a3f3ab1a5fff2a84006da64ec7dad43b76c061213384b8e4bcbfd1d6bc",
+   "title": "The Watch while it helps, at rest",
+   "figures": "Clock 18:06. 1:36 left of 2:30, heart rate 121, next Bench Press.",
+   "must": [
+    {
+     "id": "the-road",
+     "kind": "look",
+     "text": "The road at rest of a workout on the Watch itself: the same painting and light, the figure at the lower right, and the time left round the screen's edge in amber."
+    },
+    {
+     "id": "beside-back",
+     "kind": "layout",
+     "text": "The way back at the top left with the heart rate beside it, clear of the clock."
+    },
+    {
+     "id": "green",
+     "kind": "look",
+     "text": "The heart rate is green once it is back where it was as the last set began."
+    },
+    {
+     "id": "one-tap",
+     "kind": "behaviour",
+     "text": "The wrist is tapped once at the end. The iPhone then makes no sound of its own."
+    }
+   ]
+  },
+  "WatchBesideReady": {
+   "board": "WatchBesideReady",
+   "device": "watch",
+   "slice": "12",
+   "picture": "6874f401ef8800aa96d0e1b403eaf4cd0ab98cead6b55d506a66d7fbb09a46d1",
+   "title": "The Watch while it helps, as a rest ends",
+   "figures": "Clock 18:08. Ready, heart rate 109 in green, next Bench Press.",
+   "must": [
+    {
+     "id": "two-seconds",
+     "kind": "behaviour",
+     "text": "'Ready' stands for two seconds, and then the page of the next set."
+    },
+    {
+     "id": "daylight",
+     "kind": "look",
+     "text": "It is day on the road and nothing is left of the line round the edge."
+    }
+   ]
+  },
+  "WatchBesideRecord": {
+   "board": "WatchBesideRecord",
+   "device": "watch",
+   "slice": "12",
+   "picture": "67689202fac267abe0b094b8cd5a763d8d1d860c5796718704bf8d9ad7936132",
+   "title": "The Watch while it helps, a record on the iPhone",
+   "figures": "Clock 18:06. A record was just logged on the iPhone.",
+   "must": [
+    {
+     "id": "rosette",
+     "kind": "look",
+     "text": "The blue rosette in its warm light on the stone with 'New record' beneath in yellow. Which record it was is on the iPhone."
+    },
+    {
+     "id": "leaves",
+     "kind": "behaviour",
+     "text": "The wrist is tapped once, and the page leaves by itself after three seconds."
+    }
+   ]
+  },
+  "WatchBesideRun": {
+   "board": "WatchBesideRun",
+   "device": "watch",
+   "slice": "12",
+   "picture": "66eef426b6fd37dea8c55f0ed8580e303065d6db88196561759d6dffac2d9223",
+   "title": "The Watch while it helps with a run on the iPhone",
+   "figures": "Clock 07:21. Heart rate 159, zone 4, 4.18 km, 23:28.",
+   "must": [
+    {
+     "id": "zone",
+     "kind": "look",
+     "text": "Five small bars under the heart rate, one for each zone, with only the present one bright and its number beneath in its colour."
+    },
+    {
+     "id": "distance",
+     "kind": "layout",
+     "text": "The distance in yellow, as the iPhone has it, and the time beneath in cream. A run that nothing measures has the time in the distance's place."
+    },
+    {
+     "id": "no-maximum",
+     "kind": "behaviour",
+     "text": "Without the maximum heart rate there are no bars and no zone."
+    }
+   ]
+  },
+  "WatchBesidePaused": {
+   "board": "WatchBesidePaused",
+   "device": "watch",
+   "slice": "12",
+   "picture": "cef03fb2ae57b01aecd40f40f4b6039a9d8139b1601bea620ec5269edbc30f84",
+   "title": "The Watch while it helps, the run paused",
+   "figures": "Clock 07:21. Paused, heart rate 128, 4.18 km, 23:28.",
+   "must": [
+    {
+     "id": "paused",
+     "kind": "words",
+     "text": "'Paused' in amber where the zone was."
+    },
+    {
+     "id": "stands",
+     "kind": "behaviour",
+     "text": "The time is grey and stands still."
+    }
+   ]
+  },
+  "WatchBesideGone": {
+   "board": "WatchBesideGone",
+   "device": "watch",
+   "slice": "12",
+   "picture": "93cc9b44569ee80476db30b98a1afffb909cf7eba288482fadc4ea585e62f0f7",
+   "title": "The Watch while it helps, the iPhone out of reach",
+   "figures": "Clock 18:30. Push A on the iPhone, 26:10 gone, heart rate 142.",
+   "must": [
+    {
+     "id": "waiting",
+     "kind": "words",
+     "text": "'Waiting for iPhone' in amber in the place of the next exercise. The time and the heart rate go on."
+    },
+    {
+     "id": "not-from-silence",
+     "kind": "behaviour",
+     "text": "It shows only when Apple says that the iPhone is gone. An iPhone with nothing to say is not gone."
+    }
+   ]
+  },
+  "WatchBesideNoHeart": {
+   "board": "WatchBesideNoHeart",
+   "device": "watch",
+   "slice": "12",
+   "picture": "d849f9dbef9eb7f946ff33366bd59defb1e3295a99ab2e9298fe0e94f06c186d",
+   "title": "The Watch while it helps, with no heart rate",
+   "figures": "Clock 18:30. Push A on the iPhone, 26:10 gone, no heart rate, next Overhead Press.",
+   "must": [
+    {
+     "id": "says-where",
+     "kind": "words",
+     "text": "'No heart rate. Allow it in the Health app.' in grey under the time."
+    },
+    {
+     "id": "clock-takes-place",
+     "kind": "layout",
+     "text": "The time is larger and has the place of the heart rate. No empty place and no dash."
+    }
+   ]
+  },
+  "WatchBesideDown": {
+   "board": "WatchBesideDown",
+   "device": "watch",
+   "slice": "12",
+   "picture": "7cbb1f095003cf7ce2bec221abe7721c8809f622c0c7a0ab72979471a06be9ce",
+   "title": "The Watch while it helps, with the wrist down",
+   "figures": "Clock 18:30. 26 min, next Overhead Press.",
+   "must": [
+    {
+     "id": "no-seconds",
+     "kind": "words",
+     "text": "Whole minutes and no seconds, because the screen is drawn once a minute. No heart rate, which would be old."
+    },
+    {
+     "id": "dark",
+     "kind": "look",
+     "text": "Black, with no stone and no picture."
+    }
+   ]
+  },
+  "WatchBesideLong": {
+   "board": "WatchBesideLong",
+   "device": "watch",
+   "slice": "12",
+   "picture": "36ea20c56a737939afede78a9e2e51f0a94dda82352e7cc6ef4dd6dee37262c2",
+   "title": "The Watch while it helps, with the longest exercise name",
+   "figures": "Clock 18:30. Push A on the iPhone, 26:10 gone, heart rate 142, next Chest Supported Incline Row (Dumbbell).",
+   "must": [
+    {
+     "id": "name-whole",
+     "kind": "words",
+     "text": "The whole name shows on two lines in smaller type, on the smallest Watch too. No dots and nothing cut."
+    }
+   ]
+  },
+  "SetsHeart": {
+   "board": "SetsHeart",
+   "device": "iphone",
+   "slice": "12",
+   "picture": "1f430fd089374522650796878b31574247e6571f579fdd06e390ea6a552b8a15",
+   "title": "Heart rate while a set is on",
+   "figures": "SetsBody's own figures with heart rate 142 between last time and the total.",
+   "must": [
+    {
+     "id": "heart-place",
+     "kind": "layout",
+     "text": "A small dark pill with the red heart and '142' in cream stands between 'Last time 11,571' and the total, on their line. The total keeps its size."
+    },
+    {
+     "id": "heart-absent",
+     "kind": "behaviour",
+     "text": "With no reading from the last ten seconds there is no pill, and the page is SetsBody exactly."
+    },
+    {
+     "id": "heart-elsewhere",
+     "kind": "behaviour",
+     "text": "The same pill stands in the same place on an iPad."
+    }
+   ]
+  },
+  "SetsHeartLost": {
+   "board": "SetsHeartLost",
+   "device": "iphone",
+   "slice": "12",
+   "picture": "49e1735093a13999e6114fb53d96ec8250a2df057a0b3345e8ef9f741cf531c2",
+   "title": "Heart rate gone: a tap asks the Watch again",
+   "figures": "SetsBody's own figures.",
+   "must": [
+    {
+     "id": "ask-again",
+     "kind": "look",
+     "text": "The heart is grey, with two turning arrows in place of the figure."
+    },
+    {
+     "id": "only-after-help",
+     "kind": "behaviour",
+     "text": "It shows only when the Watch was helping with this workout and cannot be heard. A Watch that never answered leaves no trace."
+    }
+   ]
+  },
+  "SetsHeartAsking": {
+   "board": "SetsHeartAsking",
+   "device": "iphone",
+   "slice": "12",
+   "picture": "0a6db451294f07cda4b755503e1bac5e0023fe422d673bb9b986e7102bc4dea4",
+   "title": "Heart rate asked for again",
+   "figures": "SetsBody's own figures.",
+   "must": [
+    {
+     "id": "asking",
+     "kind": "look",
+     "text": "The heart is grey, with three dots in place of the figure."
+    },
+    {
+     "id": "only-after-tap",
+     "kind": "behaviour",
+     "text": "It shows after a tap on the grey heart, and not at START."
+    }
+   ]
+  },
+  "PadRunTallHeart": {
+   "board": "PadRunTallHeart",
+   "device": "ipad-upright",
+   "slice": "12",
+   "picture": "de0350278926260c8c37405ff1d019a29e9fdd80d6af8d32ff866b8065470b44",
+   "title": "A run on an iPad held upright, with heart rate",
+   "figures": "PadRunHeart's own figures: 23:28, heart rate 159, zones 3:46, 6:24, 12:03, 1:15 and 0:00.",
+   "must": [
+    {
+     "id": "column-larger",
+     "kind": "layout",
+     "text": "The iPhone's clock, heart rate and five zones, 1.8 times as large, in the middle of the page. Without a reading it is PadRunTall."
+    },
+    {
+     "id": "zones-add-up",
+     "kind": "behaviour",
+     "text": "The five times add up to the clock."
+    }
+   ],
+   "clock": "07:21"
+  },
+  "PadRunNarrowHeart": {
+   "board": "PadRunNarrowHeart",
+   "device": "ipad-window",
+   "slice": "12",
+   "picture": "762b7c2c735e2586772b6c790fce9d10aeb66411e4f3ea3bc85c873d2b184c86",
+   "title": "A run in a narrow window, with heart rate",
+   "figures": "PadRunHeart's own figures.",
+   "must": [
+    {
+     "id": "column-larger",
+     "kind": "layout",
+     "text": "As PadRunTallHeart at 507 by 834. Nothing is cut. Without a reading it is PadRunNarrow."
+    }
+   ],
+   "clock": "07:21"
+  },
+  "SettingsHeartOff": {
+   "board": "SettingsHeartOff",
+   "device": "iphone",
+   "slice": "12",
+   "picture": "fb59ac1b5da565559e71fbe420e38d27273a03ae3a668dbcfc088a744754d9da",
+   "title": "Heart rate on your iPad: the switch as it begins",
+   "figures": "Settings on the iPhone, scrolled to the foot of YOUR PREFERENCES. Sound and Lock Screen panel are on.",
+   "must": [
+    {
+     "id": "last-row",
+     "kind": "layout",
+     "text": "The last row of YOUR PREFERENCES, under 'Lock Screen panel': an outlined heart, 'Heart rate on your iPad' in cream, its line in grey beneath and the switch at the right, drawn as the rows above it."
+    },
+    {
+     "id": "off-words",
+     "kind": "words",
+     "text": "'From your Watch, through this iPhone nearby.' under the name. Nothing is cut and there are no dots."
+    },
+    {
+     "id": "starts-off",
+     "kind": "behaviour",
+     "text": "The switch is off until the player turns it on, also where Bluetooth was already allowed for a machine in a gym. While it is off the iPhone does not advertise, the iPad does not look, and neither asks for Bluetooth for it."
+    },
+    {
+     "id": "only-with-watch",
+     "kind": "behaviour",
+     "text": "The row is there only on an iPhone with a paired Watch. An iPad has no such row."
+    }
+   ]
+  },
+  "SettingsHeartOn": {
+   "board": "SettingsHeartOn",
+   "device": "iphone",
+   "slice": "12",
+   "picture": "fca9f1a125d9b6f10d59a985dbe63cf0118ee2e5c8d537be465bf8b5719f564d",
+   "title": "Heart rate on your iPad, turned on",
+   "figures": "Settings on the iPhone, scrolled to the foot of YOUR PREFERENCES. Sound and Lock Screen panel are on.",
+   "must": [
+    {
+     "id": "on-words",
+     "kind": "words",
+     "text": "'Keep this iPhone near. Both need iCloud Keychain.' under the name."
+    },
+    {
+     "id": "bronze",
+     "kind": "look",
+     "text": "The switch is the bronze #8B6A35 of the others."
+    },
+    {
+     "id": "asks-then",
+     "kind": "behaviour",
+     "text": "Turning it on is what asks for Bluetooth, and nothing asks before. Turning it off stops it at once and deletes the key from every device."
+    }
+   ]
+  },
+  "SettingsHeartRefused": {
+   "board": "SettingsHeartRefused",
+   "device": "iphone",
+   "slice": "12",
+   "picture": "8a2c946979325df6869ec323001b56bcf50f23be6077c06fdaf1bd21957d39bc",
+   "title": "Heart rate on your iPad, with Bluetooth refused",
+   "figures": "Settings on the iPhone, scrolled to the foot of YOUR PREFERENCES. Sound and Lock Screen panel are on.",
+   "must": [
+    {
+     "id": "refused-words",
+     "kind": "words",
+     "text": "'Bluetooth is off for Ironroad in the Settings app.' under the name, in the same grey."
+    },
+    {
+     "id": "stays-on",
+     "kind": "behaviour",
+     "text": "The switch stays on, so that allowing Bluetooth later is all there is to do."
     }
    ]
   }

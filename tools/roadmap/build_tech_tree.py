@@ -21,13 +21,14 @@ commit and pull request, how long ago, and what moved), computed from git:
 
     python3 tools/roadmap/build_tech_tree.py --history origin/master --out DIR [--root REPO] [--limit 20]
 
-With --history the page also carries a burn-up: finished and total size points
-after every change to the graph on that ref, whose ratio is the headline
-percentage, so a day that finishes work while adding scope is still visible.
+The page also carries a burn-up: finished and total size points after every
+change to the graph on that ref, whose ratio is the headline percentage, so a day
+that finishes work while adding scope is still visible. Its card counts give the
+finished and added figures beside the percentage.
 
-A page built in a working tree has neither, because the change it shows is not
-committed yet. publish_pages.sh renders with --history from master at publish
-time.
+A page built in a working tree, which is what the private page shows, takes both
+from the commit of master this checkout is built on, then adds its own graph as
+the newest point. publish_pages.sh names master itself with --history.
 """
 from __future__ import annotations
 
@@ -51,6 +52,7 @@ BODY_START = '<div class="page">'
 SIZES = {"S": 1, "M": 2, "L": 3}
 # Built, whether or not a player has it yet: what later work may stand on.
 SETTLED = {"live", "done", "dark", "merged", "branch"}
+FINISHED = ("live", "done", "dark", "merged")  # the page's "Finished" group
 
 
 def load() -> dict:
@@ -431,9 +433,26 @@ def burnup(root: Path, ref: str) -> dict | None:
             overall = compute(tree)["overall"]
         except Exception:
             continue
-        points.append({"t": commit["t"], "hash": commit["hash"], "total": overall["weighted"],
-                       "done": overall["earned"], "pct": overall["exact"]})
+        points.append(point(commit["t"], commit["hash"], overall))
     return {"points": points} if points else None
+
+
+def point(when: str, name: str, overall: dict) -> dict:
+    counts = overall["counts"]
+    return {"t": when, "hash": name, "total": overall["weighted"], "done": overall["earned"], "pct": overall["exact"],
+            "cards": sum(n for status, n in counts.items() if status != "out"),
+            "finished": sum(counts.get(status, 0) for status in FINISHED)}
+
+
+def with_this_copy(series: dict | None, overall: dict) -> dict | None:
+    """The burn-up up to master, then the graph in this checkout if it has moved on."""
+    if not series:
+        return None
+    now = point(datetime.now(timezone.utc).isoformat(timespec="seconds"), "this copy", overall)
+    last = series["points"][-1]
+    if all(now[k] == last[k] for k in now if k not in ("t", "hash")):
+        return series
+    return {"points": [*series["points"], now]}
 
 
 # ------------------------------------------------------------------ render
@@ -525,9 +544,14 @@ def main(argv: list[str]) -> int:
     # branches moved cards on different days.
     tree["meta"]["asOf"] = max(node["updated"] for node in tree["nodes"])
     computed = compute(tree)
-    computed["history"] = history(opts["root"], opts["history"], opts["limit"]) if opts["history"] else []
-    computed["historyRef"] = opts["history"]
-    computed["burnup"] = burnup(opts["root"], opts["history"]) if opts["history"] else None
+    # Where this checkout left master: a later master would hold cards this graph lacks.
+    ref = opts["history"] or (None if opts["check"] else
+                              git(opts["root"], "merge-base", "HEAD", "refs/remotes/origin/master").strip() or None)
+    computed["history"] = history(opts["root"], ref, opts["limit"]) if ref else []
+    computed["historyRef"] = ref
+    computed["burnup"] = burnup(opts["root"], ref) if ref else None
+    if not opts["history"]:
+        computed["burnup"] = with_this_copy(computed["burnup"], computed["overall"])
     o = computed["overall"]
     print(f"{len(tree['nodes'])} nodes, {len(tree['areas'])} areas, max depth {computed['maxDepth']}, "
           f"overall {o['exact']:.1f} %, frontier {len(computed['frontier'])}, "

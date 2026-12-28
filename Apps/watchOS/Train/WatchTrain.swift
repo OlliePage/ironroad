@@ -59,9 +59,11 @@ final class WatchTrain {
         case routines, overview, finish, strike(Strike), record(Record), rest(LiveWorkout.Rest), hold(HoldClock), set(LiveWorkout.RowReference)
         /// Every exercise, to swap one for or to add.
         case list(ExerciseListPresentation.Choice)
+        /// A logged set just taken out, with the way back.
+        case removed(LiveWorkout.RemovedSet)
     }
 
-    enum Refresh: Equatable { case still, turning, failed(String) }
+    enum Refresh: Equatable { case still, turning, done(String), failed(String) }
 
     static let strikeSeconds = 2.0
     /// How long after its time a record is still worth saying.
@@ -75,6 +77,7 @@ final class WatchTrain {
     var run: WatchRun?
     /// This Watch as a helper of a workout on the iPhone, which has a session of its own.
     @ObservationIgnored var beside: WatchBesideSession?
+    let besideFace = WatchBesideFace()
     /// The set on the page. Nil is the overview.
     private(set) var shown: LiveWorkout.RowReference?
     private(set) var strike: Strike?
@@ -119,7 +122,7 @@ final class WatchTrain {
     @ObservationIgnored private var clock: Task<Void, Never>?
     @ObservationIgnored private var retry: Task<Void, Never>?
     @ObservationIgnored private var pricing: Task<Void, Never>?
-    @ObservationIgnored private var lastTick: Date?
+    @ObservationIgnored private var lastTouch: Date?
     @ObservationIgnored private var seenHit: UUID?
     @ObservationIgnored private var skillsBefore: [Skill: Double] = [:]
     @ObservationIgnored private var hasLoggedAll = false
@@ -130,11 +133,15 @@ final class WatchTrain {
         self.session = session
         self.restAlert = restAlert
         self.services = services
+        restAlert?.said = { [weak store] in store?.note($0, ofRest: $1) }
         account = services.scope()
         listRead = store.home?.routines.map(\.routineID)
         skillsBefore = store.reading?.xpBySkill ?? [:]
         seenHit = store.hit?.id
-        session.stateChanged = { [weak self] in self?.restAlert?.apply() }
+        session.stateChanged = { [weak self] in
+            self?.restAlert?.apply()
+            self?.run?.sessionChanged()
+        }
     }
 
     private var now: Date { services.now() }
@@ -145,7 +152,7 @@ final class WatchTrain {
 
     /// Both parts on, as last read for this account, or a workout that is still somebody's.
     var isOffered: Bool {
-        store.hasPage || !store.unsent.isEmpty || offersLifts || offersRuns || run?.isBusy == true || run?.live.unsent.isEmpty == false
+        store.hasPage || beside?.isHelping == true || !store.unsent.isEmpty || offersLifts || offersRuns || run?.isBusy == true || run?.live.unsent.isEmpty == false
     }
     var offersLifts: Bool { store.parts[.lift] && store.parts[.watch] }
     var offersRuns: Bool { run != nil && store.parts[.watchRun] }
@@ -162,6 +169,7 @@ final class WatchTrain {
         if let strike { return .strike(strike) }
         if let record { return .record(record) }
         if let choosing { return .list(choosing) }
+        if let removed = store.removed { return .removed(removed.set) }
         guard let shown, let row = workout.row(shown) else { return .overview }
         if let hold = workout.hold, hold.row == shown { return .hold(hold) }
         if let rest = workout.rest, rest.startedAt != restLeft, row.loggedAt == nil || workout.current == nil { return .rest(rest) }
@@ -177,6 +185,8 @@ final class WatchTrain {
     func becameActive() async {
         store.isAway = false
         store.load()
+        // One left open as the app closed. Its page is not on the screen any more.
+        if workout?.correcting != shown { closeReopened() }
         settle()
         priceNew()
         if let workout, workout.finishedAt == nil, session.state == .idle { await takeUpSession(workout) }
@@ -254,6 +264,7 @@ final class WatchTrain {
     // MARK: - The routines
 
     func openedList() async {
+        if refresh != .turning { refresh = .still }
         await readHome()
         noteList()
         if offersRuns { Task { await run?.readRuns() } }
@@ -267,14 +278,14 @@ final class WatchTrain {
     func refreshFromHevy() async {
         guard refresh != .turning else { return }
         refresh = .turning
-        await store.refreshRoutines()
+        let brought = await store.refreshRoutines()
         noteList()
         if store.homeProblem != nil {
             refresh = .failed(homeWords)
         } else if let obstacle = services.obstacle() {
             refresh = .failed(WatchActionCopy.message(for: obstacle, isRetry: false))
         } else {
-            refresh = .still
+            refresh = brought.map(Refresh.done) ?? .still
         }
     }
 
@@ -343,12 +354,14 @@ final class WatchTrain {
     }
 
     func showOverview() {
+        closeReopened()
         left = shown
         shown = nil
         added = nil
     }
 
     private func show(_ row: LiveWorkout.RowReference?) {
+        closeReopened()
         shown = row
         lit = .second
         added = nil
@@ -410,6 +423,8 @@ final class WatchTrain {
         switch choosing {
         case .swap(let block): store.swap(block: block, for: listing)
         case .add: store.add([listing])
+        // The iPhone's, before there is a workout. The Watch has no list for it.
+        case .only: return
         }
         self.choosing = nil
         noteHit()
@@ -446,7 +461,7 @@ final class WatchTrain {
 
     func figures(_ row: LiveWorkout.RowReference) -> Figures {
         guard let workout, let set = workout.row(row) else { return Figures(count: 1) }
-        if set.loggedAt == nil, let kept = figures[row.row] { return kept }
+        if isOpen(row), let kept = figures[row.row] { return kept }
         let page = LiveWorkoutPresentation(workout: workout, reading: nil, road: nil), last = page.last(row)
         let isLogged = set.loggedAt != nil
         let count = isLogged ? set.set.repetitions : nil
@@ -482,7 +497,7 @@ final class WatchTrain {
     }
 
     func turn(by notches: Int) {
-        guard let shown, workout?.row(shown)?.loggedAt == nil, page == .set(shown), let drum = drum(lit, shown) else { return }
+        guard let shown, isOpen(shown), page == .set(shown), let drum = drum(lit, shown) else { return }
         let value = drum.turned(by: notches).value
         guard value != drum.value else { return }
         var own = figures(shown)
@@ -497,15 +512,24 @@ final class WatchTrain {
 
     // MARK: - A set
 
+    /// Its drums turn, and it has the gold button: a set still to do, or a logged one being put right.
+    func isOpen(_ row: LiveWorkout.RowReference) -> Bool { workout?.row(row)?.loggedAt == nil || workout?.correcting == row }
+
     /// The clock of a run, a row or a ride is going on the set shown.
     var isTiming: Bool { shown != nil && workout?.distanceClock?.row == shown }
 
+    /// A second touch of the finger that has just pressed something. The tick,
+    /// Undo and Change take each other's place, so one touch must not press two.
+    private func isSameTouch() -> Bool {
+        if let lastTouch, abs(now.timeIntervalSince(lastTouch)) < 1 { return true }
+        lastTouch = now
+        return false
+    }
+
     /// The tick. It logs the set shown; a hold and a distance begin with it.
     func tick() {
-        guard let workout, let shown, workout.row(shown)?.loggedAt == nil, page == .set(shown) else { return }
-        // A second touch of the finger that logged the last one.
-        if let lastTick, abs(now.timeIntervalSince(lastTick)) < 1 { return }
-        lastTick = now
+        guard let workout, let shown, isOpen(shown), page == .set(shown), !isSameTouch() else { return }
+        if workout.correcting == shown { return putRight(shown) }
         let own = figures(shown), instant = now
         func toHand(_ workout: inout LiveWorkout) { if workout.current?.block != shown.block { workout.bringForward(shown.block) } }
         switch kind(shown) {
@@ -543,17 +567,62 @@ final class WatchTrain {
         }
     }
 
-    /// Only the exercise's last logged set can be taken back.
+    /// The set logged last of all can be taken back wherever it was, because a
+    /// slip of the finger is noticed straight after it. Of an exercise still
+    /// going on its last logged set can be, too.
     var canUndo: Bool {
-        guard let shown, let block = workout?.block(shown.block) else { return false }
+        guard let workout, let shown, !isOpen(shown) else { return false }
+        if workout.newestLogged == shown { return true }
+        guard let block = workout.block(shown.block), !block.isFinished else { return false }
         return block.rows.last { $0.loggedAt != nil }?.id == shown.row
     }
 
-    func undo() {
-        guard canUndo, let shown else { return }
+    /// Every other set of a finished one can be put right instead.
+    var canChange: Bool {
+        guard let shown, workout?.block(shown.block)?.isFinished == true else { return false }
+        return !isOpen(shown) && !canUndo
+    }
+
+    /// Opens it on the drums as it was logged. Nothing is changed before the
+    /// tick, and leaving the page changes nothing.
+    func change() {
+        guard canChange, let shown, !isSameTouch() else { return }
         figures[shown.row] = nil
-        store.undoLast(in: shown.block)
-        lastTick = nil
+        lit = .second
+        store.change { workout in
+            workout.bringForward(shown.block)
+            workout.correct(shown)
+        }
+    }
+
+    /// The set as it should have been, by the same rule as on the iPhone
+    /// (`LiveWorkout.putRight`). In one change, so all of it is kept or none.
+    private func putRight(_ row: LiveWorkout.RowReference) {
+        let own = figures(row)
+        let entry: LiveWorkout.Entry = switch kind(row) {
+        case .timed: .hold(seconds: own.seconds ?? 0)
+        case .distance: .distance(metres: own.metres.flatMap { $0 > 0 ? $0 : nil }, seconds: own.seconds ?? 0)
+        case .weighted, .weightedBodyweight, .assisted, .bodyweight: .repetitions(own.count)
+        }
+        try? store.change { workout in
+            if let weight = own.weight, workout.row(row)?.set.weightKilograms != weight { workout.setWeight(weight, row) }
+            try workout.putRight(entry)
+            workout.closeReopened()
+        }
+        // What it pays now is in the total. No page of its own tells of it.
+        seenHit = store.hit?.id
+        skillsBefore = store.reading?.xpBySkill ?? [:]
+    }
+
+    private func closeReopened() {
+        if workout?.reopened != nil { store.change { $0.closeReopened() } }
+    }
+
+    /// The set is to be done again, and the workout goes on from it.
+    func undo() {
+        guard canUndo, let shown, !isSameTouch() else { return }
+        figures[shown.row] = nil
+        store.undo(shown)
         hasLoggedAll = false
         noteHit()
         show(shown)
@@ -568,9 +637,27 @@ final class WatchTrain {
     func removeSet() {
         guard let shown else { return }
         let next = neighbour(1) ?? neighbour(-1)
-        store.change { $0.removeSet(shown) }
+        lastTouch = now
+        store.removeSet(shown)
         noteHit()
         show(next)
+        follow()
+    }
+
+    /// Undo on the page of a set taken out: the same set is there again, and on the page.
+    func putBack() {
+        guard let row = store.removed?.set.reference, !isSameTouch() else { return }
+        store.putBackSet()
+        noteHit()
+        if workout?.row(row) != nil { show(row) }
+        settle()
+    }
+
+    /// A touch anywhere else on it goes on to the next set now.
+    func leaveRemoved() {
+        guard store.removed != nil, !isSameTouch() else { return }
+        store.forgetRemoved()
+        settle()
     }
 
     func stopHold() {
@@ -617,11 +704,15 @@ final class WatchTrain {
         noteHit()
         if let until = strike?.until, now >= until { strike = nil }
         if let until = record?.until, now >= until { record = nil }
+        if let until = store.removed?.until, now >= until { store.forgetRemoved() }
         if strike == nil, record == nil { sayRecord() }
         if let rest = workout?.rest, now >= rest.endsAt {
             if restTapped != rest.startedAt {
                 restTapped = rest.startedAt
-                if RestTap.isDue(at: now, endsAt: rest.endsAt) { services.haptic(.restOver) }
+                if RestTap.isDue(at: now, endsAt: rest.endsAt) {
+                    services.haptic(.restOver)
+                    store.note(.restIsOver(by: .tap, endsAt: rest.endsAt, now: now), ofRest: rest.endsAt)
+                }
             }
             if RestRoad.phase(rest, now: now) == .over { restLeft = rest.startedAt }
         }
@@ -647,7 +738,7 @@ final class WatchTrain {
     private func follow() {
         clock?.cancel()
         let rest = workout?.rest.flatMap { $0.startedAt == restLeft && $0.startedAt == restTapped ? nil : $0 }
-        let moments = [strike?.until, record?.until, rest?.endsAt, rest?.endsAt.addingTimeInterval(RestRoad.secondsReady), workout?.hold?.endsAt]
+        let moments = [strike?.until, record?.until, store.removed?.until, rest?.endsAt, rest?.endsAt.addingTimeInterval(RestRoad.secondsReady), workout?.hold?.endsAt]
         guard let next = moments.compactMap({ $0 }).filter({ $0 > now }).min() else { return }
         let wait = next.timeIntervalSince(now), sleep = services.sleep
         clock = Task { [weak self] in
@@ -684,6 +775,7 @@ final class WatchTrain {
         if store.isSaved { return await answer(saveBoth: false) }
         store.discard()
         guard store.workout == nil else { return }
+        run?.sendRecord()
         forgetPages()
         follow()
         await session.discard()
@@ -698,6 +790,7 @@ final class WatchTrain {
         services.claim(id)
         _ = await store.save()
         isSaving = false
+        run?.sendRecord()
         guard store.isSaved else { return services.release(id) }
         forgetPages()
         await afterAnswer(id)
@@ -708,6 +801,7 @@ final class WatchTrain {
         isSaving = true
         let left = await store.answer(LiveWorkoutStore.sentID(finish.workout), saveBoth: saveBoth)
         isSaving = false
+        run?.sendRecord()
         guard saveBoth, left != nil else {
             // The one in the Log stays, and Health has that one already.
             await session.discard()

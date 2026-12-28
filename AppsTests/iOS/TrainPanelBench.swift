@@ -79,6 +79,8 @@ final class PanelBench {
 
     struct App {
         let store: LiveWorkoutStore, host: TrainPanelHost
+        /// Nil without a link to a Watch.
+        var beside: WatchBeside?
     }
 
     let panels = ScriptedPanels(), notice = Notice(), awake = Awake()
@@ -89,11 +91,14 @@ final class PanelBench {
     private var restHasEnded = false
 
     var files: LiveWorkoutFiles { LiveWorkoutFiles(directory: folder) }
+    private var trialFolder: URL { folder.appendingPathComponent("trial", isDirectory: true) }
+    /// The trial record as it is on the disk.
+    var trialLines: [String] { TrialRecordFile(directory: trialFolder).text.split(separator: "\n").map(String.init) }
 
     init() throws { defaults.set(try JSONEncoder().encode(TrainParts([.lift, .lockScreen])), forKey: "ironroad.train.parts.one") }
 
     /// A new process, with no screen yet. It calls nobody: a press must work with no signal.
-    func open(run: (any PanelledRun)? = nil) -> App {
+    func open(run: (any PanelledRun)? = nil, link: ScriptedBesideLink? = nil) -> App {
         let panel = TrainPanelController(panels: panels, defaults: defaults, now: { self.now })
         let announcer = RestEndAnnouncer(notice: notice, panel: panel, awake: awake, now: { self.now }, wait: { _ in
             while !self.restHasEnded { try await Task.sleep(for: .milliseconds(2)) }
@@ -107,8 +112,12 @@ final class PanelBench {
             files: files, restAlert: announcer, askForAlerts: {
                 self.asked += 1
                 return self.alertsAreAllowed
-            }, areAlertsAllowed: { self.alertsAreAllowed }))
-        return App(store: store, host: TrainPanelHost(store: store, run: run, panel: panel))
+            }, areAlertsAllowed: { self.alertsAreAllowed }, trial: TrialRecordFile(directory: trialFolder)))
+        announcer.said = { [weak store] in store?.note($0, ofRest: $1) }
+        let host = TrainPanelHost(store: store, run: run, panel: panel)
+        return App(store: store, host: host, beside: link.map {
+            WatchBeside(store: store, host: BesideHost(WorkoutInHand(store: store, run: nil), link: $0), restEnd: announcer, panel: host)
+        })
     }
 
     /// On the disk: 80 kg for `sets` of `repetitions` with 150 s of rest, after a hold if one is asked for.
@@ -149,8 +158,8 @@ final class PanelBench {
     }
 
     /// The app in front, its panel drawn and the question about alerts answered.
-    func openInFront() async -> App {
-        let app = open()
+    func openInFront(link: ScriptedBesideLink? = nil) async -> App {
+        let app = open(link: link)
         app.store.isAway = false
         await until { self.panels.all.count == 1 && (app.store.workout?.rest == nil || self.asked > 0) }
         await rest()

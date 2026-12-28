@@ -116,6 +116,7 @@ public enum DisplayCopyRegistry {
         registerLocked(context: "cards") {
             fightDisplayStrings.filter { $0.context.hasPrefix("card ") }.map(\.text)
         }
+        registerLocked(context: "trainMachines") { MachineCopy.all }
         registerLocked(context: "outcomeContent") {
             outcomeContentStrings()
         }

@@ -23,7 +23,7 @@ struct LiveWorkoutPresentationTests {
         Drawn(.loadAdded, 13_370, [1_643]), Drawn(.loadAssist, 13_076, [1_349]), Drawn(.loadDumbbell, 7_939, [751]),
         Drawn(.loadMachine, 13_285, [1_558]), Drawn(.cable, 12_087, [360]), Drawn(.hold, 11_955, [853]),
         Drawn(.bodyweight, 14_415, [1_594, 1_719]), Drawn(.firstTime, 7_188, []), Drawn(.firstTimeSum, 11_679, []),
-        Drawn(.lastOfExercise, 7_188, [444, 253, 1_532, 1_532, 1_747, 1_680]), Drawn(.outOfOrder, 7_939, []),
+        Drawn(.lastOfExercise, 7_188, [444, 253, 1_532, 1_532, 1_747, 1_680]), Drawn(.outOfOrder, 7_939, []), Drawn(.doneListed, 7_939, []),
         Drawn(.allDone, 12_450, [360, 360, 360]), Drawn(.sprint, 7_285, [2_428, 2_428, 2_428]),
         Drawn(.restFirstSet, 2_253, [751, 751, 751]),
     ])
@@ -121,6 +121,42 @@ struct LiveWorkoutPresentationTests {
         for word in ["bench press", "reps", "add a set", "incline press", "next exercise", "45 kg"] {
             #expect(words.contains(word), "\(word) in \(words)")
         }
+    }
+
+    @Test("A finished exercise is at the foot of the list with what it paid")
+    func finishedListed() async throws {
+        let host = try Self.page(.doneListed)
+        defer { host.close() }
+        try await Task.sleep(for: .milliseconds(900))
+        let lines = try PageReading(host.window).lines.map { $0.text.lowercased() }
+        let raise = try #require(lines.firstIndex { $0.contains("lateral") }), done = try #require(lines.firstIndex { $0.contains("bench press") })
+        #expect(raise < done, "\(lines)")
+        #expect(lines.contains { $0.contains("finished") } && lines.contains { $0.filter(\.isNumber) == "7188" }, "\(lines)")
+    }
+
+    @Test("The longest name is whole there too, for an exercise of the player's own")
+    func longFinishedName() async throws {
+        let longest = "Single Leg Standing Calf Raise (Dumbbell)", start = TrainFixture.start, first = start.exercises[0], second = start.exercises[1]
+        let old = try #require(start.figures.exercises.first { $0.templateID == first.templateID })
+        let own = TrainExerciseFigures(templateID: "own-1", title: longest, entryKind: .weighted, shares: old.shares, rollingBest: nil)
+        let payload = TrainStartPayload(
+            schemaVersion: 1, routineID: "long", title: "Push A",
+            exercises: [.init(templateID: "own-1", title: longest, notes: nil, supersetID: nil, restSeconds: 0, targets: Array(first.targets.prefix(1))), second],
+            figures: .init(player: start.figures.player, exercises: start.figures.exercises + [own]), lastXP: nil)
+        var workout = LiveWorkout(payload, id: UUID(), at: TrainFixture.instant)
+        try workout.log(.repetitions(8), at: TrainFixture.instant)
+        workout.bringForward(workout.blocks[1].id)
+        let store = Self.store(), place = TrainPlace()
+        store.adopt(home: TrainFixture.home, routine: nil, workout: workout, problem: nil)
+        let host = try WorkoutViewHost(LiveWorkoutScreen(store: store, place: place, workout: try #require(store.workout), isInFront: true,
+                                                         isPad: false, contentPadding: 6).background(.black).preferredColorScheme(.dark))
+        defer { host.close() }
+        host.window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
+        try await Task.sleep(for: .milliseconds(900))
+        // The reader takes a g for a q in this face.
+        let words = try PageReading(host.window).text.lowercased().replacingOccurrences(of: "q", with: "g")
+        for word in ["single", "standing", "raise", "dumbbell", "finished"] { #expect(words.contains(word), "\(word) in \(words)") }
+        #expect(!words.contains("…") && !words.contains("..."), "\(words)")
     }
 
     /// The road is as wide as the sets, and a ring half as wide again would leave it.

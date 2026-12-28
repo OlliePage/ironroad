@@ -10,6 +10,7 @@ struct PadTrainRest: View {
     let workout: LiveWorkout
     let rest: LiveWorkout.Rest
     @Environment(\.workoutInstant) private var still
+    @Environment(\.watchBeside) private var beside
 
     var body: some View {
         GeometryReader { proxy in
@@ -45,6 +46,7 @@ struct PadTrainRest: View {
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("train.road.back")
                             Spacer(minLength: 0)
+                            if let beside { HeartChip(beside: beside, now: now, look: .pad(box.width, isWide: isWide)) }
                         }
                         .padding(.top, 246)
                         next
@@ -71,7 +73,7 @@ struct PadTrainRest: View {
         if let current = workout.current, let block = workout.block(current.block), let set = workout.row(current)?.set {
             VStack(spacing: 0) {
                 if let words = WorkoutLogCopy.next(set, aim: page.aim(current), kind: page.kind(block)) {
-                    Text(words)
+                    IronroadStyle.numberText(words, size: 92)
                         .font(IronroadStyle.gameFont(size: 92))
                         .lineLimit(1)
                         .minimumScaleFactor(0.4)

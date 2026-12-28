@@ -55,6 +55,16 @@ struct TrainPanelRunTests {
         #expect(abs(run.writtenAt.timeIntervalSince(run.countsFrom) - 1_413) < 0.001)
     }
 
+    @Test("A row is in metres and for 500 m, and what an older app wrote still opens as a run")
+    func row() throws {
+        var body = RunBody(runID: UUID(), activity: .rowing, isIndoor: true, plannedMetres: 5_000, startedAt: Self.six, distanceSource: .machine)
+        for second in stride(from: 10.0, through: 900, by: 10) { body.reach(second * 4, at: Self.six + second) }
+        let row = try Self.run(Self.reading(body, at: Self.six + 900)), run = try Self.run(Self.reading(Self.body()))
+        #expect(row.isRow && row.distance == "3,600" && row.pace == "2:05" && row.shown(isStale: true).isRow && !run.isRow)
+        // Nothing new is written for a run, so an older extension reads it too.
+        #expect(try !String(decoding: JSONEncoder().encode(run), as: UTF8.self).contains("activity"))
+    }
+
     @Test("With nothing to measure it there is the clock, and nothing is worked out")
     func noDistance() throws {
         let body = RunBody(runID: UUID(), activity: .walking, isIndoor: true, plannedMetres: nil, startedAt: Self.six, distanceSource: .typed)

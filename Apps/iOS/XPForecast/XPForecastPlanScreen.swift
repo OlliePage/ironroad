@@ -491,6 +491,7 @@ struct XPForecastRoutinePicker: View {
                 header
                 XPForecastPickerTally(store: store, day: day).padding(.horizontal, 14)
                 XPForecastPickerSearch(store: store, search: $plan.search, day: day).padding(.horizontal, 14)
+                XPForecastUpdateLine(store: store).padding(.horizontal, 14)
                 content
                 XPForecastPrimaryButton(title: "Add", enabled: store.hasPicked && !store.isSaving) {
                     Task { close(await store.addPicked(to: day)) }
@@ -633,7 +634,7 @@ struct XPForecastPickerSearch: View {
             .overlay { RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
             Button { Task { await store.loadLibrary(for: day, refresh: true) } } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: "arrow.clockwise").font(.system(size: 12, weight: .heavy))
+                    TurningArrow(isTurning: store.isRefreshingLibrary)
                     if let fetchedAt = store.library?.fetchedAt {
                         Text(fetchedAt.formatted(date: .omitted, time: .shortened)).font(IronroadStyle.font(.label, size: 15))
                     }
@@ -645,6 +646,7 @@ struct XPForecastPickerSearch: View {
                 .overlay { RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
             }
             .buttonStyle(.plain)
+            .disabled(store.isRefreshingLibrary)
             .accessibilityIdentifier("phone.forecast.picker.refresh")
         }
     }
@@ -660,16 +662,57 @@ struct XPForecastPickerSearch: View {
     }
 }
 
-/// What the list says of itself above the folders: that it is only the last
-/// copy, or that there are no routines in it yet.
+/// What a refresh brought, under the search until it has been read.
+struct XPForecastUpdateLine: View {
+    let store: XPForecastPhoneStore
+
+    var body: some View {
+        ZStack {
+            if let words = store.updateWords {
+                IronroadStyle.wordsText(words, size: 17)
+                    .foregroundStyle(IronroadStyle.cream)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("phone.forecast.picker.update")
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: store.updateWords)
+    }
+}
+
+/// The refresh arrow, which goes round until the answer is in.
+private struct TurningArrow: View {
+    let isTurning: Bool
+    @State private var turn = 0.0
+
+    var body: some View {
+        Image(systemName: "arrow.clockwise").font(.system(size: 12, weight: .heavy))
+            .rotationEffect(.degrees(turn))
+            .task(id: isTurning) {
+                guard isTurning else {
+                    // On to the top, where it stops upright.
+                    withAnimation(.easeOut(duration: 0.2)) { turn = (turn / 360).rounded(.up) * 360 }
+                    return
+                }
+                while !Task.isCancelled {
+                    withAnimation(.linear(duration: 0.8)) { turn += 360 }
+                    try? await Task.sleep(for: .seconds(0.8))
+                }
+            }
+    }
+}
+
+/// What the list says of itself above the folders: that the connection to Hevy
+/// is refused, or that there are no routines in it yet.
 struct XPForecastLibraryNotice: View {
     let library: XPForecastRoutineLibraryPayload
 
     var body: some View {
-        // Routines made here are listed whatever Hevy says, so only an empty list has nothing to show.
-        if let problem = library.problem, library.fetchedAt != nil || library.isEmpty {
-            XPForecastStateView(title: library.fetchedAt == nil ? "ROUTINES UNAVAILABLE" : "SHOWING THE LAST COPY",
-                                message: XPForecastText.problem(problem))
+        // The routines are kept here whatever Hevy says, so only an empty list has nothing to
+        // show. A key that Hevy refuses stays refused until the player does something about it.
+        if let problem = library.problem, library.isEmpty || problem == .unauthorised && library.fetchedAt != nil {
+            XPForecastStateView(title: library.isEmpty ? "ROUTINES UNAVAILABLE" : "NOT UPDATED FROM HEVY", message: XPForecastText.problem(problem))
         }
         if library.fetchedAt != nil && library.isEmpty {
             XPForecastStateView(title: "NO ROUTINES YET",
@@ -730,6 +773,11 @@ struct XPForecastPick: Identifiable {
     let estimate: XPForecastRoutineEstimatePayload?
     /// A Health activity has nothing more to show than its row, so it has no ›.
     let hasDetail: Bool
+    var isFromHevy = false
+    /// It came in with the last update.
+    var isNew = false
+    /// The player has changed it, and Hevy has a newer version.
+    var isNewer = false
 }
 
 extension XPForecastPhoneStore {
@@ -766,7 +814,8 @@ extension XPForecastPhoneStore {
     private func pick(_ routine: XPForecastRoutineSummaryPayload) -> XPForecastPick {
         XPForecastPick(id: "routine.\(routine.id)", detailID: "detail.\(routine.id)", page: .routine(routine.id), title: routine.title,
                        meta: XPForecastPlanText.meta(exerciseCount: routine.exerciseCount, coverage: routine.estimate?.coverage),
-                       estimate: routine.estimate, hasDetail: true)
+                       estimate: routine.estimate, hasDetail: true, isFromHevy: routine.isFromHevy == true,
+                       isNew: newRoutineIDs.contains(routine.id), isNewer: routine.isNewerInHevy == true)
     }
 
     private func pick(_ session: XPForecastPastSessionPayload) -> XPForecastPick {
@@ -879,10 +928,15 @@ struct XPForecastPickRow: View {
                                 estimate
                             }
                         }
-                        Text(pick.meta).font(IronroadStyle.font(.body, size: measures.meta))
-                            .foregroundStyle(complete || pick.estimate == nil ? IronroadStyle.muted : IronroadStyle.lagging)
-                            .lineLimit(1)
+                        HStack(spacing: 6) {
+                            Text(pick.meta).font(IronroadStyle.font(.body, size: measures.meta))
+                                .foregroundStyle(complete || pick.estimate == nil ? IronroadStyle.muted : IronroadStyle.lagging)
+                                .lineLimit(1)
+                            if pick.isFromHevy { HevyMark(size: 30, isTag: true) }
+                        }
+                        RoutineUpdateMark(isNew: pick.isNew, isNewer: pick.isNewer, size: measures.meta)
                     }
+                    .padding(.vertical, pick.isNew || pick.isNewer ? 6 : 0)
                     if !measures.isTight {
                         Spacer(minLength: 4)
                         estimate

@@ -28,8 +28,9 @@ decision, because this hobby project pays GitHub nothing). The mirror was create
 pull request, how long ago, and a chevron per update that unfolds a readable diff (nodes moved,
 added, claimed, released, re-blocked; completion before and after). It is computed from git by
 `build_tech_tree.py --history origin/master` at publish time, so the page always knows its own
-latest commit; the `index.html` in a checkout carries no history because its change is not committed
-yet. "Who" is read from the commits' `Co-Authored-By` trailers (the agent model) and the
+latest commit. A page built in a checkout, which is what the private page shows, takes the log and the
+progress graph from the commit of master it is built on, then adds its own graph as the newest point.
+Beside the percentage stand the cards finished and added in the last seven days. "Who" is read from the commits' `Co-Authored-By` trailers (the agent model) and the
 `Claude-Session` trailer (a link to the session); the branch and pull request come from the merge
 commit. Session display names are not in git, so the branch name stands in for them.
 
