@@ -38,7 +38,7 @@ struct OwnRoutineAdapterTests {
 
     @Test("Whatever Hevy sent, the player's first change of it can be kept")
     func withinBounds() throws {
-        let odd = HevyRoutineSet(type: .unrecognised("cluster"), weightKg: 4_000, reps: 5_000, distanceMeters: 0, durationSeconds: -4)
+        let odd = HevyRoutineSet(type: .unknown("cluster"), weightKg: 4_000, reps: 5_000, distanceMeters: 0, durationSeconds: -4)
         let ranged = HevyRoutineSet(type: .normal, weightKg: 80, repRange: .init(start: 6, end: 10))
         let hevy = HevyRoutine(id: "hevy-1", title: String(repeating: "Leg day ", count: 20), exercises: (0..<45).map { _ in
             HevyRoutineExercise(title: "", exerciseTemplateID: "press", restSeconds: 900, sets: [ranged] + Array(repeating: odd, count: 34))
