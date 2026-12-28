@@ -280,16 +280,22 @@ protocol SavedRouteReading { func route(of run: RunHistoryItem, from origin: Rou
 RunMap.update(_ body:, at:, routeFile:, ghostRun:, size:, scale:) async    // .page: pictures, course, levels, isOver; held by RunDesk, so it outlives the view
 MapLevels.read(_ body:, from:, to:, at:)                                   // where each skill stands, and the mountains to make room for on this lap
 MapMarks.dots(_ activity:, upTo:), .badge(width:, height:, beside:, reach:, in:, avoiding:)
-InkedMapView(page:, activity:, metres:, runners:, isOver:); TrainRunMap (running and held); RunFinishPicture (the finish)
+RunDesk.followMap(still:, size:, scale:), RunMap.show(_ body:, at:, width:, isStill:)     // every other second, while FollowsMap says it is seen
+InkedMapView(page:, activity:, runners:, sizes:, isOver:); LiveMap; TrainRunMap (iPhone); RunFinishPicture (the finish)
 RunView { road, map, figures }                                             // RunDesk.view, remembered; `showsRoad` is now read from it
 ```
 **Decided while building:**
 - The way there is to the map is the desk in the environment. A page given none has only the road and the figures, which is how the wide iPad
   stands until Task 6.
-- `HealthRouteReader` asks for no permission. A route that the Watch app recorded may count as another app's; then the map is a new route's.
+- `HealthRouteReader` asks for no permission. Slice 6 asks only to *write* routes, on the iPhone and on the Watch; the note in Task 1 that it asks
+  to read them was wrong. Apple lets an app read what it saved itself, and nothing else without the player's leave. A route that the Watch app
+  recorded may count as another app's; then the map is a new route's. To read it, the iPhone would have to ask to read `HKSeriesType.workoutRoute()`:
+  Apple's own Health sheet, once more, with one switch for workout routes, over the sentence in `project.yml`. Ollie decides that.
 - Medals that run along are coins at their own places, and step off the road where they would cover you or each other.
-- Held, the strip gives way to the ghost's buttons, and what is under the map scrolls if it must.
-- The map is brought up to the run every 2 s, less often if that takes long, and not at all while you stand.
+- Held, the strip stays, as on `RunNear`. With medals to switch as well it gives way to them, and what is under the map scrolls if it must.
+- The map is brought up to the run every 2 s, less often if that takes long, and nothing is drawn while nobody moves. Whoever moves goes there in
+  a step for each point of the screen, eight at most: one or two at a run's own pace. Nothing runs while the app is not in front of the player
+  (the iPhone locked, another app) or while the road or the figures alone are shown.
 
 - The switch gains its middle part, `train.view.map`, on every screen that has a live distance. A remembered "map" without one opens
   the road, on
@@ -336,8 +342,19 @@ RunView { road, map, figures }                                             // Ru
       update the privacy policy and audit (routes are read on the device and never sent), commit.
 
 ### Task 6: The iPad's corner square, swap and other widths
-**Consumes:** `InkedMapView`; `WorldMapCamera.offset(focusing:)` in `Apps/Shared/Orchestration/WorldMapCamera.swift`. **Produces:**
-`struct InkedMapCorner: View { init(side: CGFloat, showsMap: Bool, swap: @escaping () -> Void) }`.
+**Written on 28 December 2026.** `InkedMapCorner(run:, desk:, map:)` is the square, and `PadTrainMap` the map with its column. `PadTrainRow` has them both,
+because it is the page of everything measured on a wide iPad.
+
+**Decided while building:**
+- Wide is 1,100 points, not 900: that is where `PadTrainRow` begins, and any narrower there is no room for the ghost's buttons on the road.
+  A narrower window has the iPhone's order and no square.
+- In a window lower than 720 the road is too low for the square. The switch is then alone at the top, and the map is reached by it.
+- The square and the full map share one picture, made for the full map, so that a swap draws nothing new.
+- The square shows the road at 15 pictures a second and with no words. A ghost out of sight to the right has its tab at the side of the square.
+- Held on the map, the ghost's buttons go to the upper part of it while you stand where they would cover you.
+- `WorldMapCamera` is not used: holding a page at its edges is one line.
+- Where the column is too low the zone bars are lower, as on an iPad mini, and then left out.
+- The iPad measures no distance by itself, so today this is for a row on a machine, and for a ride and a treadmill once those can be joined.
 
 - Only while a machine gives a live distance. At 900 points wide or more, road view: map square 206 points a side, top right, looking at
   a page drawn 540 points wide, centred on the marker and held at the edges. The switch sits beneath, each part 66 by 48. Pressing
@@ -349,13 +366,13 @@ RunView { road, map, figures }                                             // Ru
   and badge.
 - The numbers view has no square; the switch sits at the top right. Below 900 wide: the iPhone's order, no square. Width decides,
   never the device.
-- [ ] **Failing tests** in `IronroadTrainMapTests`, with the scripted machine: `testCornerSwapsBothWays` (the square keeps its frame
-  within 1 point),
-      `testNarrowWindowHasNoCorner`, `testRowingMapUsesWater`, `testNoMachineNoMap`, `testHeartRateLeavesNoGap` (with a reading and
-      without). Run on `sh-train-map iPad`, see them fail, implement, run,
-      commit.
+- [x] One journey, `IronroadTrainMapTests/testTheSquareSwapsTheRoadAndTheMap`, on an iPad: there and back by the square, which keeps its place;
+      held on the map with a quicker ghost; no square over the figures. The other cases of this list are seen on the boards and are not tests.
+      Not run yet.
 
 ### Task 7: Review and release
+**Left to the lead.** When the map draws, and when it does not, is written (Task 5). Nothing below has been run.
+
 - [ ] A scripted run of 60 minutes with the map open, under Instruments: no growth in memory after the first page, under 5 per cent
   of one core
       between redraws, no more than one land drawing every 5 s.

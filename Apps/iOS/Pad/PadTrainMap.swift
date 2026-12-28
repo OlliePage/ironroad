@@ -50,10 +50,10 @@ struct PadTrainMap: View {
 
     private func column(_ page: RunNumbers) -> some View {
         VStack(spacing: 0) {
-            // A low window has no room for all of it, and the five bars go first.
+            // A low window has less room, an iPad mini's among them, and the five bars give it up first.
             ViewThatFits(in: .vertical) {
                 figures(page, gap: 16, bars: 84)
-                figures(page, gap: 12, bars: 44)
+                figures(page, gap: 8, bars: 28)
                 figures(page, gap: 8, bars: nil)
             }
             .padding(.bottom, 12)
