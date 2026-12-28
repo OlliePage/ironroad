@@ -48,7 +48,7 @@ struct StillFadingCard: View {
 
     private var card: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Text("\(payload.stillFading.count) STILL FADING").font(IronroadStyle.gameFont(size: 20))
+            Text("\(payload.stillFading.count) STILL IN ATROPHY").font(IronroadStyle.gameFont(size: 20))
                 .foregroundStyle(IronroadStyle.fadedLevel).lineLimit(1)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 6), spacing: 5) {
                 ForEach(payload.stillFading) { row in

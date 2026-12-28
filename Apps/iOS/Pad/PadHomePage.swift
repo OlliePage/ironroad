@@ -77,6 +77,10 @@ struct HomePage: View {
                                              viewModel: home.workout(id, in: place), depth: depth(of: route))
                         .modifier(LogLookOutsideLog(isPad: false, opening: .inHome(id)))
                 }
+            case .holding(let id):
+                if let store = home.forecast {
+                    HoldingWorkoutPage(id: id, store: store, grid: home.viewModel, training: home.training) { place.back() }
+                }
             default:
                 if let store = home.forecast { HomeForecastPage(route: route, store: store, place: place) }
             }
@@ -118,7 +122,7 @@ private struct HomeForecastPage: View {
                 XPForecastSetScreen(store: store, session: session, exerciseID: exerciseID, keptSet: $place.openSet)
             }
         case .plan(let day): XPForecastPlanScreen(store: store, initialDay: day)
-        case .energy, .workout, .inWorkout, .planned: EmptyView()
+        case .energy, .workout, .inWorkout, .planned, .holding: EmptyView()
         }
     }
 }
@@ -250,7 +254,7 @@ struct PadHomePage: View {
         guard let opened = HomeWork(opened: place.path, showsBreakdownBeside: layout.band != .narrow) else { return opening }
         switch opened {
         case .workout(let id): return history.workouts.contains { $0.id == id } ? opened : opening
-        case .month, .compare, .week: return forecast == nil ? opening : opened
+        case .month, .compare, .week, .holding: return forecast == nil ? opening : opened
         case .session(let planID, _): return forecast?.session(planID: planID) == nil ? opening : opened
         case .energy: return opened
         }
@@ -285,7 +289,8 @@ struct PadHomePage: View {
             VStack(spacing: layout.spacing) {
                 banner
                 PadHomeProgressCard(home: home, viewModel: viewModel, isAcross: false, openSession: openSession)
-                HomeFadingPanel(grid: viewModel, forecast: forecast, revision: home.xpFinalizationRevision)
+                HomeFadingPanel(grid: viewModel, forecast: forecast, revision: home.xpFinalizationRevision, chosen: work?.holdingID,
+                                gap: layout.gap) { place.open(.holding(id: $0)) }
                 if let forecast, isConnected {
                     PadHomeForecastRow(store: forecast, isChosen: work?.isForecast == true, gap: layout.gap) { place.close() }
                 }
@@ -334,7 +339,9 @@ struct PadHomePage: View {
             VStack(spacing: layout.spacing) {
                 banner
                 PadHomeProgressCard(home: home, viewModel: viewModel, isAcross: width >= 560, openSession: openSession)
-                HomeFadingPanel(grid: viewModel, forecast: forecast, revision: home.xpFinalizationRevision, columns: width >= 560 ? 8 : 5)
+                HomeFadingPanel(grid: viewModel, forecast: forecast, revision: home.xpFinalizationRevision, columns: width >= 560 ? 8 : 5) {
+                    place.open(.holding(id: $0))
+                }
                 if isConnected {
                     if forecast != nil {
                         week(layout).frame(maxHeight: .infinity)
@@ -433,6 +440,12 @@ struct PadHomePage: View {
             if let forecast, let session = forecast.session(planID: planID) {
                 PadHomeSession(store: forecast, place: place, session: session, exerciseID: exerciseID, size: layout.work,
                                staysInWeek: layout.band != .narrow)
+            }
+        case .holding(let id):
+            if let forecast {
+                HoldingWorkoutPage(id: id, store: forecast, grid: viewModel, training: home.training, pane: layout.work,
+                                   back: covers ? { place.back() } : nil)
+                    .id(id)
             }
         case .week, .workout: EmptyView()
         }
@@ -541,7 +554,7 @@ private struct PadHomeKeys: View {
                     key("Week before", .leftArrow, .command) { PadHomeWeek.turn(-1, store: store, place: place) }
                     key("Next week", .rightArrow, .command) { PadHomeWeek.turn(1, store: store, place: place) }
                     key("Today", "t", []) { PadHomeWeek.showToday(store: store, place: place) }
-                case .compare, .energy, .workout: EmptyView()
+                case .compare, .energy, .workout, .holding: EmptyView()
                 }
             }
         }

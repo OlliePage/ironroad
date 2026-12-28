@@ -263,6 +263,7 @@
 		400DE1E69B20A5DA42261F38 /* LampRitualBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD0ECF0028E0B0CB3861984D /* LampRitualBar.swift */; };
 		40A5F3BBB639C67CA3BBF8CA /* PhoneCorrectionInboxTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 462C7706B13F374C3E8FC8FA /* PhoneCorrectionInboxTests.swift */; };
 		40FC7694EDBB8A321D0421A9 /* HealthKitWorkoutClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6724608C589D6F4C86AEAC4 /* HealthKitWorkoutClient.swift */; };
+		4113B72A603D6C666BDA15A2 /* HoldingWorkoutPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A5779CD52D1FE04014867C2 /* HoldingWorkoutPage.swift */; };
 		4188C91D4DDB7F1FF971AC71 /* LogSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3DF92708698F94D680D6C56 /* LogSelection.swift */; };
 		41E72713E908BF60C82C541B /* PadHomeCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = F76F6398836663C7952E8BAD /* PadHomeCards.swift */; };
 		4233267B72FEA7EC6884E979 /* SkillIcons.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 92C16AFDE3D6B629FDF2F3EC /* SkillIcons.xcassets */; };
@@ -1165,6 +1166,7 @@
 		09A4E73E19F0223C8667C065 /* LevelUpNotice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LevelUpNotice.swift; sourceTree = "<group>"; };
 		0A0D60B6AE98024378A0DE9B /* ExercisePictures.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = ExercisePictures.xcassets; sourceTree = "<group>"; };
 		0A29CA01E7B03058D2FB67F1 /* ReleaseLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseLog.swift; sourceTree = "<group>"; };
+		0A5779CD52D1FE04014867C2 /* HoldingWorkoutPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoldingWorkoutPage.swift; sourceTree = "<group>"; };
 		0A882496A0150E85B5B9587C /* PhoneSmallCelebrationToast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSmallCelebrationToast.swift; sourceTree = "<group>"; };
 		0B00E7D4D1BD3C09CD33B2AE /* ForgeHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForgeHaptics.swift; sourceTree = "<group>"; };
 		0B10939C431F12BA6BE30A92 /* ShellChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellChrome.swift; sourceTree = "<group>"; };
@@ -2706,6 +2708,7 @@
 				3F9885E5F5F7AC5B91F2AF9F /* HealthKitMindfulClient.swift */,
 				66110B09A9912BF7497A51FE /* HealthKitSleepClient.swift */,
 				C6724608C589D6F4C86AEAC4 /* HealthKitWorkoutClient.swift */,
+				0A5779CD52D1FE04014867C2 /* HoldingWorkoutPage.swift */,
 				CACDA4E8CE2F6688B687D478 /* HomeFadingPanel.swift */,
 				D911C7D126A521B31B3FD46C /* Info.plist */,
 				7B7B9FDD716E2D80142AAE7A /* InventoryBag.swift */,
@@ -4105,6 +4108,7 @@
 				69D211632606F5CC6D823DDA /* HealthSourceNote.swift in Sources */,
 				E253B41291B382C46BD07E58 /* HealthWorkoutMapping.swift in Sources */,
 				A4B3DF94261AD353B06E6513 /* HoldRing.swift in Sources */,
+				4113B72A603D6C666BDA15A2 /* HoldingWorkoutPage.swift in Sources */,
 				B434A205F78E9092413F9310 /* HomeFadingPanel.swift in Sources */,
 				8E308AE21B115EDA1854C83B /* HomePlace.swift in Sources */,
 				4F47F57E848EB7EB3913557C /* HomeRoutes.swift in Sources */,

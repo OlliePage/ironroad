@@ -20,7 +20,7 @@ struct PhoneSkillFadingPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("FADING").foregroundStyle(IronroadStyle.fadedLevel).font(IronroadStyle.gameFont(size: 20))
+                Text("ATROPHY").foregroundStyle(IronroadStyle.fadedLevel).font(IronroadStyle.gameFont(size: 20))
                 Spacer(minLength: 8)
                 if let lastTrained {
                     Text("Last trained \(lastTrained.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "en_GB"))))")

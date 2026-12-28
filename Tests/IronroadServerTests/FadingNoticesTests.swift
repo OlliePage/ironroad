@@ -35,7 +35,7 @@ struct FadingNoticesTests {
                                                stillFading: [.init(skill: .back, levelsLost: 0)]))
         let sent = try await Self.notices(store).worded(Self.claim(.workoutSummary, .workoutSummary, icon: .adventureLog))
         #expect(sent.presentation.title == "Chest is back to 56")
-        #expect(sent.presentation.body == "Push A saved Chest. 1 skill is still fading.")
+        #expect(sent.presentation.body == "Push A saved Chest. 1 skill is still in atrophy.")
         #expect(sent.presentation.route == .workoutOutcome && sent.owner == .owner)
     }
 
@@ -45,7 +45,7 @@ struct FadingNoticesTests {
         let all = try [Skill.chest, .triceps].map { try LevelUpNotificationContent.make(eventID: Self.eventID, skill: $0, finalLevel: 57) }
         let first = try await Self.notices(store).worded(Self.claim(.levelUp, .levelUp, icon: .skill(.chest), notice: all[0], all: all))
         #expect(first.presentation.title == all[0].title)
-        #expect(first.presentation.body == all[0].body + " Push A saved Chest. Nothing is fading now.")
+        #expect(first.presentation.body == all[0].body + " Push A saved Chest. Nothing is in atrophy now.")
         #expect(first.levelUpNotification?.body == first.presentation.body && first.levelUpNotices.first == first.levelUpNotification)
         let second = Self.claim(.levelUp, .levelUp, icon: .skill(.triceps), notice: all[1], all: all)
         #expect(try await Self.notices(store).worded(second) == second)

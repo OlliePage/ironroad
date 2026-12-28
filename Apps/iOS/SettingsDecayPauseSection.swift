@@ -68,7 +68,7 @@ struct SettingsDecayPauseSection: View {
     static func status(_ presentation: DecayPausePresentation, deadline: Date) -> String {
         let date = deadline.formatted(.dateTime.day().month(.wide).hour().minute())
         if !presentation.isClosed { return "Pause protection ended at \(date). Connect to check your allowance." }
-        return presentation.isConfirmed ? "Skill decay paused until \(date)." : "Last known pause until \(date)."
+        return presentation.isConfirmed ? "Atrophy paused until \(date)." : "Last known pause until \(date)."
     }
 
     static func allowance(_ snapshot: DecayPauseStatePayload?) -> String {

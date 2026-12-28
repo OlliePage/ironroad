@@ -52,9 +52,9 @@ struct FadingNoticeCopyTests {
         let back = SavedSkill(skill: .chest, levelBefore: 54, levelAfter: 56, bestLevel: 56)
         let held = SavedSkill(skill: .triceps, levelBefore: 40, levelAfter: 41, bestLevel: 44)
         #expect(FadingNoticeCopy.saved(.init(saved: [back, held], stillFading: left), workoutTitle: "Push A")
-            == .init(title: "Chest is back to 56", body: "Push A saved Chest and Triceps. 2 skills are still fading."))
+            == .init(title: "Chest is back to 56", body: "Push A saved Chest and Triceps. 2 skills are still in atrophy."))
         #expect(FadingNoticeCopy.saved(.init(saved: [held], stillFading: [left[0]]), workoutTitle: "Push A")
-            == .init(title: "Triceps is holding", body: "Push A saved Triceps. 1 skill is still fading."))
+            == .init(title: "Triceps is holding", body: "Push A saved Triceps. 1 skill is still in atrophy."))
         #expect(FadingNoticeCopy.saved(.init(saved: [], stillFading: left), workoutTitle: "Push A") == nil)
     }
 
@@ -62,6 +62,6 @@ struct FadingNoticeCopyTests {
     func kept() {
         let payload = WorkoutSavedPayload(saved: [.init(skill: .chest, levelBefore: 56, levelAfter: 57, bestLevel: 56)], stillFading: [])
         #expect(FadingNoticeCopy.saved(payload, workoutTitle: "Push A", keeping: .init(title: "Loot is ready", body: "A box waits."))
-            == .init(title: "Loot is ready", body: "A box waits. Push A saved Chest. Nothing is fading now."))
+            == .init(title: "Loot is ready", body: "A box waits. Push A saved Chest. Nothing is in atrophy now."))
     }
 }
