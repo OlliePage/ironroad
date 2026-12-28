@@ -62,7 +62,7 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
         return configuration
     }
 
-    private static func metadata(_ kind: WorkoutRecordingKind, _ workoutID: String) -> [String: Any] {
+    nonisolated private static func metadata(_ kind: WorkoutRecordingKind, _ workoutID: String) -> [String: Any] {
         [HKMetadataKeyExternalUUID: workoutID, HKMetadataKeyIndoorWorkout: kind.isIndoor]
     }
 
