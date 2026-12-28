@@ -36,11 +36,21 @@ func migrateDiaries(in db: Database) throws {
         """)
 }
 
+/// The ranks a player has reached, one row each. The score itself is never
+/// stored: it is the sum of today's ticks, and may fall. These rows never go.
+func migrateAchievementRanks(in db: Database) throws {
+    try db.execute(sql: """
+        CREATE TABLE achievement_rank (
+            user_id TEXT NOT NULL, rank INTEGER NOT NULL CHECK (rank >= 1), reached_at REAL NOT NULL,
+            PRIMARY KEY (user_id, rank));
+        """)
+}
+
 /// Diaries judge the immutable workout trace and the Health outings the
 /// phone has submitted live, on every call — nothing is locked in
-/// (`DiaryBook.swift`, spec §3). The three genuinely stateful tables are
-/// strikes, remembered notice evidence and claims; a claim, once stored, is
-/// kept forever exactly as before.
+/// (`DiaryBook.swift`, spec §3). The four genuinely stateful tables are
+/// strikes, remembered notice evidence, claims and ranks; a claim or a rank,
+/// once stored, is kept forever.
 public struct SQLiteDiaryStore: DiaryStore {
     private let database: IronroadDatabase
     private let bodyMass: SQLiteBodyMassProvider
@@ -328,13 +338,36 @@ public struct SQLiteDiaryStore: DiaryStore {
             evidenceSince: evidenceSince, library: library,
             guides: DiaryGuides.guides(tasks: snapshot.catalogue.tasks, standings: standings, evidence: evidence,
                                        library: library, rules: rules))
+        let score = try achievementScore(of: payload.diaries, notices: refreshedStates, in: db, for: user, at: date)
         // Catalogue order for free: `standings` follows `snapshot.catalogue
         // .tasks`, and `noticeUpdates` maps over `standings` preserving
         // order, so `updates` already is catalogue order.
         let newlyCompleted = updates
             .filter { $0.noticedAt == date && $0.taskID != forcedSeenTaskID }
             .map(\.taskID)
-        return Materialised(payload: payload, standings: standings, newlyCompleted: newlyCompleted)
+        return Materialised(payload: payload.scoring(score), standings: standings, newlyCompleted: newlyCompleted)
+    }
+
+    /// The points of today's ticks, and the highest rank they have ever
+    /// reached. A new rank is written at `date`, as the notices of this pass
+    /// are, so the unseen notices with that date are what reached it.
+    private func achievementScore(of diaries: [DiaryPayload], notices: [DiaryBook.NoticeState], in db: Database,
+                                  for user: UserID, at date: Date) throws -> AchievementScorePayload {
+        let points = AchievementScore.points(in: diaries)
+        let earned = AchievementScore.rank(at: points)
+        let stored = try Row.fetchOne(db, sql: """
+            SELECT rank, reached_at FROM achievement_rank WHERE user_id = ? ORDER BY rank DESC LIMIT 1
+            """, arguments: [user.rawValue])
+        var kept: Int = stored?["rank"] ?? 0
+        var reachedAt: Double? = stored?["reached_at"]
+        while kept < earned {
+            kept += 1
+            reachedAt = date.timeIntervalSince1970
+            try db.execute(sql: "INSERT INTO achievement_rank (user_id, rank, reached_at) VALUES (?, ?, ?)",
+                           arguments: [user.rawValue, kept, reachedAt])
+        }
+        let reachedWith = notices.filter { $0.seenAt == nil && $0.noticedAt.timeIntervalSince1970 == reachedAt }
+        return AchievementScore.payload(points: points, kept: kept, reachedWith: reachedWith.map(\.taskID).sorted())
     }
 
     /// The immutable Hevy trace, the Health outings the phone has submitted

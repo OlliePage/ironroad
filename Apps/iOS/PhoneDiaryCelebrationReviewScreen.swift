@@ -11,7 +11,8 @@ import SwiftUI
 /// with no simulator interaction.
 ///
 /// `IRONROAD_DIARY_CELEBRATION_REVIEW_KIND` picks `task` (default), `session`
-/// (a 3-task workout), `tier`, `elite`, `diary` or `catchUp`.
+/// (a 3-task workout), `tier`, `elite`, `diary`, `catchUp` or `rank` (a task
+/// that reaches a new rank: `next@1` in the steps turns to its page).
 /// `IRONROAD_DIARY_CELEBRATION_REVIEW_MS` picks the frozen elapsed time
 /// (defaults to a representative mid-fireworks instant per kind).
 /// `IRONROAD_DIARY_CELEBRATION_REVIEW_TIER` (`easy`, `medium`, `hard` or
@@ -153,6 +154,8 @@ struct PhoneDiaryCelebrationReviewScreen: View {
         case "elite": return eliteBook()
         case "diary": return diaryCompleteBook()
         case "catchUp": return catchUpBook()
+        case "rank":
+            return singleTaskBook().scoring(AchievementScore.payload(points: 610, kept: 3, reachedWith: ["road-run5"]))
         default: return singleTaskBook()
         }
     }

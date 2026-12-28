@@ -11,24 +11,33 @@ public struct DiariesPayload: Codable, Sendable, Equatable {
     /// True when the server wants the outings from before `evidenceSince` too,
     /// to race and rank. Missing from a server that would tick tasks with them.
     public let wantsOlderOutings: Bool?
+    /// Nil from a server that predates achievement points.
+    public let score: AchievementScorePayload?
 
     public init(catalogueVersion: Int, evidenceSince: Date?, diaries: [DiaryPayload], notices: [DiaryNoticePayload],
-                wantsOlderOutings: Bool? = nil) {
+                wantsOlderOutings: Bool? = nil, score: AchievementScorePayload? = nil) {
         self.catalogueVersion = catalogueVersion
         self.evidenceSince = evidenceSince
         self.diaries = diaries
         self.notices = notices
         self.wantsOlderOutings = wantsOlderOutings
+        self.score = score
     }
 
     public func wantingOlderOutings() -> DiariesPayload {
         DiariesPayload(catalogueVersion: catalogueVersion, evidenceSince: evidenceSince, diaries: diaries, notices: notices,
-                       wantsOlderOutings: true)
+                       wantsOlderOutings: true, score: score)
+    }
+
+    public func scoring(_ score: AchievementScorePayload) -> DiariesPayload {
+        DiariesPayload(catalogueVersion: catalogueVersion, evidenceSince: evidenceSince, diaries: diaries, notices: notices,
+                       wantsOlderOutings: wantsOlderOutings, score: score)
     }
 
     public func removingNotices(_ taskIDs: Set<String>) -> DiariesPayload {
         DiariesPayload(catalogueVersion: catalogueVersion, evidenceSince: evidenceSince, diaries: diaries,
-                       notices: notices.filter { !taskIDs.contains($0.taskID) }, wantsOlderOutings: wantsOlderOutings)
+                       notices: notices.filter { !taskIDs.contains($0.taskID) }, wantsOlderOutings: wantsOlderOutings,
+                       score: score)
     }
 }
 
