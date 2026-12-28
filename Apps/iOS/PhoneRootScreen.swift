@@ -538,6 +538,13 @@ struct PhoneRootScreen: View {
                         .padding(.top, toastTop(in: layout, well: well))
                         .environment(\.shellLayout, layout)
                 }
+                .overlay(alignment: .top) {
+                    PhoneMorningEnergyOverlay(store: energyStore, mayShow: mayShowMorning)
+                        .shellNoticePlace(layout, isToast: false)
+                        .shellNotice(layout, sides: 15)
+                        .padding(.top, toastTop(in: layout, well: well))
+                        .environment(\.shellLayout, layout)
+                }
                 .overlay {
                     if layout.style == .phone { PhoneShellBoundary().allowsHitTesting(false) }
                 }
@@ -1206,11 +1213,23 @@ struct PhoneRootScreen: View {
     private func canPresentDiaryCelebration(on page: ShellDestination?) -> Bool {
         guard runsLiveRefreshes, !diaryCelebration.isPresenting, !presentsRandomEvent,
               randomEventReservation == nil else { return false }
-        return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
-            hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
-                || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
-                || outcomeInbox.banner != nil || UIApplication.shared.eventHasSystemPresentation,
-            destination: page)
+        return RandomEventPresentationPolicy.mayArrive(
+            isActive: scenePhase == .active, hasBlockingPresentation: pageIsCovered, destination: page)
+    }
+
+    /// Something stands over the page, or has the player's hands.
+    private var pageIsCovered: Bool {
+        keyboardVisible || fight.isInFight || fitnessGuideSource != nil
+            || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
+            || outcomeInbox.banner != nil || UIApplication.shared.eventHasSystemPresentation
+    }
+
+    /// Last night's Energy comes up over Home and nowhere else, after anything
+    /// that has more to say.
+    private var mayShowMorning: Bool {
+        allows(.morning) && shell.openDestination == .home && !plansWeek && !firstRunHidesGame && resultsWaiting == nil
+            && !diaryCelebration.isPresenting && !presentsRandomEvent && randomEventReservation == nil
+            && scenePhase == .active && !pageIsCovered
     }
 
     private var diaryCelebrationPresentationKey: String {

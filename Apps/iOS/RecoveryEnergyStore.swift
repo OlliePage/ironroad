@@ -37,6 +37,8 @@ final class RecoveryEnergyStore: ObservableObject {
     @Published private(set) var sleepCountsElsewhere = false
     /// Health has shown no real night for a while, so standard ones count.
     @Published private(set) var nightsAreMissing = false
+    /// Last night, while it waits to be shown refilling Energy. Nil once it has been.
+    @Published private(set) var morning: MorningEnergyMoment?
 
     private struct SnapshotUploadCapture {
         let scope: String
@@ -79,6 +81,8 @@ final class RecoveryEnergyStore: ObservableObject {
     /// Health here holds sleep, though another device counts the nights. A
     /// following ledger keeps no samples of its own to tell the page by.
     private var followedSleepIsReadable = false
+    /// The last pass had everything Health holds, so last night is all there.
+    private var nightsAreRead = false
 
     private var document: RecoveryEnergyLocalDocument
     private var activeScope: String?
@@ -299,8 +303,27 @@ final class RecoveryEnergyStore: ObservableObject {
         defer { isRefreshing = false }
         repeat {
             refreshOrchestration.beginPass()
+            nightsAreRead = false
             await performRefresh()
         } while permitsWork && refreshOrchestration.refreshQueued
+        lookForMorning()
+    }
+
+    /// Only after a pass that could read the nights: the file alone may hold
+    /// the first half of one, from a reading taken before the player got up.
+    private func lookForMorning() {
+        guard permitsWork, nightsAreRead, let activeScope, activeScope == currentScope,
+              let entries = try? document.replay().entries else { return }
+        morning = MorningEnergyMoment.latest(
+            in: entries, readsSleep: document.sleepRecoveryEnabled,
+            lastShownAt: MorningEnergyMemory.lastShownAt(account: activeScope, in: preferences), now: now())
+    }
+
+    /// The morning is on the screen, and is not shown to this account here again.
+    func morningIsShowing() {
+        guard morning != nil, let activeScope else { return }
+        MorningEnergyMemory.record(at: now(), account: activeScope, in: preferences)
+        morning = nil
     }
 
     private func performRefresh() async {
@@ -333,6 +356,7 @@ final class RecoveryEnergyStore: ObservableObject {
             healthEvidenceIsComplete = await refreshHealthKit()
         }
         guard permitsWork else { return }
+        nightsAreRead = passiveRecoveryIsDurable && healthEvidenceIsComplete
         guard standing.speaks else {
             await noticeSettledWorkouts()
             publishCurrentDocument(at: now())
@@ -652,6 +676,7 @@ final class RecoveryEnergyStore: ObservableObject {
         followedNightIsMissing = false
         sleepCountsElsewhere = false
         nightsAreMissing = false
+        morning = nil
         do {
             let stored = try await persistence.load(scope: scope)
             guard permitsWork else { return false }
@@ -1686,5 +1711,8 @@ final class RecoveryEnergyStore: ObservableObject {
             store.errorMessage = errorMessage
             return store
         }
+
+        /// A morning to look at, in an app that reads nothing.
+        func review(_ morning: MorningEnergyMoment?) { self.morning = morning }
     }
 #endif
