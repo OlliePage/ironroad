@@ -106,6 +106,31 @@ struct RunsToRaceTests {
         #expect(open().medalsOn.isEmpty)
     }
 
+    @Test("A ride on the road is not raced on a gym's bike, nor the other way round")
+    func ridesApart() async {
+        func ride(_ days: Int, isIndoor: Bool) -> RunHistoryItem {
+            RunHistoryItem(id: "ride-\(days)", recordID: nil, title: "Ride", startedAt: Self.now.addingTimeInterval(-86_400 * Double(days)), activeSeconds: 2_400,
+                           raceSeconds: 2_400, distanceMetres: 20_000, hasTrack: false, source: "ironroad", isIndoor: isIndoor)
+        }
+        server.runs = [ride(1, isIndoor: true), ride(3, isIndoor: false), ride(8, isIndoor: true)]
+        let server = server
+        func open(isIndoor: Bool) -> RunsToRace {
+            RunsToRace(activity: .cycling, isIndoor: isIndoor, plannedMetres: 20_000, services: .init(
+                client: { SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "key", appWriteKey: "key", transport: { try server.answer($0) }) },
+                scope: { "me" }, directory: folder, defaults: defaults, now: { Self.now }))
+        }
+        let indoors = open(isIndoor: true), outdoors = open(isIndoor: false)
+        await indoors.refresh()
+        await outdoors.refresh()
+        #expect(indoors.runs.map(\.id) == ["ride-1", "ride-8"] && outdoors.runs.map(\.id) == ["ride-3"])
+        #expect(indoors.medalKind == .indoorCycling && outdoors.medalKind == .outdoorCycling)
+        // Each is kept for a start with no signal, and neither takes the other's place or its pace.
+        indoors.pace = 100
+        server.isOut = true
+        #expect(open(isIndoor: true).runs.count == 2 && open(isIndoor: false).runs.count == 1)
+        #expect(open(isIndoor: true).pace == 100 && open(isIndoor: false).pace != 100)
+    }
+
     @Test("An older run is found in Apple Health by the ID it has there")
     func olderRuns() {
         let id = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f301"

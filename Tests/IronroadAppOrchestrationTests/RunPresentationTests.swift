@@ -71,6 +71,17 @@ struct RunPresentationTests {
         #expect(aim.words == "7 km")
     }
 
+    @Test("A ride goes from 20 km to 200, and each kind of ride keeps its own")
+    func aimOfARide() {
+        var aim = RunAim()
+        aim.kind = RunAim.kinds[5]
+        #expect(aim.words == "20 km" && aim.plannedMetres == 20_000 && RunCopy.name(aim.kind) == "Outdoor ride")
+        aim.step(500)
+        #expect(aim.words == "200 km" && !aim.canGoFurther)
+        aim.kind = RunAim.kinds[6]
+        #expect(aim.words == "20 km" && RunCopy.name(aim.kind) == "Stationary bike")
+    }
+
     @Test("Beside a ghost the third figure is the gap, and its pace is the one to be quick by")
     func againstAGhost() throws {
         // 1,000 m in 330 s, and the ghost does a kilometre in 340.
@@ -96,7 +107,7 @@ struct RunPresentationTests {
             aim.kind = kind
             return aim.usesLocation
         }
-        #expect(uses == [true, false, true, false, false])
+        #expect(uses == [true, false, true, false, false, true, false])
     }
 
     @Test("The figures on the way, from a steady run")
@@ -110,6 +121,20 @@ struct RunPresentationTests {
         #expect(page.splits.map(\.kilometre) == [1, 2, 3, 4] && page.splits.allSatisfy { $0.time == "5:37" && $0.isFast })
         // No strap: nothing stands in its place.
         #expect(page.beats == nil && page.zones.isEmpty && page.paused == nil)
+    }
+
+    @Test("A ride is told in tenths of a kilometre and km/h, with a split every five")
+    func ride() {
+        var body = run(.cycling, isIndoor: true, planned: 20_000, metres: 13_900, seconds: 1_668)
+        var turns = TurnCount()
+        turns.take(93.4, at: at(1_667))
+        body.turns = turns
+        let worth = RunWorth(total: 15_076, bySkill: [:], next: .init(level: 62, metres: 720))
+        let page = RunNumbers(.init(body: body, now: at(1_668), signal: nil, worth: worth))
+        #expect(page.title == "Stationary bike" && page.distance == "13.9" && page.turns == "93")
+        #expect(page.pace == "30.0" && page.average == "30.0" && page.paceHead == "km/h" && page.isFast)
+        #expect(page.next == "62 in 0.7 km")
+        #expect(page.splits.map(\.kilometre) == [5, 10] && page.splits.allSatisfy { $0.time == "30.0" && $0.isFast })
     }
 
     @Test("The next level is in metres however far it is, and a hair is not ten more", arguments: [(1_380.0, "62 in 1,380 m"), (820.000_001, "62 in 820 m"),
@@ -237,6 +262,25 @@ struct RunPresentationTests {
         #expect(page.canSave && page.figures.map(\.words) == ["22:40", "2:16"] && page.figures.last?.caption == "Pace /500 m")
         // On foot the field is in kilometres, as before.
         #expect(RunFinish.metres("3.2", .running) == 3_200 && RunFinish.metres("2000", .running) == nil && RunFinish.metres("", .rowing) == nil)
+    }
+
+    @Test("A bike that told nothing is asked for its distance, and may be told its average watts")
+    func typedRide() {
+        var body = run(.cycling, isIndoor: true, planned: 20_000, metres: nil, seconds: 0)
+        body.finishPressedAt = at(2_372)
+        var page = RunFinish(.init(body: body, now: at(2_372), signal: nil))
+        #expect(page.asksHowFar && page.asksWatts && page.suggested == "20.0" && !page.canSave)
+        body.typedMetres = RunFinish.metres("20", .cycling)
+        page = RunFinish(.init(body: body, now: at(2_372), signal: nil, before: history(metres: 20_000, race: 2_400)))
+        #expect(page.canSave && page.figures.map(\.words) == ["39:32", "30.4", "+233 m"] && page.figures[1].caption == "km/h")
+        #expect(["", "0", "185", "1000"].map(RunFinish.watts) == [nil, nil, 185, nil])
+        // One that told its watts is asked for nothing, and outdoors nobody is.
+        var measured = run(.cycling, isIndoor: true, metres: 20_000, seconds: 2_372), power = PowerAverage()
+        for second in [0.0, 1] { power.take(MachineReading(watts: 201), at: at(second), paused: false) }
+        measured.power = power
+        page = RunFinish(.init(body: measured, now: at(2_372), signal: nil))
+        #expect(!page.asksHowFar && !page.asksWatts && page.figures.first?.words == "20.0")
+        #expect(!RunFinish(.init(body: run(.cycling, metres: 20_000, seconds: 2_372), now: at(2_372), signal: .good)).asksWatts)
     }
 
     @Test("The skills of a run are always in the game's order")

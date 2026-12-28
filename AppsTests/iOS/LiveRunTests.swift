@@ -292,6 +292,62 @@ struct LiveRunTests {
         #expect(sent.metres.isEmpty && sent.distanceSource == .typed && sent.distanceMetres == 3_000 && sent.isIndoor)
     }
 
+    private static let bike = WorkoutRecordingKind(activity: .cycling, isIndoor: true)
+
+    @Test("A gym's bike is paid by its watts, and how far it went goes in its track alone")
+    func indoorRide() async throws {
+        let device = Device(), run = device.open(stride(from: 5, through: 100, by: 5).map { .init(second: Double($0), metres: Double($0) * 8) })
+        #expect(await run.start(Self.bike, plannedMetres: nil))
+        for second in 1...100 {
+            await device.pass(run, through: second)
+            run.hear(MachineReading(cadence: 90, watts: 201), at: device.now)
+        }
+        #expect(run.body?.turns?.perMinute(at: device.now) == 90)
+        await run.finish()
+        #expect(!run.asksWatts)
+        await run.save()
+        let paid = try #require(try device.server.submissions().first)
+        #expect(paid.distanceMetres == nil && paid.method == .performancePower && abs((paid.averageWatts ?? 0) - 201) < 0.001)
+        let track = try APIJSONCoding.decode(ActivityTrackSubmission.self, from: try #require(device.server.tracks.first))
+        #expect(track.metres.last == 800 && track.isIndoor && track.validate() == nil)
+        #expect(device.recorder.finished?.power.isEmpty == false)
+        // In the diary too, so that it is never metres on the road.
+        #expect(String(decoding: try #require(device.server.outings.first), as: UTF8.self).contains(DiaryOutingKind.indoorCycling.rawValue))
+    }
+
+    @Test("A bike that says nothing is paid by the watts that are typed, and by its time without them", arguments: [150, nil] as [Double?])
+    func typedRide(watts: Double?) async throws {
+        let device = Device()
+        device.isMeasured = false
+        let run = device.open()
+        _ = await run.start(Self.bike, plannedMetres: 20_000)
+        device.now = Self.start + 1_800
+        await run.finish()
+        run.type(metres: 20_000)
+        run.type(watts: 5_000)
+        #expect(run.asksHowFar && run.asksWatts && run.body?.typedWatts == nil)
+        run.type(watts: watts)
+        guard case .figures(let shown) = run.preview else { Issue.record("No figures for a typed ride"); return }
+        await run.save()
+        let paid = try #require(try device.server.submissions().first)
+        #expect(paid.distanceMetres == nil && paid.averageWatts == watts && paid.activeSeconds == 1_800)
+        #expect(paid.method == (watts == nil ? .durationEstimate : .performancePower) && shown.total > 0)
+        // A figure somebody typed is not a measurement, so Health is not given it as one.
+        #expect(device.recorder.finished?.power.isEmpty == true)
+    }
+
+    @Test("Outdoors a ride is paid by how far it went")
+    func outdoorRide() async throws {
+        let device = Device(), run = device.open(stride(from: 5, through: 100, by: 5).map { .init(second: Double($0), metres: Double($0) * 8) })
+        #expect(await run.start(.init(activity: .cycling, isIndoor: false), plannedMetres: nil))
+        await device.pass(run, through: 100)
+        await run.finish()
+        #expect(!run.asksWatts)
+        await run.save()
+        let paid = try #require(try device.server.submissions().first)
+        #expect(paid.distanceMetres == 800 && paid.averageWatts == nil && paid.method == .performanceDistance && paid.activity == .cycling)
+    }
+
     @Test("Closed at any moment, it is there again and goes on without a tap")
     func takenUpAgain() async throws {
         let device = Device(), run = device.open(Self.steady(60))
