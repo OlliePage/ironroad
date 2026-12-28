@@ -13359,7 +13359,7 @@
       "title": "The welcome opens on a new install",
       "status": "active",
       "size": "S",
-      "summary": "A new iPhone or iPad opens on the welcome and signs in with Apple in it. One that has ever been connected never sees it, not even when its saved connection cannot be read. Somebody the server will not let in is told so and taken to Settings, Connection, with the setup code open.",
+      "summary": "A new iPhone or iPad opens on the welcome and signs in with Apple in it. One that has ever been connected never sees it, not even when its saved connection cannot be read. Somebody the server will not let in is told so and taken to Settings, Connection, with the setup code open. Whoever has a setup code can go straight there. A journey opens the app as a new install does, with nothing told to it.",
       "session": "claude/sh-first-run-on — Written and handed in; it waits to be compiled and for its tests",
       "depends": [
         "sh-welcome-frames",

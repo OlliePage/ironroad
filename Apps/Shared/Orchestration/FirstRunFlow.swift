@@ -50,8 +50,8 @@ public struct FirstRunFacts: Sendable, Equatable {
 /// Where the first run leaves the player.
 public enum FirstRunEnding: Sendable, Equatable {
     case game
-    /// Settings › Connection: the server will not let them in, and that is
-    /// where a setup code goes.
+    /// Settings › Connection, where a setup code goes: they have one, or the
+    /// server will not let them in.
     case connection
 }
 
@@ -98,8 +98,8 @@ public struct FirstRunFlow: Sendable, Equatable {
         }
     }
 
-    /// The server is letting nobody new in.
-    public mutating func turnAway() {
+    /// The server is letting nobody new in, or the player has a setup code.
+    public mutating func leaveForConnection() {
         if step == .signIn || step == .waiting { ending = .connection }
     }
 

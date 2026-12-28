@@ -56,10 +56,10 @@ struct FirstRunFlowTests {
         #expect(flow.ending == .connection)
     }
 
-    @Test("Only somebody signing in can be turned away", arguments: FirstRunStep.allCases)
-    func turnedAway(step: FirstRunStep) {
+    @Test("Only somebody signing in can leave for Connection", arguments: FirstRunStep.allCases)
+    func leavesForConnection(step: FirstRunStep) {
         var flow = FirstRunFlow(startingAt: step)
-        flow.turnAway()
+        flow.leaveForConnection()
         #expect(flow.ending == (step == .signIn || step == .waiting ? .connection : nil))
     }
 

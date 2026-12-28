@@ -209,7 +209,7 @@ struct PadPlacesTests {
     func turnedAway(style: ShellLayout.Style) {
         let place = SettingsPlace(), settings = Self.settings(), presentation = UUID()
         place.form(for: presentation, on: style, opensConnection: true, settings: settings)
-            .turnedAway(from: .production, saying: SignInProblem.notOpenYet.message)
+            .openSetupCode(for: .production, saying: SignInProblem.notOpenYet.message)
         let shown = place.form(for: presentation, on: style, opensConnection: true, settings: settings)
         #expect(shown.chosen == .connection && shown.showsDeveloperSettings)
         #expect(shown.worldToSignInTo == .production && shown.signIn.problem == SignInProblem.notOpenYet.message)

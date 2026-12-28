@@ -894,7 +894,7 @@ struct PhoneRootScreen: View {
         }
         .modifier(workoutLifecycle)
         .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame,
-                                    turnedAway: openConnection(turnedAwayFrom:saying:)))
+                                    openConnection: openConnection(to:saying:)))
         .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }
         .onChange(of: showsTrain, initial: true) { _, shows in
             keyboard?.showsTrain = shows
@@ -1375,11 +1375,11 @@ struct PhoneRootScreen: View {
         if shell.openDestination != .settings { shell.select(.settings) }
     }
 
-    /// The same page for somebody the welcome could not let in.
-    private func openConnection(turnedAwayFrom world: ServerWorld, saying problem: String?) {
+    /// The same page from the welcome, open at the setup code.
+    private func openConnection(to world: ServerWorld, saying problem: String?) {
         openConnection()
         place.settings.form(for: settingsPresentationID, on: shellLayout.style, opensConnection: true, settings: settings)
-            .turnedAway(from: world, saying: problem)
+            .openSetupCode(for: world, saying: problem)
     }
 
     private func openDestination(_ destination: ShellDestination) {

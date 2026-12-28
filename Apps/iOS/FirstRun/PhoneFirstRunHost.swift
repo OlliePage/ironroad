@@ -33,9 +33,9 @@ struct PhoneFirstRunHost: ViewModifier {
     let services: (ServerWorld?) -> FirstRunServices
     /// Set while the welcome hides the game, so a keyboard cannot reach it either.
     @Binding var hidesGame: Bool
-    /// Opens Settings › Connection for somebody the server will not let in, with
-    /// what it said, if anything.
-    let turnedAway: (ServerWorld, String?) -> Void
+    /// Opens Settings › Connection at the setup code, for somebody who has one or
+    /// whom the server will not let in, with what it said, if anything.
+    let openConnection: (ServerWorld, String?) -> Void
     /// What is on show, with the services it began with: made afresh whenever
     /// the game behind redraws, they would lose a sign-in half way through.
     @State private var open: (showing: Showing, services: FirstRunServices)?
@@ -55,23 +55,26 @@ struct PhoneFirstRunHost: ViewModifier {
                 if let (showing, services) = open {
                     PhoneFirstRunScreen(startingAt: Self.start(waitingWords: showing == .tour ? nil : services.waitingWords()),
                                         isTourOnly: showing == .tour, services: services) { ending, problem in
-                        // Also for whoever is turned away: with a setup code to
-                        // fetch, the next launch must not start the welcome again.
+                        // Also for whoever goes to Connection: with a setup code
+                        // to fetch, the next launch must not start the welcome again.
                         if showing == .firstRun { Self.markCompleted(.standard) }
                         open = nil
-                        if ending == .connection, let world = showing.world { turnedAway(world, problem) }
+                        if ending == .connection, let world = showing.world { openConnection(world, problem) }
                     }
                     .transition(.opacity)
                 }
             }
             .animation(.easeOut(duration: 0.25), value: showing)
             .onChange(of: showing) { _, now in hidesGame = now != nil }
-            .task {
+            // Not a task, which would let the game be seen before the welcome.
+            .onAppear {
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("--ironroad-open=welcome") { show(.tour) }
                 #endif
                 if Self.opensOnLaunch(on: settings, defaults: .standard, arguments: ProcessInfo.processInfo.arguments) {
-                    show(.firstRun)
+                    var atOnce = Transaction()
+                    atOnce.disablesAnimations = true
+                    withTransaction(atOnce) { show(.firstRun) }
                 }
             }
     }

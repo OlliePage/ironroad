@@ -233,9 +233,9 @@ final class SettingsForm {
             : ConnectionCopy.signInEnded(on: DeviceWords.kind)
     }
 
-    /// The welcome could not let this player in. The page says why, and stands
-    /// open at the setup code.
-    func turnedAway(from world: ServerWorld, saying problem: String?) {
+    /// The welcome sent this player here for a setup code. The page also says
+    /// why the server would not let them in, if that is the reason.
+    func openSetupCode(for world: ServerWorld, saying problem: String?) {
         selectWorld(world.id)
         signIn.say(problem)
         showsDeveloperSettings = true

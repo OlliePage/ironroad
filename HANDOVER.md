@@ -22,6 +22,11 @@ iPhone or iPad opens on the welcome and signs in with Apple in it. Rules a later
   whether it works, and a saved connection that cannot be read is left for a later launch to judge.
 - **Nobody is left at a door that does not open.** While `IRONROAD_SIGN_IN` is `owner`, a stranger gets the two words, and
   anybody the server turns away goes to Settings, Connection, with the reason and the setup code field open.
+- **"I have a setup code"** stands under Apple's button and under "Ollie let me in", and goes to the same place. It was
+  not on the approved drawings: it was added that night, in the style of "I don't have Hevy Pro".
+- **`testANewInstallOpensOnTheWelcome` opens the app with no launch argument**, on a simulator as new. Every other screen
+  test gives an argument, which skips the welcome. `scripts/app_check.py` empties its own simulator for it; anywhere else
+  it is skipped unless `TEST_RUNNER_NEW_PHONE=1` says that somebody has.
 - **A weight is asked for only when the server has said it holds none** (`hasNoneRecorded`), never because it could not be
   asked: the ruler's starting weight must not get into somebody's real history.
 
