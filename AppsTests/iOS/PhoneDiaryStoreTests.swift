@@ -407,6 +407,58 @@ struct PhoneDiaryStoreTests {
         #expect(await submitRecorder.all().map(\.id) == [outingID])
     }
 
+    @Test("Workouts from before Ironroad go once, when the server asks, with only when, how far and how long")
+    func sendsOlderWorkoutsOnce() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://diaries.example.test"
+        settings.readKey = "read"
+        settings.appWriteKey = "write"
+        let began = Date(timeIntervalSince1970: 1_780_000_000)
+        func outing(_ index: Int, _ kind: DiaryOutingKind, daysBefore: Double, metres: Double? = 5_000) -> DiaryOutingPayload {
+            let end = began.addingTimeInterval(-daysBefore * 86_400)
+            return DiaryOutingPayload(id: Self.outingID(index), kind: kind, startedAt: end.addingTimeInterval(-1_800), endedAt: end,
+                                      durationSeconds: 1_700, distanceMetres: metres, ascentMetres: 40)
+        }
+        // More than one batch of runs, and four that cannot be raced.
+        let runs = (1...60).map { outing($0, .running, daysBefore: Double($0)) }
+        let others = [outing(61, .hiking, daysBefore: 5), outing(62, .yoga, daysBefore: 6, metres: nil),
+                      outing(63, .running, daysBefore: 7, metres: nil), outing(64, .rowing, daysBefore: 8, metres: 0)]
+        let health = DatedHealthOutings(all: runs + others)
+        let sent = SubmittedOutingsRecorder()
+        let calls = CallCounter()
+        func store(asked: Bool, on: Bool = true, failingCall: Int? = nil) -> PhoneDiaryStore {
+            let book = DiariesPayload(catalogueVersion: 1, evidenceSince: began, diaries: [], notices: [],
+                                      wantsOlderOutings: asked ? true : nil)
+            return PhoneDiaryStore(
+                settings: settings, persistence: PhoneDiaryPersistence(rootOverride: root.appendingPathComponent("cache")),
+                fetchDiaries: { _, _ in book }, healthEnabled: { on }, health: health,
+                outingLedger: PhoneDiaryOutingLedger(rootOverride: root.appendingPathComponent("ledger")),
+                submitOutings: { _, _, _, outings in
+                    if await calls.increment() == failingCall { throw URLError(.notConnectedToInternet) }
+                    await sent.record(outings)
+                    return DiaryOutingReceipt(recorded: outings.count, duplicates: 0, conflicts: [], newlyCompleted: [])
+                })
+        }
+
+        await store(asked: false).refresh()
+        await store(asked: true, on: false).refresh()
+        #expect(await sent.all().isEmpty)
+
+        // The signal goes after the first batch, so the next visit sends them all.
+        await store(asked: true, failingCall: 2).refresh()
+        #expect(await sent.all().count == 50)
+        await store(asked: true).refresh()
+        let all = await sent.all()
+        #expect(all.count == 110)
+        #expect(Set(all.map(\.id)) == Set(runs.map(\.id)))
+        #expect(all.allSatisfy { $0.ascentMetres == nil && $0.distanceMetres == 5_000 && $0.durationSeconds == 1_700 })
+
+        await store(asked: true).refresh()
+        #expect(await sent.all().count == 110)
+    }
+
     /// Review N3: an uploaded outing's tick should show this same visit —
     /// not only after the player backgrounds and reopens the app. The fake
     /// `fetchDiaries` answers differently on its second call (as the real
@@ -640,6 +692,15 @@ private struct FakeHealthOutingReader: DiaryOutingHealthReading {
     func outings(since: Date, until: Date) async throws -> [DiaryOutingPayload] {
         await recorder?.record(since: since, until: until)
         return outings
+    }
+}
+
+/// Answers by date, as Health does.
+private struct DatedHealthOutings: DiaryOutingHealthReading {
+    let all: [DiaryOutingPayload]
+
+    func outings(since: Date, until: Date) async throws -> [DiaryOutingPayload] {
+        all.filter { $0.endedAt > since && $0.endedAt <= until }
     }
 }
 

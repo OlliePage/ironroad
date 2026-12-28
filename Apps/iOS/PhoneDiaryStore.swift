@@ -191,6 +191,9 @@ final class PhoneDiaryStore: ObservableObject {
             await uploadHealthOutingsIfNeeded(
                 scope: scope, connection: connection, evidenceSince: payload.evidenceSince,
                 owner: owner, configurationVersion: configurationVersion)
+            if payload.wantsOlderOutings == true, accepts(owner, scope: scope, configurationVersion: configurationVersion) {
+                await uploadOlderOutingsOnce(scope: scope, connection: connection, before: payload.evidenceSince)
+            }
         } catch SkillsAPIError.diariesDisabled {
             guard accepts(owner, scope: scope, configurationVersion: configurationVersion) else { return }
             availability = .disabled
@@ -372,6 +375,33 @@ final class PhoneDiaryStore: ObservableObject {
             return false
         }
     }
+
+    /// Sends the runs, walks, rides, rows and swims from before Ironroad, once,
+    /// to race and rank (Ollie, 28 December 2026). They pay no XP and tick
+    /// nothing: only a server that keeps them out of the diaries asks for them.
+    /// It is told when each was, how far and how long, and nothing else.
+    private func uploadOlderOutingsOnce(scope: String, connection: (url: URL, key: String), before evidenceSince: Date?) async {
+        guard healthEnabled(), await !outingLedger.hasSentOlder(scope: scope) else { return }
+        let writeKey = settings.appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !writeKey.isEmpty else { return }
+        let until = evidenceSince ?? now().addingTimeInterval(-30 * 86_400)
+        guard let found = try? await health.outings(since: .distantPast, until: until) else { return }
+        let older = found.filter { Self.racedKinds.contains($0.kind) && ($0.distanceMetres ?? 0) > 0 }
+            .map { DiaryOutingPayload(id: $0.id, kind: $0.kind, startedAt: $0.startedAt, endedAt: $0.endedAt,
+                                      durationSeconds: $0.durationSeconds, distanceMetres: $0.distanceMetres, ascentMetres: nil) }
+            .filter { $0.validate(now: now()) == nil }
+        // Health never says it refused, so finding none is asked again.
+        guard !older.isEmpty else { return }
+        for start in stride(from: 0, to: older.count, by: 50) {
+            guard scope == currentScope, healthEnabled(),
+                  (try? await submitOutingsCall(connection.url, connection.key, writeKey,
+                                                Array(older[start..<min(start + 50, older.count)]))) != nil
+            else { return } // The next refresh starts again, and what arrived is only a repeat.
+        }
+        try? await outingLedger.recordOlderSent(scope: scope)
+    }
+
+    private static let racedKinds: Set<DiaryOutingKind> = [.running, .walking, .rowing, .swimming, .cycling, .indoorCycling]
 
     /// Uploads the Health activities the Hills, Water and Mobility diaries
     /// need (spec §4, plan Task 9), in batches of 50, skipping any outing
