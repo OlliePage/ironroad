@@ -78,7 +78,8 @@ final class TrainRunTests: XCTestCase {
         openRun()
         if !element("train.target.figure").exists { tap("train.target.distance") }
         let far = element("train.target.figure")
-        while !far.label.hasPrefix("5 ") { app.buttons[(Double(far.label.prefix { $0 != " " }) ?? 0) < 5 ? "train.target.more" : "train.target.less"].tap() }
+        for _ in 0..<40 where !far.label.hasPrefix("5 ") { app.buttons[(Double(far.label.prefix { $0 != " " }) ?? 0) < 5 ? "train.target.more" : "train.target.less"].tap() }
+        XCTAssertTrue(far.label.hasPrefix("5 "), "Set to \(far.label)")
         photograph("02 How far")
         tap("train.run.start")
         see("train.run.looking")
@@ -116,7 +117,7 @@ final class TrainRunTests: XCTestCase {
     func testMedalsRunAlongAndOneIsWon() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
         openRun("running.outdoor", "--ironroad-train-medal", "silver")
-        while !element("train.run.medal.gold.off").waitForExistence(timeout: 2) || !app.buttons["train.run.medal.gold.off"].isHittable { app.swipeUp() }
+        for _ in 0..<5 where !element("train.run.medal.gold.off").waitForExistence(timeout: 2) || !app.buttons["train.run.medal.gold.off"].isHittable { app.swipeUp() }
         photograph("20 Medals off")
         tap("train.run.medal.gold.off")
         tap("train.run.medal.bronze.off")
