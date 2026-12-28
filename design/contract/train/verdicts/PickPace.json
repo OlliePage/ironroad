@@ -1,0 +1,41 @@
+{
+ "board": "323b41b8429fdaf97b33af228fcaf3301634562ee01a4908c869839e72432e77",
+ "source": "1fd7473f4e8e711615c413aa8ad313e53d99f33bf7ead1151a94144770577b46",
+ "photo": "e52681f291f116599e6ba63ba8105392243f8206747c6a824fa5b8db388088fd",
+ "commit": "eea754530",
+ "builtBy": "race builder",
+ "checkedBy": "independent checker of the race and its medals",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "press-changes-pace": {
+   "verdict": "match",
+   "note": "GhostRaceTests.fiveSecondsAtATime and RunsToRaceTests.thePace.",
+   "asked": "One press changes the pace by five seconds: 5:30 becomes 5:25 or 5:35."
+  },
+  "finish-time-follows": {
+   "verdict": "match",
+   "note": "GhostRaceTests.theSixRows and aPaceForATime.",
+   "asked": "The small line under the name gives the finishing time and changes with each press. At 5:30 it reads \"33:00 for 6 km\"."
+  },
+  "others-close": {
+   "verdict": "match",
+   "note": "By the code: the controls are only in the chosen row. No screen test.",
+   "asked": "Choosing another row closes the controls and moves the gold edge to that row."
+  },
+  "row-opens": {
+   "verdict": "match",
+   "note": "As asked, on the same page.",
+   "asked": "The \"Set a pace\" row is chosen, with a gold edge, and is taller than the others because its controls are inside it. No new screen or sheet opens."
+  },
+  "pace-buttons": {
+   "verdict": "match",
+   "note": "About 73 by 45, with the words between them.",
+   "asked": "Inside the open row a minus button is at the left and a plus button at the right, each about 74 by 46, with the words \"5 seconds at a time\" between them."
+  },
+  "rest-as-runpick": {
+   "verdict": "match",
+   "note": "\"Nobody\" stands whole above START.",
+   "asked": "Everything else matches RunPick: distance-first, six-choices, row-shape and start. The open row does not push \"Nobody\" under the START button."
+  }
+ }
+}
