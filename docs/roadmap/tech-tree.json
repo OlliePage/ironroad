@@ -12746,7 +12746,7 @@
       "id": "in-train-medal-rules",
       "area": "ingest",
       "title": "Which workouts hold a medal",
-      "status": "branch",
+      "status": "dark",
       "size": "S",
       "summary": "One rule that ranks past runs, rows, rides and swims at each distance, and says what a new one has won.",
       "depends": [
@@ -12754,11 +12754,12 @@
       ],
       "evidence": [
         "Tests/IronroadCoreTests/MedalsTests.swift",
-        "docs/superpowers/plans/2026-12-28-train-medals.md"
+        "docs/superpowers/plans/2026-12-28-train-medals.md",
+        "teardown 2026-12-28: freed 5.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/priceless-burnell-35addb"
+      "switchedOffBy": "Nothing asks for a medal until the Log shows them"
     },
     {
       "id": "in-train-ride-history",
