@@ -662,6 +662,32 @@ final class IronroadTrainTests: XCTestCase {
         }
     }
 
+    /// Turned with a question up, the question is still up and unanswered, and what was saved is saved.
+    func testTheFinishSurvivesATurnOfTheIPad() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "These need an iPad")
+        finishOne(answer: "none")
+        let total = app.staticTexts["train.finish.total"].label
+        tap("train.finish.discard")
+        for turn in [UIDeviceOrientation.portrait, .landscapeLeft, .portrait] {
+            XCUIDevice.shared.orientation = turn
+            sleep(2)
+            XCTAssertTrue(app.staticTexts["Discard 1 set?"].exists, "Turning answered the question")
+            XCTAssertEqual(app.staticTexts["train.finish.total"].label, total)
+            photograph("finish-turned-\(turn.rawValue)")
+        }
+        tap("train.discard.keep")
+        tap("train.finish.save")
+        words("train.finish.note", are: "Sends when there is signal")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        words("train.finish.note", are: "Sends when there is signal")
+        photograph("finish-saved-turned")
+        done()
+        tap("phone.navigation.adventure-log")
+        words("train.unsent.words", are: "Waiting to be sent")
+        XCTAssertEqual(app.staticTexts.matching(identifier: "train.unsent.words").count, 1)
+    }
+
     // MARK: - The list, and what is read
 
     private func photograph(_ name: String) {
