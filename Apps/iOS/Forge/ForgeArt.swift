@@ -10,11 +10,17 @@ struct ForgeArt: @unchecked Sendable {
     let coin, coinEdge, coinRim, coinRed, coinHot, coinGlow, pouch: Image
     let hot, orange, white, smoke, shadow: Image
 
+    /// What is not on the screen until the forging starts.
+    var heldBack: [Image] {
+        metal + hotMetal + [litRoom, hammer, darkHammer, hotHammer, face, darkFace, hotFace, coin, coinEdge, coinRim, coinRed,
+                            coinHot, coinGlow, pouch, white, smoke, shadow]
+    }
+
     /// Made once. It takes a moment, so the screen starts it off the main thread.
     static let shared = ForgeArt()
 
     private init() {
-        let plate = UIImage(named: "KineticsForgeDie") ?? UIImage()
+        let plate = Self.ready("KineticsForgeDie")
         room = Image(uiImage: plate)
         litRoom = Image(uiImage: Self.lit(plate))
 
@@ -27,7 +33,7 @@ struct ForgeArt: @unchecked Sendable {
         metal = stages.map(Image.init(uiImage:))
         hotMetal = stages.map { Image(uiImage: Self.tint($0, .init(red: 1, green: 0.933, blue: 0.667, alpha: 0.78))) }
 
-        let body = UIImage(named: "KineticsForgeHammerBody") ?? UIImage()
+        let body = Self.ready("KineticsForgeHammerBody")
         hammer = Image(uiImage: body)
         darkHammer = Image(uiImage: Self.tint(body, .init(red: 0.031, green: 0.024, blue: 0.016, alpha: 0.62)))
         // Lit from below, by the metal it is about to hit.
@@ -41,7 +47,7 @@ struct ForgeArt: @unchecked Sendable {
                                            options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
             }
         })
-        let front = UIImage(named: "KineticsForgeHammerFace") ?? UIImage()
+        let front = Self.ready("KineticsForgeHammerFace")
         face = Image(uiImage: front)
         darkFace = Image(uiImage: Self.tint(front, .init(red: 0.031, green: 0.024, blue: 0.016, alpha: 0.45)))
         hotFace = Image(uiImage: Self.tint(front, .init(red: 1, green: 0.745, blue: 0.353, alpha: 0.75)))
@@ -72,6 +78,12 @@ struct ForgeArt: @unchecked Sendable {
         white = Self.glow([(0, 1, 1, 0.961, 1), (0.3, 1, 0.957, 0.784, 0.8), (1, 1, 0.784, 0.392, 0)])
         smoke = Self.glow([(0, 0.588, 0.529, 0.451, 0.5), (1, 0.471, 0.412, 0.353, 0)])
         shadow = Self.glow([(0, 0, 0, 0, 0.85), (0.5, 0, 0, 0, 0.45), (1, 0, 0, 0, 0)])
+    }
+
+    /// Unpacked here rather than on the first frame that shows it.
+    private static func ready(_ name: String) -> UIImage {
+        let image = UIImage(named: name) ?? UIImage()
+        return image.preparingForDisplay() ?? image
     }
 
     private static func draw(_ size: CGSize, _ actions: (CGContext) -> Void) -> UIImage {

@@ -48,6 +48,7 @@ private struct Painter {
         world.translateBy(x: sin(camera.time * 91) * camera.shake * 0.55, y: camera.y + cos(camera.time * 73) * camera.shake)
         world.scaleBy(x: zoom, y: zoom)
 
+        if forge.phase == .counting { readyPictures(screen) }
         paintRoom(world)
         paintShadowAndRings(world)
         paintChannel(world)
@@ -66,6 +67,12 @@ private struct Painter {
         }
         paintPouch(screen)
         for coin in forge.coins { paintFlying(coin, screen) }
+    }
+
+    /// The first drawing of a large picture takes a moment. Each is drawn once
+    /// behind the room while the XP counts up, so that no blow has to wait.
+    private func readyPictures(_ screen: GraphicsContext) {
+        for picture in art.heldBack { screen.draw(picture, in: CGRect(x: 0, y: 0, width: 40, height: 40)) }
     }
 
     // MARK: Pieces
