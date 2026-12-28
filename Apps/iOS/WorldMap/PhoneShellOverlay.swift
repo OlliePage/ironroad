@@ -413,6 +413,8 @@ struct PhoneShellTitle {
     var note: String?
     var size: CGFloat?
     var colour = IronroadStyle.figure
+    /// Or a title of the page's own, as a routine's is, whose name is typed there.
+    var field: AnyView?
 }
 
 /// The words of a page's title. A page's own name is short. A routine's may not
@@ -505,7 +507,9 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                     HStack {
                         let custom = displayed.flatMap(title)
                         let words = PhoneShellTitleWords(title: custom, name: displayed?.title.uppercased() ?? "", layout: layout)
-                        if let custom, custom.clockFrom != nil || custom.note != nil {
+                        if let field = custom?.field {
+                            field.layoutPriority(1)
+                        } else if let custom, custom.clockFrom != nil || custom.note != nil {
                             let clock = Group {
                                 if let note = custom.note {
                                     IronroadStyle.wordsText(note, size: 26)

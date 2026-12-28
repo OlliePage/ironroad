@@ -5,6 +5,10 @@ public enum LiveWorkoutError: Error, Equatable {
     case nothingLeftToLog
     /// A count, a time or a distance the server would refuse.
     case outOfRange
+    /// It has as many exercises as the server takes.
+    case noRoom
+    /// It has logged sets, or is not there to change.
+    case cannotChange
 }
 
 /// A lifting workout while it is being done: what was planned, what has been
@@ -52,6 +56,11 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         public let supersetID: Int?
         public let restSeconds: Int
         public var rows: [SetRow]
+        /// Sets done in this place before it took over from another exercise,
+        /// so that a superset's turns go on. Optional, as older drafts have none.
+        var doneBefore: Int?
+        /// It joined with no figures, so its rest may still come with them.
+        var awaitsRest: Bool?
 
         public init(id: UUID, templateID: String, title: String, notes: String?, supersetID: Int?, restSeconds: Int,
                     rows: [SetRow]) {
@@ -65,6 +74,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         }
 
         public var loggedCount: Int { rows.count { $0.loggedAt != nil } }
+        /// How far it is in its superset.
+        var round: Int { loggedCount + (doneBefore ?? 0) }
         var firstLeft: SetRow? { rows.first { $0.loggedAt == nil } }
     }
 
@@ -105,17 +116,17 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     public let startedAt: Date
     /// What this routine paid last time.
     public let lastXP: Double?
-    public private(set) var blocks: [Block]
+    public internal(set) var blocks: [Block]
     public private(set) var rest: Rest?
     /// The exercise the player is on. The next set comes from it, or from its
     /// superset, until that is done.
-    public private(set) var front: UUID?
+    public internal(set) var front: UUID?
     /// The exercise the player opened by hand, or took a set back in. Until a
     /// set is logged it goes before its superset's turn, or a mistake in the
     /// partner's last set could not be reached. Optional, as a draft of an
     /// earlier version has none.
-    public private(set) var opened: UUID?
-    public private(set) var distanceClock: DistanceClock?
+    public internal(set) var opened: UUID?
+    public internal(set) var distanceClock: DistanceClock?
     /// A hold that is running. Anything else done to the workout ends it, and
     /// logs nothing. Optional, as a draft of an earlier version has none.
     public internal(set) var hold: HoldClock?
@@ -126,14 +137,20 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     public internal(set) var restLine: RestLine?
     /// Every line this workout has shown, by its ID, so that none comes twice.
     public internal(set) var linesShown: [String]?
+    /// The records already said, by set and kind, with their figures. Optional,
+    /// as a draft of an earlier version has none.
+    var announced: [String: Double]?
     public var figures: TrainFiguresPayload
     /// The XP figure on screen, which never falls because of a sum done again.
     public var shownXP: Double
+    /// The exercises that joined on the day and whose figures have not come from
+    /// the server. Optional, as older drafts have none.
+    public internal(set) var unpriced: Set<String>?
     public var finishedAt: Date? { didSet { if finishedAt != nil { hold = nil } } }
 
     public init(_ start: TrainStartPayload, id: UUID, at: Date, makeID: () -> UUID = UUID.init) {
         self.id = id
-        routineID = start.routineID
+        routineID = start.routineID.isEmpty ? nil : start.routineID
         title = start.title
         startedAt = at
         lastXP = start.lastXP
@@ -169,7 +186,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         let group = superset(of: front)
         // Within a superset the partner with the fewest sets done is next, so
         // two exercises go A1, B1, A2, B2. The first in the routine breaks a tie.
-        let next = group.filter { $0.firstLeft != nil }.min { $0.loggedCount < $1.loggedCount }
+        let next = group.filter { $0.firstLeft != nil }.min { $0.round < $1.round }
             ?? blocks.first { $0.firstLeft != nil }
         // Moving on into another superset starts it in the same order.
         return next.flatMap { block in block.firstLeft.map { RowReference(block: block.id, row: $0.id) } }
@@ -233,7 +250,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         try log(entry, in: current, at: instant)
     }
 
-    mutating func log(_ entry: Entry, in reference: RowReference, at instant: Date) throws {
+    /// Logs one set of the player's own choosing, whatever comes next in the workout.
+    public mutating func log(_ entry: Entry, in reference: RowReference, at instant: Date) throws {
         func holds(_ seconds: Double) -> Bool { seconds >= LoggedWorkoutLimits.shortest && seconds <= LoggedWorkoutLimits.length }
         switch entry {
         case .repetitions(let count):
@@ -261,7 +279,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         rest = nil
         guard current != nil, let done = block(reference.block) else { return }
         let roundGoesOn = superset(of: done.id).contains {
-            $0.id != done.id && $0.firstLeft != nil && $0.loggedCount < done.loggedCount
+            $0.id != done.id && $0.firstLeft != nil && $0.round < done.round
         }
         guard !roundGoesOn, done.restSeconds > 0 else { return }
         rest = Rest(after: reference, startedAt: instant,
@@ -292,6 +310,13 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     }
 
     // MARK: - Changing what is there
+
+    /// The count a set still to do will be logged with, unless it is changed
+    /// again. A logged one is changed by taking it back.
+    public mutating func setRepetitions(_ count: Int, _ reference: RowReference) {
+        guard row(reference)?.loggedAt == nil else { return }
+        change(reference) { $0.set = $0.set.with { $0.repetitions = count } }
+    }
 
     public mutating func setDistance(_ metres: Double?, _ reference: RowReference) {
         change(reference) { $0.set = $0.set.with { $0.distanceMetres = metres } }

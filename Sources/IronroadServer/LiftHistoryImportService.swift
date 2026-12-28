@@ -73,6 +73,8 @@ public actor LiftHistoryImportService: Service {
     private enum PassEnd {
         case budgetSpent
         case waitingForCutoff
+        /// The next scan is due, and Hevy is switched off.
+        case held
         case idle
     }
 
@@ -84,6 +86,7 @@ public actor LiftHistoryImportService: Service {
     private let now: @Sendable () -> Date
     private let sleep: Sleep
     private let meter: UsageMeter?
+    private let rescans: @Sendable () async throws -> Bool
     private let logger: Logger
 
     public init(
@@ -94,11 +97,13 @@ public actor LiftHistoryImportService: Service {
         constants: LiftHistoryImportConstants = .default,
         now: @escaping @Sendable () -> Date = Date.init,
         meter: UsageMeter? = nil,
+        rescans: @escaping @Sendable () async throws -> Bool = { true },
         logger: Logger = Logger(label: "ironroad.lift-history")
     ) {
         self.init(
             store: store, user: user, fetchPage: fetchPage, fetchWorkout: fetchWorkout,
-            constants: constants, now: now, sleep: { try await Task.sleep(for: $0) }, meter: meter, logger: logger
+            constants: constants, now: now, sleep: { try await Task.sleep(for: $0) }, meter: meter,
+            rescans: rescans, logger: logger
         )
     }
 
@@ -111,6 +116,7 @@ public actor LiftHistoryImportService: Service {
         now: @escaping @Sendable () -> Date = Date.init,
         sleep: @escaping Sleep,
         meter: UsageMeter? = nil,
+        rescans: @escaping @Sendable () async throws -> Bool = { true },
         logger: Logger = Logger(label: "ironroad.lift-history")
     ) {
         self.store = store
@@ -121,6 +127,7 @@ public actor LiftHistoryImportService: Service {
         self.now = now
         self.sleep = sleep
         self.meter = meter
+        self.rescans = rescans
         self.logger = logger
     }
 
@@ -142,7 +149,7 @@ public actor LiftHistoryImportService: Service {
                         let pass = try await self.performPass()
                         switch pass.end {
                         case .budgetSpent: delay = self.constants.pagePause
-                        case .waitingForCutoff: delay = self.constants.retryInterval
+                        case .waitingForCutoff, .held: delay = self.constants.retryInterval
                         case .idle: delay = await self.idleDelay(after: pass.state)
                         }
                     } catch is CancellationError {
@@ -189,6 +196,9 @@ public actor LiftHistoryImportService: Service {
 
         if state.scanCompletedAt != nil {
             guard let due = nextScanDue(state), now() >= due else { return (state, .idle) }
+            // Asked here alone. A scan already begun goes on to its end, because
+            // until one completes there are no records at all.
+            guard try await rescans() else { return (state, .held) }
             try await store.beginRescan(at: now(), for: user)
             state = try await store.state(for: user)
         }

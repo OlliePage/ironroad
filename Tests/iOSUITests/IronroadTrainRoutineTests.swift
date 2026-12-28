@@ -1,0 +1,95 @@
+import XCTest
+
+/// One routine, changed on its own page and started from it, as a player does
+/// at the gym. The routine and the server's answers are the app's own fixture.
+@MainActor
+final class IronroadTrainRoutineTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws { continueAfterFailure = false }
+
+    override func tearDownWithError() throws {
+        guard let app else { return }
+        if (testRun?.totalFailureCount ?? 0) > 0 {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "Failed interaction"; shot.lifetime = .keepAlways; add(shot)
+        }
+        app.terminate()
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .portrait }
+    }
+
+    private func photograph(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    private func element(_ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    private func tap(_ identifier: String, line: UInt = #line) {
+        let button = app.buttons[identifier].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 20), identifier, line: line)
+        button.tap()
+    }
+
+    private func wait(_ words: String, line: UInt = #line, until isTrue: @escaping @MainActor () -> Bool) {
+        let isThere = expectation(for: NSPredicate { _, _ in MainActor.assumeIsolated { isTrue() } }, evaluatedWith: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [isThere], timeout: 10), .completed, words, line: line)
+    }
+
+    private var rows: XCUIElementQuery { app.buttons.matching(identifier: "train.routine.exercise") }
+    private var weight: XCUIElement { app.buttons["train.weight"].firstMatch }
+
+    func testARoutineIsChangedAndStarted() {
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        if isPad { XCUIDevice.shared.orientation = .landscapeLeft }
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-train-fixture"]
+        app.launch()
+        if !element("train.page").exists { tap("phone.navigation.train") }
+        let title = app.staticTexts["train.card.title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 20))
+        title.tap()
+        XCTAssertTrue(element("train.routine-page").waitForExistence(timeout: 10), "A tap on the card did not open its page")
+        let count = rows.count
+        XCTAssertGreaterThan(count, 2)
+        photograph("Page")
+
+        // The weight of a set. It is this player's own version from here on.
+        rows.element(boundBy: 0).tap()
+        XCTAssertTrue(weight.waitForExistence(timeout: 10))
+        let before = weight.label
+        photograph("Sets")
+        weight.tap()
+        tap("train.weight.more")
+        wait("The weight stayed \(before)") { self.weight.label != before }
+        photograph("Weight")
+        element("train.panel.scrim").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
+        XCTAssertTrue(app.buttons["train.weight.more"].firstMatch.waitForNonExistence(timeout: 10), "A tap above did not close the weight")
+        let after = weight.label
+
+        // One out, and back again.
+        tap("train.routine.remove")
+        wait("It is still there") { self.rows.count == count - 1 }
+        photograph("Removed")
+        tap("train.routine.undo")
+        wait("Undo brought nothing back") { self.rows.count == count }
+
+        // Left and opened again, the change is there.
+        tap("train.routine.back")
+        XCTAssertTrue(element("train.routine-page").waitForNonExistence(timeout: 10))
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        photograph("Left")
+        title.tap()
+        rows.element(boundBy: 0).tap()
+        XCTAssertTrue(weight.waitForExistence(timeout: 10))
+        XCTAssertEqual(weight.label, after)
+        if !isPad { tap("train.routine.shut") }
+        tap("train.start")
+        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10), "START did not open the workout")
+        photograph("Started")
+    }
+}

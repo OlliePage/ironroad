@@ -270,13 +270,15 @@ struct TwoPlayersTests {
             try APIJSONCoding.decode(TrainHomePayload.self, from: await server.ask(.get, "/train", key: player.keys.readKey).body).parts
         }
         let (owner, friend) = (players[0], players[1])
-        #expect(try await parts(owner) == TrainParts([.lift]))
+        #expect(try await parts(owner) == TrainParts([.lift, .run]))
         #expect(try await parts(friend) == TrainParts([]))
         let before = try players.map { try server.rows(of: $0.id) }
         for answer in [
             try await server.ask(.post, "/train/workouts", key: friend.keys.appWriteKey, body: lift(friend)),
             try await server.ask(.get, "/train/routines/push", key: friend.keys.readKey),
-            try await server.ask(.get, "/train/figures", key: friend.keys.readKey)
+            try await server.ask(.get, "/train/figures", key: friend.keys.readKey),
+            try await server.ask(.delete, "/train/routines/starter-push", key: friend.keys.appWriteKey),
+            try await server.ask(.get, "/train/exercises", key: friend.keys.readKey)
         ] {
             #expect(answer.status == .forbidden && String(decoding: answer.body, as: UTF8.self).contains("logging_unavailable"))
         }

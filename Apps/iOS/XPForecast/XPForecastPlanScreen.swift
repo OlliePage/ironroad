@@ -666,13 +666,14 @@ struct XPForecastLibraryNotice: View {
     let library: XPForecastRoutineLibraryPayload
 
     var body: some View {
-        if let problem = library.problem {
+        // Routines made here are listed whatever Hevy says, so only an empty list has nothing to show.
+        if let problem = library.problem, library.fetchedAt != nil || library.isEmpty {
             XPForecastStateView(title: library.fetchedAt == nil ? "ROUTINES UNAVAILABLE" : "SHOWING THE LAST COPY",
                                 message: XPForecastText.problem(problem))
         }
         if library.fetchedAt != nil && library.isEmpty {
             XPForecastStateView(title: "NO ROUTINES YET",
-                                message: "Save a routine in your workout app and refresh to see it here.")
+                                message: "Make one in Train, or save one in your workout app and refresh.")
         }
     }
 }

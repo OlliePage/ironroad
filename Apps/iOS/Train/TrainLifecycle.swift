@@ -23,6 +23,7 @@ struct TrainLifecycle: ViewModifier {
 
     @ObservedObject private var router = PhoneWorkoutRouter.shared
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(LiveRun.self) private var run: LiveRun?
 
     func body(content: Content) -> some View {
         content
@@ -31,13 +32,20 @@ struct TrainLifecycle: ViewModifier {
                 store.load()
                 // With no signal this waits as long as a request does, and the page must not.
                 Task { await store.sendUnsent() }
+                Task { await store.exerciseList.refresh() }
                 await store.refreshHome()
             }
             // One left waiting goes by itself when the signal is back.
-            .onReceive(refreshed) { Task { await store.sendUnsent() } }
+            .onReceive(refreshed) {
+                Task { await store.sendUnsent() }
+                Task { await run?.sendUnsent() }
+            }
             .onChange(of: store.unsent.map(\.id)) { before, now in
                 // The Log's own row takes the place of the one that waited.
-                if Set(now).isStrictSubset(of: before) { Task { await refresh() } }
+                if Set(now).isStrictSubset(of: before) {
+                    Task { await refresh() }
+                    Task { await store.exerciseList.refresh(isStale: true) }
+                }
             }
             .onChange(of: store.saved) { _, saved in
                 guard let saved, store.isSaved, let finish = store.finish else { return }
@@ -66,7 +74,8 @@ struct TrainLifecycle: ViewModifier {
                 // The bell and a result open over the page, so the workout would stand behind them.
                 inbox.isShowingInbox = false
                 inbox.presentedDetail = nil
-                if store.workout != nil { place.isWorkoutOpen = true }
+                // The Lock Screen may still show one that was saved or discarded a moment ago.
+                if store.workout != nil { place.isWorkoutOpen = true } else { openTrain() }
             }
             .onChange(of: isOnTrain) { _, isOn in
                 // On iPad the workout is on this page, so leaving the page leaves it.
@@ -83,8 +92,10 @@ struct TrainLifecycle: ViewModifier {
             // window made wide must not lose the workout that filled it.
             .onChange(of: place.isWorkoutOpen && isPad, initial: true) { _, isPage in if isPage { openTrain() } }
             #if DEBUG
-            .transformEnvironment(\.workoutInstant) { if TrainFixture.board != nil { $0 = TrainFixture.instant } }
-            .transformEnvironment(\.workoutMoment) { if TrainFixture.board != nil { $0 = TrainFixture.moment } }
+            .transformEnvironment(\.workoutInstant) {
+                if TrainFixture.board != nil, !WrittenRace.plays { $0 = TrainFixture.instant.addingTimeInterval(TrainFixture.board == .best ? 2 : 0) }
+            }
+            .transformEnvironment(\.workoutMoment) { if TrainFixture.board != nil, !WrittenRace.plays { $0 = TrainFixture.moment } }
             #endif
     }
 }

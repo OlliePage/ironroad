@@ -589,6 +589,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     private let scoringVersion: ScoringVersion
     private let bodyMassKilogramsAt: (@Sendable (Date) async throws -> Double)?
     private let isRepeat: (@Sendable (_ workoutID: String, _ interval: DateInterval, _ sets: Int) async throws -> Bool)?
+    private let leavesOut: (@Sendable (_ workoutID: String, _ endedAt: Date) async throws -> Bool)?
     private let dropRoll: @Sendable () -> Double
     private let gearRoll: @Sendable (ItemID) -> Double
     /// `it-quests`'s odds (fixer pass M2+M3): the one source of truth is
@@ -615,7 +616,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
 
     /// Production initializer. Its store commits XP and rolling bests together.
     /// `isRepeat` says whether a workout from Hevy is its copy of one logged in
-    /// Ironroad, which has been paid already and is never paid again.
+    /// Ironroad, which has been paid already and is never paid again. `leavesOut`
+    /// says whether it finished while the player had Hevy switched off.
     public init(
         fetchWorkout: @escaping @Sendable (String) async throws -> HevyWorkout,
         templates: any ExerciseTemplateProviding,
@@ -624,6 +626,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         scoringVersion: ScoringVersion = .current,
         bodyMassKilogramsAt: (@Sendable (Date) async throws -> Double)? = nil,
         isRepeat: (@Sendable (_ workoutID: String, _ interval: DateInterval, _ sets: Int) async throws -> Bool)? = nil,
+        leavesOut: (@Sendable (_ workoutID: String, _ endedAt: Date) async throws -> Bool)? = nil,
         dropRoll: @escaping @Sendable () -> Double = {
             Double.random(in: 0..<1)
         },
@@ -645,6 +648,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         self.scoringVersion = outfits == nil ? scoringVersion : .v9
         self.bodyMassKilogramsAt = bodyMassKilogramsAt
         self.isRepeat = isRepeat
+        self.leavesOut = leavesOut
         self.dropRoll = dropRoll
         self.gearRoll = gearRoll
         self.clueScrollRules = clueScrollRules
@@ -744,6 +748,14 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             throw ScoringWorkoutProcessorError.missingOrInvalidTimestamp(
                 workoutID: workoutID
             )
+        }
+
+        // The one place a webhook, the import and a retry all pass, and the first
+        // where the end is known. The claim still completes, so nothing asks again.
+        if revision == nil, let leavesOut, !LoggedWorkouts.isLoggedHere(workoutID: workoutID),
+           try await leavesOut(workoutID, occurredAt) {
+            logger.info("Finished while Hevy was switched off, not scored", metadata: ["workoutID": .string(workoutID)])
+            return nil
         }
 
         let templateIDs = Array(Set(

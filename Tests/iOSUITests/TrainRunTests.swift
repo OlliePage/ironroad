@@ -1,0 +1,219 @@
+import XCTest
+
+/// A run from the tile on TRAIN to the chest. It goes by itself, faster than
+/// anybody runs, so a kilometre takes seconds (`RunProof`).
+@MainActor
+final class TrainRunTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws { continueAfterFailure = false }
+
+    override func tearDownWithError() throws {
+        guard let app else { return }
+        if (testRun?.totalFailureCount ?? 0) > 0 {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "Failed interaction"; shot.lifetime = .keepAlways; add(shot)
+        }
+        app.terminate()
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .portrait }
+    }
+
+    private func photograph(_ name: String) {
+        let shot = app.screenshot()
+        if let folder = ProcessInfo.processInfo.environment["TRAIN_PHOTOS"] {
+            try? shot.pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
+        }
+        let kept = XCTAttachment(screenshot: shot)
+        (kept.name, kept.lifetime) = (name, .keepAlways)
+        add(kept)
+    }
+
+    private func element(_ identifier: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: identifier).firstMatch }
+
+    private func tap(_ identifier: String, line: UInt = #line) {
+        let button = app.buttons[identifier]
+        XCTAssertTrue(button.waitForExistence(timeout: 20), identifier, line: line)
+        button.tap()
+    }
+
+    private func see(_ identifier: String, line: UInt = #line) {
+        XCTAssertTrue(element(identifier).waitForExistence(timeout: 20), identifier, line: line)
+    }
+
+    private func openRun() {
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-train-fixture", "--ironroad-train-run", "90"]
+        app.launch()
+        if !element("train.page").waitForExistence(timeout: 20) { tap("phone.navigation.train") }
+        photograph("01 Train")
+        tap("train.run")
+        see("train.run.setup")
+    }
+
+    /// From the finish to TRAIN: the pour, the forge from its first blow, the chest.
+    private func collect() {
+        tap("train.finish.save")
+        XCTAssertTrue(app.buttons["train.run.forge"].waitForExistence(timeout: 40), "The XP did not end on the forge")
+        XCTAssertEqual(element("train.finish.caption").label, "XP")
+        photograph("06 Poured")
+        app.buttons["train.run.forge"].tap()
+        sleep(3)
+        photograph("07 Forge")
+        tap("phone.forge.skip")
+        XCTAssertTrue(app.buttons["train.finish.chest"].waitForExistence(timeout: 10), "No chest after the forge")
+        photograph("08 Forged")
+        tap("train.finish.chest")
+        // Its server is not there, so the chest stays shut and the page lets go.
+        tap("train.finish.done")
+        see("train.page")
+        XCTAssertFalse(element("train.run.done").exists)
+    }
+
+    func testARunFromTheTileToTheChest() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
+        openRun()
+        let far = element("train.run.how-far")
+        while far.label != "5 km" { app.buttons[far.label == "No distance" || (Int(far.label.prefix(2).trimmingCharacters(in: .whitespaces)) ?? 0) < 5 ? "train.run.further" : "train.run.nearer"].tap() }
+        photograph("02 How far")
+        tap("train.run.start")
+        see("train.run.looking")
+        see("train.run.distance")
+        see("train.run.split.1")
+        photograph("03 Numbers")
+        tap("train.run.pause")
+        see("train.run.paused")
+        let stood = element("train.run.distance").label
+        sleep(2)
+        XCTAssertEqual(element("train.run.distance").label, stood, "A paused run went on")
+        photograph("04 Paused")
+        tap("train.run.resume")
+        see("train.run.numbers")
+        // Finish is a pause, and Keep going is the same run.
+        tap("train.run.finish")
+        tap("train.finish.keep-going")
+        see("train.run.numbers")
+        XCTAssertGreaterThanOrEqual(Double(element("train.run.distance").label) ?? 0, Double(stood) ?? 99)
+        tap("train.run.finish")
+        see("train.run.both-times")
+        sleep(5)
+        photograph("05 Finish")
+        tap("train.finish.discard")
+        see("train.panel.discard")
+        photograph("05b Discard")
+        app.buttons["Keep it"].tap()
+        collect()
+    }
+
+    func testARunOnAnIPadHasItsDistanceTyped() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        openRun()
+        photograph("02 How far")
+        tap("train.run.start")
+        see("train.run.clock")
+        XCTAssertFalse(element("train.run.distance").exists, "An iPad cannot say how far it is")
+        sleep(6)
+        photograph("03 Clock")
+        tap("train.run.pause")
+        see("train.run.paused")
+        photograph("04 Paused")
+        tap("train.run.finish")
+        let field = app.textFields["train.run.typed"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        let before = element("train.finish.total").label
+        field.tap()
+        field.typeText("3.00\n")
+        XCTAssertNotEqual(element("train.finish.total").label, before, "The XP did not follow what was typed")
+        XCTAssertEqual(field.value as? String, "3.00")
+        sleep(4)
+        photograph("05 Finish")
+        collect()
+    }
+
+    // MARK: - With the real recorder and a real server
+
+    /// Recorded by the iPhone's own GPS and Apple Health, closed on the way, saved with
+    /// no signal, and paid when there is some again. The Simulator must be on the move:
+    /// `xcrun simctl location <UDID> start --speed=4 --interval=1 0.001,0.001 0.05,0.001`, then
+    /// `tools/qa/check_train.py phone --routine r-legs-a --test TrainRunTests/testARealRunIsKeptAndPaid`.
+    func testARealRunIsKeptAndPaid() async throws {
+        let server = try PracticeServer()
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-home-first"]
+        app.launch()
+        try server.connect(app)
+        tap("phone.navigation.train")
+        tap("train.run")
+        tap("train.run.start")
+        allow()
+        see("train.run.numbers")
+        let far = element("train.run.distance")
+        XCTAssertTrue(far.waitForExistence(timeout: 60), "It never found where it is")
+        reach(0.06)
+        photograph("real-1 going")
+
+        tap("train.run.pause")
+        see("train.run.paused")
+        let held = Double(far.label) ?? 0
+        sleep(6)
+        XCTAssertEqual(Double(far.label) ?? 0, held, accuracy: 0.011, "It went on while it was held")
+        tap("train.run.resume")
+        reach(held + 0.05)
+
+        // Closed on the way and opened again, it is still going.
+        let before = Double(far.label) ?? 0
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(far.waitForExistence(timeout: 30), "The run did not come back")
+        XCTAssertGreaterThanOrEqual(Double(far.label) ?? 0, before - 0.02)
+        reach(before + 0.05)
+        photograph("real-2 opened again")
+
+        try await server.stop()
+        tap("train.run.finish")
+        see("train.finish.save")
+        sleep(5)
+        photograph("real-3 finish")
+        tap("train.finish.save")
+        XCTAssertTrue(element("train.finish.saved").waitForExistence(timeout: 90), "It does not say it is kept")
+        XCTAssertEqual(element("train.finish.caption").label, "XP waiting")
+        photograph("real-4 no signal")
+
+        try await server.start()
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        let paid = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'XP'"), object: element("train.finish.caption"))
+        XCTAssertEqual(XCTWaiter.wait(for: [paid], timeout: 90), .completed, "It was not paid when the signal came back")
+        let total = Int(element("train.finish.total").label.filter(\.isNumber))
+        photograph("real-5 paid")
+        print("The run was paid \(total ?? 0) XP")
+        XCTAssertGreaterThan(total ?? 0, 0)
+    }
+
+    private func reach(_ kilometres: Double, line: UInt = #line) {
+        let far = element("train.run.distance"), end = Date().addingTimeInterval(90)
+        while Date() < end {
+            if (Double(far.label) ?? 0) >= kilometres { return }
+            sleep(1)
+        }
+        XCTFail("It did not reach \(kilometres) km: \(far.exists ? far.label : "no distance")", line: line)
+    }
+
+    /// Apple's own questions before the first run: what goes in Health, then where it is.
+    private func allow() {
+        let all = app.cells["UIA.Health.AuthSheet.AllCategoryButton"].firstMatch
+        if all.waitForExistence(timeout: 15) {
+            photograph("real-0 Health")
+            all.tap()
+            for _ in 0..<3 {
+                let next = app.buttons["UIA.Health.Allow.Button"].firstMatch
+                guard next.waitForExistence(timeout: 3) else { break }
+                for _ in 0..<3 where !next.isHittable { app.swipeUp() }
+                next.tap()
+            }
+        }
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allows = system.buttons["Allow While Using App"].firstMatch
+        if allows.waitForExistence(timeout: 15) { allows.tap() }
+    }
+}

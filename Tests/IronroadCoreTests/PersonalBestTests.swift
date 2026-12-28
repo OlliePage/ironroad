@@ -164,6 +164,21 @@ import Testing
         #expect(shown.gainKilograms == 10)
     }
 
+    @Test func aPageShowsOnlyRecordsItKnowsWithTheSetThatMadeThem() {
+        func record(_ kind: String = "mostReps", set: Int = 1, reps: Double = 9, figure: Double = 9, over previous: Double = 8) -> WorkoutRecordPayload {
+            .init(kind: kind, key: "bench-press", name: "Bench Press", skill: .chest, templateID: "BB", exerciseIndex: 0, setIndex: set,
+                  weightKilograms: 80, repetitions: reps, figure: figure, previousFigure: previous)
+        }
+        func shown(_ records: [WorkoutRecordPayload]?, frozenOriginal: Bool? = nil, sourceRemoved: Bool? = nil) -> [WorkoutRecordPayload] {
+            var page = detail([.init(index: 0, title: "Bench Press", templateID: "BB", sets: [loggedSet(0, kg: 80, reps: 9, type: "warmup"), loggedSet(1, kg: 80, reps: 9)])],
+                              bests: nil, frozenOriginal: frozenOriginal, sourceRemoved: sourceRemoved)
+            page.records = records
+            return page.presentableRecords
+        }
+        #expect(shown([record(), record("later"), record(set: 0), record(set: 2), record(reps: 10), record(over: 9), record(over: 0)]) == [record()])
+        #expect(shown(nil).isEmpty && shown([record()], frozenOriginal: true).isEmpty && shown([record()], sourceRemoved: true).isEmpty)
+    }
+
     @Test func everyBestInAWorkoutNamesItsExerciseItsSetAndTheGainInTheOrderLifted() throws {
         let bench = WorkoutNewBestPayload(key: "bench-press", name: "Bench Press", skill: .chest, templateID: "BB",
             exerciseIndex: 5, setIndex: 1, weightKilograms: 100, repetitions: 5,

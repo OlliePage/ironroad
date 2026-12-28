@@ -49,11 +49,13 @@ struct PadSettingsPage: View {
         .task(id: isActive) {
             guard isActive else { return }
             await screen.fadingSpeedStore?.refresh()
+            await screen.hevySwitch?.refresh()
             await screen.decayPauseStore?.refresh()
         }
         .padRefreshes(isActive) {
             await screen.readAlerts()
             await screen.fadingSpeedStore?.refresh()
+            await screen.hevySwitch?.refresh()
             await screen.decayPauseStore?.refresh()
         }
         .onChange(of: isActive) { if !isActive { form.putAway() } }
@@ -189,6 +191,8 @@ struct PadSettingsList: View {
             }
             .zIndex(page == shown ? 1 : 0)
         case .sound: PadSoundRow(settings: screen.settings, height: layout.rowHeight)
+        case .lockScreenPanel:
+            if let panel = screen.lockScreenPanel { SettingsLockScreenPanelRow(panel: panel, padHeight: layout.rowHeight) }
         case .welcome:
             PadSettingsRow(title: SettingsCopy.welcomeTitle, detail: SettingsCopy.welcomeDetail, symbol: "play",
                            height: layout.rowHeight, open: { openWelcome() })

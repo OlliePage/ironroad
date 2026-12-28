@@ -1,0 +1,97 @@
+import Foundation
+
+// What a workout recorded here says to Apple Health, and what distance and
+// heart rate say to it. The parts that hear and speak for Apple are behind the
+// protocols in `Apps/Shared/Train`; nothing here knows of them.
+
+public struct WorkoutRecordingKind: Codable, Sendable, Hashable {
+    public let activity: ActivityType
+    public let isIndoor: Bool
+
+    public init(activity: ActivityType, isIndoor: Bool) {
+        self.activity = activity
+        self.isIndoor = isIndoor
+    }
+}
+
+/// A workout as Apple Health now holds it.
+public struct SavedWorkout: Codable, Sendable, Equatable {
+    /// Health's own, in lower case, as `HealthActivitySubmission.workoutUUID` is.
+    public let id: String
+    public let start: Date
+    public let end: Date
+
+    public init(id: String, start: Date, end: Date) {
+        self.id = id
+        self.start = start
+        self.end = end
+    }
+}
+
+public enum WorkoutRecorderSave: Codable, Sendable, Equatable {
+    case saved(SavedWorkout)
+    case refused
+    /// Ten seconds went by. Health may still save it.
+    case noAnswer
+}
+
+public enum WorkoutRecorderState: Sendable, Equatable {
+    public enum Loss: String, Codable, Sendable { case refused, anotherApp, failed }
+
+    case idle, running, paused
+    /// Health is not recording it. The run goes on without.
+    case lost(Loss)
+}
+
+/// What the finish gives to Health.
+public struct RecordedFigures: Sendable, Equatable {
+    /// Ironroad's own ID for it, which Health keeps with it.
+    public let workoutID: String
+    public let kind: WorkoutRecordingKind
+    public let clock: ActiveClock
+    /// Nil when nothing was measured or typed.
+    public let metres: Double?
+    /// The total at every ten seconds of race time (`ActivityTrackSubmission`).
+    public let track: [Double]
+    /// Nil when there is no route to draw.
+    public let routeFile: URL?
+
+    public init(workoutID: String, kind: WorkoutRecordingKind, clock: ActiveClock, metres: Double?, track: [Double], routeFile: URL?) {
+        self.workoutID = workoutID
+        self.kind = kind
+        self.clock = clock
+        self.metres = metres
+        self.track = track
+        self.routeFile = routeFile
+    }
+}
+
+public struct DistanceReading: Sendable, Equatable {
+    public enum Signal: String, Codable, Sendable { case looking, good, lost, refused }
+
+    /// The total since START.
+    public let metres: Double
+    public let at: Date
+    public let signal: Signal
+
+    public init(metres: Double, at: Date, signal: Signal) {
+        self.metres = metres
+        self.at = at
+        self.signal = signal
+    }
+}
+
+public struct HeartRateReading: Sendable, Equatable {
+    public static let freshSeconds = 10.0
+
+    public let beats: Double
+    public let at: Date
+
+    public init(beats: Double, at: Date) {
+        self.beats = beats
+        self.at = at
+    }
+
+    /// An older one is not shown: it is not the player's heart now.
+    public func isFresh(at now: Date) -> Bool { now.timeIntervalSince(at) <= Self.freshSeconds }
+}

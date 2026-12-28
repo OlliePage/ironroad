@@ -1,9 +1,6 @@
 import CoreText
 import IronroadCore
 import SwiftUI
-#if canImport(UIKit)
-import UIKit
-#endif
 
 enum IronroadStyle {
     static let background = Color(hex: 0x141109)
@@ -316,8 +313,17 @@ enum HouseComma {
     static let pixelsBelowBaseline = 2
     static let pixelsPerEm: CGFloat = 16
 
+    /// The drawn comma as a piece of a line, its tail below the baseline.
+    ///
+    /// The offset is set on the `Text`: inside one, the image's own baseline
+    /// offset is ignored. A lowered run adds its drop to its font's descent,
+    /// which would make the line taller, so this run is set in the face at a
+    /// quarter size: one pixel of descent and two of drop stay inside the
+    /// line's four. An image's size does not follow the font's.
     static func text(size: CGFloat) -> Text {
         Text(image(size: size))
+            .font(IronroadStyle.houseFont(size: size / 4))
+            .baselineOffset(-CGFloat(pixelsBelowBaseline) * size / pixelsPerEm)
     }
 
     /// Image pixels per pixel of the face. Text does not honour an image's
@@ -328,18 +334,7 @@ enum HouseComma {
 
     static func image(size: CGFloat) -> Image {
         let scale = pixelsPerEm * CGFloat(oversample) / size
-        let below = CGFloat(pixelsBelowBaseline) * size / pixelsPerEm
-        #if canImport(UIKit)
-        // A UIImage's own baseline lets the tail hang below the text's
-        // baseline without making the line taller, which `baselineOffset`
-        // on the Text would.
-        let drawn = UIImage(cgImage: cgImage, scale: scale, orientation: .up)
-            .withRenderingMode(.alwaysTemplate)
-            .withBaselineOffset(fromBottom: below)
-        return Image(uiImage: drawn)
-        #else
         return Image(decorative: cgImage, scale: scale).renderingMode(.template)
-        #endif
     }
 
     /// White on clear, `oversample` image pixels to each pixel of the face;

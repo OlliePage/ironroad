@@ -223,7 +223,7 @@ struct HoneycombMouldTests {
         }
     }
 
-    @Test("The extended launcher shares sixteen full seams and every cell can pan to centre",
+    @Test("The extended launcher shares eighteen full seams and every cell can pan to centre",
           arguments: referenceCanvases)
     func extendedLauncherSlotsAndReachability(canvas: (width: Double, height: Double)) {
         let metrics = WatchHoneycombMetrics(canvasWidth: canvas.width, canvasHeight: canvas.height,
@@ -254,8 +254,8 @@ struct HoneycombMouldTests {
                 }}.count == 2)
             }
         }
-        #expect(seams == 16)
-        #expect(origins.count == 9)
+        #expect(seams == 18)
+        #expect(origins.count == 10)
     }
 
     private func projectedFace(

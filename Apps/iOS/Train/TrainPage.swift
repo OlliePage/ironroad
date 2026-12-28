@@ -28,6 +28,8 @@ struct TrainPage: View {
                     ScrollView { PhoneConnectPrompt() }
                 } else if let home = store.home, home.parts[.lift] {
                     page(home, in: proxy.size)
+                } else if let run {
+                    ScrollView { TrainRunTile(isPad: shellLayout.style == .pad, open: run) }
                 }
             }
         }
@@ -42,7 +44,21 @@ struct TrainPage: View {
         .task(id: routineRead) {
             if let id = routineRead.routineID { await store.read(routineID: id) }
         }
+        .overlay(alignment: .bottom) {
+            if !place.isRoutineOpen || shellLayout.style == .pad { UndoStrip(store: store.routines).padding(.bottom, 10) }
+        }
+        // Deleted here, or on another device while it was open.
+        .onChange(of: store.routines.page == nil) { _, isGone in
+            if isGone, place.isRoutineOpen { place.closeRoutine(store) }
+        }
         .containerIdentifier("train.page")
+    }
+
+    /// The set-up of a run. Nil while it is switched off, where this device cannot
+    /// record one, and while a workout is going: there is one at a time.
+    private var run: (() -> Void)? {
+        guard store.home?.parts[.run] == true, place.run.source != nil, store.workout == nil else { return nil }
+        return place.run.setUp
     }
 
     private var waitsForSignal: Bool { isInFront && store.homeProblem == .noSignal }
@@ -71,32 +87,63 @@ struct TrainPage: View {
     private func page(_ home: TrainHomePayload, in size: CGSize) -> some View {
         let layout = TrainPageLayout.make(size: size, widestList: 340)
         let chosen = Self.chosen(in: home, place: place)
-        let isRoutineOpen = place.isRoutineOpen && shellLayout.style == .pad
-        if layout.columns == 2 || isRoutineOpen {
-            PadTrainPage(home: home, chosen: chosen, opened: store.opened, plan: store.plan, isRoutineOpen: isRoutineOpen,
-                         snapshots: skills.snapshots, layout: layout, start: start, choose: choose, open: open)
+        if place.isRoutineOpen, shellLayout.style == .pad {
+            routine(layout)
+        } else if place.isRoutineListOpen, shellLayout.style == .pad {
+            RoutineListPage(routines: home.routines, canMake: canMake, isPad: true, open: open, make: { place.makeRoutine(store) },
+                            close: { place.isRoutineListOpen = false })
+        } else if layout.columns == 2 {
+            PadTrainPage(home: home, chosen: chosen, snapshots: skills.snapshots, layout: layout, start: start, choose: choose, open: open,
+                         startEmpty: startEmpty(home), openList: openList, run: run)
         } else {
             TrainScreen(home: home, chosen: chosen, snapshots: skills.snapshots,
-                        sizes: size.width < 500 ? .phone : .pad, start: start, choose: choose)
+                        sizes: size.width < 500 ? .phone : .pad, start: start, choose: choose, open: open,
+                        startEmpty: startEmpty(home), openList: openList, run: run)
         }
     }
 
+    /// On iPad a routine is this page's own. On iPhone it has the screen (`RoutineHost`).
+    @ViewBuilder
+    private func routine(_ layout: TrainPageLayout) -> some View {
+        if let page = store.routines.page {
+            if layout.columns == 2 {
+                PadTrainRoutine(store: store.routines, place: place, page: page, exercises: store.exerciseList.exercises, layout: layout,
+                                start: { place.startRoutine(store) }, close: { place.closeRoutine(store) })
+            } else {
+                RoutinePage(store: store.routines, place: place, page: page, exercises: store.exerciseList.exercises, showsName: false, margin: 0,
+                            start: { place.startRoutine(store) }, close: { place.closeRoutine(store) })
+            }
+        }
+    }
+
+    private var canMake: Bool { !store.exerciseList.exercises.isEmpty }
+    private var openList: (() -> Void)? { canMake ? { place.isRoutineListOpen = true } : nil }
+
     private func choose(_ routineID: String) { place.chosenRoutineID = routineID }
 
-    private func open(_ routineID: String) {
-        guard shellLayout.style == .pad else { return }
-        place.chosenRoutineID = routineID
-        place.isRoutineOpen = true
+    private func open(_ routineID: String) { place.openRoutine(routineID, store) }
+
+    private func startEmpty(_ home: TrainHomePayload) -> (() -> Void)? {
+        guard home.routines.isEmpty, home.suggested == nil, !store.exerciseList.exercises.isEmpty else { return nil }
+        return {
+            begin {
+                let isNew = store.workout == nil
+                try await store.startEmpty()
+                if isNew { place.panel = .addExercises }
+            }
+        }
     }
 
     /// START, or back to the workout that is already going.
-    private func start(_ routineID: String) {
+    private func start(_ routineID: String) { begin { try await store.start(routineID: routineID) } }
+
+    private func begin(_ start: @escaping () async throws -> Void) {
         guard !isStarting else { return }
         isStarting = true
         Task {
             defer { isStarting = false }
             // The store says why beside the title when it cannot.
-            guard (try? await store.start(routineID: routineID)) != nil else { return }
+            guard (try? await start()) != nil else { return }
             openWorkout()
         }
     }

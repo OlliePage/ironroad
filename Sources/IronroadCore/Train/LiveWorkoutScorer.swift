@@ -381,7 +381,7 @@ public struct LiveWorkoutScorer: Sendable {
 
     /// The workout with every set still to do done as planned, in the order it
     /// would be asked for. One whose plan says too little to be done is taken out.
-    private func finished(_ workout: LiveWorkout, at instant: Date) -> LiveWorkout {
+    func finished(_ workout: LiveWorkout, at instant: Date) -> LiveWorkout {
         var workout = workout
         // Never before a set already logged: the phone's clock may have moved.
         var loggedAt = workout.blocks.flatMap(\.rows).compactMap(\.loggedAt).reduce(instant, max)

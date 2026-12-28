@@ -29,7 +29,7 @@ struct LiveWorkoutPresentationTests {
     ])
     func boards(_ drawn: Drawn) throws {
         let scene = try #require(TrainBoards.scene(for: drawn.board)), store = Self.store()
-        store.adopt(home: TrainFixture.home, opened: nil, workout: scene.workout, problem: nil)
+        store.adopt(home: TrainFixture.home, routine: nil, workout: scene.workout, problem: nil)
         if let tap = scene.tap { store.log(tap) }
         let workout = try #require(store.workout), reading = try #require(store.reading)
         #expect(abs(reading.total - drawn.total) <= Double(max(2, workout.blocks.map(\.loggedCount).reduce(0, +))))
@@ -51,7 +51,7 @@ struct LiveWorkoutPresentationTests {
             exercises: [.init(templateID: first.templateID, title: longest, notes: nil, supersetID: nil, restSeconds: 150, targets: first.targets)],
             figures: .init(player: start.figures.player, exercises: [figures]), lastXP: 11_571)
         let store = Self.store(), place = TrainPlace()
-        store.adopt(home: TrainFixture.home, opened: nil, workout: LiveWorkout(payload, id: UUID(), at: TrainFixture.instant), problem: nil)
+        store.adopt(home: TrainFixture.home, routine: nil, workout: LiveWorkout(payload, id: UUID(), at: TrainFixture.instant), problem: nil)
         let host = try WorkoutViewHost(LiveWorkoutScreen(store: store, place: place, workout: try #require(store.workout), isInFront: true,
                                                          isPad: false, contentPadding: 6).background(.black).preferredColorScheme(.dark))
         defer { host.close() }
@@ -154,7 +154,7 @@ struct LiveWorkoutPresentationTests {
 
     private static func page(_ board: TrainFixture.Board) throws -> WorkoutViewHost {
         let scene = try #require(TrainBoards.scene(for: board)), store = store(), place = TrainPlace()
-        store.adopt(home: TrainFixture.home, opened: nil, workout: scene.workout, problem: nil)
+        store.adopt(home: TrainFixture.home, routine: nil, workout: scene.workout, problem: nil)
         let host = try WorkoutViewHost(LiveWorkoutScreen(store: store, place: place, workout: try #require(store.workout), isInFront: true,
                                                          isPad: false, contentPadding: 6).background(.black).preferredColorScheme(.dark)
             // The same picture each time, so it is read the same.

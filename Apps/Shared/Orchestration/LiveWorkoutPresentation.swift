@@ -30,6 +30,8 @@ struct LiveWorkoutPresentation {
         let load: String?
         let count: String?
         let xp: XP
+        /// It beat a record, and has the rosette.
+        var hasRecord = false
     }
 
     // MARK: - An exercise
@@ -67,7 +69,7 @@ struct LiveWorkoutPresentation {
     /// next one: those after it are the same again, and `facts` counts them.
     func rows(_ block: LiveWorkout.Block) -> [Row] {
         let own = figures(block), kind = kind(block)
-        let marks = SetComparison.marks(block.rows.map(\.set.kind))
+        let marks = SetComparison.marks(block.rows.map(\.set.kind)), records = LiveRecords(workout)
         return zip(block.rows, marks).map { row, mark in
             let reference = LiveWorkout.RowReference(block: block.id, row: row.id), last = last(reference)
             let beaten = row.loggedAt == nil ? nil : SetComparison.line(row.set, last: last, kind: kind)
@@ -76,7 +78,7 @@ struct LiveWorkoutPresentation {
                        last: beaten ?? last.flatMap { Self.lastWords($0, kind: kind) }
                            ?? (own?.isFirstTime == true && own?.lastSets.isEmpty == true ? WorkoutLogCopy.firstTime : nil),
                        beatsLast: beaten != nil, load: Self.load(row.set, kind: kind), count: Self.count(row.set, kind: kind),
-                       xp: xp(row, own))
+                       xp: xp(row, own), hasRecord: !records.hits(for: row.id).isEmpty)
         }
         .filter { kind != .distance || $0.state != .toDo }
     }
@@ -213,14 +215,17 @@ struct LiveWorkoutPresentation {
 
     // MARK: - The set in hand
 
-    /// The count the strip opens on and rings: the routine's, else last time's,
-    /// else what the set already says, else eight. Steps of five seconds for a hold.
+    /// The count the strip opens on and rings: the set's own where it is not the
+    /// routine's, because the player changed it on the Lock Screen or took it
+    /// back; else the routine's, else last time's, else eight. Steps of five
+    /// seconds for a hold.
     func aim(_ row: LiveWorkout.RowReference) -> Int {
         guard let block = workout.block(row.block), let set = workout.row(row) else { return Self.usualAim }
         let sets = [set.target, last(row), set.set]
+        let changed = set.set.repetitions == set.target?.repetitions ? nil : set.set.repetitions
         let aim = kind(block) == .timed
             ? sets.lazy.compactMap { $0?.durationSeconds }.first.map { Int(($0 / Double(LiveWorkoutScorer.holdStep)).rounded()) }
-            : sets.lazy.compactMap { $0?.repetitions }.first
+            : changed ?? sets.lazy.compactMap { $0?.repetitions }.first
         return min(max(1, aim ?? Self.usualAim), LiveWorkoutScorer.stripLength(workout, row: row))
     }
 
@@ -361,7 +366,7 @@ enum SetHitMotion {
     static func below(_ time: Double) -> Double { pow(1 - min(1, max(0, time / riseTime)), 2) }
 
     /// The height at `x` of the curve CSS calls `cubic-bezier(a, b, c, d)`.
-    private static func bezier(_ x: Double, _ a: Double, _ b: Double, _ c: Double, _ d: Double) -> Double {
+    static func bezier(_ x: Double, _ a: Double, _ b: Double, _ c: Double, _ d: Double) -> Double {
         func at(_ t: Double, _ p: Double, _ q: Double) -> Double { 3 * (1 - t) * (1 - t) * t * p + 3 * (1 - t) * t * t * q + t * t * t }
         var low = 0.0, high = 1.0
         for _ in 0..<20 {

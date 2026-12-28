@@ -1,10 +1,16 @@
 import IronroadCore
 import SwiftUI
 
-/// Where the button a panel belongs to stands. Only the open panel's says so.
+/// Where the button a panel belongs to stands, and the set in hand if it is that set's.
+struct PanelAnchors {
+    let button: Anchor<CGRect>
+    var openSet: Anchor<CGRect>?
+}
+
+/// Only the open panel's button says where it is.
 struct PanelAnchorKey: PreferenceKey {
-    static let defaultValue: Anchor<CGRect>? = nil
-    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
+    static let defaultValue: PanelAnchors? = nil
+    static func reduce(value: inout PanelAnchors?, nextValue: () -> PanelAnchors?) { value = value ?? nextValue() }
 }
 
 /// What the columns of an exercise's sets hold.
@@ -60,6 +66,7 @@ struct LiveSetTable: View {
                         .padding(.top, row.id == rows.first?.id ? 2 : 0)
                         .padding(.bottom, sizes.panelGap)
                         .anchorPreference(key: HitPlaceKey.self, value: .bounds) { [.panel: $0] }
+                        .transformAnchorPreference(key: PanelAnchorKey.self, value: .bounds) { $0?.openSet = $1 }
                         .id(Self.currentID)
                 } else {
                     SetRowView(row: row, hit: hit?.row == row.id ? hit : nil, sizes: sizes, place: place,
@@ -198,9 +205,15 @@ struct SetBlock: View {
     var body: some View {
         let isOpen = place.panel == .kind(row.id)
         Button { place.panel = isOpen ? nil : .kind(row.id) } label: {
-            Text(row.mark)
-                .font(IronroadStyle.gameFont(size: sizes.blockText))
-                .foregroundStyle(row.state == .toDo && row.mark.first?.isNumber == true ? TrainPalette.toDoBlock : TrainPalette.mark(row.kind))
+            Group {
+                if row.hasRecord, !row.hasLetter {
+                    RecordRosette(size: sizes.rosette.row)
+                } else {
+                    Text(row.mark)
+                        .font(IronroadStyle.gameFont(size: sizes.blockText))
+                        .foregroundStyle(row.state == .toDo && !row.hasLetter ? TrainPalette.toDoBlock : TrainPalette.mark(row.kind))
+                }
+            }
                 .frame(width: sizes.block, height: sizes.block)
                 .background {
                     let shape = RoundedRectangle(cornerRadius: sizes.blockCorner), isLogged = row.state == .logged
@@ -212,9 +225,14 @@ struct SetBlock: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { isOpen ? $0 : nil }
+        .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { isOpen ? PanelAnchors(button: $0) : nil }
         .accessibilityIdentifier("train.block")
     }
+}
+
+private extension LiveWorkoutPresentation.Row {
+    /// W, F or D, which the rosette leaves in its place.
+    var hasLetter: Bool { mark.first?.isNumber != true }
 }
 
 /// A set that is logged, or still to do.
@@ -287,7 +305,9 @@ private struct SetRowView: View {
                 EmptyView()
             }
         } check: {
-            if isLogged {
+            if row.hasRecord, row.hasLetter {
+                RecordRosette(size: min(sizes.rosette.row, sizes.tickColumn))
+            } else if isLogged {
                 TrainCheck()
                     .stroke(TrainPalette.good, lineWidth: sizes.checkLine)
                     .padding(2)
@@ -350,7 +370,8 @@ struct CurrentSetPanel: View {
                 .frame(height: sizes.weight.height)
                 .padding(.leading, sizes.panelPadding.leading)
                 Spacer(minLength: 0)
-                RepStrip(xp: store.strip, step: kind == .timed ? LiveWorkoutScorer.holdStep : 1, aim: page.aim(row.id), sizes: sizes, log: log)
+                RepStrip(xp: store.strip, step: kind == .timed ? LiveWorkoutScorer.holdStep : 1, aim: page.aim(row.id),
+                         record: LiveRecords.rosette(page.workout, through: store.strip.count), sizes: sizes, log: log)
                     .modifier(TapsOnceStill())
                     // Another set starts its own strip, at its own aim. A new weight does not.
                     .id(row.id)
@@ -391,7 +412,7 @@ struct CurrentSetPanel: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { isOpen ? $0 : nil }
+        .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { isOpen ? PanelAnchors(button: $0) : nil }
         .accessibilityIdentifier("train.weight")
     }
 }
@@ -462,7 +483,7 @@ private struct DistanceCard: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { isOpen ? $0 : nil }
+        .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { isOpen ? PanelAnchors(button: $0) : nil }
         .accessibilityIdentifier(field == .time ? "train.time" : "train.distance")
     }
 }

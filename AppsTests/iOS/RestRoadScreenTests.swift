@@ -58,7 +58,7 @@ struct RestRoadScreenTests {
         let files = LiveWorkoutFiles(directory: FileManager.default.temporaryDirectory.appendingPathComponent(name))
         let store = LiveWorkoutStore(.init(client: { nil }, scope: { "one" }, energy: { nil }, now: { clock.now }, isReady: true, canLog: true,
                                            defaults: UserDefaults(suiteName: name)!, files: files))
-        store.adopt(home: TrainFixture.home, opened: nil, workout: LiveWorkout(TrainBoards.pushA, id: UUID(), at: clock.now), problem: nil)
+        store.adopt(home: TrainFixture.home, routine: nil, workout: LiveWorkout(TrainBoards.pushA, id: UUID(), at: clock.now), problem: nil)
         store.log(.repetitions(8))
         return Rested(store: store, clock: clock)
     }
@@ -144,7 +144,7 @@ struct RestRoadScreenTests {
         try Self.photograph(shell, "road-plates")
         // `simctl` cannot make a window narrow, so this is that board's photograph.
         shell.store.asDrawn = TrainBoards.drawn
-        shell.store.adopt(home: TrainFixture.home, opened: nil, workout: try #require(TrainBoards.scene(for: .padRestNarrow)).workout, problem: nil)
+        shell.store.adopt(home: TrainFixture.home, routine: nil, workout: try #require(TrainBoards.scene(for: .padRestNarrow)).workout, problem: nil)
         shell.host.window.frame = CGRect(x: 0, y: 0, width: 507, height: 834)
         // An iPad has less at its edges than the iPhone this runs on.
         shell.host.window.rootViewController?.additionalSafeAreaInsets = UIEdgeInsets(top: -38, left: 0, bottom: -14, right: 0)

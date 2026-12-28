@@ -249,6 +249,8 @@ and the whole panel can be turned off. Lifting gets the same panel with rest and
 its panel when rest reaches 0:00, so the panel must read correctly at zero by itself. **Ollie:** yes, a locked phone
 alerts when rest ends, "preferably via the live activity that will be on". The panel gives the alert whenever the app is able to, an ordinary alert
 does otherwise, never both, and neither if the player is already back. It is the second thing allowed to light the screen.
+The reps are changed there with −1 and +1, side by side between +15 s and Log set, because falling short is as common as doing one
+more (**Ollie**, 28 December 2026: yes).
 
 **Paused (Ollie).** Dusk falls and the runner stops and stretches. The ghost runs on, and the gap with it (changed on
 28 December 2026; it used to wait). "Paused 0:48" counts. Resume takes Pause's place in gold and Finish turns plain. The same

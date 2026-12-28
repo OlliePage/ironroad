@@ -95,10 +95,8 @@ public enum SkillLiftsPresentation {
         )
     }
 
-    /// "112.5 kg", "100 kg": en_GB, at most one decimal.
-    public static func kilograms(_ value: Double) -> String {
-        "\(trimmedDecimal(value)) kg"
-    }
+    public static func kilograms(_ value: Double) -> String { KilogramCopy.kilograms(value) }
+    public static func liftedKilograms(_ value: Double) -> String { KilogramCopy.liftedKilograms(value) }
 
     /// < 1,000 kg: "850 kg"; < 100 t: "12.5 t"; else "1,479 t".
     public static func volume(_ kilograms: Double) -> String {
@@ -126,13 +124,7 @@ public enum SkillLiftsPresentation {
         groupingFormatter.string(from: NSNumber(value: value.rounded())) ?? String(Int(value.rounded()))
     }
 
-    /// At most one decimal place, trailing zero dropped, en_GB grouping.
-    /// The shared formatter is never reconfigured per call: callers format from
-    /// several threads, and its zero-to-one fraction digits already drop ".0".
-    private static func trimmedDecimal(_ value: Double) -> String {
-        let rounded = (value * 10).rounded() / 10
-        return oneDecimalFormatter.string(from: NSNumber(value: rounded)) ?? String(rounded)
-    }
+    private static func trimmedDecimal(_ value: Double) -> String { KilogramCopy.trimmedDecimal(value) }
 
     private static let groupingFormatter: NumberFormatter = {
         let formatter = NumberFormatter()
@@ -141,17 +133,6 @@ public enum SkillLiftsPresentation {
         formatter.usesGroupingSeparator = true
         formatter.groupingSeparator = ","
         formatter.maximumFractionDigits = 0
-        return formatter
-    }()
-
-    private static let oneDecimalFormatter: NumberFormatter = {
-        let formatter = NumberFormatter()
-        formatter.locale = Locale(identifier: "en_GB")
-        formatter.numberStyle = .decimal
-        formatter.usesGroupingSeparator = true
-        formatter.groupingSeparator = ","
-        formatter.minimumFractionDigits = 0
-        formatter.maximumFractionDigits = 1
         return formatter
     }()
 

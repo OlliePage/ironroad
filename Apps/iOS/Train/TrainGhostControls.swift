@@ -1,0 +1,140 @@
+import IronroadCore
+import SwiftUI
+
+/// While paused: a slower or a faster ghost, or another one altogether.
+struct TrainGhostControls: View {
+    /// Nil with nobody.
+    let ghost: Ghost?
+    /// Those there are: last time, the usual and the best.
+    let offers: [GhostOffer]
+    let step: (_ isFaster: Bool) -> Void
+    let choose: (GhostOffer) -> Void
+    let stayAhead: () -> Void
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                Button(RaceWords.slower) { step(false) }
+                    .buttonStyle(TrainQuietButtonStyle(width: 92, height: 54, text: 22)).accessibilityIdentifier("train.run.slower")
+                HStack(spacing: 8) {
+                    if ghost != nil { GhostTile() }
+                    Text(verbatim: words).font(IronroadStyle.gameFont(size: 34)).foregroundStyle(JourneyScene.ghostName)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("train.run.ghost-pace")
+                }
+                .frame(maxWidth: .infinity)
+                Button(RaceWords.faster) { step(true) }
+                    .buttonStyle(TrainQuietButtonStyle(width: 92, height: 54, text: 22)).accessibilityIdentifier("train.run.faster")
+            }
+            HStack(spacing: 0) {
+                ForEach(offers.filter { [.lastTime, .usual, .best].contains($0.row) }) { offer in
+                    part(word(offer.row), isChosen: isChosen(offer.row)) { choose(offer) }
+                        .accessibilityIdentifier("train.run.ghost.\(offer.row)")
+                }
+                part(RaceWords.justAhead, isChosen: ghost?.kind == .justAhead, act: stayAhead).accessibilityIdentifier("train.run.ghost.justAhead")
+            }
+            .modifier(TrainPartsFrame(height: 46))
+        }
+    }
+
+    private var words: String {
+        guard let ghost else { return RaceWords.nobody }
+        return ghost.kind == .justAhead ? RaceWords.withYou : PaceUnit.perKilometre.words(ghost.secondsPerKilometre)
+    }
+
+    private func word(_ row: GhostOffer.Row) -> String {
+        row == .usual ? RaceWords.usualShort : row == .best ? RaceWords.bestShort : RaceWords.lastTime
+    }
+
+    private func isChosen(_ row: GhostOffer.Row) -> Bool {
+        switch ghost?.kind {
+        case .lastTime: row == .lastTime
+        case .usual: row == .usual
+        case .best: row == .best
+        default: false
+        }
+    }
+
+    private func part(_ word: String, isChosen: Bool, act: @escaping () -> Void) -> some View {
+        Button(word, action: act).buttonStyle(TrainPartStyle(isChosen: isChosen, text: 19))
+    }
+}
+
+/// One choice of a few that share a row.
+struct TrainPartStyle: ButtonStyle {
+    let isChosen: Bool
+    let text: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(IronroadStyle.gameFont(size: text))
+            .foregroundStyle(isChosen ? IronroadStyle.figure : IronroadStyle.cream)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { RoundedRectangle(cornerRadius: 7).fill(isChosen ? IronroadStyle.phoneSelectedTile : .clear) }
+            .brightness(configuration.isPressed ? 0.08 : 0)
+            .contentShape(Rectangle())
+    }
+}
+
+struct TrainPartsFrame: ViewModifier {
+    let height: CGFloat
+
+    func body(content: Content) -> some View {
+        content.padding(2).frame(height: height)
+            .background { RoundedRectangle(cornerRadius: 9).fill(Color(hex: 0x0E0C08)).strokeBorder(TrainPalette.quietEdge) }
+    }
+}
+
+/// A ghost's head and shoulders, beside its pace.
+private struct GhostTile: View {
+    var body: some View {
+        Color(hex: 0x26303A)
+            .overlay(alignment: .topLeading) { GhostFigure(brightness: 0.72, scale: 34.0 / 30).offset(x: -21.5, y: -2.3) }
+            .frame(width: 34, height: 34)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+    }
+}
+
+/// One drawing of the runner in the ghost's colour.
+struct GhostFigure: View {
+    var brightness: Float = 1
+    /// Points to one pixel of the art.
+    var scale: CGFloat = 1
+
+    var body: some View {
+        Canvas { context, _ in
+            context.addFilter(.colorMatrix(.lit(red: 1.755 * brightness, green: 1.86 * brightness, blue: 1.946 * brightness)))
+            context.draw(Image("TrainRunStride").interpolation(.none), in: CGRect(x: 0, y: 0, width: 864 * scale, height: 56 * scale))
+        }
+        .frame(width: 72 * scale, height: 56 * scale)
+        .clipped()
+    }
+}
+
+/// The road, or the figures alone.
+struct TrainRunViewSwitch: View {
+    @Binding var showsRoad: Bool
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button { showsRoad = true } label: { road }
+                .buttonStyle(TrainPartStyle(isChosen: showsRoad, text: 20)).frame(width: 46).accessibilityIdentifier("train.run.show-road")
+            Button("12") { showsRoad = false }
+                .buttonStyle(TrainPartStyle(isChosen: !showsRoad, text: 20)).frame(width: 46).accessibilityIdentifier("train.run.show-figures")
+        }
+        .padding(2)
+        .frame(height: 42)
+        .background { RoundedRectangle(cornerRadius: 8).fill(IronroadStyle.background.opacity(0.85)).strokeBorder(TrainPalette.quietEdge) }
+    }
+
+    private var road: some View {
+        Canvas { context, _ in
+            for (top, foot) in [(8.0, 2.0), (16, 22)] {
+                context.stroke(Path { $0.addLines([CGPoint(x: top, y: 1), CGPoint(x: foot, y: 19)]) }, with: .color(IronroadStyle.cream), lineWidth: 2.5)
+            }
+            context.stroke(Path { $0.addLines([CGPoint(x: 12, y: 1), CGPoint(x: 12, y: 19)]) }, with: .color(IronroadStyle.figure),
+                           style: StrokeStyle(lineWidth: 2.5, dash: [4, 3]))
+        }
+        .frame(width: 24, height: 20)
+    }
+}

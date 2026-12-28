@@ -1,13 +1,19 @@
 import Foundation
 import IronroadCore
 
+/// What a routine's page has to say about a change to it.
+enum RoutineNotice: CaseIterable {
+    case ownVersion, exerciseRemoved, routineDeleted, versionDeleted
+    case notSavedYet, changedElsewhere, deletedElsewhere, notDeleted, refused
+}
+
 /// The words of TRAIN and of a workout logged in Ironroad, in one table so
 /// that `DisplayCopyRegistry` can judge them. They register under
 /// `workoutLog`, which may name an exercise, a load and a set, because logging
 /// one has to; the rest of the app may not.
 public enum WorkoutLogCopy {
-    public static let title = ShellDestination.train.title
-    public static let compactTitle = ShellDestination.train.compactTitle
+    /// The tab's own (`ShellDestination.train`). The Lock Screen's extension has this file and not that one.
+    public static let title = "Train", compactTitle = "TRAIN"
     public static let start = "START"
     public static let inReach = "IN REACH TODAY"
     public static let noRoutines = "Your routines show here"
@@ -15,7 +21,6 @@ public enum WorkoutLogCopy {
     public static let serverBusy = "Ironroad isn't answering"
     public static let tryAgain = "Try again"
     public static let warmUp = "Warm-up set"
-    public static let sessionPays = "This session pays"
 
     public static let finish = "Finish"
     public static let finishAll = "FINISH"
@@ -49,6 +54,12 @@ public enum WorkoutLogCopy {
     /// The alert when a rest ends on a locked screen.
     public static let restIsOver = "Rest is over"
 
+    /// The Lock Screen's panel, beside `allSetsDone`, `finish` and `xpWaiting`.
+    public static let restHead = "Rest", logSet = "Log set", open = "Open", fifteenMore = "+15 s", oneRepFewer = "−1", oneRepMore = "+1"
+    /// Its row in Settings.
+    public static let lockScreenPanel = "Lock Screen panel", whileLocked = "Your workout while the screen is locked."
+    public static let liveActivitiesOff = "Live Activities are off for Ironroad in the Settings app."
+
     /// At the head of the line on the rest road.
     public static func heading(_ kind: RestLine.Kind) -> String { kind == .note ? "Your note" : "Did you know?" }
     /// Beside the weight on the rest road: what to do before the next set.
@@ -60,6 +71,31 @@ public enum WorkoutLogCopy {
         case .justTheBar: "Just the bar"
         case .inEachHand(let kilograms): "\(number(kilograms)) in each hand"
         }
+    }
+
+    /// On the pill as a record falls: which it is, and by itself at the right its figure.
+    public static func recordName(_ line: RecordLine) -> String {
+        switch line {
+        case .record(.oneRepMax, _): "Best one-rep max"
+        case .record(.heaviestWeight, _): "Best weight"
+        case .record(.mostReps, _): "Most reps"
+        case .record(.biggestSet, _): "Biggest set"
+        case .moreThanYouWeigh: "More than you weigh"
+        }
+    }
+    public static func recordFigure(_ line: RecordLine) -> String {
+        switch line {
+        case .record(.mostReps, let count): number(count)
+        case .record(.heaviestWeight, let kilograms), .moreThanYouWeigh(let kilograms): KilogramCopy.liftedKilograms(kilograms)
+        case .record(_, let kilograms): KilogramCopy.kilograms(kilograms)
+        }
+    }
+
+    /// Under the weight of a barbell: the whole of what goes on it.
+    static func onTheBar(_ load: PlateRule.Load) -> String {
+        if load.isLighterThanBar { return "Lighter than the bar" }
+        if load.leftOver > 0 { return "\(number(load.leftOver)) kg more than these plates make" }
+        return advice(load.eachSide.isEmpty ? .justTheBar : .eachSide(load.eachSide))
     }
 
     public static func rest(_ clock: String) -> String { "Rest \(clock)" }
@@ -85,6 +121,26 @@ public enum WorkoutLogCopy {
     public static func updateToSend(on device: String) -> String { "Update Ironroad to send a finished workout kept on this \(device)." }
     public static func unsentCouldNotBeRead(on device: String) -> String {
         "A finished workout on this \(device) could not be read, so it was not sent. Its file has been kept."
+    }
+
+    // A routine's own page.
+    public static let deleteRoutine = "Delete routine", routines = "Routines", newRoutine = "NEW ROUTINE", anotherRoutine = "New routine"
+    public static let makeYourOwn = "MAKE YOUR OWN", threeToStart = "Three to start you off.", changeAnything = "Change anything you like."
+    public static let undo = "Undo", restLabel = "rest", addWeight = "Add kg"
+    public static let noExercisesYet = "No exercises yet"
+    public static func noWeightYet(sets count: Int) -> String { "\(sets(count)), no weight yet" }
+    static func routineNotice(_ kind: RoutineNotice) -> String {
+        switch kind {
+        case .ownVersion: "Your own version now. The one in Hevy stays as it was."
+        case .exerciseRemoved: "Exercise removed"
+        case .routineDeleted: "Routine deleted"
+        case .versionDeleted: "Your version is gone. The one from Hevy is back."
+        case .notSavedYet: "Not saved yet. It goes when there is signal."
+        case .changedElsewhere: "Changed on another device. This is the newest copy."
+        case .deletedElsewhere: "Deleted on another device."
+        case .notDeleted: "Not deleted. That needs a signal."
+        case .refused: "Ironroad could not keep that change."
+        }
     }
 
     // The finish.
@@ -113,12 +169,56 @@ public enum WorkoutLogCopy {
     public static let refusedAsTooLarge = "This workout is too big to send, so it has no XP."
     public static let refusedAsConflict = "Ironroad already has this workout with other sets in it."
 
+    // Settings, where the player chooses whose workouts count.
+    public static let everyWorkoutCounts = "Every workout counts"
+    public static let logHere = "Log here", bringInTheRest = "Bring in the rest"
+    public static let paysAsYouGo = "Pays as you go"
+    public static let appleHealth = "Apple Health"
+    public static let healthBrings = "Swims, rides, anything your Watch records"
+    public static let healthIsOff = "Off. What you have stays."
+    public static let hevyBrings = "Any workout you save there"
+    public static let hevyCameBackOn = "Workouts you finished while it was off stay out."
+    /// Ends "To choose which workouts count, reconnect with a full setup code".
+    static let chooseWhatCounts = "choose which workouts count"
+    public static let notChangedWithoutSignal = "Not changed. Try again when you have signal."
+    public static let notChanged = "Not changed. Ironroad isn't answering."
+    /// `since` is nil until the server has said.
+    static func hevyIsOff(since: Date?, now: Date, calendar: Calendar = .current) -> String {
+        guard let since else { return "Off. What you have stays, and so do your routines." }
+        let day = calendar.isDate(since, inSameDayAs: now) ? "today" : shortDate(since, now: now, calendar)
+        return "Off since \(day). What you have stays, and so do your routines."
+    }
+
+    /// The day a workout was done: "Today", "Friday" within the week, and "3 Jan" before it.
+    static func dayDone(_ instant: Date, now: Date, calendar: Calendar = .current) -> String {
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: instant), to: calendar.startOfDay(for: now)).day ?? 0
+        if days <= 0 { return "Today" }
+        guard days < 7 else { return shortDate(instant, now: now, calendar) }
+        var weekday = Date.FormatStyle.dateTime.weekday(.wide)
+        weekday.timeZone = calendar.timeZone
+        return weekday.format(instant)
+    }
+
+    private static func shortDate(_ instant: Date, now: Date, _ calendar: Calendar) -> String {
+        var day = Date.FormatStyle.dateTime.day().month(.abbreviated)
+        if !calendar.isDate(instant, equalTo: now, toGranularity: .year) { day = day.year() }
+        day.timeZone = calendar.timeZone
+        return day.format(instant)
+    }
+
     public static func discard(sets count: Int) -> String { "Discard \(sets(count))?" }
     /// Of the sets, and of a workout that is to be removed.
     public static func cannotBeBroughtBack(_ count: Int) -> String {
         count == 1 ? "It can't be brought back." : "They can't be brought back."
     }
     public static func keep(_ count: Int) -> String { count == 1 ? "Keep it" : "Keep them" }
+
+    // On the Watch, whose pages have room for a word where the iPhone has a line.
+    public static let newOnWatch = "New", saveOnWatch = "Save workout", startOnWatch = "Start"
+    public static let discardThis = "Discard this workout?", doneOnWatch = "Done", keepOneOnWatch = "Keep one"
+    public static func exercises(_ count: Int) -> String { count == 1 ? "1 exercise" : "\(count) exercises" }
+    /// What Discard takes: "16 sets and 12,450 XP will go".
+    public static func willGo(sets count: Int, xp: String?) -> String { sets(count) + (xp.map { " and \($0) XP" } ?? "") + " will go" }
 
     /// "52 min", to the nearest, because the seconds are not shown.
     public static func minutes(_ seconds: TimeInterval) -> String { "\(max(1, Int((seconds / 60).rounded()))) min" }
@@ -134,7 +234,7 @@ public enum WorkoutLogCopy {
         }
         var day = Date.FormatStyle.dateTime.day().month(.abbreviated).year()
         day.timeZone = calendar.timeZone
-        return "\(instant.formatted(day)), \(time)"
+        return "\(day.format(instant)), \(time)"
     }
 
     public static func sets(_ count: Int) -> String { count == 1 ? "1 set" : "\(count) sets" }
@@ -194,7 +294,19 @@ public enum WorkoutLogCopy {
                          distanceMetres: set.distanceMetres), kind: kind)
     }
 
-    private static func reps(_ count: Int) -> String { count == 1 ? "1 rep" : "\(count) reps" }
+    /// The Lock Screen's: "80 kg × 8", or whichever of the two there is.
+    static func aim(load: String?, repetitions: Int?) -> String? {
+        guard let load else { return repetitions.map(reps) }
+        return load + (repetitions.map { " × \($0)" } ?? "")
+    }
+
+    /// Of the last set done: "+1,747 XP".
+    static func earned(_ xp: Int?) -> String { xp.map { "\(XPFormat.signed(Double($0))) XP" } ?? xpWaiting }
+
+    /// The same set in the Dynamic Island: "1/4".
+    static func count(_ number: Int, of count: Int) -> String { "\(number)/\(count)" }
+
+    static func reps(_ count: Int) -> String { count == 1 ? "1 rep" : "\(count) reps" }
 
     /// As the set table writes them: weight added has a plus, help a minus, and
     /// nothing added or taken off is a plain body-weight set.
@@ -211,11 +323,12 @@ public enum WorkoutLogCopy {
     }
 
     static var all: [String] {
-        [title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp, sessionPays,
+        [title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp,
          finish, finishAll, allSetsDone, nextExercise, addSet, startNow, done, typeIt, getIntoPlace, stop, holdLonger, then, topLevel, toGo("893"), levelAtSave(42),
          firstTime, xpWaiting, setHead, lastHead, xpHead,
          kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet,
-         eachHand, added, ofHelp, ready, lastSet, restIsOver, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
+         eachHand, added, ofHelp, ready, lastSet, restIsOver,
+         restHead, logSet, open, fifteenMore, oneRepFewer, oneRepMore, aim(load: "80 kg", repetitions: 8) ?? "", count(1, of: 4), earned(1_747), lockScreenPanel, whileLocked, liveActivitiesOff, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
          size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4), round(4, of: 6),
          updateToFinish(on: "iPhone"), damagedAndKept(on: "iPhone"), couldNotOpen(on: "iPhone"), couldNotKeep(on: "iPhone"),
          updateToSend(on: "iPhone"), unsentCouldNotBeRead(on: "iPhone"), saveWorkout, keepGoing, keepGoingAlone, discard, noSetsYet, xpOnItsWay,
@@ -223,9 +336,15 @@ public enum WorkoutLogCopy {
          refusedAsTooLarge, refusedAsConflict, discard(sets: 1), discard(sets: 16), cannotBeBroughtBack(1), cannotBeBroughtBack(16),
          keep(1), keep(16), minutes(3_100), heading(.note), heading(.fact), advice(.eachSide([20, 10, 1.25])), advice(.add(1.25)),
          advice(.takeOff(10)), advice(.justTheBar), advice(.inEachHand(28)),
+         deleteRoutine, routines, newRoutine, anotherRoutine, makeYourOwn, threeToStart, changeAnything, undo, restLabel, addWeight, noExercisesYet, noWeightYet(sets: 3),
+         onTheBar(PlateRule.load(15)), onTheBar(PlateRule.load(80.5)),
          xp, moreThanLastTime("879"), bestOneRepMax, struck, beatLastTime, best(104), newBests(2),
-         kinetics(3), openTheChest,
+         kinetics(3), openTheChest, newOnWatch, saveOnWatch, startOnWatch, discardThis, doneOnWatch, keepOneOnWatch, exercises(1), exercises(5),
+         willGo(sets: 16, xp: "12,450"), willGo(sets: 1, xp: nil),
          plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)]
+            + (LiftRecordKind.allCases.map { RecordLine.record($0, figure: 82.5) } + [.moreThanYouWeigh(kilograms: 82.5)])
+                .flatMap { [recordName($0), recordFigure($0)] }
+            + RoutineNotice.allCases.map(routineNotice) + exerciseList
     }
 
     /// Registers this table under `workoutLog`, the same way

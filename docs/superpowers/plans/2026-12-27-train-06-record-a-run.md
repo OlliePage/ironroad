@@ -424,8 +424,8 @@ shows today's "Same activity?" question (`PhoneActivityReceiptView`'s) with both
 
 Diaries: also post the outing (`diarySubmitOutings`) with the same workout ID when there is one, or with `runID` only when Health
 answered `refused`. After `noAnswer` nothing is posted, because Health's own copy may still arrive and would count twice. This
-works with "Recorded workouts" off. Ironroad's own workout is not skipped by `HealthWorkoutMapping`: any device that finds it
-sends the same ID and is told `duplicate`.
+works with "Recorded workouts" off. Ironroad's own workout is skipped by `HealthWorkoutMapping`, on every device: the run is paid
+only as it was sent here, and its copy in Health is never paid or asked about. The diaries still read the copy.
 
 - [ ] Failing tests in `AppsTests/iOS/LiveRunTests.swift` with `ScriptedRun` and a fake client: a 6 km run writes 200 points for
   2,000 s; `resumesFromEveryStep` stops after each step, rebuilds from disk and ends with one accepted submission of identical

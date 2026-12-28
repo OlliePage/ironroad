@@ -27,7 +27,7 @@ struct HoldRingTests {
             client: { nil }, scope: { "one" }, energy: { nil }, now: { TrainFixture.instant }, isReady: true, canLog: true,
             defaults: UserDefaults(suiteName: name)!,
             files: LiveWorkoutFiles(directory: FileManager.default.temporaryDirectory.appendingPathComponent(name))))
-        store.adopt(home: TrainFixture.home, opened: nil, workout: scene.workout, problem: nil)
+        store.adopt(home: TrainFixture.home, routine: nil, workout: scene.workout, problem: nil)
         let workout = try #require(store.workout), hold = try #require(workout.hold)
         guard case .holding(let elapsed, let left, let fill) = hold.phase(at: TrainFixture.instant) else {
             Issue.record("It is not going on")

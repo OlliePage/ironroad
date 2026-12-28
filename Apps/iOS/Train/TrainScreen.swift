@@ -99,7 +99,7 @@ struct TrainRoutineBigCard: View {
     let card: TrainRoutineCard
     let sizes: TrainSizes
     let start: () -> Void
-    /// iPad: a tap on the card, not on START, opens the routine's own page.
+    /// A tap on the card, not on START, opens the routine's own page.
     var open: (() -> Void)?
 
     private var skills: [Skill] { card.skills.prefix(3).compactMap(Skill.init(rawValue:)) }
@@ -161,6 +161,32 @@ struct TrainRoutineBigCard: View {
                     .layoutPriority(1)
             }
         }
+    }
+}
+
+/// For a player with no routines: a workout with nothing in it, to add to.
+struct EmptyWorkoutCard: View {
+    let sizes: TrainSizes
+    let start: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(WorkoutLogCopy.emptyWorkout)
+                .font(IronroadStyle.gameFont(size: sizes.title))
+                .foregroundStyle(IronroadStyle.figure)
+            TrainExerciseArt(templateID: nil)
+                .frame(width: 96, height: 96)
+                .frame(maxWidth: .infinity, minHeight: 112)
+            Button(WorkoutLogCopy.start, action: start)
+                .buttonStyle(TrainStartButtonStyle(height: sizes.start, text: sizes.startText))
+                .accessibilityIdentifier("train.start.empty")
+        }
+        .padding(sizes.cardPadding)
+        .background {
+            RoundedRectangle(cornerRadius: 8).fill(TrainPalette.card.opacity(0.93))
+                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(TrainPalette.edge) }
+        }
+        .containerIdentifier("train.empty-workout")
     }
 }
 
@@ -252,6 +278,12 @@ struct TrainScreen: View {
     let sizes: TrainSizes
     let start: (String) -> Void
     let choose: (String) -> Void
+    let open: (String) -> Void
+    /// Nil where there are routines, or no exercises to choose from.
+    let startEmpty: (() -> Void)?
+    /// The page of all the routines. Nil on a server with no exercises to make one from.
+    let openList: (() -> Void)?
+    var run: (() -> Void)?
 
     private static let card = "card"
 
@@ -259,10 +291,19 @@ struct TrainScreen: View {
         ScrollViewReader { scroll in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
+                    if let startEmpty { EmptyWorkoutCard(sizes: sizes, start: startEmpty).padding(.bottom, 8) }
                     if let chosen {
-                        TrainRoutineBigCard(card: chosen, sizes: sizes, start: { start(chosen.routineID) })
+                        TrainRoutineBigCard(card: chosen, sizes: sizes, start: { start(chosen.routineID) },
+                                            open: { open(chosen.routineID) })
                             .id(Self.card)
                         TrainInReach(levels: chosen.inReach, snapshots: snapshots, sizes: sizes)
+                    }
+                    if run != nil || openList != nil {
+                        HStack(spacing: sizes.tileGap) {
+                            if let run { TrainRunTile(isPad: sizes.start > 62, open: run) }
+                            if let openList { TrainRoutinesTile(isPad: sizes.start > 62, open: openList) }
+                        }
+                        .padding(.top, chosen == nil ? 0 : sizes.tileGap)
                     }
                     let others = home.routines.filter { $0.routineID != chosen?.routineID }
                     TrainRoutineList(routines: others, chosenID: nil, isEmpty: home.routines.isEmpty, sizes: sizes) { id in

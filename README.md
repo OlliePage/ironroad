@@ -868,7 +868,7 @@ is the highest rate *held* for thirty seconds inside any workout recorded in
 the trailing year, read the same bounded way and never a single spike from
 anywhere in Health (the first live award read a band low for exactly that
 reason); the age formula is the fallback, and a figure set by hand under
-Settings › Workouts from Health takes precedence. Since
+Settings › Every workout counts takes precedence. Since
 `pr-cardio-heart-rate-reserve` (scoring version 4, decision 38) the bands are
 measured on heart-rate reserve, the scale Fitness uses for its zones, from a
 resting heart rate read as the fortnight median of the Watch's daily figure (a

@@ -17,7 +17,10 @@ struct IronroadApp: App {
     @StateObject private var lampSpends: PhoneLampSpendBook
     /// The workout in progress, which no screen owns.
     @State private var liveWorkout: LiveWorkoutStore
+    /// The run being recorded. Nil where none can be.
+    @State private var liveRun: LiveRun?
     @StateObject private var watchGrantKeeper: WatchGrantKeeper
+    private let lockScreenPanel: TrainPanelHost
     @State private var keyboard = ShellKeyboard()
     private let runsLiveRefreshes: Bool
     #if DEBUG
@@ -207,6 +210,8 @@ struct IronroadApp: App {
         #endif
         settings.lampRelayHandler = { request in await lampSpends.relay(request) }
         _lampSpends = StateObject(wrappedValue: lampSpends)
+        // Rest ends once: on the Lock Screen's panel, or by an ordinary notice.
+        let lockScreen = TrainPanelController(panels: TrainPanelActivities(), defaults: .standard)
         let trainServices = LiveWorkoutStore.Services(
             client: {
                 settings.configuration.map {
@@ -216,17 +221,26 @@ struct IronroadApp: App {
             scope: { settings.accountScope },
             energy: { energyStore.isKnown ? RecoveryEnergyXPCalculator.tier(for: energyStore.balance) : nil },
             isReady: TrainBuild.isReady && !isUISmokeTest,
-            restAlert: LocalRestAlert(),
+            restAlert: RestEndAnnouncer(notice: LocalRestAlert(), panel: lockScreen, awake: AppAwake()),
             askForAlerts: {
                 await notifications.requestPermissionFromUser()
                 return notifications.authorizationState.permitsDelivery
             },
+            areAlertsAllowed: { await SystemPhoneNotificationCenter().authorizationState().permitsDelivery },
             health: isUISmokeTest ? nil : LiftHealthWriter())
         #if DEBUG
-        _liveWorkout = State(initialValue: TrainFixture.makeStore() ?? LiveWorkoutStore(trainServices))
+        let liveWorkout = TrainFixture.makeStore() ?? LiveWorkoutStore(trainServices)
         #else
-        _liveWorkout = State(initialValue: LiveWorkoutStore(trainServices))
+        let liveWorkout = LiveWorkoutStore(trainServices)
         #endif
+        _liveWorkout = State(initialValue: liveWorkout)
+        // A press on the Lock Screen can start the app with no scene, so what
+        // answers it stands before any window does, and as long as the app.
+        let lockScreenHost = TrainPanelHost(store: liveWorkout, panel: lockScreen)
+        TrainPanelBridge.handler = { action in await lockScreenHost.press(action) }
+        lockScreenPanel = lockScreenHost
+
+        _liveRun = State(initialValue: isUISmokeTest ? nil : RunRecording.make(settings: settings, cardio: cardioStore, inbox: notifications.inbox))
 
         // The same for the Watch asking for its own key.
         let watchGrantKeeper = WatchGrantKeeper(settings: settings, permitsWork: { !isUISmokeTest })
@@ -414,7 +428,9 @@ struct IronroadApp: App {
             .environment(keyboard)
             .environmentObject(settings)
             .environment(\.watchGrantKeeper, watchGrantKeeper)
+            .environment(\.lockScreenPanel, lockScreenPanel)
             .modifier(PhoneSignInUpkeep(settings: settings, isOn: runsLiveRefreshes))
+            .modifier(RunUpkeep(run: liveRun, settings: settings))
             .preferredColorScheme(.dark)
             #if DEBUG
             .task(id: settings.configurationVersion) {

@@ -1,0 +1,221 @@
+import Foundation
+import IronroadCore
+import Testing
+@testable import IronroadAppOrchestration
+
+@Suite("A run's pages")
+struct RunPresentationTests {
+    private static let start = Date(timeIntervalSince1970: 1_798_355_000)
+
+    /// At one steady speed, told every ten seconds.
+    private func run(_ activity: ActivityType = .running, isIndoor: Bool = false, planned: Double? = 6_000, metres: Double?, seconds: Double) -> RunBody {
+        var body = RunBody(runID: UUID(), activity: activity, isIndoor: isIndoor, plannedMetres: planned, startedAt: Self.start, distanceSource: .gps)
+        guard let metres else { return body }
+        for second in stride(from: 10, through: seconds, by: 10) { body.reach(metres * second / seconds, at: at(second)) }
+        body.reach(metres, at: at(seconds))
+        return body
+    }
+    private func at(_ seconds: Double) -> Date { Self.start.addingTimeInterval(seconds) }
+
+    @Test("Every fixed sentence is registered and passes the rule for logging")
+    func words() {
+        RunCopy.registerDisplayStrings()
+        let lines = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "trainRun" }.map(\.text)
+        #expect(lines.contains("Outdoor run") && lines.contains("Indoor walk") && lines.contains("Looking for you"))
+        for line in lines {
+            #expect(DisplayCopyPolicy.violations(in: line, context: "trainRun").isEmpty, "\(line)")
+            #expect(DeveloperWords.found(in: line).isEmpty, "\(line)")
+        }
+    }
+
+    @Test("How far goes from no distance to 42 km, and each kind keeps its own")
+    func aim() throws {
+        var aim = RunAim()
+        aim.kilometres = 1
+        aim.step(-1)
+        #expect(aim.words == "No distance" && aim.plannedMetres == nil && !aim.canGoNearer)
+        aim.step(-1)
+        #expect(aim.words == "No distance")
+        aim.step(1)
+        #expect(aim.words == "1 km" && aim.plannedMetres == 1_000)
+        aim.kilometres = 42
+        aim.step(1)
+        #expect(aim.words == "42 km" && !aim.canGoFurther)
+        aim.kind = RunAim.kinds[3]
+        aim.kilometres = 3
+
+        let defaults = try #require(UserDefaults(suiteName: "RunPresentationTests"))
+        defer { defaults.removePersistentDomain(forName: "RunPresentationTests") }
+        aim.keep(in: defaults)
+        var again = RunAim.kept(in: defaults)
+        #expect(again == aim && again.words == "3 km")
+        again.kind = RunAim.kinds[0]
+        #expect(again.words == "42 km")
+    }
+
+    @Test("Beside a ghost the third figure is the gap, and its pace is the one to be quick by")
+    func againstAGhost() throws {
+        // 1,000 m in 330 s, and the ghost does a kilometre in 340.
+        var body = run(metres: 1_000, seconds: 330)
+        let alone = RunNumbers(RunReading(body: body, now: at(330), signal: .good))
+        #expect(alone.gap == nil && alone.average == "5:30")
+        body.race = RaceState(activity: .running, plannedMetres: 6_000, ghost: .init(kind: .lastTime, name: "Last time", raceSeconds: 340, distanceMetres: 1_000,
+                                                                                    headStartMetres: 0))
+        body.reachRace(at: at(330))
+        let raced = RunNumbers(RunReading(body: body, now: at(330), signal: .good))
+        #expect(raced.gap == .init(words: "+29 m", name: "Last time", isInFront: true) && raced.isFast)
+        // A pause is time you are not paid for and the ghost runs through.
+        body.clock.pause(at: at(330))
+        body.pauseRace(at: at(330))
+        let held = try #require(RunNumbers(RunReading(body: body, now: at(360), signal: .good)).gap)
+        #expect(!held.isInFront && held.words == "\u{2212}59 m")
+    }
+
+    @Test("Location is only for outdoors")
+    func location() {
+        var aim = RunAim()
+        let uses = RunAim.kinds.map { kind in
+            aim.kind = kind
+            return aim.usesLocation
+        }
+        #expect(uses == [true, false, true, false])
+    }
+
+    @Test("The figures on the way, from a steady run")
+    func numbers() {
+        let body = run(metres: 4_180, seconds: 1_408)
+        let worth = RunWorth(total: 25_377, bySkill: [:], next: .init(level: 62, metres: 813))
+        let page = RunNumbers(.init(body: body, now: at(1_408), signal: .good, worth: worth))
+        #expect(page.title == "Run" && page.distance == "4.18" && page.clock == "23:28")
+        #expect(page.pace == "5:37" && page.average == "5:37" && page.isFast)
+        #expect(page.xp == "25,377 XP" && page.next == "62 in 820 m")
+        #expect(page.splits.map(\.kilometre) == [1, 2, 3, 4] && page.splits.allSatisfy { $0.time == "5:37" && $0.isFast })
+        // No strap: nothing stands in its place.
+        #expect(page.beats == nil && page.zones.isEmpty && page.paused == nil)
+    }
+
+    @Test("A slower kilometre has a shorter bar and is not called fast")
+    func splits() {
+        var body = run(metres: 1_000, seconds: 300)
+        for second in stride(from: 310.0, through: 660, by: 10) { body.reach(1_000 + (second - 300) / 360 * 1_000, at: at(second)) }
+        let page = RunNumbers(.init(body: body, now: at(660), signal: .good))
+        #expect(page.splits.map(\.time) == ["5:00", "6:00"] && page.splits.map(\.isFast) == [true, false])
+        #expect(page.splits[0].length > page.splits[1].length)
+        #expect(page.xp == "XP waiting" && page.next == nil)
+    }
+
+    @Test("Before the first fix it is looking, with no 0 anywhere")
+    func looking() {
+        let page = RunNumbers(.init(body: run(metres: nil, seconds: 0), now: at(12), signal: .looking))
+        #expect(page.isLooking && page.distance == nil && page.pace == nil && page.average == nil && page.xp == nil && page.clock == "0:12")
+    }
+
+    @Test("With nothing to measure it there is a clock, and no figure that is 0 or a dash", arguments: [nil, DistanceReading.Signal.refused])
+    func clockOnly(_ signal: DistanceReading.Signal?) {
+        let worth = RunWorth(total: 0, bySkill: [:], next: .init(level: 3, metres: 40))
+        let page = RunNumbers(.init(body: run(isIndoor: true, metres: nil, seconds: 0), now: at(95), signal: signal, worth: worth))
+        #expect(page.clock == "1:35" && !page.isLooking)
+        #expect([page.distance, page.pace, page.average, page.xp, page.next].allSatisfy { $0 == nil } && page.splits.isEmpty)
+    }
+
+    @Test("A heart rate is shown for ten seconds, with the time in each zone")
+    func heart() {
+        var body = run(metres: 4_180, seconds: 1_408)
+        for (zone, time) in [226.0, 384, 723, 75].enumerated() { body.zones.add(time, zone: zone + 1) }
+        var reading = RunReading(body: body, now: at(1_408), signal: .good, heart: .init(beats: 158.6, at: at(1_400)), heartZone: 4)
+        let page = RunNumbers(reading)
+        #expect(page.beats == "159" && page.zones.map(\.time) == ["3:46", "6:24", "12:03", "1:15", "0:00"])
+        #expect(page.zones.map(\.isNow) == [false, false, false, true, false] && page.zones[2].share == 1 && page.zones[4].isEmpty)
+        reading.now = at(1_411)
+        #expect(RunNumbers(reading).beats == nil && RunNumbers(reading).zones.isEmpty)
+    }
+
+    @Test("A pause stops the clock and says how long it has lasted")
+    func pause() {
+        var body = run(metres: 4_180, seconds: 1_408)
+        body.clock.pause(at: at(1_408))
+        let page = RunNumbers(.init(body: body, now: at(1_456), signal: .good))
+        #expect(page.paused == "Paused 0:48" && page.clock == "23:28")
+    }
+
+    // MARK: - The finish
+
+    private func history(metres: Double, race: Double) -> RunHistoryItem {
+        .init(id: "a", recordID: nil, title: "Outdoor run", startedAt: Self.start, activeSeconds: race, raceSeconds: race, distanceMetres: metres,
+              hasTrack: true, source: "ironroad")
+    }
+
+    @Test("Four figures, and nothing about sets")
+    func finish() {
+        var body = run(metres: 6_000, seconds: 2_008)
+        body.finishPressedAt = at(2_008)
+        let page = RunFinish(.init(body: body, now: at(9_000), signal: .good, before: history(metres: 6_000, race: 2_028)))
+        #expect(page.name == "Outdoor run" && page.figures.map(\.words) == ["6.00", "33:28", "5:35", "+59 m"])
+        #expect(page.figures.map(\.caption) == ["km", "Time", "Pace /km", "Last time"] && page.bothTimes == nil && page.canSave)
+        #expect(page.total == nil && page.skills.isEmpty)
+        #expect(!page.figures.contains { ($0.words + $0.caption).lowercased().contains("set") })
+    }
+
+    @Test("With no run before it there is no Last time")
+    func firstRun() {
+        let page = RunFinish(.init(body: run(metres: 6_000, seconds: 2_008), now: at(2_008), signal: .good))
+        #expect(page.figures.map(\.caption) == ["km", "Time", "Pace /km"])
+    }
+
+    @Test("After a pause both times are given, and Last time goes by the race's")
+    func finishAfterAPause() {
+        var body = run(metres: 6_000, seconds: 2_028)
+        body.clock.pause(at: at(2_028))
+        body.clock.resume(at: at(2_148))
+        body.finishPressedAt = at(2_148)
+        let page = RunFinish(.init(body: body, now: at(2_148), signal: .good, before: history(metres: 6_000, race: 2_028)))
+        #expect(page.bothTimes == "33:48 running, 35:48 in all")
+        #expect(page.figures.last == .lastTime("−355 m", isAhead: false))
+    }
+
+    @Test("What nothing measured is asked for, beginning at the distance that was set")
+    func typed() {
+        var body = run(isIndoor: true, planned: 3_000, metres: nil, seconds: 0)
+        body.finishPressedAt = at(1_200)
+        var page = RunFinish(.init(body: body, now: at(1_200), signal: nil))
+        #expect(page.asksHowFar && page.suggested == "3.00" && !page.canSave && page.figures.map(\.words) == ["20:00"])
+        body.typedMetres = 3_200
+        page = RunFinish(.init(body: body, now: at(1_200), signal: nil))
+        #expect(page.asksHowFar && page.canSave && page.figures.map(\.words) == ["20:00", "6:15"])
+    }
+
+    @Test("The skills of a run are always in the game's order")
+    func skills() {
+        var body = run(metres: 6_000, seconds: 2_008)
+        body.figures = TrainPlayerFigures(schemaVersion: 1, scoringVersion: 1, instant: Self.start, bodyMassKilograms: 80, energyMultiplier: 1,
+                                          trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: [])
+        let worth = RunWorth(total: 36_426, bySkill: [.hamstrings: 5_181, .calves: 5_181, .quads: 5_181.2, .conditioning: 5_181.4, .endurance: 15_701, .core: 0.2],
+                             next: nil)
+        let page = RunFinish(.init(body: body, now: at(2_008), signal: .good, worth: worth))
+        #expect(page.total == "36,426" && page.skills.map(\.skill) == [.endurance, .conditioning, .calves, .quads, .hamstrings])
+        #expect(page.skills.first?.toPay == "+15,701")
+    }
+
+    // MARK: - Kinetics
+
+    @Test("Nine Kinetics from 1,500 carried and 36,420 won")
+    func ninekinetics() throws {
+        let receipt = try Kinetics.forge(xp: 36_420, bankedUnits: 2 * Kinetics.unitsPerCoin + 1_500_000)
+        let before = try #require(KineticCard(receipt, isForged: false)), after = try #require(KineticCard(receipt, isForged: true))
+        #expect(before.title == "Next Kinetic" && before.words == "1,500 / 4,000 XP" && before.progress == 0.375 && !before.hasForged)
+        #expect(after.title == "9 Kinetics" && after.words == "1,920 / 4,000 XP" && after.hasForged)
+    }
+
+    @Test("Too little for one carries on towards the next")
+    func shortOfOne() throws {
+        let receipt = try Kinetics.forge(xp: 2_428, bankedUnits: 900_000)
+        let after = try #require(KineticCard(receipt, isForged: true))
+        #expect(after.title == "Next Kinetic" && after.words == "3,328 / 4,000 XP" && !after.hasForged)
+        #expect(KineticCard(receipt, isForged: false)?.words == "900 / 4,000 XP")
+    }
+
+    @Test("No receipt gives no card")
+    func noReceipt() {
+        #expect(KineticCard(nil, isForged: false) == nil)
+    }
+}

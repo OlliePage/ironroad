@@ -114,6 +114,8 @@ enum AccountTableManifest {
         .account("gear_drop_roll"),
         .special("grdb_migrations", "The migrations this database has had. An export names the last one; an erase leaves them all.",
                  columns: ["identifier"]),
+        .account("hevy_source_change"),
+        .account("hevy_workout_left_out"),
         .account("ingest"),
         .account("item_drink_operation"),
         .account("item_drink_source"),
@@ -170,6 +172,7 @@ enum AccountTableManifest {
             SQLite's own count of the last row number used in each table. An erase leaves it, so a number is never used \
             twice: a phone may still hold the old one as its place in a list.
             """, columns: ["name", "seq"]),
+        .account("train_routine"),
         .account("watch_key"),
         .account("workout_base_award"),
         .account("workout_calculation_receipt"),

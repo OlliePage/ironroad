@@ -18,6 +18,7 @@ struct PhoneRootScreen: View {
     @StateObject private var bodyMassHealthSync: BodyMassHealthSyncStore
     @StateObject private var decayPause: PhoneDecayPauseStore
     @StateObject private var fadingSpeed: PhoneFadingSpeedStore
+    @StateObject private var hevySwitch: PhoneHevySwitchStore
     @StateObject private var randomEvents: PhoneRandomEventStore
     @StateObject private var bagStore: PhoneBagStore
     @StateObject private var petStore: PhonePetStore
@@ -77,6 +78,7 @@ struct PhoneRootScreen: View {
     private let runsLiveRefreshes: Bool
     private let runsPauseRefreshes: Bool
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.lockScreenPanel) private var lockScreenPanel
     /// Missing from the review fixtures, which take no keyboard.
     @Environment(ShellKeyboard.self) private var keyboard: ShellKeyboard?
     @State private var firstRunHidesGame = false
@@ -142,7 +144,7 @@ struct PhoneRootScreen: View {
     /// The player has the workout open and nothing may come up over it. A window
     /// just made wide is a moment behind in opening TRAIN's page, and counts too:
     /// a result let through in that moment would close the workout.
-    private var workoutIsOpen: Bool { place.train.isWorkoutOpen && liveWorkout.hasPage && !fight.isInFight }
+    private var workoutIsOpen: Bool { (place.train.isWorkoutOpen && liveWorkout.hasPage || place.train.run.isOpen) && !fight.isInFight }
     /// The workout has the screen: all of an iPhone, or an iPad's TRAIN page.
     private var workoutIsInFront: Bool {
         workoutIsOpen && (shellLayout.style == .phone || shell.openDestination == .train)
@@ -207,6 +209,7 @@ struct PhoneRootScreen: View {
         _bodyMassHealthSync = StateObject(wrappedValue: bodyMassHealthSync ?? BodyMassHealthSyncStore(settings: settings))
         _decayPause = StateObject(wrappedValue: pauseStore?() ?? PhoneDecayPauseStore(settings: settings))
         _fadingSpeed = StateObject(wrappedValue: PhoneFadingSpeedStore(settings: settings))
+        _hevySwitch = StateObject(wrappedValue: PhoneHevySwitchStore(settings: settings))
         _randomEvents = StateObject(wrappedValue: randomEvents ?? PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
@@ -579,19 +582,28 @@ struct PhoneRootScreen: View {
             }
         }
         .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
+        .modifier(RoutineHost(store: liveWorkout, place: place.train, isPhone: shellLayout.style == .phone))
         .modifier(LiveWorkoutHost(store: liveWorkout, place: place.train, layout: shellLayout, isInFront: workoutIsInFront,
                                   inbox: outcomeInbox, services: pourServices, openTrain: openTrain, finishClosed: finishClosed))
+        .modifier(TrainRunHost(desk: place.train.run, isPad: shellLayout.style == .pad, inbox: outcomeInbox, services: pourServices,
+                               client: { [settings] in
+                                   settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) }
+                               }, refresh: workoutLifecycle.refresh, finishClosed: finishClosed))
         .task { widgetPublisher.synchronize() }
         .onChange(of: xpForecast.holding, initial: true) { _, workouts in widgetPublisher.share(holding: workouts) }
         .onOpenURL { url in
-            PhoneSkillsWidgetRoute.open(url, shell: &shell) {
-                shrinkWorkout()
+            @MainActor func closeWhatIsOver() {
                 fitnessGuideSource = nil
                 outcomeInbox.presentedDetail = nil
                 outcomeInbox.isShowingInbox = false
                 presentsRandomEvent = false
                 announcesRandomEvent = false
                 randomEventReservation = nil
+            }
+            if PhoneWorkoutRouter.shared.open(url) { return closeWhatIsOver() }
+            PhoneSkillsWidgetRoute.open(url, shell: &shell) {
+                shrinkWorkout()
+                closeWhatIsOver()
                 widgetDefersRandomEvent = true
                 widgetPresentationRevision &+= 1
             }
@@ -1324,9 +1336,10 @@ struct PhoneRootScreen: View {
         } else {
             // On iPad TRAIN's own tab leaves the workout for the page, a routine for
             // the list, and otherwise goes back to a workout that is going.
-            if destination == .train, shellLayout.style == .pad, liveWorkout.workout != nil || place.train.isRoutineOpen {
+            if destination == .train, shellLayout.style == .pad, liveWorkout.workout != nil || place.train.isRoutineOpen || place.train.isRoutineListOpen {
                 if workoutIsInFront { shrinkWorkout() }
-                else if place.train.isRoutineOpen, shell.openDestination == .train { place.train.isRoutineOpen = false }
+                else if place.train.isRoutineOpen, shell.openDestination == .train { place.train.closeRoutine(liveWorkout) }
+                else if place.train.isRoutineListOpen, shell.openDestination == .train { place.train.isRoutineListOpen = false }
                 else if liveWorkout.workout != nil { place.train.isWorkoutOpen = true }
                 if shell.openDestination != .train { shell.select(.train) }
                 return
@@ -1458,7 +1471,7 @@ struct PhoneRootScreen: View {
         return shellLayout.style == .phone || (fitnessGuideSource == nil && !outcomeInbox.isShowingInbox) ? count : nil
     }
 
-    private var isRoutineOpen: Bool { shell.openDestination == .train && place.train.isRoutineOpen }
+    private var isRoutineOpen: Bool { shell.openDestination == .train && (place.train.isRoutineOpen || place.train.isRoutineListOpen) }
 
     /// On iPad planning the week is a page of its own over Home, with its own name.
     private var plansWeek: Bool { shell.openDestination == .home && place.plan.isOpen }
@@ -1477,8 +1490,15 @@ struct PhoneRootScreen: View {
                 return PhoneShellTitle(text: workout.title, clockFrom: workout.startedAt, size: 34, colour: IronroadStyle.cream)
             }
             let size: CGFloat? = layout.panel.width < 760 ? nil : 36
-            if place.train.isRoutineOpen, let home = liveWorkout.home, let card = TrainPage.chosen(in: home, place: place.train) {
-                return PhoneShellTitle(text: card.title, size: size)
+            if place.train.isRoutineOpen {
+                let name = place.train.routineTitle(liveWorkout)
+                return PhoneShellTitle(text: name, field: AnyView(
+                    RoutineName(store: liveWorkout.routines, title: name, size: size ?? 30) { place.train.closeRoutine(liveWorkout) }
+                        .frame(maxWidth: 560)))
+            }
+            if place.train.isRoutineListOpen {
+                return PhoneShellTitle(text: WorkoutLogCopy.routines, field: AnyView(
+                    RoutineListTitle(size: 34) { place.train.isRoutineListOpen = false }))
             }
             return PhoneShellTitle(text: "TRAIN", size: size)
         default: return nil
@@ -1564,13 +1584,21 @@ struct PhoneRootScreen: View {
                 cardioStore: cardioStore,
                 prayerStore: prayerStore,
                 decayPauseStore: decayPause,
-                fadingSpeedStore: fadingSpeed
+                fadingSpeedStore: fadingSpeed,
+                lockScreenPanel: lockScreenPanel,
+                hevySwitch: hevySwitch,
+                workoutHistory: workoutHistory,
+                logsHere: showsTrain
             )
             if shellLayout.style == .pad {
                 PadSettingsPage(screen: screen, form: form, presentation: settingsPresentationID,
                                 isActive: shell.openDestination == .settings)
             } else {
+                #if DEBUG
+                (form.samples?.screen(in: screen, form: form) ?? screen).id(settingsPresentationID).task { await form.samples?.start() }
+                #else
                 screen.id(settingsPresentationID)
+                #endif
             }
         case .home:
             HomePage(

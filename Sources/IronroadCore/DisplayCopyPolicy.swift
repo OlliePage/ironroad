@@ -313,8 +313,9 @@ public enum DisplayCopyPolicy {
         /// instruction-tier context, because they also appear on
         /// notifications.
         public static let quest: Set<String> = ["clueScrolls", "randomEvents"]
-        /// The words of TRAIN and of a workout being logged (`WorkoutLogCopy`).
-        public static let workoutLog: Set<String> = ["workoutLog"]
+        /// The words of TRAIN and of a workout being logged (`WorkoutLogCopy`),
+        /// and of a run being recorded (`RunCopy`).
+        public static let workoutLog: Set<String> = ["workoutLog", "trainRun"]
 
         /// `context`'s tier: `.record`, `.quest` or `.workoutLog` if named above,
         /// `.instruction` for everything else, including a context this

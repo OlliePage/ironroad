@@ -26,6 +26,9 @@ struct LiftHistoryIsolationTests {
             // The health report reads only when a workout ended, to leave out
             // the ones from before the Hevy connection. Nothing is scored from it.
             "SQLiteMonitoringStore.swift",
+            // Reads what each exercise was last done with, to offer it in a
+            // workout. Nothing is scored from it.
+            "SQLiteTrainExerciseStore.swift",
         ]
         let sourcesRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

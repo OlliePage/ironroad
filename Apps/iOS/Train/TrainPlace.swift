@@ -17,12 +17,14 @@ final class TrainPlace {
         case typedHold(LiveWorkout.RowReference)
         /// The question on the finish.
         case discard
+        /// The list of exercises, for one in place of this, or for more.
+        case swap(UUID), addExercises
 
         /// The set it is about.
         var row: LiveWorkout.RowReference? {
             switch self {
             case .weight(let row), .kind(let row), .entry(let row, _), .typedHold(let row): row
-            case .discard: nil
+            case .discard, .swap, .addExercises: nil
             }
         }
     }
@@ -48,10 +50,32 @@ final class TrainPlace {
     /// On iPad the chosen routine is open as a page of its exercises.
     var isRoutineOpen = false
 
+    /// The page of all the routines, which a routine opened from it goes back to.
+    var isRoutineListOpen = false
+
+    /// The exercise whose sets are open on a routine's page, and which of them.
+    var routineExercise: UUID?
+    var routineSet: UUID?
+
+    func openExercise(_ id: UUID) {
+        panel = nil
+        routineSet = nil
+        routineExercise = routineExercise == id ? nil : id
+    }
+
+    func closeExercise() {
+        panel = nil
+        routineSet = nil
+        routineExercise = nil
+    }
+
     /// The rest road is up, over the sets.
     private(set) var isRoadOpen = false
     /// The set whose rest it has opened in: by itself it does so once in each.
     private var roadOpenedAfter: LiveWorkout.RowReference?
+
+    /// A run, from its set-up to its end.
+    let run = RunDesk()
 
     /// How tall the shrunk workout's bar has drawn itself. A long name makes it
     /// taller, and the shell gives it that room.
@@ -66,6 +90,9 @@ final class TrainPlace {
         showsRoutineList = false
         chosenRoutineID = nil
         isRoutineOpen = false
+        isRoutineListOpen = false
+        closeExercise()
+        run.close()
     }
 
     // MARK: - The rest road
@@ -74,19 +101,20 @@ final class TrainPlace {
     /// It fades in over the sets, and makes way at once for one just logged.
     static func roadFade(_ isOpening: Bool) -> Animation { .easeOut(duration: isOpening ? roadFadeTime : 0.2) }
 
-    private func moment(_ rest: LiveWorkout.Rest, _ workout: LiveWorkout, now: Date, isPad: Bool) -> RestRoad.Moment {
+    private func moment(_ rest: LiveWorkout.Rest, _ workout: LiveWorkout, now: Date, isPad: Bool, isBlocked: Bool = false) -> RestRoad.Moment {
         let hasOpened = roadOpenedAfter == rest.after
         // Only the iPhone's road, and a window's as narrow, has the next set on it.
         return .init(phase: RestRoad.phase(rest, now: now), face: workout.restFace ?? .road, isShown: isRoadOpen && hasOpened,
-                     hasOpened: hasOpened, isBlocked: panel != nil, carriesTheSet: !isPad)
+                     hasOpened: hasOpened, isBlocked: isBlocked || panel != nil, carriesTheSet: !isPad)
     }
 
     /// Not for a moment longer than the rest it opened in.
     func showsRoad(_ workout: LiveWorkout) -> Bool { isRoadOpen && workout.rest != nil && workout.rest?.after == roadOpenedAfter }
 
-    /// Opens or closes the road as the rule says at this moment.
-    func followRest(_ workout: LiveWorkout, now: Date, isPad: Bool) {
-        let shows = workout.rest.map { RestRoad.showsRoad(moment($0, workout, now: now, isPad: isPad)) } ?? false
+    /// Opens or closes the road as the rule says at this moment. A record being
+    /// shown blocks it, as an open panel does.
+    func followRest(_ workout: LiveWorkout, now: Date, isPad: Bool, isBlocked: Bool = false) {
+        let shows = workout.rest.map { RestRoad.showsRoad(moment($0, workout, now: now, isPad: isPad, isBlocked: isBlocked)) } ?? false
         if shows { roadOpenedAfter = workout.rest?.after }
         if isRoadOpen != shows { isRoadOpen = shows }
     }

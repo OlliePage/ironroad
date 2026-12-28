@@ -23,10 +23,19 @@ enum HealthWorkoutMapping {
     /// from its own scoring version, whether a `.other` workout is even kept
     /// once read: nothing changes while `ScoringVersion.current.activity`
     /// is nil.
+    ///
+    /// What Ironroad put into Health itself is left out, whatever it is: a
+    /// lift logged here or a run recorded here is paid when it is saved, and
+    /// its copy in Health is neither paid nor asked about. Only the
+    /// maximum-heart-rate read takes it, because a maximum is a maximum.
+    /// `sourceBundle` stands in for the workout's own in a test.
     static func workout(
         from workout: HKWorkout,
-        includingUnscoredActivities: Bool = false
+        includingUnscoredActivities: Bool = false,
+        sourceBundle: String? = nil
     ) -> RecordedCardioWorkout? {
+        guard includingUnscoredActivities
+            || !isIronroads(sourceBundle ?? workout.sourceRevision.source.bundleIdentifier) else { return nil }
         let mappedActivityType = activityType(for: workout.workoutActivityType)
         guard let activity = activity(for: workout.workoutActivityType)
             ?? ((includingUnscoredActivities || mappedActivityType != nil) ? CardioActivity.other : nil)
@@ -56,6 +65,12 @@ enum HealthWorkoutMapping {
             isIndoor: workout.metadata?[HKMetadataKeyIndoorWorkout] as? Bool ?? false,
             isFromWatch: isFromWatch
         )
+    }
+
+    /// The iPhone and iPad app, or the Watch's, whose name begins with it.
+    static func isIronroads(_ bundle: String) -> Bool {
+        let own = "uk.co.ollie.ironroad"
+        return bundle == own || bundle.hasPrefix(own + ".")
     }
 
     // MARK: - The activity table

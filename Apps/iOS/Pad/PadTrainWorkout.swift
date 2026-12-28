@@ -82,10 +82,14 @@ struct PadExerciseRow: View {
     }
 }
 
-/// iPad: a panel as a card over or beside the button it belongs to, with a
-/// notch that points at it.
+/// iPad: a panel as a card over, beside or some way under the button it belongs
+/// to, with a notch that points at it.
 struct PadPanelCard<Content: View>: View {
-    enum Side { case above, beside }
+    enum Side {
+        case above, beside
+        /// Under what ends at this height, with the button somewhere over it.
+        case under(CGFloat)
+    }
 
     let anchor: CGRect
     let page: CGSize
@@ -118,13 +122,17 @@ struct PadPanelCard<Content: View>: View {
 
     /// Where the card is, where its notch is within it, and which way that points.
     private var placed: (frame: CGRect, notch: CGPoint, edge: Angle) {
+        // On whole points, or the drawn bar's pixels come out uneven.
+        let x = min(max(8, anchor.midX - size.width / 2), max(8, page.width - size.width - 8)).rounded()
         switch side {
         case .above:
-            let x = min(max(8, anchor.midX - size.width / 2), max(8, page.width - size.width - 8))
             // Closer to its button where a keyboard leaves little room, because below it would hide the strip.
             let room = anchor.minY - size.height, isAbove = room >= 0
-            let frame = CGRect(x: x, y: isAbove ? room - min(gap, max(12, room)) : anchor.maxY + 16, width: size.width, height: size.height)
+            let frame = CGRect(x: x, y: (isAbove ? room - min(gap, max(12, room)) : anchor.maxY + 16).rounded(), width: size.width, height: size.height)
             return (frame, CGPoint(x: anchor.midX - x, y: isAbove ? size.height + 4 : -4), .degrees(isAbove ? 0 : 180))
+        case .under(let foot):
+            let frame = CGRect(x: x, y: (foot + WeightCardPlace.gap).rounded(), width: size.width, height: size.height)
+            return (frame, CGPoint(x: anchor.midX - x, y: -4), .degrees(180))
         case .beside:
             let (frame, isRight) = LogPageLayout.floating(size, beside: anchor, gap: 14, in: page)
             return (frame, CGPoint(x: isRight ? -4 : size.width + 4, y: min(max(24, anchor.midY - frame.minY), size.height - 24)),

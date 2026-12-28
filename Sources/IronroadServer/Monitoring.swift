@@ -326,6 +326,10 @@ public struct MonitoringMeasurements: Sendable, Equatable {
     public var filesystemUseError: String?
     /// The `archiveCount` counterpart to `filesystemUseError`.
     public var archiveCountError: String?
+    /// The player has switched Hevy off, so it is meant to be silent.
+    public var hevyIsOff: Bool
+    /// When they last switched it on again, from which its silence counts.
+    public var hevyOnSince: Date?
 
     public init(
         lastIngestClaimAt: Date? = nil,
@@ -344,7 +348,9 @@ public struct MonitoringMeasurements: Sendable, Equatable {
         filesystemUsePercent: Double? = 0,
         archiveCount: Int? = 0,
         filesystemUseError: String? = nil,
-        archiveCountError: String? = nil
+        archiveCountError: String? = nil,
+        hevyIsOff: Bool = false,
+        hevyOnSince: Date? = nil
     ) {
         self.lastIngestClaimAt = lastIngestClaimAt
         self.failedIngests = failedIngests
@@ -363,6 +369,8 @@ public struct MonitoringMeasurements: Sendable, Equatable {
         self.archiveCount = archiveCount
         self.filesystemUseError = filesystemUseError
         self.archiveCountError = archiveCountError
+        self.hevyIsOff = hevyIsOff
+        self.hevyOnSince = hevyOnSince
     }
 }
 
@@ -402,7 +410,8 @@ public struct MonitoringSignalPayload: Codable, Sendable, Equatable {
     /// fixer pass L8); or snapshot freshness with no recent score or a
     /// missing reading; on `energyProvisionalScores` held at `warn` because
     /// readings still come in; on `unscoredWorkouts` when it leaves workouts
-    /// out; or on a `webhookSilence` that Hevy itself explains. Nil otherwise.
+    /// out; or on a `webhookSilence` that Hevy itself or its switch explains.
+    /// Nil otherwise.
     public let note: String?
 
     public init(
@@ -599,11 +608,16 @@ public enum MonitoringEvaluator {
     ) -> MonitoringSignalPayload {
         let silence = fixedSignal(
             id: .webhookSilence,
-            value: measurements.lastIngestClaimAt.map { now.timeIntervalSince($0) / 86_400 },
+            value: measurements.lastIngestClaimAt.map { now.timeIntervalSince(max($0, measurements.hevyOnSince ?? $0)) / 86_400 },
             unit: .days,
             warn: thresholds.webhookSilenceWarnDays,
             critical: thresholds.webhookSilenceCriticalDays
         )
+        if measurements.hevyIsOff {
+            return MonitoringSignalPayload(
+                id: silence.id, status: .ok, value: silence.value, unit: silence.unit,
+                warnAt: silence.warnAt, criticalAt: silence.criticalAt, note: "Hevy is switched off.")
+        }
         // `reconciliationStale` also reads `ok` when it is not configured, for
         // a while after a restart with no pass ever completed, and for a pass
         // dated ahead of now, which a clock put right leaves behind.

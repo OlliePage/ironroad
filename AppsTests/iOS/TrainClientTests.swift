@@ -287,6 +287,6 @@ struct TrainClientTests {
         })
         // The page opens the workout unless this throws, and there is none to open.
         await #expect(throws: (any Error).self) { try await store.start(routineID: "push-a") }
-        #expect(store.workout == nil && store.opened == nil)
+        #expect(store.workout == nil && store.routines.page == nil)
     }
 }

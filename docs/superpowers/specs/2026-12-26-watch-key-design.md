@@ -149,8 +149,11 @@ Not built now. The key is shaped for it:
 ### Lifts (stage 4)
 
 **Replaced on 27 December 2026.** A lift goes to `POST /train/workouts`, and Ironroad keeps and scores it itself. Nothing
-is written to Hevy, and no Watch may use that route until
-[its own plan](../plans/2026-12-27-train-08-lift-from-the-watch.md) opens it. What this said before:
+is written to Hevy. [Its own plan](../plans/2026-12-27-train-08-lift-from-the-watch.md) opened that one route to a Watch's
+key on 28 December 2026 (`in-train-watch-save`): it may save a finished lift that ended in the last 30 days and lasted 24
+hours at most, 10 a minute and 60 a day together with outings, and only while lifting is switched on for that player. It
+may not change or delete one. A copied key could therefore add an invented lift, which the iPhone can delete. What this
+said before:
 
 The Watch sends the finished session to our server, which writes it into the player's Hevy and lets it
 come back the ordinary way. The Hevy key stays on the server. The Watch never holds it.
@@ -227,9 +230,10 @@ POST /activities/health                POST /events/:eventID/complete
 POST /diaries/outings                  POST /diaries/seen
 POST /diaries/:diary/:tier/claim       POST /body-mass
 PUT  /notification-preferences         POST /forecast/routines/refresh
+POST /train/workouts                   (28 December 2026)
 ```
 
-`.replay`: health, the question's answer, body mass, achievement outings. `.hevy`: routines refresh. The iPhone's own cost for
+`.replay`: health, the question's answer, body mass, achievement outings, a finished lift. `.hevy`: routines refresh. The iPhone's own cost for
 each route stays as it is.
 
 `PUT /equipment/slots/:slot` is needed because the Barbell is worn and taken off only there. No body,
@@ -342,7 +346,7 @@ sign-in is off (it now ends Watch keys too). `sh-watch-opens-boxes` and the key 
 
 ## Proof
 
-- Every player route tried with a live Watch key: the fifteen pass the check, every other answers 403,
+- Every player route tried with a live Watch key: the sixteen pass the check, every other answers 403,
   both report routes and the public ones behave as with no key.
 - An ended, replaced, wrong or half key: 401 everywhere. A store fault, or `WATCH_KEYS_ENABLED=false`: 503.
 - Made with a shared key: works, stops when that key changes or shared keys go. Made by a sign-in: stops

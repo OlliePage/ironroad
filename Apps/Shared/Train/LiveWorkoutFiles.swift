@@ -80,6 +80,9 @@ struct LiveWorkoutFiles {
 
     func write(_ draft: LiveWorkoutDraft, scope: String) throws { try write(draft.data(), "draft.json", scope) }
 
+    /// A run lies in the same file, so a device has one live workout.
+    func write(_ draft: RunDraft, scope: String) throws { try write(draft.data(), "draft.json", scope) }
+
     func removeDraft(scope: String) throws { try remove("draft.json", scope) }
 
     /// A damaged one is kept beside where it was, so that it can still be looked into.
@@ -125,6 +128,51 @@ struct LiveWorkoutFiles {
         try FileManager.default.moveItem(at: url(unreadable.file, scope), to: url("damaged-" + unreadable.file, scope))
     }
 
+    // MARK: - Routines changed here and not sent yet
+
+    /// By the routine's own name. One that cannot be read is left where it is.
+    func routines(scope: String) -> [String: RoutineSaves] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder(scope).path)) ?? []
+        var routines: [String: RoutineSaves] = [:]
+        for name in names where name.hasPrefix("routine-") {
+            guard let data = try? read(name, scope), let saves = try? JSONDecoder().decode(RoutineSaves.self, from: data),
+                  let id = saves.document?.id else { continue }
+            routines[id] = saves
+        }
+        return routines
+    }
+
+    func write(_ routine: RoutineSaves, id: String, scope: String) throws { try write(JSONEncoder().encode(routine), "routine-\(id).json", scope) }
+
+    func removeRoutine(id: String, scope: String) throws { try remove("routine-\(id).json", scope) }
+
+    // MARK: - Runs that are finished, and not sent yet
+
+    /// The oldest first. One this app cannot read stays where it is.
+    func unsentRuns(scope: String) throws -> [RunDraft] {
+        let names: [String]
+        do {
+            names = try FileManager.default.contentsOfDirectory(atPath: folder(scope).path)
+        } catch CocoaError.fileReadNoSuchFile {
+            return []
+        } catch {
+            throw Problem.notReadableYet
+        }
+        return try names.filter { $0.hasPrefix("run-") }.compactMap { name in
+            guard let data = try read(name, scope), case .run(let run) = LiveWorkoutDraft.read(data) else { return nil }
+            return run
+        }.sorted { $0.body.clock.startedAt < $1.body.clock.startedAt }
+    }
+
+    func writeUnsent(_ run: RunDraft, scope: String) throws { try write(run.data(), Self.name(run.body.runID), scope) }
+
+    func removeUnsentRun(_ runID: UUID, scope: String) throws { try remove(Self.name(runID), scope) }
+
+    private static func name(_ runID: UUID) -> String { "run-\(runID.uuidString.lowercased()).json" }
+
+    /// Where a run's route is kept while Apple Health does not have it.
+    func routeFile(_ runID: UUID, scope: String) -> URL { url("route-\(runID.uuidString.lowercased()).jsonl", scope) }
+
     // MARK: - Sent, and not in Apple Health yet
 
     func write(_ lift: LiftForHealth, scope: String) throws { try write(JSONEncoder().encode(lift), "health-\(lift.id).json", scope) }
@@ -156,6 +204,15 @@ struct LiveWorkoutFiles {
 
     func keptStart(routineID: String, scope: String) -> TrainStartPayload? {
         starts(scope).first { $0.routineID == routineID }
+    }
+
+    /// The player's own figures, as they were when a routine was last read.
+    func keptPlayer(scope: String) -> TrainPlayerFigures? { starts(scope).first?.figures.player }
+
+    func keep(exercises: TrainExerciseListPayload, scope: String) { try? write(JSONEncoder().encode(exercises), "exercises.json", scope) }
+
+    func keptExercises(scope: String) -> TrainExerciseListPayload? {
+        (try? read("exercises.json", scope)).flatMap { try? JSONDecoder().decode(TrainExerciseListPayload.self, from: $0) }
     }
 
     private func starts(_ scope: String) -> [TrainStartPayload] {

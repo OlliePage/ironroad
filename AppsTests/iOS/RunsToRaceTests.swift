@@ -1,0 +1,99 @@
+import Foundation
+import IronroadCore
+import Testing
+@testable import Ironroad
+
+@MainActor
+@Suite("Who there is to race")
+struct RunsToRaceTests {
+    /// What the server says, which a test may change.
+    private final class Server: @unchecked Sendable {
+        var runs: [RunHistoryItem] = []
+        var isOut = false
+        var asked: [String] = []
+
+        func answer(_ request: URLRequest) throws -> (Data, URLResponse) {
+            if isOut { throw URLError(.notConnectedToInternet) }
+            let url = request.url!, body: Data
+            asked.append(url.path)
+            if url.path.contains("/activities/track/") {
+                body = try APIJSONCoding.encode(ActivityTrackPayload(activeSeconds: 2_000, raceSeconds: 2_000, distanceMetres: 6_000, stepSeconds: 10,
+                                                                    metres: (1...200).map { Double($0) * 30 }))
+            } else {
+                let before = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "before" }?.value
+                let rest = before.map { id in Array(runs.drop { $0.id != id }.dropFirst()) } ?? runs
+                body = try APIJSONCoding.encode(RunHistoryPayload(items: Array(rest.prefix(2)), next: rest.count > 2 ? rest[1].id : nil))
+            }
+            return (body, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+    }
+
+    private static let now = Date(timeIntervalSince1970: 1_798_354_680)
+    private let server = Server(), folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    private let defaults = UserDefaults(suiteName: "runs-to-race-\(UUID().uuidString)")!
+
+    private static func run(_ days: Int, tracked: Bool = false) -> RunHistoryItem {
+        RunHistoryItem(id: "run-\(days)", recordID: tracked ? "health-\(days)" : nil, title: "Run", startedAt: now.addingTimeInterval(-86_400 * Double(days)),
+                       activeSeconds: 2_000, raceSeconds: 2_000 + Double(days), distanceMetres: 6_000, hasTrack: tracked, source: "health")
+    }
+
+    private func open(as player: String = "me") -> RunsToRace {
+        let server = server
+        return RunsToRace(activity: .running, plannedMetres: 6_000, services: .init(
+            client: { SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "key", appWriteKey: "key", transport: { try server.answer($0) }) },
+            scope: { player }, directory: folder, defaults: defaults, now: { Self.now }))
+    }
+
+    @Test("Every page is read, kept for a start with no signal, and never shown to another player")
+    func keptOnTheDevice() async {
+        server.runs = [Self.run(1, tracked: true), Self.run(4), Self.run(9), Self.run(20), Self.run(31)]
+        let first = open()
+        #expect(first.chosen == .setPace && first.pace == 360)
+        await first.refresh()
+        #expect(first.runs.map(\.id) == server.runs.map(\.id) && first.chosen == .lastTime)
+        #expect(first.ghost?.metres(atRaceSeconds: 100, you: 0) == 300)
+
+        server.isOut = true
+        let later = open()
+        #expect(later.runs.count == 5 && later.chosen == .lastTime)
+        #expect(later.ghost?.metres(atRaceSeconds: 100, you: 0) == 300)
+        await later.refresh()
+        #expect(later.runs.count == 5)
+        #expect(open(as: "somebody else").runs.isEmpty)
+    }
+
+    @Test("The one you chose stays while runs arrive, and gives way once it is deleted")
+    func theChoice() async {
+        server.runs = [Self.run(4), Self.run(9)]
+        let runs = open()
+        runs.choose(.nobody)
+        await runs.refresh()
+        #expect(runs.chosen == .nobody && runs.ghost == nil)
+        runs.pick(server.runs[1])
+        #expect(runs.chosen == .history && runs.ghost?.kind == .past(id: "run-9"))
+        server.runs.removeLast()
+        await runs.refresh()
+        #expect(runs.chosen == .lastTime && runs.ghost?.kind == .lastTime)
+    }
+
+    @Test("The pace that was set is there next time")
+    func thePace() {
+        // Looking at the page sets none, so the pace it opens at still follows your runs.
+        _ = open()
+        #expect(defaults.dictionaryRepresentation().keys.allSatisfy { !$0.contains("ghost-pace") })
+        let runs = open()
+        runs.pace = 325
+        #expect(open().pace == 325 && open().ghost?.name == "5:25 /km")
+    }
+
+    @Test("An older run is found in Apple Health by the ID it has there")
+    func olderRuns() {
+        let id = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f301"
+        func found(_ item: String, _ record: String?) -> String? {
+            HealthRunTrack.workoutID(of: RunHistoryItem(id: item, recordID: record, title: "", startedAt: Self.now, activeSeconds: 1, raceSeconds: 1,
+                                                        distanceMetres: 1, hasTrack: false, source: ""))?.uuidString.lowercased()
+        }
+        #expect(found("outing-\(id)", nil) == id && found("activity-x", "health-\(id)") == id)
+        #expect(found("set-w-0-1", nil) == nil && found("activity-x", "hevy-w-0") == nil)
+    }
+}

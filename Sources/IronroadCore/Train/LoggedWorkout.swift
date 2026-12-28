@@ -121,14 +121,7 @@ public enum LoggedWorkouts {
             try require(isWhole(exercise.title), "title")
             try require((1...LoggedWorkoutLimits.setsPerExercise).contains(exercise.sets.count), "sets")
             for set in exercise.sets {
-                try require(kinds.contains(set.kind), "kind")
-                // A comparison with NaN is false, so NaN is refused here too.
-                try require(set.weightKilograms.map { $0 >= 0 && $0 <= LoggedWorkoutLimits.kilograms } ?? true,
-                            "weightKilograms")
-                try require(set.repetitions.map { (1...LoggedWorkoutLimits.repetitions).contains($0) } ?? true, "repetitions")
-                try require(set.durationSeconds.map { $0 >= LoggedWorkoutLimits.shortest && $0 <= LoggedWorkoutLimits.length } ?? true,
-                            "durationSeconds")
-                try require(set.distanceMetres.map { $0 > 0 && $0 <= LoggedWorkoutLimits.metres } ?? true, "distanceMetres")
+                if let field = set.fieldOutOfBounds { throw LoggedWorkoutError.invalid(field) }
                 try require(set.repetitions != nil || set.durationSeconds != nil || set.distanceMetres != nil, "sets")
             }
         }

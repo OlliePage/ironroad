@@ -72,6 +72,8 @@ enum WatchOutcomeHaptic: Sendable, Equatable {
     case smallReward
     /// The player asked for something, and it did not happen.
     case refused
+    /// A rest between two sets is over.
+    case restOver
 
     /// The Watch's three taps for the three sizes of the celebrations design (3 October 2026).
     init(_ size: CelebrationSize) {
@@ -390,6 +392,7 @@ final class SystemWatchHaptics: WatchHapticPlaying {
         case .levelUp: WKInterfaceDevice.current().play(.notification)
         case .smallReward: WKInterfaceDevice.current().play(.click)
         case .refused: WKInterfaceDevice.current().play(.failure)
+        case .restOver: WKInterfaceDevice.current().play(.start)
         case .diaryComplete:
             WKInterfaceDevice.current().play(.notification)
             Task { @MainActor in
@@ -476,6 +479,10 @@ final class WatchNotificationCoordinator: ObservableObject {
     private var foregroundEventIDs: Set<String> = []
     private var receiptEventIDs: Set<String> = []
     private var pendingDeliveries: [PendingDelivery] = []
+    /// Lifts whose result plays on their own finish, by the server's ids (`WatchTrain`).
+    private var claimedWorkoutIDs: Set<String> = []
+    /// A workout is on the screen. What nobody tapped waits in Results, with no page and no tap on the wrist.
+    var isWorkoutOnScreen: @MainActor () -> Bool = { false }
     private var isSynchronizing = false
     private var synchronizationRequested = false
     /// Consumed before awaiting the probe so a later explicit Retry remains
@@ -585,6 +592,7 @@ final class WatchNotificationCoordinator: ObservableObject {
         if next.readScope != connection.readScope || !isConfigured {
             pendingReceiptIDs.removeAll()
             receiptEventIDs.removeAll()
+            claimedWorkoutIDs.removeAll()
             receiptsLoaded = false
         }
         connection = next
@@ -690,7 +698,7 @@ final class WatchNotificationCoordinator: ObservableObject {
               WorkoutOutcomeIdentifiers.isValidEventID(eventID) else {
             fetch?.task.cancel()
             fetch = nil
-            presentedOutcome = .routeFallback
+            if isTapped || !isWorkoutOnScreen() { presentedOutcome = .routeFallback }
             return
         }
         await loadResult(eventID: eventID, envelope: WatchNotificationEnvelope.from(userInfo),
@@ -710,10 +718,26 @@ final class WatchNotificationCoordinator: ObservableObject {
     /// once, whether this or its notice comes first, and never in place of
     /// another. What is on the page behind it is for the caller to judge.
     func openArrived(_ item: ProgressionInboxItem) {
-        guard presentedOutcome == nil, fetch == nil, item.seenAt == nil, !foregroundEventIDs.contains(item.id),
+        guard !keepsQuiet(item), presentedOutcome == nil, fetch == nil, item.seenAt == nil, !foregroundEventIDs.contains(item.id),
               !pendingReceiptIDs.contains(item.id), !receiptEventIDs.contains(item.id),
               (try? Self.validate(item, eventID: item.id)) != nil else { return }
         present(item)
+    }
+
+    /// Before the workout is sent: its notice can be here before the server's answer is.
+    func claimResult(workoutID: String) { claimedWorkoutIDs.insert(workoutID) }
+    func releaseClaim(workoutID: String) { claimedWorkoutIDs.remove(workoutID) }
+
+    /// A result that its workout's own finish has shown, so it opens nowhere again.
+    func wasShownElsewhere(_ item: ProgressionInboxItem) async {
+        foregroundEventIDs.insert(item.id)
+        guard item.seenAt == nil, !receiptEventIDs.contains(item.id), (try? Self.validate(item, eventID: item.id)) != nil else { return }
+        pendingReceiptIDs.insert(item.id)
+        await sendReceipt(eventID: item.id)
+    }
+
+    private func keepsQuiet(_ item: ProgressionInboxItem) -> Bool {
+        isWorkoutOnScreen() || item.workoutOutcome?.workoutID.map(claimedWorkoutIDs.contains) == true
     }
 
     /// From now on a notice for it that nobody taps leaves it alone, however it was opened: a new
@@ -788,6 +812,10 @@ final class WatchNotificationCoordinator: ObservableObject {
             let item = try await client.inboxItem(eventID: eventID)
             guard acceptsFetch(requestID, generation: requestGeneration) else { return }
             try Self.validate(item, eventID: eventID)
+            guard isTapped || !keepsQuiet(item) else {
+                acceptedResult = .init(item: item, readScope: connection.readScope)
+                return
+            }
             present(item)
         } catch let error as WorkoutOutcomeClientError where error == .notFound {
             guard acceptsFetch(requestID, generation: requestGeneration) else { return }
@@ -800,7 +828,7 @@ final class WatchNotificationCoordinator: ObservableObject {
 
     /// A notice that nobody tapped takes no result off the page only to say that its own cannot be read.
     private func showFallback(_ fallback: WatchOutcomePresentation, _ failure: WatchReadFailure?, isTapped: Bool) {
-        guard isTapped || presentedOutcome?.canonical == nil else { return }
+        guard isTapped || presentedOutcome?.canonical == nil && !isWorkoutOnScreen() else { return }
         fallbackFailure = failure
         presentedOutcome = fallback
     }

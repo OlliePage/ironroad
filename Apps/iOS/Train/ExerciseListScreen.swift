@@ -1,0 +1,366 @@
+import IronroadCore
+import SwiftUI
+
+/// Every exercise, to change one for or to add to the workout. It takes the
+/// place of the sets and leaves the rest clock under it; on iPad the workout's
+/// own exercises stay beside it.
+struct ExerciseListScreen: View {
+    let list: ExerciseListPresentation
+    let isPad: Bool
+    let cancel: () -> Void
+    let remove: () -> Void
+    let choose: ([TrainExerciseListing]) -> Void
+    /// iPad, beside a routine: a tap puts the exercise in at once, or takes it out, and there is no ADD.
+    var toggle: ((TrainExerciseListing) -> Void)?
+
+    @State private var search = ""
+    @State private var skill: Skill?
+    @State private var chosen: [String] = []
+    /// A swap opens on what is like the one that leaves.
+    @State private var showsAll = false
+    @State private var keyboardRoom: CGFloat = 0
+    @FocusState private var isSearching: Bool
+
+    private var isSwap: Bool { list.leaving != nil }
+    private var isAlike: Bool { isSwap && !showsAll && !list.alike.isEmpty }
+    private var shown: [TrainExerciseListing] { isAlike ? list.alike : list.matching(search, skill: skill) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if toggle == nil { heading }
+            if !isAlike { finder }
+            GeometryReader { proxy in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        if isAlike { leaving }
+                        if let toggle {
+                            cards(columns: max(1, Int(proxy.size.width / 210)), toggle)
+                        } else {
+                            rows(columns: proxy.size.width < 560 ? 1 : proxy.size.width < 900 ? 2 : 3)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 4)
+                    .padding(.bottom, 16)
+                }
+                .scrollIndicators(.hidden)
+                .scrollDismissesKeyboard(.immediately)
+            }
+            .padding(.bottom, isPad ? keyboardRoom : 0)
+            foot
+        }
+        .padKeyboardRoom($keyboardRoom)
+        .contentShape(Rectangle())
+        // A tap between the rows is not a tap on the page beneath, which closes what is open.
+        .onTapGesture { isSearching = false }
+        .containerIdentifier("train.list")
+    }
+
+    private var heading: some View {
+        HStack(spacing: 12) {
+            Text(isSwap ? WorkoutLogCopy.swapExercise : WorkoutLogCopy.addExercises)
+                .font(IronroadStyle.gameFont(size: 34))
+                .foregroundStyle(IronroadStyle.figure)
+            Spacer(minLength: 0)
+            Button(WorkoutLogCopy.cancel, action: cancel)
+                .buttonStyle(TrainQuietButtonStyle(width: 84, height: 44, text: 20))
+                .accessibilityIdentifier("train.list.cancel")
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 50)
+    }
+
+    // MARK: - Finding one
+
+    private var finder: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 12) {
+                TrainGlass().stroke(IronroadStyle.muted, lineWidth: 2.5).frame(width: 17, height: 17)
+                TextField("", text: $search, prompt: Text(WorkoutLogCopy.search).foregroundStyle(IronroadStyle.muted))
+                    .font(IronroadStyle.gameFont(size: 23))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .focused($isSearching)
+                    .accessibilityIdentifier("train.list.search")
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 48)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 9)
+                shape.fill(TrainPalette.picture).overlay { shape.strokeBorder(TrainPalette.quietEdge) }
+            }
+            .padding(.horizontal, 16)
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) { ForEach(Skill.allCases.filter(\.isLifting), id: \.self) { muscle($0) } }
+                    .padding(.horizontal, 16)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .padding(.top, 6)
+        .padding(.bottom, 8)
+    }
+
+    private func muscle(_ muscle: Skill) -> some View {
+        Button { skill = skill == muscle ? nil : muscle } label: {
+            SkillIcon(skill: muscle)
+                .frame(width: 40, height: 40)
+                .frame(width: 54, height: 54)
+                .background {
+                    let shape = RoundedRectangle(cornerRadius: 9)
+                    shape.fill(skill == muscle ? TrainPalette.chosenRow : TrainPalette.row)
+                        .overlay { shape.strokeBorder(skill == muscle ? IronroadStyle.figure : TrainPalette.edge, lineWidth: skill == muscle ? 2 : 1) }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("train.list.muscle.\(muscle.rawValue)")
+    }
+
+    // MARK: - The one that leaves
+
+    @ViewBuilder
+    private var leaving: some View {
+        if let block = list.leaving, let listing = list.leavingListing {
+            VStack(spacing: 0) {
+                HStack(spacing: 12) {
+                    TrainExerciseArt(templateID: block.templateID).frame(width: 68, height: 68)
+                    words(listing.shortName ?? listing.title, LiveWorkoutPresentation.place(in: block, kind: listing.entryKind) ?? "", size: 26)
+                    if list.canRemove {
+                        Button(WorkoutLogCopy.remove, action: remove)
+                            .buttonStyle(TrainQuietButtonStyle(width: 92, height: 44, text: 20, colour: TrainPalette.failure))
+                            .accessibilityIdentifier("train.list.remove")
+                    }
+                }
+                .padding(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 14))
+                .frame(minHeight: 88)
+                .background { card(isChosen: false) }
+                SwapArrows()
+                    .stroke(TrainPalette.gold, lineWidth: 3)
+                    .frame(width: 18, height: 24)
+                    .padding(.vertical, 11)
+                HStack(spacing: 6) {
+                    Text(WorkoutLogCopy.sameMuscles)
+                        .font(IronroadStyle.gameFont(size: 20))
+                        .foregroundStyle(IronroadStyle.muted)
+                    Spacer(minLength: 0)
+                    ForEach(list.skills, id: \.self) { SkillIcon(skill: $0).frame(width: 28, height: 28) }
+                }
+                .padding(.bottom, 8)
+            }
+        }
+    }
+
+    // MARK: - The exercises
+
+    @ViewBuilder
+    private func rows(columns: Int) -> some View {
+        let shown = shown
+        if shown.isEmpty {
+            Text(WorkoutLogCopy.nothingFound)
+                .font(IronroadStyle.gameFont(size: 20))
+                .foregroundStyle(IronroadStyle.muted)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 32)
+        }
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 9, alignment: .top), count: columns), spacing: 9) {
+            ForEach(shown) { row($0) }
+        }
+    }
+
+    /// `PadRoutine`'s: the picture large, and a green tick on what the routine has.
+    private func cards(columns: Int, _ toggle: @escaping (TrainExerciseListing) -> Void) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
+            ForEach(shown) { listing in
+                let isHere = list.state(listing) == .alreadyHere, name = listing.title
+                Button { toggle(listing) } label: {
+                    VStack(spacing: 4) {
+                        TrainExerciseArt(templateID: listing.id).frame(width: 112, height: 112)
+                        IronroadStyle.wordsText(name, size: name.count > 22 ? 17 : 20)
+                            .foregroundStyle(isHere ? IronroadStyle.figure : IronroadStyle.cream)
+                        if !isHere { IronroadStyle.wordsText(list.line(listing), size: 17).foregroundStyle(IronroadStyle.muted) }
+                    }
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, minHeight: 182)
+                    .background { card(isChosen: isHere) }
+                    .overlay(alignment: .topTrailing) {
+                        if isHere {
+                            TrainCheck().stroke(Color(hex: 0xD9FFE6), lineWidth: 2.5).frame(width: 14, height: 11)
+                                .frame(width: 28, height: 28)
+                                .background { Circle().fill(Color(hex: 0x2F6B3D)).overlay { Circle().strokeBorder(TrainPalette.good) } }
+                                .padding(8)
+                                .transition(.scale)
+                        }
+                    }
+                    .animation(.easeOut(duration: 0.22), value: isHere)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("train.list.card")
+            }
+        }
+    }
+
+    private func row(_ listing: TrainExerciseListing) -> some View {
+        let isHere = list.state(listing) == .alreadyHere, place = chosen.firstIndex(of: listing.id)
+        let picture: CGFloat = isAlike ? 76 : 60
+        return Button {
+            if isSwap { choose([listing]) } else { chosen = ExerciseListPresentation.toggled(listing.id, in: chosen) }
+        } label: {
+            HStack(spacing: 12) {
+                TrainExerciseArt(templateID: listing.id).frame(width: picture, height: picture)
+                words(listing.title, list.line(listing), size: isAlike ? 26 : 23)
+                if !isSwap { marker(place, isHere: isHere) }
+            }
+            .padding(EdgeInsets(top: 6, leading: 8, bottom: 6, trailing: 14))
+            .frame(minHeight: isAlike ? 88 : 78)
+            .background { card(isChosen: place != nil) }
+            .opacity(isHere ? 0.5 : 1)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .allowsHitTesting(!isHere)
+        .accessibilityIdentifier("train.list.exercise")
+    }
+
+    private func words(_ name: String, _ line: String, size: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            IronroadStyle.wordsText(name, size: size).foregroundStyle(IronroadStyle.cream)
+            IronroadStyle.wordsText(line, size: 20).foregroundStyle(IronroadStyle.muted)
+        }
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// An empty ring, or a gold disc with its number in the order tapped.
+    private func marker(_ place: Int?, isHere: Bool) -> some View {
+        ZStack {
+            if isHere {
+                TrainCheck().stroke(TrainPalette.good, lineWidth: 3).frame(width: 18, height: 13)
+            } else {
+                Circle().strokeBorder(TrainPalette.quietEdge, lineWidth: 2)
+                if let place {
+                    Circle().fill(IronroadStyle.figure)
+                        .overlay {
+                            Text("\(place + 1)").font(IronroadStyle.gameFont(size: 23)).foregroundStyle(Color(hex: 0x241A08))
+                        }
+                        .transition(.scale)
+                }
+            }
+        }
+        .frame(width: 32, height: 32)
+        .animation(.easeOut(duration: 0.2), value: place != nil)
+    }
+
+    private func card(isChosen: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 8)
+        return shape.fill(TrainPalette.card)
+            .overlay { shape.strokeBorder(isChosen ? TrainPalette.gold : TrainPalette.edge, lineWidth: isChosen ? 2 : 1) }
+    }
+
+    // MARK: - Along the foot
+
+    @ViewBuilder
+    private var foot: some View {
+        if isAlike {
+            Button(WorkoutLogCopy.allExercises) { showsAll = true }
+                .buttonStyle(TrainQuietButtonStyle(height: 56, text: 24))
+                .accessibilityIdentifier("train.list.all")
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+        } else if !chosen.isEmpty {
+            Button(WorkoutLogCopy.add(chosen.count)) {
+                choose(chosen.compactMap { id in list.exercises.first { $0.id == id } })
+            }
+            .buttonStyle(TrainStartButtonStyle(height: 60, text: 24))
+            .accessibilityIdentifier("train.list.add")
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+        }
+    }
+}
+
+/// One down and one up, from the exercise that leaves to those that may come.
+private struct SwapArrows: Shape {
+    func path(in rect: CGRect) -> Path {
+        // Drawn on the board's grid of 18 by 24.
+        let scale = CGAffineTransform(scaleX: rect.width / 18, y: rect.height / 24).concatenating(.init(translationX: rect.minX, y: rect.minY))
+        return Path { path in
+            for line in [[(6, 1), (6, 23)], [(0, 17), (6, 24), (12, 17)], [(18, 25), (18, 3)], [(12, 9), (18, 2), (24, 9)]] as [[(CGFloat, CGFloat)]] {
+                path.move(to: CGPoint(x: line[0].0, y: line[0].1))
+                for point in line.dropFirst() { path.addLine(to: CGPoint(x: point.0, y: point.1)) }
+            }
+        }
+        .applying(scale)
+    }
+}
+
+/// The end of a workout's exercises: a way to more of them.
+struct AddExercisesButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                TrainPlus().stroke(TrainPalette.gold, lineWidth: 3).frame(width: 16, height: 16)
+                Text(WorkoutLogCopy.addExercises).font(IronroadStyle.gameFont(size: 23)).foregroundStyle(IronroadStyle.cream)
+            }
+            .frame(maxWidth: .infinity, minHeight: 60)
+            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(TrainPalette.quietEdge, style: StrokeStyle(lineWidth: 2, dash: [7, 5])) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("train.add-exercises")
+    }
+}
+
+extension LiveWorkoutScreen {
+    /// A list from an older server is empty, and then there is nothing to choose from.
+    var offersExercises: Bool { !store.exerciseList.exercises.isEmpty }
+
+    var openList: ExerciseListPresentation? {
+        let choice: ExerciseListPresentation.Choice? = switch place.panel {
+        case .swap(let block) where workout.canSwap(block): .swap(block)
+        case .addExercises: .add
+        default: nil
+        }
+        return choice.map { ExerciseListPresentation(choice: $0, workout: workout, exercises: store.exerciseList.exercises) }
+    }
+
+    func exerciseList(_ list: ExerciseListPresentation) -> some View {
+        ExerciseListScreen(list: list, isPad: isPad, cancel: { place.panel = nil }, remove: {
+            place.panel = nil
+            if let leaving = list.leaving { store.remove(block: leaving.id) }
+        }, choose: { chosen in
+            place.panel = nil
+            if let leaving = list.leaving, let one = chosen.first { store.swap(block: leaving.id, for: one) } else { store.add(chosen) }
+        })
+        // Another choice is another list, with nothing typed or chosen in it.
+        .id(list.leaving?.id)
+    }
+
+    @ViewBuilder
+    func swapButton(_ block: LiveWorkout.Block?, height: CGFloat, width: CGFloat? = nil, text: CGFloat = 26) -> some View {
+        if offersExercises, let block, workout.canSwap(block.id) {
+            Button(WorkoutLogCopy.swap) { place.panel = .swap(block.id) }
+                .buttonStyle(TrainQuietButtonStyle(width: width, height: height, text: text))
+                .accessibilityIdentifier("train.swap")
+        }
+    }
+
+    @ViewBuilder
+    var addButton: some View {
+        if offersExercises { AddExercisesButton { place.panel = .addExercises } }
+    }
+
+    /// Whatever joined with no signal is priced when there is one.
+    func priceNew() async {
+        guard workout.unpriced != nil else { return }
+        while await !store.priceNew() {
+            do { try await Task.sleep(for: .seconds(15)) } catch { return }
+        }
+    }
+}

@@ -65,9 +65,12 @@ public struct TrainPlayerFigures: Codable, Sendable, Equatable {
     }
 }
 
-/// The records a set could beat (`in-train-records`). Empty until then.
+/// The records a set could beat.
 public struct TrainRecordMarks: Codable, Sendable, Equatable {
-    public init() {}
+    /// Nil from a server that did not know them yet.
+    public let standing: LiftRecordMarks?
+
+    public init(standing: LiftRecordMarks?) { self.standing = standing }
 }
 
 public struct TrainExerciseFigures: Codable, Sendable, Equatable {
@@ -104,6 +107,8 @@ public struct TrainExerciseFigures: Codable, Sendable, Equatable {
     public let lastDoneAt: Date?
     /// The rest the player's routines give it.
     public let restSeconds: Int?
+    /// Nil for a lift never done before, one with no weight of its own, and
+    /// while the older history is still being read.
     public let marks: TrainRecordMarks?
 
     public init(templateID: String, title: String, shortName: String? = nil, mark: String? = nil, entryKind: LiftEntryKind,
@@ -173,9 +178,15 @@ public struct TrainStartPayload: Codable, Sendable, Equatable {
     /// One entry for each different exercise, in the order they come.
     public let figures: TrainFiguresPayload
     public let lastXP: Double?
+    /// The routine as its page shows and changes it. Nil from an older server.
+    public let document: RoutineDocument?
+    /// How long it took, newest first, three times at most.
+    public let recentSeconds: [Double]?
 
     public init(schemaVersion: Int, routineID: String, title: String, exercises: [Exercise], figures: TrainFiguresPayload,
-                lastXP: Double?) {
+                lastXP: Double?, document: RoutineDocument? = nil, recentSeconds: [Double]? = nil) {
+        self.document = document
+        self.recentSeconds = recentSeconds
         self.schemaVersion = schemaVersion
         self.routineID = routineID
         self.title = title
@@ -189,11 +200,12 @@ public struct TrainRoutineCard: Codable, Sendable, Equatable {
     public let routineID: String
     public let title: String
     public let folderTitle: String?
-    /// Where the routine is kept: "hevy".
+    /// Where the routine is kept: "hevy", or "ironroad" for the player's own,
+    /// or "starter" for a ready-made one.
     public let source: String
     public let exerciseCount: Int
     public let setCount: Int
-    /// About how long it takes: the middle one of the last three times.
+    /// About how long it takes (`RoutineEdits.minutes`).
     public let minutes: Int?
     /// What it paid last time, runs and rides inside it included.
     public let lastXP: Double?
