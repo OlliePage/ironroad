@@ -870,6 +870,35 @@ struct WatchOutcomeFactsTests {
         #expect(WatchOutcomeFeedback.haptic(for: outcome) == .levelUp)
     }
 
+    @Test("A skill reaching 99 has the largest of the Watch's three taps")
+    func ninetyNineHaptic() throws {
+        let outcome = try watchCurrentStatsOutcome(enduranceXP: Double(LevelCurve.xp(forLevel: 99)))
+        #expect(outcome.progression?.levelIncreases.map(\.levelAfter) == [99])
+        #expect(WatchOutcomeFeedback.haptic(for: outcome) == WatchOutcomeHaptic(.large))
+    }
+
+    @Test("A won pet has the largest tap, with a level or without, and a corrected workout none")
+    func wonPetHaptic() throws {
+        for outcome in [try watchOrdinaryOutcome(), try watchLevelOutcome(), try watchZeroOutcome()] {
+            #expect(WatchOutcomeFeedback.haptic(for: outcome) != WatchOutcomeHaptic(.large))
+            #expect(WatchOutcomeFeedback.haptic(for: watchOutcomeCopy(outcome, seenAt: nil, petWins: [.chest])) == WatchOutcomeHaptic(.large))
+        }
+        #expect(WatchOutcomeFeedback.haptic(for: .correction(try watchCorrection())) == .none)
+    }
+
+    @Test("A lamp taps by its size, and one found to have landed already does not tap again")
+    func lampHaptics() {
+        func rub(_ grade: LampGrade, duplicate: Bool = false) -> LampSpendResponse {
+            .init(requestID: "rub", itemID: grade.itemID.rawValue, skill: .chest, quantity: 1, xpByLamp: [12],
+                  levelBefore: 40, levelAfter: 40, bag: .init(stacks: [], worn: [], coins: 0), duplicate: duplicate)
+        }
+        for (grade, size) in [(LampGrade.lesser, CelebrationSize.small), (.greater, .medium), (.radiant, .large)] {
+            #expect(WatchOutcomeFeedback.haptic(for: rub(grade), isCheck: false) == WatchOutcomeHaptic(size))
+            #expect(WatchOutcomeFeedback.haptic(for: rub(grade), isCheck: true) == WatchOutcomeHaptic(size))
+        }
+        #expect(WatchOutcomeFeedback.haptic(for: rub(.radiant, duplicate: true), isCheck: true) == .none)
+    }
+
     @Test("Raw workout XP is separate from signed and collateral current Stats")
     func rawAwardAndCurrentStatsRemainSeparate() throws {
         let outcome = try watchCurrentStatsOutcome()
@@ -1523,12 +1552,13 @@ func watchOutcomeCopy(
 
 func watchCurrentStatsOutcome(
     id: String = watchEventID(20),
-    collateralIncrease: Bool = true
+    collateralIncrease: Bool = true,
+    enduranceXP: Double = 100
 ) throws -> WorkoutOutcomePayload {
     let rows = Skill.allCases.map { skill in
         let before: Double = skill == .chest ? 40 : (skill == .prayer ? 100 : 0)
         let after: Double = skill == .chest ? 45
-            : (skill == .endurance && collateralIncrease ? 100 : 0)
+            : (skill == .endurance && collateralIncrease ? enduranceXP : 0)
         return WorkoutOutcomeSkillProgression(
             skill: skill, totalXPBefore: before, totalXPAfter: after,
             levelBefore: LevelCurve.level(forXP: Int(before)),

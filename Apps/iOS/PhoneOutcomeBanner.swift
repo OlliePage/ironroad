@@ -132,8 +132,8 @@ struct PhoneOutcomeBanner: View {
         }
         .containerIdentifier("phone.outcome.banner")
         .onChange(of: levelUpKey, initial: true) { _, key in
-            guard let key, celebratedLevelUps.insert(key).inserted else { return }
-            feedback.celebrate(.medium)
+            guard let key, let page = levelUpPage, celebratedLevelUps.insert(key).inserted else { return }
+            feedback.celebrate(.forLevel(page.gain.after))
         }
         .modifier(FeelsPetWin(isShown: petPage != nil, celebrates: celebratesPets))
         .task(id: renderTaskIdentity) {
