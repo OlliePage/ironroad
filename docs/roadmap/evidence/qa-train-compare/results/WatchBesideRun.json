@@ -1,0 +1,6 @@
+{
+ "no-maximum": {
+  "verdict": "match",
+  "note": "The zone is worked out from the maximum the iPhone sends. Without one there are no bars and no word."
+ }
+}

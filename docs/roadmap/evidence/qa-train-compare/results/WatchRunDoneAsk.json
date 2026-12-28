@@ -1,0 +1,14 @@
+{
+ "asks": {
+  "verdict": "match",
+  "note": "\"How far did you go?\" over a lit drum that opens at the distance set before START."
+ },
+ "crown": {
+  "verdict": "match",
+  "note": "Each notch is a tenth of a kilometre, and the pace and the XP are worked out again with it."
+ },
+ "needs-one": {
+  "verdict": "differs",
+  "note": "At 0.00 \"Save workout\" is bright and its XP stands over it, and pressing it does nothing. The finish lets any run be saved without a distance since cbfb410f4 (RunFinish.canSave), but WatchRun.save still wants more than 0 metres. Mend: take that condition out of WatchRun.save, as on the iPhone."
+ }
+}

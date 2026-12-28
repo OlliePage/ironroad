@@ -1,0 +1,14 @@
+{
+ "says-new": {
+  "verdict": "match",
+  "note": "\"New\" in yellow in the place of the XP, on a routine never done."
+ },
+ "slides-in": {
+  "verdict": "match",
+  "note": "A new card comes in from above while it fades in, and the cards beneath move down, in one spring of 0.45 s."
+ },
+ "nothing-new": {
+  "verdict": "match",
+  "note": "A refresh that brings nothing marks no card, and the arrows stop. WatchTrainTests has it."
+ }
+}

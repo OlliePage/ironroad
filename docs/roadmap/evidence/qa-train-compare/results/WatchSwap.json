@@ -1,0 +1,14 @@
+{
+ "later-today": {
+  "verdict": "match",
+  "note": "\"Later today: do it now\" for one still to come today, and \"New to you\" for one never done."
+ },
+ "one-tap": {
+  "verdict": "match",
+  "note": "One tap puts it in the other's place and opens its first set. WatchTrainTests has it."
+ },
+ "all": {
+  "verdict": "match",
+  "note": "\"All exercises\" stands after the last card and opens the whole list, newest first, with no search."
+ }
+}

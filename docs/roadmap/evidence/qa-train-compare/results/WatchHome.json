@@ -1,0 +1,14 @@
+{
+ "name-top-left": {
+  "verdict": "match",
+  "note": "\"IRONROAD\" in the heading gold at the top left, with no button beside it."
+ },
+ "home-plain": {
+  "verdict": "match",
+  "note": "HOME has its picture and its word, and the number that stood beneath it is gone."
+ },
+ "train-opens": {
+  "verdict": "match",
+  "note": "TRAIN opens the routine list, or whichever page the workout in progress is on."
+ }
+}

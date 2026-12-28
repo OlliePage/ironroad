@@ -1,0 +1,6 @@
+{
+ "goes-away": {
+  "verdict": "match",
+  "note": "PAUSE goes after four seconds. Both side buttons together pause at once."
+ }
+}

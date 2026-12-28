@@ -1,0 +1,6 @@
+{
+ "name-whole": {
+  "verdict": "match",
+  "note": "A name of more than 17 letters is set on two lines of 14 points in the same 26 points, with nothing cut off and no scrolling."
+ }
+}

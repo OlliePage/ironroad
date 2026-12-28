@@ -11969,7 +11969,7 @@
       "status": "active",
       "size": "M",
       "summary": "Every screen of the joined release beside its drawing, by somebody who built none of it, and what differs mended.",
-      "session": "claude/qa-train-compare — photographing the built screens",
+      "session": "claude/qa-train-compare-watch — comparing records, swap and the Lock Screen with their drawings",
       "depends": [
         "pl-release-1228"
       ],

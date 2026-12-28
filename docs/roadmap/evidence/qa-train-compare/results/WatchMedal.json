@@ -1,0 +1,26 @@
+{
+ "three-things": {
+  "verdict": "match",
+  "note": "A rosette, the figure and the name of the record, and nothing else."
+ },
+ "says-which-record": {
+  "verdict": "match",
+  "note": "\"Best one-rep max\", \"Best weight\", \"Most reps\", \"Biggest set\", or \"More than you weigh\"."
+ },
+ "light-round-edge": {
+  "verdict": "match",
+  "note": "By the code: sets off at 0.15 s from the top centre, clockwise, meets its tail at 1.65 s, sparks from 1.6 to 2.4 s with a wide glow, and is gone by 2.88 s. The curve is the board's own."
+ },
+ "once-only": {
+  "verdict": "match",
+  "note": "The light is drawn from the seconds since the set, and after 2.88 s there is nothing to draw. It cannot come round again."
+ },
+ "one-tap-on-wrist": {
+  "verdict": "match",
+  "note": "One tap on the wrist as the page opens, then three seconds, then the rest. WatchTrainTests has it."
+ },
+ "one-record-per-set": {
+  "verdict": "match",
+  "note": "One line a set, the one-rep max first. A warm-up and a lift never done before have none. Only going past the player's own weight comes before it, once in a lift's life, as slice 4 settled."
+ }
+}

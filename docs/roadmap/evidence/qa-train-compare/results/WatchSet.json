@@ -1,0 +1,22 @@
+{
+ "lit-drum": {
+  "verdict": "match",
+  "note": "The reps are lit as the page opens. A tap on either drum moves the crown, the yellow edge and the yellow figure to it."
+ },
+ "crown-steps": {
+  "verdict": "match",
+  "note": "2.5 kg a notch (2 kg for dumbbells, as the programme has it) and one rep a notch, always a whole step."
+ },
+ "plain-tick": {
+  "verdict": "match",
+  "note": "A tick and nothing else on the button."
+ },
+ "rosette-moves": {
+  "verdict": "match",
+  "note": "Worked out again at every notch from the best one-rep max. WatchTrainTests has 10, 9, 7 and 6 reps at 77.5, 80, 82.5 and 85 kg."
+ },
+ "one-tap-logs": {
+  "verdict": "match",
+  "note": "The tick logs the set on the drums, and the XP comes on its own page."
+ }
+}
