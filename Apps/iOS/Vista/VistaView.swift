@@ -80,6 +80,9 @@ struct VistaView: View {
         .onChange(of: purse, initial: true) { stage.show(purse: $1) }
         .onChange(of: stop) { stage.show(stop: $1) }
         .onAppear { onOpen { [stage] in stage.hasArrived(at: $0) } }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+            stage.letGo()
+        }
         .task { await stage.open(region) }
         .accessibilityIdentifier("phone.vista")
     }

@@ -5275,7 +5275,7 @@
       "id": "wd-scene-motion",
       "area": "world",
       "title": "Living scene motion and asset lifecycle",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "VS-06: stream and release scene assets; light, wind, water, embers and weather animate without hiding the hero or next route steps. Test foreground occlusion, camera bounds and background/resume. Presentation clocks and randomness never write generation or gameplay state.",
       "depends": [
@@ -5286,8 +5286,9 @@
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-09-08",
-      "releaseRequired": true
+      "updated": "2026-12-28",
+      "releaseRequired": true,
+      "session": "claude/wd-scene-motion — wind, water, embers and weather, things seen through as they pass, and meshes let go when they are out of sight"
     },
     {
       "id": "fi-bestiary-max-hit",

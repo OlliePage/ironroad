@@ -146,11 +146,14 @@ struct VistaLie: Sendable, Equatable {
 }
 
 extension VistaWorld {
+    /// The middle of the road, on the ground as drawn.
+    nonisolated func point(alongMM: Int) throws -> SIMD3<Float> {
+        let place = route.place(alongMM: alongMM)
+        return try composer.traveller(leg: place.leg, sMM: place.sMM).position.metres
+    }
+
     nonisolated func lie(alongMM: Int) throws -> VistaLie? {
-        func point(_ along: Int) throws -> SIMD3<Float> {
-            let place = route.place(alongMM: along)
-            return try composer.traveller(leg: place.leg, sMM: place.sMM).position.metres
-        }
-        return try VistaLie(position: point(alongMM), before: point(alongMM - 300), after: point(alongMM + 300))
+        try VistaLie(
+            position: point(alongMM: alongMM), before: point(alongMM: alongMM - 300), after: point(alongMM: alongMM + 300))
     }
 }
