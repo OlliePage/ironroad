@@ -41,7 +41,7 @@ struct PadBesideLinkTests {
     func byWhenItWasTaken() async throws {
         let pad = bench.pad(bench.key)
         await pad.link.ask(bench.lift())
-        let iPhone = try iPhone(near: pad)
+        let iPhone = try self.iPhone(near: pad)
         try say(try pulse(131, ago: 11), from: iPhone, to: pad)
         try say(try pulse(150, of: "another-lift"), from: iPhone, to: pad)
         #expect(pad.link.latest == nil && pad.link.state == .asking)
@@ -70,7 +70,7 @@ struct PadBesideLinkTests {
         pad.link.tick()
         #expect(pad.link.state == .none && pad.link.latest == nil && pad.radio.isOn)
 
-        let iPhone = try iPhone(near: pad)
+        let iPhone = try self.iPhone(near: pad)
         #expect(told(iPhone, by: pad).map(\.records) == [1])
         try say(try pulse(120), from: iPhone, to: pad)
         #expect(pad.link.state == .helping)
@@ -82,7 +82,7 @@ struct PadBesideLinkTests {
     func onceASecond() async throws {
         let pad = bench.pad(bench.key)
         await pad.link.ask(bench.lift())
-        let iPhone = try iPhone(near: pad)
+        let iPhone = try self.iPhone(near: pad)
         for records in 1...3 { await pad.link.send(bench.lift(records: records)) }
         #expect(told(iPhone, by: pad).map(\.records) == [0])
         bench.now += 1
@@ -101,7 +101,7 @@ struct PadBesideLinkTests {
     func lost() async throws {
         let pad = bench.pad(bench.key)
         await pad.link.ask(bench.lift())
-        let iPhone = try iPhone(near: pad)
+        let iPhone = try self.iPhone(near: pad)
         try say(try pulse(120), from: iPhone, to: pad)
         bench.now += 20
         pad.link.tick()
