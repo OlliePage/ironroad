@@ -206,10 +206,9 @@ enum TrainLogBoards {
             seenAt: nil, kinetics: carried.flatMap { try? Kinetics.forge(xp: total, bankedUnits: Int64($0) * Kinetics.unitsPerXP) }, petWins: pets)
     }
 
-    /// - Parameter levels: for a result outside TRAIN, which leads with them and has nothing left to forge.
+    /// - Parameter levels: for a result outside TRAIN, which leads with them.
     static func pushAResult(hasChest: Bool, pets: [Skill] = [], levels: Int = 0) -> WorkoutOutcomePayload {
-        result("Push A", hasChest: hasChest, [(.chest, 4_078, 185_689), (.triceps, 5_155, 112_200), (.shoulders, 3_217, 158_818)],
-               carried: levels > 0 ? nil : 0, pets: pets, levels: levels)
+        result("Push A", hasChest: hasChest, [(.chest, 4_078, 185_689), (.triceps, 5_155, 112_200), (.shoulders, 3_217, 158_818)], pets: pets, levels: levels)
     }
 
     /// Squat, bench press, row, plank and a kilometre on the treadmill.
