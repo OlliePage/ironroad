@@ -25,6 +25,23 @@ scoring rule or version changes. A re-scoring never looks an own exercise up: it
 **Pull requests:** (1) tasks 1 and 2, the re-scoring that no longer refuses an account. (2) tasks 3 to 5, the server. (3) tasks 6
 and 7, the page. One release after all three. Slice 11b may be built beside this one.
 
+## Checked against the code, 28 December 2026
+Slices 1, 4, 5 and 9 were read on master at 853bd0eba. What had moved, and what is built instead:
+
+- **One branch and one pull request,** `claude/sh-train-own-exercise`, with the three parts as commits in their order.
+- **The prefix** is `PlayerExerciseTemplates.ownPrefix`, in the server alone. `OwnExerciseID` in Core takes it over, because `HevyKit`
+  and the app need it too, and the server's own constant goes.
+- **Looking up:** the scorer, the forecast and `TrainService` all go through `ServerStores.playerTemplates`. It has a second way in,
+  `knownTemplates`, for pages that are only read; both ask `own:`. So `own:` is given in that one property, not in
+  `ServerComposition`.
+- **Readers of `exercise_template`** are the nine this plan named, with slice 5's `SQLiteTrainExerciseStore`. None is new.
+- **Names:** a title is parsed for a short name, a movement and a mark ("Zercher Carry (Barbell)" gives "BB") in `TrainService.figures`
+  and in `TrainExerciseListing.init`, and `LiftKit.of` looks for "barbell" in it. An own exercise takes no part in any of them.
+- **The list:** there is no `PadTrainExerciseList.swift`. `ExerciseListScreen` draws the iPhone's rows and the iPad's cards, and
+  `ExerciseListPresentation` in `Apps/Shared/Orchestration/` has what it says. Slice 9 added `isRoutine` there and no new `Choice`.
+- **Migration 100,** `v100-own-exercise`; 99 is the routines'. **Routes:** 104 today, 106 after.
+- **The Linux gate** needs Docker, which was off. It is run when the branches are joined.
+
 ## Constraints
 - **The boards are a contract** (Ollie, 27 December 2026): `design/contract/train/README.md`. Take sizes, colours, words and
   timings from `source/`. A fresh agent who built none of it compares each screen; the builder never records a verdict.
@@ -74,13 +91,13 @@ in `boards/`.
 ## Files
 New: `Sources/IronroadCore/Train/OwnExerciseID.swift`, `OwnExercise.swift` · `Sources/HevyKit/OwnExerciseTemplate.swift` ·
 `Sources/IronroadPersistence/SQLiteOwnExerciseStore.swift` · `Sources/IronroadServer/OwnExerciseRoutes.swift` ·
-`Apps/iOS/Train/OwnExercisePage.swift` · the tests each task names.
+`Apps/iOS/Train/OwnExercisePage.swift` · `Apps/Shared/Orchestration/OwnExerciseForm.swift` · the tests each task names.
 
 Changed: `SQLiteLiftingReattribution.swift`, `EquipmentExerciseTags.swift`, `SQLiteLiftRecordsStore.swift` (`readTemplates`),
 `ScoringWorkoutProcessor.swift` (one check), slice 1's `PlayerExerciseTemplates` and `TrainService`, `Database.swift`,
-`AccountTableManifest.swift`, `Stores.swift`, `ServerStores.swift`, `SQLiteStoreSet.swift`, `ServerComposition.swift`,
-`WebhookRouter.swift`, slice 5's `TrainExerciseList.swift`, `SQLiteTrainExerciseStore.swift`, `ExerciseListScreen.swift` and
-`PadTrainExerciseList.swift`, `SkillsAPIClient+Train`, `WorkoutLogCopy`, `docs/operations/production-runbook.md`, `releases.json`,
+`AccountTableManifest.swift`, `ServerStores.swift`, `SQLiteStoreSet.swift`, `WebhookRouter.swift`, slice 5's
+`TrainExerciseList.swift`, `TrainExerciseStore.swift`, `SQLiteTrainExerciseStore.swift`, `ExerciseListScreen.swift` and
+`ExerciseListPresentation.swift`, `LiftKit.swift`, `SkillsAPIClient+Train`, `WorkoutLogCopy`, `docs/operations/production-runbook.md`, `releases.json`,
 the guard tests in task 5.
 
 `N` is the node in hand and `S` is `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/$N`. `PKG <pattern>` is
@@ -90,7 +107,7 @@ count. The Linux gate is `./scripts/linux-migration-gate.sh --work-dir "$S/linux
 
 ## Tasks
 ### Task 1: Read this plan again against the code of that day
-- [ ] Recheck, and correct this page before writing code: (a) slice 1's `PlayerExerciseTemplates` and its empty `own:` place, and
+- [x] Recheck, and correct this page before writing code: (a) slice 1's `PlayerExerciseTemplates` and its empty `own:` place, and
   that the scorer, `XPForecastService.templatesFor` and the figures all go through it; (b) whether slice 1 already has the `own-`
   prefix as a constant: if so, use it in place of `OwnExerciseID`; (c) every reader of `exercise_template`, by `grep -rn
   'exercise_template' Sources`: at c83c17b7e they are the cache, collection log, diaries (two), lift records, strength standards,
@@ -167,11 +184,11 @@ CREATE TABLE own_exercise(user_id TEXT NOT NULL REFERENCES account(user_id), own
   Validation: 0 and 61 characters, a sixth other, main among the others, endurance as main, a bad ID, all refused. Store: one
   player's rows are not another's; saving twice makes one row; changing `counted` is `.countedIsFixed`; the 201st is `.tooMany`; a
   removed one is not listed but `templates` still answers; export and erase include the table.
-- [ ] Add `.account("own_exercise")` and the migration `v99-own-exercise`, or the next free number at merge. `PKG
+- [ ] Add `.account("own_exercise")` and the migration `v100-own-exercise`, or the next free number at merge. `PKG
   'OwnExercise|MigrationLedgerTests|AccountTableManifestTests|MultiUserScopingTests'`, then the Linux gate. Commit.
 
 ### Task 4: Every place that looks an exercise up
-**Files:** `ServerComposition.swift`, `ScoringWorkoutProcessor.swift`, `EquipmentExerciseTags.swift`,
+**Files:** `ServerStores.swift`, `ScoringWorkoutProcessor.swift`, `EquipmentExerciseTags.swift`, `LiftKit.swift`,
 `SQLiteLiftRecordsStore.swift`; `Tests/IronroadPersistenceTests/OwnExerciseScoringTests.swift`, `OwnExerciseConsumerTests.swift`.
 
 | Place | What it does with an own exercise |
@@ -223,12 +240,12 @@ Both: 503 service_unavailable while `lift` is off or the store is missing, then 
 - [ ] Failing tests: each status; a second player gets 403 and stores nothing; the list has it first, then below an
   exercise done later; figures give shares core 1.0, back 0.33, biceps 0.33; START of a routine holding a removed one still has
   its figures; a renamed one shows its new name at START; a workout holding it, saved after it was removed, is scored.
-- [ ] Both pinned counts go up by 2 (100 to 102 in the programme's order). Add both routes to `UnconfiguredWriteRouteTests` and the store to `OperatorSummaryTests`.
+- [ ] Both pinned counts go up by 2 (104 to 106). Add both routes to `UnconfiguredWriteRouteTests` and the store to `OperatorSummaryTests`.
   Privacy audit and policy: names of own exercises are kept. Run `./scripts/test.sh` whole, with the same two paths. Commit, open
   pull request 2.
 
 ### Task 6: The page
-**Files:** `Apps/iOS/Train/OwnExercisePage.swift`, `ExerciseListScreen.swift`, `PadTrainExerciseList.swift`,
+**Files:** `Apps/iOS/Train/OwnExercisePage.swift`, `ExerciseListScreen.swift`, `ExerciseListPresentation.swift`,
 `WorkoutLogCopy.swift`; `AppsTests/iOS/OwnExercisePageTests.swift`.
 
 **Produces:** a pure `OwnExerciseForm { name: String; muscles: [Skill]; counted: OwnExercise.Counted; mutating func tap(_ skill:

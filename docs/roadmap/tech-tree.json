@@ -12814,7 +12814,7 @@
       "id": "in-train-resplit",
       "area": "ingest",
       "title": "Scoring again never stops on a missing exercise",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "An exercise that no longer exists keeps the XP it earned.",
       "depends": [
@@ -12823,8 +12823,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-10-your-own-exercise.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-own-exercise — One missing exercise no longer refuses the whole account when old lifts are divided again"
     },
     {
       "id": "in-train-own-exercise",
