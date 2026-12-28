@@ -12475,7 +12475,7 @@
       "id": "qa-train-lift-agreed",
       "area": "quality",
       "title": "Ollie agrees five Train screens as built",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Four iPad pages keep the app's own frame, and the iPhone sprint keeps its treadmill, instead of the drawings.",
       "depends": [
@@ -12484,8 +12484,7 @@
       "evidence": [
         "design/contract/train/verdicts/PadPlan.json"
       ],
-      "updated": "2026-12-28",
-      "branch": "claude/qa-train-lift-agreed"
+      "updated": "2026-12-28"
     },
     {
       "id": "qa-roadmap-pages-built-not-kept",
