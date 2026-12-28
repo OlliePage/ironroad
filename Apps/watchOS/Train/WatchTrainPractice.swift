@@ -113,6 +113,8 @@ final class WatchTrainPractice {
 
     /// The time goes on, and whatever slept until then wakes.
     func pass(_ seconds: TimeInterval) async {
+        // What has just begun to wait is asleep before the clock moves, or it would sleep from the later time.
+        for _ in 0..<40 { await Task.yield() }
         now += seconds
         let due = sleeps.filter { $0.until <= now }
         sleeps.removeAll { $0.until <= now }
@@ -213,9 +215,12 @@ final class WatchTrainPractice {
             }), lastXP: 11_571)
     }
 
+    /// Shaped like the server's own, which are the only ones the app takes.
+    static let resultID = "evt_" + String(repeating: "0", count: 31) + "1"
+
     /// What the server would find for it: Chest up a level, and a box.
     static func outcome(workoutID: String, at date: Date) throws -> ProgressionInboxItem {
-        let gains: [(Skill, Double)] = [(.chest, 4_078), (.triceps, 5_155), (.shoulders, 3_217)]
+        let gains: [(Skill, Double)] = [(.chest, 4_078), (.shoulders, 3_217), (.triceps, 5_155)]
         let awards = gains.map { skill, xp in
             func total(_ level: Int) -> Double { Double(LevelCurve.xp(forLevel: level)) }
             let before = switch skill {
@@ -228,7 +233,7 @@ final class WatchTrainPractice {
         }
         let others = Skill.allCases.count - awards.count
         return .outcome(try WorkoutOutcomePayload(
-            id: "watch-practice-result", source: .hevy, sourceWorkoutID: workoutID, workoutID: workoutID, workoutTitle: "Push A",
+            id: resultID, source: .hevy, sourceWorkoutID: workoutID, workoutID: workoutID, workoutTitle: "Push A",
             occurredAt: date, finalizedAt: date,
             energyXP: .init(status: .neutralUnavailable, tier: nil, multiplierNumerator: 1, multiplierDenominator: 1),
             totalXP: gains.reduce(0) { $0 + $1.1 }, totalLevelBefore: others + awards.reduce(0) { $0 + $1.levelBefore },
