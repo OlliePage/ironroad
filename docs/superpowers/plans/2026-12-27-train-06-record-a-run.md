@@ -532,7 +532,7 @@ energy) plus read of heart rate and of our own route (slice 16 draws it), by a r
   Finish, Save, see "XP waiting", start the server, see the pour; the Log has one run with Ironroad's badge. Once more with the
   app closed at 1 km. On iPad: type 3.00 km. Then real GPS code: `xcrun simctl location <device> start --speed=3 …` round an
   invented loop near 0,0 for 600 s, app killed at 300 s: distance within 3% of the loop, and the track agrees.
-- [ ] Do the steps in "The contract for this slice". `make app-check-full` once, one review of the branch, the eight points of the
+- [ ] Do the steps in "The contract for this slice". The programme's short check, one review of the branch, the points of the
   programme's "Done".
 
 ### Task 17: Release

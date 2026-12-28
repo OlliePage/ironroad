@@ -8,7 +8,7 @@ A release waits only for the first: every iPhone and Watch unit test, and the
 few screen tests in SCREENS. Ollie set the limit on 23 December 2026: a release
 takes 20 minutes at most. The other screen tests drive the app by hand one after
 another, so they run after a change or a release, never in front of one. A
-failure there is fixed in the next build. No test is switched off.
+failure there is fixed in the next build.
 
 The tests use an iPhone and a Watch simulator of their own, made here the first
 time, so they never open one that is signed in to the live server. The full run

@@ -414,7 +414,7 @@ is no warm-up.
 
 ### Task 8: Ship
 
-- [ ] Add the release line, review the branch once, run `./scripts/test.sh`, `make app-check-full` and
+- [ ] Add the release line, review the branch once, make the short check in the programme's "Done" and run
   `python3 tools/art/validate_art.py`. Merge 2b, release the app by the runbook, then one real workout is saved on the released
   app and watched, with Ollie's yes or in Ollie's own hands, because it writes real XP.
 - [ ] Release both nodes (the first with `shipped.py --also`), run `tools/roadmap/shipped.py`, tear the workspace down.

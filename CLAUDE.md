@@ -146,7 +146,24 @@ the go-ahead to the phone, a release follows "A release in 20 minutes" in
 `docs/operations/production-runbook.md`. Never put the full set of screen tests,
 screenshots, slow Python suites or evidence pages in front of a release: they run
 on the branch or afterwards. The rehearsal on a copy of the live data, the way
-back and the live checks always stay. Never skip or delete a test to save time.
+back and the live checks always stay.
+
+## Tests: one short check, then release
+
+Ollie, 28 December 2026: "We should not be waiting 6 hours to wait on tests." and,
+asked whether to delete the old screen tests and the rule against it: "yes".
+
+- While building, run only the tests for what changed. Before a release, one build and
+  one short check, about 15 minutes, that uses the changed thing as a player would.
+- Builds, tests and waiting stay under 30 minutes a day on a branch. Nobody runs a
+  passed test again because of a join or a small edit elsewhere.
+- Every screen test together runs at most once a day, in the background. No work waits
+  for it; what it finds goes in the next release.
+- A new screen test is a journey through several screens, or it joins one. Sizes, words
+  and rare states belong in the fast tests; photographs are not tests.
+- Delete a test that restates the code, repeats another, or costs more time than the
+  fault it would find. Judge each one; never prune to a number. What protects Ollie's
+  history (scoring, saving, migrations, two players kept apart) stays.
 
 ## Release log (What's new)
 
