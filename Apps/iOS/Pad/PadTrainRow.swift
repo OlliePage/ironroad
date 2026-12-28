@@ -75,8 +75,6 @@ struct PadTrainRow: View {
 
     @ViewBuilder
     private func river(_ reading: RunReading, _ page: RunNumbers) -> some View {
-        // 116 on the board `PadRun`, and 100 on `PadRide` and `PadRow`. A clock has "of 15 min" beside it.
-        let isLarger = !page.isTimed && JourneyKit.kit(for: reading.body.activity).figure == .runner
         if let race = reading.body.race {
             // What is under it takes 404, with the room for the home bar.
             TrainRunRoad(race: race, clock: reading.body.clock, turns: reading.body.turns, isWide: true,
@@ -90,11 +88,11 @@ struct PadTrainRow: View {
             HStack(alignment: .top, spacing: 44) {
                 VStack(spacing: 14) {
                     HStack(alignment: .bottom, spacing: 12) {
-                        distance(page, size: isLarger ? 116 : 100, unit: 26)
+                        distance(page, size: 100, unit: 26)
                         Spacer(minLength: 0)
                         heart(page, picture: 50, size: 66).padding(.bottom, 4)
                     }
-                    .frame(height: isLarger ? 94 : 84, alignment: .bottom)
+                    .frame(height: 84, alignment: .bottom)
                     RaceFigures(page: page, size: 50, caption: 20)
                 }
                 .frame(width: 390)
