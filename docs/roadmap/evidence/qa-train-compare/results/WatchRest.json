@@ -1,0 +1,38 @@
+{
+ "clock-biggest": {
+  "verdict": "match",
+  "note": "Picture: \"1:36\" yellow with a dark edge across the upper middle, the biggest thing."
+ },
+ "road-behind": {
+  "verdict": "match",
+  "note": "Picture: the painted road fills the screen, with the app's own figure on the rock at the lower right."
+ },
+ "time-round-edge": {
+  "verdict": "match",
+  "note": "Picture: the amber line runs clockwise round the edge from the top centre, about two-thirds of the way."
+ },
+ "heart-top-left": {
+  "verdict": "match",
+  "note": "Picture: heart and 121 at the top left, level with the clock. The heart was 18 of its 20 points; mended in WatchRestScreen.swift (1c4f258d8), so a new photograph is due. From the code: with no reading both are absent."
+ },
+ "heart-turns-green": {
+  "verdict": "match",
+  "note": "Cream until it is back to the heart rate read as the last set began, and green from there. That reading is taken as the set's page opens. WatchTrainTests has it."
+ },
+ "next-set": {
+  "verdict": "match",
+  "note": "\"80 kg\" and \"× 8\" on two lines at the lower left, with no sentence, tip or button."
+ },
+ "light-rises": {
+  "verdict": "match",
+  "note": "Nine paintings of one scene from night to daylight, blended by the share of the rest that has gone and drawn again every second, the figure with them."
+ },
+ "ready-then-next-set": {
+  "verdict": "match",
+  "note": "One tap on the wrist, \"Ready\" for two seconds, then the set's page comes up from below in 0.4 s. WatchTrainTests has it."
+ },
+ "never-stuck": {
+  "verdict": "match",
+  "note": "A tap leaves the rest at once. With the wrist down when it ended, the set's page is what the app opens on."
+ }
+}

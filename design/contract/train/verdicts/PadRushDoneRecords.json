@@ -1,0 +1,36 @@
+{
+ "board": "7683592db64a9c64d6353eed37eb85d9305a3c6427d7b78dac31deb0280f1ae5",
+ "source": null,
+ "photo": "47760917b7d517c3a17d7189195bb83b0b7e08fbda29a4fe9df41ad41c997619",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 4",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "counted-tile": {
+   "verdict": "match",
+   "note": "\"4 records\" and nothing under it, as on the iPhone. WorkoutPourPlanTests has it.",
+   "asked": "The first prize is the rosette over '4 records', with nothing under it."
+  },
+  "by-lift": {
+   "verdict": "match",
+   "note": "Each lift's name in cream and its records under it, one to a line, words muted at the left and figure yellow at the right.",
+   "asked": "Each lift's name is in cream with its records under it, one to a line: the words muted at the left, the figure yellow at the right."
+  },
+  "many-exercises": {
+   "verdict": "match",
+   "note": "The exercises are in a scroll view of their own above the box, which keeps its height.",
+   "asked": "With more exercises than fit above the box, they scroll and the box stays."
+  },
+  "nothing-moved": {
+   "verdict": "match",
+   "note": "Beside the accepted PadRushDone nothing has moved. This iPad is 16 points wider, so the right half stands 8 further along.",
+   "asked": "The exercises, the total, the skill rows, the prizes, the chest and the button stand where they stand on PadRushDone."
+  },
+  "list-under-exercises": {
+   "verdict": "match",
+   "note": "A box of its own, as wide as an exercise's row, its foot level with the button's.",
+   "asked": "The records stand in a box of their own at the foot of the exercises' column, as wide as an exercise's row. Its foot is level with the button's."
+  }
+ }
+}

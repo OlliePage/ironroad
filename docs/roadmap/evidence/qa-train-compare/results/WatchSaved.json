@@ -1,0 +1,34 @@
+{
+ "total-with-xp": {
+  "verdict": "match",
+  "note": "\"+12,450 XP\" at 30 points, the largest on the page."
+ },
+ "skill-rows": {
+  "verdict": "match",
+  "note": "Picture: three rows, each with its framed picture, name and level, XP in yellow at the right and the bar beneath."
+ },
+ "new-levels-green": {
+  "verdict": "match",
+  "note": "Picture: 56 and 51 green, 54 yellow."
+ },
+ "bars-true": {
+  "verdict": "match",
+  "note": "Picture: chest about a tenth, triceps barely begun, shoulders half, all green and clear of their pictures."
+ },
+ "muscle-art": {
+  "verdict": "match",
+  "note": "Picture: chest, back of the arm and shoulder, the same drawings as on WatchStrike."
+ },
+ "pours-in-turn": {
+  "verdict": "match",
+  "note": "One skill at a time, about 1.2 s each. Where a level comes the bar stops at full, the level lands, and the bar goes on from empty. The end is the board."
+ },
+ "levels-only-here": {
+  "verdict": "match",
+  "note": "No page before this one names a level reached."
+ },
+ "done": {
+  "verdict": "match",
+  "note": "\"Done\" goes to the box where the workout brought one, and otherwise to the launcher."
+ }
+}

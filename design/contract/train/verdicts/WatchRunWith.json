@@ -1,0 +1,31 @@
+{
+ "board": "5a8cb36f91671e2f3114eb32348f05cd077b72967732d96a82221ef46cdeb466",
+ "source": "4f1e059aff2d79e4a63ed633c236c70ba48741612ed21ddd32b89960c7d709ab",
+ "photo": "81d41bded0751132326a6244a2e24cf1950a0485996503e8a9ff70dddbdfecea",
+ "commit": "eea754530",
+ "builtBy": "the builder of runs from the Watch",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rows": {
+   "verdict": "match",
+   "note": "Picture: name, grey line and the pace in pale blue at the right on each card. \"Last time\" has the bright edge.",
+   "asked": "One card for each: name, a grey line beneath and the pace at the right in pale blue. The one in use has the bright edge."
+  },
+  "one-touch": {
+   "verdict": "match",
+   "note": "A touch chooses and goes back. \"Set a pace\" makes the box a second drum that the crown turns. WatchRunTests has it.",
+   "asked": "A touch chooses and goes back. 'Set a pace' makes the box before START a second drum that the crown turns."
+  },
+  "no-history": {
+   "verdict": "match",
+   "note": "The list leaves \"History\" out.",
+   "asked": "There is no 'History' here: any other run is picked on the iPhone."
+  },
+  "nobody": {
+   "verdict": "match",
+   "note": "\"Nobody\" is last, and before a first run there are \"Set a pace\" and \"Nobody\" alone. WatchRunTests has it.",
+   "asked": "'Nobody' is the last row, and stands alone before a first run with the pace to set."
+  }
+ }
+}

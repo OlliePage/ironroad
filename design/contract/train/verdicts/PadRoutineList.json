@@ -1,0 +1,51 @@
+{
+ "board": "93977861de7b6b241a91e53a751f16434c38e297039af75f0b07ca4c78e5c180",
+ "source": "d994cd671cda29d182c9ad8d542156d07805bfd576b1e4245f84fcce194b9217",
+ "photo": "a020834959533c23f7a037d3aac58e1413b96a40cce54db713e26c151f80605c",
+ "commit": "eea754530",
+ "builtBy": "the routines' builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "title-routines": {
+   "verdict": "match",
+   "note": "Read. \"Routines\" in yellow in the place of the page's title, with a way back before it.",
+   "asked": "The page inside the frame is headed \"Routines\", in yellow at the top left."
+  },
+  "sets-and-minutes": {
+   "verdict": "match",
+   "note": "Read. \"16 sets, about 52 min\" in grey under the name.",
+   "asked": "Under each name is the length in the form \"16 sets, about 52 min\"."
+  },
+  "new-routine-tile": {
+   "verdict": "match",
+   "note": "Read. An empty routine with every exercise at the right. It is kept once it has one. RoutineStoreTests.newRoutine.",
+   "asked": "The last tile is \"+ New routine\" in a dashed bronze border. Pressing it opens an empty routine with the exercise list on the right."
+  },
+  "card-opens-routine": {
+   "verdict": "match",
+   "note": "Read. A tap opens that routine's page and starts nothing. IronroadTrainRoutineTests.testARoutineIsChangedAndStarted.",
+   "asked": "Pressing a card opens that routine as PadRoutine draws it."
+  },
+  "three-across": {
+   "verdict": "match",
+   "note": "Seen. Three across in one grid, those from Hevy among them.",
+   "asked": "The routines are cards, three across, all in one grid with the ones from Hevy among them."
+  },
+  "card-pictures": {
+   "verdict": "match",
+   "note": "Seen. Up to five small pictures in a row. The example has three exercises in Legs and in Shoulders, where the board has five and four.",
+   "asked": "Each card shows up to five of its exercises as small drawn pictures in a row, in the routine's order."
+  },
+  "long-name-whole": {
+   "verdict": "match",
+   "note": "Seen. Smaller and whole. It fits on one line, as on the board's own picture.",
+   "asked": "\"Shoulders, Arms and a Bit of Core\" is shown whole, in smaller letters on more than one line. It is not cut."
+  },
+  "hevy-badge": {
+   "verdict": "match",
+   "note": "Seen. On Pull B and Legs only, in the corner.",
+   "asked": "Routines from Hevy carry a small white Hevy badge at the corner of the card. Your own carry none."
+  }
+ }
+}

@@ -119,6 +119,29 @@ struct RunsToRaceTests {
         #expect(open().medalsOn.isEmpty)
     }
 
+    @Test("The Watch is told of every switch, with those of each kind of outing, and only this player's")
+    func toldToTheWatch() {
+        var told = 0
+        func open(_ activity: ActivityType, as player: String) -> RunsToRace {
+            RunsToRace(activity: activity, target: .none, services: .init(client: { nil }, scope: { player }, directory: folder, defaults: defaults,
+                                                                         switched: { told += 1 }))
+        }
+        #expect(RunsToRace.switches(in: defaults, scope: "me") == nil)
+        open(.running, as: "me").set(medals: [.silver, .gold])
+        open(.rowing, as: "me").set(medals: [.bronze])
+        open(.running, as: "somebody else").set(medals: [])
+        let mine = RunsToRace.switches(in: defaults, scope: "me")
+        #expect(told == 3 && mine?.medals(.running) == [.gold, .silver] && mine?.medals(.rowing) == [.bronze])
+        #expect(RunsToRace.switches(in: defaults, scope: "somebody else")?.medals(.running).isEmpty == true)
+
+        let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false, loadsStoredValues: false, bundledCredentials: { _ in nil },
+                                          phoneProfileWriter: { _ in 0 })
+        let isSaved = settings.save(serverURLString: "https://medals.test", readKey: "read")
+        open(.running, as: settings.accountScope).set(medals: [.gold])
+        let sent = settings.savedWatchApplicationContext.flatMap { WatchConnectionTransfer.parse($0) }
+        #expect(isSaved && sent?.medals?.medals(.running) == [.gold])
+    }
+
     @Test("An older run is found in Apple Health by the ID it has there")
     func olderRuns() {
         let id = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f301"

@@ -127,6 +127,8 @@ enum TrainFixture {
         case padMedalGold = "PadMedalGold", padMedalDone = "PadMedalDone"
         case medalPick = "MedalPick", medalTwo = "MedalTwo", medalOne = "MedalOne", medalNear = "MedalNear", medalNone = "MedalNone", medalNew = "MedalNew"
         case medalRun = "MedalRun", medalNumbers = "MedalNumbers", medalPause = "MedalPause"
+        /// The medals on the river, on a wide iPad's road and corner map, and on an iPhone's map.
+        case medalRow = "MedalRow", medalPad = "MedalPad", medalMap = "MedalMap"
 
         var isOnMap: Bool { rawValue.hasSuffix("Map") || [.runNear, .padRunGhost].contains(self) }
 
@@ -377,7 +379,7 @@ enum TrainFixture {
     case .padPlan: TrainBoards.planned
     case .routine, .routineEdit, .routineLoad, .padRoutine, .padRoutineSets, .pick: TrainBoards.own(TrainBoards.planned)
     case .some(let board) where board.isOwnInRoutine: TrainBoards.own(TrainBoards.planned)
-    case .routineStart: TrainBoards.own(TrainBoards.starter)
+    case .routineStart: TrainBoards.starter.carrying(StarterRoutines.all[1].document(at: instant))
     case .newer, .hevysVersion, .folders, .padNewer, .padHevysVersion, .padFolders: TrainBoards.own(TrainBoards.planned, id: "push-a")
     default: nil
     }

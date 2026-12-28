@@ -1,0 +1,14 @@
+{
+ "long-name": {
+  "verdict": "match",
+  "note": "Smaller, on as many lines as it needs. Never cut or in capitals."
+ },
+ "new-opens": {
+  "verdict": "match",
+  "note": "It goes straight to the list of exercises, and the routine is named by what is put in it."
+ },
+ "tap-opens": {
+  "verdict": "match",
+  "note": "A tap opens its page and starts nothing."
+ }
+}

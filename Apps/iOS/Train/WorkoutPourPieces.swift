@@ -213,8 +213,9 @@ enum PourMotion {
     /// Two gold rings, one after the other, from the raised skill's drawing.
     static func ring(_ elapsed: TimeInterval?) -> (spread: Double, opacity: Double)? {
         guard let elapsed, elapsed >= 0, elapsed < 2 * ringTime else { return nil }
-        let part = elapsed.truncatingRemainder(dividingBy: ringTime) / ringTime
-        return (part, 1 - part)
+        // It bursts out and slows down, as the board's does.
+        let left = 1 - elapsed.truncatingRemainder(dividingBy: ringTime) / ringTime
+        return (1 - left * left, left * left)
     }
 
     struct Square { let x: CGFloat, y: CGFloat, drift: CGFloat }

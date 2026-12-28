@@ -1,0 +1,10 @@
+{
+ "safe": {
+  "verdict": "match",
+  "note": "\"Saved on this Watch\" in green, \"Sends when there is signal\" in grey, and \"Done\"."
+ },
+ "goes-by-itself": {
+  "verdict": "match",
+  "note": "It is kept on the Watch and sent when there is signal, once. WatchRunTests has it."
+ }
+}

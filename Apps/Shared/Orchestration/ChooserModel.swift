@@ -22,7 +22,7 @@ public struct ChooserModel: Equatable, Sendable {
         public let title, meta: String
         /// "≈ 9,738", or "?" when nothing in it could be estimated. Nil with no
         /// estimate.
-        public let xp: String?
+        public let xpText: String?
         /// Why TRAIN ticks it.
         public let reason: String?
         /// `reason` is that it is planned for today.
@@ -142,7 +142,7 @@ public struct ChooserModel: Equatable, Sendable {
         func row(_ pick: ChooserPick, title: String, meta: String, skill: String? = nil, isFromHevy: Bool = false,
                  isNew: Bool = false, isNewer: Bool = false, hasPage: Bool) -> Row {
             let isPlanned = planned[pick] != nil, figure = worth[pick] ?? Figure()
-            return Row(id: pick, title: title, meta: meta, xp: figure.words,
+            return Row(id: pick, title: title, meta: meta, xpText: figure.xpText,
                        reason: isPlanned ? WorkoutLogCopy.plannedForToday : isTraining && pick == reasonForLongest ? WorkoutLogCopy.longestSince : nil,
                        isPlanned: isPlanned, topSkill: figure.estimate == nil ? skill : figure.estimate?.topSkill, isEstimated: figure.isEstimated,
                        isTicked: marks.contains(pick), isFromHevy: isFromHevy, isNew: isNew, isNewer: isNewer, hasPage: hasPage)
@@ -271,7 +271,7 @@ private struct Figure {
     var plan: TrainPlannedToday?
 
     var xp: Double { plan.map { $0.xp ?? 0 } ?? estimate?.xp ?? 0 }
-    var words: String? {
+    var xpText: String? {
         if let plan { return plan.xp.map(XPForecastText.estimate) ?? "?" }
         return estimate.map { $0.coverage.estimatedExerciseCount == 0 ? "?" : XPForecastText.estimate($0.xp) }
     }

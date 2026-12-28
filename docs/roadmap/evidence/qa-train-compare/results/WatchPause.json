@@ -1,0 +1,22 @@
+{
+ "both-stopped": {
+  "verdict": "match",
+  "note": "Your place stops with the clock and the figure becomes the stretching one, breathing by a pixel. The ghost runs on until it is off the road, or waits where it was put. No badge is drawn while paused."
+ },
+ "crown-sets-pace": {
+  "verdict": "match",
+  "note": "5:38 to 5:35, 5:30 and 5:25, then \"faster\" in green, and the marker goes up. WatchRunTests has these very figures."
+ },
+ "ghost-slides": {
+  "verdict": "match",
+  "note": "It slides in 0.45 s to 9 metres in front, drawn while paused. RESUME keeps it there and the badge says \"5:25 /km\" in the place of a name. WatchRunTests has it."
+ },
+ "untouched-ghost": {
+  "verdict": "match",
+  "note": "Left alone or turned back to 5:38 it is the same ghost, where its own run has got to, with the gap it has by then. WatchRunTests has it."
+ },
+ "no-named-ghosts": {
+  "verdict": "match",
+  "note": "The page has the ghost's pace and two buttons. No names."
+ }
+}
