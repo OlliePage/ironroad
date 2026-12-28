@@ -1,3 +1,4 @@
+import IronroadCore
 import SwiftUI
 
 /// How the runner comes in at the end of a run: from off the left edge, at a
@@ -55,6 +56,8 @@ struct RunRoad: View {
 
     /// Where in the world it is, so that a pause at 4.18 km does not look like the start.
     let metres: Double
+    /// A row has the river, with the boat at rest on it. It does not come in from the side.
+    var ground = JourneyKit.Ground.road
     var figure = Figure.standing
     /// Dark blue over all, while the run is held.
     var isHeld = false
@@ -63,7 +66,8 @@ struct RunRoad: View {
     var ended: () -> Void = {}
 
     static let figure = CGSize(width: 72, height: 56)
-    private static let far = CGSize(width: 536, height: 180), ground = CGSize(width: 268, height: 66)
+    private static let far = CGSize(width: 536, height: 180), boat = CGSize(width: 120, height: 64)
+    private var isRiver: Bool { ground == .river }
 
     @State private var began: Date?
     @State private var isOver = false
@@ -73,14 +77,14 @@ struct RunRoad: View {
     var body: some View {
         GeometryReader { proxy in
             let scale = Self.scale(height: proxy.size.height, displayScale: displayScale)
-            if figure == .arrives, moment == nil, !isOver {
+            if figure == .arrives, !isRiver, moment == nil, !isOver {
                 TimelineView(.animation) { timeline in
                     let arrival = RunArrival(at: began.map(timeline.date.timeIntervalSince) ?? 0)
                     picture(arrival, scale)
                         .onChange(of: arrival.isStanding) { _, isStanding in if isStanding { finish() } }
                 }
             } else {
-                picture(RunArrival(at: figure == .arrives ? moment ?? .infinity : .infinity), scale)
+                picture(RunArrival(at: figure == .arrives && !isRiver ? moment ?? .infinity : .infinity), scale)
             }
         }
         .clipped()
@@ -103,13 +107,22 @@ struct RunRoad: View {
         Canvas { context, size in
             let art = CGSize(width: size.width / scale, height: size.height / scale), foot = art.height
             let stands = (place * art.width).rounded(.down)
-            let (across, road) = figure == .arrives ? arrival.split(standsAt: stands) : (stands, 0)
+            let (across, road) = figure == .arrives && !isRiver ? arrival.split(standsAt: stands) : (stands, 0)
             let gone = metres * RunArrival.pixelsPerMetre + road
             context.scaleBy(x: scale, y: scale)
             row("TrainRunFar", Self.far, gone: gone / 25, top: foot - 188, width: art.width, context)
-            row("TrainRunGround", Self.ground, gone: gone, top: foot - 63, width: art.width, context)
+            row(isRiver ? "TrainRowRiver" : "TrainRunGround", CGSize(width: JourneyFrame.groundLength, height: ground.height), gone: gone, top: foot - ground.top,
+                width: art.width, context)
             if isHeld { context.fill(Path(CGRect(origin: .zero, size: art)), with: .color(Color(hex: 0x182041).opacity(0.6))) }
             guard figure != .none else { return }
+            guard !isRiver else {
+                // Sitting up with the oars at rest, in the middle and clear of the words at the foot.
+                let box = CGRect(origin: CGPoint(x: ((art.width - Self.boat.width) / 2).rounded(), y: foot - 70), size: Self.boat)
+                var cut = context
+                cut.clip(to: Path(box))
+                cut.draw(Image("TrainRowStroke").interpolation(.none), in: CGRect(x: box.minX - 3 * box.width, y: box.minY, width: 4 * box.width, height: box.height))
+                return
+            }
             let box = CGRect(origin: CGPoint(x: across.rounded(), y: foot - 74), size: Self.figure)
             if figure == .standing || arrival.isStanding {
                 context.draw(Image("TrainRunPaused").interpolation(.none), in: box)

@@ -122,7 +122,8 @@ final class IronroadTrainPanelTests: XCTestCase {
         app.launchArguments = ["--ironroad-home-first", "--ironroad-train-fixture", "--ironroad-train-records-runs"]
         app.launch()
         tap(app, "phone.navigation.train")
-        tap(app, "train.run")
+        tap(app, "train.exercises.open")
+        tap(app, "train.exercises.running.outdoor")
         tap(app, "train.run.start")
         allowHealth()
         let place = system.buttons["Allow While Using App"].firstMatch

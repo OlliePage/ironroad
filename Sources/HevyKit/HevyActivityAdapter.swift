@@ -53,7 +53,6 @@ public enum HevyActivityAdapter {
     /// road ride, so it keeps its distance.
     static let indoorBikeTemplateIDs: Set<String> = ["7FD2EC3E", "213AB238"]
 
-    public static func isIndoorBike(_ templateID: String) -> Bool { indoorBikeTemplateIDs.contains(templateID) }
 
     /// The distance a mapped template's row is scored with (decision D1).
     public static func scoredDistance(_ metres: Double?, templateID: String) -> Double? {

@@ -8,6 +8,9 @@ final class TrialRecordFile {
     nonisolated static let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("Ironroad/Train", isDirectory: true)
 
+    /// The app's one. A second would write over what the first has written.
+    static let shared = TrialRecordFile()
+
     let url: URL
     private var record: TrialRecord
 
@@ -32,6 +35,13 @@ final class TrialRecordFile {
     func add(_ event: TrialEvent, at now: Date, of start: Date) {
         record.add(event, at: now, of: start)
         write()
+    }
+
+    /// The same for something that writes beside a run, or where nothing else
+    /// does: a workout with no header yet has one first.
+    func add(_ event: TrialEvent, kind: String, at now: Date, of start: Date) {
+        if !record.has(workoutFrom: start) { begin(kind: kind, startedAt: start) }
+        add(event, at: now, of: start)
     }
 
     private func write() { try? Self.write(Data(record.text.utf8), to: url) }

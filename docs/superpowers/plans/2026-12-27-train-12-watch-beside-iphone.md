@@ -26,6 +26,35 @@ claim a node again once it is merged:
 2. `sh-train-pad-beside` (M; depends on the first): the iPad's end, through the iPhone nearby, Task 4b. Released `dark` in the same way.
 3. `sh-train-watch-beside` (M; depends on the second): the screens and the release, Tasks 5 to 7.
 
+## Corrected against the code of 28 December 2026
+
+Where this section and a task below differ, this section wins.
+
+- **Dates in place of a count.** `BesideState.activeSeconds` said nothing of when it was counted, and changed every second. `countsFrom`
+  takes its place: the time shown is the time since that instant, and `activeSeconds(at:)` works it out. `ActiveClock` gives it and `pausedAt`.
+- **Who numbers the messages.** The link does, as each one goes out (`numbered`), so the numbers go up after the app has been closed too.
+  A screen makes a `BesideState` from the `LiveWorkout` or the `RunBody` and leaves `revision` alone.
+- **`BesideState.nothing`** (no workout ID, `ended`) is what an iPhone with no workout answers. A mirrored session does not say whose it is.
+- **`BesideLinkState`** stands outside the protocol, because Swift has no types inside protocols. The protocol gains `latest`, and `heart(at:)`
+  gives the reading while it is ten seconds old at most.
+- **`WatchWorkoutKind` was never built.** The code says `WorkoutRecordingKind?`, where nil is a lift, and so do `asked` and `BesideState.recording`.
+- **Health refused on the Watch.** Without leave to save workouts Apple gives no session, so there is no link and no page: the Watch does not help,
+  and the iPhone hears nothing. Leave to read the heart is another question, whose answer Apple keeps from the app. With that refused the
+  helper goes on, and its page says "No heart rate. Allow it in the Health app." when none has come for 30 seconds.
+- **The helper has an Apple session of its own,** apart from the one the Watch's own workouts use. START on the Watch waits for the helper's
+  to be thrown away first (`willStart`). It carries a mark where a workout's ID would be, so that after a crash it is known and thrown away.
+- **Who is told what.** The link asks once for each workout. A Watch that shows itself late, or after the iPhone's app was closed, is told
+  the workout in hand, or that there is none. `BesideHost.follow()` does this from the disk; Task 5 calls it after each change. `onWrite` and
+  `moved` are one closure each and the Lock Screen's panel has both, so Task 5 has to share them.
+- **The iPhone's own workout comes first.** `ask` does nothing for another device's workout while the iPhone has one of its own, and `send`
+  and `end` do nothing for any workout but the one the link holds. Task 4b's relay goes through these.
+- **Nothing is sent only to say that the iPhone is still there.** Fifteen minutes with no change to the workout, a paused run for example, let
+  the Watch go. The trial or a real workout may show that to be too soon.
+- **The trial record** is one file with one writer on each device (`TrialRecordFile.shared`). The Watch's goes to its iPhone
+  (`sh-train-watch-record`). Link changes are written on each device, each under the workout they are about, with no heart rate.
+- **The trial** on paired simulators had not been held when this was written. What it must settle is in the pull request of
+  `sh-train-beside-link`. Apple's part stands behind `WatchCalling` on the iPhone and `WatchWorkoutKeeping` on the Watch.
+
 ## Constraints
 - **The boards are a contract** (Ollie, 27 December 2026): `design/contract/train/README.md`. Take sizes, colours, words and timings
   from `source/`. Where this plan and a board differ, the board wins. A fresh agent who built none of it compares each screen; the
@@ -222,6 +251,19 @@ public enum NearbyParcel {                                         // CryptoKit'
   Watch has a
   workout of its own, and lets the iPad go when one starts. Each pulse is passed on with its own time, so the 10-second rule holds.
 - `ended`, or 15 minutes' silence, ends it, as in Task 3. The iPad's rest and records then tap the wrist by the same rules.
+- **As built, 28 December 2026** (where it differs from the lines above, this wins):
+  - The key is each player's own: its Keychain account is a hash of `accountScope`, so a family's shared iPad reads only the heart of the
+    player signed in on it. No entitlement is needed: iPhone and iPad are one app with one Keychain group.
+  - A parcel also holds when it was sealed, and opens for a minute. Its length goes up in steps of 256 bytes, or 99 beats could be told from 100.
+  - The iPhone's first word to whoever listens is a sealed nothing. An iPad that can open it knows its own iPhone by it, and only then says
+    anything. A stranger's iPhone is let go after five seconds. A reading is sent to the iPad whose workout it is and to no other.
+  - `NearbyRadio` stands between the rules and Bluetooth, with `BluetoothHost` (iPhone), `BluetoothSeeker` (iPad) and a scripted one in the tests.
+  - The iPad says `.helping` only once a reading has come, and `.lost` after 20 seconds without one, so it falls back to its own end-of-rest alert.
+    Its state is said again every five minutes, for a long set. The iPhone asks a silent Watch again once a minute at most.
+  - An iPad out of reach keeps the Watch for two minutes. The iPhone then ends that workout with its own ID, and asks again when the iPad is back.
+  - The switch counts only on the iPhone where it was turned on. It is `NearbyHeart`; its row stands under the Lock Screen's.
+  - **For Task 5:** the row is hidden while `NearbyHeart.isShown` is false. Make it true in the change that shows the reading on the iPad, make the
+    iPad's link with `PadBesideLink.make(settings:)`, and add the line to What's new.
 - [ASSUMPTION] An iPhone woken by Bluetooth in the background may open the Watch app (`startWatchApp`). No simulator has Bluetooth, so the
   hands-on list proves it. If it may not, the row's second line says "Keep Ironroad open on your iPhone."
 - [ ] Failing `NearbyParcelTests`: a message of 1,024 bytes in pieces of 180 joins again; out of order too; a piece lost gives nothing and

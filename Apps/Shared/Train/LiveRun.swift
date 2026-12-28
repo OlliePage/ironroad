@@ -26,6 +26,12 @@ final class LiveRun {
         var heartReference: () -> CardioXP.HeartRateReference? = { nil }
         /// Asks for what the first run needs, before its clock starts.
         var prepare: (_ kind: WorkoutRecordingKind) async -> Void = { _ in }
+        /// Says that the time set is up where the app is away or closed by then.
+        var timeAlert: (any RestAlerting)?
+        /// Asks to be allowed to, before a run that has a time and before no other.
+        var askForAlerts: () async -> Void = {}
+        /// The time is up and the app is here, so it says so itself.
+        var timeIsUp: () -> Void = {}
         /// The result with this ID belongs to the finish on screen, and no
         /// longer does.
         var claim: (_ activityID: String) -> Void = { _ in }
@@ -160,6 +166,7 @@ final class LiveRun {
         // Heard before Health is, because a run is measured without Health.
         listen(taken)
         tick()
+        setTimeAlert()
         await distance?.start(from: taken.metres ?? 0, at: now)
         if taken.clock.isPaused { distance?.pause(at: now) }
         _ = await services.recorder.recover()
@@ -206,26 +213,30 @@ final class LiveRun {
     // MARK: - Running
 
     /// START. False when a workout is going already, which is brought forward instead.
-    func start(_ kind: WorkoutRecordingKind, plannedMetres: Double?, against ghost: Ghost? = nil, medals: [MedalGhost] = []) async -> Bool {
+    func start(_ kind: WorkoutRecordingKind, target: WorkoutTarget, against ghost: Ghost? = nil, medals: [MedalGhost] = []) async -> Bool {
         guard services.canRecord, body == nil, !isStarting else { return false }
         isStarting = true
         defer { isStarting = false }
         guard placeIsFree() else { return false }
         let asked = scope
         await services.prepare(kind)
+        if target.seconds != nil { await services.askForAlerts() }
         // Reading the question can take a while.
         guard asked == scope, placeIsFree() else { return false }
         leaveFinish()
         let at = now, runID = UUID()
-        var started = RunBody(runID: runID, activity: kind.activity, isIndoor: kind.isIndoor, plannedMetres: plannedMetres, startedAt: at,
-                              distanceSource: .typed)
+        var started = RunBody(runID: runID, activity: kind.activity, isIndoor: kind.isIndoor, plannedMetres: target.metres,
+                              plannedSeconds: target.seconds, startedAt: at, distanceSource: .typed)
         listen(started)
         if let distance { started.distanceSource = distance.kind }
         // With no distance the road still moves, and there is nobody on it.
-        started.race = RaceState(activity: kind.activity, plannedMetres: plannedMetres, ghost: distance == nil ? nil : ghost,
-                                 medals: distance == nil ? [] : medals)
+        if kind.hasRoad {
+            started.race = RaceState(activity: kind.activity, plannedMetres: target.metres, ghost: distance == nil ? nil : ghost,
+                                     medals: distance == nil ? [] : medals)
+        }
         body = started
         write()
+        setTimeAlert()
         services.trial?.begin(kind: kind.activity.rawValue + (kind.isIndoor ? " indoor" : ""), startedAt: at)
         note(.session(.started), at: at)
         showPreview()
@@ -320,10 +331,30 @@ final class LiveRun {
         showPreview()
         let worth: RunPreviewFigures? = if case .figures(let figures) = preview { figures } else { nil }
         let passed = body?.reachRace(at: now, isLooking: signal.map { $0 != .refused } ?? false, worth: worth) ?? []
+        sayTheTimeIsUp(after: next.clock.activeSeconds(at: now))
         if next.clock.activeSeconds(at: now) - writtenAt >= 10 { write() }
         let tookTheLead = next.race?.lead.isInFront == false && body?.race?.lead.isInFront == true
         moved?(tookTheLead ? .tookTheLead : passed.isEmpty ? .tick : .turned)
         services.ticked()
+    }
+
+    /// Once, when the time set has gone by. The run goes on until Finish.
+    private func sayTheTimeIsUp(after seconds: Double) {
+        guard let planned = body?.plannedSeconds, body?.toldTimeIsUp != true, seconds >= planned else { return }
+        body?.toldTimeIsUp = true
+        write()
+        // Long past, with the app closed until now, the notice has said it.
+        if RestTap.isDue(at: now, endsAt: now.addingTimeInterval(planned - seconds)) { services.timeIsUp() }
+    }
+
+    /// The notice for the end of the time set, by the clock as it goes now. None while the clock stands.
+    private func setTimeAlert() {
+        guard let body, let planned = body.plannedSeconds else { return }
+        if let end = body.timeIsUp(from: now) {
+            services.timeAlert?.set(endsAt: end, title: RunCopy.done(RunCopy.minutes(planned)), body: RunCopy.keepGoing)
+        } else {
+            services.timeAlert?.cancel()
+        }
     }
 
     /// Whether a zone can be told at all.
@@ -363,6 +394,7 @@ final class LiveRun {
             body?.save = .finished
         }
         write()
+        setTimeAlert()
         services.recorder.pause(at: at)
         distance?.pause(at: at)
         note(.session(event), at: at)
@@ -380,6 +412,7 @@ final class LiveRun {
         body?.resumeRace(at: at)
         if let metres = body?.metres { body?.reach(metres, at: at) }
         write()
+        setTimeAlert()
         services.recorder.resume(at: at)
         distance?.resume(at: at)
         note(.session(event), at: at)
@@ -490,6 +523,7 @@ final class LiveRun {
 
     private func forget() {
         stopListening()
+        if body?.plannedSeconds != nil { services.timeAlert?.cancel() }
         body = nil
         revision = 0
         writtenAt = 0

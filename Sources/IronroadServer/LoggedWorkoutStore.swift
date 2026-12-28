@@ -1,4 +1,5 @@
 import Foundation
+import HevyKit
 import IronroadCore
 
 /// What became of a workout the app sent: kept, kept already with the very same
@@ -45,6 +46,8 @@ public struct TrainLastSets: Sendable, Equatable {
         self.doneAt = doneAt
         self.sets = sets
     }
+
+    var offered: OfferedSets.Last { (sets, doneAt) }
 }
 
 public struct RoutineRun: Sendable, Equatable {

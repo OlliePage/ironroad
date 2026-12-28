@@ -4,20 +4,29 @@ import IronroadCore
 /// The words of a run or a walk recorded in Ironroad. They register as
 /// `trainRun`, which may say how far and how fast, as TRAIN's own words may.
 public enum RunCopy {
-    public static let run = "Run", walk = "Walk"
+    public static let run = "Run", walk = "Walk", rowingMachine = "Rowing machine"
 
     // Before START.
-    public static let howFar = "How far", noDistance = "No distance"
-    public static func kilometres(_ whole: Int) -> String { "\(whole) km" }
-    /// "Outdoor run".
-    public static func name(_ kind: WorkoutRecordingKind) -> String {
-        (kind.isIndoor ? "Indoor " : "Outdoor ") + (kind.activity == .walking ? walk : run).lowercased()
+    public static let trainNow = "TRAIN NOW", noTarget = "No target"
+    public static func title(_ choice: RunAim.Choice) -> String {
+        switch choice {
+        case .distance: "Distance"
+        case .time: time
+        case .none: noTarget
+        }
     }
+    /// "About 29 min at your usual pace", or "About 2.6 km".
+    public static func about(_ words: String) -> String { "About \(words) at your usual pace" }
+    /// "6 km", or "5.5 km".
+    public static func kilometres(_ kilometres: Double) -> String { DiaryFormat.trimmed(kilometres, maximumDecimals: 2) + " km" }
+    /// "5,000 m".
+    public static func metres(_ metres: Double) -> String { "\(XPFormat.whole(metres)) m" }
     public static func locationIsOff(on device: String) -> String { "Location is off for Ironroad, so this \(device) can't measure how far you go." }
     public static let healthIsOff = "Apple Health is off for Ironroad, so this won't be in Health."
 
     // On the wrist.
     public static let runGold = "RUN", walkGold = "WALK", outdoors = "Outdoors", indoors = "Indoors"
+    public static let noDistance = "No distance"
     /// Of a run that nobody kept the steps of.
     public static let evenPace = "At an even pace"
     public static let ghost = "Ghost", eachKilometre = "/km", towardsFaster = "faster"
@@ -25,10 +34,24 @@ public enum RunCopy {
     public static func minutes(_ seconds: Double) -> String { "\(Int(max(0, seconds) / 60)) min" }
 
     // On the way.
-    public static let kilometresHead = "km", time = "Time", pausedHead = "Paused", pace = "Pace /km", average = "Average"
+    public static let kilometresHead = "km", metresHead = "m", minutesHead = "min", rowPace = "Pace /500 m", swimPace = "Pace /100 m", time = "Time", pausedHead = "Paused", pace = "Pace /km", average = "Average"
+    /// Over a pace, or under it.
+    public static func head(_ unit: PaceUnit) -> String {
+        switch unit {
+        case .perKilometre: pace
+        case .per500Metres: rowPace
+        case .per100Metres: swimPace
+        case .kilometresPerHour: unit.unit
+        }
+    }
     public static let pause = "Pause", resume = "RESUME", finishGold = "FINISH", finish = "Finish"
     public static let lookingForYou = "Looking for you", noPace = "–"
     public static func paused(_ clock: String) -> String { "Paused \(clock)" }
+    /// "of 15 min", beside the clock of a run that was set by time.
+    public static func of(_ time: String) -> String { "of \(time)" }
+    /// The time that was set has come. The run goes on.
+    public static func done(_ time: String) -> String { "\(time) done" }
+    public static let keepGoing = "Keep going, or press FINISH."
     public static func xp(_ figure: String) -> String { "\(figure) XP" }
     /// "62 in 820 m": the next level, and how much further it is. In metres however far, so that it counts down.
     public static func next(level: Int, metres: Double) -> String {
@@ -43,9 +66,28 @@ public enum RunCopy {
     public static func ahead(_ metres: Int) -> String { metres == 0 ? "0 m" : (metres > 0 ? "+" : "−") + "\(XPFormat.whole(metres)) m" }
     /// Both times of a run that was paused.
     public static func bothTimes(_ activity: ActivityType, active: String, all: String) -> String {
-        "\(active) \(activity == .walking ? "walking" : "running"), \(all) in all"
+        "\(active) \(doing(activity)), \(all) in all"
     }
-    public static func discard(_ activity: ActivityType) -> String { activity == .walking ? "Discard this walk?" : "Discard this run?" }
+    private static func doing(_ activity: ActivityType) -> String {
+        switch activity {
+        case .walking: "walking"
+        case .cycling: "cycling"
+        case .swimming: "swimming"
+        case .rowing: "rowing"
+        default: "running"
+        }
+    }
+    /// "run", in a sentence.
+    public static func outing(_ activity: ActivityType) -> String {
+        switch activity {
+        case .walking: "walk"
+        case .cycling: "ride"
+        case .swimming: "swim"
+        case .rowing: "row"
+        default: "run"
+        }
+    }
+    public static func discard(_ activity: ActivityType) -> String { "Discard this \(outing(activity))?" }
     public static let keepIt = "Keep it"
     public static let later = "Later"
 
@@ -67,11 +109,13 @@ public enum RunCopy {
     public static let checkDistance = "Check the distance"
 
     static var all: [String] {
-        RunAim.kinds.map(name) + [run, walk, howFar, noDistance, kilometres(6), locationIsOff(on: "iPhone"), healthIsOff,
+        RunAim.kinds.map(\.name) + RunAim.Choice.allCases.map(title) + [run, walk, rowingMachine, trainNow, noTarget, noDistance, about(minutes(1_740)), about("2.6 km"), kilometres(6), kilometres(5.5), metres(5_000),
+            metresHead, minutesHead, rowPace, of(minutes(900)), done(minutes(900)), keepGoing, locationIsOff(on: "iPhone"), healthIsOff,
             kilometresHead, time, pausedHead, pace, average, pause, resume, finishGold, finish, lookingForYou, noPace, paused("0:48"), xp("25,377"),
             next(level: 62, metres: 820), next(level: 62, metres: 1_240), waiting(level: 62), xpWaiting, lastTime, howFarDidYouGo, ahead(58), ahead(-1_200), ahead(0),
-            bothTimes(.running, active: "33:48", all: "35:48"), bothTimes(.walking, active: "33:48", all: "35:48"), discard(.running), discard(.walking),
-            runGold, walkGold, outdoors, indoors, evenPace, ghost, eachKilometre, towardsFaster, minutes(1_408), checkDistance, keepIt, later, nextKinetic, forge, forgeTitle, skip, kinetics(1), kinetics(9), towards("1,500"), pace(335), distance(4_180)] + RunPanelCopy.all + RaceWords.all
+            bothTimes(.running, active: "33:48", all: "35:48"), bothTimes(.walking, active: "33:48", all: "35:48"), discard(.running), discard(.walking), discard(.rowing), discard(.cycling), discard(.swimming), bothTimes(.rowing, active: "33:48", all: "35:48"),
+            bothTimes(.cycling, active: "33:48", all: "35:48"), bothTimes(.swimming, active: "33:48", all: "35:48"), swimPace, PaceUnit.kilometresPerHour.unit,
+            runGold, walkGold, outdoors, indoors, evenPace, ghost, eachKilometre, towardsFaster, minutes(1_408), checkDistance, keepIt, later, nextKinetic, forge, forgeTitle, skip, kinetics(1), kinetics(9), towards("1,500"), pace(335), distance(4_180)] + RunPanelCopy.all + RaceWords.all + ExercisePageCopy.all
     }
 
     public static func registerDisplayStrings() { DisplayCopyRegistry.register(context: "trainRun") { all } }

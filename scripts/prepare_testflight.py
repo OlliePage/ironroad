@@ -190,6 +190,11 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
             # Without it a run stops being measured when the iPhone locks.
             if 'location' not in modes:
                 raise UpdateError('Background mode missing: location')
+            # Without the words the app is ended the moment it asks, and without the mode a pocketed iPhone is not found.
+            if not str(info.get('NSBluetoothAlwaysUsageDescription') or '').strip():
+                raise UpdateError('Missing Bluetooth purpose string: NSBluetoothAlwaysUsageDescription')
+            if 'bluetooth-peripheral' not in modes:
+                raise UpdateError('Background mode missing: bluetooth-peripheral')
             if 'workout-processing' in modes:
                 raise UpdateError('workout-processing is a background mode of the Watch alone.')
         ent = signed(bundle)

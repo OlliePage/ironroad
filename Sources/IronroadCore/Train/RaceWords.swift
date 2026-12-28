@@ -18,7 +18,7 @@ public enum RaceWords {
     public static let all = [lastTime, usual, setPace, nobody, justAhead, history, runWith, walkWith, justTheRoad, inFront, withYou, stepsOfPace,
                              alsoOnTheRoad, toWin,
                              usualShort, bestShort, slower, faster, newest, fastest, nearest(6_000), gap(14), gap(-9), kilometre(4),
-                             finish(pace: 330, metres: 6_000), count(47, activity: .running), last(10, activity: .walking), best(6_000, kind: .running),
+                             finish(pace: 330, metres: 6_000), reach(pace: 330, seconds: 900), count(47, activity: .running), last(10, activity: .walking), best(6_000, kind: .running),
                              caption(ghost: nil, average: 341, unit: .perKilometre)]
 
     public static func best(_ metres: Double, kind: MedalKind) -> String { "Your best \(MedalWords.distance(metres, kind: kind))" }
@@ -41,6 +41,11 @@ public enum RaceWords {
     /// "33:00 for 6 km".
     public static func finish(pace: Double, metres: Double) -> String { "\(time(pace * metres / 1_000)) for \(kilometres(metres))" }
 
+    /// "2.7 km in 15 min".
+    public static func reach(pace: Double, seconds: Double) -> String {
+        "\(kilometres(seconds / pace * 1_000)) in \(Int((seconds / 60).rounded())) min"
+    }
+
     public static func count(_ runs: Int, activity: ActivityType) -> String {
         "\(DiaryFormat.count(Double(runs))) \(outing(activity))\(runs == 1 ? "" : "s")"
     }
@@ -51,7 +56,7 @@ public enum RaceWords {
         return "Last \(words[min(max(runs, 2), 10) - 2]) \(outing(activity))s"
     }
 
-    private static func outing(_ activity: ActivityType) -> String { activity == .walking ? "walk" : "run" }
+    private static func outing(_ activity: ActivityType) -> String { activity == .walking ? "walk" : activity == .rowing ? "row" : "run" }
 
     /// Under the chart: "Last time, 5:38 /km".
     public static func caption(ghost: Ghost?, average: Double?, unit: PaceUnit) -> String {

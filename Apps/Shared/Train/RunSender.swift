@@ -139,10 +139,8 @@ final class RunSender {
             case .accepted(let recordID):
                 guard let client = services.client() else { return false }
                 do {
-                    if let track = Self.track(run.body, recordID: recordID) {
-                        try await client.saveActivityTrack(track)
-                        note(.track, .ok, of: run.body)
-                    }
+                    try await client.saveActivityTrack(Self.track(run.body, recordID: recordID))
+                    note(.track, .ok, of: run.body)
                 } catch is TrackRefused {
                     note(.track, .dropped, of: run.body)
                 } catch SkillsAPIError.transport {
@@ -211,34 +209,45 @@ final class RunSender {
         let (id, start, end) = window(body, answer), active = min(body.clock.activeSeconds(at: end), end.timeIntervalSince(start))
         let version = body.figures.flatMap { ScoringVersion.supported(id: $0.scoringVersion) } ?? .current
         let score = try? ActivityScoring.score(ActivityEvidence(activity: body.activity, source: .health, activeSeconds: active,
-                                                                distanceMetres: body.distance), version: version)
+                                                                distanceMetres: body.paidDistance), version: version)
         return HealthActivitySubmission(
             submissionID: ActivityAwards.healthRecordID(workoutUUID: id), workoutUUID: id, sourceRevision: 1, activity: body.activity,
-            startedAt: start, endedAt: end, activeSeconds: active, distanceMetres: body.distance, averageWatts: nil,
+            startedAt: start, endedAt: end, activeSeconds: active, distanceMetres: body.paidDistance, averageWatts: nil,
             method: score?.method ?? .durationEstimate, heartRateBaseXP: nil, formulaVersion: body.figures?.scoringVersion ?? version.id)
     }
 
-    /// Nil when nothing said how far it went.
-    static func track(_ body: RunBody, recordID: String) -> ActivityTrackSubmission? {
-        guard let metres = body.distance, metres > 0 else { return nil }
+    /// Sent without a distance too: it is what tells a treadmill from the road.
+    static func track(_ body: RunBody, recordID: String) -> ActivityTrackSubmission {
+        let metres = body.distance ?? 0
         let end = body.finishPressedAt ?? body.clock.startedAt
         return ActivityTrackSubmission(
             recordID: recordID, runID: body.runID.uuidString.lowercased(), activity: body.activity, startedAt: body.clock.startedAt, endedAt: end,
             activeSeconds: min(body.clock.activeSeconds(at: end), end.timeIntervalSince(body.clock.startedAt)), distanceMetres: metres,
             isIndoor: body.isIndoor, distanceSource: body.distanceSource,
             // Where it had to be told, the part that was measured is not the whole of it.
-            metres: body.typedMetres == nil ? body.track : [])
+            metres: body.typedMetres == nil && metres > 0 ? body.track : [])
     }
 
     /// Nil when Health did not answer: its copy may still come, under another
     /// ID, and the outing would be counted twice.
     static func outing(_ body: RunBody) -> DiaryOutingPayload? {
         guard case .some(let answer) = body.healthAnswer, answer != .noAnswer,
-              let kind: DiaryOutingKind = body.activity == .running ? .running : body.activity == .walking ? .walking : nil else { return nil }
+              let kind = outingKind(body.kind) else { return nil }
         let (id, start, end) = window(body, answer), active = min(body.clock.activeSeconds(at: end), end.timeIntervalSince(start))
         guard active > 0 else { return nil }
         return DiaryOutingPayload(id: id, kind: kind, startedAt: start, endedAt: end, durationSeconds: active,
-                                  distanceMetres: body.distance, ascentMetres: nil)
+                                  distanceMetres: body.paidDistance, ascentMetres: nil)
+    }
+
+    private static func outingKind(_ kind: WorkoutRecordingKind) -> DiaryOutingKind? {
+        switch kind.activity {
+        case .running: .running
+        case .walking: .walking
+        case .cycling: kind.isIndoor ? .indoorCycling : .cycling
+        case .swimming: .swimming
+        case .rowing: .rowing
+        default: nil
+        }
     }
 
     /// Whichever comes first. What is still going then goes on unheard.

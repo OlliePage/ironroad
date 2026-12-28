@@ -4,6 +4,8 @@ import SwiftUI
 /// The player's routines as plain rows, the one done last at the top.
 struct TrainRoutineList: View {
     let routines: [TrainRoutineCard]
+    /// Those that came in with the last update.
+    let newIDs: Set<String>
     /// iPad: the row of the routine in the card, which says nothing the card does.
     let chosenID: String?
     /// The player has none at all, which is not the same as none left to list.
@@ -45,7 +47,7 @@ struct TrainRoutineList: View {
                 .padding(.vertical, sizes.rowInset.words)
                 // Not a Spacer, whose own gap would take from the room a long name has.
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if card.source == "hevy" { HevyMark() }
+                if card.cameFromHevy { HevyMark() }
             }
             .padding(.leading, sizes.rowInset.leading)
             .padding(.trailing, sizes.rowInset.trailing)
@@ -69,6 +71,7 @@ struct TrainRoutineList: View {
                 IronroadStyle.wordsText(WorkoutLogCopy.size(sets: card.setCount, minutes: card.minutes), size: sizes.rowFacts)
                     .foregroundStyle(IronroadStyle.muted)
             }
+            RoutineUpdateMark(isNew: newIDs.contains(card.routineID), isNewer: card.isNewerInHevy == true, size: sizes.rowFacts)
         }
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
@@ -80,15 +83,24 @@ struct TrainRoutineList: View {
     }
 }
 
-/// The badge of a routine that is kept in Hevy, or a workout that came from it.
+extension TrainRoutineCard {
+    /// An older server says so only of one the player has not changed.
+    var cameFromHevy: Bool { isFromHevy ?? (source == "hevy") }
+}
+
+/// The badge of a routine, or a workout, that came from Hevy.
 struct HevyMark: View {
     var size: CGFloat = 34
+    /// As small as a word on a line, where the square would be too tall.
+    var isTag = false
 
     var body: some View {
         Text("Hevy")
             .font(.system(size: size * 9.5 / 34, weight: .bold))
             .foregroundStyle(Color(hex: 0x111111))
-            .frame(width: size, height: size)
-            .background(.white, in: RoundedRectangle(cornerRadius: LogBadgeMark.radius(size)))
+            .fixedSize()
+            .padding(.horizontal, isTag ? 4 : 0)
+            .frame(width: isTag ? nil : size, height: isTag ? 13 : size)
+            .background(.white, in: RoundedRectangle(cornerRadius: isTag ? 4 : LogBadgeMark.radius(size)))
     }
 }

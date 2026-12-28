@@ -28,7 +28,7 @@ struct OwnRoutineAdapterTests {
             Self.exercise("plank", [Self.set(seconds: 60)]),
             Self.exercise("press", [Self.set(60, 12)]),
         ])
-        let back = OwnRoutineAdapter.document(OwnRoutineAdapter.routine(first, last: [:]), at: Self.at)
+        let back = OwnRoutineAdapter.document(OwnRoutineAdapter.routine(first), at: Self.at)
         #expect(back.id == first.id && back.title == first.title && back.revision == 0)
         func parts(_ document: RoutineDocument) -> [[String]] {
             document.exercises.map { [$0.templateID, $0.title, "\($0.notes ?? "")", "\($0.restSeconds)", "\($0.supersetID ?? -1)", "\($0.sets.map(\.set))"] }
@@ -47,23 +47,5 @@ struct OwnRoutineAdapterTests {
         let own = try document.ownVersion(at: Self.at).validated()
         #expect(own.exercises.count == 40 && own.exercises.flatMap(\.sets).count == 500 && own.exercises[0].restSeconds == 600)
         #expect(own.exercises[0].sets[0].set == Self.set(80, 6) && own.exercises[0].sets[1].set == Self.set())
-    }
-
-    @Test("The player's own stands in the place and folder of the one it came from; the others are first in no folder")
-    func merged() throws {
-        let hevy = HevyRoutineLibrary(
-            routines: [HevyRoutine(id: "a", title: "A", folderID: 7), HevyRoutine(id: "b", title: "B", folderID: 7), HevyRoutine(id: "c", title: "C")],
-            folders: [.init(id: 7, index: 0, title: "Split"), .init(id: 8, index: 1, title: "Empty")], fetchedAt: Self.at)
-        let own = [HevyRoutine(id: "ir-new", title: "New"), HevyRoutine(id: "ir-a", title: "My A"), HevyRoutine(id: "ir-lost", title: "Lost")]
-        let sources = ["a": "ir-a", "gone": "ir-lost"]
-        let merged = try #require(OwnRoutineAdapter.merged(hevy: hevy, own: own, sources: sources))
-        #expect(merged.folders.map(\.id) == [7, 8, nil])
-        #expect(merged.folders.map { $0.routines.map { $0.title } } == [["My A", "B"], [], ["New", "Lost", "C"]])
-        #expect(OwnRoutineAdapter.find("a", in: merged, sources: sources)?.routine.title == "My A")
-        #expect(OwnRoutineAdapter.find("a", in: merged, sources: sources)?.folder.title == "Split")
-        #expect(OwnRoutineAdapter.find("ir-new", in: merged, sources: sources)?.routine.title == "New")
-        #expect(OwnRoutineAdapter.find("nobody", in: merged, sources: sources) == nil)
-        #expect(OwnRoutineAdapter.merged(hevy: nil, own: [], sources: [:]) == nil)
-        #expect(OwnRoutineAdapter.merged(hevy: nil, own: own, sources: [:])?.routineCount == 3)
     }
 }

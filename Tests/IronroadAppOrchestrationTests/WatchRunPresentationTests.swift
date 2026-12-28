@@ -25,6 +25,20 @@ struct WatchRunPresentationTests {
         WatchRunBadge(RunReading(body: body, now: at(second), signal: signal))
     }
 
+    @Test("The drum turns what is chosen, and with no target there is none")
+    func theDrumFollowsTheChoice() throws {
+        var aim = RunAim()
+        let distance = try #require(aim.drum)
+        #expect(distance == CrownDrum(value: 5, step: 1, range: 1...100) && aim.words(distance.value) == "5 km")
+        aim.choice = .time
+        let time = try #require(aim.drum), below = try #require(time.below)
+        #expect(time == CrownDrum(value: 15, step: 5, range: 5...720) && aim.words(time.value) == "15 min" && aim.words(below, isChosen: false) == "20")
+        aim.step(1)
+        #expect(aim.words == "20 min")
+        aim.choice = .none
+        #expect(aim.drum == nil)
+    }
+
     @Test("The badge says who and by how much, then for three seconds that you are in front")
     func theBadge() throws {
         var body = begun()

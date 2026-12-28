@@ -21,6 +21,10 @@ struct IronroadApp: App {
     @State private var liveRun: LiveRun?
     @StateObject private var watchGrantKeeper: WatchGrantKeeper
     private let lockScreenPanel: TrainPanelHost
+    /// The Watch as a helper. No screen asks it yet. Nil where there can be none.
+    private let watchBeside: BesideHost?
+    /// Passes the Watch's heart rate to the player's own iPad. Nil on an iPad, and while no screen shows it.
+    private let nearbyHeart: NearbyHeart?
     @State private var keyboard = ShellKeyboard()
     private let runsLiveRefreshes: Bool
     #if DEBUG
@@ -234,7 +238,8 @@ struct IronroadApp: App {
         let liveWorkout = LiveWorkoutStore(trainServices)
         #endif
         _liveWorkout = State(initialValue: liveWorkout)
-        let liveRun = isUISmokeTest ? nil : RunRecording.make(settings: settings, cardio: cardioStore, inbox: notifications.inbox)
+        let liveRun = isUISmokeTest ? nil : RunRecording.make(
+            settings: settings, cardio: cardioStore, inbox: notifications.inbox, askForAlerts: { await notifications.requestPermissionFromUser() })
         _liveRun = State(initialValue: liveRun)
         #if DEBUG
         let panelledRun: (any PanelledRun)? = RunLockProof.make() ?? liveRun
@@ -244,8 +249,12 @@ struct IronroadApp: App {
         // A press on the Lock Screen can start the app with no scene, so what
         // answers it stands before any window does, and as long as the app.
         let lockScreenHost = TrainPanelHost(store: liveWorkout, run: panelledRun, panel: lockScreen)
-        TrainPanelBridge.handler = { action in await lockScreenHost.press(action) }
+        TrainPanelBridge.handler = { action, pressedAt in await lockScreenHost.press(action, at: pressedAt) }
         lockScreenPanel = lockScreenHost
+        // A Watch that was helping when the app closed may be what has started it again.
+        let watchBeside = isUISmokeTest ? nil : BesideHost.make(settings: settings, store: liveWorkout, run: liveRun)
+        self.watchBeside = watchBeside
+        nearbyHeart = watchBeside.flatMap { NearbyHeart.make(settings: settings, store: liveWorkout, run: liveRun, watch: $0.link) }
 
         // The same for the Watch asking for its own key.
         let watchGrantKeeper = WatchGrantKeeper(settings: settings, permitsWork: { !isUISmokeTest })
@@ -436,6 +445,7 @@ struct IronroadApp: App {
             .environment(\.lockScreenPanel, lockScreenPanel)
             .modifier(PhoneSignInUpkeep(settings: settings, isOn: runsLiveRefreshes))
             .modifier(RunUpkeep(run: liveRun, settings: settings))
+            .modifier(NearbyHeartUpkeep(heart: nearbyHeart, settings: settings))
             .preferredColorScheme(.dark)
             #if DEBUG
             .task(id: settings.configurationVersion) {

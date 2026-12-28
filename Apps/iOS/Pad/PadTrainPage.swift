@@ -5,6 +5,7 @@ import SwiftUI
 /// chosen one at the right. A tap on the card opens that routine's own page.
 struct PadTrainPage: View {
     let home: TrainHomePayload
+    let newIDs: Set<String>
     let chosen: TrainRoutineCard?
     let snapshots: [SkillSnapshot]
     let layout: TrainPageLayout
@@ -14,14 +15,14 @@ struct PadTrainPage: View {
     let startEmpty: (() -> Void)?
     /// The page of all the routines. Nil on a server with no exercises to make one from.
     let openList: (() -> Void)?
-    var run: (() -> Void)?
+    var openExercises: (() -> Void)?
 
     private let sizes = TrainSizes.pad
 
     var body: some View {
         HStack(alignment: .top, spacing: layout.work.minX - (layout.exercises?.maxX ?? 0)) {
             ScrollView {
-                TrainRoutineList(routines: home.routines, chosenID: chosen?.routineID, isEmpty: home.routines.isEmpty,
+                TrainRoutineList(routines: home.routines, newIDs: newIDs, chosenID: chosen?.routineID, isEmpty: home.routines.isEmpty,
                                  sizes: sizes, choose: choose)
             }
             .scrollIndicators(.hidden)
@@ -34,9 +35,9 @@ struct PadTrainPage: View {
                                             open: { open(chosen.routineID) })
                         TrainInReach(levels: chosen.inReach, record: chosen.recordInReach, snapshots: snapshots, sizes: sizes)
                     }
-                    if run != nil || openList != nil {
+                    if openExercises != nil || openList != nil {
                         HStack(spacing: sizes.tileGap) {
-                            if let run { TrainRunTile(isPad: true, open: run) }
+                            if let openExercises { TrainExercisesTile(isPad: true, open: openExercises) }
                             if let openList { TrainRoutinesTile(isPad: true, open: openList) }
                         }
                         .padding(.top, chosen == nil ? 0 : sizes.tileGap)

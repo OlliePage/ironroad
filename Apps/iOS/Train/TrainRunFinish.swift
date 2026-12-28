@@ -89,6 +89,8 @@ struct TrainRunFinish: View {
     @State private var isChestOpen = false
     @State private var isOnScreen = false
     @State private var isDiscarding = false
+    /// The distance that was set has been taken out of the field.
+    @State private var hasCleared = false
     @State private var totalFoot: CGFloat = 0
     @State private var skillsTop: CGFloat = 0
     @State private var typed: String?
@@ -198,7 +200,7 @@ struct TrainRunFinish: View {
 
     private func picture(_ sizes: RunFinishSizes) -> some View {
         let dark = Color(hex: 0x141109)
-        return RunRoad(metres: reading.body.distance ?? 0, figure: .arrives)
+        return RunRoad(metres: reading.body.distance ?? 0, ground: reading.body.ground, figure: .arrives)
             .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { pictureFrame = $0 }
             .overlay(alignment: .top) {
                 LinearGradient(colors: [dark.opacity(0.85), dark.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 70)
@@ -256,7 +258,7 @@ struct TrainRunFinish: View {
 
     /// Nothing measured it, so the player says. It begins at the distance that was set.
     private func howFar(_ sizes: RunFinishSizes) -> some View {
-        let kept = reading.body.typedMetres.map(RunCopy.distance) ?? page.suggested ?? ""
+        let kept = reading.body.typedMetres.map { RunFinish.typed($0, reading.body.activity) } ?? (hasCleared ? "" : page.suggested ?? "")
         return HStack(spacing: 10) {
             Text(RunCopy.howFarDidYouGo).font(IronroadStyle.gameFont(size: sizes.saveText)).foregroundStyle(IronroadStyle.cream)
                 .fixedSize(horizontal: false, vertical: true)
@@ -275,7 +277,7 @@ struct TrainRunFinish: View {
                     .focused($isTyping)
                     .onSubmit { isTyping = false }
                     .accessibilityIdentifier("train.run.typed")
-                Text(RunCopy.kilometresHead).font(IronroadStyle.gameFont(size: sizes.saveText)).foregroundStyle(IronroadStyle.muted)
+                Text(page.unit).font(IronroadStyle.gameFont(size: sizes.saveText)).foregroundStyle(IronroadStyle.muted)
             }
             .padding(.horizontal, 12)
             .frame(height: 54)
@@ -294,7 +296,14 @@ struct TrainRunFinish: View {
 
     private func change(_ words: String) {
         typed = words
-        if let kilometres = DistanceEntry.metres(words), kilometres <= 1_000 { actions.type(kilometres * 1_000) }
+        if let metres = RunFinish.metres(words, reading.body.activity) {
+            hasCleared = false
+            actions.type(metres)
+        } else if words.allSatisfy({ "0., ".contains($0) }) {
+            // It can be saved without one.
+            hasCleared = true
+            actions.type(0)
+        }
     }
 
     // MARK: - What it is worth

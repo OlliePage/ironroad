@@ -20,7 +20,7 @@ struct TrialReplayTests {
     @Test("Two workouts in one file are two, each with its own header, and every sort of event comes back")
     func aFileOfTwoWorkouts() throws {
         let run: [(Double, TrialEvent)] = [
-            (0, .session(.started)), (4.5, .signal(.good)), (60, .app(.asleep)), (130.2, .gap(.heart, seconds: 40)), (131, .linkDropped),
+            (0, .session(.started)), (4.5, .signal(.good)), (60, .app(.asleep)), (130.2, .gap(.heart, seconds: 40)), (131, .linkDropped), (132, .link(.helping)),
             (300, .age(.distance, seconds: 2)), (300, .session(.finished)), (305, .save(.health, .ok)), (306.1, .save(.track, .serverError)),
         ]
         let walk: [(Double, TrialEvent)] = [(0, .session(.started)), (9, .session(.lostToAnotherApp))]

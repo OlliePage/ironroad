@@ -128,7 +128,7 @@ private extension TrialEvent {
         case "signal": Signal(rawValue: name).map { TrialEvent.signal($0) }
         case "gap": Self.quiet(name, last).map { TrialEvent.gap($0.source, seconds: $0.seconds) }
         case "age": Self.quiet(name, last).map { TrialEvent.age($0.source, seconds: $0.seconds) }
-        case "link": TrialEvent.linkDropped
+        case "link": Link(rawValue: name).map { TrialEvent.link($0) } ?? TrialEvent.linkDropped
         case "save": Self.answer(name, last).map { TrialEvent.save($0.step, $0.answer) }
         default: nil
         }

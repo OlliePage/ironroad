@@ -193,6 +193,8 @@ struct PadSettingsList: View {
         case .sound: PadSoundRow(settings: screen.settings, height: layout.rowHeight)
         case .lockScreenPanel:
             if let panel = screen.lockScreenPanel { SettingsLockScreenPanelRow(panel: panel, padHeight: layout.rowHeight) }
+        // The iPhone's switch. An iPad has no Watch, so its list never holds it.
+        case .padHeart: EmptyView()
         case .welcome:
             PadSettingsRow(title: SettingsCopy.welcomeTitle, detail: SettingsCopy.welcomeDetail, symbol: "play",
                            height: layout.rowHeight, open: { openWelcome() })

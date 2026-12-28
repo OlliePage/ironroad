@@ -1,3 +1,4 @@
+import AudioToolbox
 import IronroadCore
 import SwiftUI
 import UIKit
@@ -13,24 +14,33 @@ enum RunRecording {
     /// An iPad is propped up beside a treadmill, not carried.
     static var measures: Bool { UIDevice.current.userInterfaceIdiom == .phone }
 
-    static func make(settings: ConnectionSettings, cardio: CardioAwardStore, inbox: PhoneOutcomeInbox) -> LiveRun? {
+    static func make(settings: ConnectionSettings, cardio: CardioAwardStore, inbox: PhoneOutcomeInbox,
+                     askForAlerts: @escaping () async -> Void) -> LiveRun? {
         guard #available(iOS 26.0, *) else { return nil }
         let heart = SessionHeartRateSource(), recorder = AppleWorkoutRecorder(heart: heart)
         let run = LiveRun(.init(
             client: { settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) } },
             scope: { settings.accountScope },
             recorder: recorder,
-            distance: { kind, file in kind.isIndoor || !measures ? nil : GPSDistanceSource(routeFile: file) },
+            distance: { kind, file in kind.isMeasured && measures ? GPSDistanceSource(routeFile: file, activity: kind.activity) : nil },
             heart: { heart },
             heartReference: { cardio.maximumHeartRate.map { .init(maximumHeartRate: $0, restingHeartRate: cardio.restingHeartRate) } },
             prepare: { kind in
-                await recorder.ask()
-                if !kind.isIndoor, measures { await GPSDistanceSource.ask() }
+                await recorder.ask(for: kind.activity)
+                if kind.isMeasured, measures { await GPSDistanceSource.ask() }
             },
+            timeAlert: LocalRestAlert(request: TimeAlert.request, category: TimeAlert.category), askForAlerts: askForAlerts, timeIsUp: { ring() },
             claim: { inbox.claimResult(workoutID: $0) }, release: { inbox.releaseClaim(workoutID: $0) },
-            trial: TrialRecordFile()))
+            trial: .shared))
         current = run
         return run
+    }
+
+    /// The time set is up: a sound and a tap, or the tap alone with the iPhone
+    /// silenced. Away from the screen the notice does it.
+    private static func ring() {
+        guard UIApplication.shared.applicationState != .background else { return }
+        AudioServicesPlayAlertSound(1007)
     }
 }
 

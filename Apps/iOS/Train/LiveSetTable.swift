@@ -425,6 +425,43 @@ private struct DistanceCard: View {
     let page: LiveWorkoutPresentation
     let row: LiveWorkout.RowReference
     let sizes: SetTableSizes
+
+    var body: some View {
+        let isTimed = page.workout.distanceClock?.row == row || page.workout.row(row)?.set.durationSeconds != nil
+        VStack(spacing: 0) {
+            DistanceFigures(place: place, page: page, row: row, sizes: sizes)
+                .frame(maxHeight: .infinity)
+            HStack(spacing: 10) {
+                if let clock = page.workout.distanceClock, clock.row == row, let road = page.setRoad {
+                    Button { place.openSetRoad() } label: { JourneyMark(ground: road.kit.ground) }
+                        .buttonStyle(TrainQuietButtonStyle(width: sizes.button, height: sizes.button, text: sizes.buttonText))
+                        .accessibilityIdentifier("train.set-road.open")
+                }
+                Button(isTimed ? WorkoutLogCopy.done : WorkoutLogCopy.startNow) {
+                    place.panel = nil
+                    if isTimed { store.logDistance(row) } else { store.change { $0.startClock(at: store.now) } }
+                }
+                .buttonStyle(TrainStartButtonStyle(height: sizes.button, text: sizes.buttonText))
+                .modifier(TapsOnceStill())
+                .accessibilityIdentifier(isTimed ? "train.done" : "train.start-now")
+            }
+        }
+        .modifier(SetPanel(sizes: sizes))
+        .containerIdentifier("train.set")
+    }
+}
+
+/// How far and how long, in the set's card and under its road.
+struct DistanceFigures: View {
+    let place: TrainPlace
+    let page: LiveWorkoutPresentation
+    let row: LiveWorkout.RowReference
+    let sizes: SetTableSizes
+    /// Of the exercise, where nothing else on the screen says it.
+    var name: String?
+    /// The clock across the page, as a run's is when there is only a clock.
+    var isLarge = false
+    var clockSize: CGFloat?
     @Environment(\.workoutInstant) private var still
 
     var body: some View {
@@ -433,53 +470,68 @@ private struct DistanceCard: View {
         let last = page.last(row)?.durationSeconds.map { WorkoutLogCopy.last(WorkoutLogCopy.clock($0)) } ?? WorkoutLogCopy.timeHead
         let clock = page.workout.distanceClock.flatMap { $0.row == row ? $0 : nil }
         let isTimed = clock != nil || set?.durationSeconds != nil
-        VStack(spacing: 0) {
-            HStack(alignment: isTimed ? .center : .lastTextBaseline, spacing: 12) {
-                if isTimed {
-                    figure(.time, size: sizes.clock, colour: IronroadStyle.figure) {
-                        if let seconds = set?.durationSeconds {
-                            Text(WorkoutLogCopy.clock(seconds))
-                        } else if let clock {
-                            TimelineView(.periodic(from: clock.startedAt, by: 1)) { timeline in
-                                Text(WorkoutLogCopy.clock((still ?? timeline.date).timeIntervalSince(clock.startedAt)))
-                            }
+        VStack(alignment: .leading, spacing: 14) {
+            if let name {
+                IronroadStyle.wordsText(name, size: sizes.name)
+                    .foregroundStyle(IronroadStyle.cream)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("train.exercise.name")
+            }
+            if isLarge {
+                Spacer(minLength: 0)
+                figure(.time, size: 180, colour: IronroadStyle.figure, isWide: true) { time(set, clock) }
+                    .darkEdge(2)
+                    .frame(height: 151)
+                HStack(spacing: 12) {
+                    figure(.distance, size: 30, colour: IronroadStyle.cream) { Text(distance) }
+                    Spacer(minLength: 0)
+                    Text(last).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.muted).fixedSize()
+                }
+                Spacer(minLength: 0)
+            } else {
+                HStack(alignment: isTimed ? .center : .lastTextBaseline, spacing: 12) {
+                    if isTimed {
+                        figure(.time, size: clockSize ?? sizes.clock, colour: IronroadStyle.figure) { time(set, clock) }
+                        Spacer(minLength: 0)
+                        VStack(alignment: .trailing, spacing: 0) {
+                            figure(.distance, size: sizes.cardFacts, colour: IronroadStyle.cream) { Text(distance) }.frame(height: sizes.cardFacts * 0.923)
+                            Text(last)
+                                .font(IronroadStyle.gameFont(size: sizes.cardFacts))
+                                .foregroundStyle(IronroadStyle.muted)
+                                .fixedSize()
+                                .frame(height: sizes.cardFacts * 0.923)
                         }
+                    } else {
+                        figure(.distance, size: sizes.distance, colour: IronroadStyle.figure) { Text(distance) }
+                        Spacer(minLength: 0)
+                        figure(.time, size: sizes.cardFacts, colour: IronroadStyle.muted) { Text(last) }.offset(y: sizes.factsDrop)
                     }
-                    Spacer(minLength: 0)
-                    VStack(alignment: .trailing, spacing: 0) {
-                        figure(.distance, size: sizes.cardFacts, colour: IronroadStyle.cream) { Text(distance) }.frame(height: sizes.cardFacts * 0.923)
-                        Text(last)
-                            .font(IronroadStyle.gameFont(size: sizes.cardFacts))
-                            .foregroundStyle(IronroadStyle.muted)
-                            .fixedSize()
-                            .frame(height: sizes.cardFacts * 0.923)
-                    }
-                } else {
-                    figure(.distance, size: sizes.distance, colour: IronroadStyle.figure) { Text(distance) }
-                    Spacer(minLength: 0)
-                    figure(.time, size: sizes.cardFacts, colour: IronroadStyle.muted) { Text(last) }.offset(y: sizes.factsDrop)
                 }
             }
-            .frame(maxHeight: .infinity)
-            Button(isTimed ? WorkoutLogCopy.done : WorkoutLogCopy.startNow) {
-                place.panel = nil
-                if isTimed { store.logDistance(row) } else { store.change { $0.startClock(at: store.now) } }
-            }
-            .buttonStyle(TrainStartButtonStyle(height: sizes.button, text: sizes.buttonText))
-            .modifier(TapsOnceStill())
-            .accessibilityIdentifier(isTimed ? "train.done" : "train.start-now")
         }
-        .modifier(SetPanel(sizes: sizes))
-        .containerIdentifier("train.set")
     }
 
-    private func figure(_ field: TrainPlace.EntryField, size: CGFloat, colour: Color, @ViewBuilder _ words: () -> some View) -> some View {
+    @ViewBuilder
+    private func time(_ set: LoggedSet?, _ clock: LiveWorkout.DistanceClock?) -> some View {
+        if let seconds = set?.durationSeconds {
+            Text(WorkoutLogCopy.clock(seconds))
+        } else if let clock {
+            TimelineView(.periodic(from: clock.startedAt, by: 1)) { timeline in
+                Text(WorkoutLogCopy.clock((still ?? timeline.date).timeIntervalSince(clock.startedAt)))
+            }
+        }
+    }
+
+    /// `isWide` for one that has the whole width, and is made smaller to fit it past an hour.
+    private func figure(_ field: TrainPlace.EntryField, size: CGFloat, colour: Color, isWide: Bool = false, @ViewBuilder _ words: () -> some View) -> some View {
         let isOpen = place.panel == .entry(row, field)
         return Button { place.panel = isOpen ? nil : .entry(row, field) } label: {
             words()
                 .font(IronroadStyle.gameFont(size: size))
                 .foregroundStyle(colour)
-                .fixedSize()
+                .lineLimit(1)
+                .minimumScaleFactor(isWide ? 0.4 : 1)
+                .fixedSize(horizontal: !isWide, vertical: true)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
