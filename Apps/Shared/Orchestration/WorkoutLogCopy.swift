@@ -374,7 +374,7 @@ public enum WorkoutLogCopy {
     /// its time or its repetitions where it has no weight.
     static func load(_ set: LoggedSet, kind: LiftEntryKind?) -> String? {
         switch kind {
-        case .distance: return set.distanceMetres.map { "\(number($0)) m" } ?? set.durationSeconds.map { "\(number($0)) s" }
+        case .distance: return set.distanceMetres.map(metres) ?? set.durationSeconds.map { "\(number($0)) s" }
         case .timed: return set.durationSeconds.map { "\(number($0)) s" }
         case .bodyweight: return set.repetitions.map(reps)
         case .weighted, .weightedBodyweight, .assisted, nil: return weight(set.weightKilograms, kind: kind).map { "\($0) kg" }
@@ -408,6 +408,11 @@ public enum WorkoutLogCopy {
         guard let kilograms else { return nil }
         let sign = kilograms == 0 ? "" : kind == .weightedBodyweight ? "+" : kind == .assisted ? "−" : ""
         return sign + number(kilograms)
+    }
+
+    /// "1,000 m", as a run's pages write it.
+    static func metres(_ value: Double) -> String {
+        "\(value == value.rounded() ? XPFormat.whole(value) : number(value)) \(metresHead)"
     }
 
     /// 80, 27.5: no figure after the point that says nothing.

@@ -123,7 +123,7 @@ struct WatchRestScreen: View {
         case .weighted, .weightedBodyweight, .assisted: (WorkoutLogCopy.weight(own.weight, kind: kind).map { "\($0) kg" }, "× \(own.count)")
         case .bodyweight: (nil, "× \(own.count)")
         case .timed: (nil, WorkoutLogCopy.clock(own.seconds ?? 0))
-        case .distance: (own.metres.map { "\(WorkoutLogCopy.number($0)) m" }, "")
+        case .distance: (own.metres.map(WorkoutLogCopy.metres), "")
         }
     }
 

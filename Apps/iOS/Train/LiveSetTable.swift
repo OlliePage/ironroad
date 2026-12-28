@@ -477,7 +477,7 @@ struct DistanceFigures: View {
 
     var body: some View {
         let set = page.workout.row(row)?.set
-        let distance = set?.distanceMetres.map { "\(WorkoutLogCopy.number($0)) \(WorkoutLogCopy.metresHead)" } ?? "0 \(WorkoutLogCopy.metresHead)"
+        let distance = WorkoutLogCopy.metres(set?.distanceMetres ?? 0)
         let last = page.last(row)?.durationSeconds.map { WorkoutLogCopy.last(WorkoutLogCopy.clock($0)) } ?? WorkoutLogCopy.timeHead
         let clock = page.workout.distanceClock.flatMap { $0.row == row ? $0 : nil }
         let isTimed = clock != nil || set?.durationSeconds != nil

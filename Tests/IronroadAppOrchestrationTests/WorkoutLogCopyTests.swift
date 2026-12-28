@@ -19,7 +19,7 @@ struct WorkoutLogCopyTests {
         #expect(WorkoutLogCopy.plan(sets(3, kilograms: 10, repetitions: 5), kind: .weightedBodyweight) == "3 sets, +10 kg × 5")
         #expect(WorkoutLogCopy.plan(sets(3, kilograms: 20, repetitions: 8), kind: .assisted) == "3 sets, −20 kg × 8")
         #expect(WorkoutLogCopy.plan(sets(3, seconds: 45), kind: .timed) == "3 sets, 45 s")
-        #expect(WorkoutLogCopy.plan(sets(1, metres: 1_200), kind: .distance) == "1 set, 1200 m")
+        #expect(WorkoutLogCopy.plan(sets(1, metres: 1_200), kind: .distance) == "1 set, 1,200 m")
     }
 
     @Test("A record at the finish says its kind and its figure, and the one in reach its set")
