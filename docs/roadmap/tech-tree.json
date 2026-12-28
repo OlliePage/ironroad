@@ -3585,7 +3585,7 @@
       "id": "pl-dev-forwarder",
       "area": "platform",
       "title": "Production forwards a copy",
-      "status": "paused",
+      "status": "branch",
       "size": "M",
       "summary": "After the scoring transaction commits, production posts the workout it already fetched to the dev server and drives its ingest. Strictly fire-and-forget: a slow or dead dev server can neither delay Hevy's five-second acknowledgement nor fail an ingest, and a failure is logged and never retried into the real ledger.",
       "depends": [
@@ -3595,12 +3595,14 @@
       "evidence": [
         "Sources/IronroadServer/DevForwarding.swift",
         "Sources/IronroadServer/DevServerClient.swift",
+        "Tests/IronroadQATests/DevForwardingRoundTripTests.swift",
+        "Tests/IronroadServerTests/DevForwardingTests.swift",
+        "docs/operations/production-runbook.md",
         "docs/superpowers/plans/2026-12-22-next-features/forwarder.md"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "Optional development fixture forwarding, not a player-facing release requirement.",
-      "branch": "master",
-      "pauseReason": "Half built, and all of it on master since 7 September 2026: the sender and the hook that calls it once a workout is scored. Nothing connects them, so production sends nothing. Next, as forwarder.md says: the bounded queue, the owner's workouts only, the server's wiring and its network call. Two secrets then switch it on."
+      "branch": "claude/pl-dev-forwarder"
     },
     {
       "id": "pl-dev-deploy",
