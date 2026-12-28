@@ -237,6 +237,20 @@ struct TrainShellTests {
         #expect(store.opened?.routineID == "push-a")
     }
 
+    /// The first one here, in a gym with no signal: nothing of it was kept by an earlier START.
+    @Test("The routine on TRAIN's card starts with no signal, though it was never opened here")
+    func cardStartsWithNoSignal() async throws {
+        var isOffline = false
+        let store = Self.store(Self.client(isOffline: { isOffline }))
+        await store.refreshHome()
+        let host = try WorkoutViewHost(TrainPage(store: store, place: TrainPlace(), skills: .trainReview(TrainFixture.skills), openWorkout: {}))
+        defer { host.close() }
+        try await Self.settle()
+        isOffline = true
+        try? await store.start(routineID: "push-a")
+        #expect(store.workout?.title == "Push A")
+    }
+
     @Test("Signed out, TRAIN offers to connect and not a START that does nothing")
     func signedOut() async throws {
         var client: SkillsAPIClient? = Self.client()

@@ -17,7 +17,8 @@ import UserNotifications
 enum TrainFixture {
     /// The boards that can be opened, by the names they have in the contract.
     enum Board: String, CaseIterable {
-        case home = "TrainHome", noSignal = "TrainNoSignal", padHome = "PadTrainHome", padPick = "PadTrainPick"
+        // `Train` is `TrainHome` until the tiles of later releases stand on it.
+        case train = "Train", home = "TrainHome", noSignal = "TrainNoSignal", padHome = "PadTrainHome", padPick = "PadTrainPick"
         case padPlan = "PadPlan", shrunkOnHome = "Home", shrunkOnLog = "PadTrainShrunk"
         case logRow = "LogRowIronroad", logDetail = "LogDetailIronroad"
         case workout = "Main", workoutUpright = "PadTrainPortrait", workoutNarrow = "PadTrainNarrow", padSet = "PadSet"
@@ -204,8 +205,8 @@ enum TrainFixture {
             card("legs", "Legs", sets: 16, minutes: 49, skills: [.quads, .hamstrings, .calves],
                  templates: ["D04AC939", "B8127AD1", "AA52E8D2"]),
         ]
-        // `TrainHome` lists the two that fit above its foot.
-        if board != .home, board != .noSignal {
+        // `Train` and `TrainHome` list the two that fit above its foot.
+        if ![Board.home, .train, .noSignal].contains(board) {
             routines.append(card("shoulders", "Shoulders, Arms and a Bit of Core", source: "ironroad", sets: 12, minutes: 29,
                                  skills: [.shoulders, .biceps, .core], templates: ["7B8D84E8", "422B08F1", "7E3BC8B6"]))
         }

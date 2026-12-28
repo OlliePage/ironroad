@@ -9,6 +9,8 @@ extension TrainFixture.Board {
         switch self {
         case .logRow, .logDetail: [TrainLogBoards.pushA, TrainLogBoards.swim, TrainLogBoards.pullB]
         case .logRowWaiting: [TrainLogBoards.swim, TrainLogBoards.pullB]
+        // The board's Home has read its Log and found it empty.
+        case .shrunkOnHome: []
         case .shrunkOnLog: [TrainLogBoards.swim, TrainLogBoards.run, TrainLogBoards.pullB]
         default: nil
         }

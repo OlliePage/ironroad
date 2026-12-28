@@ -49,7 +49,8 @@ calls built when any of its screens has no passing verdict.
 
 `gate` with `--photos` looks square by square, so a missing tick is noticed. That only works if a `--ironroad-train-state` screen is
 still: its clocks stand at the board's figures and anything moving is held at the board's moment. Motion is judged in the running app.
-`capture` takes a simulator's own ID and puts its status bar back. A line can only be answered once its slice is due.
+`capture` takes a simulator's own ID and puts its status bar back. It takes the app off and puts it on again before each photo, so
+what one screen kept cannot show in the next: use a simulator whose Ironroad nobody wants to keep. `--only Main Save` photographs just those. A line can only be answered once its slice is due.
 
 The last pull request of a slice carries its verdicts and runs the gate; the earlier ones ship switched off.
 

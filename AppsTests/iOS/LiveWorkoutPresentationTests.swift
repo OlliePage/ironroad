@@ -124,13 +124,23 @@ struct LiveWorkoutPresentationTests {
     /// The road is as wide as the sets, and a ring half as wide again would leave it.
     @Test("A level at either end of the road keeps its ring on the page")
     func ringsAtTheEnds() {
-        let ends: [(SetTableSizes, CGFloat)] = [(.phone, 8), (.pad, 0), (.upright, 8), (.narrow, 0)]
+        let ends: [(SetTableSizes, CGFloat)] = [(.phone, 8), (.pad, 0), (.upright, 8), (.narrow, 17)]
         for (sizes, past) in ends {
             let place = { SessionRoad.ring(at: $0, end: 100, across: 370, sizes: sizes) }
             #expect(place(100) + sizes.marker / 2 == 370 + past)
             #expect(place(0) - sizes.marker / 2 == -past)
             #expect(place(50) == 185)
         }
+    }
+
+    /// As on `PadTrainNarrow`, whose road is 582 points long: last time ended
+    /// just before the end of it, where the last level's ring stands.
+    @Test("In one column the last ring stands clear of last time's tick")
+    func ringClearOfTheTick() {
+        let sizes = SetTableSizes.narrow, width: CGFloat = 582
+        let tick = width * 11_571 / 12_450 + sizes.tick.width
+        let ring = SessionRoad.ring(at: 12_450, end: 12_450, across: width, sizes: sizes) - sizes.marker / 2
+        #expect(ring - tick >= 6, "\(ring - tick) points apart")
     }
 
     private static func page(_ board: TrainFixture.Board) throws -> WorkoutViewHost {

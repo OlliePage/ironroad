@@ -8,6 +8,9 @@ private struct FinishSizes {
     let head: CGFloat
     let row: CGFloat, rowGap: CGFloat, icon: CGFloat, name: CGFloat, bar: CGFloat, light: CGFloat, barTop: CGFloat
     let save: CGFloat, saveText: CGFloat, keep: CGFloat, keepText: CGFloat, discard: CGFloat
+    /// How far the empty top of the book's picture reaches up under the last
+    /// skill. The iPad's page is lower than the board's and has no other room.
+    let bookRise: CGFloat
     let book: CGFloat, saved: CGFloat, savedTop: CGFloat, note: CGFloat, noteTop: CGFloat, done: CGFloat, doneText: CGFloat
     /// From the top of the book to DONE.
     let ending: CGFloat
@@ -17,12 +20,12 @@ private struct FinishSizes {
         size: 20, total: 92, totalLine: 78, totalTop: 10, noSets: 52, caption: 26, captionTop: 2, head: 168,
         row: 74, rowGap: 14, icon: 56, name: 26, bar: 16, light: 5, barTop: 6,
         save: 68, saveText: 28, keep: 56, keepText: 24, discard: 48,
-        book: 100, saved: 26, savedTop: 12, note: 20, noteTop: 7, done: 60, doneText: 24, ending: 256, foot: 34)
+        bookRise: 0, book: 100, saved: 26, savedTop: 12, note: 20, noteTop: 7, done: 60, doneText: 24, ending: 256, foot: 34)
     static let pad = FinishSizes(
         size: 26, total: 112, totalLine: 92, totalTop: 16, noSets: 64, caption: 30, captionTop: 6, head: 180,
         row: 92, rowGap: 18, icon: 66, name: 31, bar: 18, light: 6, barTop: 7,
         save: 76, saveText: 32, keep: 64, keepText: 26, discard: 64,
-        book: 80, saved: 30, savedTop: 4, note: 22, noteTop: 2, done: 76, doneText: 32, ending: 152, foot: 40)
+        bookRise: 10, book: 80, saved: 30, savedTop: 4, note: 22, noteTop: 2, done: 76, doneText: 32, ending: 152, foot: 40)
 }
 
 /// The end of a workout: what it is worth, Save, and every way that can go. It
@@ -243,6 +246,7 @@ struct FinishWorkoutScreen: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 8)
+                .padding(.top, -sizes.bookRise)
                 .frame(minHeight: sizes.ending, alignment: .top)
                 Button(WorkoutLogCopy.done, action: leave)
                     .buttonStyle(TrainStartButtonStyle(height: sizes.done, text: sizes.doneText))

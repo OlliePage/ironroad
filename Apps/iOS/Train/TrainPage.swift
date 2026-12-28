@@ -47,17 +47,17 @@ struct TrainPage: View {
 
     private var waitsForSignal: Bool { isInFront && store.homeProblem == .noSignal }
 
-    /// The routine whose own page is open. Read when it opens, and again when a
-    /// problem is over, or a page opened with no signal would stay empty.
+    /// The routine on the card or on its own page. Read as it comes in front, so
+    /// that START has it on the device when the gym has no signal, and again when
+    /// a problem is over, or a page opened with no signal would stay empty.
     private struct RoutineRead: Equatable {
         let routineID: String?
         let hasProblem: Bool
     }
 
     private var routineRead: RoutineRead {
-        let isOpen = place.isRoutineOpen && shellLayout.style == .pad
-        return RoutineRead(routineID: isOpen ? store.home.flatMap { Self.chosen(in: $0, place: place)?.routineID } : nil,
-                           hasProblem: isOpen && store.homeProblem != nil)
+        RoutineRead(routineID: isInFront ? store.home.flatMap { Self.chosen(in: $0, place: place)?.routineID } : nil,
+                    hasProblem: isInFront && store.homeProblem != nil)
     }
 
     /// The chosen routine, or the suggested one until a row is tapped.

@@ -246,7 +246,7 @@ enum TrainBoards {
                                payload: payload(push, levels: finishLevels))
             workout.finishedAt = TrainFixture.instant
             return Scene(workout: workout, panel: board == .finishDiscard || board == .padFinishDiscard ? .discard : nil)
-        case .home, .noSignal, .padHome, .padPick, .padPlan, .logRow, .logDetail, .logRowWaiting: return nil
+        case .train, .home, .noSignal, .padHome, .padPick, .padPlan, .logRow, .logDetail, .logRowWaiting: return nil
         }
     }
 }

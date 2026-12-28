@@ -566,6 +566,19 @@ final class IronroadTrainTests: XCTestCase {
         isGone("train.unsent.words")
     }
 
+    /// The board has clear ground there. The iPad's page is lower than the
+    /// boards' and has less of it, and nothing above may move to make more.
+    func testWhatIsSavedStandsClearOfDone() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "These need an iPad")
+        turnForThisDevice()
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-train-state", "PadFinishNoSignal"]
+        app.launch()
+        let note = app.staticTexts["train.finish.note"], done = app.buttons["train.finish.done"]
+        XCTAssertTrue(note.waitForExistence(timeout: 20) && done.exists)
+        XCTAssertGreaterThanOrEqual(done.frame.minY - note.frame.maxY, 24, "The words stand on the button")
+    }
+
     func testOneAlreadyInTheLogIsAskedAbout() throws {
         finishOne(answer: "there")
         tap("train.finish.save")
