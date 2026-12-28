@@ -145,6 +145,33 @@ written, and their boxes stay open until their tests have run:
 - Still open, for 14b and 14c: whether `HKWorkout.totalDistance` is filled for a row, the recorder's start in the past, and all the pictures.
 - For the gym: a piece somebody else left unfinished may still read as "moving" on the monitor, and would then be taken as ours by rule 1.
 
+**Tasks 8 to 10 as written on 28 December 2026** (`claude/sh-train-machines`). Where this and the tasks below differ, this is right.
+Their boxes stay open until the tests have run.
+
+- **Rule 1 of the running total is replaced: nothing that was on the machine before START counts unless the player says so.** The last
+  note above was right: a piece somebody left unfinished passed all of its tests. The page now asks, "Start from nothing" or "Count
+  them", and it stands on nothing. A piece that began after START by the machine's own clock is trusted, and one saved from the same
+  machine in the last two hours is not offered again.
+- **After more than three minutes out of reach, or with the app closed,** metres count only if the machine's clock went on for nearly
+  all of that time. Else the piece on it is somebody else's, or a new one.
+- A joined machine measures `WorkoutRecordingKind(activity: .rowing, isIndoor: true)`, "Rowing machine", one of the ten exercises. The
+  line that opens the list is on `ExercisePage`, which took the place of `TrainRunSetUp`. A row outdoors is measured by the iPhone.
+- Names: the session writes its log with `record(besideRoute:)`; a machine that is right for the row is `isRight`, and one that is held,
+  joined or not, is `isHeld`. `RunDesk.offersMachines` is the server's `machines`.
+- **iPad:** the wide page is `PadTrainRow`, from 1,100 points: at 900 the ghost's buttons have no room between the figures and the
+  zones. A narrower window has the iPhone's column. The medals cannot be switched on the wide page while held: it is not drawn there.
+- **While `lost`** the badge holds the last gap and says "Reconnecting". The missed metres go on the track as a straight line.
+- A machine that shares no distance, will not join, or is another sort after START is let go of. The ghost goes and the metres are typed.
+- `--ironroad-machine=drop30` loses its link from 60 to 90 seconds after it is joined: Apple's questions come before that.
+- The screen tests are `testARowOnAMachineIsKeptAndPaid` and `testTheLastPersonsMetresAreNotMine` in `TrainRunTests`. There is no
+  `TrainRowTests`. `practice_world.py` names no parts, so only `QAServerConfiguration` changed.
+- `verify-push-build-metadata.py` keeps no baseline in the repository. Whoever releases makes one, and it says no, on purpose, to the
+  new background mode.
+- **The Watch:** its two run pages tell a row in metres and for 500 m. **Left:** `BesideState.race` is not sent yet, so
+  `WatchBesideScreen` shows no river beside a row on the iPhone.
+- **Left as well:** `CyclePhase` (the oars go by the metres, not by the stroke rate), the pictures of the states no board shows, and the
+  photographs of slice 14 for `train_contract.py`.
+
 ### Task 2: The machine's bytes
 **Produces:**
 ```swift

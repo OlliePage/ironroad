@@ -13,7 +13,7 @@ final class ScriptedMachineLink: MachineLink {
         case good
         /// A piece of 2,000 m that the last person did not finish, and then the player's.
         case leftover
-        /// As `good`, with the link gone from 20 seconds to 50.
+        /// As `good`, with the link gone from 60 seconds to 90. Apple's questions at the first START take the time before.
         case drop30
         /// It moves, and never says how far.
         case noDistance
@@ -91,7 +91,7 @@ final class ScriptedMachineLink: MachineLink {
         set { UserDefaults.standard.set(newValue, forKey: Self.beganKey) }
     }
     private var seconds: Double { began.map { Date().timeIntervalSince($0) } ?? 0 }
-    private var isAway: Bool { script == .drop30 && (20..<50).contains(seconds) }
+    private var isAway: Bool { script == .drop30 && (60..<90).contains(seconds) }
 
     private func turn() {
         if isLooking, !isAway {

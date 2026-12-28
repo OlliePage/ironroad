@@ -39,6 +39,13 @@ race it again. It never gets your route, or any place, or your heart rate. The r
 While you run, your distance, pace and heart rate also show on your locked iPhone, where anybody who can see it can read
 them. The "Lock Screen panel" switch in Ironroad's Settings turns that off.
 
+**A rowing machine, if you join one:** Ironroad looks for machines over Bluetooth only while its list is open, and joins
+only the one you tap. It reads the distance, time, speed, strokes, power and heart rate that the machine sends, and changes
+nothing on it. My server gets the row as it gets a run: when, how long, how far, and your distance at every ten seconds. It
+never gets your speed, strokes, power or heart rate from the machine, or which machine it was. Your iPhone or iPad remembers
+the machines you have used, and keeps what the last few sent, without the heart rate, in case something needs looking into.
+That goes nowhere unless you send it.
+
 | Switch | What my server gets | What it never gets |
 |---|---|---|
 | Apple Health, in Every workout counts | What you did and when, active time, distance, climb and cycling power, and a score worked out from your heart rate | Your heart-rate readings, your maximum and resting heart rates, your date of birth and the energy you burned |
