@@ -101,7 +101,7 @@ struct BesideReaderTests {
         run.clock.resume(at: Self.six + 190)
         let after = BesideState(run)
         #expect(after.pausedAt == nil && after.activeSeconds(at: Self.six + 200) == 140)
-        #expect(after.recording == .init(activity: .running, isIndoor: false))
+        #expect(after.recording == WorkoutRecordingKind(activity: .running, isIndoor: false))
     }
 
     @Test("A pulse comes back as it was, and a newer app's does not")
