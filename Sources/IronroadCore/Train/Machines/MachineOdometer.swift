@@ -43,6 +43,7 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
     private var changedAt = Date.distantPast
     private var heardAt: Date?
     private var movingSince: Date?
+    private var isSetAside = false
 
     /// - Parameters:
     ///   - activeSecondsAlready: how long the workout had run when the machine was joined.
@@ -53,6 +54,10 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
         self.activeSecondsAlready = activeSecondsAlready
         self.notBefore = notBefore
     }
+
+    /// While the player is paused and stands beside a belt that runs on, what it
+    /// counts is followed and is not theirs. A rower or a bike stops by itself.
+    public mutating func setAside(_ on: Bool) { isSetAside = on }
 
     /// Takes every reading, also one with no distance: only from those can it
     /// tell that a machine shares none.
@@ -74,14 +79,14 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
             // The new piece counts from 0. After one wild reading, though, the
             // right figure is a fall too, and would count the whole row twice.
             note(.reset(at: old))
-            if new <= believable { metres += new }
+            if new <= believable { count(new) }
             machineSeconds = nil
             follow(new, now)
         } else if new - old > believable {
             note(.jump(new - old))
             follow(new, now)
         } else if new > old {
-            metres += new - old
+            count(new - old)
             follow(new, now)
         }
         // A smaller fall is held, so that what comes back is not counted twice.
@@ -99,6 +104,8 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
             note(.leftover(new))
         }
     }
+
+    private mutating func count(_ rise: Double) { if !isSetAside { metres += rise } }
 
     private mutating func follow(_ new: Double, _ now: Date) { (figure, changedAt) = (new, now) }
 
