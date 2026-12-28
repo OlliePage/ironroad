@@ -302,20 +302,31 @@ struct TrainRunFinish: View {
 
     private func box(_ field: Field, _ sizes: RunFinishSizes, isWide: Bool = false) -> some View {
         let kept = written(field), isOpen = typing == field, shape = RoundedRectangle(cornerRadius: 8)
+        let words = isOpen ? typed ?? kept : kept, prompt = kept.isEmpty ? field == .watts ? RunCopy.noPace : "0" : kept
         return HStack(alignment: .firstTextBaseline, spacing: 6) {
-            TextField("", text: Binding(get: { isOpen ? typed ?? kept : kept }, set: { if typing == field { change($0, field) } }),
-                      prompt: Text(kept.isEmpty ? field == .watts ? RunCopy.noPace : "0" : kept).foregroundStyle(IronroadStyle.figure.opacity(0.45)))
+            // The row is measured by these words, which are not seen. A field tells its own width late, and what stands after it was
+            // then placed by the width it had before, over its last figure.
+            Text(verbatim: words.isEmpty ? prompt : words)
                 .font(IronroadStyle.gameFont(size: sizes.typed))
-                .foregroundStyle(IronroadStyle.figure)
-                .tint(IronroadStyle.figure)
-                .multilineTextAlignment(.trailing)
-                .keyboardType(isPad ? .numbersAndPunctuation : field == .watts ? .numberPad : .decimalPad)
-                .autocorrectionDisabled()
                 .fixedSize()
-                .frame(minWidth: 40)
-                .focused($typing, equals: field)
-                .onSubmit { typing = nil }
-                .accessibilityIdentifier(field == .watts ? "train.run.typed-watts" : "train.run.typed")
+                .frame(minWidth: 40, alignment: .trailing)
+                .hidden()
+                .overlay {
+                    TextField("", text: Binding(get: { isOpen ? typed ?? kept : kept }, set: { if typing == field { change($0, field) } }),
+                              prompt: Text(prompt).foregroundStyle(IronroadStyle.figure.opacity(0.45)))
+                        .font(IronroadStyle.gameFont(size: sizes.typed))
+                        .foregroundStyle(IronroadStyle.figure)
+                        .tint(IronroadStyle.figure)
+                        .multilineTextAlignment(.trailing)
+                        .keyboardType(isPad ? .numbersAndPunctuation : field == .watts ? .numberPad : .decimalPad)
+                        .autocorrectionDisabled()
+                        .fixedSize(horizontal: false, vertical: true)
+                        .focused($typing, equals: field)
+                        .onSubmit { typing = nil }
+                        .accessibilityIdentifier(field == .watts ? "train.run.typed-watts" : "train.run.typed")
+                        // Room for the cursor, and for a figure as it is typed.
+                        .padding(.leading, -10)
+                }
             Text(field == .watts ? RunCopy.wattsHead : page.unit).font(IronroadStyle.gameFont(size: sizes.saveText)).foregroundStyle(IronroadStyle.muted)
         }
         .padding(.horizontal, 12)
