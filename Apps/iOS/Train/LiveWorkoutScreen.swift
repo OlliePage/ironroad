@@ -92,7 +92,7 @@ struct LiveWorkoutScreen: View {
     // MARK: - The page
 
     private var header: some View {
-        WorkoutHeader(workout: workout, shrink: { place.isWorkoutOpen = false }) {
+        WorkoutHeader(workout: workout, isTitleBetween: true, shrink: { place.isWorkoutOpen = false }) {
             Button(action: finish) {
                 Text(WorkoutLogCopy.finish)
                     .font(IronroadStyle.gameFont(size: 26))
@@ -118,19 +118,39 @@ struct LiveWorkoutScreen: View {
                 .padding(.top, isPad ? 0 : 6)
                 // Its rings stand taller than its line.
                 .padding(.bottom, sizes.marker / 2)
+            // The name and the columns' heads stay as the sets go up under them.
+            VStack(spacing: 0) {
+                if let block = inHand {
+                    if showsHead { name(block, page: page, sizes: sizes).padding(.horizontal, inset) }
+                    if note(block) == nil { SetTableHeads(heads: page.heads(block), sizes: sizes) }
+                }
+            }
+            .padding(.top, max(0, sizes.roadGaps.below - sizes.marker / 2 + sizes.road / 2))
             ScrollViewReader { reader in
                 ScrollView {
                     VStack(spacing: 0) {
+                        Color.clear.frame(height: 0).id(Self.topID)
                         if let block = inHand {
-                            head(block, page: page, sizes: sizes, showsName: showsHead).padding(.horizontal, inset)
+                            if let note = note(block) {
+                                // The heads belong next to the sets, and a long note must be able to leave the page.
+                                IronroadStyle.wordsText(note, size: sizes.rest)
+                                    .font(IronroadStyle.gameFont(size: sizes.rest))
+                                    .foregroundStyle(IronroadStyle.muted)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal, inset)
+                                    .padding(.bottom, 8)
+                                SetTableHeads(heads: page.heads(block), sizes: sizes)
+                            }
                             LiveSetTable(store: store, place: place, page: page, block: block, hit: hit, sizes: sizes, finish: finish)
                         }
                         if showsHead { others(page, inset: inset) }
                     }
-                    .padding(.top, max(0, sizes.roadGaps.below - sizes.marker / 2 + sizes.road / 2))
                     .padding(.bottom, 12)
                 }
                 .scrollIndicators(.hidden)
+                // Opened again, or come to its end, it stands where it was left.
+                .onAppear { reader.scrollTo(shownID) }
                 .onChange(of: workout.current) { show(reader) }
                 .onChange(of: place.panel) { _, panel in if panel != nil { show(reader) } }
                 // A window that turns, or a keyboard, takes room from the sets.
@@ -144,48 +164,56 @@ struct LiveWorkoutScreen: View {
         .padKeyboardRoom($keyboardRoom)
     }
 
-    private static let topID = "train.top"
+    private static let topID = "train.top", afterNextID = "train.after-next"
 
-    /// Only as far as it takes to have the set in hand in view.
-    private func show(_ reader: ScrollViewProxy) {
-        guard moment == nil else { return }
-        withAnimation(.easeOut(duration: 0.2)) { reader.scrollTo(LiveSetTable.currentID) }
+    /// What has to be in view: the set in hand, or the exercise that comes next.
+    /// The one after that is under its card, and with both there the card is whole.
+    private var shownID: String {
+        isPad || workout.next == nil || page.stillToCome.isEmpty ? LiveSetTable.currentID : Self.afterNextID
     }
 
-    @ViewBuilder
-    private func head(_ block: LiveWorkout.Block, page: LiveWorkoutPresentation, sizes: SetTableSizes, showsName: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if showsName {
-                HStack(spacing: 12) {
-                    TrainExerciseArt(templateID: block.templateID).frame(width: sizes.picture, height: sizes.picture)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(page.name(block))
-                            .font(IronroadStyle.gameFont(size: sizes.name))
-                            // Two lines stand closer than the face's own line height.
-                            .lineSpacing(-4)
-                            .foregroundStyle(IronroadStyle.cream)
-                            .accessibilityIdentifier("train.exercise.name")
-                        if block.restSeconds > 0 {
-                            Text(WorkoutLogCopy.rest(WorkoutLogCopy.clock(Double(block.restSeconds))))
-                                .font(IronroadStyle.gameFont(size: sizes.rest))
-                                .foregroundStyle(IronroadStyle.muted)
-                        }
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                }
-                .frame(minHeight: sizes.picture)
+    /// Only as far as it takes to have that in view.
+    private func show(_ reader: ScrollViewProxy) {
+        guard moment == nil else { return }
+        withAnimation(.easeOut(duration: 0.2)) { reader.scrollTo(shownID) }
+    }
+
+    private func note(_ block: LiveWorkout.Block) -> String? { block.notes.flatMap { $0.isEmpty ? nil : $0 } }
+
+    private func name(_ block: LiveWorkout.Block, page: LiveWorkoutPresentation, sizes: SetTableSizes) -> some View {
+        HStack(spacing: 12) {
+            TrainExerciseArt(templateID: block.templateID).frame(width: sizes.picture, height: sizes.picture)
+            ViewThatFits(in: .horizontal) {
+                nameWords(block, page: page, sizes: sizes, isWrapped: false)
+                nameWords(block, page: page, sizes: sizes, isWrapped: true)
             }
-            if let note = block.notes, !note.isEmpty {
-                IronroadStyle.wordsText(note, size: sizes.rest)
+            Spacer(minLength: 0)
+            // The boards have Swap here from the fifth slice. A name wraps as it will beside it.
+            if !isPad { Color.clear.frame(width: 66, height: 0) }
+        }
+        .frame(minHeight: sizes.picture)
+        .padding(.bottom, 8)
+    }
+
+    /// A name of two lines stands closer than the face's own line height, and
+    /// its rest a little under it.
+    private func nameWords(_ block: LiveWorkout.Block, page: LiveWorkoutPresentation, sizes: SetTableSizes, isWrapped: Bool) -> some View {
+        VStack(alignment: .leading, spacing: isWrapped ? 5 : 0) {
+            Text(page.name(block))
+                .font(IronroadStyle.gameFont(size: sizes.name))
+                .modifier(CloseLines(height: isWrapped ? sizes.name - 4 : nil))
+                .foregroundStyle(IronroadStyle.cream)
+                .accessibilityIdentifier("train.exercise.name")
+            if block.restSeconds > 0 {
+                Text(WorkoutLogCopy.rest(WorkoutLogCopy.clock(Double(block.restSeconds))))
                     .font(IronroadStyle.gameFont(size: sizes.rest))
                     .foregroundStyle(IronroadStyle.muted)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.bottom, showsName ? 8 : 0)
-        .id(Self.topID)
+        .fixedSize(horizontal: !isWrapped, vertical: true)
+        // The picture stands beside the words, not beside the room under them.
+        .alignmentGuide(VerticalAlignment.center) { $0.height / 2 }
+        .padding(.bottom, isWrapped ? 5 : 0)
     }
 
     /// Below the sets, where there is no room for a list beside them.
@@ -200,6 +228,10 @@ struct LiveWorkoutScreen: View {
                     Button { open(block.id) } label: { other(block, page: page) }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("train.exercise")
+                        // The clock's line may touch the foot of it, where nothing is drawn.
+                        .background(alignment: .top) {
+                            if block.id == page.stillToCome.first?.id { Color.clear.frame(height: 70).id(Self.afterNextID) }
+                        }
                 }
             }
             .padding(.horizontal, inset)
@@ -265,7 +297,7 @@ struct LiveWorkoutScreen: View {
         if !isPad, let panel = footPanel {
             panel
                 .frame(height: 88, alignment: .top)
-                .background(alignment: .top) { footGround }
+                .background(alignment: .top) { footGround(line: TrainPalette.quietEdge) }
                 .transition(.move(edge: .bottom))
         } else if let rest = workout.rest {
             RestClockBar(rest: rest, isPad: isPad, isNarrow: isPad && contentPadding < 20,
@@ -274,17 +306,17 @@ struct LiveWorkoutScreen: View {
                 // Below nought it is over, and what waited for it goes on.
                 if store.workout?.rest == nil { goOn() }
             }
-            .background(alignment: .top) { footGround }
+            .background(alignment: .top) { footGround() }
         } else if isPad, !isAllDone {
             // Its place is kept between rests, or Finish would jump at every set.
-            footGround.frame(height: RestClockBar.padHeight)
+            footGround().frame(height: RestClockBar.padHeight)
         }
     }
 
-    private var footGround: some View {
+    private func footGround(line: Color = TrainPalette.edge) -> some View {
         UnevenRoundedRectangle(bottomLeadingRadius: isPad ? 10 : 0, bottomTrailingRadius: isPad ? 10 : 0)
             .fill(TrainPalette.foot)
-            .overlay(alignment: .top) { TrainPalette.edge.frame(height: isPad ? 0 : 1) }
+            .overlay(alignment: .top) { line.frame(height: isPad ? 0 : 1) }
             .ignoresSafeArea(edges: isPad ? [] : .bottom)
     }
 
@@ -354,7 +386,7 @@ struct LiveWorkoutScreen: View {
                     panelContent(isCard: false)
                         .frame(maxWidth: .infinity)
                         // Its last row may stand low: only the home line is beneath it.
-                        .padding(.bottom, -11)
+                        .padding(.bottom, -10)
                         .background {
                             let shape = UnevenRoundedRectangle(topLeadingRadius: 22, topTrailingRadius: 22)
                             shape.fill(IronroadStyle.phoneBronze)
@@ -391,10 +423,22 @@ struct LiveWorkoutScreen: View {
     }
 }
 
+/// The house face has more room between two lines than the boards give them.
+/// Lines brought closer stand at the foot of the room they had.
+private struct CloseLines: ViewModifier {
+    let height: CGFloat?
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *), let height { content.lineHeight(.exact(points: height)).offset(y: -10) } else { content }
+    }
+}
+
 /// iPhone: the way back to the app, the workout's name with how long it has
 /// gone on, and what ends it.
 struct WorkoutHeader<End: View>: View {
     let workout: LiveWorkout
+    /// Halfway between what is drawn at either side, not between the places to tap.
+    var isTitleBetween = false
     let shrink: () -> Void
     @ViewBuilder let end: End
 
@@ -410,6 +454,7 @@ struct WorkoutHeader<End: View>: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("train.shrink")
+            .padding(.trailing, isTitleBetween ? -18 : 0)
             Spacer(minLength: 0)
             Text(workout.title)
                 .font(IronroadStyle.gameFont(size: 26))

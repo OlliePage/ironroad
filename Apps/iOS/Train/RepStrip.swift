@@ -80,6 +80,8 @@ struct RepStrip: View {
             .scrollIndicators(.hidden)
             .scrollPosition($place)
             .scrollTargetBehavior(StripSnap(strip: strip))
+            // Sliding in, it brings the counts before the aim with it. The mask cuts it instead.
+            .scrollClipDisabled()
             .offset(x: shift)
             .mask {
                 HStack(spacing: 0) {
@@ -111,7 +113,7 @@ struct RepStrip: View {
             }
             .fixedSize()
             // Under its count a cell has its XP; without one the count is in the middle.
-            .padding(.bottom, paid == nil ? 0 : sizes.cellFoot)
+            .padding(.bottom, paid == nil ? 0 : sizes.cellFoot + (isAim ? sizes.aimLift : 0))
             .frame(width: sizes.cell.width, height: sizes.cell.height, alignment: paid == nil ? .center : .bottom)
             .background {
                 let shape = RoundedRectangle(cornerRadius: sizes.cellCorner)

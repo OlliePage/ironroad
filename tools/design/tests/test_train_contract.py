@@ -1,10 +1,13 @@
 """The gate must say no for every way a built screen can slip past its board."""
 
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from PIL import Image, ImageDraw
 
@@ -194,6 +197,40 @@ class TrainContractTests(unittest.TestCase):
     def test_only_a_named_simulator_is_photographed(self):
         with self.assertRaises(SystemExit):
             tc.capture(self.home, "booted", "iphone", {"1"}, self.photos, 0)
+
+    def photograph(self, simctl):
+        """`capture` with `simctl` for the simulator, and what it leaves in the Mac's own caches folder."""
+        caches = self.home / "Library/Caches"
+        caches.mkdir(parents=True)
+        with mock.patch.dict(os.environ, HOME=str(self.home)), mock.patch.object(tc.subprocess, "run", simctl):
+            try:
+                tc.capture(self.home, "0" * 8 + "-0000-0000-0000-" + "0" * 12, "iphone", {"1"}, self.home / "out", 0)
+            finally:
+                self.assertEqual(list(caches.iterdir()), [])
+
+    def test_a_photo_comes_by_a_file_on_the_macs_own_disk(self):
+        used = []
+
+        def simctl(command, **_):
+            if "screenshot" in command:
+                used.append(Path(command[-1]))
+                if command[-1] != "-":  # through the pipe simctl sends nothing, and says nothing
+                    used[-1].write_bytes(b"a photo")
+            return subprocess.CompletedProcess(command, 0, b"")
+
+        self.photograph(simctl)
+        self.assertEqual((self.home / "out/Main.png").read_bytes(), b"a photo")
+        self.assertTrue(used[0].is_relative_to(self.home / "Library/Caches"), used)
+
+    def test_a_photo_that_fails_leaves_nothing_behind(self):
+        def simctl(command, **_):
+            if "screenshot" in command:
+                Path(command[-1]).write_bytes(b"half a ph")
+                raise subprocess.CalledProcessError(1, command)
+            return subprocess.CompletedProcess(command, 0, b"")
+
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.photograph(simctl)
 
     def test_check_refuses_a_picture_or_board_that_was_swapped(self):
         self.draw(self.home / "boards/Main.jpg", (0, 0, 9, 9))

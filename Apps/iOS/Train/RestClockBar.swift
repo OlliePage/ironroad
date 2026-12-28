@@ -49,8 +49,8 @@ struct RestClockBar: View {
                     button("+15", id: "train.rest.more", by: 15)
                 }
                 .padding(.horizontal, isPad ? 18 : 16)
-                .padding(.top, isPad ? 11 : 12)
-                .padding(.bottom, isPad ? 12 : 20)
+                .padding(.top, isPad ? 11 : 13)
+                .padding(.bottom, isPad ? 12 : 19)
             }
         }
         .containerIdentifier("train.rest-bar")

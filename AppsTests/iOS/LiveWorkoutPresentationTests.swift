@@ -39,7 +39,7 @@ struct LiveWorkoutPresentationTests {
         for (paid, drawn) in zip(paid, drawn.rows) { #expect(abs(paid - drawn) <= 2, "\(paid) for \(drawn)") }
     }
 
-    @Test("The longest name in the catalogue is whole on two lines, and the set in hand is still on screen", arguments: [375.0, 402.0])
+    @Test("The longest name in the catalogue is whole, and the set in hand is still on screen", arguments: [375.0, 402.0])
     func longestName(width: Double) async throws {
         let longest = "Single Leg Standing Calf Raise (Dumbbell)", start = TrainFixture.start, first = start.exercises[0]
         let old = try #require(start.figures.exercises.first { $0.templateID == first.templateID })
@@ -58,9 +58,55 @@ struct LiveWorkoutPresentationTests {
         try await Task.sleep(for: .milliseconds(900))
         let page = try PageReading(host.window)
         let name = page.lines.filter { line in ["single", "standing", "calf", "raise", "dumbbell"].contains { line.text.lowercased().contains($0) } }
-        #expect(name.count == 2, "\(name.map(\.text))")
+        // Beside the room for Swap.
+        #expect((2...3).contains(name.count), "\(name.map(\.text))")
+        #expect(page.text.lowercased().contains("reps"))
         let words = name.map(\.text).joined(separator: " ").lowercased()
         for word in ["single", "leg", "standing", "calf", "raise", "dumbbell"] { #expect(words.contains(word), "\(word) in \(words)") }
+    }
+
+    /// The boards give the name's own line to the way to swap the exercise too,
+    /// which comes with a later slice. Its room is kept, so nothing moves then.
+    @Test("A name with no room beside Swap is whole on two lines")
+    func nameBesideSwap() async throws {
+        let host = try Self.page(.loadAdded)
+        defer { host.close() }
+        try await Task.sleep(for: .milliseconds(900))
+        let name = try PageReading(host.window).lines.map { $0.text.lowercased() }.filter { $0.contains("triceps") || $0.contains("weighted") }
+        #expect(name.count == 2, "\(name)")
+    }
+
+    /// Two warm-ups and four sets would leave the button half under the rest clock.
+    @Test("The next exercise is whole above the rest clock, with the one after it, and the page still says which was finished")
+    func nextExerciseInView() async throws {
+        let host = try Self.page(.lastOfExercise)
+        defer { host.close() }
+        try await Task.sleep(for: .milliseconds(900))
+        let words = try PageReading(host.window).text.lowercased()
+        for word in ["bench press", "reps", "add a set", "incline press", "next exercise", "45 kg"] {
+            #expect(words.contains(word), "\(word) in \(words)")
+        }
+    }
+
+    /// The road is as wide as the sets, and a ring half as wide again would leave it.
+    @Test("A level at either end of the road keeps its ring on the page")
+    func ringsAtTheEnds() {
+        let ends: [(SetTableSizes, CGFloat)] = [(.phone, 8), (.pad, 0), (.upright, 8), (.narrow, 0)]
+        for (sizes, past) in ends {
+            let place = { SessionRoad.ring(at: $0, end: 100, across: 370, sizes: sizes) }
+            #expect(place(100) + sizes.marker / 2 == 370 + past)
+            #expect(place(0) - sizes.marker / 2 == -past)
+            #expect(place(50) == 185)
+        }
+    }
+
+    private static func page(_ board: TrainFixture.Board) throws -> WorkoutViewHost {
+        let scene = try #require(TrainBoards.scene(for: board)), store = store(), place = TrainPlace()
+        store.adopt(home: TrainFixture.home, opened: nil, workout: scene.workout, problem: nil)
+        let host = try WorkoutViewHost(LiveWorkoutScreen(store: store, place: place, workout: try #require(store.workout), isInFront: true,
+                                                         isPad: false, contentPadding: 6).background(.black).preferredColorScheme(.dark))
+        host.window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
+        return host
     }
 
     private static func store() -> LiveWorkoutStore {

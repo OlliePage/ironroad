@@ -7,83 +7,87 @@ struct SetTableSizes {
     // The total and its road.
     let total: CGFloat, last: CGFloat
     let road: CGFloat, marker: CGFloat, markerIcon: CGFloat, markerEdge: CGFloat, tick: CGSize
+    /// How far the last level's ring reaches past the end of the road.
+    let ringPast: CGFloat
     /// From the total to the road, and from the road to what follows.
     let roadGaps: (above: CGFloat, below: CGFloat)
     // The exercise's name, where no list says it.
     let picture: CGFloat, name: CGFloat, rest: CGFloat
     // The rows.
     let head: CGFloat, headText: CGFloat
-    let row: CGFloat, rowGap: CGFloat, inset: CGFloat, columnGap: CGFloat
+    let row: CGFloat, rowGap: CGFloat, inset: CGFloat, trailing: CGFloat, columnGap: CGFloat
     let block: CGFloat, blockCorner: CGFloat, blockText: CGFloat, blockGap: CGFloat
+    /// The boards' × is of a taller face, and its line stands lower than the others.
+    let timesDrop: CGFloat
     let lastColumn: CGFloat, lastText: CGFloat, loadColumn: CGFloat, countColumn: CGFloat, figure: CGFloat, xp: CGFloat
-    let tickColumn: CGFloat, tickGap: CGFloat, check: CGSize, checkLine: CGFloat
+    let tickColumn: CGFloat, tickGap: CGFloat, checkPlace: Alignment, check: CGSize, checkLine: CGFloat
     let addHeight: CGFloat, addText: CGFloat
     // The set in hand.
-    let panel: CGFloat, panelPadding: EdgeInsets, panelCorner: CGFloat
-    let weight: CGSize, weightCorner: CGFloat
-    let cell: CGSize, cellGap: CGFloat, cellCorner: CGFloat, cellText: CGFloat, cellXP: CGFloat, cellFoot: CGFloat
+    let panel: CGFloat, panelPadding: EdgeInsets, panelCorner: CGFloat, panelGap: CGFloat
+    let weight: CGSize, weightText: CGFloat, weightCorner: CGFloat, weightGap: CGFloat, chevron: CGSize, chevronLine: CGFloat
+    let cell: CGSize, cellGap: CGFloat, cellCorner: CGFloat, cellText: CGFloat, cellXP: CGFloat, cellFoot: CGFloat, aimLift: CGFloat
     let aimEdge: CGFloat, stripTop: CGFloat
     // The cards that stand in its place.
-    let cardPadding: EdgeInsets, nextPadding: EdgeInsets, cardTitle: CGFloat, distance: CGFloat, clock: CGFloat, cardFacts: CGFloat
+    let cardPadding: EdgeInsets, doneFoot: CGFloat, nextPadding: EdgeInsets, cardTitle: CGFloat, distance: CGFloat, clock: CGFloat, cardFacts: CGFloat, factsDrop: CGFloat
     let button: CGFloat, buttonText: CGFloat, finishText: CGFloat, nextButton: CGFloat, nextPicture: CGFloat
     // The plate of XP that rises from a row.
-    let plate: CGFloat, plateText: CGFloat, plateInset: CGFloat
+    let plate: CGFloat, platePadding: CGFloat, plateCorner: CGFloat, plateText: CGFloat, plateInset: CGFloat
 
     static let phone = SetTableSizes(
-        total: 38, last: 20, road: 6, marker: 32, markerIcon: 24, markerEdge: 2, tick: CGSize(width: 2, height: 12), roadGaps: (21, 21),
+        total: 38, last: 20, road: 6, marker: 32, markerIcon: 24, markerEdge: 2, tick: CGSize(width: 2, height: 12), ringPast: 8, roadGaps: (20, 21),
         picture: 60, name: 30, rest: 20,
-        head: 24, headText: 17, row: 42, rowGap: 2, inset: 10, columnGap: 4,
+        head: 24, headText: 17, row: 42, rowGap: 2, inset: 10, trailing: 4, columnGap: 4,
         block: 32, blockCorner: 7, blockText: 23, blockGap: 9,
-        lastColumn: 77, lastText: 20, loadColumn: 70, countColumn: 58, figure: 25, xp: 26,
-        tickColumn: 32, tickGap: 0, check: CGSize(width: 18, height: 14), checkLine: 3, addHeight: 52, addText: 20,
-        panel: 164, panelPadding: EdgeInsets(top: 9, leading: 10, bottom: 14, trailing: 10), panelCorner: 10,
-        weight: CGSize(width: 96, height: 36), weightCorner: 7,
-        cell: CGSize(width: 56, height: 82), cellGap: 5, cellCorner: 8, cellText: 32, cellXP: 16, cellFoot: 8, aimEdge: 2, stripTop: 18,
-        cardPadding: EdgeInsets(top: 0, leading: 18, bottom: 20, trailing: 18), nextPadding: EdgeInsets(top: 8, leading: 18, bottom: 14, trailing: 18), cardTitle: 34, distance: 58, clock: 66, cardFacts: 26,
+        timesDrop: 1.5, lastColumn: 77, lastText: 20, loadColumn: 70, countColumn: 58, figure: 25, xp: 26,
+        tickColumn: 32, tickGap: 0, checkPlace: .trailing, check: CGSize(width: 18, height: 14), checkLine: 3, addHeight: 52, addText: 20,
+        panel: 164, panelPadding: EdgeInsets(top: 10, leading: 10, bottom: 14, trailing: 10), panelCorner: 10, panelGap: 4,
+        weight: CGSize(width: 95, height: 36), weightText: 25, weightCorner: 7, weightGap: 8, chevron: CGSize(width: 12, height: 8), chevronLine: 2,
+        cell: CGSize(width: 56, height: 82), cellGap: 5, cellCorner: 8, cellText: 32, cellXP: 16, cellFoot: 6, aimLift: 1, aimEdge: 2, stripTop: 18,
+        cardPadding: EdgeInsets(top: 0, leading: 18, bottom: 20, trailing: 18), doneFoot: 20, nextPadding: EdgeInsets(top: 2, leading: 18, bottom: 14, trailing: 18), cardTitle: 34, distance: 58, clock: 66, cardFacts: 26, factsDrop: 1.6,
         button: 66, buttonText: 24, finishText: 28, nextButton: 58, nextPicture: 58,
-        plate: 42, plateText: 32, plateInset: 68)
+        plate: 42, platePadding: 15, plateCorner: 9, plateText: 32, plateInset: 68)
 
     static let pad = SetTableSizes(
-        total: 54, last: 26, road: 8, marker: 46, markerIcon: 34, markerEdge: 3, tick: CGSize(width: 3, height: 16), roadGaps: (12, 22),
+        total: 54, last: 26, road: 8, marker: 46, markerIcon: 34, markerEdge: 3, tick: CGSize(width: 3, height: 16), ringPast: 0, roadGaps: (12, 22),
         picture: 72, name: 34, rest: 22,
-        head: 34, headText: 20, row: 54, rowGap: 3, inset: 18, columnGap: 12,
+        head: 34, headText: 20, row: 54, rowGap: 3, inset: 18, trailing: 18, columnGap: 12,
         block: 46, blockCorner: 10, blockText: 32, blockGap: 0,
-        lastColumn: 130, lastText: 25, loadColumn: 120, countColumn: 100, figure: 36, xp: 34,
-        tickColumn: 76, tickGap: 10, check: CGSize(width: 26, height: 20), checkLine: 4, addHeight: 54, addText: 26,
-        panel: 206, panelPadding: EdgeInsets(top: 12, leading: 16, bottom: 14, trailing: 16), panelCorner: 12,
-        weight: CGSize(width: 158, height: 48), weightCorner: 9,
-        cell: CGSize(width: 78, height: 102), cellGap: 8, cellCorner: 10, cellText: 44, cellXP: 20, cellFoot: 16, aimEdge: 3, stripTop: 26,
-        cardPadding: EdgeInsets(top: 0, leading: 24, bottom: 22, trailing: 24), nextPadding: EdgeInsets(top: 14, leading: 24, bottom: 20, trailing: 24), cardTitle: 44, distance: 78, clock: 88, cardFacts: 32,
+        timesDrop: 2, lastColumn: 130, lastText: 25, loadColumn: 120, countColumn: 100, figure: 36, xp: 34,
+        tickColumn: 76, tickGap: 10, checkPlace: .center, check: CGSize(width: 26, height: 20), checkLine: 4, addHeight: 54, addText: 26,
+        panel: 206, panelPadding: EdgeInsets(top: 14, leading: 16, bottom: 16, trailing: 16), panelCorner: 12, panelGap: 0,
+        weight: CGSize(width: 158, height: 48), weightText: 32, weightCorner: 9, weightGap: 10, chevron: CGSize(width: 16, height: 10), chevronLine: 2.5,
+        cell: CGSize(width: 78, height: 102), cellGap: 8, cellCorner: 10, cellText: 44, cellXP: 20, cellFoot: 16, aimLift: 0, aimEdge: 3, stripTop: 26,
+        cardPadding: EdgeInsets(top: 0, leading: 24, bottom: 22, trailing: 24), doneFoot: 28, nextPadding: EdgeInsets(top: 14, leading: 24, bottom: 20, trailing: 24), cardTitle: 44, distance: 78, clock: 88, cardFacts: 32, factsDrop: 3,
         button: 78, buttonText: 34, finishText: 34, nextButton: 78, nextPicture: 72,
-        plate: 60, plateText: 46, plateInset: 101)
+        plate: 60, platePadding: 20, plateCorner: 12, plateText: 46, plateInset: 101)
 
     static let upright = SetTableSizes(
-        total: 44, last: 21, road: 6, marker: 34, markerIcon: 25, markerEdge: 2, tick: CGSize(width: 3, height: 14), roadGaps: (12, 18),
+        total: 44, last: 21, road: 6, marker: 34, markerIcon: 25, markerEdge: 2, tick: CGSize(width: 3, height: 14), ringPast: 8, roadGaps: (12, 18),
         picture: 72, name: 34, rest: 22,
-        head: 30, headText: 18, row: 54, rowGap: 3, inset: 10, columnGap: 8,
+        head: 30, headText: 18, row: 54, rowGap: 3, inset: 10, trailing: 10, columnGap: 8,
         block: 42, blockCorner: 9, blockText: 29, blockGap: 0,
-        lastColumn: 70, lastText: 20, loadColumn: 68, countColumn: 52, figure: 31, xp: 29,
-        tickColumn: 32, tickGap: 0, check: CGSize(width: 20, height: 16), checkLine: 3, addHeight: 50, addText: 22,
-        panel: 204, panelPadding: EdgeInsets(top: 12, leading: 10, bottom: 12, trailing: 10), panelCorner: 12,
-        weight: CGSize(width: 110, height: 46), weightCorner: 9,
-        cell: CGSize(width: 62, height: 102), cellGap: 6, cellCorner: 10, cellText: 40, cellXP: 18, cellFoot: 18, aimEdge: 3, stripTop: 24,
-        cardPadding: EdgeInsets(top: 0, leading: 18, bottom: 20, trailing: 18), nextPadding: EdgeInsets(top: 12, leading: 18, bottom: 18, trailing: 18), cardTitle: 40, distance: 66, clock: 76, cardFacts: 28,
+        timesDrop: 1.5, lastColumn: 70, lastText: 20, loadColumn: 68, countColumn: 52, figure: 31, xp: 29,
+        tickColumn: 32, tickGap: 0, checkPlace: .center, check: CGSize(width: 20, height: 16), checkLine: 3, addHeight: 50, addText: 22,
+        panel: 204, panelPadding: EdgeInsets(top: 14, leading: 10, bottom: 18, trailing: 10), panelCorner: 12, panelGap: 3,
+        weight: CGSize(width: 110, height: 46), weightText: 30, weightCorner: 9, weightGap: 9, chevron: CGSize(width: 16, height: 10), chevronLine: 2.5,
+        cell: CGSize(width: 62, height: 102), cellGap: 6, cellCorner: 10, cellText: 40, cellXP: 18, cellFoot: 18, aimLift: 0, aimEdge: 3, stripTop: 24,
+        cardPadding: EdgeInsets(top: 0, leading: 18, bottom: 20, trailing: 18), doneFoot: 20, nextPadding: EdgeInsets(top: 12, leading: 18, bottom: 18, trailing: 18), cardTitle: 40, distance: 66, clock: 76, cardFacts: 28, factsDrop: 2.5,
         button: 72, buttonText: 30, finishText: 30, nextButton: 68, nextPicture: 64,
-        plate: 52, plateText: 40, plateInset: 88)
+        plate: 52, platePadding: 17, plateCorner: 10, plateText: 40, plateInset: 88)
 
     static let narrow = SetTableSizes(
-        total: 54, last: 26, road: 8, marker: 46, markerIcon: 34, markerEdge: 3, tick: CGSize(width: 3, height: 16), roadGaps: (12, 18),
+        total: 54, last: 26, road: 8, marker: 46, markerIcon: 34, markerEdge: 3, tick: CGSize(width: 3, height: 16), ringPast: 0, roadGaps: (12, 18),
         picture: 72, name: 34, rest: 22,
-        head: 30, headText: 20, row: 44, rowGap: 3, inset: 14, columnGap: 12,
+        head: 30, headText: 20, row: 44, rowGap: 3, inset: 14, trailing: 14, columnGap: 12,
         block: 38, blockCorner: 9, blockText: 27, blockGap: 0,
-        lastColumn: 110, lastText: 23, loadColumn: 100, countColumn: 90, figure: 31, xp: 30,
-        tickColumn: 50, tickGap: 8, check: CGSize(width: 24, height: 19), checkLine: 4, addHeight: 46, addText: 22,
-        panel: 184, panelPadding: EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14), panelCorner: 12,
-        weight: CGSize(width: 141, height: 46), weightCorner: 9,
-        cell: CGSize(width: 66, height: 92), cellGap: 7, cellCorner: 10, cellText: 40, cellXP: 18, cellFoot: 13, aimEdge: 3, stripTop: 14,
-        cardPadding: EdgeInsets(top: 0, leading: 22, bottom: 20, trailing: 22), nextPadding: EdgeInsets(top: 10, leading: 22, bottom: 16, trailing: 22), cardTitle: 40, distance: 70, clock: 80, cardFacts: 30,
+        timesDrop: 1.5, lastColumn: 110, lastText: 23, loadColumn: 100, countColumn: 90, figure: 31, xp: 30,
+        tickColumn: 50, tickGap: 8, checkPlace: .center, check: CGSize(width: 24, height: 19), checkLine: 4, addHeight: 46, addText: 22,
+        panel: 184, panelPadding: EdgeInsets(top: 14, leading: 14, bottom: 18, trailing: 14), panelCorner: 12, panelGap: 3,
+        weight: CGSize(width: 142, height: 46), weightText: 30, weightCorner: 9, weightGap: 9, chevron: CGSize(width: 16, height: 10), chevronLine: 2.5,
+        cell: CGSize(width: 66, height: 92), cellGap: 7, cellCorner: 10, cellText: 40, cellXP: 18, cellFoot: 13, aimLift: 0, aimEdge: 3, stripTop: 14,
+        cardPadding: EdgeInsets(top: 0, leading: 22, bottom: 20, trailing: 22), doneFoot: 20, nextPadding: EdgeInsets(top: 10, leading: 22, bottom: 16, trailing: 22), cardTitle: 40, distance: 70, clock: 80, cardFacts: 30, factsDrop: 2.5,
         button: 72, buttonText: 30, finishText: 30, nextButton: 72, nextPicture: 72,
-        plate: 60, plateText: 46, plateInset: 92)
+        plate: 60, platePadding: 20, plateCorner: 12, plateText: 46, plateInset: 92)
 
     /// By the room the sets have and nothing else, so a window made narrow
     /// changes sizes and not places.

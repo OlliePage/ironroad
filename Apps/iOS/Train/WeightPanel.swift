@@ -40,7 +40,7 @@ struct WeightPanel: View {
             }
         }
         .padding(.horizontal, isCard ? 14 : 16)
-        .padding(.top, isCard ? 21 : 24)
+        .padding(.top, isCard ? 21 : 25)
         .frame(maxWidth: .infinity, alignment: .top)
         .containerIdentifier("train.panel.weight")
     }
