@@ -1,10 +1,10 @@
 {
  "board": "5fb9f90c78c5f4d2bebcc1f73e787e5204a8d1a07c2a2ba9e629409d58cfea38",
  "source": "2ee31bef99513e324e3a6aff5c3117643d8297a58cf773c65188ff9e694beb7d",
- "photo": "16adc75792bbb9c513f6fe94bd41a979fe6aeaf2ebf76a3064329c393e10c2e3",
- "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
- "builtBy": "finish and Save builder",
- "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
+ "photo": "0c7002ead71af070f4494d561f46b60870d42ca481448fdba690ad127f8050bc",
+ "commit": "eea754530",
+ "builtBy": "finish and Save builder, and the builder of records for the rosette, and the builder of any exercise for Swap",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "current-set-panel": {
@@ -38,13 +38,13 @@
    "asked": "Under the total one thin bar, 370 wide and 6 high, is filled yellow to about 30%, with a small cream mark near its right end for last time. On it sit two round 32-point markers with drawn muscle pictures: chest at about 42% and triceps at the end, both with a dull ring. No words announce a level."
   },
   "exercise-head": {
-   "verdict": "match",
-   "note": "The picture, name and rest at the board's places. A long name takes a second line.",
+   "verdict": "differs",
+   "note": "Measured: the picture is 64 by 64 and not 60 by 60; the name and rest are at the board's places. It is asked for at 60 (SetTableSizes.swift:46) and drawn at the nearest size that gives every drawn dot a whole number of the screen's (ExercisePicture.swift, WholePixelImage).",
    "asked": "Above the table: a drawn picture of the bench press, 60 by 60, then 'Bench Press' at 30 with 'Rest 2:30' beneath. A longer name runs to a second line and is never cut."
   },
   "whats-next": {
-   "verdict": "match",
-   "note": "Set 4 dim, Add a set, then the exercises with their XP. Used in the running app: a tap brings one forward.",
+   "verdict": "differs",
+   "note": "Measured: set 4, Add a set and the exercises with their XP are as drawn, but their pictures are 64 points and not 54. It is asked for at 54 and drawn at the nearest size that gives every drawn dot a whole number of the screen's (ExercisePicture.swift, WholePixelImage).",
    "asked": "Below the current set, set 4 is a dim plain row (last 80 x 7, 80 kg, 8 reps) with no XP, then 'Add a set', then the coming exercises with a 54-point drawn picture, their sets and weight, and XP in grey at the right. Tapping one brings it forward."
   },
   "numbers-roll-in": {
@@ -56,6 +56,16 @@
    "verdict": "match",
    "note": "Used in the running app: the chevron shrinks it and Finish opens the finish. The total and last time stand as drawn.",
    "asked": "Top row: a chevron at the left that shrinks the workout to the bar above the tabs, 'Push A' with 24:10 beside it in the middle, and yellow 'Finish' at the right that opens the page before saving. Beneath, 'Last time 11,571' is grey at the LEFT and '3,761 XP' is large and yellow (38) at the RIGHT, straight above the column of XP figures."
+  },
+  "record-rosette": {
+   "verdict": "match",
+   "note": "Picture: whole over the top edge of 9, 30 points, and over no other cell. 80 kg for 9 is the first to beat 101.3; nothing else is on any cell.",
+   "asked": "A drawn blue-ribbon rosette with a gold middle, about 30 points, hangs over the top edge of exactly one cell, whole, with room left for it above the strip: the fewest reps that beat the best one-rep max. At 80 kg on this board that is 9. It is the only mark any cell carries; there is no level icon."
+  },
+  "swap-button": {
+   "verdict": "match",
+   "note": "Picture: Swap at the right of the name, 66 by 40, as drawn.",
+   "asked": "At the right of the exercise's name is a button reading just 'Swap', about 40 high."
   }
  }
 }
