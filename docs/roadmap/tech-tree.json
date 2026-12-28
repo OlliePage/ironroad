@@ -13303,7 +13303,7 @@
       "id": "sh-train-finish",
       "area": "outcomes",
       "title": "The finish: XP pours in and levels land",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "After Save the XP pours into each skill, levels land, and the chest waits underneath.",
       "depends": [
@@ -13312,8 +13312,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-02-the-finish.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-finish — the pour: its plan is built, the pictures and screens come next"
     },
     {
       "id": "nt-train-lock-screen",
