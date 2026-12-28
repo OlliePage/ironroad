@@ -154,6 +154,8 @@ public protocol LiftRecordsStore: Sendable {
     func newBests(workoutIDs: [String], historyEnabled: Bool, for user: UserID) async throws -> [String: [WorkoutNewBestPayload]]
     /// What a set of each exercise has to beat, by template ID.
     func recordMarks(templateIDs: Set<String>, historyEnabled: Bool, for user: UserID) async throws -> [String: LiftRecordMarks]
+    /// The records of all four kinds each workout set, by workout ID.
+    func workoutRecords(workoutIDs: [String], historyEnabled: Bool, for user: UserID) async throws -> [String: [WorkoutRecordPayload]]
     func skillLifts(_ skill: Skill, historyEnabled: Bool, for user: UserID) async throws -> SkillLiftsPayload
     /// Nil when the workout is unknown or deleted. `historyEnabled` must be
     /// the same flag `skillLifts` is called with, or a workout's own count
@@ -168,6 +170,7 @@ public protocol LiftRecordsStore: Sendable {
 public extension LiftRecordsStore {
     func newBests(workoutIDs: [String], historyEnabled: Bool, for user: UserID) async throws -> [String: [WorkoutNewBestPayload]] { [:] }
     func recordMarks(templateIDs: Set<String>, historyEnabled: Bool, for user: UserID) async throws -> [String: LiftRecordMarks] { [:] }
+    func workoutRecords(workoutIDs: [String], historyEnabled: Bool, for user: UserID) async throws -> [String: [WorkoutRecordPayload]] { [:] }
 }
 
 /// Body mass as of a date. Today the configured constant answers every

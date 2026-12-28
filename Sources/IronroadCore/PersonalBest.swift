@@ -90,6 +90,58 @@ public extension WorkoutDetailPayload {
     }
 }
 
+/// A record a workout set, of any of the four kinds. The kind is text, so an
+/// app that does not know a later one leaves it out rather than losing the page.
+public struct WorkoutRecordPayload: Codable, Sendable, Equatable {
+    public let kind: String
+    public let key: String
+    public let name: String
+    public let skill: Skill
+    public let templateID: String
+    public let exerciseIndex: Int
+    public let setIndex: Int
+    public let weightKilograms: Double
+    public let repetitions: Double
+    /// Kilograms, or repetitions for `mostReps`. The previous one is what stood before the workout.
+    public let figure: Double
+    public let previousFigure: Double
+
+    public init(kind: String, key: String, name: String, skill: Skill, templateID: String, exerciseIndex: Int, setIndex: Int,
+                weightKilograms: Double, repetitions: Double, figure: Double, previousFigure: Double) {
+        self.kind = kind
+        self.key = key
+        self.name = name
+        self.skill = skill
+        self.templateID = templateID
+        self.exerciseIndex = exerciseIndex
+        self.setIndex = setIndex
+        self.weightKilograms = weightKilograms
+        self.repetitions = repetitions
+        self.figure = figure
+        self.previousFigure = previousFigure
+    }
+
+    public var knownKind: LiftRecordKind? { LiftRecordKind(rawValue: kind) }
+}
+
+public extension WorkoutDetailPayload {
+    /// The records this page may show, in the order the exercises were done:
+    /// kinds this app knows, with figures it can print and a set that is here.
+    var presentableRecords: [WorkoutRecordPayload] {
+        guard detailsAvailable, frozenOriginal != true, sourceRemoved != true else { return [] }
+        return (records ?? []).filter { record in
+            record.knownKind != nil && record.figure.isFinite && record.previousFigure.isFinite
+                && record.previousFigure > 0 && record.figure > record.previousFigure
+                && exercises.contains { exercise in
+                    exercise.index == record.exerciseIndex && exercise.templateID == record.templateID && exercise.sets.contains {
+                        $0.index == record.setIndex && $0.type != "warmup"
+                            && $0.weightKilograms == record.weightKilograms && $0.repetitions == record.repetitions
+                    }
+                }
+        }
+    }
+}
+
 /// Bounded presentation memory. Account scope is an opaque local identity, never a workout ID alone.
 public struct PersonalBestSheenHistory: Codable, Sendable, Equatable {
     private var accounts: [String] = []

@@ -76,6 +76,26 @@ struct LiftRecordsTests {
         #expect(marks(.counting).isEmpty && marks(.failed).isEmpty)
     }
 
+    @Test("A workout lists each kind of record once, against what stood before it, and a first time lists none")
+    func workoutRecords() throws {
+        let before = [set("w1", 1, "BB", 0, 0, kg: 80, reps: 8), set("w1", 1, "BB", 0, 1, kg: 82.5, reps: 5), set("w1", 1, "BB", 0, 2, kg: 75, reps: 7)]
+        let after = [set("w2", 2, "DB", 1, 0, kg: 80, reps: 9), set("w2", 2, "DB", 1, 1, kg: 82.5, reps: 6), set("w2", 2, "DB", 1, 2, kg: 85, reps: 3)]
+        func records(_ observations: [LiftObservation], _ state: LiftHistoryState = .complete) -> [String: [WorkoutRecordPayload]] {
+            LiftRecords.workoutRecords(templates: templates, observations: observations, history: .init(state: state, workoutsCounted: 0, countedFrom: nil))
+        }
+        let all = records(after.reversed() + before), found = try #require(all["w2"])
+        #expect(Set(all.keys) == ["w2"])
+        #expect(found.map(\.knownKind) == [.oneRepMax, .heaviestWeight, .mostReps, .biggestSet])
+        #expect(found.map(\.figure) == [104, 85, 6, 720] && found.map(\.previousFigure) == [101.3, 82.5, 5, 640])
+        #expect(found.map(\.setIndex) == [0, 2, 1, 0] && found.allSatisfy { $0.exerciseIndex == 1 && $0.templateID == "DB" })
+        // Two that ended together are not measured against each other.
+        #expect(Set(records(before + after + [set("w3", 2, "BB", 0, 0, kg: 81, reps: 9)]).keys) == ["w2", "w3"])
+        #expect(records(before + after, .counting).isEmpty)
+        // The Log's new bests are the first of the four.
+        let best = LiftRecords.newBests(templates: templates, observations: before + after, history: noHistory)["w2"]?.first
+        #expect(best?.estimatedOneRepMaxKilograms == found[0].figure && best?.setIndex == found[0].setIndex)
+    }
+
     @Test("A single rep's best e1RM is the weight itself, not Epley-adjusted (review fix)")
     func bestEstimateForASingle() {
         let observations = [set("w1", 1, "BB", 0, 0, kg: 100, reps: 1)]

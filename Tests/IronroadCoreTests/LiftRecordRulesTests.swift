@@ -19,7 +19,7 @@ struct LiftRecordRulesTests {
     }
 
     @Test("What a set beats, in order of importance", arguments: [
-        (80.0, 9.0, [LiftRecordKind.oneRepMax, .mostReps, .biggestSet], [104.0, 9, 720], [101.3, 8, 640]),
+        (80.0, 9.0, [.oneRepMax, .mostReps, .biggestSet], [104.0, 9, 720], [101.3, 8, 640]),
         // Fewer than at 80, but more than ever at that weight.
         (82.5, 6, [.mostReps], [6], [5]),
         (85, 3, [.heaviestWeight], [85], [82.5]),
@@ -28,7 +28,7 @@ struct LiftRecordRulesTests {
         (80, 8, [], [], []),
         // A weight never lifted before has no count to beat.
         (77.5, 9, [.biggestSet], [697.5], [640]),
-    ])
+    ] as [(Double, Double, [LiftRecordKind], [Double], [Double])])
     func beats(kilograms: Double, repetitions: Double, kinds: [LiftRecordKind], figures: [Double], previous: [Double]) {
         let hits = LiftRecordRules.hits(set(kilograms, repetitions), against: prior)
         #expect(hits.map(\.kind) == kinds && hits.map(\.figure) == figures && hits.map(\.previous) == previous)
@@ -53,8 +53,8 @@ struct LiftRecordRulesTests {
     }
 
     @Test("The rosette moves to fewer repetitions as the weight goes up", arguments: [
-        (77.5, 11), (80, 10), (82.5, 8), (85, 7), (104, 2), (105, 1), (40, nil as Int?),
-    ])
+        (77.5, 11), (80, 10), (82.5, 8), (85, 7), (104, 2), (105, 1), (40, nil),
+    ] as [(Double, Int?)])
     func rosetteMoves(kilograms: Double, expected: Int?) {
         var marks = prior
         marks.take(set(80, 9))
