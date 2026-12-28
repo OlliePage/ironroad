@@ -1769,7 +1769,7 @@
       "id": "wd-route-map",
       "area": "world",
       "title": "Parchment route map",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Route choice on a diegetic chart you open, not a camera position.",
       "depends": [
@@ -1778,7 +1778,8 @@
       "evidence": [
         "docs/product/2026-09-03-journey-view-and-living-world.md#route-map--consulted"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-12-28",
+      "session": "claude/wd-route-map — the map of places and roads for the 3D world, opened from the road, behind the closed world"
     },
     {
       "id": "wd-composer",
