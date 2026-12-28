@@ -13928,6 +13928,21 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-hold-cards",
+      "area": "shell",
+      "title": "The level and what comes next, under a hold's ring",
+      "status": "active",
+      "size": "S",
+      "summary": "While a hold runs, a card counts down to the next level and another says what comes after it.",
+      "session": "claude/sh-train-hold-cards — The two cards under the ring, iPhone and iPad",
+      "depends": [
+        "sh-train-holds"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-watch",
       "area": "shell",
       "title": "Lift from the Watch",
