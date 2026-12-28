@@ -224,7 +224,8 @@ struct IronroadApp: App {
                 await notifications.requestPermissionFromUser()
                 return notifications.authorizationState.permitsDelivery
             },
-            areAlertsAllowed: { await SystemPhoneNotificationCenter().authorizationState().permitsDelivery })
+            areAlertsAllowed: { await SystemPhoneNotificationCenter().authorizationState().permitsDelivery },
+            health: isUISmokeTest ? nil : LiftHealthWriter())
         #if DEBUG
         let liveWorkout = TrainFixture.makeStore() ?? LiveWorkoutStore(trainServices)
         #else
