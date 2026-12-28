@@ -48,10 +48,14 @@ public struct TrainPlayerFigures: Codable, Sendable, Equatable {
     /// ends at `instant` is scored with these as `ActivityEvidence`'s.
     public let flexibilityMinutesEarlierToday: Double
     public let totalsBefore: [XPForecastScoringContextPayload.Totals]
+    /// What worn gear multiplies a run, row or ride by. Nil from an older
+    /// server, and when nothing worn counts.
+    public let skillGear: [SkillGearBoost]?
 
     public init(schemaVersion: Int, scoringVersion: Int, instant: Date, bodyMassKilograms: Double?, energyMultiplier: Double,
                 trainingMultiplier: Double?, comebackMultiplier: Double?, drinkMultiplier: Double?,
-                flexibilityMinutesEarlierToday: Double = 0, totalsBefore: [XPForecastScoringContextPayload.Totals]) {
+                flexibilityMinutesEarlierToday: Double = 0, totalsBefore: [XPForecastScoringContextPayload.Totals],
+                skillGear: [SkillGearBoost]? = nil) {
         self.schemaVersion = schemaVersion
         self.scoringVersion = scoringVersion
         self.instant = instant
@@ -62,6 +66,7 @@ public struct TrainPlayerFigures: Codable, Sendable, Equatable {
         self.drinkMultiplier = drinkMultiplier
         self.flexibilityMinutesEarlierToday = flexibilityMinutesEarlierToday
         self.totalsBefore = totalsBefore
+        self.skillGear = skillGear
     }
 }
 

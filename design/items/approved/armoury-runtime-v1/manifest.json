@@ -33,7 +33,7 @@
       "source": "../armoury-pilot-style-v1/images/abbey_cowl.png",
       "source_sha256": "71c65423047afdcf466cd932c38e84b255c3eb803d3a0d8993f3904ff26f1593",
       "asset_name": "Item_abbey_cowl",
-      "game_item_id": null
+      "game_item_id": "abbey_cowl"
     },
     {
       "asset_id": "abbey_handwraps",
@@ -46,7 +46,7 @@
       "source": "../armoury-pilot-style-v1/images/abbey_handwraps.png",
       "source_sha256": "c9136b5fd96d0986484f3b3127e5d18ca39fe8d50ec1d8d773f0ea8b80146723",
       "asset_name": "Item_abbey_handwraps",
-      "game_item_id": null
+      "game_item_id": "abbey_handwraps"
     },
     {
       "asset_id": "abbey_robe",
@@ -59,7 +59,7 @@
       "source": "../armoury-pilot-style-v1/images/abbey_robe.png",
       "source_sha256": "2134e45c9802c7cb218fc80b426d7284a8f37d9d513259344ce05ddac9d2c9c6",
       "asset_name": "Item_abbey_robe",
-      "game_item_id": null
+      "game_item_id": "abbey_robe"
     },
     {
       "asset_id": "abbey_robe_skirt",
@@ -72,7 +72,7 @@
       "source": "../armoury-pilot-style-v1/images/abbey_robe_skirt.png",
       "source_sha256": "6567a2ccc6062d17a85070a31b54686c8e33503ce765df9a598a431502533b98",
       "asset_name": "Item_abbey_robe_skirt",
-      "game_item_id": null
+      "game_item_id": "abbey_robe_skirt"
     },
     {
       "asset_id": "blackiron_cuirass",
@@ -163,7 +163,7 @@
       "source": "../armoury-v1/images/book_of_the_dead.png",
       "source_sha256": "aaa88294629b8b129986e50bc1bd2ca94fb9fa2cde4564aaefc611ce48f450be",
       "asset_name": "Item_book_of_the_dead",
-      "game_item_id": null
+      "game_item_id": "book_of_the_dead"
     },
     {
       "asset_id": "braemar_hammer",
@@ -267,7 +267,7 @@
       "source": "../armoury-pilot-style-v1/images/fellrunners_breeches.png",
       "source_sha256": "7fb551af36ddc7870143dfa1861548b8b1010b8829dbdf827dbdaf8ca915ba4e",
       "asset_name": "Item_fellrunners_breeches",
-      "game_item_id": null
+      "game_item_id": "fellrunners_breeches"
     },
     {
       "asset_id": "fellrunners_cap",
@@ -280,7 +280,7 @@
       "source": "../armoury-pilot-style-v1/images/fellrunners_cap.png",
       "source_sha256": "06595c9e139c8db94e6f3c52866f187494dc9ef2953f39741edaf3304da45b94",
       "asset_name": "Item_fellrunners_cap",
-      "game_item_id": null
+      "game_item_id": "fellrunners_cap"
     },
     {
       "asset_id": "fellrunners_gloves",
@@ -293,7 +293,7 @@
       "source": "../armoury-pilot-style-v1/images/fellrunners_gloves.png",
       "source_sha256": "4f8d5f045aeec0ec880febe1f1dd96bff4da96fd861e5371426a88e1584a2e1b",
       "asset_name": "Item_fellrunners_gloves",
-      "game_item_id": null
+      "game_item_id": "fellrunners_gloves"
     },
     {
       "asset_id": "fellrunners_spear",
@@ -319,7 +319,7 @@
       "source": "../armoury-pilot-style-v1/images/fellrunners_studs.png",
       "source_sha256": "305d89db8fa0311a052126ea0f74c23f68dddb384159a2b74edbd95f7250f81c",
       "asset_name": "Item_fellrunners_studs",
-      "game_item_id": null
+      "game_item_id": "fellrunners_studs"
     },
     {
       "asset_id": "fellrunners_vest",
@@ -332,7 +332,7 @@
       "source": "../armoury-pilot-style-v1/images/fellrunners_vest.png",
       "source_sha256": "ad51b3012ee26b4acadff2b6d32a147ca5aa1e3d4771f47ee185552dcd570d51",
       "asset_name": "Item_fellrunners_vest",
-      "game_item_id": null
+      "game_item_id": "fellrunners_vest"
     },
     {
       "asset_id": "ironbound_headguard",
@@ -384,7 +384,7 @@
       "source": "../armoury-v1/images/night_divers_goggles.png",
       "source_sha256": "02ebb8745dbdc549eb70c50314f24ae09a6bc9b5221e04b361f52053e2e79bbf",
       "asset_name": "Item_night_divers_goggles",
-      "game_item_id": null
+      "game_item_id": "night_divers_goggles"
     },
     {
       "asset_id": "plate_flail",
@@ -436,7 +436,7 @@
       "source": "../armoury-pilot-style-v1/images/rope_sandals.png",
       "source_sha256": "4265ca2c9bc593833b5a89b55af88922eb9114535d1442d44850302f04c7e180",
       "asset_name": "Item_rope_sandals",
-      "game_item_id": null
+      "game_item_id": "rope_sandals"
     },
     {
       "asset_id": "stack_pin_dirk",
@@ -462,7 +462,7 @@
       "source": "../armoury-pilot-style-v1/images/still_hour_cowl.png",
       "source_sha256": "f9be41a7ba2026f708e5786b5f61e851593fadcc05818cb91aba110fc944182a",
       "asset_name": "Item_still_hour_cowl",
-      "game_item_id": null
+      "game_item_id": "still_hour_cowl"
     },
     {
       "asset_id": "still_hour_handwraps",
@@ -475,7 +475,7 @@
       "source": "../armoury-pilot-style-v1/images/still_hour_handwraps.png",
       "source_sha256": "40a00e0c11835e4d1772afee072f066372d0bded87eea289854328fa926cd404",
       "asset_name": "Item_still_hour_handwraps",
-      "game_item_id": null
+      "game_item_id": "still_hour_handwraps"
     },
     {
       "asset_id": "still_hour_robe",
@@ -488,7 +488,7 @@
       "source": "../armoury-pilot-style-v1/images/still_hour_robe.png",
       "source_sha256": "294832e2b34179f83500009d7b89c25bcc301b400980d1e39adba1f882c5a9fc",
       "asset_name": "Item_still_hour_robe",
-      "game_item_id": null
+      "game_item_id": "still_hour_robe"
     },
     {
       "asset_id": "still_hour_skirt",
@@ -501,7 +501,7 @@
       "source": "../armoury-pilot-style-v1/images/still_hour_skirt.png",
       "source_sha256": "5ffda58009a5b5d9772e466943d4625f4170aee4656c2e589f0e7406fc0e2105",
       "asset_name": "Item_still_hour_skirt",
-      "game_item_id": null
+      "game_item_id": "still_hour_skirt"
     },
     {
       "asset_id": "still_hour_slippers",
@@ -514,7 +514,7 @@
       "source": "../armoury-pilot-style-v1/images/still_hour_slippers.png",
       "source_sha256": "9b1442f62c18d21dce7cd1c011acced1b519deef106a259f9bee278bfeb91c25",
       "asset_name": "Item_still_hour_slippers",
-      "game_item_id": null
+      "game_item_id": "still_hour_slippers"
     },
     {
       "asset_id": "strongmans_harness",
@@ -540,7 +540,7 @@
       "source": "../armoury-pilot-style-v1/images/tidewalker_boots.png",
       "source_sha256": "d3baf54c01d5aa2d72567d91db194e79cdd1e073b40009bbdbe82e461b975d13",
       "asset_name": "Item_tidewalker_boots",
-      "game_item_id": null
+      "game_item_id": "tidewalker_boots"
     },
     {
       "asset_id": "tidewalker_breeches",
@@ -553,7 +553,7 @@
       "source": "../armoury-pilot-style-v1/images/tidewalker_breeches.png",
       "source_sha256": "4a01a3a342b7b13f7d346ae65b7ce88c735a18d3b97552859e36504af60000ee",
       "asset_name": "Item_tidewalker_breeches",
-      "game_item_id": null
+      "game_item_id": "tidewalker_breeches"
     },
     {
       "asset_id": "tidewalker_coat",
@@ -566,7 +566,7 @@
       "source": "../armoury-pilot-style-v1/images/tidewalker_coat.png",
       "source_sha256": "dc5f5933122df63ef1f67ac2217202637be45b8b0c8124f9a70bc24dd7482317",
       "asset_name": "Item_tidewalker_coat",
-      "game_item_id": null
+      "game_item_id": "tidewalker_coat"
     },
     {
       "asset_id": "tidewalker_gloves",
@@ -579,7 +579,7 @@
       "source": "../armoury-pilot-style-v1/images/tidewalker_gloves.png",
       "source_sha256": "fe62c2f5ea5aefba9c29c650fe8471d146dfda171bfc105c6813f9c7386d45fa",
       "asset_name": "Item_tidewalker_gloves",
-      "game_item_id": null
+      "game_item_id": "tidewalker_gloves"
     },
     {
       "asset_id": "tidewalker_hood",
@@ -592,7 +592,7 @@
       "source": "../armoury-pilot-style-v1/images/tidewalker_hood.png",
       "source_sha256": "197bb0fce8e8e12803085166af6f6b44803156583e04f812224f011197eae703",
       "asset_name": "Item_tidewalker_hood",
-      "game_item_id": null
+      "game_item_id": "tidewalker_hood"
     },
     {
       "asset_id": "tidewrack_greatsword",

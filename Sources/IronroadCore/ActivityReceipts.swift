@@ -17,7 +17,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
     case findsPending, findsSealed, noFinds
     case time, totalTime, distance, averageSpeed, averagePace, averagePower
     case workingTitle, workingTotal, energyMultiplier, fromHeartRate, flexibilityCurve
-    case levelsHeldBefore, neglectBonus, energyLeavesHealthAlone, figuresRounded
+    case levelsHeldBefore, neglectBonus, gearWornThen, energyLeavesHealthAlone, figuresRounded
     case fromThisActivity
 
     public var message: String {
@@ -60,6 +60,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
         case .levelsHeldBefore: "Levels are the ones you held just before this activity."
         case .neglectBonus:
             "A muscle more than 10 levels below your lifting average earns a neglect bonus until it closes the gap."
+        case .gearWornThen: "Gear counts as you wore it when this activity arrived."
         case .energyLeavesHealthAlone: "Energy does not change XP from Apple Health."
         case .figuresRounded:
             "Figures here are rounded, so they can differ slightly from the rows above or from working it out by hand."
@@ -96,6 +97,7 @@ extension ActivityReceiptCopy {
     static func multiplied(_ line: String, byNeglectBonus multiplier: String) -> String {
         "\(line), × \(multiplier) neglect bonus"
     }
+    static func multiplied(_ line: String, byGear multiplier: String) -> String { "\(line), × \(multiplier) for your gear" }
 
     static func wholeShare(skill: String) -> String { "\(skill): all of it" }
     static func partShare(skill: String, percent: String, xp: String) -> String { "\(skill): \(percent) (\(xp) XP)" }
@@ -119,6 +121,7 @@ extension ActivityReceiptCopy {
             multiplied(wholeShare(skill: Skill.endurance.displayName), by: "1.405", forLevel: 21),
             multiplied(partShare(skill: Skill.quads.displayName, percent: "33%", xp: "3,821"), by: "2.62", forLevel: 42),
             multiplied(wholeShare(skill: Skill.quads.displayName), byNeglectBonus: "1.701"),
+            multiplied(wholeShare(skill: Skill.endurance.displayName), byGear: "1.206"),
             rememberedLine(skill: Skill.endurance.displayName)
         ]
     }

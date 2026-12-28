@@ -159,9 +159,9 @@ struct RunDistanceFilterTests {
 @Suite("XP while running")
 struct RunPreviewTests {
     private static func player(version: Int = ScoringVersion.v9.id, weekend: Double? = nil, energy: Double = 1,
-                               totals: [XPForecastScoringContextPayload.Totals] = []) -> TrainPlayerFigures {
+                               totals: [XPForecastScoringContextPayload.Totals] = [], gear: [SkillGearBoost]? = nil) -> TrainPlayerFigures {
         .init(schemaVersion: 1, scoringVersion: version, instant: start, bodyMassKilograms: 80, energyMultiplier: energy,
-              trainingMultiplier: weekend, comebackMultiplier: nil, drinkMultiplier: 1.2, totalsBefore: totals)
+              trainingMultiplier: weekend, comebackMultiplier: nil, drinkMultiplier: 1.2, totalsBefore: totals, skillGear: gear)
     }
 
     private static func body(planned: Double? = nil, metres: Double?, seconds: Double, figures: TrainPlayerFigures? = player()) -> RunBody {
@@ -223,6 +223,17 @@ struct RunPreviewTests {
         let plain = try Self.figures(Self.body(metres: 3_000, seconds: 1_080), 1_080).total
         let weekend = try Self.figures(Self.body(metres: 3_000, seconds: 1_080, figures: Self.player(weekend: 1.5, energy: 0.5)), 1_080).total
         #expect(abs(weekend - plain * 1.5) < 0.001)
+    }
+
+    @Test("Endurance gear raises a run's Endurance as it goes, and a swimmer's goggles raise nothing")
+    func gear() throws {
+        func run(_ gear: [SkillGearBoost]?) throws -> [Skill: Double] {
+            try Self.figures(Self.body(planned: 5_000, metres: 3_000, seconds: 1_080, figures: Self.player(gear: gear)), 1_080).bySkill
+        }
+        let plain = try run(nil), geared = try run([.init(skill: .endurance, activity: nil, multiplier: 1.2)])
+        #expect(abs((geared[.endurance] ?? 0) - (plain[.endurance] ?? 0) * 1.2) < 0.001 && (plain[.endurance] ?? 0) > 0)
+        #expect(geared.filter { $0.key != .endurance } == plain.filter { $0.key != .endurance })
+        #expect(try run([.init(skill: .endurance, activity: .swimming, multiplier: 1.1)]) == plain)
     }
 
     @Test("What cannot be known is said, and is not a figure")

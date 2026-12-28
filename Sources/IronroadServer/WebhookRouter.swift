@@ -337,14 +337,15 @@ public enum WebhookRouter {
                 var activeEffects: [SkillActiveEffectPayload]
                 if let equipment {
                     let state = try await equipment.state(for: caller.user)
-                    var outfitBoost: Double?
+                    var worn: BagPayload?
                     if outfits != nil, let bag {
-                        outfitBoost = try await withWornBoost(bag.bag(for: caller.user), for: caller.user).liftingXPMultiplier
+                        worn = try await withWornBoost(bag.bag(for: caller.user), for: caller.user)
                     }
                     activeEffects = EquipmentCatalog.activeEffects(
                         for: skill,
                         equippedItemIDs: state.equippedItemIDs,
-                        liftingXPMultiplier: outfitBoost
+                        liftingXPMultiplier: worn?.liftingXPMultiplier,
+                        skillGear: worn?.skillGear
                     )
                 } else {
                     activeEffects = []
@@ -2026,12 +2027,13 @@ public enum WebhookRouter {
             return Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.peakLevel) })
         }
 
-        // A bag reply with what its worn outfit adds to lifting XP, so the app
-        // repeats what this server pays instead of working it out.
+        // A bag reply with what is worn adds to lifting, Prayer and Endurance
+        // XP, so the app repeats what this server pays instead of working it out.
         @Sendable func withWornBoost(_ bag: BagPayload, for user: UserID) async throws -> BagPayload {
             guard let outfits else { return bag }
-            let pieces = outfits.wornPieces(bag.wornBySlot, levelsBySkill: try await wearLevels(for: user))
-            return bag.withLiftingXPMultiplier(pieces.liftingXPMultiplier)
+            let worn = bag.wornBySlot, levels = try await wearLevels(for: user)
+            return bag.withLiftingXPMultiplier(outfits.wornPieces(worn, levelsBySkill: levels).liftingXPMultiplier)
+                .withSkillGear(ScoringVersion.v9.skillGear?.boosts(worn: worn, levelsBySkill: levels))
         }
         @Sendable func withPieceBoost(_ find: EquipmentDiscoveryPayload) -> EquipmentDiscoveryPayload {
             find.withLiftingXPMultiplier(outfits?.multiplier(for: find.item.id))
@@ -2752,7 +2754,9 @@ public enum WebhookRouter {
                 }
                 switch try await derivedAwards.record(
                     award, source: source, receivedAt: receivedAt,
-                    scoringVersion: ScoringVersion.current.id, for: user
+                    // Where gear counts, a sitting counts under v9, as a new
+                    // workout does. The two pay a bare sitting the same.
+                    scoringVersion: (outfits == nil ? ScoringVersion.current : .v9).id, for: user
                 ) {
                 case .recorded(let totals, let xp):
                     // A mindful sitting is the Prayer diary's evidence. The
