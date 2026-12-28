@@ -13,19 +13,18 @@ struct PhoneFirstRunTests {
         body(defaults)
     }
 
-    @Test("Nobody is shown it at launch while it is closed")
+    @Test("Switched off, nobody is shown it at launch")
     func closedAtLaunch() throws {
         try withDefaults { defaults in
-            #expect(!FirstRunLaunchPolicy.isOpen)
-            #expect(!PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: false, arguments: ["Ironroad"]))
+            #expect(!PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: false, arguments: ["Ironroad"], isOpen: false))
             #expect(defaults.integer(forKey: FirstRunLaunchPolicy.completedKey) == 0)
         }
     }
 
-    @Test("Once open, a new install sees it until it has been finished")
+    @Test("A new install sees it until it has been finished")
     func openOnce() throws {
         try withDefaults { defaults in
-            #expect(PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: false, arguments: ["Ironroad"], isOpen: true))
+            #expect(PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: false, arguments: ["Ironroad"]))
             PhoneFirstRunHost.markCompleted(defaults)
             #expect(!PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: false, arguments: ["Ironroad"], isOpen: true))
         }
@@ -43,6 +42,25 @@ struct PhoneFirstRunTests {
     func waitingComesBack() {
         #expect(PhoneFirstRunHost.start(waitingWords: nil) == .gate)
         #expect(PhoneFirstRunHost.start(waitingWords: ["amber", "otter"]) == .waiting)
+    }
+
+    @Test("A weight is asked for only when the server says it has none, never because it could not be asked")
+    func weightNeeded() async {
+        let fixture = MassModelFixture()
+        defer { fixture.close() }
+        #expect(!fixture.model.hasNoneRecorded)
+        for error in [BodyMassClientError.transport, .unavailable, .unauthorised] {
+            await fixture.api.failRead(error)
+            await fixture.model.refresh()
+            #expect(!fixture.model.hasNoneRecorded)
+        }
+        await fixture.api.failRead(.neverGiven)
+        await fixture.model.refresh()
+        #expect(fixture.model.hasNoneRecorded)
+        await fixture.api.failRead(nil)
+        await fixture.api.setReadState(massStateFixture(latestKg: 82.4))
+        await fixture.model.refresh()
+        #expect(!fixture.model.hasNoneRecorded)
     }
 
     @Test("A weight the server takes moves on")
