@@ -217,9 +217,9 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// needs this flag, off by default so the push ships dark and is
     /// switched on at release.
     public let diaryPushEnabled: Bool
-    /// The Quarryman and the Ironbelly (`it-random-events-server`). Off until
-    /// the phone can show them: one visit may be live at a time, so a hidden
-    /// lifting visitor would also block the Roadwarden.
+    /// The Drystone Waller and the Gatepost (`it-random-events-server`). Unset
+    /// means off: an app that cannot show them must not be sent them, since
+    /// one visit may be live at a time and a hidden one blocks the Roadwarden.
     public let liftingVisitorsEnabled: Bool
     /// `IRONROAD_LIFT_HISTORY_IMPORT` (plan 2026-09-27). Unset means **on**:
     /// Ollie's 27 Sep decision is the full Hevy history with no setting, so

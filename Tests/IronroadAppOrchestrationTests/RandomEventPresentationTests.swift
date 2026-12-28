@@ -34,6 +34,15 @@ struct RandomEventPresentationTests {
         #expect(state.selectedSection == .achievements)
     }
 
+    @Test("A visitor who comes while the bare board is open is shown there")
+    func arrivalOnTheOpenBoard() {
+        var state = ChallengesPresentation()
+        state.select(.visitor)
+        state.updateVisitor(42)
+        #expect(state.hasVisitor)
+        #expect(state.showsVisitor)
+    }
+
     @Test("A pending observation cannot reach a reward by continuing or skipping")
     func pendingProofCannotReveal() {
         for stage in RandomEventPresentationStage.allCases {
@@ -106,6 +115,36 @@ extension RandomEventPresentationTests {
         #expect(unknown.fraction == 0)
         let invalid = RandomEventChallengeProgress(templateID: .effortsOnSkill, progress: -10, target: 0)
         #expect(invalid.fraction == 0)
+    }
+
+    @Test("The Watch says who is here and what they ask, and nothing of anybody who has gone")
+    func visitSummary() throws {
+        let instant = Date(timeIntervalSince1970: 1_800_000_000)
+        func road(progress: Int? = 3, owned: Bool = false, departsAt: Date?) -> RandomEventsPayload {
+            .init(enabled: true, active: .init(id: 42, visitorID: .quarryman, templateID: .effortsOnSkill,
+                params: .init(skill: .chest, target: 5), conditionText: "Make five efforts",
+                pitch: .atLevel, targetLevel: 20, lampGrade: .greater, cosmeticAlreadyOwned: owned,
+                arrivedAt: instant.addingTimeInterval(-1_000), departsAt: departsAt,
+                completedAt: nil, reward: [], rewardWorkoutID: nil, progress: progress), completed: [], serverNow: instant, liftingEnabled: true)
+        }
+        let here = try #require(RandomEventVisitSummary(road(departsAt: instant.addingTimeInterval(259_200)), at: instant))
+        #expect(here.name == "The Drystone Waller")
+        #expect(here.arrivalLine == RandomEventVisitors.visitor(for: .quarryman).arrivalLine)
+        #expect(here.challenge == "Make five efforts")
+        #expect(here.progress == "3 / 5 efforts")
+        #expect(here.fraction == 0.6)
+        #expect(here.remaining == "Leaves in 3 days")
+        #expect(here.lamp == "Greater lamp")
+        #expect(here.keepsake == "Waller's Ring")
+
+        let unmeasured = try #require(RandomEventVisitSummary(road(progress: nil, owned: true, departsAt: nil), at: instant))
+        #expect(unmeasured.progress == nil)
+        #expect(unmeasured.keepsake == nil)
+        #expect(unmeasured.remaining == "No visit time limit")
+
+        #expect(RandomEventVisitSummary(road(departsAt: instant), at: instant) == nil)
+        let quiet = RandomEventsPayload(enabled: true, active: nil, completed: [], serverNow: instant, liftingEnabled: true)
+        #expect(RandomEventVisitSummary(quiet, at: instant) == nil)
     }
 
     @Test func oldOrAcknowledgedDeparturesCannotReplayAndReceiptRetentionIsBounded() {

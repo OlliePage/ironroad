@@ -757,6 +757,7 @@ struct PhoneRootScreen: View {
             openHomeItself()
             bonusWeekendRouter.pending = false
         }
+        .modifier(PhoneVisitorNotice(open: openVisitorsBoard))
         .task(id: forecastNudgeRouter.pending) {
             await forecastNudgeRouter.open { nudge in
                 guard XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled else { return }
@@ -1383,6 +1384,17 @@ struct PhoneRootScreen: View {
     /// Every way to another page leaves the workout first. It goes on in its bar.
     private func shrinkWorkout() {
         if place.train.isWorkoutOpen { place.train.isWorkoutOpen = false }
+    }
+
+    /// The visitors' board, for a tapped notice that somebody has come. Challenges
+    /// opens at once; a visitor this iPhone had not heard of yet is then read.
+    private func openVisitorsBoard() async {
+        challengesPresentation.select(.visitor)
+        openDestination(.quests)
+        guard runsLiveRefreshes else { return }
+        await randomEvents.refresh()
+        challengesPresentation.updateVisitor(randomEvents.currentEvent?.id)
+        challengesPresentation.select(.visitor)
     }
 
     /// Home, with nothing left open over what a tapped notification is about.

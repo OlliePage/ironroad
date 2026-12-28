@@ -51,6 +51,8 @@ enum RemoteNotificationRoute: Equatable {
     /// A planner nudge has no outcome to fetch; nothing happens until a tap.
     case planNudge
     case bonusWeekend
+    /// A visitor's arrival is not a result either; the board opens on a tap.
+    case visitor
     case outcome
 }
 
@@ -68,6 +70,8 @@ enum RemoteNotificationTapRoute: Equatable {
     case diaryPush(DiaryTierPushPayload)
     case planNudge(XPForecastNudgePushPayload)
     case bonusWeekend
+    /// Somebody has come: who, and what they ask (`it-random-events-ui`).
+    case visitor
     case equipmentFound(categoryIdentifier: String)
     case outcome
 }
@@ -87,6 +91,7 @@ enum RemoteNotificationRouting {
             return .equipmentFound(categoryIdentifier: categoryIdentifier ?? "")
         }
         if categoryIdentifier == WorkoutOutcomeCategoryIdentifier.bonusWeekend.rawValue { return .bonusWeekend }
+        if categoryIdentifier == WorkoutOutcomeCategoryIdentifier.visitorArrival.rawValue { return .visitor }
         if categoryIdentifier == WorkoutOutcomeCategoryIdentifier.planNudge.rawValue {
             return .planNudge
         }
@@ -107,6 +112,7 @@ enum RemoteNotificationRouting {
             return .diaryPush(diaryPush)
         }
         if categoryIdentifier == WorkoutOutcomeCategoryIdentifier.bonusWeekend.rawValue { return .bonusWeekend }
+        if categoryIdentifier == WorkoutOutcomeCategoryIdentifier.visitorArrival.rawValue { return .visitor }
         if categoryIdentifier == WorkoutOutcomeCategoryIdentifier.planNudge.rawValue {
             // A nudge whose payload cannot be read still never reaches the
             // outcome path, which would look up an event that is not one.

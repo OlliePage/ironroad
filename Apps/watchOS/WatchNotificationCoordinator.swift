@@ -172,6 +172,8 @@ enum WatchOutcomeDestination: Hashable {
     case whatsNew
     /// `pr-xp-forecast-nudges`: the Today card a planner nudge opens.
     case forecastToday
+    /// Who is on the road and what they ask (`it-random-events-ui`).
+    case visitor
     #if DEBUG
     case proof(String)
     #endif

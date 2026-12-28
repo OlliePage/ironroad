@@ -37,7 +37,7 @@ struct RemoteNotificationRoutingTests {
 
     @Test("Every other outcome category routes to the outcome path", arguments: [
         WorkoutOutcomeCategoryIdentifier.workoutSummary,
-        .levelUp, .rewardReady, .decayWarning, .correction, .visitorArrival
+        .levelUp, .rewardReady, .decayWarning, .correction
     ])
     func otherCategoriesRouteToOutcome(_ category: WorkoutOutcomeCategoryIdentifier) {
         let userInfo: [AnyHashable: Any] = [
@@ -53,6 +53,21 @@ struct RemoteNotificationRoutingTests {
     func missingCategoryRoutesToOutcome() {
         #expect(RemoteNotificationRouting.route(userInfo: [:]) == .outcome)
         #expect(RemoteNotificationRouting.route(userInfo: ["aps": [String: Any]()]) == .outcome)
+    }
+
+    // MARK: - A visitor's arrival (it-random-events-ui)
+
+    @Test("A visitor's arrival is never looked up as a result: nothing happens until a tap, which opens the visitor")
+    func visitorArrival() {
+        let category = WorkoutOutcomeCategoryIdentifier.visitorArrival.rawValue
+        let userInfo: [AnyHashable: Any] = [
+            "schema_version": 1,
+            "event_id": Self.eventID,
+            "route": "workout_outcome",
+            "aps": ["category": category, "content-available": 1]
+        ]
+        #expect(RemoteNotificationRouting.route(userInfo: userInfo) == .visitor)
+        #expect(RemoteNotificationRouting.tapRoute(categoryIdentifier: category, userInfo: userInfo) == .visitor)
     }
 
     // MARK: - Planner nudges (pr-xp-forecast-nudges)

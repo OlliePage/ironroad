@@ -12,7 +12,7 @@ struct IronroadWatchApp: App {
     @State private var train: WatchTrain
     @StateObject private var discoverySelection = EquipmentDiscoveryNotificationSelection.shared
     @State private var restSelection = WatchRestSelection.shared
-    @StateObject private var forecastNudgeSelection = WatchForecastNudgeSelection.shared
+    @StateObject private var noticePage = WatchNoticePageSelection.shared
     @State private var outcomePath: [WatchOutcomeDestination] = []
     @State private var connectionRecovery: WatchOutcomePresentation?
     @State private var connectionRecoveryScope: String?
@@ -169,6 +169,8 @@ struct IronroadWatchApp: App {
                         WatchWhatsNewScreen()
                     case .forecastToday:
                         WatchForecastTodayScreen(settings: settings)
+                    case .visitor:
+                        WatchVisitorScreen(settings: settings)
                     case .tab(.wiki):
                         Text("The Wiki is available in Ironroad on iPhone.")
                             .navigationTitle("Ironroad")
@@ -212,8 +214,7 @@ struct IronroadWatchApp: App {
                                     outcomePath = [.workout(id)]
                                 } else { outcomePath = [.results] }
                             case .viewVisitor:
-                                // No visitor board on the Watch yet (it-random-events-ui).
-                                outcomePath = [.results]
+                                outcomePath = [.visitor]
                             case .viewEquipment:
                                 outcomePath = [.discovery(workoutID: nil, findID: captured.item.id)]
                             case .viewBonusWeekend:
@@ -289,20 +290,20 @@ struct IronroadWatchApp: App {
                     discoverySelection.clear()
                 }
             }
-            .onChange(of: forecastNudgeSelection.tappedAt) { _, tapped in
-                guard tapped != nil else { return }
+            .onChange(of: noticePage.page) { _, page in
+                guard let page else { return }
                 notifications.presentedOutcome = nil
-                outcomePath = [.forecastToday]
-                forecastNudgeSelection.clear()
+                outcomePath = [page]
+                noticePage.clear()
             }
             .task { if restSelection.tappedAt != nil { openTrain() } }
             .task {
                 #if DEBUG
-                if WatchForecastDemo.tapped { forecastNudgeSelection.receive() }
+                if WatchForecastDemo.tapped { noticePage.receive(.forecastToday) }
                 #endif
-                if forecastNudgeSelection.tappedAt != nil {
-                    outcomePath = [.forecastToday]
-                    forecastNudgeSelection.clear()
+                if let page = noticePage.page {
+                    outcomePath = [page]
+                    noticePage.clear()
                 }
             }
             .task {

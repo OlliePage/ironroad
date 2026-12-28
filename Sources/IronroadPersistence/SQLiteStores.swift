@@ -163,7 +163,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     /// `it-quests`'s odds and generation numbers, read by the clue-scroll
     /// judge/issue step the `clueScrollRoll:` commit overload runs.
     private let clueScrollRules: ClueScrollRules
-    /// `it-random-events-server`: whether the Quarryman and the Ironbelly are
+    /// `it-random-events-server`: whether the Drystone Waller and the Gatepost are
     /// drawn and judged beside the clue scrolls, and the rules they read.
     private let liftingVisitorsEnabled: Bool
     /// `ROADWARDEN_ENABLED`: gates the Roadwarden's arrival at an activity's

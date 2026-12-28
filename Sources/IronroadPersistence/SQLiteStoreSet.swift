@@ -107,7 +107,7 @@ public struct SQLiteStoreSet: Sendable {
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
         // `it-random-events-server`'s `LIFTING_VISITORS_ENABLED`: the
-        // Quarryman and the Ironbelly in the Hevy score commit and on
+        // Drystone Waller and the Gatepost in the Hevy score commit and on
         // `GET /events`. Independent of the Roadwarden's own gate above.
         liftingVisitorsEnabled: Bool = false,
         // Configured fallback only. The graph wraps this once with dated

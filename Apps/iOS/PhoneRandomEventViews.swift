@@ -37,22 +37,11 @@ struct RandomEventNotice {
             progress: visitorID == .roadwarden ? (measuredHere || bestMetres > 0 ? bestMetres : nil) : serverProgress,
             target: targetMetres, repetitions: targetRepetitions)
     }
-    var lampName: String {
-        switch lampGrade {
-        case .lesser: "Lesser lamp"
-        case .standard: "Standard lamp"
-        case .greater: "Greater lamp"
-        case .radiant: "Radiant lamp"
-        }
-    }
+    var lampName: String { RandomEventPresentationCopy.lamp(lampGrade) }
     var progress: RandomEventBoardProgress {
         .init(bestMetres: bestMetres, targetMetres: targetMetres)
     }
-    func remaining(at now: Date) -> String {
-        guard let departsAt else { return "No visit time limit" }
-        let days = max(0, Int(ceil(departsAt.timeIntervalSince(now) / 86_400)))
-        return days < 1 ? RandomEventPresentationCopy.leavesToday : RandomEventPresentationCopy.leaves(days: days)
-    }
+    func remaining(at now: Date) -> String { RandomEventPresentationCopy.remaining(until: departsAt, at: now) }
 
     // What a board says and shows, whichever way round it is laid out.
 
@@ -488,7 +477,10 @@ struct RandomEventRoadScene: View {
                 }.frame(width: geometry.size.width, height: geometry.size.height, alignment: .top).clipped()
             }
         } else if UIImage(named: artwork.backdropSlot) != nil {
-            Image(artwork.backdropSlot).resizable().scaledToFill().clipped()
+            // Held by its top edge: a wide or tall place cuts the road, never the visitor's head.
+            Color.clear.overlay(alignment: .top) {
+                Image(artwork.backdropSlot).resizable().scaledToFill()
+            }.clipped()
         } else {
             IronroadStyle.background
         }

@@ -1,10 +1,32 @@
 import Combine
 import Foundation
 import IronroadCore
+import SwiftUI
 
 enum PhoneRandomEventRequestError: Error, Sendable {
     case httpStatus(Int)
     case completionRejected(Int)
+}
+
+/// A tapped notice that a visitor has come, kept until the shell can open the board.
+@MainActor
+final class PhoneVisitorRouter: ObservableObject {
+    static let shared = PhoneVisitorRouter()
+    @Published var pending = false
+}
+
+/// Opens the visitors' board for that notice, also when the tap started the app.
+struct PhoneVisitorNotice: ViewModifier {
+    @ObservedObject var router = PhoneVisitorRouter.shared
+    let open: @MainActor () async -> Void
+
+    func body(content: Content) -> some View {
+        content.task(id: router.pending) {
+            guard router.pending else { return }
+            await open()
+            router.pending = false
+        }
+    }
 }
 
 @MainActor
