@@ -331,7 +331,7 @@ private struct TrainRecordTile: View {
     /// As wide as its longest word at the least, so that none is broken.
     private var name: some View {
         ZStack(alignment: .topLeading) {
-            line(record.title.split(separator: " ").max { $0.count < $1.count }.map(String.init) ?? "").fixedSize().hidden()
+            line(record.title.components(separatedBy: " ").max { $0.count < $1.count } ?? "").fixedSize().hidden()
             line(record.title).fixedSize(horizontal: false, vertical: true)
                 .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
         }

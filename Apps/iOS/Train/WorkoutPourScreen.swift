@@ -161,7 +161,8 @@ struct WorkoutPourScreen<List: View>: View {
                     .padding(.vertical, 12)
                     .background(TrainPalette.row, in: .rect(cornerRadius: 8))
                     .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(TrainPalette.edge) }
-                    .padding(.bottom, 24)
+                    // Level with the foot of the button.
+                    .padding(.bottom, isTall ? sizes.foot : 24)
                     .modifier(FadesIn(isShown: model.isOver, isStill: moment != nil))
             }
         }
