@@ -6632,7 +6632,7 @@
       "id": "sh-forge-muscle-blows",
       "area": "shell",
       "title": "The forge: a blow for every muscle",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Each trained muscle throws its effort on the anvil and lands its own blow; a coin is made only when 4,000 XP fills the channel. Full haptics and sound.",
       "depends": [
@@ -6640,10 +6640,10 @@
       ],
       "evidence": [
         "design/concepts/2026-12-28-forge-muscle-blows/05-built-iphone.jpg",
-        "design/concepts/2026-12-28-forge-muscle-blows/06-built-ipad-upright.jpg"
+        "design/concepts/2026-12-28-forge-muscle-blows/06-built-ipad-upright.jpg",
+        "teardown 2026-12-28: freed 5.5 GB; worktree kept (no worktree at that path); simulators: 1 removed, 0 kept"
       ],
-      "updated": "2026-12-28",
-      "branch": "claude/forge-muscle-blows"
+      "updated": "2026-12-28"
     },
     {
       "id": "sh-complication-skill-picker",
