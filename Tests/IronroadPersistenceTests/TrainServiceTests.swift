@@ -262,6 +262,36 @@ struct TrainServiceTests {
         }
     }
 
+    @Test("What a rest may say of a lift's past comes with START and the figures: of that exercise alone, and once all of it is read")
+    func liftsPast() async throws {
+        let world = try await World([Self.routine("push", [Self.bench(80), Self.exercise("OWN-PRESS", [Self.set(40, 8)]), Self.exercise("DIP", [Self.set(10, 8)])])])
+        try await world.done("Before", [Self.bench(80), Self.exercise("DIP", [Self.set(10, 8)])], at: Self.days(-7))
+        try await world.done("Earlier today", [Self.bench(100)], at: Self.now.addingTimeInterval(-3_600))
+        let lifts = SQLiteLiftHistoryImportStore(database: world.database)
+        func press(_ id: String, daysAgo: Double, _ template: String, _ kilograms: Double) throws -> HistoricalWorkout {
+            try HistoricalWorkout(workoutID: id, endedAt: Self.days(-daysAgo), exercises: [
+                HistoricalExercise(index: 0, title: template, templateID: template, sets: [
+                    HistoricalSet(index: 0, setType: "warmup", weightKilograms: 200, repetitions: 5),
+                    HistoricalSet(index: 1, setType: "normal", weightKilograms: kilograms, repetitions: 5)])])
+        }
+        let own = try [press("first", daysAgo: 200, "BENCH", 60), press("second", daysAgo: 100, "BENCH", 90), press("other", daysAgo: 50, "OWN-PRESS", 120)]
+        _ = try await lifts.acceptPage(own, page: 1, pageCount: 1, cutoff: Self.now, at: Self.now, for: .owner)
+        #expect(try await world.start("push").figures.exercises.allSatisfy { $0.marks == nil })
+        try await lifts.complete(at: Self.now, for: .owner)
+        _ = try await lifts.acceptPage([press("theirs", daysAgo: 20, "BENCH", 150)], page: 1, pageCount: 1, cutoff: Self.now, at: Self.now, for: UserID("friend"))
+
+        let started = try await world.start("push").figures.exercises, asked = try await world.figures(["BENCH", "DIP", "OWN-PRESS"]).exercises
+        for exercises in [started, asked] {
+            func history(_ id: String) -> [String: LiftHistoryFact] {
+                Dictionary((exercises.first { $0.templateID == id }?.marks?.history ?? []).map { ($0.kind, $0) }) { first, _ in first }
+            }
+            let bench = history("BENCH")
+            #expect(Set(bench.keys) == ["bestSet", "addedSinceFirst", "firstTime"])
+            #expect(bench["bestSet"]?.weightKilograms == 90 && bench["addedSinceFirst"]?.weightKilograms == 20 && bench["firstTime"]?.repetitions == 5)
+            #expect(Set(history("OWN-PRESS").keys) == ["longGap", "lastTime"] && history("DIP").isEmpty)
+        }
+    }
+
     @Test("A routine's card has the record its sets come near, by the movement's name, once all the history is read")
     func recordInReach() async throws {
         let world = try await World([

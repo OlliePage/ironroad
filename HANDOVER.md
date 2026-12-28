@@ -1,8 +1,8 @@
 # Ironroad — handover
 
 > **Building Train (workouts inside Ironroad)?** Start with
-> [the handover of 28 December 2026](docs/handover/2026-12-28-train/README.md): the release in progress, what is
-> designed and not built, the plans, the designs and the worktrees.
+> [the handover of 28 December 2026](docs/handover/2026-12-28-train/README.md): what is designed and not built, the
+> plans, the designs and the worktrees. Players have **build 3640 and Server v54** ([the record](docs/operations/2026-12-28-train-v54-release.md)).
 
 **HOW FAST SKILLS FADE IS A CHOICE, 2026-12-27 (`pr-fading-speed`).** Ollie wanted fading he could
 see and choose the speed of. Settings has Easy (two weeks), Normal (one week, where everyone starts)

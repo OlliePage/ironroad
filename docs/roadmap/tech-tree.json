@@ -13179,14 +13179,15 @@
       "id": "pr-xp-forecast-wait-ends",
       "area": "progression",
       "title": "A planned session's page stops waiting once the session is gone",
-      "status": "open",
+      "status": "active",
       "size": "S",
       "summary": "A small fault the review of the release of 25 December 2026 found. When a planned session leaves the forecast (done, removed, or its day over) in the moment after Update was pressed on it, its page goes on saying WORKING IT OUT... until the player goes back. Nothing is lost. The page should stop waiting once the periods on show have been read since the change and none holds the session, and show the last figures.",
       "depends": [
         "pr-xp-forecast-screens"
       ],
       "evidence": [],
-      "updated": "2026-12-25"
+      "updated": "2026-12-28",
+      "session": "claude/pr-xp-forecast-wait-ends — A planned session's page stops waiting once the forecast no longer holds the session"
     },
     {
       "id": "pr-fading-speed",
@@ -13575,6 +13576,7 @@
       ],
       "evidence": [
         "Tests/iOSUITests/TrainRunTests.swift",
+        "docs/operations/2026-12-28-train-v54-release.md",
         "docs/superpowers/plans/2026-12-27-train-0-programme.md"
       ],
       "updated": "2026-12-28",
@@ -14365,6 +14367,21 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-history-lines",
+      "area": "shell",
+      "title": "The rest tells you how you have done before",
+      "status": "active",
+      "size": "M",
+      "summary": "While you rest, a line from your own record of the exercise that comes next: how often you have done it, how you did a year ago, your best days rising, a long gap, your best set, what you have added since the first time. Every line is worked out from stored sets, and none comes twice in one workout.",
+      "session": "claude/sh-train-history-lines — the facts on the server, the marks that carry them and the line on the rest strip",
+      "depends": [
+        "sh-train-records"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-hold-cards",
       "area": "shell",
       "title": "The level and what comes next, under a hold's ring",
@@ -14943,6 +14960,21 @@
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
       "session": "claude/sh-train-pad-beside — The iPad gets the Watch's heart rate through the iPhone nearby, sealed"
+    },
+    {
+      "id": "sh-train-pad-finished",
+      "area": "shell",
+      "title": "Finished exercises stay green on the iPad",
+      "status": "active",
+      "size": "S",
+      "summary": "On the iPad a finished exercise is a green row with its tick and what it paid. A tap opens it to fix a weight or add a set.",
+      "session": "claude/sh-train-pad-finished — Drawing the board, then the iPad's green rows",
+      "depends": [
+        "sh-train-finished-list"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition to Train; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-pad-heart-shown",
