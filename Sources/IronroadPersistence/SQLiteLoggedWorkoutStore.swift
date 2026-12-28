@@ -70,7 +70,8 @@ public struct SQLiteLoggedWorkoutStore: LoggedWorkoutStore {
                                  "end": interval.end.timeIntervalSince1970])
             guard let row = rows.first(where: { LoggedWorkouts.sameWorkout(interval, Self.interval(of: $0)) }) else { return nil }
             let title = try (row["body"] as Data?).map { try APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: $0).title }
-            return LiftInLog(workoutID: row["workout_id"], title: title ?? row["title"] ?? "", startedAt: Self.interval(of: row).start)
+            return LiftInLog(workoutID: row["workout_id"], title: title ?? row["title"] ?? "", startedAt: Self.interval(of: row).start,
+                             endedAt: Date(timeIntervalSince1970: row["ended_at"]))
         }
     }
 

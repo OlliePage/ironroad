@@ -1038,8 +1038,10 @@ for each step:
 | 7 | The same webhook again changes nothing: one workout, one payment |
 | 8 | A workout still scores when Hevy's exercise list cannot be read |
 | 9 | A plan with two changed sets is saved and read back |
+| 10 | A lift logged in Ironroad is paid once, though it is sent twice and Hevy's copy comes after it; another in the same hour is asked about, and paid when both are kept; the health report says `ok` |
 
-Steps 8 and 9 are each tried even when the other fails.
+Steps 8, 9 and 10 are each tried even when another fails. For step 10 and for `phone` the
+server pays by Energy, as the live one does, after a made-up reading of how much there is.
 
 ```sh
 python3 tools/qa/check_train.py phone \
@@ -1055,9 +1057,21 @@ first with `build-for-testing`, without `Secrets/worlds.json`. The Simulator's n
 start with `qa-train-`, `sh-train-` or `nt-train-`, because the app on it is removed, its keychain
 emptied and the practice certificate trusted, so that every run begins as on a new phone.
 The eight weeks' results and celebrations are marked as read, or they would cover the
-first screen. `IronroadTrainTests/testALookOnThePracticeServer` is the look at TRAIN,
-server stopped and started included, on an iPhone or an iPad. The test can stop and start the server and take Hevy's exercise list away
-through a second listener on this Mac, with a key of its own.
+first screen. Through a second listener on this Mac, with a key of its own, the test can stop
+and start the server, take Hevy's exercise list away, have Hevy send its own copy of the
+routine (`/hevy/copy`), and ask that the server is right (`/check`): how many workouts have
+come into the Log from Ironroad and from Hevy, that the health report says `ok`, and that
+the skills gained the XP the app showed, to 1 XP.
+
+Three tests of `IronroadTrainTests` log a whole workout, on an iPhone or an iPad. Run each
+with `--routine r-legs-a`:
+
+| Test | What it plays |
+|---|---|
+| `testAWholeWorkout` | START, every set, Finish, Save, the result, the Log row with its badge, Hevy's copy, Remove |
+| `testAWorkoutOutlivesAClosedAppAndAStoppedServer` | The app closed half-way, the server stopped before Save and then started: one award |
+| `testAWorkoutHevyAlreadyHasIsAskedAbout` | Hevy's copy there before Save: keep one, then keep both |
+
 Success means exactly that one test ran and passed. `--no-routines` leaves the routines
 out, to see a test fail for want of them; `--packages <folder>` reuses the packages
 the build downloaded. Xcode records the setup code as it is typed, so its log is

@@ -1,0 +1,51 @@
+{
+ "board": "08f1d9fb666360852dbce426ba944b9916cf02c221f44c9d0c576ac83974ae56",
+ "source": "c603c3160a0a9301c7fe8d57cf4ee2e450cf6957a46e83ce6b5c9150eeaf2e53",
+ "photo": "417bd6c69cdd9225ae3afdc86ab127c367599d4e3805cb57d9b7901f7451c8cc",
+ "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "builtBy": "finish and Save builder",
+ "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "badge-every-row": {
+   "verdict": "match",
+   "note": "As drawn. The name is the app's own size in the Log, 20, as the line about the rest asks.",
+   "asked": "Every row carries one badge of the app it came from: Ironroad's own mark, the Apple Health heart on white, or Hevy on white. They are the same three marks as on the board Choice, 28 points with rounded corners."
+  },
+  "badge-place": {
+   "verdict": "match",
+   "note": "As drawn. The name is the app's own size in the Log, 20, as the line about the rest asks.",
+   "asked": "The badge stands level with the workout's name, after the XP and before the arrow, in the same place on every row. The XP keeps its size and nothing in the row is cut."
+  },
+  "one-list": {
+   "verdict": "match",
+   "note": "As drawn. The name is the app's own size in the Log, 20, as the line about the rest asks.",
+   "asked": "Workouts from every source are in one list, newest first, with no heading or group for a source."
+  },
+  "rest-as-today": {
+   "verdict": "match",
+   "note": "As drawn. The name is the app's own size in the Log, 20, as the line about the rest asks.",
+   "asked": "Everything else in the row is the app's Log as it is today: drawn log book (42), name in gold (22), the date and time it ended in grey capitals, '5 exercises · 52 min', blue rosette for a best, Energy line, and a stone tile for each skill, two in a row."
+  },
+  "no-recorded-line": {
+   "verdict": "match",
+   "note": "As drawn. The name is the app's own size in the Log, 20, as the line about the rest asks.",
+   "asked": "A row with a badge does not also say 'Recorded in Apple Health' or 'Recorded in Hevy'. The swim's line reads just '28 min'."
+  },
+  "tabs": {
+   "verdict": "match",
+   "note": "As drawn. The name is the app's own size in the Log, 20, as the line about the rest asks.",
+   "asked": "The bottom tabs read MAP, HOME, TRAIN, LOG, SETTINGS with LOG lit, and WORKOUTS is lit among WORKOUTS, LIFTS and COLLECTIONS."
+  },
+  "unknown-badge": {
+   "verdict": "match",
+   "note": "A test draws it: nothing, and no gap.",
+   "asked": "A row whose source the app does not know shows no badge, with no empty box and no gap where it would be."
+  },
+  "long-name": {
+   "verdict": "match",
+   "note": "A test draws it: it wraps beside the XP and the badge.",
+   "asked": "A long workout name wraps beside the XP and the badge. It is never cut or dotted."
+  }
+ }
+}

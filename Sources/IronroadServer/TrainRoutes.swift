@@ -102,7 +102,7 @@ extension WebhookRouter {
                         sharing: DateInterval(start: submission.startedAt, end: submission.endedAt), except: workoutID, for: user) {
                         return try apiJSONResponse(.conflict, AlreadyInLogPayload(
                             error: .init(code: "already_in_log", message: "This workout is already in your Log."),
-                            workoutID: there.workoutID, title: there.title, startedAt: there.startedAt))
+                            workoutID: there.workoutID, title: there.title, startedAt: there.startedAt, endedAt: there.endedAt))
                     }
                     recording = try await service.workouts.record(submission, body: body, receivedAt: receivedAt, for: user)
                 }

@@ -1,3 +1,5 @@
+import Combine
+import IronroadCore
 import SwiftUI
 
 /// What the shell does for Train as things change round it: reads it again,
@@ -12,6 +14,10 @@ struct TrainLifecycle: ViewModifier {
     let isOnTrain: Bool
     let configurationVersion: Int
     let readEnergy: () async -> Void
+    /// Everything a paid workout changes, read again, and each time it has been.
+    let refresh: () async -> Void
+    let refreshed: PassthroughSubject<Void, Never>
+    let connection: () -> PhoneOutcomeConnectionIdentity
     let openTrain: () -> Void
 
     @ObservedObject private var router = PhoneWorkoutRouter.shared
@@ -22,8 +28,26 @@ struct TrainLifecycle: ViewModifier {
             .task(id: "\(configurationVersion)-\(scenePhase == .active)") {
                 guard scenePhase == .active else { return }
                 store.load()
+                // With no signal this waits as long as a request does, and the page must not.
+                Task { await store.sendUnsent() }
                 await store.refreshHome()
             }
+            // One left waiting goes by itself when the signal is back.
+            .onReceive(refreshed) { Task { await store.sendUnsent() } }
+            .onChange(of: store.unsent.map(\.id)) { before, now in
+                // The Log's own row takes the place of the one that waited.
+                if Set(now).isStrictSubset(of: before) { Task { await refresh() } }
+            }
+            .onChange(of: store.saved) { _, saved in
+                guard let saved, store.isSaved else { return }
+                Task {
+                    await SavedResult(inbox: inbox, connection: connection, refresh: refresh,
+                                      isAwaited: { place.isWorkoutOpen && store.saved == saved }).open(saved)
+                }
+            }
+            // The finish of a saved workout is only a page. Whatever closes it
+            // loses nothing, and its result comes as any other's does.
+            .onChange(of: place.isWorkoutOpen) { _, isOpen in if !isOpen { store.leaveFinish() } }
             .onChange(of: scenePhase, initial: true) { _, phase in
                 switch phase {
                 case .active: store.isAway = false

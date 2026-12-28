@@ -32,8 +32,6 @@ struct WorkoutClock: View {
 struct LiveWorkoutBar: View {
     let workout: LiveWorkout
     let isPad: Bool
-    /// The first look goes by the exercise's whole title, as its page does.
-    let canLog: Bool
     let open: () -> Void
     @Environment(\.workoutInstant) private var still
 
@@ -95,8 +93,6 @@ struct LiveWorkoutBar: View {
     private var block: LiveWorkout.Block? { (workout.current?.block).flatMap(workout.block) ?? workout.blocks.last }
 
     private var page: LiveWorkoutPresentation { LiveWorkoutPresentation(workout: workout, reading: nil, road: nil) }
-    private var name: String { block.map { canLog ? page.name($0) : $0.title } ?? workout.title }
-    private var place: String? {
-        canLog ? page.nextUp?.place : workout.current == nil ? nil : block.flatMap { LiveWorkoutPresentation.place(in: $0, kind: .weighted) }
-    }
+    private var name: String { block.map(page.name) ?? workout.title }
+    private var place: String? { page.nextUp?.place }
 }

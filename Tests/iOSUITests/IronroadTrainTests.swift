@@ -74,7 +74,7 @@ final class IronroadTrainTests: XCTestCase {
     /// page has to go there, or the tap seems to do nothing.
     func testAChosenRoutineIsBroughtIntoView() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The iPad has the card beside its list")
-        launch("--ironroad-train-first-look")
+        launch()
         tap("phone.navigation.train")
         XCTAssertTrue(app.buttons["train.start"].waitForExistence(timeout: 20))
         app.swipeUp()
@@ -150,6 +150,12 @@ final class IronroadTrainTests: XCTestCase {
 
     private var loggedRows: Int { app.descendants(matching: .any).matching(identifier: "train.row.logged").count }
     private var total: String { app.staticTexts["train.total"].label }
+
+    /// Once the last set's XP, which counts up for a second and a half, is all in it.
+    private func settledTotal() -> String {
+        Thread.sleep(forTimeInterval: 2)
+        return total
+    }
 
     private func waitForRows(_ count: Int, _ words: String, line: UInt = #line) {
         let isThere = expectation(for: NSPredicate { [self] _, _ in MainActor.assumeIsolated { loggedRows == count } }, evaluatedWith: nil)
@@ -251,7 +257,7 @@ final class IronroadTrainTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["1:35"].exists)
 
         // Left for the Log and come back to, and closed and opened: all as it was.
-        let before = "\(total)"
+        let before = settledTotal()
         if UIDevice.current.userInterfaceIdiom == .phone { tap("train.shrink") }
         tap("phone.navigation.adventure-log")
         tap("train.bar")
@@ -267,7 +273,7 @@ final class IronroadTrainTests: XCTestCase {
         if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
         launch()
         startWorkout()
-        let before = "\(total)", aim = app.buttons["train.rep.10"]
+        let before = settledTotal(), aim = app.buttons["train.rep.10"]
         XCTAssertTrue(aim.waitForExistence(timeout: 10))
         // Slowly, from one cell to another: a tap that wanders is not one.
         let start = aim.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -448,7 +454,241 @@ final class IronroadTrainTests: XCTestCase {
         XCTAssertFalse(element("phone.outcome.inbox").exists)
     }
 
-    // MARK: - Before a set can be logged
+    // MARK: - The finish
+
+    private func turnForThisDevice() {
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+    }
+
+    private func finishOne(answer: String) {
+        turnForThisDevice()
+        launch("--ironroad-train-answer", answer)
+        startWorkout()
+        log(10, rows: 1)
+        tap("train.finish")
+        XCTAssertTrue(app.buttons["train.finish.save"].waitForExistence(timeout: 10), "Finish did not open its page")
+    }
+
+    /// A comma of the house face is a picture, so it is not in what is read back.
+    private func words(_ identifier: String, are expected: String, line: UInt = #line) {
+        let words = app.staticTexts[identifier].firstMatch
+        let isSaid = expectation(for: NSPredicate(format: "exists == true AND label == %@", expected), evaluatedWith: words)
+        if XCTWaiter.wait(for: [isSaid], timeout: 15) != .completed {
+            XCTFail("\(identifier) says \(words.exists ? words.label : "nothing")", line: line)
+        }
+    }
+
+    private func isGone(_ identifier: String, line: UInt = #line) {
+        XCTAssertTrue(element(identifier).waitForNonExistence(timeout: 10), "\(identifier) is still there", line: line)
+    }
+
+    private func done(line: UInt = #line) {
+        tap("train.finish.done")
+        isGone("train.finish.page", line: line)
+        XCTAssertTrue(element("train.page").waitForExistence(timeout: 10), "DONE did not return to TRAIN", line: line)
+        XCTAssertFalse(app.buttons["train.bar"].exists, "The bar outlived its workout", line: line)
+    }
+
+    /// Closed and opened again, with what was on the disk.
+    private func comeBack(_ more: String...) {
+        app.terminate()
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-train-fixture", "--ironroad-train-keeps"] + more
+        app.launch()
+    }
+
+    func testAFinishedWorkoutIsGoneOnWithAndThenSaved() throws {
+        finishOne(answer: "pending")
+        photograph("finish")
+        let total = app.staticTexts["train.finish.total"].label
+        tap("train.finish.keep-going")
+        waitForRows(1, "gone on with")
+        log(5, rows: 2)
+        tap("train.finish")
+        XCTAssertTrue(app.buttons["train.finish.save"].waitForExistence(timeout: 10))
+        XCTAssertNotEqual(app.staticTexts["train.finish.total"].label, total)
+        // The app may close on this page too.
+        comeBack("--ironroad-train-answer", "pending")
+        tap("train.bar")
+        tap("train.finish.save")
+        words("train.finish.caption", are: "XP on its way")
+        words("train.finish.saved", are: "Saved")
+        photograph("finish-waiting")
+        done()
+    }
+
+    func testDiscardAsksOnlyWhenThereIsSomethingToLose() throws {
+        turnForThisDevice()
+        launch()
+        startWorkout()
+        tap("train.finish")
+        XCTAssertTrue(app.buttons["train.finish.discard"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["train.finish.save"].exists, "There is nothing to save")
+        photograph("finish-empty")
+        tap("train.finish.discard")
+        isGone("train.finish.page")
+        XCTAssertFalse(app.buttons["train.bar"].exists)
+        tap("train.start")
+        log(10, rows: 1)
+        tap("train.finish")
+        tap("train.finish.discard")
+        XCTAssertTrue(app.staticTexts["Discard 1 set?"].waitForExistence(timeout: 5))
+        photograph("finish-discard")
+        tap("train.discard.keep")
+        isGone("train.panel.discard")
+        XCTAssertTrue(app.buttons["train.finish.save"].exists)
+        tap("train.finish.discard")
+        tap("train.discard.discard")
+        isGone("train.finish.page")
+        XCTAssertTrue(element("train.page").waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["train.bar"].exists)
+        // It is nowhere on the disk either.
+        comeBack()
+        XCTAssertTrue(app.buttons["phone.navigation.train"].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["train.bar"].waitForExistence(timeout: 3))
+    }
+
+    func testAWorkoutWithNoSignalWaitsInTheLogAndThenGoes() throws {
+        finishOne(answer: "none")
+        tap("train.finish.save")
+        words("train.finish.saved", are: "Saved on this \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone")")
+        words("train.finish.note", are: "Sends when there is signal")
+        photograph("finish-no-signal")
+        done()
+        tap("phone.navigation.adventure-log")
+        words("train.unsent.words", are: "Waiting to be sent")
+        XCTAssertFalse(app.buttons["train.unsent.remove"].exists, "One that only waits cannot be removed")
+        photograph("log-waiting")
+        comeBack("--ironroad-train-answer", "none")
+        tap("phone.navigation.adventure-log")
+        words("train.unsent.words", are: "Waiting to be sent")
+        comeBack("--ironroad-train-answer", "pending")
+        tap("phone.navigation.adventure-log")
+        isGone("train.unsent.words")
+    }
+
+    /// The board has clear ground there. The iPad's page is lower than the
+    /// boards' and has less of it, and nothing above may move to make more.
+    func testWhatIsSavedStandsClearOfDone() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "These need an iPad")
+        turnForThisDevice()
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-train-state", "PadFinishNoSignal"]
+        app.launch()
+        let note = app.staticTexts["train.finish.note"], done = app.buttons["train.finish.done"]
+        XCTAssertTrue(note.waitForExistence(timeout: 20) && done.exists)
+        XCTAssertGreaterThanOrEqual(done.frame.minY - note.frame.maxY, 24, "The words stand on the button")
+    }
+
+    func testOneAlreadyInTheLogIsAskedAbout() throws {
+        finishOne(answer: "there")
+        tap("train.finish.save")
+        XCTAssertTrue(app.buttons["train.there.keep-one"].waitForExistence(timeout: 15))
+        photograph("finish-twice")
+        // Beside the question, which puts it away and settles nothing.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        isGone("train.panel.there")
+        tap("train.finish.save")
+        tap("train.there.keep-both")
+        words("train.finish.saved", are: "Saved")
+        done()
+
+        // Closed on the question, it is asked on TRAIN and in the Log.
+        finishOne(answer: "there")
+        tap("train.finish.save")
+        XCTAssertTrue(app.buttons["train.there.keep-one"].waitForExistence(timeout: 15))
+        comeBack("--ironroad-train-answer", "there")
+        tap("phone.navigation.train")
+        words("train.unsent.words", are: "Already in your Log")
+        photograph("train-asks")
+        tap("phone.navigation.adventure-log")
+        // TRAIN stays under the Log with the same row. The Log's is the later of the two,
+        // and is touched by its place: an iPad on its side says that neither can be.
+        let keepOne = app.buttons.matching(identifier: "train.unsent.keep-one").element(boundBy: 1)
+        XCTAssertTrue(keepOne.waitForExistence(timeout: 10), "The Log does not ask")
+        photograph("log-asks")
+        keepOne.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        isGone("train.unsent.words")
+    }
+
+    func testOneTheServerWillNotTakeIsKeptUntilItIsRemoved() throws {
+        finishOne(answer: "refused")
+        tap("train.finish.save")
+        words("train.finish.note", are: "Ironroad could not take this workout so it has no XP.")
+        photograph("finish-refused")
+        done()
+        tap("phone.navigation.adventure-log")
+        words("train.unsent.words", are: "Ironroad could not take this workout so it has no XP.")
+        photograph("log-refused")
+        tap("train.unsent.remove")
+        words("train.unsent.words", are: "It can't be brought back.")
+        tap("train.unsent.keep")
+        tap("train.unsent.remove")
+        tap("train.unsent.remove-now")
+        isGone("train.unsent.words")
+    }
+
+    /// iPhone and iPad: a tired finger touches twice, and what has only just come
+    /// up under it must not take the second touch: it would save, discard or
+    /// remove what nobody has read. Held 200 ms after it came up, and then later.
+    func testWhatComesUpUnderTheFingerTakesNoTap() throws {
+        turnForThisDevice()
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        func open(_ board: String, at milliseconds: String, _ more: String...) {
+            app = XCUIApplication()
+            app.launchArguments = ["--ironroad-train-state", board, "--ironroad-train-moment", milliseconds] + more
+            app.launch()
+        }
+        /// By its place: it is there to be seen, and may not be there to be tapped.
+        func touch(_ identifier: String) {
+            let button = app.buttons[identifier].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 20), identifier)
+            button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            sleep(2)
+        }
+        for (milliseconds, takes) in [("200", false), ("600", true)] {
+            open(isPad ? "PadFinish" : "Save", at: milliseconds)
+            touch("train.finish.save")
+            XCTAssertEqual(app.buttons["train.finish.save"].exists, !takes, "SAVE after \(milliseconds) ms")
+            open(isPad ? "PadFinishDiscard" : "FinishDiscard", at: milliseconds)
+            touch("train.discard.discard")
+            XCTAssertEqual(element("train.finish.page").exists, !takes, "Discard after \(milliseconds) ms")
+            open(isPad ? "PadFinishTwice" : "FinishTwice", at: milliseconds)
+            touch("train.there.keep-one")
+            XCTAssertEqual(element("train.finish.page").exists, !takes, "KEEP ONE after \(milliseconds) ms")
+            open("LogRowWaiting", at: milliseconds, "--ironroad-train-answer", "refused")
+            touch("train.unsent.remove")
+            touch("train.unsent.remove-now")
+            XCTAssertEqual(app.staticTexts["train.unsent.words"].exists, !takes, "Remove after \(milliseconds) ms")
+        }
+    }
+
+    /// Turned with a question up, the question is still up and unanswered, and what was saved is saved.
+    func testTheFinishSurvivesATurnOfTheIPad() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "These need an iPad")
+        finishOne(answer: "none")
+        let total = app.staticTexts["train.finish.total"].label
+        tap("train.finish.discard")
+        for turn in [UIDeviceOrientation.portrait, .landscapeLeft, .portrait] {
+            XCUIDevice.shared.orientation = turn
+            sleep(2)
+            XCTAssertTrue(app.staticTexts["Discard 1 set?"].exists, "Turning answered the question")
+            XCTAssertEqual(app.staticTexts["train.finish.total"].label, total)
+            photograph("finish-turned-\(turn.rawValue)")
+        }
+        tap("train.discard.keep")
+        tap("train.finish.save")
+        words("train.finish.note", are: "Sends when there is signal")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        words("train.finish.note", are: "Sends when there is signal")
+        photograph("finish-saved-turned")
+        done()
+        tap("phone.navigation.adventure-log")
+        words("train.unsent.words", are: "Waiting to be sent")
+        XCTAssertEqual(app.staticTexts.matching(identifier: "train.unsent.words").count, 1)
+    }
+
+    // MARK: - The list, and what is read
 
     private func photograph(_ name: String) {
         // The whole screen: the app's own picture of itself is cropped on an iPad on its side.
@@ -475,59 +715,17 @@ final class IronroadTrainTests: XCTestCase {
         tap("train.routine.push-a")
     }
 
-    /// Everything the look holds, that it asks nothing, and that Leave is its end.
-    private func lookRound(planned: String? = "4 sets 80 kg × 8") {
-        XCTAssertEqual(app.staticTexts["train.first-look"].label, "You can log your sets here in the next update. Nothing is saved yet.")
-        XCTAssertEqual(app.staticTexts.matching(identifier: "train.first-look").count, 1)
-        if let planned { XCTAssertTrue(wordsWithDrawnCommas().contains(planned), "The planned sets are missing") }
-        XCTAssertFalse(app.alerts.firstMatch.exists)
-        XCTAssertFalse(XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch.exists, "The look asked for a permission")
-    }
-
-    private func leaveFor(_ page: String = "train.page") {
-        tap("train.leave")
-        XCTAssertTrue(element("train.workout").waitForNonExistence(timeout: 10), "Leave did not close the workout")
-        XCTAssertFalse(app.alerts.firstMatch.exists, "Leave asked a question")
-        XCTAssertTrue(element(page).waitForExistence(timeout: 10), "Leave did not return to TRAIN")
-        XCTAssertFalse(app.buttons["train.bar"].exists, "The bar outlived its workout")
-    }
-
-    func testAFirstLookIsShrunkOpenedAndLeft() throws {
+    func testALongRoutineNameIsWhole() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The iPad has its own test")
-        launch("--ironroad-train-first-look")
-        tap("phone.navigation.train")
-        XCTAssertTrue(app.buttons["train.start"].waitForExistence(timeout: 20))
-        photograph("first-look-iphone-train")
-        startWorkout()
-        lookRound()
-        photograph("first-look-iphone")
-        tap("train.shrink")
-        tap("phone.navigation.home")
-        XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 10))
-        photograph("first-look-iphone-home")
-        tap("train.bar")
-        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
-        // Opened over Home, it still ends on TRAIN.
-        leaveFor()
-        photograph("first-look-iphone-left")
-        // The page underneath is not left dead: START opens it again.
-        tap("train.start")
-        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
-        // Closing the app ends it, and it is not there on coming back.
-        app.terminate()
-        app.launch()
-        tap("phone.navigation.train")
-        XCTAssertTrue(app.buttons["train.start"].waitForExistence(timeout: 20))
-        XCTAssertFalse(app.buttons["train.bar"].exists)
-        XCTAssertFalse(element("train.workout").exists)
-        chooseTheLongName("first-look-iphone-long-name")
+        launch()
+        chooseTheLongName("iphone-long-name")
     }
 
-    func testAFirstLookOnIPadIsShrunkOpenedAndLeft() throws {
+    func testChoosingARoutineOnIPadMovesNothing() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "These need an iPad")
         XCUIDevice.shared.orientation = .landscapeLeft
-        launch("--ironroad-train-first-look")
-        chooseTheLongName("first-look-ipad-long-name")
+        launch()
+        chooseTheLongName("ipad-long-name")
         // Another routine changes the card beside the list, and moves nothing in the list.
         let rows = { ["push-a", "pull-b", "legs", "shoulders"].map { self.element("train.routine.\($0)").frame } }
         let stood = rows()
@@ -537,65 +735,206 @@ final class IronroadTrainTests: XCTestCase {
             XCTAssertEqual(rows(), stood, "Choosing \(name) moved the list")
             XCTAssertFalse(element("train.workout").exists, "Choosing \(name) started it")
         }
-        startWorkout()
-        lookRound()
-        photograph("first-look-ipad")
-        tap("phone.navigation.home")
-        XCTAssertTrue(app.buttons["train.bar"].waitForExistence(timeout: 10), "Home opened without the workout's bar")
-        photograph("first-look-ipad-home")
-        tap("train.bar")
-        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
-        XCUIDevice.shared.orientation = .portrait
-        XCTAssertTrue(app.buttons["train.leave"].waitForExistence(timeout: 10))
-        photograph("first-look-ipad-upright")
-        leaveFor()
-        photograph("first-look-ipad-left")
         // And from a routine's own page.
         app.staticTexts["train.card.title"].tap()
         XCTAssertTrue(element("train.routine-page").waitForExistence(timeout: 10))
-        // Its exercises cannot be tapped yet, so they stand as they do in the workout, without a frame.
-        XCTAssertTrue(element("train.exercise").waitForExistence(timeout: 10), "The exercises look like buttons")
+        XCTAssertTrue(element("train.session-pays").waitForExistence(timeout: 10))
         XCTAssertTrue(wordsWithDrawnCommas().contains("4 sets 80 kg × 8"))
-        photograph("first-look-ipad-routine")
+        photograph("ipad-routine")
         tap("train.start")
         XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
-        leaveFor("train.routine-page")
     }
 
-    /// The whole look with real routines, on iPhone and iPad:
-    /// `tools/qa/check_train.py phone --test IronroadTrainTests/testALookOnThePracticeServer`.
-    func testALookOnThePracticeServer() async throws {
+    // MARK: - On the practice server
+    // The real app against a real server, on iPhone and iPad, one at a time:
+    // `tools/qa/check_train.py phone --routine r-legs-a --test IronroadTrainTests/<name>`.
+
+    /// Connected, with Legs A begun: a warm-up, two exercises in a superset, a
+    /// range of repetitions and one of the player's own that was never done.
+    private func startLegs() async throws -> PracticeServer {
         let server = try PracticeServer()
-        let isPad = UIDevice.current.userInterfaceIdiom == .pad
         app = XCUIApplication()
         app.launchArguments = ["--ironroad-home-first"]
         app.launch()
         try server.connect(app, in: self)
-        // This server has never read the routines, and nobody asks it to.
-        tap("phone.navigation.train")
-        tap("train.routine.r-pull-a")
-        XCTAssertEqual(app.staticTexts["train.card.title"].label, "Pull A")
+        turnForThisDevice()
+        startAgain()
+        return server
+    }
+
+    private func startAgain() {
+        if !element("train.page").exists { tap("phone.navigation.train") }
+        XCTAssertTrue(app.buttons["train.start"].waitForExistence(timeout: 20))
+        // On an iPhone the routine that was chosen is in the card and no longer in the list.
+        if !app.staticTexts["train.card.title"].label.hasPrefix("Legs A") { tap("train.routine.r-legs-a") }
         tap("train.start")
-        XCTAssertTrue(app.staticTexts["Bent Over Row (Barbell)"].waitForExistence(timeout: 10))
-        lookRound(planned: nil)
-        photograph("practice-look")
-        tap(isPad ? "phone.navigation.train" : "train.shrink")
-        // Another routine opens as itself, not as the one still in the bar.
-        tap("train.routine.r-legs-a")
-        tap("train.start")
-        XCTAssertTrue(app.staticTexts["Squat (Barbell)"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["Bent Over Row (Barbell)"].exists)
-        leaveFor()
+        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 20), "START did not open the workout")
+        exercise(is: "Squat")
+    }
+
+    /// The first rest asks for alerts, over the workout.
+    private func allowAlerts() {
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+    }
+
+    private func logTheSquats() {
+        log(8, rows: 1)
+        allowAlerts()
+        for row in 2...4 { log(6, rows: row) }
+        // Heavier than ever, and one more of them.
+        tap("train.weight")
+        tap("train.weight.more")
+        log(7, rows: 5)
+    }
+
+    private func logTheRest() {
+        tap("train.next-exercise")
+        for round in 1...3 {
+            log(8, rows: round - 1)
+            log(12, rows: round)
+        }
+        for count in [12, 6, 15] {
+            tap("train.next-exercise")
+            for row in 1...3 { log(count, rows: row) }
+        }
+    }
+
+    /// The finish's total, once the figures for its own instant are in or given up on.
+    private func finishedTotal() throws -> Int {
+        tap("train.finish")
+        XCTAssertTrue(app.buttons["train.finish.save"].waitForExistence(timeout: 10), "Finish did not open its page")
+        Thread.sleep(forTimeInterval: 7)
+        return try XCTUnwrap(Int(app.staticTexts["train.finish.total"].label.filter(\.isNumber)))
+    }
+
+    private var closeResult: XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == 'Close' OR identifier == 'pad.outcome.close'")).firstMatch
+    }
+
+    private func isOnTheResult(line: UInt = #line) {
+        XCTAssertTrue(closeResult.waitForExistence(timeout: 40), "The result did not open", line: line)
+        // Its XP counts up.
+        Thread.sleep(forTimeInterval: 3)
+        photograph("practice-result")
+        closeResult.tap()
+        XCTAssertTrue(element("train.page").waitForExistence(timeout: 10), "Closing the result did not return to TRAIN", line: line)
+        XCTAssertFalse(element("train.finish.page").exists, line: line)
+        XCTAssertFalse(app.buttons["train.bar"].exists, "The bar outlived its workout", line: line)
+    }
+
+    private var loggedHere: XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'phone.workout.row.ironroad-'"))
+    }
+
+    func testAWholeWorkout() async throws {
+        let server = try await startLegs()
+        logTheSquats()
+        photograph("practice-squats")
+        logTheRest()
+        photograph("practice-all-done")
+        let shown = try finishedTotal()
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .portrait }
+        photograph("practice-finish")
+        tap("train.finish.save")
+        isOnTheResult()
+        try await server.check(ironroad: 1, hevy: 0, shown: shown)
+
+        // Hevy's own copy of it is paid nothing and is not in the Log.
+        try await server.sendHevysCopy()
+        try await server.check(ironroad: 1, hevy: 0, shown: shown)
+
+        tap("phone.navigation.adventure-log")
+        let row = loggedHere.firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "It is not in the Log")
+        XCTAssertEqual(loggedHere.count, 1)
+        photograph("practice-log")
+        row.swipeLeft()
+        let delete = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'phone.workout.delete.ironroad-' OR label == 'Delete'")).firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        delete.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 20), "It is still in the Log")
+        try await server.check(ironroad: 0, hevy: 0, shown: 0)
+    }
+
+    /// The app closed and opened, with something done in between.
+    private func openAgain(after between: () async throws -> Void = {}) async throws {
+        app.terminate()
+        try await between()
+        app.launch()
+        XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 20))
+    }
+
+    /// A launch opens the one result nobody has seen, if the workout has been paid
+    /// by then, and tells of the diary's task that the heavier squat finished.
+    /// Either is over the whole page, and is put away first.
+    private func openTheLog(line: UInt = #line) {
+        let log = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'phone.adventure-log.screen', 'pad.log.page'}")).firstMatch
+        for _ in 1...4 where !log.exists {
+            tap("phone.navigation.adventure-log", line: line)
+            if log.waitForExistence(timeout: 5) { return }
+            for over in [app.buttons["Continue"], closeResult] where over.exists { over.tap() }
+        }
+        XCTAssertTrue(log.exists, "The Log did not open", line: line)
+    }
+
+    func testAWorkoutOutlivesAClosedAppAndAStoppedServer() async throws {
+        let server = try await startLegs()
+        logTheSquats()
+        let before = settledTotal()
+        try await openAgain()
+        tap("train.bar")
+        waitForRows(5, "opened again")
+        XCTAssertEqual(total, before)
         try await server.stop()
-        tap("train.start")
-        XCTAssertTrue(app.staticTexts["No signal"].waitForExistence(timeout: 20), "START said nothing with the server stopped")
+        logTheRest()
+        let shown = try finishedTotal()
+        tap("train.finish.save")
+        words("train.finish.saved", are: "Saved on this \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone")")
+        words("train.finish.note", are: "Sends when there is signal")
         photograph("practice-no-signal")
-        try await server.start()
-        tap("train.try-again")
-        XCTAssertTrue(app.staticTexts["No signal"].waitForNonExistence(timeout: 20))
-        tap("train.start")
-        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
-        leaveFor()
+        done()
+        tap("phone.navigation.adventure-log")
+        words("train.unsent.words", are: "Waiting to be sent")
+        try await openAgain { try await server.start() }
+        openTheLog()
+        XCTAssertTrue(loggedHere.firstMatch.waitForExistence(timeout: 40), "It did not go by itself")
+        isGone("train.unsent.words")
+        XCTAssertEqual(loggedHere.count, 1)
+        photograph("practice-log-after")
+        // Opened once more it has nothing left to send.
+        try await openAgain()
+        openTheLog()
+        XCTAssertTrue(loggedHere.firstMatch.waitForExistence(timeout: 20))
+        try await server.check(ironroad: 1, hevy: 0, shown: shown)
+    }
+
+    func testAWorkoutHevyAlreadyHasIsAskedAbout() async throws {
+        let server = try await startLegs()
+        logTheSquats()
+        try await server.sendHevysCopy()
+        _ = try finishedTotal()
+        tap("train.finish.save")
+        XCTAssertTrue(app.buttons["train.there.keep-one"].waitForExistence(timeout: 20), "It was not asked about")
+        photograph("practice-already")
+        tap("train.there.keep-one")
+        isGone("train.finish.page")
+        try await server.check(ironroad: 0, hevy: 1)
+
+        startAgain()
+        logTheSquats()
+        try await server.sendHevysCopy()
+        let shown = try finishedTotal()
+        photograph("practice-second-finish")
+        tap("train.finish.save")
+        tap("train.there.keep-both")
+        isOnTheResult()
+        try await server.check(ironroad: 1, hevy: 2)
+        // Its own XP, as three workouts have been paid.
+        tap("phone.navigation.adventure-log")
+        XCTAssertTrue(loggedHere.firstMatch.waitForExistence(timeout: 15))
+        let row = loggedHere.firstMatch.label
+        XCTAssertTrue(row.contains("+\(shown)") || row.contains("+\(shown.formatted(.number.locale(Locale(identifier: "en_GB"))))"), "\(shown) was shown: \(row)")
     }
 
     func testThePowerCardIsNotOpenedUnderTheWorkout() throws {

@@ -1,10 +1,10 @@
 {
  "board": "7dfa402f53a360a4272c2c3d4c89cb77380ff92a8e52648ffe816c89dde54a39",
  "source": "9ea7318494c6256b385ca623087e7449c0abb360fbe9e84ce0b325526c9388ac",
- "photo": "6ba4e666053e825c89a68684911762ea09751ed7ed3b65b3a8fbb019fedd09fb",
- "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
- "builtBy": "set table builder",
- "checkedBy": "independent checker of the set table, who also mended what differed",
+ "photo": "5b01ed43a33c7221840a8cb33f74fff699f817d844f8b224a3fa84cfe26ffa2a",
+ "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "builtBy": "finish and Save builder",
+ "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
  "checkedOn": "2026-12-28",
  "results": {
   "all-sets-done-panel": {
@@ -36,6 +36,11 @@
    "verdict": "match",
    "note": "Used in the running app: the panel came back.",
    "asked": "'Add a set' stays under the panel. Tapping it brings back the ordinary set panel for one more set."
+  },
+  "never-finishes-itself": {
+   "verdict": "match",
+   "note": "Used in the running app: nothing ended it, and Bench Press opened with its six sets and FINISH still to tap. Its clock is the one every workout has, which was seen running.",
+   "asked": "The workout does not end by itself. The clock runs until FINISH is tapped, and tapping another exercise in the list still opens it."
   }
  }
 }

@@ -372,9 +372,8 @@ struct LiveWorkoutStoreTests {
         let usual = try #require(device.waited)
         try await store.start(routineID: "push-a")
         #expect(device.waited == 5 && usual > 5)
-        // As the app is before a set can be logged.
-        let look = device.store(canLog: false)
-        try await look.start(routineID: "push-a")
+        // With logging switched off nothing kept is gone by.
+        await device.store(canLog: false).read(routineID: "push-a")
         #expect(device.waited == usual)
     }
 
@@ -432,22 +431,22 @@ struct LiveWorkoutStoreTests {
     @Test("Unsent workouts are a file each, byte for byte, the oldest first, and keep TRAIN's tab")
     func unsentFiles() throws {
         let device = Device(), files = device.files
-        #expect(try files.unsent(scope: "one") == [])
+        #expect(try files.unsent(scope: "one").workouts == [])
         var asked = Self.unsent("a", at: Self.six + 60)
         let older = Self.unsent("b")
         try files.write(asked, scope: "one")
         try files.write(older, scope: "one")
-        #expect(try files.unsent(scope: "one") == [older, asked])
+        #expect(try files.unsent(scope: "one").workouts == [older, asked])
         #expect(device.store().showsTrain)
         asked.question = AlreadyInLogPayload(error: .init(code: "already_in_log", message: "There."), workoutID: "w", title: "Push", startedAt: Self.six)
         try files.write(asked, scope: "one")
         try files.removeUnsent(id: "b", scope: "one")
-        #expect(try files.unsent(scope: "one") == [asked])
-        #expect(try files.unsent(scope: "two") == [])
-        // One of a newer app is neither shown nor touched.
+        #expect(try files.unsent(scope: "one").workouts == [asked])
+        #expect(try files.unsent(scope: "two").workouts == [])
+        // One of a newer app is told of (`SaveWorkoutTests.unreadable`) and not touched.
         let newer = try #require(device.kept.first).deletingLastPathComponent().appendingPathComponent("unsent-new.json")
         try Data(#"{"schemaVersion":2}"#.utf8).write(to: newer)
-        #expect(try files.unsent(scope: "one") == [asked])
+        #expect(try files.unsent(scope: "one").workouts == [asked])
         #expect(FileManager.default.fileExists(atPath: newer.path))
     }
 
@@ -461,10 +460,10 @@ struct LiveWorkoutStoreTests {
         #expect(folder.lastPathComponent.count == 64)
     }
 
-    // MARK: - Before a set can be logged
+    // MARK: - Switched off
 
-    @Test("Until sets can be logged nothing is read, written or changed, whatever is on the device")
-    func firstLook() async throws {
+    @Test("With logging switched off nothing is read, written or changed, whatever is on the device")
+    func switchedOff() async throws {
         let device = Device()
         _ = try await started(device)
         try device.files.write(Self.unsent("a"), scope: "one")
@@ -474,15 +473,17 @@ struct LiveWorkoutStoreTests {
         let before = try contents(), store = device.store(canLog: false)
         #expect(store.workout == nil && store.unsent == [] && store.home == nil && !store.showsTrain)
         await store.refreshHome()
-        try await store.start(routineID: "push-a")
-        let look = try #require(store.workout)
+        await #expect(throws: (any Error).self) { try await store.start(routineID: "push-a") }
+        // One that is there all the same cannot be changed, finished or thrown away.
+        let going = LiveWorkout(Self.start("push-a"), id: UUID(), at: device.now)
+        store.adopt(home: Self.home, opened: nil, workout: going, problem: nil)
         store.log(.repetitions(8))
         store.change { $0.endRest(); $0.bringForward($0.blocks[1].id) }
+        await store.beginFinish()
+        #expect(await store.save() == nil)
         store.discard()
         store.load()
-        #expect(store.workout == look && store.reading == nil && store.strip == [])
-        store.leave()
-        #expect(store.workout == nil)
+        #expect(store.workout == going && store.reading == nil && store.strip == [])
         #expect(try contents() == before)
     }
 }

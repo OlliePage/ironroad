@@ -39,12 +39,23 @@ struct PracticeServer {
     /// Hevy's exercise list cannot be read from here on, as on a day when Hevy is down.
     func takeHevyDown() async throws { try await ask("/hevy/down") }
 
-    private func ask(_ path: String) async throws {
+    /// Hevy hands over its own copy of the routine, done since the test began.
+    func sendHevysCopy() async throws { try await ask("/hevy/copy") }
+
+    /// That so many workouts have come into the Log since the test began, that
+    /// the server's health report is well, and that the skills gained the XP
+    /// the app showed. The runner prints what was wrong.
+    func check(ironroad: Int, hevy: Int, shown: Int? = nil) async throws {
+        try await ask("/check", ["ironroad": ironroad, "hevy": hevy].merging(shown.map { ["shown": $0] } ?? [:]) { $1 })
+    }
+
+    private func ask(_ path: String, _ values: [String: Int] = [:]) async throws {
         guard let control else { throw Failure.incompleteSettings }
         // Starting answers only once the server is ready, which can take a while on a busy Mac.
         var request = URLRequest(url: control.address.appendingPathComponent(path), timeoutInterval: 150)
         request.httpMethod = "POST"
         request.setValue(control.key, forHTTPHeaderField: "Authorization")
+        request.httpBody = try JSONEncoder().encode(values)
         let (_, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 204 else { throw Failure.controlRefused(path: path, status: status) }

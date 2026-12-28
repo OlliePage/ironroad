@@ -1,10 +1,10 @@
 {
  "board": "9a833fd6fafbada2e3a03c1631e551a06019546a56cbac9f1c52e7a3d6c0350b",
  "source": "ed259058dfcdb52073cfe7162544cbc35299c89ca9893a5066dc7ad52e8cee62",
- "photo": "09e6b6e2cd918e5781c5e4e24ae2f2c58f116c7112973b7b9e5a7d2d5eed67ef",
- "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
- "builtBy": "set table builder",
- "checkedBy": "independent checker of the set table, who also mended what differed",
+ "photo": "b0b1812d16781c3ff755b3db3018169821a985557f662756229486dfce423b6d",
+ "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "builtBy": "finish and Save builder",
+ "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
  "checkedOn": "2026-12-28",
  "results": {
   "finish-is-obvious": {
@@ -31,6 +31,11 @@
    "verdict": "match",
    "note": "Both green and past the mark. No level is named.",
    "asked": "Both muscle markers have green rings and the bar is almost full, past the cream mark for last time. No level is named here; levels come only after Save."
+  },
+  "finish-opens": {
+   "verdict": "match",
+   "note": "Used in the running app: the finish opened with SAVE WORKOUT still to tap.",
+   "asked": "FINISH opens the page before saving. Nothing is saved by this tap."
   }
  }
 }

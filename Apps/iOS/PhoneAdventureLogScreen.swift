@@ -33,6 +33,7 @@ struct PhoneAdventureLogScreen: View {
     /// False while the shell keeps the Log mounted behind another tab.
     private let isActive: Bool
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(LiveWorkoutStore.self) private var liveWorkout: LiveWorkoutStore?
     @State private var isMounted = false
     @State private var managedRefreshTask: Task<Void, Never>?
     /// What is open. The shell shares it with the iPad's page, so a window
@@ -117,6 +118,9 @@ struct PhoneAdventureLogScreen: View {
                     } else {
                         List {
                             if place.tab == .workouts {
+                                UnsentWorkoutRows(logged: viewModel.workouts, insets: EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
+                                    .listRowBackground(Color.clear)
+                                    .listRowSeparator(.hidden)
                                 content
                                     .listRowBackground(Color.clear)
                                     .listRowSeparator(.hidden)
@@ -269,7 +273,7 @@ struct PhoneAdventureLogScreen: View {
             ) {
                 _ = beginRefresh()
             }
-        } else if viewModel.workouts.isEmpty {
+        } else if viewModel.workouts.isEmpty, liveWorkout?.unsent.isEmpty != false {
             PhoneLogMessagePanel(
                 title: "NO WORKOUTS YET",
                 message: "Complete a workout and it will appear here.",

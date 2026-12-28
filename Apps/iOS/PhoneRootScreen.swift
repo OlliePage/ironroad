@@ -142,7 +142,7 @@ struct PhoneRootScreen: View {
     /// The player has the workout open and nothing may come up over it. A window
     /// just made wide is a moment behind in opening TRAIN's page, and counts too:
     /// a result let through in that moment would close the workout.
-    private var workoutIsOpen: Bool { place.train.isWorkoutOpen && liveWorkout.workout != nil && !fight.isInFight }
+    private var workoutIsOpen: Bool { place.train.isWorkoutOpen && liveWorkout.hasPage && !fight.isInFight }
     /// The workout has the screen: all of an iPhone, or an iPad's TRAIN page.
     private var workoutIsInFront: Bool {
         workoutIsOpen && (shellLayout.style == .phone || shell.openDestination == .train)
@@ -866,6 +866,7 @@ struct PhoneRootScreen: View {
     var body: some View {
         shellPresentation
         .environment(place)
+        .environment(liveWorkout)
         .environment(\.openConnection, { openConnection() })
         .environment(\.signInHasEnded, settings.signInHasEnded)
         .onChange(of: settings.configurationVersion) {
@@ -1071,6 +1072,9 @@ struct PhoneRootScreen: View {
                        readEnergy: { [runsLiveRefreshes, energyStore, liveWorkout] in
                            if runsLiveRefreshes, liveWorkout.canLog { await energyStore.refresh() }
                        },
+                       refresh: { [runsLiveRefreshes, workoutCoordinator] in if runsLiveRefreshes { await workoutCoordinator.refresh() } },
+                       refreshed: workoutCoordinator.cycleFinished,
+                       connection: { [settings] in .current(settings) },
                        openTrain: openTrain)
     }
 
@@ -1435,6 +1439,10 @@ struct PhoneRootScreen: View {
         switch destination {
         case .home where place.plan.isOpen: return PhoneShellTitle(text: "PLAN YOUR WEEK")
         case .train:
+            if workoutIsInFront, let finish = liveWorkout.finish {
+                let page = FinishPresentation(finish: finish, saved: nil, isSaved: false, hasWaited: false, device: DeviceWords.kind)
+                return PhoneShellTitle(text: page.title, note: page.size, size: 34, colour: IronroadStyle.cream)
+            }
             if workoutIsInFront, let workout = liveWorkout.workout {
                 return PhoneShellTitle(text: workout.title, clockFrom: workout.startedAt, size: 34, colour: IronroadStyle.cream)
             }

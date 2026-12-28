@@ -24,7 +24,7 @@ struct RestAlertTests {
         let files = LiveWorkoutFiles(directory: FileManager.default.temporaryDirectory.appendingPathComponent("rest-\(UUID().uuidString)"))
         var now = six, isAllowed = true, asked = 0
 
-        func store(canLog: Bool = true) -> LiveWorkoutStore {
+        func store() -> LiveWorkoutStore {
             let set = LoggedSet(kind: "normal", weightKilograms: 80, repetitions: 8), sprint = LoggedSet(kind: "normal", distanceMetres: 400)
             let payload = TrainStartPayload(
                 schemaVersion: 1, routineID: "push-a", title: "Push A",
@@ -40,7 +40,7 @@ struct RestAlertTests {
                 (try APIJSONCoding.encode(payload), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
             })
             return LiveWorkoutStore(.init(client: { client }, scope: { "one" }, energy: { nil }, now: { self.now }, isReady: true,
-                                          canLog: canLog, defaults: defaults, files: files, restAlert: alert,
+                                          canLog: true, defaults: defaults, files: files, restAlert: alert,
                                           askForAlerts: { self.asked += 1; return self.isAllowed }))
         }
     }
@@ -171,16 +171,5 @@ struct RestAlertTests {
         device.now += 60
         let store = device.store()
         #expect(try #require(store.workout?.rest).endsAt.timeIntervalSince(device.now) == 30)
-    }
-
-    @Test("A workout that is only looked at never asks")
-    func firstLook() async throws {
-        let device = Device(), store = device.store(canLog: false)
-        try await store.start(routineID: "push-a")
-        store.isAway = false
-        store.log(.repetitions(8))
-        store.isAway = true
-        try await Task.sleep(for: .milliseconds(30))
-        #expect(device.asked == 0 && device.alert.shown == nil && !store.saysAlertsAreOff)
     }
 }

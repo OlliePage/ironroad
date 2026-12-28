@@ -8,7 +8,8 @@ design/contract/train/ holds the contract: `contract.json` (each agreed screen, 
 builds it and what must be there), `boards/` (its picture), `source/` (the board's own file, byte
 for byte as on the canvas), `built/` (the accepted photo of the real app) and `verdicts/`.
 
-    capture --udid ID --device iphone --slice N --out DIR   photograph the app, one state at a time
+    capture --udid ID --device iphone --slice N --out DIR   photograph the app, one state at a time and each on
+            [--only STATE ...]                              a clean start
     pair    --photos DIR --slice N --out DIR                board, photo and difference side by side
     record  --slice N --state S --photo FILE --results FILE keep a checker's verdict
             --checked-by WHO --built-by WHO --commit SHA
@@ -30,6 +31,7 @@ import datetime as dt
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -56,6 +58,8 @@ VERDICTS = {"match", "agreed", "differs"}
 # How much of any one small square (40 points a side) may differ from the accepted photo before somebody
 # has to look again. Judged square by square, because a missing tick is nothing beside a whole screen.
 CHANGED = 0.05
+# The boards have no date, so any day will do as long as it is always the same one.
+IPAD_DAY = "2026-12-28"
 TILE = 40
 
 
@@ -238,31 +242,45 @@ def chosen(home: Path, built: set[str], device: str | None = None) -> list[str]:
     return [n for n, s in states if due(s, built) and device in (None, s["device"])]
 
 
-def capture(home: Path, udid: str, device: str, built: set[str], out: Path, wait: float) -> None:
-    """The DEBUG app opens its own screen, never a copy of it, fed with the board's figures."""
+def capture(
+    home: Path, udid: str, device: str, built: set[str], out: Path, wait: float, only: list[str] | None = None
+) -> None:
+    """The DEBUG app opens its own screen, never a copy of it, fed with the board's figures.
+
+    The app is emptied before each photo, so give it a simulator whose Ironroad nobody wants to keep."""
     # "booted" would photograph, and change the clock of, whichever simulator somebody else has running.
     if not re.fullmatch(r"[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}", udid):
         raise SystemExit(f"{udid}: give the simulator's own ID, from `xcrun simctl list devices`")
     out.mkdir(parents=True, exist_ok=True)
     states = load(home)["states"]
-    try:
-        for name in chosen(home, built, device):
-            clock = states[name].get("clock", "18:04")
-            if device != "watch":
-                subprocess.run(["xcrun", "simctl", "status_bar", udid, "override", "--time", clock], check=True)
-            command = ["xcrun", "simctl", "launch", "--terminate-running-process", udid, BUNDLES[device]]
-            subprocess.run([*command, "--ironroad-train-state", name], check=True, capture_output=True)
-            time.sleep(wait)
-            # simctl cannot write to the SSD, and sends nothing down a pipe, so the photo is taken on the Mac's own disk.
-            with tempfile.TemporaryDirectory(prefix="ironroad-train-photo-", dir=Path.home() / "Library/Caches") as own:
-                shot = Path(own) / "photo.png"
-                command = ["xcrun", "simctl", "io", udid, "screenshot", str(shot)]
-                subprocess.run(command, check=True, capture_output=True)
+    # simctl can neither read from nor write to the SSD, and sends no photo down a pipe, so both pass through the Mac's own disk.
+    with tempfile.TemporaryDirectory(prefix="ironroad-train-photo-", dir=Path.home() / "Library/Caches") as own:
+        app, shot = Path(own) / "Ironroad.app", Path(own) / "photo.png"
+        command = ["xcrun", "simctl", "get_app_container", udid, BUNDLES[device], "app"]
+        installed = subprocess.run(command, check=True, capture_output=True, text=True).stdout.strip()
+        shutil.copytree(installed, app, symlinks=True)
+        try:
+            for name in chosen(home, built, device):
+                if only and name not in only:
+                    continue
+                clock = states[name].get("clock", "18:04")
+                if device.startswith("ipad"):  # it writes the date as well, which would make every photo old by morning
+                    clock = dt.datetime.fromisoformat(f"{IPAD_DAY}T{clock}").astimezone().isoformat(timespec="milliseconds")
+                if device != "watch":
+                    subprocess.run(["xcrun", "simctl", "status_bar", udid, "override", "--time", clock], check=True)
+                # Taken off and put back, which empties it: Home shows the last Log it read, so a photo of it would
+                # otherwise depend on the one before.
+                subprocess.run(["xcrun", "simctl", "uninstall", udid, BUNDLES[device]], check=True)
+                subprocess.run(["xcrun", "simctl", "install", udid, str(app)], check=True)
+                command = ["xcrun", "simctl", "launch", "--terminate-running-process", udid, BUNDLES[device]]
+                subprocess.run([*command, "--ironroad-train-state", name], check=True, capture_output=True)
+                time.sleep(wait)
+                subprocess.run(["xcrun", "simctl", "io", udid, "screenshot", str(shot)], check=True, capture_output=True)
                 (out / f"{name}.png").write_bytes(shot.read_bytes())
-            print(f"photographed {name}")
-    finally:
-        if device != "watch":
-            subprocess.run(["xcrun", "simctl", "status_bar", udid, "clear"], check=False)
+                print(f"photographed {name}")
+        finally:
+            if device != "watch":
+                subprocess.run(["xcrun", "simctl", "status_bar", udid, "clear"], check=False)
 
 
 def record(
@@ -319,7 +337,8 @@ def main(argv: list[str]) -> int:
         if name == "capture":
             c.add_argument("--udid", required=True)
             c.add_argument("--device", choices=BUNDLES, required=True)
-            c.add_argument("--wait", type=float, default=2.5)
+            c.add_argument("--wait", type=float, default=4)
+            c.add_argument("--only", nargs="+", metavar="STATE")
         else:
             c.add_argument("--photos", type=Path, required=name == "pair")
         if name != "gate":
@@ -343,7 +362,7 @@ def main(argv: list[str]) -> int:
         good = f"slice {a.slice} matches the boards, and so does all that was built before"
         return report(gate_problems(HOME, built, a.photos), good)
     if a.do == "capture":
-        capture(HOME, a.udid, a.device, built, a.out, a.wait)
+        capture(HOME, a.udid, a.device, built, a.out, a.wait, a.only)
     if a.do == "record":
         record(HOME, a.state, a.photo, json.loads(a.results.read_text()), a.checked_by, a.built_by, a.commit, built)
     if a.do == "pair":

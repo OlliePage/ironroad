@@ -1,0 +1,149 @@
+import IronroadCore
+import SwiftUI
+
+/// The finished workouts that have not reached the server, over the Log's own
+/// rows. Once one is paid its ordinary row takes its place.
+struct UnsentWorkoutRows: View {
+    /// The Log's rows. One that is among them is not shown a second time.
+    let logged: [WorkoutSummaryPayload]
+    var insets = EdgeInsets()
+    @Environment(LiveWorkoutStore.self) private var store: LiveWorkoutStore?
+
+    static func shown(_ unsent: [UnsentWorkout], logged: [String]) -> [UnsentWorkout] {
+        // The newest first, as the Log is.
+        unsent.filter { !logged.contains(LoggedWorkouts.workoutID(for: $0.id)) }.sorted { $0.endedAt > $1.endedAt }
+    }
+
+    var body: some View {
+        if let store {
+            ForEach(Self.shown(store.unsent, logged: logged.map(\.id))) { unsent in
+                UnsentWorkoutRow(unsent: unsent, store: store).listRowInsets(insets)
+            }
+            ForEach(store.unreadable) { UnreadableWorkoutNotice(unreadable: $0, store: store).listRowInsets(insets) }
+        }
+    }
+}
+
+/// One finished workout that has not been paid: that it waits, what is asked
+/// about it, or why the server will not take it.
+struct UnsentWorkoutRow: View {
+    let unsent: UnsentWorkout
+    let store: LiveWorkoutStore
+    /// Asks once more, in the row itself, because no other copy of it exists.
+    @State private var isRemoving = false
+    @Environment(\.logLook) private var look
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: look.isPad ? .center : .top, spacing: 10) {
+                PhoneLogIcon.journal.frame(width: look.isPad ? 40 : 42, height: look.isPad ? 40 : 42)
+                VStack(alignment: .leading, spacing: 3) {
+                    IronroadStyle.wordsText(unsent.title, size: look.isPad ? 21 : 20)
+                        .font(IronroadStyle.gameFont(size: look.isPad ? 21 : 20))
+                        .foregroundStyle(IronroadStyle.figure)
+                        .shadow(color: .black, radius: 0, x: 1, y: 1)
+                        .accessibilityIdentifier("train.unsent.title")
+                    Text(PhoneLogFormat.workoutDate(unsent.endedAt))
+                        .font(IronroadStyle.font(.label))
+                        .tracking(0.3)
+                        .foregroundStyle(IronroadStyle.header)
+                    IronroadStyle.numberText(size, size: look.isPad ? 16 : 15).foregroundStyle(IronroadStyle.muted)
+                    if let words {
+                        IronroadStyle.wordsText(words, size: 17)
+                            .font(IronroadStyle.gameFont(size: 17))
+                            .foregroundStyle(TrainPalette.rest)
+                            .padding(.top, 5)
+                            .accessibilityIdentifier("train.unsent.words")
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                LogBadgeMark(badge: .ironroad)
+                // Where the others' arrow is, so that the badges stand in one line.
+                PhoneLinkChevron().padding(.top, look.isPad ? 0 : 15).padding(.leading, look.isPad ? 3 : 0).hidden()
+            }
+            if unsent.question != nil {
+                buttons(quiet: WorkoutLogCopy.keepBoth, "keep-both", { answer(saveBoth: true) },
+                        other: WorkoutLogCopy.keepOne, "keep-one", { answer(saveBoth: false) }, isGold: true)
+            } else if unsent.setAsideReason != nil {
+                if isRemoving {
+                    buttons(quiet: WorkoutLogCopy.keep(1), "keep", { isRemoving = false },
+                            other: WorkoutLogCopy.remove, "remove-now", { store.removeUnsent(unsent.id) }, isGold: false)
+                        // It comes up under the finger that pressed Remove.
+                        .modifier(TapsOnceStill())
+                } else {
+                    Button(WorkoutLogCopy.remove) { isRemoving = true }
+                        .buttonStyle(FinishDangerButtonStyle(height: 44, text: 20))
+                        .accessibilityIdentifier("train.unsent.remove")
+                }
+            }
+        }
+        .padding(look.isPad && !look.isCompact ? 14 : 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .phoneLogSurface(colour: IronroadStyle.phoneRail,
+                         border: look.isPad ? IronroadStyle.phoneBevelDark : IronroadStyle.phoneBronze.opacity(0.82),
+                         seed: PhoneLogSeed.value(for: LoggedWorkouts.workoutID(for: unsent.id), base: 3_100))
+        .containerIdentifier("train.unsent.\(unsent.id)")
+    }
+
+    private var size: String {
+        [WorkoutLogCopy.sets(unsent.setCount), PhoneLogFormat.workoutDuration(startedAt: unsent.startedAt, endedAt: unsent.endedAt)]
+            .compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private var words: String? {
+        if isRemoving { return WorkoutLogCopy.cannotBeBroughtBack(1) }
+        if unsent.question != nil { return WorkoutLogCopy.alreadyInLog }
+        return unsent.setAsideReason.map(FinishPresentation.reason) ?? WorkoutLogCopy.waitingToBeSent
+    }
+
+    private func answer(saveBoth: Bool) { Task { _ = await store.answer(unsent.id, saveBoth: saveBoth) } }
+
+    private func buttons(quiet: String, _ quietName: String, _ quietly: @escaping () -> Void,
+                         other: String, _ otherName: String, _ otherwise: @escaping () -> Void, isGold: Bool) -> some View {
+        HStack(spacing: 10) {
+            Button(quiet, action: quietly)
+                .buttonStyle(TrainQuietButtonStyle(height: 44, text: 20))
+                .accessibilityIdentifier("train.unsent.\(quietName)")
+            let button = Button(other, action: otherwise).accessibilityIdentifier("train.unsent.\(otherName)")
+            if isGold {
+                button.buttonStyle(TrainStartButtonStyle(height: 44, text: 20))
+            } else {
+                button.buttonStyle(FinishDangerButtonStyle(height: 44, text: 20))
+            }
+        }
+    }
+}
+
+/// A finished workout this app cannot open. It is said until the player has
+/// read it, or for a newer app's until that app is here.
+struct UnreadableWorkoutNotice: View {
+    let unreadable: UnreadableWorkout
+    let store: LiveWorkoutStore
+
+    var body: some View {
+        VStack(spacing: 10) {
+            IronroadStyle.wordsText(unreadable.isFromANewerApp ? WorkoutLogCopy.updateToSend(on: DeviceWords.kind)
+                                        : WorkoutLogCopy.unsentCouldNotBeRead(on: DeviceWords.kind), size: 20)
+                .font(IronroadStyle.gameFont(size: 20))
+                .foregroundStyle(IronroadStyle.cream)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("train.unreadable.words")
+            if !unreadable.isFromANewerApp {
+                Button(WorkoutLogCopy.understood) { store.removeUnreadable(unreadable) }
+                    .buttonStyle(TrainQuietButtonStyle(width: 120, height: 44, text: 20))
+                    .accessibilityIdentifier("train.unreadable.ok")
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity)
+        .background {
+            RoundedRectangle(cornerRadius: 8).fill(TrainPalette.quiet)
+                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(TrainPalette.quietEdge) }
+        }
+        .containerIdentifier("train.unreadable")
+    }
+}

@@ -144,6 +144,50 @@ struct LiveWorkoutTests {
         _ = try LoggedWorkouts.validate(sent, now: at(25 * 60 + 6))
     }
 
+    @Test("A phone's clock put back during the workout still leaves one the server takes at once", arguments: [
+        // Two hours put back after the second set, and after the last.
+        (sets: [5, 50, -55, -20], start: -55), ([5, 20, 50], -10),
+    ])
+    func clockPutBack(sets: [Int], start: Int) throws {
+        var workout = TrainSample.workout([.init("a", sets: 5)])
+        for minute in sets { try workout.log(.repetitions(8), at: at(minute)) }
+        let sent = try #require(workout.submission(finishedAt: at(-10), keepBoth: false))
+        #expect(sent.startedAt == at(start) && sent.endedAt == at(-10))
+        #expect(sent.exercises.map(\.sets.count) == [sets.count])
+        _ = try LoggedWorkouts.validate(sent, now: at(-10))
+        // Nothing changes for a clock that was only put on, or not touched.
+        #expect(workout.submission(finishedAt: at(60), keepBoth: false)?.startedAt == at(0))
+    }
+
+    /// The server refuses a whole workout for a set of nought repetitions, no
+    /// seconds or no distance, so none may come to it from the plan or from last time.
+    @Test("A nought in the routine, or in last time's set, never costs the workout")
+    func noughts() throws {
+        let nought = LoggedSet(kind: "normal", weightKilograms: 0, repetitions: 0, durationSeconds: 0, distanceMetres: 0)
+        let kinds: [LiftEntryKind] = [.weighted, .timed, .distance, .distance]
+        let sample = TrainSample.start(kinds.enumerated().map { .init("\($0)", sets: 1, kind: $1, last: [nought]) })
+        var workout = LiveWorkout(TrainStartPayload(
+            schemaVersion: 1, routineID: "r", title: "Legs", exercises: kinds.indices.map {
+                .init(templateID: "\($0)", title: "\($0)", notes: nil, supersetID: nil, restSeconds: nil,
+                      targets: [$0 == 3 ? LoggedSet(kind: "normal") : nought])
+            }, figures: sample.figures, lastXP: nil), id: UUID(), at: at(0))
+        try workout.log(.repetitions(8), at: at(1))
+        try workout.log(.hold(seconds: 30), at: at(2))
+        for minute in [3, 5] {
+            // A run whose distance nobody knows is still logged by its time.
+            let run = try #require(workout.current)
+            workout.startClock(at: at(minute))
+            try workout.logDistance(run, at: at(minute + 1))
+        }
+        #expect(workout.current == nil)
+        workout.addSet(to: workout.blocks[0].id, id: UUID())
+        try workout.log(.repetitions(5), at: at(7))
+        let sent = try #require(workout.submission(finishedAt: at(8), keepBoth: false))
+        #expect(sent.exercises.map(\.sets.count) == [2, 1, 1, 1])
+        #expect(sent.exercises[0].sets[0].weightKilograms == 0)
+        _ = try LoggedWorkouts.validate(sent, now: at(8))
+    }
+
     @Test("A changed weight carries on to the sets still to come that held the old one")
     func weight() throws {
         var workout = TrainSample.workout([.init("a", sets: 4, kilograms: 80)])

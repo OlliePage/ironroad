@@ -1,10 +1,10 @@
 {
  "board": "5beee2b8a63353ce615cf208fc051e9eb714b432597c8164dfeac62562931379",
  "source": "ccf84b8cc39638aafa2ced3f33a0e3dccdf278e3ff4f167d52a4862bd33722ad",
- "photo": "7948c9a96eed8565b1e5dd8642992af91a3298ec5d89c2dfc9f6b64bf6cff1d8",
- "commit": "61cc0b55370ca14e478726244bdd634d8e8ec12d",
- "builtBy": "first-look builder and mender",
- "checkedBy": "independent checker of the first look, who also mended places and sizes",
+ "photo": "259605a377b356a867efd0e6a591e61824a9ea6154ed8ddd74e5a85ab0446f79",
+ "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "builtBy": "finish and Save builder",
+ "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
  "checkedOn": "2026-12-28",
  "results": {
   "tap-changes-the-card": {

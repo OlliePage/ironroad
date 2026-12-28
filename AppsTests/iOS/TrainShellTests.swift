@@ -33,16 +33,21 @@ struct TrainShellTests {
         })
     }
 
-    private static func store(_ client: SkillsAPIClient?, canLog: Bool = false) -> LiveWorkoutStore {
-        LiveWorkoutStore(.init(client: { client }, scope: { "one" }, energy: { nil }, isReady: true, canLog: canLog,
+    /// Never the app's own folder, which on this simulator may hold a real workout.
+    private static func files() -> LiveWorkoutFiles {
+        LiveWorkoutFiles(directory: FileManager.default.temporaryDirectory
+            .appendingPathComponent("train-shell-\(UUID().uuidString)", isDirectory: true))
+    }
+
+    private static func store(_ client: SkillsAPIClient?) -> LiveWorkoutStore {
+        LiveWorkoutStore(.init(client: { client }, scope: { "one" }, energy: { nil }, isReady: true,
                                defaults: UserDefaults(suiteName: "train-shell-\(UUID().uuidString)")!,
-                               files: LiveWorkoutFiles(directory: FileManager.default.temporaryDirectory
-                                   .appendingPathComponent("train-shell-\(UUID().uuidString)", isDirectory: true))))
+                               files: files()))
     }
 
     static func shell(width: CGFloat, page: ShellDestination, api: PhoneOutcomeAPIFake? = nil,
-                              workout: LiveWorkout? = nil, canLog: Bool = false, still: Date? = nil) async throws -> Shell {
-        let settings = settings(), store = store(client(), canLog: canLog), place = ShellPlace()
+                              workout: LiveWorkout? = nil, still: Date? = nil) async throws -> Shell {
+        let settings = settings(), store = store(client()), place = ShellPlace()
         await store.refreshHome()
         if let workout {
             store.adopt(home: TrainFixture.home, opened: nil, workout: workout, problem: nil)
@@ -91,7 +96,7 @@ struct TrainShellTests {
     @Test("In the middle of a set, the weight half typed and the rest running, any window keeps all three")
     func windows() async throws {
         let workout = try #require(TrainBoards.scene(for: .workoutUpright)).workout
-        let shell = try await Self.shell(width: 1_210, page: .train, workout: workout, canLog: true)
+        let shell = try await Self.shell(width: 1_210, page: .train, workout: workout)
         defer { shell.host.close() }
         shell.place.train.isWorkoutOpen = true
         let row = try #require(workout.current)
@@ -109,6 +114,32 @@ struct TrainShellTests {
             #expect(shell.store.workout == kept, "\(width)")
             if let folder = ProcessInfo.processInfo.environment["TRAIN_PHOTOS"] {
                 try windowPicture(shell.host.window).pngData()?.write(to: URL(fileURLWithPath: "\(folder)/window-\(width).png"))
+            }
+        }
+    }
+
+    @Test("The finish of a routine with a long name is whole in any window")
+    func finishWindows() async throws {
+        let drawn = try #require(TrainBoards.scene(for: .save)).workout
+        var kept = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(drawn)) as? [String: Any])
+        kept["title"] = "Shoulders, Arms and a Bit of Core"
+        let workout = try JSONDecoder().decode(LiveWorkout.self, from: JSONSerialization.data(withJSONObject: kept))
+        let shell = try await Self.shell(width: 1_210, page: .train, workout: workout)
+        defer { shell.host.close() }
+        shell.place.train.isWorkoutOpen = true
+        await shell.store.beginFinish()
+        for (width, height) in [(1_210, 834), (834, 1_194), (744, 1_133), (600, 834), (402, 874), (375, 667)] {
+            shell.host.window.frame = CGRect(x: 0, y: 0, width: width, height: height)
+            for asks in [false, true] {
+                shell.place.train.panel = asks ? .discard : nil
+                try await Self.settle()
+                if let folder = ProcessInfo.processInfo.environment["TRAIN_PHOTOS"] {
+                    try windowPicture(shell.host.window).pngData()?.write(to: URL(fileURLWithPath: "\(folder)/finish-\(width)\(asks ? "-discard" : "").png"))
+                }
+                let text = try PageReading(shell.host.window).text.lowercased()
+                for word in asks ? ["discard 16 sets", "brought back", "keep them"] : ["arms and a bit", "16 sets", "xp waiting", "shoulders 54", "keep going"] {
+                    #expect(text.contains(word), "\(width): \(word) in \(text)")
+                }
             }
         }
     }
@@ -206,11 +237,25 @@ struct TrainShellTests {
         #expect(store.opened?.routineID == "push-a")
     }
 
+    /// The first one here, in a gym with no signal: nothing of it was kept by an earlier START.
+    @Test("The routine on TRAIN's card starts with no signal, though it was never opened here")
+    func cardStartsWithNoSignal() async throws {
+        var isOffline = false
+        let store = Self.store(Self.client(isOffline: { isOffline }))
+        await store.refreshHome()
+        let host = try WorkoutViewHost(TrainPage(store: store, place: TrainPlace(), skills: .trainReview(TrainFixture.skills), openWorkout: {}))
+        defer { host.close() }
+        try await Self.settle()
+        isOffline = true
+        try? await store.start(routineID: "push-a")
+        #expect(store.workout?.title == "Push A")
+    }
+
     @Test("Signed out, TRAIN offers to connect and not a START that does nothing")
     func signedOut() async throws {
         var client: SkillsAPIClient? = Self.client()
         let store = LiveWorkoutStore(.init(client: { client }, scope: { "one" }, energy: { nil }, isReady: true,
-                                           defaults: UserDefaults(suiteName: "train-shell-\(UUID().uuidString)")!))
+                                           defaults: UserDefaults(suiteName: "train-shell-\(UUID().uuidString)")!, files: Self.files()))
         await store.refreshHome()
         client = nil
         await store.refreshHome()

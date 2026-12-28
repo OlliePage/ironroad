@@ -16,9 +16,6 @@ public enum WorkoutLogCopy {
     public static let tryAgain = "Try again"
     public static let warmUp = "Warm-up set"
     public static let sessionPays = "This session pays"
-    /// Until a set can be logged (`TrainBuild.canLog`), and the way out where Finish will stand.
-    public static let firstLook = "You can log your sets here in the next update. Nothing is saved yet."
-    public static let leave = "Leave"
 
     public static let finish = "Finish"
     public static let finishAll = "FINISH"
@@ -54,7 +51,57 @@ public enum WorkoutLogCopy {
         "The last workout on this \(device) could not be read. Its file has been kept."
     }
     public static func couldNotOpen(on device: String) -> String { "This \(device) could not open your last workout. Try again." }
-    public static func couldNotKeep(on device: String) -> String { "This \(device) could not keep your last change." }
+    /// Nearly always a full disk. The change is tried again with the next one,
+    /// and each time the player comes back to the app.
+    public static func couldNotKeep(on device: String) -> String {
+        "This \(device) could not keep your last change. Keep Ironroad open. If this stays, free some storage in Settings."
+    }
+    /// The same of finished ones that have not been sent.
+    public static func updateToSend(on device: String) -> String { "Update Ironroad to send a finished workout kept on this \(device)." }
+    public static func unsentCouldNotBeRead(on device: String) -> String {
+        "A finished workout on this \(device) could not be read, so it was not sent. Its file has been kept."
+    }
+
+    // The finish.
+    public static let saveWorkout = "SAVE WORKOUT", keepGoing = "Keep going", keepGoingAlone = "KEEP GOING", discard = "Discard"
+    public static let noSetsYet = "No sets yet"
+    public static let xpOnItsWay = "XP on its way"
+    public static let saved = "Saved"
+    public static func saved(on device: String) -> String { "Saved on this \(device)" }
+    public static let sendsWithSignal = "Sends when there is signal"
+    public static let alreadyInLog = "Already in your Log", keepOne = "KEEP ONE", keepBoth = "Keep both"
+
+    // In the Log until the server has it.
+    public static let waitingToBeSent = "Waiting to be sent"
+    public static let remove = "Remove", understood = "OK"
+    /// Why the server will never take it.
+    public static let refusedAsInvalid = "Ironroad could not take this workout, so it has no XP."
+    public static let refusedAsTooLarge = "This workout is too big to send, so it has no XP."
+    public static let refusedAsConflict = "Ironroad already has this workout with other sets in it."
+
+    public static func discard(sets count: Int) -> String { "Discard \(sets(count))?" }
+    /// Of the sets, and of a workout that is to be removed.
+    public static func cannotBeBroughtBack(_ count: Int) -> String {
+        count == 1 ? "It can't be brought back." : "They can't be brought back."
+    }
+    public static func keep(_ count: Int) -> String { count == 1 ? "Keep it" : "Keep them" }
+
+    /// "52 min", to the nearest, because the seconds are not shown.
+    public static func minutes(_ seconds: TimeInterval) -> String { "\(max(1, Int((seconds / 60).rounded()))) min" }
+
+    /// When one in the Log ended: "Today, 18:31".
+    static func ended(_ instant: Date, now: Date, calendar: Calendar = .current) -> String {
+        var clock = Date.FormatStyle.dateTime.hour().minute()
+        clock.timeZone = calendar.timeZone
+        let time = instant.formatted(clock)
+        if calendar.isDate(instant, inSameDayAs: now) { return "Today, \(time)" }
+        if let before = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(instant, inSameDayAs: before) {
+            return "Yesterday, \(time)"
+        }
+        var day = Date.FormatStyle.dateTime.day().month(.abbreviated).year()
+        day.timeZone = calendar.timeZone
+        return "\(instant.formatted(day)), \(time)"
+    }
 
     public static func sets(_ count: Int) -> String { count == 1 ? "1 set" : "\(count) sets" }
 
@@ -123,12 +170,16 @@ public enum WorkoutLogCopy {
     }
 
     static var all: [String] {
-        [title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp, sessionPays, firstLook, leave,
+        [title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp, sessionPays,
          finish, finishAll, allSetsDone, nextExercise, addSet, startNow, done, firstTime, xpWaiting, setHead, lastHead, xpHead,
          kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet,
          eachHand, added, ofHelp, restOver, restIsOver, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
          size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4), round(4, of: 6),
          updateToFinish(on: "iPhone"), damagedAndKept(on: "iPhone"), couldNotOpen(on: "iPhone"), couldNotKeep(on: "iPhone"),
+         updateToSend(on: "iPhone"), unsentCouldNotBeRead(on: "iPhone"), saveWorkout, keepGoing, keepGoingAlone, discard, noSetsYet, xpOnItsWay,
+         saved, saved(on: "iPhone"), sendsWithSignal, alreadyInLog, keepOne, keepBoth, waitingToBeSent, remove, understood, refusedAsInvalid,
+         refusedAsTooLarge, refusedAsConflict, discard(sets: 1), discard(sets: 16), cannotBeBroughtBack(1), cannotBeBroughtBack(16),
+         keep(1), keep(16), minutes(3_100),
          plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)]
     }
 

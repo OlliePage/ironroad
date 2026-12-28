@@ -6,9 +6,10 @@ enum TrainBuild {
     /// Whether this build has a TRAIN tab at all, whatever the server has
     /// switched on. True since the first look (`sh-train-first-look`).
     static let isReady = true
-    /// Whether a set can be logged. Until Save is finished START only shows the
-    /// workout: nothing is kept, sent or paid, and no permission is asked for.
-    static let canLog = false
+    /// Whether a workout can be logged. Without it START starts none, and
+    /// nothing is kept, sent or paid. True since workouts can be saved
+    /// (`sh-train-log-iphone`).
+    static let canLog = true
 }
 
 /// The workout in progress and what the TRAIN page shows. It has no screen:
@@ -31,6 +32,10 @@ final class LiveWorkoutStore {
         var restAlert: (any RestAlerting)?
         /// Whether alerts are allowed, asking the player if they never answered.
         var askForAlerts: () async -> Bool = { true }
+        /// How long the finish waits for figures newer than START's.
+        var figuresWait: Duration = .seconds(5)
+        /// How long the finish waits for the workout's result before it says that it is on its way.
+        var resultWait: Duration = .seconds(20)
     }
 
     enum HomeProblem: Equatable {
@@ -64,6 +69,14 @@ final class LiveWorkoutStore {
         let at: Date
     }
 
+    /// What the finish shows. It stands still from Finish until the player goes
+    /// on, or leaves it.
+    struct Finish: Equatable {
+        let workout: LiveWorkout
+        let figures: TrainFiguresPayload
+        let reading: LiveWorkoutScorer.Reading?
+    }
+
     private(set) var workout: LiveWorkout?
     /// What the workout pays so far. Nil when this app cannot work it out, and
     /// then every logged set is "XP waiting".
@@ -82,20 +95,28 @@ final class LiveWorkoutStore {
     @ObservationIgnored private var askedDuring: Date?
     @ObservationIgnored private var isAsking = false
     /// Finished and not sent yet, the oldest first.
-    private(set) var unsent: [UnsentWorkout] = []
+    var unsent: [UnsentWorkout] { outbox.workouts }
+    /// Finished ones on this device that this app cannot open.
+    var unreadable: [UnreadableWorkout] { outbox.unreadable }
+    private let outbox: WorkoutOutbox
+    /// The figures for the instant the workout ended. They are not kept with it:
+    /// one gone on with is priced as before.
+    private var finishFigures: TrainFiguresPayload?
+    /// The workout just saved, for its page alone. The workout itself is in the outbox.
+    private var ending: (finish: Finish, revision: Int)?
     private(set) var problem: DraftProblem?
     private(set) var home: TrainHomePayload?
     private(set) var homeProblem: HomeProblem?
     /// The routine open on its own page (iPad), as START would begin it.
     private(set) var opened: TrainStartPayload? {
         didSet {
-            plan = canLog ? opened.map { opened in
+            plan = opened.map { opened in
                 let workout = LiveWorkout(opened, id: UUID(), at: now)
                 return LiveWorkoutPresentation(workout: workout, reading: nil, road: try? LiveWorkoutScorer(opened.figures)?.road(workout, at: now))
-            } : nil
+            }
         }
     }
-    /// What doing it as planned would pay. Nil until a set can be logged.
+    /// What doing it as planned would pay.
     private(set) var plan: LiveWorkoutPresentation?
     /// The parts of Train the server has switched on, as last read for this account.
     private(set) var parts: TrainParts
@@ -108,6 +129,7 @@ final class LiveWorkoutStore {
 
     init(_ services: Services) {
         self.services = services
+        outbox = WorkoutOutbox(services)
         scope = services.scope()
         parts = Self.keptParts(scope, in: services.defaults)
         load()
@@ -116,7 +138,7 @@ final class LiveWorkoutStore {
     /// Whether there is a TRAIN tab. What was last read decides, so a phone
     /// with no signal keeps its tab, and nobody's tab comes and goes.
     var showsTrain: Bool {
-        services.isReady && (workout != nil || !unsent.isEmpty || TrainPart.allCases.contains { parts[$0] })
+        services.isReady && (workout != nil || !unsent.isEmpty || !unreadable.isEmpty || TrainPart.allCases.contains { parts[$0] })
     }
 
     /// Everything that keeps, sends or prices a set, or asks for a permission
@@ -135,18 +157,22 @@ final class LiveWorkoutStore {
     func load() {
         guard services.isReady, canLog else { return }
         if home == nil { home = services.files.keptHome(scope: scope) }
-        if let kept = try? services.files.unsent(scope: scope) { unsent = kept }
+        outbox.load(scope: scope)
         if let workout {
             if problem == .couldNotWrite { write(workout) }
             return
         }
         do {
             switch try services.files.readDraft(scope: scope) {
+            case .draft(let draft)? where unsent.contains { $0.id == Self.sentID(draft.body) }:
+                // The app closed after it was saved and before this was removed.
+                try services.files.removeDraft(scope: scope)
             case .draft(let draft)?:
                 revision = draft.revision
                 workout = draft.body
                 problem = nil
                 showFigures(draft.body)
+                if draft.body.finishedAt != nil { Task { await readFinishFigures() } }
             case .leftAlone?:
                 problem = .fromANewerApp
             case .damaged?:
@@ -210,6 +236,11 @@ final class LiveWorkoutStore {
     /// The player has ended it and wants none of it. The question comes first,
     /// on the screen.
     func discard() {
+        if let ending, savedQuestion != nil {
+            outbox.remove(Self.sentID(ending.finish.workout))
+            self.ending = nil
+            return
+        }
         guard canLog, workout != nil else { return }
         do { try services.files.removeDraft(scope: scope) } catch {
             // It would be back at the next opening, so it is not gone.
@@ -227,8 +258,135 @@ final class LiveWorkoutStore {
         road = nil
         strip = []
         hit = nil
+        finishFigures = nil
         followRest()
     }
+
+    // MARK: - The finish
+
+    /// Nil until Finish is pressed. After Save it is what was saved.
+    var finish: Finish? {
+        if let ending { return ending.finish }
+        guard let workout, workout.finishedAt != nil else { return nil }
+        return Finish(workout: workout, figures: finishFigures ?? workout.figures, reading: reading)
+    }
+
+    /// Whether there is a workout to show, one just saved included.
+    var hasPage: Bool { workout != nil || ending != nil }
+
+    /// What became of the workout on the finish. Nil before Save, and until the first answer.
+    var saved: WorkoutOutbox.Saved? { ending.flatMap { outbox.answers[Self.sentID($0.finish.workout)] } }
+    var isSaved: Bool { ending != nil }
+    var resultWait: Duration { services.resultWait }
+
+    private var savedQuestion: AlreadyInLogPayload? {
+        if case .alreadyInLog(let there)? = saved { there } else { nil }
+    }
+
+    static func sentID(_ workout: LiveWorkout) -> String { workout.id.uuidString.lowercased() }
+
+    /// Finish. When the workout ended is kept with it, so one left on this page
+    /// for an hour is no longer for it.
+    func beginFinish() async {
+        guard canLog, var workout else { return }
+        if workout.finishedAt == nil {
+            workout.finishedAt = now
+            write(workout)
+            self.workout = workout
+            hit = nil
+            showFigures(workout)
+            followRest()
+        }
+        await readFinishFigures()
+    }
+
+    /// What the server would pay it by at the instant that is sent. With no
+    /// answer in time, or none at all, the figures from START stand.
+    private func readFinishFigures() async {
+        guard let ended = workout, let finishedAt = ended.finishedAt, ended.hasLoggedSets, let client = services.client() else { return }
+        var seen: Set<String> = []
+        let ids = ended.blocks.map(\.templateID).filter { seen.insert($0).inserted }
+        let asked = scope, energy = services.energy(), wait = services.figuresWait
+        let began = ended.startedAt(finishedAt: finishedAt), instant = ended.endedAt(finishedAt: finishedAt)
+        let figures = await withTaskGroup(of: TrainFiguresPayload?.self) { group in
+            group.addTask { try? await client.trainFigures(ids: ids, startedAt: began, at: instant, energy: energy) }
+            group.addTask {
+                try? await Task.sleep(for: wait)
+                return nil
+            }
+            defer { group.cancelAll() }
+            return await group.next() ?? nil
+        }
+        guard let figures, asked == scope, workout == ended else { return }
+        finishFigures = figures
+        showFigures(ended)
+    }
+
+    /// Back to the workout as it was, with its clock still counting from START.
+    /// After Save this is only for one whose question was put away unanswered.
+    func keepGoing() {
+        var workout: LiveWorkout, saved: String?
+        if let ending, savedQuestion != nil {
+            workout = ending.finish.workout
+            revision = ending.revision
+            saved = Self.sentID(workout)
+        } else if let going = self.workout, going.finishedAt != nil {
+            workout = going
+        } else { return }
+        workout.finishedAt = nil
+        write(workout)
+        if let saved {
+            // With no draft on the disk the saved one is all there is.
+            guard problem == nil else { return }
+            outbox.remove(saved)
+            ending = nil
+        }
+        finishFigures = nil
+        self.workout = workout
+        showFigures(workout)
+        followRest()
+    }
+
+    /// Saves the finished workout and sends it. It is on the disk as what is to
+    /// be sent before it is gone as a workout in hand, so the app can close at
+    /// any moment and it is one workout. Nil when there is nothing to save, or
+    /// when it could not be written, and then it is still in hand.
+    func save() async -> WorkoutOutbox.Saved? {
+        guard canLog, let finish, let workout, let finishedAt = workout.finishedAt,
+              let submission = workout.submission(finishedAt: finishedAt, keepBoth: false) else { return nil }
+        do {
+            try outbox.add(UnsentWorkout(
+                id: submission.id, body: APIJSONCoding.encode(submission), title: submission.title, startedAt: submission.startedAt,
+                endedAt: submission.endedAt, setCount: workout.setsDone, previewXP: finish.reading?.total))
+        } catch {
+            problem = .couldNotWrite
+            return nil
+        }
+        // One left behind is taken away when the disk is next read (`load`).
+        try? services.files.removeDraft(scope: scope)
+        ending = (finish, revision)
+        forgetWorkout()
+        await outbox.send()
+        return outbox.answers[submission.id]
+    }
+
+    /// The player is done with the finish, whatever became of what was saved.
+    func leaveFinish() { ending = nil }
+
+    // MARK: - Not sent yet
+
+    func sendUnsent() async {
+        guard services.isReady, canLog else { return }
+        await outbox.send()
+    }
+
+    /// Which to keep, where the Log has one like it.
+    func answer(_ id: String, saveBoth: Bool) async -> WorkoutOutbox.Saved? { await outbox.answer(id, saveBoth: saveBoth) }
+
+    /// One the server will not take, or has asked about. Only the player does this.
+    func removeUnsent(_ id: String) { outbox.remove(id) }
+
+    func removeUnreadable(_ unreadable: UnreadableWorkout) { outbox.remove(unreadable) }
 
     // MARK: - The rest's alert
 
@@ -236,7 +394,7 @@ final class LiveWorkoutStore {
     /// has an alert. This is the one place it is set, moved and taken away.
     private func followRest() {
         guard canLog, let isAway else { return }
-        guard let workout, let rest = workout.rest, rest.endsAt > now else {
+        guard let workout, workout.finishedAt == nil, let rest = workout.rest, rest.endsAt > now else {
             services.restAlert?.cancel()
             return
         }
@@ -311,7 +469,8 @@ final class LiveWorkoutStore {
     }
 
     private func read(_ workout: LiveWorkout, _ scorer: LiveWorkoutScorer?) -> LiveWorkoutScorer.Reading? {
-        guard let reading = try? scorer?.read(workout, at: now) else { return nil }
+        let ended = workout.finishedAt.map(workout.endedAt)
+        guard let reading = try? scorer?.read(workout, at: ended ?? now, isFinishing: ended != nil) else { return nil }
         #if DEBUG
         if let asDrawn {
             var rows = reading.rows, total = reading.total
@@ -323,7 +482,7 @@ final class LiveWorkoutStore {
                     total += drawn - xp
                 }
             }
-            return .init(total: total, xpBySkill: reading.xpBySkill, rows: rows, sums: reading.sums, distanceXP: reading.distanceXP)
+            return .init(total: total, xpBySkill: skillsAsDrawn ?? reading.xpBySkill, rows: rows, sums: reading.sums, distanceXP: reading.distanceXP)
         }
         #endif
         return reading
@@ -334,10 +493,12 @@ final class LiveWorkoutStore {
     /// skill, so some are an XP or two from the scorer's: this gives the board's
     /// for an exercise, a weight and a count.
     @ObservationIgnored var asDrawn: ((String, Double?, Int) -> Double?)?
+    /// The same by skill, on the finish.
+    @ObservationIgnored var skillsAsDrawn: [Skill: Double]?
     #endif
 
     private func showFigures(_ workout: LiveWorkout) {
-        let scorer = LiveWorkoutScorer(workout.figures)
+        let scorer = LiveWorkoutScorer(finishFigures ?? workout.figures)
         showFigures(workout, scorer, read(workout, scorer))
     }
 
@@ -422,33 +583,24 @@ final class LiveWorkoutStore {
     }
 
     /// Starts `routineID`. A workout already going is never replaced, on screen
-    /// or on disk, but one only looked at makes way for another routine's. Once
-    /// this returns there is a workout to open; otherwise it throws.
+    /// or on disk. Once this returns there is a workout to open; otherwise it throws.
     func start(routineID: String) async throws {
-        guard try isFree(for: routineID) else { return }
+        guard canLog else { throw CancellationError() }
+        guard try mayStart() else { return }
         let payload = try await payload(routineID: routineID)
-        guard try isFree(for: routineID) else { return }
+        guard try mayStart() else { return }
         let started = LiveWorkout(payload, id: UUID(), at: now)
-        if canLog {
-            write(started)
-            showFigures(started)
-        }
+        write(started)
+        showFigures(started)
         workout = started
     }
 
     /// Whether another workout may begin. Throws when there is one on the disk
     /// that this app cannot open.
-    private func isFree(for routineID: String) throws -> Bool {
+    private func mayStart() throws -> Bool {
         load()
         if let problem, problem == .fromANewerApp || problem == .couldNotOpen { throw problem }
-        return workout.map { !canLog && $0.routineID != routineID } ?? true
-    }
-
-    /// Closes a workout that was only looked at. One whose sets can be logged is
-    /// never dropped this way: that is Finish's to do, or Discard's.
-    func leave() {
-        guard !canLog else { return }
-        workout = nil
+        return workout == nil
     }
 
     #if DEBUG
@@ -476,7 +628,8 @@ final class LiveWorkoutStore {
         scope = next
         hasAskedForRoutines = false
         forgetWorkout()
-        unsent = []
+        ending = nil
+        outbox.load(scope: next)
         home = nil
         homeProblem = nil
         opened = nil

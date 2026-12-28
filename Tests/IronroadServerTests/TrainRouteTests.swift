@@ -204,6 +204,9 @@ struct TrainRouteTests {
         try server.refused(.conflict, "already_in_log", answer)
         let named = try APIJSONCoding.decode(AlreadyInLogPayload.self, from: answer.body)
         #expect(named.workoutID == there && named.title == title && named.startedAt == startedAt)
+        // The app shows the time its row in the Log shows.
+        let row = try #require(try await server.log().first { $0.id == there })
+        #expect(named.endedAt == row.endedAt)
         #expect(try await !server.kept())
         #expect(try await server.log().count == before)
         #expect(try await server.send(lift(keepBoth: true)).status == .ok)

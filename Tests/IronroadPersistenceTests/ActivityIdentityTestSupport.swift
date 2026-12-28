@@ -11,9 +11,9 @@ import Testing
 /// `ActivityMatching.Rules.v1`.
 let t0 = Date(timeIntervalSince1970: 86_400 * 20_350 + 9.5 * 3600)
 
-func hevyRow(_ index: Int = 4, activity: ActivityType = .rowing, active: Double? = 300, metres: Double? = 1000) -> ActivityAwardRequest {
+func hevyRow(_ index: Int = 4, workout: String = "w", activity: ActivityType = .rowing, active: Double? = 300, metres: Double? = 1000) -> ActivityAwardRequest {
     ActivityAwardRequest(record: ActivityRecord(
-        recordID: "hevy-w-\(index)", source: .hevy, sourceWorkoutID: "w", activity: activity,
+        recordID: "hevy-\(workout)-\(index)", source: .hevy, sourceWorkoutID: workout, activity: activity,
         windowStart: t0, windowEnd: t0.addingTimeInterval(5400), windowIsExact: false, occurredAt: t0.addingTimeInterval(5400),
         activeSeconds: active, elapsedSeconds: nil, distanceMetres: metres, averageWatts: nil), rulesVersion: 6)
 }

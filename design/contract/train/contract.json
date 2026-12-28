@@ -421,7 +421,8 @@
      "kind": "motion",
      "text": "The sheet slides up from the foot. Photograph at 0, 130 and 260 ms: out of sight, part way up, still."
     }
-   ]
+   ],
+   "clock": "18:32"
   },
   "FinishEmpty": {
    "board": "FinishEmpty",
@@ -466,7 +467,8 @@
      "kind": "behaviour",
      "text": "Discard ends the workout at once with no question, because no set would be lost. Nothing goes in the Log and no XP is paid."
     }
-   ]
+   ],
+   "clock": "17:43"
   },
   "FinishNoSignal": {
    "board": "FinishNoSignal",
@@ -506,7 +508,8 @@
      "kind": "behaviour",
      "text": "DONE closes the page. The workout is sent by itself when there is signal, with nothing to press, and is paid once. Closing or restarting the app before then does not lose it."
     }
-   ]
+   ],
+   "clock": "18:32"
   },
   "FinishTwice": {
    "board": "FinishTwice",
@@ -556,7 +559,8 @@
      "kind": "motion",
      "text": "The sheet slides up from the foot. Photograph at 0, 130 and 260 ms: out of sight, part way up, still."
     }
-   ]
+   ],
+   "clock": "18:32"
   },
   "FinishWaiting": {
    "board": "FinishWaiting",
@@ -596,7 +600,8 @@
      "kind": "behaviour",
      "text": "It shows only when the result has not come within 20 seconds of Save. If the result comes while it is open, the result opens in its place. After DONE the ordinary message announces it later, once."
     }
-   ]
+   ],
+   "clock": "18:32"
   },
   "Hit": {
    "board": "Hit",
@@ -735,7 +740,8 @@
      "text": "Home's levels, bars and XP are the ones held before the workout began. Logging sets, shrinking the workout and looking at Home changes none of them.",
      "ruling": "3d0a2676-f23c-446b-a5b5-dae4b3e24ccf"
     }
-   ]
+   ],
+   "clock": "18:06"
   },
   "Kind": {
    "board": "Kind",
@@ -1174,7 +1180,8 @@
      "kind": "behaviour",
      "text": "Tapping an exercise shows its sets with the weights and reps that were logged."
     }
-   ]
+   ],
+   "clock": "18:35"
   },
   "LogRowIronroad": {
    "board": "LogRowIronroad",
@@ -1224,7 +1231,8 @@
      "kind": "behaviour",
      "text": "A long workout name wraps beside the XP and the badge. It is never cut or dotted."
     }
-   ]
+   ],
+   "clock": "18:34"
   },
   "LogRowWaiting": {
    "board": "LogRowWaiting",
@@ -1269,7 +1277,8 @@
      "kind": "layout",
      "text": "The other rows match LogRowIronroad, each with its own badge."
     }
-   ]
+   ],
+   "clock": "18:34"
   },
   "Main": {
    "board": "Main",
@@ -1398,9 +1407,11 @@
     {
      "id": "save-pours",
      "kind": "motion",
-     "text": "After SAVE WORKOUT the total pours into one skill after another, as on the iPhone boards Rush and RushUp. A level that goes up changes as its own bar passes the end."
+     "text": "After SAVE WORKOUT the total pours into one skill after another, as on the iPhone boards Rush and RushUp. A level that goes up changes as its own bar passes the end.",
+     "slice": "2"
     }
-   ]
+   ],
+   "clock": "18:32"
   },
   "PadFinishDiscard": {
    "board": "PadFinishDiscard",
@@ -1430,7 +1441,8 @@
      "kind": "behaviour",
      "text": "'Keep them', or a tap outside the card, closes it and changes nothing. 'Discard' throws the workout away and returns to TRAIN. It asks once only."
     }
-   ]
+   ],
+   "clock": "18:32"
   },
   "PadFinishNoSignal": {
    "board": "PadFinishNoSignal",
@@ -1465,7 +1477,8 @@
      "kind": "behaviour",
      "text": "The workout is sent by itself when signal returns, once only, with nothing to tap."
     }
-   ]
+   ],
+   "clock": "18:32"
   },
   "PadFinishTwice": {
    "board": "PadFinishTwice",
@@ -1500,7 +1513,8 @@
      "kind": "behaviour",
      "text": "'KEEP ONE' keeps the one in the Log and pays no XP for this copy. 'Keep both' saves this one as its own entry."
     }
-   ]
+   ],
+   "clock": "18:32"
   },
   "PadPlan": {
    "board": "PadPlan",
@@ -3011,7 +3025,8 @@
      "kind": "behaviour",
      "text": "The workout does not end by itself. The clock runs until FINISH is tapped, and tapping another exercise in the list still opens it."
     }
-   ]
+   ],
+   "clock": "18:31"
   },
   "PadSetsCable": {
    "board": "PadRest",
@@ -3428,7 +3443,8 @@
      "kind": "behaviour",
      "text": "The workout in progress is not in the Log's list until it is saved."
     }
-   ]
+   ],
+   "clock": "18:06"
   },
   "PickDone": {
    "board": "RunPick",
@@ -6365,7 +6381,8 @@
      "text": "No button names an exercise, the kind of workout, the routine or the iPhone.",
      "ruling": "6f205301-d0b6-4772-b507-d83354c89da0"
     }
-   ]
+   ],
+   "clock": "18:32"
   },
   "SetsAllDone": {
    "board": "SetsAllDone",
@@ -6411,7 +6428,8 @@
      "text": "There is no 'Swap' here, the same as on the iPad, because no set is left to swap. It returns with 'Add a set'.",
      "slice": "5"
     }
-   ]
+   ],
+   "clock": "18:31"
   },
   "SetsBody": {
    "board": "SetsBody",

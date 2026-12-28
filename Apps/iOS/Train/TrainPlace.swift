@@ -12,13 +12,14 @@ final class TrainPlace {
         case weight(LiveWorkout.RowReference)
         case kind(LiveWorkout.RowReference)
         case entry(LiveWorkout.RowReference, EntryField)
-        case finish, discard
+        /// The question on the finish.
+        case discard
 
         /// The set it is about.
         var row: LiveWorkout.RowReference? {
             switch self {
             case .weight(let row), .kind(let row), .entry(let row, _): row
-            case .finish, .discard: nil
+            case .discard: nil
             }
         }
     }

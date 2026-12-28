@@ -2352,6 +2352,50 @@ extension PhoneOutcomeInboxTests {
         #expect(offline.presentedDetail == nil && offline.banner == nil)
     }
 
+    @Test("The result of a workout just saved opens by itself, whenever the server has it")
+    func savedResultOpens() async throws {
+        let outcome = try phoneOutcomeFixture(), workoutID = try #require(outcome.workoutID)
+        func saved(_ inbox: PhoneOutcomeInbox, refresh: @escaping () async -> Void = {}, isAwaited: @escaping () -> Bool = { true }) -> SavedResult {
+            SavedResult(inbox: inbox, connection: { .isolated }, refresh: refresh, isAwaited: isAwaited, pause: .milliseconds(1))
+        }
+        // Paid at once, and the server said which result it is.
+        let named = PhoneOutcomeInbox(clientProvider: { [api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+                                                                                  outcomes: [outcome.id: outcome])] in api })
+        await saved(named).open(.scored(workoutID: workoutID, resultID: outcome.id))
+        #expect(named.presentedDetail == .canonical(outcome))
+
+        // Paid later: it is there on the third time of asking.
+        for answer in [.pending(workoutID: workoutID), .scored(workoutID: workoutID, resultID: nil)] as [WorkoutOutbox.Saved] {
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0), outcomes: [outcome.id: outcome])
+            let inbox = PhoneOutcomeInbox(clientProvider: { api }), late = try phoneOutcomeList([outcome], unseenCount: 1)
+            var asked = 0
+            await saved(inbox, refresh: {
+                asked += 1
+                if asked == 3 { await api.setUnseen(late) }
+                await inbox.refresh()
+            }).open(answer)
+            #expect(asked == 3)
+            #expect(inbox.presentedDetail == .canonical(outcome))
+        }
+    }
+
+    @Test("It opens nothing over a player who has gone on, nor for a workout that was not sent")
+    func savedResultStaysAway() async throws {
+        let outcome = try phoneOutcomeFixture(), workoutID = try #require(outcome.workoutID), list = try phoneOutcomeList([outcome], unseenCount: 1)
+        let api = PhoneOutcomeAPIFake(unseen: list, outcomes: [outcome.id: outcome])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        var isOpen = true
+        let saved = SavedResult(inbox: inbox, connection: { .isolated }, refresh: {
+            await inbox.refresh()
+            isOpen = false
+        }, isAwaited: { isOpen }, pause: .milliseconds(1))
+        await saved.open(.waitingForSignal)
+        await saved.open(.setAside(UnsentWorkout.invalid))
+        #expect(isOpen)
+        await saved.open(.pending(workoutID: workoutID))
+        #expect(!isOpen && inbox.presentedDetail == nil)
+    }
+
     @Test("A result another screen shows raises no banner and opens nothing, and that screen may mark it seen")
     func shownElsewhere() async throws {
         let outcome = try phoneOutcomeFixture()

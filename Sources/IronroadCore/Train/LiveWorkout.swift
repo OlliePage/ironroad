@@ -135,7 +135,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
             return Block(
                 id: makeID(), templateID: exercise.templateID, title: exercise.title, notes: exercise.notes,
                 supersetID: exercise.supersetID, restSeconds: exercise.restSeconds ?? Self.usualRest,
-                rows: exercise.targets.enumerated().map { index, target in
+                rows: exercise.targets.enumerated().map { index, planned in
+                    let target = planned.possible
                     guard isDistance else { return SetRow(id: makeID(), target: target, set: target) }
                     // The routine's distance, else last time's. Its planned time is
                     // not carried over: a time here means the player typed one.
@@ -144,7 +145,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
                         ?? LastTime.set(index, of: exercise.targets, in: last)?.distanceMetres
                         ?? last.last?.distanceMetres
                     return SetRow(id: makeID(), target: target,
-                                  set: target.with { $0.distanceMetres = metres; $0.durationSeconds = nil })
+                                  set: target.with { $0.distanceMetres = metres; $0.durationSeconds = nil }.possible)
                 })
         }
         front = blocks.first?.id
@@ -182,6 +183,14 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     }
 
     public var hasLoggedSets: Bool { blocks.contains { $0.loggedCount > 0 } }
+
+    /// The sets done, as the exercises' own lines count them: warm-ups only
+    /// where there is nothing else.
+    public var setsDone: Int {
+        let done = blocks.flatMap(\.rows).filter { $0.loggedAt != nil }
+        let working = done.count { !$0.set.isWarmUp }
+        return working == 0 ? done.count : working
+    }
 
     private var lastLoggedAt: Date? { blocks.flatMap(\.rows).compactMap(\.loggedAt).max() }
 
@@ -362,6 +371,15 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
             lastLoggedAt?.addingTimeInterval(Self.longestTail) ?? finishedAt)
     }
 
+    /// START, unless the phone's clock was put back past it since. Then the
+    /// first set logged by the clock put right is the best that is known: a
+    /// workout that ends before it starts is one the server never takes.
+    public func startedAt(finishedAt: Date) -> Date {
+        let end = endedAt(finishedAt: finishedAt)
+        guard startedAt > end else { return startedAt }
+        return min(end, blocks.flatMap(\.rows).compactMap(\.loggedAt).min() ?? end)
+    }
+
     /// Only what was logged, in the workout's order. Nil when nothing was.
     public func submission(finishedAt: Date, keepBoth: Bool) -> LoggedWorkoutSubmission? {
         let exercises = blocks.compactMap { block -> LoggedWorkoutSubmission.Exercise? in
@@ -372,7 +390,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         guard !exercises.isEmpty else { return nil }
         return LoggedWorkoutSubmission(
             schemaVersion: LoggedWorkouts.schemaVersion, id: id.uuidString.lowercased(), routineID: routineID, title: title,
-            startedAt: startedAt, endedAt: endedAt(finishedAt: finishedAt), keepBoth: keepBoth, exercises: exercises)
+            startedAt: startedAt(finishedAt: finishedAt), endedAt: endedAt(finishedAt: finishedAt), keepBoth: keepBoth, exercises: exercises)
     }
 }
 
@@ -385,6 +403,18 @@ extension LoggedSet {
         var repetitions: Int?
         var durationSeconds: Double?
         var distanceMetres: Double?
+    }
+
+    /// Without the figures no set can have. The server refuses the whole
+    /// workout for one, and these come from a routine or from last time, where
+    /// a nought says only that nothing was filled in.
+    var possible: LoggedSet {
+        with { set in
+            if let count = set.repetitions, !(1...LoggedWorkoutLimits.repetitions).contains(count) { set.repetitions = nil }
+            if let seconds = set.durationSeconds, !(LoggedWorkoutLimits.shortest...LoggedWorkoutLimits.length).contains(seconds) { set.durationSeconds = nil }
+            if let metres = set.distanceMetres, !(metres > 0 && metres <= LoggedWorkoutLimits.metres) { set.distanceMetres = nil }
+            if let weight = set.weightKilograms, !(0...LoggedWorkoutLimits.kilograms).contains(weight) { set.weightKilograms = nil }
+        }
     }
 
     func with(_ change: (inout Fields) -> Void) -> LoggedSet {

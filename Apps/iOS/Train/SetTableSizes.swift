@@ -8,6 +8,8 @@ struct SetTableSizes {
     let total: CGFloat, last: CGFloat
     let road: CGFloat, marker: CGFloat, markerIcon: CGFloat, markerEdge: CGFloat, tick: CGSize
     /// How far the last level's ring reaches past the end of the road.
+    /// Last time's tick stands where last time ended, and on a short road only
+    /// this keeps a ring off it.
     let ringPast: CGFloat
     /// From the total to the road, and from the road to what follows.
     let roadGaps: (above: CGFloat, below: CGFloat)
@@ -76,7 +78,7 @@ struct SetTableSizes {
         plate: 52, platePadding: 17, plateCorner: 10, plateText: 40, plateInset: 88)
 
     static let narrow = SetTableSizes(
-        total: 54, last: 26, road: 8, marker: 46, markerIcon: 34, markerEdge: 3, tick: CGSize(width: 3, height: 16), ringPast: 0, roadGaps: (12, 18),
+        total: 54, last: 26, road: 8, marker: 46, markerIcon: 34, markerEdge: 3, tick: CGSize(width: 3, height: 16), ringPast: 17, roadGaps: (12, 18),
         picture: 72, name: 34, rest: 22,
         head: 30, headText: 20, row: 44, rowGap: 3, inset: 14, trailing: 14, columnGap: 12,
         block: 38, blockCorner: 9, blockText: 27, blockGap: 0,

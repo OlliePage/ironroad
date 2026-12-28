@@ -32,7 +32,7 @@ struct PadWorkoutList: View {
         return Button { open(block.id) } label: {
             PadExerciseRow(templateID: block.templateID, name: page.name(block), facts: IronroadStyle.wordsText(page.facts(block), size: 17),
                            xp: arrangement == .column ? page.paidOrToCome(block) : page.toCome(block),
-                           isInFront: isInHand, isUpright: isUpright && arrangement == .column)
+                           isInFront: isInHand, isUpright: isUpright && arrangement == .column, height: arrangement == .pairs ? 74 : 76)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("train.exercise")
@@ -47,6 +47,8 @@ struct PadExerciseRow: View {
     let xp: String?
     let isInFront: Bool
     var isUpright = false
+    var height: CGFloat = 76
+    var xpColour = TrainPalette.heads
 
     var body: some View {
         HStack(spacing: isUpright ? 8 : 10) {
@@ -64,12 +66,12 @@ struct PadExerciseRow: View {
             if let xp {
                 IronroadStyle.numberText(xp, size: 20)
                     .font(IronroadStyle.gameFont(size: 20))
-                    .foregroundStyle(isInFront ? IronroadStyle.figure : TrainPalette.heads)
+                    .foregroundStyle(isInFront ? IronroadStyle.figure : xpColour)
                     .fixedSize()
             }
         }
         .padding(EdgeInsets(top: 7, leading: 6, bottom: 7, trailing: 12))
-        .frame(minHeight: isUpright ? 84 : 76)
+        .frame(minHeight: isUpright ? 84 : height)
         .background {
             let shape = RoundedRectangle(cornerRadius: 8)
             shape.fill(isInFront ? TrainPalette.chosenRow : TrainPalette.row)
@@ -88,6 +90,8 @@ struct PadPanelCard<Content: View>: View {
     let page: CGSize
     let size: CGSize
     let side: Side
+    /// From the card to its button, where it is above and there is room.
+    var gap: CGFloat = 24
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -118,7 +122,7 @@ struct PadPanelCard<Content: View>: View {
             let x = min(max(8, anchor.midX - size.width / 2), max(8, page.width - size.width - 8))
             // Closer to its button where a keyboard leaves little room, because below it would hide the strip.
             let room = anchor.minY - size.height, isAbove = room >= 0
-            let frame = CGRect(x: x, y: isAbove ? room - min(24, max(12, room)) : anchor.maxY + 16, width: size.width, height: size.height)
+            let frame = CGRect(x: x, y: isAbove ? room - min(gap, max(12, room)) : anchor.maxY + 16, width: size.width, height: size.height)
             return (frame, CGPoint(x: anchor.midX - x, y: isAbove ? size.height + 4 : -4), .degrees(isAbove ? 0 : 180))
         case .beside:
             let (frame, isRight) = LogPageLayout.floating(size, beside: anchor, gap: 14, in: page)

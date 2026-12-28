@@ -8,8 +8,20 @@ extension TrainFixture.Board {
     var log: [WorkoutDetailPayload]? {
         switch self {
         case .logRow, .logDetail: [TrainLogBoards.pushA, TrainLogBoards.swim, TrainLogBoards.pullB]
+        case .logRowWaiting: [TrainLogBoards.swim, TrainLogBoards.pullB]
+        // The board's Home has read its Log and found it empty.
+        case .shrunkOnHome: []
         case .shrunkOnLog: [TrainLogBoards.swim, TrainLogBoards.run, TrainLogBoards.pullB]
         default: nil
+        }
+    }
+
+    /// Finish has been pressed.
+    var isFinish: Bool {
+        switch self {
+        case .save, .finishEmpty, .finishDiscard, .finishNoSignal, .finishWaiting, .finishTwice, .padFinish, .padFinishDiscard,
+             .padFinishNoSignal, .padFinishTwice: true
+        default: false
         }
     }
 
@@ -22,7 +34,7 @@ extension TrainFixture.Board {
     /// What is open there, as `--ironroad-open=` would name it.
     var logWords: [String]? {
         switch self {
-        case .logRow: ["log", "plain"]
+        case .logRow, .logRowWaiting: ["log", "plain"]
         case .logDetail: ["log", "plain", "workout", "0"]
         case .shrunkOnLog: ["log", "plain", "workout", "2", "exercise", "0"]
         default: nil
@@ -83,6 +95,13 @@ enum TrainLogBoards {
     private static func three(_ kilograms: Double, _ repetitions: Int) -> [(Double, Int, Double)] {
         Array(repeating: (kilograms, repetitions, 1), count: 3)
     }
+
+    /// Push A before it has been sent, which its row is all there is to see of.
+    static let waiting: UnsentWorkout = {
+        let end = ended(12, 18, 32)
+        return UnsentWorkout(id: UUID().uuidString.lowercased(), body: Data("{}".utf8), title: "Push A", startedAt: end.addingTimeInterval(-52 * 60),
+                             endedAt: end, setCount: 16, previewXP: 12_450)
+    }()
 
     static let pushA: WorkoutDetailPayload = {
         var detail = workout(

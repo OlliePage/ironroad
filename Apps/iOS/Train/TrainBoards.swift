@@ -78,6 +78,8 @@ enum TrainBoards {
             (machine.id, 65, 10, [1_558]), (machine.id, 67.5, 8, [1_360, 1_551, 1_745, 1_943, 2_145]),
             (weightedDip.id, 10, 8, [1_643]), (weightedDip.id, 12.5, 6, [1_300, 1_537, 1_781, 2_029, 2_284]),
             (assistedDip.id, 20, 8, [1_349]), (assistedDip.id, 17.5, 6, [1_109, 1_311, 1_519, 1_731, 1_948]),
+            // Only the finish says to an XP what these three pay.
+            ("422B08F1", TrainFixture.board?.isFinish == true ? 10 : 0, 15, [625.0 / 3]),
             (pushUp.id, nil, 13, [1_350, 1_471, 1_594, 1_719, 1_846]),
             // By fives of seconds.
             (plank.id, nil, 7, [638, 744, 853, 965, 1_080]),
@@ -97,7 +99,18 @@ enum TrainBoards {
         return drawn + Skill.allCases.filter { skill in !drawn.contains { $0.skill == skill } }.map { ($0, 62, 30_000) }
     }()
 
-    static func payload(_ lifts: [Lift], title: String = "Push A", lastXP: Double = 11_571, trainingMultiplier: Double? = nil) -> TrainStartPayload {
+    /// The finish has other levels than the workout's boards.
+    private static let finishLevels: [(skill: Skill, level: Int, xpLeft: Int)] = levels.map { level in
+        switch level.skill {
+        case .triceps: TrainFixture.skills.first { $0.skill == .triceps }!
+        case .shoulders: (skill: Skill.shoulders, level: 54, xpLeft: Int(0.70001 * Double(LevelCurve.xp(forLevel: 55) - LevelCurve.xp(forLevel: 54))))
+        default: level
+        }
+    }
+    static let finishGains: [Skill: Double] = [.chest: 4_078, .triceps: 5_155, .shoulders: 3_217]
+
+    static func payload(_ lifts: [Lift], title: String = "Push A", lastXP: Double = 11_571, trainingMultiplier: Double? = nil,
+                        levels: [(skill: Skill, level: Int, xpLeft: Int)] = levels) -> TrainStartPayload {
         let player = TrainPlayerFigures(
             schemaVersion: 1, scoringVersion: 9, instant: TrainFixture.instant, bodyMassKilograms: 82, energyMultiplier: 1,
             trainingMultiplier: trainingMultiplier, comebackMultiplier: nil, drinkMultiplier: nil,
@@ -160,7 +173,7 @@ enum TrainBoards {
         typealias Board = TrainFixture.Board
         // On an iPad on its side the boards are two minutes later.
         let gone: TimeInterval = [Board.padSet, .padCable, .padDumbbell, .padSprint].contains(board) ? 1_570
-            : [.allDone, .padAllDone].contains(board) ? 3_080 : 1_450
+            : [.allDone, .padAllDone].contains(board) ? 3_080 : board == .finishEmpty ? 180 : board.isFinish ? 3_100 : 1_450
         /// `rested` is how long ago the last set was: 54 seconds leaves 1:36 of 2:30.
         func make(_ lifts: [Lift], _ done: [[Done]], rested: TimeInterval? = 54, payload: TrainStartPayload? = nil) -> LiveWorkout {
             var workout = LiveWorkout(payload ?? Self.payload(lifts), id: UUID(), at: TrainFixture.instant.addingTimeInterval(-gone))
@@ -226,7 +239,14 @@ enum TrainBoards {
             if board == .sprintRunning { workout.startClock(at: TrainFixture.instant.addingTimeInterval(-74)) }
             return Scene(workout: workout)
         case .shrunkOnHome, .shrunkOnLog: return Scene(workout: make(push, [started + [Done(8)]]))
-        case .home, .noSignal, .padHome, .padPick, .padPlan, .logRow, .logDetail: return nil
+        case .save, .finishEmpty, .finishDiscard, .finishNoSignal, .finishWaiting, .finishTwice, .padFinish, .padFinishDiscard,
+             .padFinishNoSignal, .padFinishTwice:
+            let isEmpty = board == .finishEmpty
+            var workout = make(push, isEmpty ? [] : [started + [Done(9), Done(7)], three(10), three(8), three(15), three(12)],
+                               payload: payload(push, levels: finishLevels))
+            workout.finishedAt = TrainFixture.instant
+            return Scene(workout: workout, panel: board == .finishDiscard || board == .padFinishDiscard ? .discard : nil)
+        case .train, .home, .noSignal, .padHome, .padPick, .padPlan, .logRow, .logDetail, .logRowWaiting: return nil
         }
     }
 }

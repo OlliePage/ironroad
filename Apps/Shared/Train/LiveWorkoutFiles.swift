@@ -18,8 +18,15 @@ struct UnsentWorkout: Codable, Sendable, Equatable, Identifiable {
     let previewXP: Double?
     /// The server has one like it already, and the player has not said which to keep.
     var question: AlreadyInLogPayload?
-    /// Why the server will not take it. It is kept, and not sent again.
+    /// Why the server will not take it: one of the words below. It is kept, and not sent again.
     var setAsideReason: String?
+    /// When the server first said that it ends in the future (`WorkoutOutbox.longestWait`).
+    var firstRefusedAt: Date?
+
+    static let invalid = "invalid", tooLarge = "tooLarge", conflict = "conflict"
+
+    /// It goes by itself, with nothing for the player to say.
+    var isWaiting: Bool { question == nil && setAsideReason == nil }
 
     init(id: String, body: Data, title: String, startedAt: Date, endedAt: Date, setCount: Int, previewXP: Double?,
          question: AlreadyInLogPayload? = nil, setAsideReason: String? = nil) {
@@ -34,6 +41,14 @@ struct UnsentWorkout: Codable, Sendable, Equatable, Identifiable {
         self.question = question
         self.setAsideReason = setAsideReason
     }
+}
+
+/// A finished workout whose file makes no sense to this app. It is never sent
+/// and never deleted.
+struct UnreadableWorkout: Equatable, Identifiable {
+    let file: String
+    let isFromANewerApp: Bool
+    var id: String { file }
 }
 
 /// Train on this device's disk: the workout in progress, the finished ones not
@@ -75,20 +90,28 @@ struct LiveWorkoutFiles {
     // MARK: - Finished, and not sent yet
 
     /// The oldest first. A file this app cannot make sense of stays where it
-    /// is, for the app that wrote it.
-    func unsent(scope: String) throws -> [UnsentWorkout] {
+    /// is, for the app that wrote it, and is named.
+    func unsent(scope: String) throws -> (workouts: [UnsentWorkout], unreadable: [UnreadableWorkout]) {
+        struct Version: Decodable { let schemaVersion: Int }
         let names: [String]
         do {
             names = try FileManager.default.contentsOfDirectory(atPath: folder(scope).path)
         } catch CocoaError.fileReadNoSuchFile {
-            return []
+            return ([], [])
         } catch {
             throw Problem.notReadableYet
         }
-        return try names.filter { $0.hasPrefix("unsent-") }.compactMap { try read($0, scope) }
-            .compactMap { try? JSONDecoder().decode(UnsentWorkout.self, from: $0) }
-            .filter { $0.schemaVersion == UnsentWorkout.currentSchemaVersion }
-            .sorted { ($0.startedAt, $0.id) < ($1.startedAt, $1.id) }
+        var workouts: [UnsentWorkout] = [], unreadable: [UnreadableWorkout] = []
+        for name in names.sorted() where name.hasPrefix("unsent-") {
+            guard let data = try read(name, scope) else { continue }
+            let version = (try? JSONDecoder().decode(Version.self, from: data))?.schemaVersion
+            if version == UnsentWorkout.currentSchemaVersion, let workout = try? JSONDecoder().decode(UnsentWorkout.self, from: data) {
+                workouts.append(workout)
+            } else {
+                unreadable.append(.init(file: name, isFromANewerApp: (version ?? 0) > UnsentWorkout.currentSchemaVersion))
+            }
+        }
+        return (workouts.sorted { ($0.startedAt, $0.id) < ($1.startedAt, $1.id) }, unreadable)
     }
 
     func write(_ unsent: UnsentWorkout, scope: String) throws {
@@ -96,6 +119,11 @@ struct LiveWorkoutFiles {
     }
 
     func removeUnsent(id: String, scope: String) throws { try remove("unsent-\(id).json", scope) }
+
+    /// Kept beside where it was, as a damaged draft is.
+    func moveAsideUnsent(_ unreadable: UnreadableWorkout, scope: String) throws {
+        try FileManager.default.moveItem(at: url(unreadable.file, scope), to: url("damaged-" + unreadable.file, scope))
+    }
 
     // MARK: - For a day with no signal
 

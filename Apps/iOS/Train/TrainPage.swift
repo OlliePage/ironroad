@@ -17,6 +17,11 @@ struct TrainPage: View {
     var body: some View {
         VStack(spacing: 0) {
             if store.workout == nil { DraftProblemNotice(store: store).padding(.bottom, 10) }
+            // The app closed on this question, so it is asked where the workout was.
+            if let asked = store.unsent.first(where: { $0.question != nil }) {
+                UnsentWorkoutRow(unsent: asked, store: store).padding(.bottom, 10)
+            }
+            ForEach(store.unreadable) { UnreadableWorkoutNotice(unreadable: $0, store: store).padding(.bottom, 10) }
             GeometryReader { proxy in
                 // Before what was read last: START could do nothing, and say nothing.
                 if store.homeProblem == .notConnected {
@@ -42,17 +47,17 @@ struct TrainPage: View {
 
     private var waitsForSignal: Bool { isInFront && store.homeProblem == .noSignal }
 
-    /// The routine whose own page is open. Read when it opens, and again when a
-    /// problem is over, or a page opened with no signal would stay empty.
+    /// The routine on the card or on its own page. Read as it comes in front, so
+    /// that START has it on the device when the gym has no signal, and again when
+    /// a problem is over, or a page opened with no signal would stay empty.
     private struct RoutineRead: Equatable {
         let routineID: String?
         let hasProblem: Bool
     }
 
     private var routineRead: RoutineRead {
-        let isOpen = place.isRoutineOpen && shellLayout.style == .pad
-        return RoutineRead(routineID: isOpen ? store.home.flatMap { Self.chosen(in: $0, place: place)?.routineID } : nil,
-                           hasProblem: isOpen && store.homeProblem != nil)
+        RoutineRead(routineID: isInFront ? store.home.flatMap { Self.chosen(in: $0, place: place)?.routineID } : nil,
+                    hasProblem: isInFront && store.homeProblem != nil)
     }
 
     /// The chosen routine, or the suggested one until a row is tapped.
@@ -69,7 +74,7 @@ struct TrainPage: View {
         let isRoutineOpen = place.isRoutineOpen && shellLayout.style == .pad
         if layout.columns == 2 || isRoutineOpen {
             PadTrainPage(home: home, chosen: chosen, opened: store.opened, plan: store.plan, isRoutineOpen: isRoutineOpen,
-                         canLog: store.canLog, snapshots: skills.snapshots, layout: layout, start: start, choose: choose, open: open)
+                         snapshots: skills.snapshots, layout: layout, start: start, choose: choose, open: open)
         } else {
             TrainScreen(home: home, chosen: chosen, snapshots: skills.snapshots,
                         sizes: size.width < 500 ? .phone : .pad, start: start, choose: choose)

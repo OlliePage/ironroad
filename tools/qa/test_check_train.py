@@ -147,13 +147,28 @@ class PhoneTests(unittest.TestCase):
                 self.assertIn(prefix, str(refusal.exception))
 
     def test_the_control_needs_its_key(self):
-        world = Mock()
+        world, lifts = Mock(), Mock()
         for offered in (None, '', 'wrong'):
-            self.assertEqual(check_train.control_status(world, 'right', offered, '/server/stop'), 401)
+            self.assertEqual(check_train.control_status(world, lifts, 'right', offered, '/server/stop', {}), 401)
         world.stop.assert_not_called()
-        self.assertEqual(check_train.control_status(world, 'right', 'right', '/elsewhere'), 404)
-        self.assertEqual(check_train.control_status(world, 'right', 'right', '/server/stop'), 204)
+        self.assertEqual(check_train.control_status(world, lifts, 'right', 'right', '/elsewhere', {}), 404)
+        self.assertEqual(check_train.control_status(world, lifts, 'right', 'right', '/server/stop', {}), 204)
         world.stop.assert_called_once_with()
+        self.assertEqual(check_train.control_status(world, lifts, 'right', 'right', '/check', dict(ironroad=1, hevy=0)), 204)
+        lifts.check.assert_called_once_with(ironroad=1, hevy=0)
+
+    def test_a_workout_paid_twice_or_not_as_shown_is_refused(self):
+        world, rows = Mock(), [dict(id='h1-r')]
+        world.expect.side_effect = lambda _: dict(workouts=rows)
+        world.total_xp.return_value = 100.0
+        lifts = check_train.Lifts(world, {})
+        rows += [dict(id='ironroad-1')]
+        world.total_xp.return_value = 350.4
+        lifts.check(ironroad=1, hevy=0, shown=250)
+        world.require_health.assert_called_once_with()
+        for asked in (dict(ironroad=1, hevy=0, shown=248), dict(ironroad=1, hevy=1), dict(ironroad=2, hevy=0)):
+            with self.subTest(asked=asked), self.assertRaises(SystemExit):
+                lifts.check(**asked)
 
 
 class StoppedTests(unittest.TestCase):
