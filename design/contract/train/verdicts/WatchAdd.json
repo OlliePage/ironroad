@@ -1,0 +1,31 @@
+{
+ "board": "e7f03057f0ef3e845b7864d7ef392a1ef8546c6c720bb32f466dd720fd6ee7fe",
+ "source": "18a8130154c028f43df169a94301c2491bb32a84e6cbc1bc31b9be504642d457",
+ "photo": "a8043d17049b8580f17aaf208a6b6f1f3ca810f7fcbd0d9cdfa870c8c47dfb5f",
+ "commit": "eea754530",
+ "builtBy": "the builder of lifting from the Watch",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "heading": {
+   "verdict": "match",
+   "note": "Picture: the back button, \"Add exercise\" in gold under it, and the cards at once. The figures were smaller than drawn; mended in WatchTrainStyle.swift (1c4f258d8), so a new photograph is due.",
+   "asked": "The same button back and \"Add exercise\" under it in gold. The cards follow at once, with no line about muscles."
+  },
+  "order": {
+   "verdict": "match",
+   "note": "Those done or made before come first, the newest at the top, then the rest by name (TrainExerciseOrder).",
+   "asked": "Those done before come first, the newest at the top, and the rest by name."
+  },
+  "here": {
+   "verdict": "match",
+   "note": "From the code, not the picture, where the first three cards are not in the workout: one with sets to do is at half its brightness and cannot be pressed (WatchExerciseListScreen.swift:87).",
+   "asked": "One that still has sets to do in this workout is half as bright and cannot be pressed."
+  },
+  "one-tap": {
+   "verdict": "match",
+   "note": "It goes to the end of the workout, and the workout's page is turned to it. WatchTrainTests has it.",
+   "asked": "One tap adds it at the end of the workout and goes back to the workout's own page, turned to where it stands."
+  }
+ }
+}

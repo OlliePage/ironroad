@@ -16,13 +16,9 @@ final class IronroadTrainPanelTests: XCTestCase {
         app.launch()
         try server.connect(app)
         tap(app, "phone.navigation.train")
-        see(app, "train.start", 20)
-        if !element(app, "train.card.title").label.hasPrefix("Legs A") {
-            app.bringIntoView("train.routine.r-legs-a")
-            tap(app, "train.routine.r-legs-a")
-            app.bringIntoView("train.start")
-        }
-        tap(app, "train.start")
+        see(app, "chooser.press", 20)
+        app.routineRow("r-legs-a").tap()
+        tap(app, "chooser.press")
         allowHealth()
         tap(app, "train.rep.8")
         let allow = system.buttons["Allow"].firstMatch
@@ -122,7 +118,7 @@ final class IronroadTrainPanelTests: XCTestCase {
         app.launchArguments = ["--ironroad-home-first", "--ironroad-train-fixture", "--ironroad-train-records-runs"]
         app.launch()
         tap(app, "phone.navigation.train")
-        tap(app, "train.exercises.open")
+        tap(app, "chooser.exercises")
         tap(app, "train.exercises.running.outdoor")
         tap(app, "train.run.start")
         allowHealth()

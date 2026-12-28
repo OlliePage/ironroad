@@ -1,0 +1,14 @@
+{
+ "undo": {
+  "verdict": "match",
+  "note": "\"Set removed\" with \"Undo\" in the strip a routine has, over the foot of the sets, for six seconds. On an iPad it is in the sets' own column. LiveWorkoutStoreTests has the time."
+ },
+ "put-back": {
+  "verdict": "match",
+  "note": "The same set in its place with its figures and its time, and the total as it was. Nothing is announced. LiveWorkoutStoreTests has it."
+ },
+ "nothing-moves": {
+  "verdict": "match",
+  "note": "The rest is left as it was and the road is held shut while the strip is there. A set still to do has no strip. LiveWorkoutStoreTests has it."
+ }
+}

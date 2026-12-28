@@ -1,0 +1,10 @@
+{
+  "three-each": {
+    "verdict": "match",
+    "note": "Read. The three quickest, and the slowest never has one, so one run alone has none. MedalsTests."
+  },
+  "every-order": {
+    "verdict": "match",
+    "note": "Read. The medal belongs to the run, so it is there in each order. \"Fastest\" puts the distance that is set first. GhostRaceTests.theThreeOrders."
+  }
+}

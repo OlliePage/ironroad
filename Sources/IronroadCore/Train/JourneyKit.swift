@@ -93,6 +93,8 @@ public struct JourneyKit: Sendable, Equatable {
             case .bicycle: (76, 60)
             }
         }
+        /// How far right of the middle of its picture the head is, in art pixels. A rower sits forward of the boat's.
+        public var head: Double { self == .boat ? 11 : 0 }
         /// How far up from the foot of the road its picture starts, for you and for whoever you run with.
         public var top: (you: Double, ghost: Double) {
             switch self {

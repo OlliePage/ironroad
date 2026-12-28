@@ -167,7 +167,7 @@ protocol MedalReading { func medals(among entryIDs: [String], for user: UserID) 
   medal at 1 km and nothing at 5 km; deleting the gold moves the others up; a pending double has none; another player's efforts never count; the same body sent twice answers with
   the same win; a payload with no `medal` still decodes, and slice 6's app decodes one that has it.
 - [ ] `swift test --filter 'SQLiteMedalsTests|TrainRouteTests'`, expect missing members. Implement; put medals on the list where `hasNewBest` is put on (`WebhookRouter.swift`, `GET /workouts`).
-- [ ] The 200-row Log and a 200-row History page each stay under 50 ms on a copy of the live data with 600 made-up runs added. Commit.
+- [ ] (built with a speed test of its own in `SQLiteMedalsTests`; not measured on a copy of the live data) The 200-row Log and a 200-row History page each stay under 50 ms on a copy of the live data with 600 made-up runs added. Commit.
 
 ### Task 4: Pictures
 
@@ -177,7 +177,7 @@ protocol MedalReading { func medals(among entryIDs: [String], for user: UserID) 
 - [x] (28 December 2026, card `sh-train-medal-climb`) Take the seven from the boards' own drawings, clean them to the art checklist, pass `python3 tools/art/validate_art.py`, look at each at its real size on the road's and the Log's
   background, and send Ollie one sheet. The dark "To win" coin and the ghosts' tints are made in code from these and slice 7's figure, so they need no picture.
 - [x] Add every board named in the spec to `design/contract/train/`, with what each must show, under this plan's two cards. Commit. (Slices 17 and 18 there. `MedalPage`, `PadMedalGold` and
-  `PadMedalDone` were never on the canvas and are drawn from the app's own art. `MedalMap`, `MedalRow`, `MedalWatch` and `MedalPad` join with the slices that build them.)
+  `PadMedalDone` were never on the canvas and are drawn from the app's own art. `MedalWatch` and `MedalWatchWon` are slice 23; `MedalMap`, `MedalRow` and `MedalPad` join with the slices that build them.)
 
 ### Task 5: The Log and History
 
@@ -191,8 +191,8 @@ protocol MedalReading { func medals(among entryIDs: [String], for user: UserID) 
 `.title(_ holder:, kind:)` ("Silver, 6 km"), `.story(_ win:, kind:)` ("Up from bronze last time", "Up from fourth last time", "Second fastest of 10", "Fastest of 10", "Your first medal at 6 km").
 
 - [ ] Failing tests of the words, one for each form above, and places up to "tenth".
-- [ ] Log rows as `MedalLog`: the coin where lifting has its rosette, on iPhone and iPad; the workout's page says "Silver, 6 km". A workout with both shows both, rosette first.
-- [ ] History as `MedalHist`: the medal in every order; "Fastest" grouped by distance, the set one first. "Last time" and "Your best" wear theirs.
+- [x] Log rows as `MedalLog`: the coin where lifting has its rosette, on iPhone and iPad; the workout's page says "Silver, 6 km". A workout with both shows both, rosette first.
+- [x] History as `MedalHist`: the medal in every order; "Fastest" grouped by distance, the set one first. "Last time" and "Your best" wear theirs.
 - [ ] Photograph each beside its board and mend. Commit.
 
 ### Task 6: The climb
@@ -215,10 +215,10 @@ flight, all from the time alone, so any moment can be photographed. Times and pl
 
 - [x] Failing tests: at 0 the steps hold `before`; at the end they hold `after`, you among them; a step nobody holds is empty throughout; the frame at any second equals one built without those before it;
   a win with no `before` (first medal) works.
-- [ ] Order at the finish: Save, climb, XP, forge, chest. `RunSaveStep` keeps "climb owed" from the accepted answer until it has started, so it plays once: a second copy of the answer, a closed app or
+- [ ] (built; the joined app found that the XP never came in after the climb, mended 28 December in `0b8528973`, to be proved by `testMedalsRunAlongAndOneIsWon`) Order at the finish: Save, climb, XP, forge, chest. `RunSaveStep` keeps "climb owed" from the accepted answer until it has started, so it plays once: a second copy of the answer, a closed app or
   the result opened again from the Log never plays it twice. A tap skips to its last frame. With no signal it waits with "XP waiting".
-- [ ] After it, "Silver, 6 km" and the story stay over the foot of the map, as `MedalDone`. No win: the finish is exactly slice 6's.
-- [ ] iPad: the same, in the place the map has at the finish, in slice 6's own iPad layout.
+- [x] After it, "Silver, 6 km" and the story stay over the foot of the map, as `MedalDone`. No win: the finish is exactly slice 6's.
+- [x] iPad: the same, in the place the map has at the finish, in slice 6's own iPad layout.
 - [ ] A light tap on each step, a firm one with the medal; sound follows the Sound switch. Run it on the simulator for each medal, photograph 0.5, 1.5 and 3 s beside the boards. Commit.
 - [ ] **Release 1.** One build and one short check on the practice server: two runs at 3 km, the second quicker, climb to gold, then see it in the Log and History; delete it and see it gone. Then
   `releases.json`: "Your three fastest at each distance now wear gold, silver and bronze." Release `sh-train-medals`.
@@ -237,7 +237,7 @@ run a ghost replays, so whoever is run with wears its medal also when it is chan
 
 - [ ] Failing tests: off until switched on; the choice is kept for each kind on the device and not for another account; the main ghost that is also silver is one figure and its switch reads "With you"; a medal
   switched on at 10 minutes stands at its own 10-minute metres, with no head start; a track that fails to load gives an average-pace ghost and START has not waited; closed and opened mid-run keeps all.
-- [ ] "Also on the road" as `MedalPick`, and `MedalTwo`, `MedalOne`, `MedalNear`, `MedalNone`, `MedalNew` from `offer`'s holders, `isElsewhere` and `prompt`. Not shown indoors or where slice 7 hides "Run with". Commit.
+- [x] "Also on the road" as `MedalPick`, and `MedalTwo`, `MedalOne`, `MedalNear`, `MedalNone`, `MedalNew` from `offer`'s holders, `isElsewhere` and `prompt`. Not shown indoors or where slice 7 hides "Run with". Commit.
 
 ### Task 8: On the road
 
@@ -252,7 +252,7 @@ files are `Apps/iOS/Train/JourneyScene.swift` (which has the road), `TrainRunStr
 - [ ] Failing tests: one list of metres feeds road, tabs, strip, numbers and chart, so at every 10 m of a 6 km run a medal is in front on all of them or behind on all; a medal beyond 48 m is a tab and no figure; tabs at
   one edge never overlap; a medal is on the same side of the level's stone on the road as on the strip; passing one turns it over once in 0.7 s and says nothing.
 - [ ] Draw as `MedalRun`, `MedalNumbers` and `MedalPause`: tint, overhead medal, tabs, strip, thin chart lines that never change the scale, one row of gaps, the last three splits. With "Nobody" the chart has no medal lines.
-- [ ] A 60-second run with three medals stays under 10 per cent of one processor on the simulator. Photograph at 0, 2, 14, 46 and 60 m and beside the boards; mend. Commit.
+- [ ] (photographed beside the boards; the processor and the five distances are still to be measured) A 60-second run with three medals stays under 10 per cent of one processor on the simulator. Photograph at 0, 2, 14, 46 and 60 m and beside the boards; mend. Commit.
 
 ### Task 9: Release 2
 
@@ -261,8 +261,13 @@ files are `Apps/iOS/Train/JourneyScene.swift` (which has the road), `TrainRunStr
 
 ### Task 10: Later slices, a line in each plan
 
-13: `MedalWatch` and `MedalWatchWon`, with the switches last set on the iPhone; no edge tabs. 14: `MedalRow`, the three as boats. 15: `MedalPad`, and indoor and outdoor rides apart.
+13: `MedalWatch` and `MedalWatchWon`, with the switches last set on the iPhone; no edge tabs. Written on 28 December 2026 as card `sh-train-watch-medals`:
+the switches cross with the connection (`WatchMedalSwitches`), as the heart's figures do, and only a run or a walk that the Watch itself measures has medals. 14: `MedalRow`, the three as boats. 15: `MedalPad`, and indoor and outdoor rides apart.
 Rows and rides use the run's finish, so the climb and the forge come with it. 16: `MedalMap`, `MarkerStack` along the route.
+
+**Built on 28 December 2026** (`sh-train-medals-everywhere`, slice 22 of the contract): `MedalRow`, `MedalPad` and `MedalMap`. The boats lie further
+apart than runners (gold 16 art pixels up, silver 9, bronze 5), a coin and a name stand over the rower and not over the boat, and a road of 1,100
+points or more has everything written larger. Nothing in the medals themselves changed.
 
 ## Left for later
 

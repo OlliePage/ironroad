@@ -42,6 +42,19 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         #expect(race.edges.map(\.ghost.medal) == [.silver, .bronze] && race.edges.map(\.side) == [.ahead, .behind])
     }
 
+    /// Art pixels up from whoever you run with: boards `MedalRun` and `MedalRow`.
+    @Test func onTheRiverTheQuickestBoatIsTheFurthestOff() {
+        func further(_ kit: JourneyKit) -> [Medal: Double] {
+            var instant = RaceInstant(you: 1_000)
+            instant.ghosts = Medal.allCases.map { JourneyGhost(metres: 1_000, isMain: false, medal: $0, isStanding: true) }
+            instant.ghosts.append(JourneyGhost(metres: 1_000, isMain: true, isStanding: true))
+            let ghosts = JourneyFrame(instant, kit: kit, width: 402, height: 318).ghosts, main = ghosts.last?.top ?? 0
+            return Dictionary(uniqueKeysWithValues: ghosts.compactMap { ghost in ghost.ghost.medal.map { ($0, ghost.top - main) } })
+        }
+        #expect(further(.rowing) == [.gold: 16, .silver: 9, .bronze: 5])
+        #expect(further(.running) == [.gold: 4, .silver: 7.5, .bronze: 11])
+    }
+
     @Test func aStoneSlidesInFromTheRightAndOutAtTheLeft() {
         func middle(_ away: Double) -> Double? { frame(1_000) { $0.stones = [.init(skill: .endurance, level: 62, atMetres: 1_000 + away)] }.stones.first?.middle }
         #expect(middle(300) == nil && middle(-300) == nil && middle(0) == 201)
@@ -71,6 +84,26 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         #expect(near(85 / JourneyKit.rowing.metresPerCycle, 10, 1e-9) && near(river(10 / 8.5).ground, 290 - 268))
         #expect(river(0.3, standing: true).you == .standing && river(0.3).dust.isEmpty)
         #expect(river(0.3).ghosts.first?.pose != river(0.3).you)
+    }
+
+    /// The figures of board `MedalWatch` are 4, 6 and 8 points over the ghost's, and those on the iPhone up to 11.
+    @Test func theMedalsRunALittleFurtherUpTheRoad() {
+        let ghosts = [JourneyGhost(metres: 90, isMain: true)] + Medal.allCases.map { JourneyGhost(metres: 100, isMain: false, medal: $0) }
+        func further(_ width: Double, _ height: Double) -> [Double] {
+            let frame = frame(100, ghosts: ghosts, width: width, height: height), ghost = frame.ghosts.last?.top ?? 0
+            return Medal.allCases.map { medal in (frame.ghosts.first { $0.ghost.medal == medal }?.top ?? 0) - ghost }
+        }
+        #expect(further(208, 143) == [4, 6, 8])
+        #expect(further(402, 318) == [4, 7.5, 11])
+    }
+
+    /// The bar of the figures cuts the river off, and whoever is behind needs room at the left.
+    @Test func onTheWristABoatStandsRightOfTheMiddleAndClearOfTheBar() {
+        func frame(_ kit: JourneyKit, width: Double, height: Double) -> JourneyFrame { JourneyFrame(RaceInstant(you: 0), kit: kit, width: width, height: height) }
+        #expect(frame(.rowing, width: 208, height: 143).yourMiddle == 122 && frame(.cycling, width: 208, height: 143).yourMiddle == 122)
+        #expect(frame(.running, width: 208, height: 143).yourMiddle == 104)
+        #expect(frame(.rowing, width: 208, height: 143).yourTop == frame(.rowing, width: 402, height: 318).yourTop + 16)
+        #expect(frame(.rowing, width: 402, height: 318).yourMiddle == 212 && frame(.cycling, width: 402, height: 318).yourMiddle == 201)
     }
 
     @Test func aRowsPaceIsForFiveHundredMetres() {

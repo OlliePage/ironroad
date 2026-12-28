@@ -1,0 +1,71 @@
+{
+ "board": "e5b30239ced1d175996e31468b21c1a9c9d28c49267144fb86793ea24845cafd",
+ "source": "9dce63027534a04e22c80a7c124861b85a84d14a386f6180006e0f790b8f29f4",
+ "photo": "29e699e16acb63a8479e5f8da19d63d27cf644ecfdd54c61ba467e14a20f052e",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 11b",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "three-figures": {
+   "verdict": "differs",
+   "note": "In the photograph the pace is 5:03, not 4:55. The rest is as drawn, all three at 23. The example's pace has been mended since, in baa9f570a on another branch.",
+   "asked": "To its right stand 159 'Heart', 4:55 'Pace' and '+14 m', each figure (23 points, bold) above its word. Heart is as large as the other two."
+  },
+  "foot-words": {
+   "verdict": "match",
+   "note": "\"25,377 XP\" at the left and \"62 in 820 m\" in green at the right.",
+   "asked": "Beneath the strip are '25,377 XP' at the left and, at the right, '62 in 820 m' in green: the next level of the skill ringed ahead on the strip."
+  },
+  "quiet": {
+   "verdict": "match",
+   "note": "No button and nothing that moves but a clock. Only going past the ghost lights the screen. RunPanelPacingTests has it.",
+   "asked": "The panel has no buttons and no running figure. The screen may light for an overtake and for nothing else."
+  },
+  "can-be-off": {
+   "verdict": "match",
+   "note": "\"Lock Screen panel\" in Settings takes it away at once and none is begun, and the workout does not know of it. TrainPanelControllerTests has it.",
+   "asked": "A switch in Settings turns the Lock Screen panel off. With it off, a run or a lift shows nothing on the Lock Screen and records as before."
+  },
+  "no-heart": {
+   "verdict": "match",
+   "note": "A reading older than ten seconds is none, and \"Heart\" goes with it.",
+   "asked": "With no live heart rate, 'Heart' is left out. It never shows a zero, a dash or an old reading."
+  },
+  "one-panel": {
+   "verdict": "match",
+   "note": "One panel with all of the run in it, and no notice beside it. Apple's own question about Live Activities stands under it in this photograph.",
+   "asked": "One panel holds the run and changes in place as it goes. No notices are sent and none pile up beneath it."
+  },
+  "distance-biggest": {
+   "verdict": "match",
+   "note": "4.18 km in bold gold at 42, at the top left. The km is smaller and grey, as drawn.",
+   "asked": "'4.18 km' is the biggest text, about 42 points in bold gold #FFE93F, at the top left."
+  },
+  "gap-colour": {
+   "verdict": "match",
+   "note": "+14 m in green over Last time. The amber is on RunLockBehind.",
+   "asked": "The gap shows both the metres and, beneath, the ghost's own name: 'Last time' here, or 'Your best 5 km'. It is green #4CE887 with a plus when the runner is ahead, and amber with a minus when behind."
+  },
+  "strip": {
+   "verdict": "match",
+   "note": "Gold up to the runner, dull ahead, the amber flag at the end.",
+   "asked": "One strip runs across the panel for the whole run, with everything at its place by distance: gold up to the runner, dull ahead, and an amber flag at the end."
+  },
+  "milestones": {
+   "verdict": "match",
+   "note": "The calf ringed green behind the runner, the winged shoe ringed dull brown ahead.",
+   "asked": "On the strip the Calves mark, already passed, is ringed green, and the Endurance mark ahead of the runner is ringed dull brown."
+  },
+  "ghost-mark": {
+   "verdict": "match",
+   "note": "Only its two ends show, above and below the gold square.",
+   "asked": "The ghost has its own thin grey-blue mark (4 by 20) on the strip at the distance it has reached. At +14 m only its ends show from behind the runner's gold square; at 300 m apart it stands clear."
+  },
+  "island": {
+   "verdict": "match",
+   "note": "Read in the code, since a locked iPhone does not show it: the winged shoe at the left, 4.18 km in gold at the right.",
+   "asked": "The Dynamic Island shows the drawn winged shoe on the left and '4.18 km' in gold on the right."
+  }
+ }
+}

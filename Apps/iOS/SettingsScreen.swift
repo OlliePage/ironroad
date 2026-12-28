@@ -1072,6 +1072,8 @@ struct PhoneSettingsPage<Content: View>: View {
                             .foregroundStyle(IronroadStyle.figure)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity)
+                            // Below the list's own rounded corners, which cut its first and last letters.
+                            .padding(.top, 20)
                             .padding(.bottom, 18)
                             .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
                     }
@@ -1087,6 +1089,7 @@ struct PhoneSettingsPage<Content: View>: View {
                     .font(IronroadStyle.font(.body, size: 17))
                     .foregroundStyle(IronroadStyle.cream)
                     .listSectionSpacing(14)
+                    .contentMargins(.top, isTitleLarge ? 12 : nil, for: .scrollContent)
                     .scrollContentBackground(.hidden)
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         Color.clear.frame(height: keyboardOverlap).allowsHitTesting(false)

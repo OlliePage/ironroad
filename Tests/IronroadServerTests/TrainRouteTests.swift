@@ -30,7 +30,7 @@ struct TrainRouteTests {
     /// Two exercises of three sets.
     private static func lift(
         id: String = "3f2504e0-4f89-41d3-9a0c-0305e82c33aa", title: String = "Push", from start: Double = 0, minutes: Double = 60,
-        keepBoth: Bool = false
+        keepBoth: Bool = false, planID: String? = nil
     ) -> LoggedWorkoutSubmission {
         LoggedWorkoutSubmission(
             schemaVersion: 1, id: id, routineID: "push", title: title, startedAt: at(start), endedAt: at(start + minutes),
@@ -41,7 +41,7 @@ struct TrainRouteTests {
                 .init(templateID: "train-dip", title: "Dip", supersetID: 0, sets: [10, 12.5, 15].map {
                     LoggedSet(kind: "normal", weightKilograms: $0, repetitions: 10)
                 }),
-            ])
+            ], planID: planID)
     }
 
     /// An error's body, as a phone reads it.
@@ -113,7 +113,7 @@ struct TrainRouteTests {
                 archiveDirectory: FileManager.default.temporaryDirectory.appendingPathComponent("train-routes-\(UUID().uuidString)"),
                 activityScoringEnabled: true),
             fetchWorkout: { _ in try #require(hevy) }, currentUser: SingleOwnerUserResolver(), now: { Self.now },
-            xpForecast: forecasts ? forecast : nil, trainParts: parts, logger: Logger(label: "test.train-routes"))
+            xpForecast: forecasts ? forecast : nil, xpForecastEnabled: forecasts, trainParts: parts, logger: Logger(label: "test.train-routes"))
         let (ingest, runner) = (composition.ingest, composition.runner)
         try await Application(router: composition.router).test(.router) { client in
             let server = Server(client: client, stores: set)
@@ -307,6 +307,69 @@ struct TrainRouteTests {
         }
     }
 
+    @Test("A plan is named, started and sent back with its workout, and a past workout is started again")
+    func planned() async throws {
+        try await withServer { server in
+            let made = try await server.ask(.post, "/forecast/plans", APIJSONCoding.encode(XPForecastPlanCreateRequest(
+                routineID: "push", plannedAt: Self.now.addingTimeInterval(600), timeZone: "UTC")))
+            let plan = try APIJSONCoding.decode(XPForecastPlanPayload.self, from: made.body).id
+            let home = try APIJSONCoding.decode(TrainHomePayload.self, from: await server.ask(.get, "/train?timeZone=UTC").body)
+            #expect(home.planned?.map(\.planID) == [plan] && home.planned?.first?.routineID == "push")
+            let start = try APIJSONCoding.decode(TrainStartPayload.self, from: await server.ask(.get, "/train/plans/\(plan)?energy=freshLegs").body)
+            #expect(start.planID == plan && start.exercises.map(\.templateID) == ["train-press"])
+            try server.refused(.notFound, "plan_not_found", await server.ask(.get, "/train/plans/nobody"))
+            try server.refused(.notFound, "past_session_not_found", await server.ask(.get, "/train/past/workout:nobody"))
+            for uri in ["/train/plans/\(plan)?energy=lots", "/train/past/workout:nobody?energy=lots"] {
+                try server.refused(.badRequest, "invalid_request", await server.ask(.get, uri))
+            }
+
+            try server.refused(.badRequest, "logged_workout_invalid", await server.send(Self.lift(planID: String(repeating: "p", count: 65))))
+            #expect(try await server.send(Self.lift(planID: plan)).status == .ok)
+            #expect(try await server.stores.loggedWorkouts.stored(workoutID: Self.workoutID, for: .owner)?.submission.planID == plan)
+            for colon in [":", "%3A"] {
+                let again = try await server.ask(.get, "/train/past/workout\(colon)\(Self.workoutID)")
+                let start = try APIJSONCoding.decode(TrainStartPayload.self, from: again.body)
+                #expect(start.exercises.map(\.templateID) == ["train-press", "train-dip"] && start.routineID == "push" && start.planID == nil)
+            }
+        }
+    }
+
+    @Test("An exercise planned for today is told with its target, and is not started as a lift is")
+    func plannedExercise() async throws {
+        try await withServer { server in
+            let library = try await server.ask(.get, "/forecast/routines?timeZone=UTC")
+            #expect(try APIJSONCoding.decode(XPForecastRoutineLibraryPayload.self, from: library.body).takesExercises == true)
+            let exercise = PlannedExercisePayload(kind: .init(activity: .running, isIndoor: true), target: .seconds(900))
+            let made = try await server.ask(.post, "/forecast/plans", APIJSONCoding.encode(XPForecastPlanCreateRequest(
+                exercise: exercise, plannedAt: Self.now.addingTimeInterval(600), timeZone: "UTC")))
+            let plan = try APIJSONCoding.decode(XPForecastPlanPayload.self, from: made.body).id
+            let home = try APIJSONCoding.decode(TrainHomePayload.self, from: await server.ask(.get, "/train?timeZone=UTC").body)
+            let told = try #require(home.planned?.first)
+            #expect(told.planID == plan && told.exercise == exercise && told.title == "Treadmill run, 15 min")
+            #expect(told.routineID == nil && (told.xp ?? 0) > 0)
+            // An older app opens on a routine, and is told of an activity.
+            #expect(home.suggested?.routineID == "push" && told.pastSessionID?.hasPrefix("activity:") == true)
+            try server.refused(.badRequest, "invalid_request", await server.ask(.get, "/train/plans/\(plan)"))
+        }
+    }
+
+    @Test("One lift planned for today is started from its plan, with last time's sets, and is no routine's")
+    func plannedLift() async throws {
+        try await withServer { server in
+            let library = try await server.ask(.get, "/forecast/routines?timeZone=UTC")
+            #expect(try APIJSONCoding.decode(XPForecastRoutineLibraryPayload.self, from: library.body).takesLifts == true)
+            let made = try await server.ask(.post, "/forecast/plans", APIJSONCoding.encode(XPForecastPlanCreateRequest(
+                templateID: "train-press", plannedAt: Self.now.addingTimeInterval(600), timeZone: "UTC")))
+            let plan = try APIJSONCoding.decode(XPForecastPlanPayload.self, from: made.body).id
+            let home = try APIJSONCoding.decode(TrainHomePayload.self, from: await server.ask(.get, "/train?timeZone=UTC").body)
+            let told = try #require(home.planned?.first)
+            #expect(told.planID == plan && told.exercise == nil && told.routineID == nil && told.pastSessionID?.hasPrefix("workout:") == true)
+            let start = try APIJSONCoding.decode(TrainStartPayload.self, from: await server.ask(.get, "/train/plans/\(plan)").body)
+            #expect(start.planID == plan && start.routineID.isEmpty && start.exercises.map(\.templateID) == ["train-press"])
+            #expect(start.exercises.first?.targets.map(\.repetitions) == [10, 10, 10])
+        }
+    }
+
     @Test("The list of exercises has the player's own first, with what they last did")
     func exercises() async throws {
         try await withServer { server in
@@ -495,7 +558,7 @@ struct TrainRouteTests {
                 let home = try await server.ask(.get, "/train?timeZone=Nowhere")
                 #expect(home.status == .ok)
                 #expect(try APIJSONCoding.decode(TrainHomePayload.self, from: home.body) == TrainHomePayload(schemaVersion: 1, parts: TrainParts([])))
-                for uri in ["/train/routines/push", "/train/figures", "/train/exercises"] {
+                for uri in ["/train/routines/push", "/train/plans/p", "/train/past/workout:a", "/train/figures", "/train/exercises"] {
                     try server.refused(.serviceUnavailable, "service_unavailable", await server.ask(.get, uri))
                 }
                 try server.refused(.serviceUnavailable, "service_unavailable", await server.send(Self.lift()))
@@ -505,13 +568,16 @@ struct TrainRouteTests {
         }
     }
 
-    @Test("A run needs the figures and no lifting")
-    func runAlone() async throws {
-        try await withServer(parts: [.run]) { server in
-            let answers = try await [server.ask(.get, "/train/figures"), server.ask(.get, "/train/routines/push"), server.send(Self.lift())]
-            #expect(answers.map(\.status) == [.ok, .serviceUnavailable, .serviceUnavailable])
+    @Test("A run needs the figures and no lifting", arguments: [TrainPart.run, .watchRun, .machines])
+    func runAlone(part: TrainPart) async throws {
+        try await withServer(parts: [part]) { server in
+            let answers = try await [
+                server.ask(.get, "/train/figures"), server.ask(.get, "/train/figures?ids=train-press"),
+                server.ask(.get, "/train/routines/push"), server.send(Self.lift())
+            ]
+            #expect(answers.map(\.status) == [.ok, .serviceUnavailable, .serviceUnavailable, .serviceUnavailable])
             let home = try APIJSONCoding.decode(TrainHomePayload.self, from: await server.ask(.get, "/train").body)
-            #expect(home == TrainHomePayload(schemaVersion: 1, parts: TrainParts([.run])))
+            #expect(home == TrainHomePayload(schemaVersion: 1, parts: TrainParts([part])))
         }
     }
 }

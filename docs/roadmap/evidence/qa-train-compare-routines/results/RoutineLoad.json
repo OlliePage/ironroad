@@ -1,0 +1,34 @@
+{
+  "weight-words": {
+    "verdict": "match",
+    "note": "Read. The figure at 46 points between −2.5 and +2.5, with \"20 + 10 each side\" under it. PlateRuleTests."
+  },
+  "plates-follow": {
+    "verdict": "match",
+    "note": "Read. The figure, the plates, their words and the set's XP all come from the one weight, so they change together. PlateRuleTests."
+  },
+  "dumbbells": {
+    "verdict": "match",
+    "note": "Read. No bar, \"each hand\", and steps of 2."
+  },
+  "sheet-motion": {
+    "verdict": "match",
+    "note": "Read, not photographed in motion. Up from the foot in 0.26 s."
+  },
+  "close": {
+    "verdict": "match",
+    "note": "Read. A tap above closes it, and each step is kept as it is pressed. IronroadTrainRoutineTests.testARoutineIsChangedAndStarted."
+  },
+  "rest-as-edit": {
+    "verdict": "match",
+    "note": "Seen beside RoutineEdit. The same, and not darkened."
+  },
+  "sheet": {
+    "verdict": "match",
+    "note": "Seen. Full width at the foot, with its handle. The total and set 1 are in view above it."
+  },
+  "bar-art": {
+    "verdict": "match",
+    "note": "Seen and measured: 297 wide, with the ridged grip, collar, blue plate, smaller green plate and bronze clip on one bar."
+  }
+}

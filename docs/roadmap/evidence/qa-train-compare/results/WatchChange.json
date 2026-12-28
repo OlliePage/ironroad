@@ -1,0 +1,18 @@
+{
+ "change": {
+  "verdict": "match",
+  "note": "\"Change\" on every logged set of a finished exercise, but \"Undo\" on the one logged last of all, and on the last logged set of an exercise still going on. WatchTrainTests has it."
+ },
+ "opens": {
+  "verdict": "match",
+  "note": "The reps are lit, the crown turns them, and the tick or DONE is back. It begins at what was logged."
+ },
+ "stands": {
+  "verdict": "match",
+  "note": "The set is changed where it stands. It keeps the time it was logged at, so no rest begins, no page of XP or of a record comes, and the next set stays the next."
+ },
+ "left": {
+  "verdict": "match",
+  "note": "An arrow or the way back shuts it, and the set is as it was."
+ }
+}

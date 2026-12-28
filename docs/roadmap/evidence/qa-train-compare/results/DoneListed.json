@@ -1,0 +1,18 @@
+{
+ "opens": {
+  "verdict": "match",
+  "note": "It is opened at the top and nothing else moves: the next set, the rest and what follows stay, open and shut. Nothing is asked. LiveWorkoutReopenedTests has it."
+ },
+ "put-right": {
+  "verdict": "match",
+  "note": "The set opens at its own figures and is changed where it stands, at its own time, with no rest after it. It is paid once. LiveWorkoutReopenedTests and LiveWorkoutStoreTests have it."
+ },
+ "adds-a-set": {
+  "verdict": "match",
+  "note": "The set added is next, rests like any other, and then the workout goes on from where it was. LiveWorkoutReopenedTests has it."
+ },
+ "any-exercise": {
+  "verdict": "match",
+  "note": "The same rule for each. The longest name, of the player's own exercise, is whole on two lines. LiveWorkoutPresentationTests has both."
+ }
+}

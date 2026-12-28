@@ -1,0 +1,31 @@
+{
+ "board": "db2eaf8a671537c4021f741501877afc9c37fb3752702788aa194b1366647be1",
+ "source": "b803620672c5096aeafa72da641a93b86cf9cb11e529a8fb5506ecf1c39508b3",
+ "photo": "8ef10f0b3d8cb4f1253fa822996bd22e6cfce9d93388669a62bb130034146a8a",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "road-in-the-dark": {
+   "verdict": "match",
+   "note": "Picture: the dark blue road with the runner standing, nobody else on it.",
+   "asked": "The top is the drawn road in the dark, the board RunPause's, with the runner standing still and nobody else on it."
+  },
+  "paused-for": {
+   "verdict": "match",
+   "note": "Code: gold, 34 points, at the top left, and counted from the pause every second (test \"A pause stops the clock and says how long it has lasted\"). These tests ran green on the M5 at 4b2bba648.",
+   "asked": "'Paused 0:48' stands on it in gold, and counts."
+  },
+  "splits-not-ghost": {
+   "verdict": "match",
+   "note": "Picture: the four kilometres below the figures, no ghost and no button about one. Slice 7's switch is at the top right (Run: controls).",
+   "asked": "The kilometres so far stand where RunPause has its ghost. There is no ghost and no button about one."
+  },
+  "resume-is-gold": {
+   "verdict": "match",
+   "note": "Measured: RESUME gold-edged at the left and Finish plain at the right, both 60 high from 762 down.",
+   "asked": "At the foot RESUME is gold-edged at the left and 'Finish' plain at the right, both 60 high."
+  }
+ }
+}

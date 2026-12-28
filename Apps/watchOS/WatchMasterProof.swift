@@ -20,7 +20,7 @@ enum WatchMasterProof {
             watchProfileLoader: { _ in .missing }, watchProfileWriter: { _ in 0 })
         _ = settings.applyTransferredContext(.init(configuration: .init(serverURL: ServerWorld.dev.defaultURLString,
             readKey: "watch-master-fixture-only", notificationWriteKey: "", connectivityGeneration: 1),
-            snapshot: RecoveryEnergyPreviewFixtures.moonRestoration), freshDelivery: true)
+            snapshot: WatchTrainProof.state == nil ? RecoveryEnergyPreviewFixtures.moonRestoration : RecoveryEnergyPreviewFixtures.noHistory), freshDelivery: true)
         return settings
     }
     /// The lamp ritual review (`--watch-lamp-ritual-review`): reads stamped with
@@ -44,7 +44,8 @@ enum WatchMasterProof {
         return ([0, 1, 5][place % 3], Date().addingTimeInterval(Double([1, 9, 12, 5][place % 4]) * 86_400))
     }
     static var skillsPayload: SkillsPayload {
-        let levels = [30,29,1,14,12,1,lampRitualReview ? 27 : 24,20,1,1,14,1,1,1,1]
+        // The boards of Train have 55 on the strip.
+        let levels: [Int] = WatchTrainProof.state == nil ? [30,29,1,14,12,1,lampRitualReview ? 27 : 24,20,1,1,14,1,1,1,1] : Skill.allCases.map { _ in 55 }
         return .init(skills: zip(Skill.allCases, levels).map { skill, starting in
             let xp = xp(level: starting, progress: lampRitualReview && skill == .quads ? 0.985 : 0.62)
                 + (LampRitualReviewServer.shared.awarded[skill] ?? 0)

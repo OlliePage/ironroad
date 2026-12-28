@@ -1,0 +1,313 @@
+import IronroadCore
+import SwiftUI
+
+/// Choosing what to do: the same screen for a day in the week and for now.
+/// It holds nothing. `ChooserModel` says what is in it, and `ChooserActions` what happens.
+struct ChooserScreen<Exercises: View>: View {
+    let model: ChooserModel
+    let look: ChooserLook
+    @Binding var search: String
+    /// Nil where there is one list only, and then there is no switch.
+    let list: Binding<ChooserList>?
+    let actions: ChooserActions
+    @ViewBuilder let exercises: Exercises
+
+    @FocusState private var isSearching: Bool
+
+    private var showsExercises: Bool { list?.wrappedValue == .exercises }
+    /// An iPhone's keyboard takes half the page, so until it has gone what is left is the rows'.
+    private var isTyping: Bool { isSearching && !look.isTight }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if look.hasHeader { ChooserHeader(words: model.topLine, isBusy: look.isBusy, make: showsExercises ? nil : actions.make, back: actions.back) }
+            if let list, !isTyping { ChooserSwitch(list: list) }
+            if showsExercises {
+                exercises
+            } else {
+                if !isTyping { ChooserTally(model: model) }
+                ChooserSearch(search: $search, look: look, focus: $isSearching, refresh: actions.refresh)
+                if let words = look.updateWords { ChooserUpdateLine(words: words) }
+                rows
+                if !isTyping { ChooserButton(model: model, isBusy: look.isBusy, press: actions.press) }
+            }
+        }
+        // Its button stands under the rows, so they end at it.
+        .contentMargins(.bottom, 0, for: .scrollContent)
+        .containerIdentifier("chooser")
+    }
+
+    /// What was looked for is found, so the keyboard goes and the button is back.
+    private func choose(_ act: () -> Void) {
+        if isTyping { isSearching = false }
+        act()
+    }
+
+    private var rows: some View {
+        ScrollViewReader { reader in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    ChooserNotices(model: model, look: look, search: search)
+                    ForEach(model.groups) { group in
+                        let isOpen = !search.isEmpty || actions.isOpen(group.id)
+                        // What stands above the folders has no heading to fold.
+                        if !group.title.isEmpty { ChooserHeading(group: group, isOpen: isOpen) { actions.toggle(group.id) } }
+                        if let empty = group.empty {
+                            XPForecastNoPastSessions(message: empty)
+                        } else if isOpen || group.title.isEmpty {
+                            ForEach(group.rows) { row in
+                                ChooserRow(row: row, isTight: look.isTight, tick: { choose { actions.tick(row.id) } }, open: { choose { actions.open(row) } })
+                                    .id(row.id)
+                            }
+                        }
+                    }
+                }
+                .padding(.bottom, 12)
+            }
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.immediately)
+            // The planned one is in sight from the first, and nothing moves under a finger after.
+            .task(id: model.opensAt) {
+                guard let pick = model.opensAt else { return }
+                reader.scrollTo(pick, anchor: .center)
+            }
+        }
+    }
+}
+
+/// What it is for, New routine, and the way back where there is one.
+struct ChooserHeader: View {
+    let words: String
+    var isBusy = false
+    /// Nil with no list of exercises to make one from.
+    let make: (() -> Void)?
+    var back: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if let back { RoutineBackButton(action: back, identifier: "chooser.back").disabled(isBusy) }
+            Text(words).font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.cream)
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .accessibilityIdentifier("chooser.for")
+            Spacer(minLength: 8)
+            if let make { NewRoutineButton(make: make) }
+        }
+        .frame(minHeight: 40)
+    }
+}
+
+/// "+ New routine", or the + alone where a line has no room for more.
+struct NewRoutineButton: View {
+    var isShort = false
+    let make: () -> Void
+
+    var body: some View {
+        Button(action: make) {
+            HStack(spacing: 8) {
+                TrainPlus().stroke(IronroadStyle.figure, lineWidth: 2.5).frame(width: 13, height: 13)
+                if !isShort { Text(WorkoutLogCopy.anotherRoutine).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.cream).fixedSize() }
+            }
+            .padding(.horizontal, 11)
+            .frame(height: 36)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 8)
+                shape.fill(TrainPalette.quiet).overlay { shape.strokeBorder(TrainPalette.quietEdge) }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("chooser.new")
+    }
+}
+
+/// The search over routines and past sessions, and the button that reads them again.
+struct ChooserSearch: View {
+    @Binding var search: String
+    let look: ChooserLook
+    let focus: FocusState<Bool>.Binding
+    var height: CGFloat = 40
+    let refresh: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 8) {
+                TrainGlass().stroke(IronroadStyle.header, lineWidth: 2.5).frame(width: 17, height: 17)
+                TextField(ChooserCopy.search(withPast: look.hasPast), text: $search)
+                    .font(IronroadStyle.font(.body, size: 20))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .focused(focus)
+                    .accessibilityIdentifier("chooser.search")
+            }
+            .padding(.horizontal, 10)
+            .frame(minHeight: height)
+            .background(Color(hex: 0x1B160E), in: RoundedRectangle(cornerRadius: 8))
+            .overlay { RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
+            Button(action: refresh) {
+                HStack(spacing: 6) {
+                    TurningArrow(isTurning: look.isRefreshing)
+                    if let readAt = look.readAt { Text(readAt.formatted(date: .omitted, time: .shortened)).font(IronroadStyle.font(.label, size: 15)) }
+                }
+                .foregroundStyle(IronroadStyle.muted)
+                .padding(.horizontal, 10)
+                .frame(minHeight: height)
+                .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+                .overlay { RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
+            }
+            .buttonStyle(.plain)
+            .disabled(look.isRefreshing)
+            .accessibilityIdentifier("chooser.refresh")
+        }
+    }
+}
+
+/// What the list says of itself above the rows, and that a search found nothing.
+struct ChooserNotices: View {
+    let model: ChooserModel
+    let look: ChooserLook
+    let search: String
+
+    var body: some View {
+        if let notice = look.notice { XPForecastStateView(title: notice.title, message: notice.message, showsProgress: notice.isWaiting, retry: notice.retry) }
+        // Nothing has been looked through until the first read is in.
+        if model.groups.isEmpty, !search.isEmpty, look.notice?.isWaiting != true {
+            Text(ChooserCopy.nothingFound(search, withPast: look.hasPast)).font(IronroadStyle.font(.body, size: 18)).foregroundStyle(IronroadStyle.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 6)
+                .accessibilityIdentifier("chooser.none")
+        }
+    }
+}
+
+/// START, or Add to Monday, and why it does nothing for what is ticked.
+struct ChooserButton: View {
+    let model: ChooserModel
+    let isBusy: Bool
+    var height: CGFloat = 60
+    let press: () -> Void
+
+    var body: some View {
+        VStack(spacing: 6) {
+            if !model.canPress, !model.ticked.isEmpty {
+                Text(ChooserCopy.cannotRecord).font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("chooser.cannot")
+            }
+            Button(model.button, action: press)
+                .buttonStyle(TrainStartButtonStyle(height: height, text: height < 60 ? 22 : 26))
+                .opacity(model.canPress && !isBusy ? 1 : 0.45)
+                .disabled(!model.canPress || isBusy)
+                .accessibilityIdentifier("chooser.press")
+        }
+    }
+}
+
+/// What the screen is told beside the rows themselves.
+struct ChooserLook {
+    struct Notice {
+        let title: String, message: String
+        var isWaiting = false
+        var retry: (() -> Void)?
+    }
+
+    /// Off where the shell's own title has it.
+    var hasHeader = true
+    /// Past sessions are listed, and searched.
+    var hasPast = true
+    var readAt: Date?
+    var isRefreshing = false
+    /// Something chosen is being saved.
+    var isBusy = false
+    var updateWords: String?
+    var notice: Notice?
+    /// The column of an iPad.
+    var isTight = false
+}
+
+@MainActor
+struct ChooserActions {
+    var tick: (ChooserPick) -> Void
+    var open: (ChooserModel.Row) -> Void
+    var press: () -> Void
+    var refresh: () -> Void
+    var isOpen: (String) -> Bool
+    var toggle: (String) -> Void
+    /// Nil with no list of exercises to make one from.
+    var make: (() -> Void)?
+    var back: (() -> Void)?
+}
+
+/// What the ticked add, the levels they bring near, and the week with them in it.
+struct ChooserTally: View {
+    let model: ChooserModel
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(ChooserCopy.selected).font(IronroadStyle.font(.label, size: 14)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    IronroadStyle.numberText(model.xp ?? "–", size: 32).foregroundStyle(IronroadStyle.levelUp)
+                        .contentTransition(.numericText())
+                        .animation(.easeOut(duration: 0.4), value: model.xp)
+                    if model.xp != nil { Text("XP").font(IronroadStyle.font(.label, size: 15)).tracking(1.2).foregroundStyle(IronroadStyle.muted) }
+                }
+                // Its line is kept when there is nothing to say, or a tick would move the rows under the finger.
+                Group {
+                    if !model.inReach.isEmpty {
+                        reach
+                    } else if model.notEstimated > 0 {
+                        Text(ChooserCopy.notEstimated(model.notEstimated)).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.lagging)
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                }
+                .frame(height: 24, alignment: .leading)
+            }
+            Spacer(minLength: 4)
+            if let week = model.week {
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text(model.weekHead).font(IronroadStyle.font(.label, size: 14)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
+                    IronroadStyle.numberText(week, size: 17).foregroundStyle(IronroadStyle.cream)
+                    if let kinetics = model.weekKinetics { XPForecastKinetics(text: kinetics, size: 16) }
+                }
+                .padding(.leading, 12)
+                .overlay(alignment: .leading) { Rectangle().fill(Color(hex: 0x4A3D2A)).frame(width: 1) }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 10))
+        .overlay {
+            RoundedRectangle(cornerRadius: 10).strokeBorder(model.canPress ? IronroadStyle.figure : IronroadStyle.phoneBronze, lineWidth: 2)
+        }
+        .containerIdentifier("chooser.tally")
+    }
+
+    private var reach: some View {
+        HStack(spacing: 10) {
+            Text(ChooserCopy.inReach).font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)
+            ForEach(model.inReach, id: \.skill) { level in
+                if let skill = Skill(rawValue: level.skill) {
+                    HStack(spacing: 4) {
+                        SkillIcon(skill: skill).frame(width: 22, height: 22)
+                        IronroadStyle.numberText("\(level.to)", size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.figure)
+                    }
+                    .fixedSize()
+                }
+            }
+        }
+        .accessibilityIdentifier("chooser.in-reach")
+    }
+}
+
+/// What a refresh brought, under the search until it has been read.
+struct ChooserUpdateLine: View {
+    let words: String
+
+    var body: some View {
+        IronroadStyle.wordsText(words, size: 17).foregroundStyle(IronroadStyle.cream)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("chooser.update")
+    }
+}

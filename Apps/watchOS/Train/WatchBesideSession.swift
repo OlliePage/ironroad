@@ -26,6 +26,8 @@ final class WatchBesideSession: BesideHelping {
         /// False while the Watch has a workout of its own, or may have.
         var isFree: () async -> Bool = { false }
         var haptic: (WatchOutcomeHaptic) -> Void = { _ in }
+        /// Of so many beats a minute, 1 to 5. Nil until the player's own figures are known.
+        var zone: (Double) -> Int? = { _ in nil }
         var trial: TrialRecordFile?
     }
 
@@ -43,6 +45,12 @@ final class WatchBesideSession: BesideHelping {
     private var reader = BesideReader()
     private var beganAt = Date.distantPast
     private var hasHeart = false
+    /// The race of a row or a ride, which is drawn on between messages.
+    private(set) var road = BesideRoad()
+    /// Time in each zone, by this Watch's own heart rate. It is shown, and goes nowhere.
+    private var zones = HeartZoneClock()
+    /// The clock when the Watch came, if it was late. What went before that is in no zone.
+    private var zonesFrom: Double?
 
     @ObservationIgnored private let session: any WatchWorkoutKeeping
     @ObservationIgnored private let services: Services
@@ -50,7 +58,6 @@ final class WatchBesideSession: BesideHelping {
     @ObservationIgnored private var turn = 0
     @ObservationIgnored private var heardAt = Date.distantPast
     @ObservationIgnored private var lookedAt = Date.distantPast
-    @ObservationIgnored private var isLooking = false
     @ObservationIgnored private var toldAt: Date?
     /// The end of the last rest that is done with, tapped or slept through.
     @ObservationIgnored private var restTapped: Date?
@@ -72,6 +79,8 @@ final class WatchBesideSession: BesideHelping {
     func pulse(at now: Date) -> Int? { isHelping ? session.pulse(at: now) : nil }
     /// Health gives no heart rate, and never says why.
     func heartIsMissing(at now: Date) -> Bool { isHelping && !hasHeart && now.timeIntervalSince(beganAt) >= Self.heartIsLateAfter }
+    /// The five add up to the clock, or to the time since the Watch came if that was late.
+    func zoneSeconds(at now: Date) -> [Double] { counted(to: now).seconds }
 
     // MARK: - From beginning to end
 
@@ -87,17 +96,31 @@ final class WatchBesideSession: BesideHelping {
         let own = turn, began = now
         (isHelping, reader, lostAt, hasHeart, toldAt) = (true, BesideReader(), nil, false, nil)
         (beganAt, heardAt, lookedAt) = (began, began, began)
+        (road, zones, zonesFrom) = (BesideRoad(), HeartZoneClock(), nil)
         let readings = session.pulses()
-        listening = Task { [weak self] in for await reading in readings { self?.tell(reading) } }
+        listening = Task { [weak self] in
+            for await reading in readings {
+                self?.count(reading)
+                self?.tell(reading)
+            }
+        }
         await session.help(kind, at: began)
         // Let go meanwhile: the player began a workout here, or Health said no.
         guard own == turn else { return false }
-        guard session.state == .running, await mirror(), own == turn else {
+        guard session.state == .running else {
+            letGo()
+            return false
+        }
+        // Health's question may have been open for minutes, and only now is there a heart to wait for.
+        // The clock runs before Apple answers, because it has been seen never to.
+        let runs = now
+        (beganAt, heardAt, lookedAt) = (runs, runs, runs)
+        follow()
+        guard await mirror(), own == turn else {
             if own == turn { letGo() }
             return false
         }
         note(.link(.helping))
-        follow()
         return true
     }
 
@@ -118,7 +141,7 @@ final class WatchBesideSession: BesideHelping {
         guard isHelping else { return leaving }
         turn += 1
         note(.link(.ended))
-        (isHelping, reader, lostAt) = (false, BesideReader(), nil)
+        (isHelping, reader, lostAt, road) = (false, BesideReader(), nil, BesideRoad())
         listening?.cancel()
         clock?.cancel()
         leaving = Task { [session] in await session.discard() }
@@ -149,12 +172,22 @@ final class WatchBesideSession: BesideHelping {
         for tap in reader.take(data) { services.haptic(tap == .record ? .record : .overtake) }
         // One of another workout, or of an app too new to read, is no word about this one.
         if reader.state != before { heardAt = now }
+        road.take(reader.state, at: now)
+        if isFirst, let state = reader.state {
+            let gone = state.activeSeconds(at: now)
+            // It is asked at START, and takes a moment to come. Those first seconds are in the lowest zone.
+            zonesFrom = gone > Self.heartIsLateAfter ? gone : 0
+        }
         guard reader.state?.ended != true else {
             letGo()
             return
         }
         // It could not be sent before there was a workout to send it for.
-        if isFirst, let pulse = session.latest { tell(.init(beats: Double(pulse.beatsPerMinute), at: pulse.at)) }
+        if isFirst, let pulse = session.latest {
+            let reading = HeartRateReading(beats: Double(pulse.beatsPerMinute), at: pulse.at)
+            count(reading)
+            tell(reading)
+        }
         tick(now: now)
     }
 
@@ -181,15 +214,20 @@ final class WatchBesideSession: BesideHelping {
             letGo()
             return
         }
-        if lostAt != nil, !isLooking, now.timeIntervalSince(lookedAt) >= Self.looksEvery {
-            (lookedAt, isLooking) = (now, true)
-            Task {
-                // It is back once the iPhone has said something.
-                _ = await mirror()
-                isLooking = false
-            }
+        if isUnheard, now.timeIntervalSince(lookedAt) >= Self.looksEvery {
+            lookedAt = now
+            // It is back once the iPhone has said something. One look that is never answered does not hold up the next.
+            Task { _ = await mirror() }
         }
         follow()
+    }
+
+    /// The iPhone has gone, or has said nothing yet, though it says at once how the workout stands.
+    private var isUnheard: Bool { lostAt != nil || reader.state == nil }
+
+    /// Whether it taps for the rest that ends about now. With that rest never heard of, it does not.
+    func tapsForRest(at now: Date) -> Bool {
+        isHelping && [reader.state?.rest?.endsAt, restTapped].contains { $0.map { abs(now.timeIntervalSince($0)) <= RestTap.within } ?? false }
     }
 
     /// Sleeps until the next thing is due.
@@ -198,7 +236,7 @@ final class WatchBesideSession: BesideHelping {
         guard isHelping else { return }
         let now = now
         let rest = reader.state?.rest.flatMap { $0.endsAt == restTapped ? nil : $0.endsAt }
-        let look = lostAt == nil ? nil : lookedAt.addingTimeInterval(Self.looksEvery)
+        let look = isUnheard ? lookedAt.addingTimeInterval(Self.looksEvery) : nil
         guard let next = [heardAt.addingTimeInterval(Self.givesUpAfter), rest, look].compactMap({ $0 }).min() else { return }
         let wait = max(0, next.timeIntervalSince(now)), sleep = services.sleep
         clock = Task { [weak self] in
@@ -210,6 +248,21 @@ final class WatchBesideSession: BesideHelping {
     }
 
     // MARK: - What the heart says
+
+    /// The time up to now belongs to the zone before it, as in a run of the Watch's own.
+    private func count(_ reading: HeartRateReading) {
+        guard isHelping, reader.state != nil else { return }
+        zones = counted(to: now)
+        zones.add(0, zone: services.zone(reading.beats))
+    }
+
+    private func counted(to now: Date) -> HeartZoneClock {
+        var zones = zones
+        if let state = reader.state, let zonesFrom {
+            zones.add(state.activeSeconds(at: now) - zonesFrom - zones.seconds.reduce(0, +), zone: nil)
+        }
+        return zones
+    }
 
     /// Once a second at most. One that is not heard is not sent again: the next is on its way.
     private func tell(_ reading: HeartRateReading) {
@@ -230,6 +283,7 @@ extension WatchTrain {
     func lend(_ helper: any WatchWorkoutKeeping, _ services: WatchBesideSession.Services) {
         var services = services
         services.isFree = { [weak self] in await self?.isFree() ?? false }
+        services.zone = { [weak self] in self?.run?.live.zone(of: $0) }
         let beside = WatchBesideSession(session: helper, services: services)
         session.willStart = { [weak beside] in await beside?.letGo().value }
         self.beside = beside
@@ -245,6 +299,12 @@ extension WatchTrain {
         guard !isStarting, !isSaving, store.workout == nil, store.problem != .couldNotOpen, session.state != .running else { return false }
         guard let run else { return true }
         return !run.isStarting && !run.isSaving && run.live.body == nil && run.live.problem != .couldNotOpen
+    }
+
+    /// Whether the wrist is tapped for this from here, so that the system's notice of it would be a second tap. The iPhone's
+    /// come here as well, and one of something this Watch knows nothing of is the only word of it.
+    func taps(for category: String, at now: Date) -> Bool {
+        isBusy || category == RestAlert.category && beside?.tapsForRest(at: now) == true
     }
 
     /// After `recoverSession`. A run that waits to be saved may still need the session that is there.
