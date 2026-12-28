@@ -42,6 +42,7 @@ final class WatchBesideSession: BesideHelping {
     private(set) var lostAt: Date?
     private var reader = BesideReader()
     private var beganAt = Date.distantPast
+    @ObservationIgnored private var kind: WorkoutRecordingKind?
     private var hasHeart = false
 
     @ObservationIgnored private let session: any WatchWorkoutKeeping
@@ -87,6 +88,7 @@ final class WatchBesideSession: BesideHelping {
         let own = turn, began = now
         (isHelping, reader, lostAt, hasHeart, toldAt) = (true, BesideReader(), nil, false, nil)
         (beganAt, heardAt, lookedAt) = (began, began, began)
+        self.kind = kind
         let readings = session.pulses()
         listening = Task { [weak self] in for await reading in readings { self?.tell(reading) } }
         await session.help(kind, at: began)
@@ -109,6 +111,23 @@ final class WatchBesideSession: BesideHelping {
             })
             return true
         } catch { return false }
+    }
+
+    /// The other way for question 3. If Apple will not show this session a second
+    /// time it may show a new one, and nothing is lost with the old: it was to be
+    /// thrown away. What the iPhone last said stays, and the rest with it. If the
+    /// trial says that this is needed, it goes into the real branch, but not at
+    /// every fifteen seconds: an iPhone that is only out of reach fails as well.
+    private func beginAgain() async {
+        guard isHelping, lostAt != nil else { return }
+        let own = turn
+        BesideTrial.say("Q3 the Watch begins a new session, because the old one could not be shown again")
+        await session.discard()
+        guard own == turn else { return }
+        await session.help(kind, at: beganAt)
+        guard own == turn, session.state == .running else { return }
+        let isShown = await mirror()
+        BesideTrial.say("Q3 the new session is shown: \(isShown)")
     }
 
     /// Ends it and leaves nothing in Health: once, however many reasons come
@@ -144,6 +163,7 @@ final class WatchBesideSession: BesideHelping {
 
     func received(_ data: Data) {
         guard isHelping else { return }
+        if lostAt != nil || reader.state == nil { BesideTrial.say("the Watch hears the iPhone") }
         lostAt = nil
         let before = reader.state, isFirst = before == nil
         for tap in reader.take(data) { services.haptic(tap == .record ? .record : .overtake) }
@@ -171,6 +191,7 @@ final class WatchBesideSession: BesideHelping {
         guard isHelping else { return }
         if let rest = reader.state?.rest, now >= rest.endsAt, restTapped != rest.endsAt {
             restTapped = rest.endsAt
+            BesideTrial.say("the Watch taps for the end of rest, \(String(format: "%.2f", now.timeIntervalSince(rest.endsAt))) s after it")
             if RestTap.isDue(at: now, endsAt: rest.endsAt) { services.haptic(.restOver) }
         }
         guard now.timeIntervalSince(heardAt) < Self.givesUpAfter else {
@@ -182,7 +203,7 @@ final class WatchBesideSession: BesideHelping {
             (lookedAt, isLooking) = (now, true)
             Task {
                 // It is back once the iPhone has said something.
-                _ = await mirror()
+                if !(await mirror()) { await beginAgain() }
                 isLooking = false
             }
         }
@@ -211,6 +232,7 @@ final class WatchBesideSession: BesideHelping {
     /// Once a second at most. One that is not heard is not sent again: the next is on its way.
     private func tell(_ reading: HeartRateReading) {
         guard isHelping else { return }
+        if !hasHeart { BesideTrial.say("Q4 the Watch reads the first heart rate, \(BesideTrial.seconds(since: beganAt)) after it was asked") }
         hasHeart = true
         guard let id = reader.state?.workoutID, !id.isEmpty, toldAt.map({ abs(now.timeIntervalSince($0)) >= 1 }) ?? true,
               let data = BesidePulse(workoutID: id, beatsPerMinute: Int(reading.beats.rounded()), at: reading.at).data else { return }

@@ -2168,6 +2168,14 @@ extension ConnectionSettings: WCSessionDelegate {
         #endif
     }
 
+    #if DEBUG
+    /// The other way between a workout on the iPhone and the Watch that helps (`BesidePost`).
+    nonisolated func session(_ session: WCSession, didReceiveMessageData messageData: Data, replyHandler: @escaping (Data) -> Void) {
+        BesidePost.receive(messageData)
+        replyHandler(Data())
+    }
+    #endif
+
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
         let reachable = session.isReachable
         Task { @MainActor [weak self] in

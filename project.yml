@@ -434,6 +434,15 @@ targets:
         CODE_SIGN_STYLE: Automatic
 
 schemes:
+  # THROWN AWAY with this branch: the iPhone's screen tests without the unit tests.
+  IronroadUIAcceptance:
+    build:
+      targets:
+        IronroadUITests: [test]
+    test:
+      gatherCoverageData: false
+      targets:
+        - IronroadUITests
   IronroadWatchUIAcceptance:
     build:
       targets:

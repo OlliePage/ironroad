@@ -36,7 +36,10 @@ final class AppleWatchCalling: WatchCalling {
         self.presence = presence
         let (sessions, voice) = AsyncStream.makeStream(of: (any SharedWatchSession).self)
         self.sessions = sessions
-        health.workoutSessionMirroringStartHandler = { voice.yield(MirroredWatchSession($0)) }
+        health.workoutSessionMirroringStartHandler = {
+            BesideTrial.say("Apple hands over a mirrored session, state \($0.state.rawValue)")
+            voice.yield(MirroredWatchSession($0))
+        }
     }
 
     var hasWatch: Bool? { presence().map { $0.isPaired && $0.hasIronroad } }
@@ -64,21 +67,37 @@ final class MirroredWatchSession: NSObject, Sendable {
 }
 
 extension MirroredWatchSession: SharedWatchSession {
-    func send(_ data: Data) async throws { try await session.sendToRemoteWorkoutSession(data: data) }
+    func send(_ data: Data) async throws {
+        let began = Date()
+        do {
+            try await session.sendToRemoteWorkoutSession(data: data)
+            if Date().timeIntervalSince(began) > 1 { BesideTrial.say("Q2 a message took \(BesideTrial.seconds(since: began)) to go") }
+        } catch {
+            BesideTrial.say("Q2 a message did not go, after \(BesideTrial.seconds(since: began)): \(BesideTrial.name(error))")
+            throw error
+        }
+    }
     func end() { session.end() }
 }
 
 extension MirroredWatchSession: HKWorkoutSessionDelegate {
     func workoutSession(_ workoutSession: HKWorkoutSession, didChangeTo toState: HKWorkoutSessionState,
                         from fromState: HKWorkoutSessionState, date: Date) {
+        BesideTrial.say("the mirrored session went from \(fromState.rawValue) to \(toState.rawValue)")
         if toState == .ended { voice.yield(.lost) }
     }
 
-    func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: any Error) { voice.yield(.lost) }
+    func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: any Error) {
+        BesideTrial.say("the mirrored session failed: \(BesideTrial.name(error))")
+        voice.yield(.lost)
+    }
 
     func workoutSession(_ workoutSession: HKWorkoutSession, didReceiveDataFromRemoteWorkoutSession data: [Data]) {
         for message in data { voice.yield(.heard(message)) }
     }
 
-    func workoutSession(_ workoutSession: HKWorkoutSession, didDisconnectFromRemoteDeviceWithError error: (any Error)?) { voice.yield(.lost) }
+    func workoutSession(_ workoutSession: HKWorkoutSession, didDisconnectFromRemoteDeviceWithError error: (any Error)?) {
+        BesideTrial.say("Q2 Apple says the Watch is disconnected: \(error.map(BesideTrial.name) ?? "no error")")
+        voice.yield(.lost)
+    }
 }

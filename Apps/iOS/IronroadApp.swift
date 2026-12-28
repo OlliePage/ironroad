@@ -249,7 +249,12 @@ struct IronroadApp: App {
         TrainPanelBridge.handler = { action in await lockScreenHost.press(action) }
         lockScreenPanel = lockScreenHost
         // A Watch that was helping when the app closed may be what has started it again.
+        #if DEBUG
+        watchBeside = isUISmokeTest || BesideTrial.isOn ? nil : BesideHost.make(settings: settings, store: liveWorkout, run: liveRun)
+        if BesideTrial.isOn { BesideTrialRunner.begin(settings: settings) }
+        #else
         watchBeside = isUISmokeTest ? nil : BesideHost.make(settings: settings, store: liveWorkout, run: liveRun)
+        #endif
 
         // The same for the Watch asking for its own key.
         let watchGrantKeeper = WatchGrantKeeper(settings: settings, permitsWork: { !isUISmokeTest })

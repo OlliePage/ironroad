@@ -22,6 +22,21 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
 
     func applicationDidFinishLaunching() {
         #if DEBUG
+        if BesideTrial.isOn {
+            BesideTrial.say("the app opened \(BesideTrial.phase.map { "for \($0)" } ?? "with no arguments")")
+            let phase = BesideTrial.phase
+            Task { @MainActor in
+                if phase == "health" {
+                    let health = WatchWorkoutSession()
+                    await health.ask(for: WorkoutRecordingKind(activity: .running, isIndoor: false))
+                    BesideTrial.say("Health lets the Watch save workouts: \(HKHealthStore().authorizationStatus(for: .workoutType()) == .sharingAuthorized)")
+                }
+                if phase == "handle" { _ = await Self.train?.beside?.asked(nil) }
+                BesideTrial.say("phase \(phase ?? "none") done")
+            }
+        }
+        #endif
+        #if DEBUG
         guard !WatchCelebrationOutcomeProof.isRequested && !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return }
         #endif
         UNUserNotificationCenter.current().delegate = self
@@ -44,6 +59,7 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
 
     /// The app closed in the middle of a workout, and Apple's session went on without it.
     func handleActiveWorkoutRecovery() {
+        BesideTrial.say("Apple opened the Watch's app again for a session that was going")
         Task { @MainActor in
             await Self.train?.recoverSession()
             await Self.train?.throwAwayHelper()
@@ -53,7 +69,11 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
     /// START was pressed on the iPhone, which would have this Watch help.
     func handle(_ workoutConfiguration: HKWorkoutConfiguration) {
         let kind = WorkoutConfiguration.kind(workoutConfiguration)
-        Task { @MainActor in await Self.train?.beside?.asked(kind) }
+        BesideTrial.say("Q8 the Watch was asked to handle \(kind.map { "\($0.activity.rawValue)" } ?? "a lift")")
+        Task { @MainActor in
+            let isHelping = await Self.train?.beside?.asked(kind)
+            BesideTrial.say("the Watch helps: \(String(describing: isHelping))")
+        }
     }
 
     func didRegisterForRemoteNotifications(withDeviceToken deviceToken: Data) {

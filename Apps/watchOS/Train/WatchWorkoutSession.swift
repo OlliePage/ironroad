@@ -73,6 +73,7 @@ final class WatchWorkoutSession: NSObject, WatchWorkoutKeeping {
     private(set) var state = WatchSessionState.idle {
         didSet {
             guard state != oldValue else { return }
+            BesideTrial.say("the Watch's session is \(state)")
             stateChanged?()
             // Nothing will measure the run any more, and it should not wait for it.
             if [.refused, .takenByAnotherApp, .failed].contains(state) { distanceVoice?.yield(.init(metres: 0, at: Date(), signal: .refused)) }
@@ -84,6 +85,7 @@ final class WatchWorkoutSession: NSObject, WatchWorkoutKeeping {
     @ObservationIgnored var willStart: (@MainActor () async -> Void)?
     @ObservationIgnored private var received: (@MainActor (Data) -> Void)?
     @ObservationIgnored private var lost: (@MainActor () -> Void)?
+    @ObservationIgnored private var postman: Task<Void, Never>?
     @ObservationIgnored private var distanceVoice: AsyncStream<DistanceReading>.Continuation?
     @ObservationIgnored private var heartVoice: AsyncStream<HeartRateReading>.Continuation?
     @ObservationIgnored private let health = HKHealthStore()
@@ -138,6 +140,7 @@ final class WatchWorkoutSession: NSObject, WatchWorkoutKeeping {
             try await builder.addMetadata(metadata)
             if own == turn, state != .takenByAnotherApp { state = .running }
         } catch {
+            BesideTrial.say("the Watch's session did not begin: \(BesideTrial.name(error))")
             guard own == turn else { return }
             session?.end()
             forget(.failed)
@@ -230,6 +233,12 @@ final class WatchWorkoutSession: NSObject, WatchWorkoutKeeping {
         forget(.idle)
         session?.end()
         builder?.discardWorkout()
+        if builder != nil {
+            Task {
+                try? await Task.sleep(for: .seconds(5))
+                await BesideTrial.countWorkouts("on the Watch, five seconds after a discard")
+            }
+        }
     }
 
     // MARK: - Helping the iPhone
@@ -239,18 +248,75 @@ final class WatchWorkoutSession: NSObject, WatchWorkoutKeeping {
     func mirror(received: @escaping @MainActor (Data) -> Void, lost: @escaping @MainActor () -> Void) async throws {
         guard let session else { throw HKError(.errorNoData) }
         (self.received, self.lost) = (received, lost)
-        try await session.startMirroringToCompanionDevice()
+        if BesideTrial.usesMessages { return try await openPost() }
+        try await mirrorNow(session)
+    }
+
+    private func mirrorNow(_ session: HKWorkoutSession) async throws {
+        let began = Date()
+        do {
+            try await session.startMirroringToCompanionDevice()
+            BesideTrial.say("Q3 startMirroring went, after \(BesideTrial.seconds(since: began))")
+        } catch {
+            BesideTrial.say("Q3 startMirroring failed, after \(BesideTrial.seconds(since: began)): \(BesideTrial.name(error))")
+            throw error
+        }
+    }
+
+    // The other way (`BesidePost`), for a run whose iPhone cannot have a mirrored session beside its own.
+
+    private func openPost() async throws {
+        if postman == nil {
+            postman = Task { [weak self] in
+                for await data in BesidePost.inbox.stream {
+                    guard let (sort, words) = BesidePost.open(data) else { continue }
+                    switch sort {
+                    case .words: self?.received?(words)
+                    // The iPhone ends it without a word of which workout.
+                    case .end: if let nothing = BesideState.nothing(at: Date()).data { self?.received?(nothing) }
+                    case .here: break
+                    }
+                }
+            }
+        }
+        do {
+            try await BesidePost.send(.here)
+            BesideTrial.say("Q3 the Watch says by message that it is here")
+        } catch {
+            BesideTrial.say("Q3 the Watch cannot say by message that it is here: \(BesideTrial.name(error))")
+            throw error
+        }
+    }
+
+    /// What the iPhone's side of the trial asks for.
+    private func trial(_ words: String) {
+        BesideTrial.say("the iPhone says \(words)")
+        guard let session else { return }
+        Task {
+            if words == "trial:twice" { try? await self.mirrorNow(session) }
+            if words == "trial:stop" {
+                do { try await session.stopMirroringToCompanionDevice() } catch { BesideTrial.say("Q3 stopMirroring failed: \(BesideTrial.name(error))") }
+            }
+        }
     }
 
     func send(_ data: Data) async throws {
         guard let session else { throw HKError(.errorNoData) }
-        try await session.sendToRemoteWorkoutSession(data: data)
+        do {
+            if BesideTrial.usesMessages { try await BesidePost.send(.words, data) } else { try await session.sendToRemoteWorkoutSession(data: data) }
+        } catch {
+            BesideTrial.say("Q2 the Watch's message did not go: \(BesideTrial.name(error))")
+            // Nobody else says so on this way.
+            if BesideTrial.usesMessages { lost?() }
+            throw error
+        }
     }
 
     func discardHelper() async {
         guard session == nil, HKHealthStore.isHealthDataAvailable(),
               let found = try? await health.recoverActiveWorkoutSession(), session == nil else { return }
         let builder = found.associatedWorkoutBuilder()
+        BesideTrial.say("after a crash Apple still had a session, marked \(builder.metadata[HKMetadataKeyExternalUUID] as? String ?? "with nothing")")
         guard builder.metadata[HKMetadataKeyExternalUUID] as? String == Self.helperID else { return }
         found.end()
         builder.discardWorkout()
@@ -258,11 +324,15 @@ final class WatchWorkoutSession: NSObject, WatchWorkoutKeeping {
 
     private func hear(_ data: [Data], from which: ObjectIdentifier) {
         guard session.map(ObjectIdentifier.init) == which else { return }
-        for message in data { received?(message) }
+        for message in data {
+            let words = String(decoding: message.prefix(20), as: UTF8.self)
+            if words.hasPrefix("trial:") { trial(words) } else { received?(message) }
+        }
     }
 
     private func disconnected(_ which: ObjectIdentifier) {
         guard session.map(ObjectIdentifier.init) == which else { return }
+        BesideTrial.say("Q2 Apple says the iPhone is disconnected")
         lost?()
     }
 

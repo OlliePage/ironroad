@@ -214,6 +214,13 @@ final class PhoneBesideLink: BesideLink {
         }
     }
 
+    #if DEBUG
+    /// A word of the trial's own to the Watch.
+    func command(_ words: String) async {
+        do { try await session?.send(Data(words.utf8)) } catch { BesideTrial.say("\(words) did not go: \(BesideTrial.name(error))") }
+    }
+    #endif
+
     // MARK: - Hearing it
 
     private func hear(_ event: SharedWatchEvent, from which: any SharedWatchSession) {
