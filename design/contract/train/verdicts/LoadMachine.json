@@ -1,10 +1,10 @@
 {
  "board": "efecadc355547fa63db5e3402b11fc43c6d42029f4eb25e473aae79a2c088d0c",
  "source": "ac2af11ce878dfc6c0d3cfbdc1020fd49db54469fc5e353bf84ad4704c6da955",
- "photo": "3448997294646c00933b5e56b4e5fb913b4904509b3bcacb5633b240c506574e",
- "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
- "builtBy": "set table builder",
- "checkedBy": "independent checker of the set table, who also mended what differed",
+ "photo": "1101b315622f67854419e09dad40b9308a1813befd768208a5b7b06d0555b290",
+ "commit": "eea754530",
+ "builtBy": "set table builder, and the builder of records for the rosette, and the builder of any exercise for Swap",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "weight-panel": {
@@ -28,14 +28,25 @@
    "asked": "'Chest Press Machine' takes two lines at 30, 26 points apart, and is not cut. 'Rest 2:30' stands 5 points clear beneath it. The table moves down by 22 to make room, and nothing touches."
   },
   "last-exercise": {
-   "verdict": "match",
-   "note": "Nothing under Add a set.",
-   "asked": "This is the last exercise, so nothing comes after 'Add a set': no line, heading or empty box."
+   "verdict": "agreed",
+   "note": "Picture: under 'Add a set' there is a thin line, and then the finished exercises stand there in green, each with its XP and a tick. '+ Add exercises' follows them, below this picture.",
+   "asked": "This is the last exercise, so nothing comes after 'Add a set': no line, heading or empty box.",
+   "ollieSaid": "28 December 2026, asked \"Show exercises you have finished?\": \"B\", still listed (docs/superpowers/plans/2026-12-27-train-0-programme.md:170)"
   },
   "past-last-time": {
    "verdict": "match",
    "note": "The fill is past the mark. The marker stands about 2 in 100 along from the drawn place, where these sets put the level.",
    "asked": "The total has passed last time, so the yellow bar runs past the cream mark and carries on towards the triceps marker, which still has a dull ring."
+  },
+  "record-rosette": {
+   "verdict": "match",
+   "note": "Picture: whole over the top edge of 9, 30 points, and over no other cell. 67.5 kg for 9 is the first to beat 86.7.",
+   "asked": "The rosette hangs over 9."
+  },
+  "swap-button": {
+   "verdict": "match",
+   "note": "Picture: Swap at the right, 40 high, level with the middle of the two-line name, as drawn.",
+   "asked": "'Swap' is level with the middle of the two-line name."
   }
  }
 }

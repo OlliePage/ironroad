@@ -1,10 +1,10 @@
 {
  "board": "e629d86797d6e516113e80e643132a905afd3135e377762055f7e29bc00fd9c6",
  "source": "8164386e5b50cc1ac0c2e7c856baafe5f906948935892b93997ef3b308fb5bd4",
- "photo": "eb7cbba8a3a46e1b2a327acb7b8830a11b35aebbcd8ad1616620e7df2ad60a9c",
- "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
- "builtBy": "finish and Save builder",
- "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
+ "photo": "d0e55c3aeff9533c4820946eac9f79b334dd1efc3f687eb219577fa1c4a9f9ee",
+ "commit": "eea754530",
+ "builtBy": "finish and Save builder, and the builder of records for the rosette, and the builders of Exercises and of your own routines for their tiles",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "start-biggest": {
@@ -18,9 +18,10 @@
    "asked": "The suggested card is the first thing under the heading TRAIN and reads top to bottom: routine name (34-point gold, 'Push A' as typed and not in capitals), '16 sets, about 52 min' in muted text, a row of exercise pictures, START, then 'Last time 11,571 XP' centred. A longer routine name wraps and is whole."
   },
   "card-pictures": {
-   "verdict": "match",
-   "note": "As drawn. The muscles are at the app's own sizes, as on TrainHome.",
-   "asked": "The card shows the routine's exercises as five drawn pixel pictures (about 54 points each) in one row and up to three drawn skill icons at its top right. None is a plain symbol, an emoji or an empty box."
+   "verdict": "agreed",
+   "note": "Measured: five drawn pictures in one row, in boxes as large as drawn, and three skill icons, but each picture is 43 points and not about 54. It is drawn at the largest size inside its box that gives every drawn dot a whole number of the screen's (TrainScreen.swift:155, ExercisePicture.swift). Ollie was asked about swapping; the answers' file takes the same rule for every page.",
+   "asked": "The card shows the routine's exercises as five drawn pixel pictures (about 54 points each) in one row and up to three drawn skill icons at its top right. None is a plain symbol, an emoji or an empty box.",
+   "ollieSaid": "28 December 2026, asked \"How big should the exercise pictures be when swapping?\": \"Smaller and sharp\" (docs/product/2026-12-28-owner-answers-train.md, 7)"
   },
   "in-reach": {
    "verdict": "match",
@@ -49,8 +50,24 @@
   },
   "no-dead-tile": {
    "verdict": "match",
-   "note": "Neither Run, Routines nor Stretch is there.",
+   "note": "Picture: two tiles, Exercises and Routines, and both open their pages. Stretch is not there.",
    "asked": "No tile is shown for something that cannot be used yet: until its slice is in, Run or Routines is absent rather than greyed or dead. Stretch stays absent until after 1.0."
+  },
+  "record-tile": {
+   "verdict": "match",
+   "note": "Picture: the drawn blue rosette, 'Bench' and '80 × 9' in gold beneath. Code: a longer name wraps and is whole (TrainScreen.swift, TrainRecordTile).",
+   "asked": "The third tile in that row is the drawn blue rosette with the exercise's name ('Bench' as drawn here; a longer one wraps and is whole) and '80 × 9' in gold beneath: the weight and reps that would beat its best."
+  },
+  "run-tile": {
+   "verdict": "agreed",
+   "note": "Picture: the row is 112 high with a drawn runner, but the tile says 'Exercises' and not 'Run', and there are two wide tiles. Code: it opens the list of exercises, with Run in it, and not the run's set-up (ExercisesList.swift, TrainExercisesTile). The design says of Exercises: \"It replaces the Run button at the top\" (item 12). Its picture has a switch where this build has a tile.",
+   "asked": "A Run tile stands under IN REACH TODAY, in a row of tiles 112 high, with the board's drawn runner above its word. It opens the run's set-up.",
+   "ollieSaid": "28 December 2026, to the drawings of the Exercises pages: \"Yes\" (docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md:106)"
+  },
+  "routines-tile": {
+   "verdict": "match",
+   "note": "Picture: the drawn book over 'Routines' in the same row, 112 high. Code: it opens the Routines page.",
+   "asked": "A Routines tile with the drawn book stands in the same row and opens the Routines page."
   }
  }
 }

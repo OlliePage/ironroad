@@ -1,0 +1,36 @@
+{
+ "board": "e442dcab4916a392c4b4a5bacce319fe46fc691b4c1892e7db6e9019cb4327d8",
+ "source": "f1114462fc50b0523140e222f4dd766db81ab09d9b0d98663525f5d27b3b41cf",
+ "photo": "0faa98f81455df301a7c99da37ca36d059d87c6f76400f985488ea5001706f35",
+ "commit": "eea754530",
+ "builtBy": "the builders of the treadmill and the bicycle",
+ "checkedBy": "independent checker of the rides, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "four-figures": {
+   "verdict": "match",
+   "note": "Code: \"Gym bike\" over 20.0 km, 39:32, 30.4 km/h and the metres on Last time, green with a plus (tests \"Four figures, and nothing about sets\", \"A bike that told nothing is asked for its distance, and may be told its average watts\").",
+   "asked": "Under the gold title \"Gym bike\" are four figures: 20.0 \"km\", 39:32 \"Time\", 30.4 \"km/h\", and +232 m \"Last time\", green with a plus because this ride was quicker. The gap is always in metres, never in seconds. (The picture says 'Stationary bike'; changed on 28 December 2026.)"
+  },
+  "xp-biggest": {
+   "verdict": "match",
+   "note": "Code: the total is centred in gold at 62 points, larger than anything else on the page, over \"XP waiting\" (RunFinishSizes.phone).",
+   "asked": "\"21,640\" is the biggest thing on the screen, centred in gold, with \"XP waiting\" beneath it."
+  },
+  "road-top": {
+   "verdict": "match",
+   "note": "Picture: the road with you on the red bicycle at the top, fading into the dark below. Both legs are one skin colour, and there is no exercise bike.",
+   "asked": "The road scene with you on the bicycle is at the top and fades into the dark below. No exercise bike is drawn, and both legs are the same skin colour."
+  },
+  "skills": {
+   "verdict": "match",
+   "note": "Picture: Endurance 61, Quads 55 and Glutes 51, with 13,036, 4,302 and 4,302 to come, and no Calves row. Code: Conditioning takes Endurance's place on a ride too short for it (RunFinish.skills).",
+   "asked": "Three rows, one for each skill the ride pays, most XP first: Endurance 61, Quads 55, Glutes 51, with 13,036, 4,302 and 4,302 to come. There is no Calves row. A ride too short for Endurance shows Conditioning in its place."
+  },
+  "rest-as-rowdone": {
+   "verdict": "match",
+   "note": "Picture: the levels wait with muted gains, SAVE WORKOUT over Keep going and Discard. Code: the pour is the one plan of every finish, one skill at a time and a banner for each that rose, here Endurance 62 alone (WorkoutPourPlanTests: theRowsPourFromTheTopDown). Not filmed.",
+   "asked": "Everything else matches RowDone: levels-wait, three-buttons, keep-going, same-finish and pour, with one skill at a time and one banner, for Endurance 62, the only one that rose."
+  }
+ }
+}

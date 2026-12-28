@@ -1,0 +1,30 @@
+{
+ "xp-biggest": {
+  "verdict": "match",
+  "note": "Picture: \"+1,747\" yellow with a hard dark shadow on a bronze plate with a gold edge, in the upper half."
+ },
+ "says-xp": {
+  "verdict": "match",
+  "note": "\"+1,747 XP\" on one line."
+ },
+ "three-muscles": {
+  "verdict": "match",
+  "note": "Picture: three framed pictures in one row with 784, 709 and 254 in yellow beneath, which make 1,747."
+ },
+ "muscle-art": {
+  "verdict": "match",
+  "note": "Picture: the app's own chest, back of the arm and shoulder."
+ },
+ "glow-behind": {
+  "verdict": "match",
+  "note": "Picture: a soft warm glow behind the plate that is gone before the edges."
+ },
+ "nothing-more": {
+  "verdict": "match",
+  "note": "A figure and the muscles. No level, no praise, no button."
+ },
+ "goes-by-itself": {
+  "verdict": "match",
+  "note": "It goes after two seconds, and the rest is what comes. WatchTrainTests has it."
+ }
+}

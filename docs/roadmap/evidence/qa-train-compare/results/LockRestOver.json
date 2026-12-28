@@ -1,0 +1,14 @@
+{
+ "rest-clock": {
+  "verdict": "match",
+  "note": "\"Rest\" over \"0:00\" in orange."
+ },
+ "answer": {
+  "verdict": "match",
+  "note": "\"Set 4 of 4\" and \"+1,747 XP\" in yellow on the same line."
+ },
+ "stays-true": {
+  "verdict": "match",
+  "note": "The range the system counts stops at 0:00 by itself, and a panel redrawn later says the same. TrainPanelStateTests has both."
+ }
+}

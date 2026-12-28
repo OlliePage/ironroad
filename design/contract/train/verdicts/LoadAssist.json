@@ -1,10 +1,10 @@
 {
  "board": "63da05116ad47307586e5ddef936f648bf267f0c0a0b3f3457f270bc17f95e0b",
  "source": "fdd519d5bb36dccad6897159b48799351a9f29fbcb518a3de06e2a79ed693961",
- "photo": "7e80e62970cbeccb9c6c7d00757fc5db07236aa5b40a16228d6b52db6a780969",
- "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
- "builtBy": "set table builder",
- "checkedBy": "independent checker of the set table, who also mended what differed",
+ "photo": "f7e864fabae2d1db0db97fc284df477c56eead45a5cb1a7606b117e5fa2b89d1",
+ "commit": "eea754530",
+ "builtBy": "set table builder, and the builder of records for the rosette, and the builder of any exercise for Swap",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "help-words": {
@@ -31,6 +31,16 @@
    "verdict": "match",
    "note": "The same panel as Load, whose figure was tapped and typed in the running app. No minus is asked for.",
    "asked": "Tapping the big figure opens the number keys. No minus sign has to be typed."
+  },
+  "record-rosette": {
+   "verdict": "match",
+   "note": "Picture: whole over the top edge of 7, 30 points, and over no other cell. As drawn.",
+   "asked": "The rosette hangs over 7."
+  },
+  "swap-button": {
+   "verdict": "match",
+   "note": "Picture: Swap at the right, 40 high, level with the middle of the two-line name, as drawn.",
+   "asked": "'Swap' is at the right of the name."
   }
  }
 }

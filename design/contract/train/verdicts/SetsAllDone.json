@@ -1,10 +1,10 @@
 {
  "board": "9a833fd6fafbada2e3a03c1631e551a06019546a56cbac9f1c52e7a3d6c0350b",
  "source": "ed259058dfcdb52073cfe7162544cbc35299c89ca9893a5066dc7ad52e8cee62",
- "photo": "b0b1812d16781c3ff755b3db3018169821a985557f662756229486dfce423b6d",
- "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
- "builtBy": "finish and Save builder",
- "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
+ "photo": "d686b354c2ea98266928572a35ef7b51cae2c4470d71671990d05de817055b1d",
+ "commit": "eea754530",
+ "builtBy": "finish and Save builder, and the builder of any exercise for Swap",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "finish-is-obvious": {
@@ -14,7 +14,7 @@
   },
   "finish-once": {
    "verdict": "match",
-   "note": "The small Finish is gone; the title and clock have not moved. The photo's own clock says 18:04 because the contract gives this board no time.",
+   "note": "Picture: the small Finish is gone; the title and clock have not moved, and the photograph's own clock is 18:31 as drawn.",
    "asked": "The small yellow 'Finish' at the top right is gone on this screen, so the word is there once. The routine's name and clock stay exactly where they were."
   },
   "no-rest-clock": {
@@ -36,6 +36,11 @@
    "verdict": "match",
    "note": "Used in the running app: the finish opened with SAVE WORKOUT still to tap.",
    "asked": "FINISH opens the page before saving. Nothing is saved by this tap."
+  },
+  "no-swap": {
+   "verdict": "match",
+   "note": "Picture: none beside Rope Pushdown. Code: it needs a set in hand (LiveWorkoutExercises.swift:24), so 'Add a set' brings it back.",
+   "asked": "There is no 'Swap' here, the same as on the iPad, because no set is left to swap. It returns with 'Add a set'."
   }
  }
 }

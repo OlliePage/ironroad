@@ -1,0 +1,10 @@
+{
+ "asking": {
+  "verdict": "match",
+  "note": "Picture: a grey heart and three dots in the pill."
+ },
+ "only-after-tap": {
+  "verdict": "match",
+  "note": "At START nothing shows while the Watch is asked. After a tap on the grey heart it does. PhoneBesideScreensTests has it."
+ }
+}

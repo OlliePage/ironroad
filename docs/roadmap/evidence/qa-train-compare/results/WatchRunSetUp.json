@@ -1,0 +1,22 @@
+{
+ "all-on-one": {
+  "verdict": "differs",
+  "note": "Picture: all of it is on one screen and where drawn, but the words 'How far' over the drum are a button that reads \"Distance\" (WatchRunSetUp.swift). It goes Distance, Time, No target."
+ },
+ "gold-is-chosen": {
+  "verdict": "match",
+  "note": "Picture: Outdoors gold with the yellow edge, Indoors dark."
+ },
+ "drum-lit": {
+  "verdict": "match",
+  "note": "Picture: \"6 km\" in yellow, 5 and 7 dim above and beneath, and the yellow edge round the drum."
+ },
+ "crown": {
+  "verdict": "differs",
+  "note": "A notch up is a kilometre further, but the drum stops at 1 km (WatchRunSetUp.swift:23, WatchRun.changeTarget). No distance is chosen with the button over the drum, which goes Distance, Time, No target. The plan of 28 December for the exercises lists that under \"Calls made without asking\", so Ollie has not said so. WatchRunTests has the button."
+ },
+ "ghost": {
+  "verdict": "match",
+  "note": "\"Last time\" in pale blue over \"5:38 /km\" in grey, and a touch opens the list."
+ }
+}

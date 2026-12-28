@@ -1,0 +1,10 @@
+{
+ "ask-again": {
+  "verdict": "match",
+  "note": "Picture: a grey heart and two turning arrows in the pill."
+ },
+ "only-after-help": {
+  "verdict": "match",
+  "note": "It needs the Watch to have helped with this workout. One that never answered leaves nothing. PhoneBesideScreensTests has it."
+ }
+}

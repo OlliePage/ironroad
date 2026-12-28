@@ -26,6 +26,8 @@ final class WatchTrain {
         var obstacle: () -> WatchNotSent? = { nil }
         /// Has the iPhone bring a key, where that is what is missing.
         var askForKey: () async -> Void = {}
+        /// How long Apple Health is given to begin a lift, or to give back the session of one.
+        var healthWait: Duration = .seconds(10)
     }
 
     /// The figures on the drums, before they are logged.
@@ -105,6 +107,8 @@ final class WatchTrain {
     private(set) var hasWaited = false
     private(set) var isSaving = false
     private(set) var isStarting = false
+    /// START's wait for Health, which ends with a lift that is thrown away.
+    @ObservationIgnored private var asking: Task<Void, Never>?
     private(set) var refresh = Refresh.still
     /// What the last reading of the list brought.
     private var marked: Set<String> = []
@@ -129,6 +133,7 @@ final class WatchTrain {
     @ObservationIgnored private var skillsBefore: [Skill: Double] = [:]
     @ObservationIgnored private var hasLoggedAll = false
     @ObservationIgnored private var homeReadAt: Date?
+    @ObservationIgnored private var hasAskedHealth = false
 
     init(store: LiveWorkoutStore, session: any WatchWorkoutKeeping, restAlert: WatchRestAlert? = nil, services: Services) {
         self.store = store
@@ -196,6 +201,15 @@ final class WatchTrain {
         await sendKept()
         // The launcher's own cells depend on it, but it need not be asked at every raise of the wrist.
         if homeReadAt.map({ now.timeIntervalSince($0) > 900 }) ?? true { await readHome() }
+        await askHealth()
+    }
+
+    /// Before the first workout, as Apple has it, and with the app in front. Left until START on the iPhone, Health's
+    /// question would open on a wrist that nobody is looking at. Apple shows it only for what it has not asked.
+    private func askHealth() async {
+        guard !hasAskedHealth, store.isAway != true, offersLifts || offersRuns, !isBusy, !isStarting, beside?.isHelping != true else { return }
+        hasAskedHealth = true
+        await session.ask(for: nil)
     }
 
     func wentAway() {
@@ -235,9 +249,16 @@ final class WatchTrain {
 
     private func takeUpSession(_ workout: LiveWorkout) async {
         let id = LiveWorkoutStore.sentID(workout)
-        if await session.recover(workoutID: id) { return }
-        guard store.workout?.id == workout.id, session.state == .idle else { return }
-        await session.start(workoutID: id, at: now)
+        await giveHealthTime { [self] in
+            if await session.recover(workoutID: id) { return }
+            guard store.workout?.id == workout.id, session.state == .idle else { return }
+            await session.start(workoutID: id, at: now)
+        }
+    }
+
+    /// Nothing here waits longer for Health than this. The session knows whose it is, whenever the answer comes.
+    private func giveHealthTime(_ work: @escaping @MainActor () async -> Void) async {
+        _ = await RunSender.first(within: services.healthWait, work)
     }
 
     /// Sends what waits, and tries again by itself for as long as the app is awake.
@@ -348,8 +369,16 @@ final class WatchTrain {
         skillsBefore = store.reading?.xpBySkill ?? [:]
         marked.remove(routineID)
         Task { await store.exerciseList.refresh() }
-        // On the disk already. Health may ask its question now, and nothing waits for the answer.
-        if session.state != .running { await session.start(workoutID: LiveWorkoutStore.sentID(workout), at: workout.startedAt) }
+        // On the disk already. Health may ask its question now, and the lift goes on without the answer.
+        guard session.state != .running else { return }
+        let asking = Task {
+            await giveHealthTime { [store, session] in
+                guard store.workout?.id == workout.id else { return }
+                await session.start(workoutID: LiveWorkoutStore.sentID(workout), at: workout.startedAt)
+            }
+        }
+        self.asking = asking
+        await asking.value
     }
 
     // MARK: - Moving about
@@ -811,6 +840,7 @@ final class WatchTrain {
         if store.isSaved { return await answer(saveBoth: false) }
         store.discard()
         guard store.workout == nil else { return }
+        asking?.cancel()
         run?.sendRecord()
         forgetPages()
         follow()

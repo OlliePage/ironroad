@@ -1,0 +1,18 @@
+{
+ "no-weight": {
+  "verdict": "match",
+  "note": "\"3 sets, no weight yet\" wherever no set but a warm-up has a weight."
+ },
+ "no-xp": {
+  "verdict": "match",
+  "note": "No total and none on a card. It ends in \"+\" while some have a weight and some not. RoutinePlanTests has both."
+ },
+ "start-works": {
+  "verdict": "match",
+  "note": "START begins it as it stands, with no weights too."
+ },
+ "starter-delete": {
+  "verdict": "match",
+  "note": "It asks nothing first. The page closes and \"Routine deleted\" with Undo stands on the list for six seconds, once the server has said so. With no signal nothing is removed and it says that, as plan 9 has it. RoutineStoreTests has it."
+ }
+}
