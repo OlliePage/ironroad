@@ -14549,6 +14549,21 @@
       "branch": "claude/train-all"
     },
     {
+      "id": "sh-train-time-target",
+      "area": "shell",
+      "title": "A run or a walk for a set time",
+      "status": "active",
+      "size": "S",
+      "summary": "Before START a run or a walk is set by distance, by time or with no target, as Apple does. The line and its flag follow the time, and a sound says once when it is up. iPhone, iPad and Watch.",
+      "session": "claude/sh-train-time-target — Tasks 1 to 5 of the exercises plan",
+      "depends": [
+        "sh-train-run"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-run-recorder",
       "area": "shell",
       "title": "The part that records a run",
