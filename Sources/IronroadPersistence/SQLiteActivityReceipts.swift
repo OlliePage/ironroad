@@ -67,7 +67,7 @@ func readActivityReceipt(
     // pays and recorded the activity, exactly as `ActivitySettlement.pays`
     // treats it.
     var sources: [ActivitySourcePayload] = []
-    var question: ActivityQuestionPayload?
+    var waiting: (recordID: String, source: ActivitySource)?
     // Review fix (finding 1, PR #228 re-review, 28 Sep 2026): the exercise
     // this activity's Hevy record came from, read from that record's own
     // `record_id` (`"hevy-<workoutID>-<index>"`) and its own
@@ -102,15 +102,16 @@ func readActivityReceipt(
                 hevyExerciseIndex = Int(recordID.dropFirst(prefix.count))
             }
         }
-        if question == nil, linkState == .pending {
-            question = ActivityQuestionPayload(
-                recordID: recordID, source: source,
-                prompt: ActivityReceiptCopy.questionPrompt.message,
-                detail: (isLoggedHere ? ActivityReceiptCopy.questionDetailIronroad : .questionDetail).message,
-                sameLabel: ActivityReceiptCopy.answerSame.message,
-                separateLabel: ActivityReceiptCopy.answerSeparate.message
-            )
-        }
+        if waiting == nil, linkState == .pending { waiting = (recordID, source) }
+    }
+    let question = waiting.map { waiting in
+        // Two apps can each put one outing in Apple Health.
+        let isBesideHealth = waiting.source == .health && sources.contains { $0.source == .health && $0.state != .pending }
+        let detail: ActivityReceiptCopy = isBesideHealth ? .questionDetailTwoApps : isLoggedHere ? .questionDetailIronroad : .questionDetail
+        return ActivityQuestionPayload(
+            recordID: waiting.recordID, source: waiting.source, prompt: ActivityReceiptCopy.questionPrompt.message,
+            detail: detail.message, sameLabel: ActivityReceiptCopy.answerSame.message,
+            separateLabel: ActivityReceiptCopy.answerSeparate.message)
     }
 
     let entry = stored?.award(activityID)

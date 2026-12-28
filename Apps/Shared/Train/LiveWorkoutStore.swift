@@ -30,6 +30,8 @@ final class LiveWorkoutStore {
         var defaults = UserDefaults.standard
         var files = LiveWorkoutFiles()
         var restAlert: (any RestAlerting)?
+        /// What the strip on the rest road may say.
+        var restFacts = RestFacts.builtIn
         /// Whether alerts are allowed, asking the player if they never answered.
         var askForAlerts: () async -> Bool = { true }
         /// How long the finish waits for figures newer than START's.
@@ -214,6 +216,9 @@ final class LiveWorkoutStore {
         var after = before
         try body(&after)
         guard after != before else { return }
+        if after.rest?.after != before.rest?.after || after.rest?.startedAt != before.rest?.startedAt {
+            after.chooseRestLine(facts: services.restFacts, timeZone: .current)
+        }
         let scorer = LiveWorkoutScorer(after.figures), reading = read(after, scorer)
         if let total = reading?.total {
             after.shownXP = Self.takesBack(before, after) ? total : max(after.shownXP, total)

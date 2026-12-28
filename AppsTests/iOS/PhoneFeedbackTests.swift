@@ -7,89 +7,56 @@ import Testing
 @Suite("Phone feedback behaviour", .serialized)
 @MainActor
 struct PhoneFeedbackTests {
-    @Test("The forge clock stays bounded while readiness and the banked result hold for the player")
-    func forgeClockBounds() {
-        for elapsed in [0.0, 8, 60, 3600] {
-            #expect(PhoneForgeStage.workout.animationTime(elapsed: elapsed) < 3)
-            #expect((3...8.8).contains(PhoneForgeStage.forging.animationTime(elapsed: elapsed)))
-            #expect(PhoneForgeStage.banked.animationTime(elapsed: elapsed) <= 9.5)
+    @Test("The forge ends on the receipt's figures, with one blow a skill, however it is played",
+          arguments: [(46_208.02, 78_875_000, 12), (600, 76_100_000, 0), (2_140, 77_100_000, 0), (900_000, 5, 225)] as [(Double, Int64, Int64)],
+          ["left alone", "held down", "tapped along"])
+    func forgeEndsOnTheReceipt(work: (xp: Double, banked: Int64, coins: Int64), player: String) throws {
+        let receipt = try Kinetics.forge(xp: work.xp, bankedUnits: work.banked)
+        #expect(receipt.forged == work.coins)
+        let blows = ForgeBlow.blows(xp: [3965, 22856, 3884, 1214, 1832, 1214, 1947, 2060, 7236], receipt: receipt)
+        let forge = ForgeEngine(blows: blows, receipt: receipt), senses = ForgeSensesSpy()
+        forge.senses = senses
+        forge.show(at: 3)
+        #expect(forge.phase == .ready && forge.strikes == 0)
+        forge.begin()
+        if player == "held down" { forge.press() }
+        while forge.phase != .done, forge.realTime < 60 {
+            if player == "tapped along" { forge.press(); forge.release() }
+            // A coin in the air has always been paid for.
+            #expect(forge.pouch.count + forge.coins.reduce(0) { $0 + $1.value } <= receipt.balanceAfter)
+            forge.advance(by: 1.0 / 60)
         }
-        #expect(PhoneForgeStage.forging.animationTime(elapsed: 0) == 3)
-        #expect(PhoneForgeStage.forging.animationTime(elapsed: 5.8) == 8.8)
-        #expect(PhoneForgeStage.banked.animationTime(elapsed: 3600) == 9.5)
-        #expect(PhoneForgeStage.forging.animationTime(elapsed: 60) == PhoneForgeStage.forging.animationTime(elapsed: 3600))
-        #expect(PhoneForgeStage.forging.animationTime(elapsed: 2) <= PhoneForgeStage.forging.animationTime(elapsed: 3))
-        #expect(PhoneForgeStage.workout.next == .forging)
-        #expect(PhoneForgeStage.forging.next == .banked)
-        #expect(PhoneForgeStage.banked.next == nil)
-        #expect(PhoneForgeStage.workout.actionTitle == "Forge your effort")
-        #expect(PhoneForgeStage.forging.actionTitle == "Forging…")
-        #expect(PhoneForgeStage.banked.actionTitle == "View rewards")
+        #expect(forge.strikes == 9 && senses.clangs == 9)
+        #expect(forge.shownForged == receipt.forged && forge.pouch.count == receipt.balanceAfter)
+        #expect(abs(forge.gauge.xp - receipt.walletAfter.progressXP) < 0.001)
+        // Nothing is left on the anvil, and only a coin that was made rises.
+        #expect(forge.metal.alpha == 0 && forge.coins.isEmpty && (forge.rising != nil) == (receipt.forged > 0))
+        #expect(forge.realTime < 3 + (player == "held down" ? 19 : 16.5), "\(forge.realTime)")
     }
 
-    @Test("Three strikes progressively shape the metal; only the third strike reveals coins")
-    func forgeTransformationOrder() {
-        let gathering = ForgeMotion(time: 4, makesCoins: true)
-        #expect(gathering.fill > 0 && gathering.fill < 1)
-        #expect(gathering.hammerOpacity > 0 && gathering.coins == 0)
-        #expect(ForgeMotion(time: 4.2, makesCoins: true).fill == 1)
-        #expect(ForgeMotion.contacts == [1.6, 2.8, 4.1])
-        for (index, strike) in ForgeMotion.contacts.enumerated() {
-            let contact = ForgeMotion(time: 3 + strike, makesCoins: true)
-            #expect(contact.fill == 1 && contact.impact > 0.99)
-            #expect(abs(contact.hammerAngle) < 0.0001 && contact.coins == 0)
-            let after = ForgeMotion(time: 3 + strike + 0.2, makesCoins: true)
-            #expect(after.completedStrikes == index + 1)
-            if index < 2 {
-                #expect(after.coins == 0)
-                #expect(after.materialWeight(index + 1) == 1)
-            } else {
-                #expect(after.coins > 0)
+    @Test("Time away from the forge is not forge time, and leaving stills the hand")
+    func forgePauses() throws {
+        let receipt = try Kinetics.forge(xp: 9_000, bankedUnits: 0)
+        let forge = ForgeEngine(blows: ForgeBlow.blows(xp: [9_000], receipt: receipt), receipt: receipt)
+        let senses = ForgeSensesSpy(), start = Date(timeIntervalSince1970: 100)
+        forge.senses = senses
+        forge.advance(to: start)
+        for frame in 1...60 { forge.advance(to: start.addingTimeInterval(Double(frame) / 60)) }
+        #expect(abs(forge.realTime - 1) < 0.001)
+        forge.pause()
+        #expect(senses.stops == 1)
+        forge.advance(to: start.addingTimeInterval(500))
+        #expect(abs(forge.realTime - 1) < 0.001)
+    }
+
+    @Test("Every knock and rumble is one the phone can play")
+    func forgeHapticsAreValid() throws {
+        for shape in [ForgeFeel.Shape.flat, .swell, .fade] {
+            for duration in [0, 0.07, 1.1] {
+                let feel = ForgeFeel(intensity: 1, sharpness: 0.02, duration: duration, delay: 0.12, shape: shape)
+                #expect(try abs(ForgeHaptics.pattern(for: feel).duration - (0.12 + duration)) < 0.06)
             }
         }
-        let settled = ForgeMotion(time: PhoneForgeStage.forging.endTime, makesCoins: true)
-        #expect(settled.coins == 1 && settled.hammerOpacity == 0)
-        #expect(settled.completedStrikes == 3)
-        #expect(ForgeMotion(time: 7.2, makesCoins: true).coins == 0)
-        #expect(ForgeMotion(time: 7.3, makesCoins: true).coins > 0)
-        #expect(ForgeMotion(time: 8.11, makesCoins: true).coins == 1)
-    }
-
-    @Test("A carried effort never shows a strike or invents a minted coin")
-    func carriedEffortHasNoMinting() {
-        for time in [0.0, 3, 4, 4.6, 5.8, 7.1, 8.8, 9.5, 60] {
-            let carried = ForgeMotion(time: time, makesCoins: false)
-            #expect(carried.coins == 0 && carried.hammerOpacity == 0 && carried.impact == 0)
-            #expect(carried.completedStrikes == 0 && carried.lastContact == nil)
-        }
-    }
-
-    @Test("Lifecycle overlap counts active time once and excludes suspended time")
-    func forgeActiveClock() {
-        let start = Date(timeIntervalSince1970: 100)
-        var clock = ForgeClock()
-        clock.resume(at: start)
-        clock.resume(at: start.addingTimeInterval(1))
-        clock.pause(at: start.addingTimeInterval(2))
-        clock.pause(at: start.addingTimeInterval(5))
-        #expect(clock.elapsed(at: start.addingTimeInterval(50)) == 2)
-        clock.resume(at: start.addingTimeInterval(50))
-        #expect(clock.elapsed(at: start.addingTimeInterval(51)) == 3)
-    }
-
-    @Test("The smooth blank exists before stamping and reveals its underside only while turning")
-    func coinKeepsItsIdentity() {
-        let shaped = ForgeMotion(time: 6, makesCoins: true)
-        #expect(shaped.blank == 1 && shaped.coins == 0 && !shaped.showsUnderside)
-        #expect(shaped.coinAngle == 70)
-        #expect(ForgeMotion(time: 7.1, makesCoins: true).showsUnderside == false)
-        let lifting = ForgeMotion(time: 7.7, makesCoins: true)
-        #expect(lifting.blank == 1 && lifting.coins > 0 && lifting.coins < 1)
-        #expect(lifting.showsUnderside)
-        let finished = ForgeMotion(time: 8.8, makesCoins: true)
-        #expect(finished.blank == 1 && finished.coinAngle == 180)
-        #expect(finished.countUp == 1 && finished.skillCountUp(8) == 1)
-        #expect(ForgeMotion(time: 0, makesCoins: true).countUp == 0)
     }
 
     @Test("Removal clears the cached workout only after server confirmation; an older GET cannot restore it")
@@ -139,4 +106,13 @@ struct PhoneFeedbackTests {
             })
         await #expect(throws: SkillsAPIError.server(status: 404)) { try await client.removeWorkout(id: "w1") }
     }
+}
+
+@MainActor
+private final class ForgeSensesSpy: ForgeSenses {
+    private(set) var clangs = 0
+    private(set) var stops = 0
+    func feel(_ feel: ForgeFeel) { #expect((0...1).contains(feel.intensity) && (0...1).contains(feel.sharpness)) }
+    func play(_ sound: ForgeSound) { if case .clang = sound { clangs += 1 } }
+    func stop() { stops += 1 }
 }

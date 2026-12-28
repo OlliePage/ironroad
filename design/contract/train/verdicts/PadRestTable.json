@@ -1,0 +1,36 @@
+{
+ "board": "6c0c59082400e783c346647ff888f82f5814f871a949e1cb18d32de30d0cda1b",
+ "source": "d2b393c2b09ede5bb8ae2c2ad80272b9c291633cbe55a11cb36c170f44d44da3",
+ "photo": "1190962bb895c44c4ad88c8c682259ec263a474a19df40892ca2d15d852e211f",
+ "commit": "3e6b81d2bacb75d5920503fd51b9c1ad51a6b0a3",
+ "builtBy": "the rest road's builder, and the lead for the bar's plates and the row height",
+ "checkedBy": "a checker who built none of it; what it found was mended and looked at again",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "pad-table-foot": {
+   "verdict": "match",
+   "note": "104 high with the 5-point line, along the foot of the app's own page. That page ends 17 points higher than the drawn one, so the bar begins at 705 and not 722, as on PadSetsDumbbell.",
+   "asked": "The rest bar runs along the foot of the page at left 106, top 722, 1080 by 104, with a 5-point amber line on its top edge."
+  },
+  "pad-table-clock": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "'1:36' in yellow at 88 points between −15 and +15, each 196 by 76."
+  },
+  "pad-table-back": {
+   "verdict": "match",
+   "note": "Held by a test. The amber line follows the time left, as on PadSetsDumbbell.",
+   "asked": "Tapping the clock opens the road again. At nought it reads 'Ready' and the amber line is empty."
+  },
+  "pad-table-panel": {
+   "verdict": "match",
+   "note": "Mended: the first finished row had been half under the heads. The rows are now 50 high, not 54, only where a fifth would not fit, because the app's frame leaves less room than the drawn one.",
+   "asked": "The whole panel for set 4 is clear above the bar, with all five finished rows above it."
+  },
+  "pad-table-same": {
+   "verdict": "match",
+   "note": "As drawn. Swap comes with slice 5 and rosettes with slice 4.",
+   "asked": "The list, total and table match the table behind the board PadRestMid."
+  }
+ }
+}

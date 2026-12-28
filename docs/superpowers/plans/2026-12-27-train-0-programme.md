@@ -203,7 +203,8 @@ Found on 27 December 2026 by comparing every plan with every board. The board wi
 | Sprints inside a lift (1) | Each finished sprint shows its own XP, priced by the rule the server uses. "XP waiting" only when it cannot be known |
 | Dumbbells (1, 5, 8, 9) | Step by 2 kg on every device; everything else by 2.5 |
 | The shrunk workout's bar on iPhone (1) | 50 points high |
-| Changing the ghost while paused (7, 13, 14, 15) | The ghost and its badge slide to their new place at each press, in about half a second. On the Watch the ghost slides and the badge stays away until RESUME, as drawn. RESUME keeps the choice; going back to the first one restores the old gap. From 5:38 the first press goes to 5:35, then in fives |
+| Changing the ghost while paused (7, 13, 14, 15) | The ghost and its badge slide to their new place at each press, in about half a second. On the Watch the ghost slides and the badge stays away until RESUME, as drawn. RESUME keeps the choice; going back to the first one puts it where it has got to by then. From 5:38 the first press goes to 5:35, then in fives |
+| A pause in a race (6, 7, 13, 14, 15, medals) | Ollie, 28 December 2026: the race clock never stops. Your ghost runs on while you are paused, a ghost stands where its own run was paused, and ghosts, "Your best" and medals go by the whole time from START to the end. The time, pace, splits and XP shown for a run still leave pauses out |
 | "Just ahead" (7) | Joins at 9 metres like every other change. Slower and Faster stay: a press turns it into a set pace from the player's present one |
 | "You're in front" (7) | At the crossing, for as long as the board holds it. It can come again only after falling 3 metres behind |
 | The best offered as a ghost (7) | Changed on 28 December 2026 with [medals](2026-12-28-train-medals.md): a usual race distance counts within 5 per cent, any other run belongs to its nearest half kilometre, and the best is the quickest at the distance set, so 6 km offers "Your best 6 km". With none there, the nearest distance, by its true name. No rosette in History: medals follow |
@@ -277,8 +278,8 @@ link dropped, save result; no heart rate and no location), with one "Send trial 
 
 **No accessibility work, no Reduce Motion variants, no exercise named in code.**
 
-**Numbers, in the order the slices are built.** Player routes: 87 today, 91 after 1, 94 after 6, 97 after 5, 100 after 9, 102 after 10.
-Migrations: v95 logged workout (1), v96 activity track (6), v97 workout sources (5), v98 own routine (9), v99 own exercise (10). Writes
+**Numbers, in the order the slices are built.** Player routes: 98 after 6 (28 December 2026), then 101 after 5, 104 after 9, 106 after 10.
+Migrations: v95 logged workout (1), v97 activity track (6), then the next free number at merge: workout sources (5), own routine (9), own exercise (10). Writes
 open to a Watch key: 15 today, 16 after 8, 17 after 13. If the order changes, the numbers follow it.
 
 **The trial record leaves the Watch too.** The Watch sends its file to the iPhone when a workout ends and when the app opens; "Send trial

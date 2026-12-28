@@ -356,7 +356,7 @@ struct SameOutingTests {
         #expect(total == expected && total.values.contains { $0 > 0 })
     }
 
-    @Test("Two seconds apart at either end is the same outing, and any more is another", arguments: [
+    @Test("Two seconds apart at either end is the same outing, and any more is asked about", arguments: [
         (2.0, 0.0, true), (0, -2, true), (-2, 2, true), (2, -2, true),
         (2.1, 0, false), (0, -2.1, false), (-2.1, 2, false), (3, 3, false)
     ])
@@ -370,8 +370,8 @@ struct SameOutingTests {
             guard case .duplicate = answer else { Issue.record("expected the same outing"); return }
             #expect(after == before)
         } else {
-            guard case .recorded = answer else { Issue.record("expected another outing"); return }
-            #expect((after[.endurance] ?? 0) > (before[.endurance] ?? 0))
+            guard case .recorded(let receipt) = answer else { Issue.record("expected a question"); return }
+            #expect(receipt.linkState == .pending && after == before)
         }
     }
 
@@ -379,8 +379,9 @@ struct SameOutingTests {
     func anotherKind() async throws {
         let database = try IronroadDatabase.inMemory()
         _ = try await send(copy(Self.watch), to: database)
-        guard case .recorded = try await send(copy(Self.phone, .walking, metres: 3_000), to: database)
+        guard case .recorded(let walk) = try await send(copy(Self.phone, .walking, metres: 3_000), to: database)
         else { Issue.record("a walk was taken for the run"); return }
+        #expect(walk.linkState == .founding && !walk.baseXP.isEmpty)
     }
 
     @Test("Another player's outing at the same times is theirs")
@@ -402,20 +403,21 @@ struct SameOutingTests {
 
     /// A ride typed into Health as 50 km, deleted there and typed again as
     /// 5 km, has the same times and is a correction.
-    @Test("A distance put right is a new outing, whether or not the wrong one was deleted from the Log", arguments: [false, true])
+    @Test("A distance put right is paid once the wrong one is deleted from the Log, and asked about before", arguments: [false, true])
     func aCorrectedDistance(theWrongOneIsDeleted: Bool) async throws {
         let database = try IronroadDatabase.inMemory(), alone = try IronroadDatabase.inMemory()
         let right = copy(Self.phone, .cycling, minutes: 120, metres: 5_000)
         _ = try await send(copy(Self.watch, .cycling, minutes: 120, metres: 50_000), to: database)
         if theWrongOneIsDeleted { try await delete(Self.watch, from: database) }
-        guard case .recorded = try await send(right, to: database) else { Issue.record("the correction was not taken"); return }
+        guard case .recorded(let receipt) = try await send(right, to: database) else { Issue.record("the correction was not taken"); return }
+        #expect(receipt.linkState == (theWrongOneIsDeleted ? .founding : .pending))
         guard theWrongOneIsDeleted else { return }
         _ = try await send(right, to: alone)
         let paid = try await skillTotals(database)[.endurance] ?? 0, expected = try await skillTotals(alone)[.endurance] ?? 0
         #expect(paid > 0 && abs(paid - expected) < 1e-6)
     }
 
-    @Test("Distances up to 5 per cent apart, or missing from either copy, are the same outing", arguments: [
+    @Test("Distances up to 5 per cent apart, or missing from either copy, are the same outing, and any more is asked about", arguments: [
         (5_000.0 as Double?, 4_800.0 as Double?, true), (4_800, 5_000, true), (5_000, 4_750, true),
         (nil, 5_000, true), (5_000, nil, true), (nil, nil, true), (0, 5_000, true), (5_000, 0, true),
         (5_000, 4_700, false), (4_700, 5_000, false)
@@ -427,8 +429,66 @@ struct SameOutingTests {
         if isTheSame {
             guard case .duplicate = answer else { Issue.record("expected the same outing"); return }
         } else {
-            guard case .recorded = answer else { Issue.record("expected another outing"); return }
+            guard case .recorded(let receipt) = answer else { Issue.record("expected a question"); return }
+            #expect(receipt.linkState == .pending)
         }
+    }
+
+    /// Two apps that each put the run in Apple Health, such as Ironroad and one
+    /// on the Watch. Both used to be paid.
+    @Test("A second app's copy is paid nothing until the player says it was another run", arguments: [ActivityAnswer.same, .separate])
+    func twoAppsRecordOneRun(answer: ActivityAnswer) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let third = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a3"
+        _ = try await send(copy(Self.watch), to: database)
+        let paid = try await skillTotals(database)
+        let second = copy(Self.phone, startsLater: 20, endsLater: 20, metres: 5_100)
+        guard case .recorded(let asked) = try await send(second, to: database) else { Issue.record("not recorded"); return }
+        #expect(asked.linkState == .pending && asked.baseXP.isEmpty && asked.activityID == "activity-health-\(Self.watch)")
+        #expect(try await skillTotals(database) == paid)
+        let waiting = try await stored(database)
+        guard case .duplicate = try await send(second, to: database) else { Issue.record("asked twice"); return }
+        #expect(try await stored(database) == waiting)
+
+        let log = SQLiteWorkoutHistoryStore(database: database, bodyMassResolver: { _, _, _ in 80 }, now: { now })
+        func question() async throws -> ActivityQuestionPayload? {
+            try await log.workout(id: "activity-health-\(Self.watch)", for: .owner)?.activity?.question
+        }
+        #expect(try await question()?.recordID == second.submissionID)
+        #expect(try await question()?.detail == ActivityReceiptCopy.questionDetailTwoApps.message)
+
+        for _ in 1...2 {
+            _ = try await SQLiteActivityAnswerStore(database: database, bodyMassResolver: { _, _, _ in nil })
+                .answer(recordID: second.submissionID, ActivityAnswerRequest(answer: answer), answeredAt: now, for: .owner)
+        }
+        #expect(try await question() == nil)
+        let after = try await skillTotals(database)
+        if answer == .same {
+            for skill in Skill.allCases { #expect(abs((after[skill] ?? 0) - (paid[skill] ?? 0)) < 1e-6, "\(skill)") }
+        } else {
+            #expect((after[.endurance] ?? 0) > (paid[.endurance] ?? 0) * 1.5)
+        }
+
+        // Whichever it was, a third copy is asked about too.
+        guard case .recorded(let another) = try await send(copy(third, startsLater: 21, endsLater: 24), to: database)
+        else { Issue.record("not recorded"); return }
+        #expect(another.linkState == .pending)
+        #expect(another.activityID == "activity-health-\(answer == .same ? Self.watch : Self.phone)")
+        #expect(try await skillTotals(database) == after)
+    }
+
+    @Test("When the paid copy is deleted, the one that was waiting is paid, once")
+    func theOtherCopyIsDeleted() async throws {
+        let database = try IronroadDatabase.inMemory(), alone = try IronroadDatabase.inMemory()
+        let second = copy(Self.phone, startsLater: 20, endsLater: 20, metres: 5_100)
+        _ = try await send(copy(Self.watch), to: database)
+        _ = try await send(second, to: database)
+        try await delete(Self.watch, from: database)
+        _ = try await send(second, to: database)
+        _ = try await send(second, to: alone)
+        let paid = try await skillTotals(database), expected = try await skillTotals(alone)
+        #expect(expected.values.contains { $0 > 0 })
+        for skill in Skill.allCases { #expect(abs((paid[skill] ?? 0) - (expected[skill] ?? 0)) < 1e-6, "\(skill)") }
     }
 
     /// The first figures stand. Nothing the server has already paid is worked
@@ -490,6 +550,9 @@ struct SameOutingTests {
         for (minutes, (id, metres)) in [(Self.watch, 50_000.0), (Self.phone, 5_000)].enumerated() {
             _ = try await send(copy(id, .cycling, minutes: 120, metres: metres), at: now.addingTimeInterval(Double(minutes) * 60), to: database)
         }
+        // The second waits on the first until the player says it was another ride.
+        _ = try await SQLiteActivityAnswerStore(database: database, bodyMassResolver: { _, _, _ in nil })
+            .answer(recordID: "health-\(Self.phone)", ActivityAnswerRequest(answer: .separate), answeredAt: now, for: .owner)
         for id in deleted { try await delete(id, from: database) }
         let ride = copy(Self.phone, .cycling, minutes: 120)
         let found = try await database.writer.read { db in

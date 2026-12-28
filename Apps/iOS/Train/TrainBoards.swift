@@ -20,6 +20,7 @@ enum TrainBoards {
         var last: [LoggedSet]?
         var superset: Int?
         var rest = 150
+        var note: String?
     }
 
     static func sets(_ count: Int, _ kilograms: Double?, _ repetitions: Int, kind: String = "normal") -> [LoggedSet] {
@@ -34,15 +35,22 @@ enum TrainBoards {
     /// `scale` is for `PadPlan`, whose figures are a little different from the other boards'.
     private static func bench(_ scale: Double) -> Lift {
         let warmUps = sets(1, 40, 10, kind: "warmup") + sets(1, 60, 5, kind: "warmup")
-        return Lift(id: "79D0BB3A", name: "Bench Press", best: 101.34, shares: press(1.00023 * scale, 0.98558 * scale, 0.35733 * scale),
+        return Lift(id: "79D0BB3A", name: "Bench Press", mark: "BB", best: 101.34, shares: press(1.00023 * scale, 0.98558 * scale, 0.35733 * scale),
                     targets: warmUps + sets(4, 80, 8), last: warmUps + sets(3, 80, 8) + sets(1, 80, 7))
     }
     private static func incline(_ scale: Double = 1) -> Lift {
         Lift(id: "07B38369", name: "Incline Press", mark: "DB", best: 38.5,
              shares: press(0.79328 * scale, 0.78166 * scale, 0.28340 * scale), targets: sets(3, 28, 10))
     }
+    /// For the rest before an exercise that no picture has been drawn for.
+    private static let noPictureID = "no-picture"
+    private static func noted(_ lift: Lift) -> Lift {
+        var lift = lift
+        lift.note = "Elbows in. Slow on the way down."
+        return lift
+    }
     private static func overhead(_ scale: Double = 1) -> Lift {
-        Lift(id: "7B8D84E8", name: "Overhead Press", best: 59,
+        Lift(id: "7B8D84E8", name: "Overhead Press", mark: "BB", best: 59,
              shares: [(.shoulders, 0.91344 * scale), (.triceps, 0.34291 * scale)], targets: sets(3, 45, 8))
     }
     private static func lateral(_ scale: Double = 1) -> Lift {
@@ -70,6 +78,7 @@ enum TrainBoards {
 
     /// The boards' own figure for a set, by count from the first one drawn.
     static func drawn(_ templateID: String, _ kilograms: Double?, _ count: Int) -> Double? {
+        let templateID = templateID == noPictureID ? "07B38369" : templateID
         let strips: [(String, Double?, from: Int, [Double])] = [
             (bench.id, 40, 10, [444]), (bench.id, 60, 5, [253]), (bench.id, 80, 5, [919, 1_118, 1_323, 1_532, 1_747, 1_965, 2_188]),
             (bench.id, 82.5, 6, [1_227, 1_451, 1_680, 1_915, 2_155]),
@@ -120,7 +129,7 @@ enum TrainBoards {
             })
         return TrainStartPayload(
             schemaVersion: 1, routineID: "push-a", title: title,
-            exercises: lifts.map { .init(templateID: $0.id, title: $0.name, notes: nil, supersetID: $0.superset, restSeconds: $0.rest,
+            exercises: lifts.map { .init(templateID: $0.id, title: $0.name, notes: $0.note, supersetID: $0.superset, restSeconds: $0.rest,
                                          targets: $0.targets) },
             figures: .init(player: player, exercises: lifts.map { lift in
                 .init(templateID: lift.id, title: lift.name, shortName: lift.name, mark: lift.mark, entryKind: lift.kind,
@@ -147,7 +156,7 @@ enum TrainBoards {
 
     /// A board's workout, as it stood before the tap the board is of.
     struct Scene {
-        let workout: LiveWorkout
+        var workout: LiveWorkout
         var tap: LiveWorkout.Entry?
         /// Whether the weight of the set in hand is open, or the kind of the
         /// second one.
@@ -169,32 +178,93 @@ enum TrainBoards {
     private static let benchDone = started + [Done(9), Done(8, at: 82.5)]
     private static func three(_ count: Int) -> [Done] { Array(repeating: Done(count), count: 3) }
 
+    /// Every board of the sets keeps to them, as if the player had left the road.
     static func scene(for board: TrainFixture.Board) -> Scene? {
+        if let rest = restScene(for: board) { return rest }
+        var scene = setsScene(for: board)
+        if scene?.workout.finishedAt == nil { scene?.workout.restFace = .table }
+        return scene
+    }
+
+    // MARK: The rest road
+
+    private static func restScene(for board: TrainFixture.Board) -> Scene? {
+        let push = [bench, incline(), overhead(), lateral(), rope], onBench = [started + [Done(9)]]
+        let ownBest = "A year ago today your best here was 62.5 kg × 8."
+        func rest(_ workout: LiveWorkout, _ line: String? = nil, next kilograms: Double? = nil) -> Scene {
+            var workout = workout
+            if let kilograms, let current = workout.current { workout.setWeight(kilograms, current) }
+            workout.restFace = [.restTableReady, .padRestTable].contains(board) ? .table : .road
+            workout.chooseRestLine(facts: line.map { [RestFact(id: "board", muscle: nil, text: $0)] } ?? [], timeZone: .gmt)
+            return Scene(workout: workout)
+        }
+        /// `rested` is how much of the 2:30 has gone.
+        func benched(_ rested: TimeInterval, _ line: String?) -> Scene {
+            rest(make(push, onBench, rested: rested, for: board), line, next: 82.5)
+        }
+        func dumbbells(_ rested: TimeInterval, _ lift: Lift) -> Scene {
+            rest(make([bench, noted(lift), overhead(), lateral(), rope], [benchDone, [Done(10)]], rested: rested, for: board))
+        }
+        func sprinting(_ rested: TimeInterval) -> Scene {
+            rest(make([], [[Done(90), Done(91), Done(92)]], rested: rested, payload: intervals, for: board),
+                 "Your heart rate falls fastest in the first minute of rest.")
+        }
+        switch board {
+        case .restStart, .padRestStart: return benched(13, ownBest)
+        case .restMid, .restTableReady, .padRestTable, .padRestTall, .padRestNarrow, .restNoLine:
+            return benched(board == .restTableReady ? 150 : 54, board == .restNoLine ? nil : ownBest)
+        case .restEnd, .padRestReady: return benched(150, ownBest)
+        case .restDumbbell: return dumbbells(62, incline())
+        case .padRestMid: return dumbbells(88, incline())
+        case .restNoPicture:
+            let own = incline()
+            return dumbbells(62, Lift(id: noPictureID, name: "Low Incline Dumbbell Press, Neutral Grip", mark: "DB", best: own.best,
+                                      shares: own.shares, targets: own.targets))
+        case .restCable:
+            return rest(make(push, [benchDone, three(10), three(8), three(15), [Done(12)]], rested: 90, for: board),
+                        "Your triceps are the biggest muscle in your upper arm.")
+        case .restSprint: return sprinting(110)
+        case .padRestEnd: return sprinting(124)
+        case .restFirstSet:
+            let fresh = Lift(id: bench.id, name: bench.name, mark: bench.mark, best: bench.best, shares: bench.shares, targets: sets(4, 80, 8))
+            return rest(make([incline(), fresh, overhead(), lateral(), rope], [three(10)], rested: 40, for: board), ownBest, next: 82.5)
+        default: return nil
+        }
+    }
+
+    private static let intervals = payload([sprints(6)], title: "Intervals", lastXP: 14_570, trainingMultiplier: 0.48497)
+
+    /// `rested` is how long ago the last set was: 54 seconds leaves 1:36 of 2:30.
+    private static func make(_ lifts: [Lift], _ done: [[Done]], rested: TimeInterval? = 54, payload: TrainStartPayload? = nil,
+                             for board: TrainFixture.Board) -> LiveWorkout {
         typealias Board = TrainFixture.Board
         // On an iPad on its side the boards are two minutes later.
-        let gone: TimeInterval = [Board.padSet, .padCable, .padDumbbell, .padSprint].contains(board) ? 1_570
+        let gone: TimeInterval = [Board.padSet, .padCable, .padDumbbell, .padSprint, .padRestTable].contains(board) ? 1_570
             : [.allDone, .padAllDone].contains(board) ? 3_080 : board == .finishEmpty ? 180 : board.isFinish ? 3_100 : 1_450
-        /// `rested` is how long ago the last set was: 54 seconds leaves 1:36 of 2:30.
-        func make(_ lifts: [Lift], _ done: [[Done]], rested: TimeInterval? = 54, payload: TrainStartPayload? = nil) -> LiveWorkout {
-            var workout = LiveWorkout(payload ?? Self.payload(lifts), id: UUID(), at: TrainFixture.instant.addingTimeInterval(-gone))
-            var left = done.joined().count
-            for (block, sets) in zip(workout.blocks, done) {
-                workout.bringForward(block.id)
-                for set in sets {
-                    left -= 1
-                    guard let current = workout.current else { continue }
-                    if let kilograms = set.kilograms { workout.setWeight(kilograms, current) }
-                    let kind = workout.figures.exercises.first { $0.templateID == block.templateID }?.entryKind
-                    let entry: LiveWorkout.Entry = switch kind {
-                    case .timed: .hold(seconds: Double(set.count))
-                    case .distance: .distance(metres: 400, seconds: Double(set.count))
-                    default: .repetitions(set.count)
-                    }
-                    try? workout.log(entry, at: TrainFixture.instant.addingTimeInterval(-(board == .sprintRunning ? 80 : rested ?? 160) - Double(100 * left)))
+        var workout = LiveWorkout(payload ?? Self.payload(lifts), id: UUID(), at: TrainFixture.instant.addingTimeInterval(-gone))
+        var left = done.joined().count
+        for (block, sets) in zip(workout.blocks, done) {
+            workout.bringForward(block.id)
+            for set in sets {
+                left -= 1
+                guard let current = workout.current else { continue }
+                if let kilograms = set.kilograms { workout.setWeight(kilograms, current) }
+                let kind = workout.figures.exercises.first { $0.templateID == block.templateID }?.entryKind
+                let entry: LiveWorkout.Entry = switch kind {
+                case .timed: .hold(seconds: Double(set.count))
+                case .distance: .distance(metres: 400, seconds: Double(set.count))
+                default: .repetitions(set.count)
                 }
+                try? workout.log(entry, at: TrainFixture.instant.addingTimeInterval(-(board == .sprintRunning ? 80 : rested ?? 160) - Double(100 * left)))
             }
-            if rested == nil { workout.endRest() }
-            return workout
+        }
+        if rested == nil { workout.endRest() }
+        return workout
+    }
+
+    private static func setsScene(for board: TrainFixture.Board) -> Scene? {
+        func make(_ lifts: [Lift], _ done: [[Done]], rested: TimeInterval? = 54, payload: TrainStartPayload? = nil) -> LiveWorkout {
+            Self.make(lifts, done, rested: rested, payload: payload, for: board)
         }
         func weighed(_ workout: LiveWorkout, _ kilograms: Double) -> Scene? {
             guard let current = workout.current else { return nil }
@@ -235,7 +305,7 @@ enum TrainBoards {
             return Scene(workout: make(push, [started + [Done(9), Done(7)], three(10), three(8), three(15), three(12)]))
         case .sprint, .padSprint, .sprintRunning:
             var workout = make([], [[Done(90), Done(91), Done(92)]],
-                               payload: payload([sprints(6)], title: "Intervals", lastXP: 14_570, trainingMultiplier: 0.48497))
+                               payload: intervals)
             if board == .sprintRunning { workout.startClock(at: TrainFixture.instant.addingTimeInterval(-74)) }
             return Scene(workout: workout)
         case .shrunkOnHome, .shrunkOnLog: return Scene(workout: make(push, [started + [Done(8)]]))
@@ -270,7 +340,8 @@ enum TrainBoards {
                                        three(45), [Done(330)]], payload: payload(lifts, title: "Full Body", lastXP: nil, levels: finishLevels))
             workout.finishedAt = TrainFixture.instant
             return Scene(workout: workout)
-        case .train, .home, .noSignal, .padHome, .padPick, .padPlan, .logRow, .logDetail, .logRowWaiting: return nil
+        // The rest boards are `restScene`'s.
+        default: return nil
         }
     }
 }

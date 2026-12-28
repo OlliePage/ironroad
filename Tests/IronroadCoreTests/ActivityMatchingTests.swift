@@ -62,6 +62,28 @@ struct ActivityMatchingTests {
         #expect(ActivityMatching.decide(newcomer: health("health-b"), candidates: [candidate(health())]) == .found)
     }
 
+    /// Two half hours, 90 seconds apart, share exactly 95 per cent.
+    @Test("Two Health recordings that share 95 per cent of the shorter are asked about", arguments: [
+        (0.0, 1_800.0, 45.0, 1_755.0, true), (0, 1_800, 90, 1_890, true), (0, 1_800, 91, 1_891, false),
+        (0, 1_800, 1_800, 3_600, false), (0, 1_800, 0, 0, false)
+    ])
+    func twoHealthRecordings(start: Double, end: Double, otherStart: Double, otherEnd: Double, asks: Bool) {
+        let standing = [candidate(health(start: start, end: end))]
+        let newcomer = health("health-b", start: otherStart, end: otherEnd)
+        #expect((ActivityMatching.sameSourceDouble(newcomer: newcomer, standing: standing) != nil) == asks)
+        #expect(ActivityMatching.sameSourceDouble(
+            newcomer: health("health-b", .running, start: otherStart, end: otherEnd), standing: standing) == nil)
+    }
+
+    @Test func theRecordingSharingMostIsTheOneAskedAboutThenTheSmallerID() {
+        let standing = [("health-d", 40.0), ("health-c", 10), ("health-b", 10)].map {
+            candidate(health($0.0, start: $0.1, end: 1_800 + $0.1))
+        }
+        for order in [standing, standing.reversed()] {
+            #expect(ActivityMatching.sameSourceDouble(newcomer: health(start: 0, end: 1_800), standing: order)?.record.recordID == "health-b")
+        }
+    }
+
     @Test func twoRowsInOneSessionStayDistinct() {
         // Both rows surely match the one Health workout: never link to both,
         // never guess silently. The closer one is asked about.

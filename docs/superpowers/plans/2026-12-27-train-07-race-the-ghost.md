@@ -8,7 +8,7 @@
 **After it, a player can** pick last time, their usual, their best, any past run or a set pace; see the ghost beside them on the
 road, pass it, watch the next level come up the strip and burst into fireworks; and change the ghost while paused.
 
-**Architecture:** the ghost, the gap, the strip and the whole scene are pure functions of active time and metres in
+**Architecture:** the ghost, the gap, the strip and the whole scene are pure functions of race time and metres in
 `Sources/IronroadCore/Train/`. One SwiftUI `Canvas` draws the scene from a `JourneyFrame`, so any moment can be photographed
 without playing the ones before it. The server gains only a wider history. Slices 13, 14 and 15 reuse the ghost, the scale and the
 frame.
@@ -28,7 +28,11 @@ until the ghost") and `sh-train-ghost` (7b; `shell`, L; after it, and the node l
 - **The boards are a contract** (Ollie, 27 December 2026): `design/contract/train/README.md`. Take sizes, colours, words and
   timings from `source/`. A fresh agent who built none of it compares each screen; the builder never records a verdict.
 - The gap is always **you minus the ghost**: plus and green when you are in front.
-- The ghost runs on active time, so it waits while you are paused. A smoothed figure may glide; it never goes backwards, and the
+- **A ghost runs the run as it was run** (Ollie, 28 December 2026: "It should actually trace the run rather than just linearly get the correct time").
+  Its sprints, slow stretches and stops come where they came. Only a run nobody has points for keeps an even pace, and its row says so.
+- **The race clock never stops** (Ollie, the same day), for you or for the ghost. It starts at START. Where the earlier run was paused the ghost
+  stands; while you are paused it runs on. Otherwise sprints with long rests between them would win. Time on the screen, pace and splits still
+  leave pauses out. A smoothed figure may glide; it never goes backwards, and the
   saved distance, the XP and the gap in writing always use slice 6's real metres.
 - The switch has two parts, road and numbers. There is no dead map button; slice 16 adds the third.
 - **A run with no live distance** (indoors, location refused, an iPad until slice 15) is one rule on iPhone and iPad. No ghost, badge,
@@ -41,7 +45,8 @@ until the ghost") and `sh-train-ghost` (7b; `shell`, L; after it, and the node l
   board, so 5:38 goes to 5:35 and then 5:30, or slower to 5:45; a changed ghost starts 9 m in front. They sit in `JourneyKit`;
   rowing and cycling add
   their own kits in 14 and 15.
-- A 30 frames a second ceiling. Drawing stops when paused, asleep or behind another page.
+- A 30 frames a second ceiling. Drawing stops when asleep or behind another page, and when paused once the ghost is out of sight; its badge then
+  counts once a second at the edge.
 - **Changed on 28 December 2026** for [medals](2026-12-28-train-medals.md), which come straight after this slice: Tasks 2, 4, 5, 7, 8 and 9. Medals
   themselves are not built here. `Medals`, `MedalKind` and `MedalEffort` are already in `Sources/IronroadCore/Train/`.
 - **The road and the strip must agree** (Ollie, that day). Whoever has passed the level on the strip has passed its stone on the road, and one list
@@ -54,7 +59,7 @@ for is made when it comes.
 
 | Device | Undrawn states |
 |---|---|
-| iPhone | First ever run (only Set a pace and Nobody). History with no set distance (no "Nearest"). The road with no live distance, running and paused. "Looking for you" on the road. Set-up indoors, and with no signal. Paused on the road with Just ahead chosen ("With you" between Slower and Faster) |
+| iPhone | First ever run (only Set a pace and Nobody). History with no set distance (no "Nearest"). The road with no live distance, running and paused. "Looking for you" on the road. Set-up indoors, and with no signal. Paused on the road with Just ahead chosen ("With you" between Slower and Faster). `RunPause` and `PadRunPause` again, with the ghost running on. A ghost standing still while you run. The finish after a pause, with both times |
 | iPad | The road with no live distance, tall and narrow, and paused with no ghost controls |
 
 The contact sheet of Task 2 goes to Ollie beside them but is not a screen, so it does not join the contract.
@@ -173,10 +178,12 @@ public enum GhostKind: Codable, Sendable, Equatable { case lastTime, usual, best
 public struct Ghost: Codable, Sendable, Equatable {
     public let kind: GhostKind, name: String
     public let track: [Double]                 // empty: even pace
-    public let activeSeconds: Double, distanceMetres: Double      // its whole run; gives the average
+    public let raceSeconds: Double, distanceMetres: Double        // its whole run, pauses and all; gives the average
     public let headStartMetres: Double                            // the kit's: 9 for running and walking
-    public var joined: Join?                   // atActiveSeconds, atMetres: where a changed ghost was put down
-    public func metres(atActiveSeconds t: Double, you: Double) -> Double
+    public var joined: Join?                   // atRaceSeconds, atMetres: where a changed ghost was put down
+    public func metres(atRaceSeconds t: Double, you: Double) -> Double
+    public func isStanding(atRaceSeconds t: Double) -> Bool       // draw it standing, not in a frozen stride
+    public static func track(from samples:startedAt:raceSeconds:distanceMetres:) -> [Double]   // for a run from another app
     public var secondsPerKilometre: Double
 }
 public struct GhostOffer: Sendable, Equatable {
@@ -187,7 +194,7 @@ public enum GhostChoices {
 }
 ```
 Rules. Even: `t × average speed`. Recorded: straight lines between the 10-second points from (0, 0), the last being
-(activeSeconds, distanceMetres); past the end it carries on at its average. Joined at (t₀, m₀): `m₀ + own(t) − own(t₀)`. Just
+(raceSeconds, distanceMetres); past the end it carries on at its average. Joined at (t₀, m₀): `m₀ + own(t) − own(t₀)`. Just
 ahead: `you + headStartMetres` always (the board's −9 m), no overtake; its pace is yours, read "With you". A past run with no track
 moves at its average and
 its row says "average pace". Offers, for the chosen kind of outing: **Last time**, the newest. **Your usual**, the last ten runs'
@@ -195,13 +202,23 @@ whole time over whole distance; from two runs up. **Your best N km** is `Medals(
 "Your best 6 km" when one has been run. Nothing here ranks runs itself, so this row and the medals never talk of different distances. No rosette in History. **History**, from two runs. **Set a pace**, starting at the one
 last set on this device, else the usual, else 6:00 per km (walk 10:42). **Nobody.** First choice is last time, else Set a pace.
 
-- [ ] Failing tests `GhostTests`: even 5:30 pace is 1,000 m at 330 s; track [30, 50] with 60 m in 25 s gives 15 at 5 s, 40 at 15
+**`Ghost` is built** (28 December 2026, `in-train-true-ghost`), with `GhostTests`; `GhostChoices` is not. The pace beside a run, and "Your usual", are
+worked out from `raceSeconds`.
+
+**A run from another app** is traced too when Apple Health kept its distances. When such a run is chosen the app reads them from Health and gives
+them to `Ghost.track(from:)`, which answers with nothing when they do not add up to the run. Read them with `HKQuantitySeriesSampleQuery` limited to that
+workout, because Apple condenses the samples of older workouts into series. The kinds are walking and running distance, and in slices 14 and 15 rowing
+and cycling. They join the app's one Health request, and a refusal means an even pace. Nothing read here is sent to the server. Try it on a
+real Watch run before relying on it: Apple's page was read, the query was not run.
+
+- [x] `GhostTests` (built). Also: an early sprint, a sprint half way and a slow start are each where they were; a pause stands still; even 5:30 pace is 1,000 m at 330 s; track [30, 50] with 60 m in 25 s gives 15 at 5 s, 40 at 15
   s, 60 at 25 s and 84 at 35 s; an app-closed straight stretch is even; joined at 600 s and 1,809 m stays continuous at 600 and
-  adds only its own metres after; Just ahead at any time is 9. `GhostChoicesTests`: the board's 47 runs with 6 km set
+  adds only its own metres after; Just ahead at any time is 9.
+- [ ] Failing `GhostChoicesTests`: the board's 47 runs with 6 km set
   give "Your best 6 km", 23 July, 5:33; with 10 km set, their quickest 10 km as "Your best
   10 km"; a 400 m run at 3:00 is not a best; one run of 6,480 m alone is "Your best 6.5 km"; one run gives no usual; none gives Set
   a pace and Nobody; walks never appear for a run.
-- [ ] `swift test --filter 'GhostTests|GhostChoicesTests'`, expect missing types. Implement, pass, commit.
+- [ ] `swift test --filter GhostChoicesTests`, expect missing types. Implement, pass, commit.
 
 ### Task 6: The gap, passing, and the chart
 
@@ -212,7 +229,7 @@ not armed again until you are 3 m behind once more. `isInFront` turns true with 
 shows "You're in front" as board `RunPass` moves it: grown to full size by 225 ms, held to 1,050 ms, then up and fading, gone by 1,500
 ms, with the badge hidden meanwhile. Being passed changes `isInFront` and is no event. The gap's sign and colour follow the gap
 itself. No lead is set in the
-first 10 active seconds. A ghost changed while paused leads from the moment it joins. The chart has one point each 10 s, thinned
+first 10 seconds. A ghost changed while paused leads from the moment it joins. One that goes by while you are paused is no event; catching it again is. The chart has one point each 10 s, thinned
 to 120, above the dotted line when in front, and its half-height is `max(20, 1.2 × largest gap)` rounded up to
 10. With Nobody it draws pace over the last 30 s against this run's average.
 
@@ -241,13 +258,13 @@ JourneyFrame(yourMetres:ghosts: [JourneyGhost], kit:yourCycles: Double? = nil, p
 second. Scale: a drawing shown at 2 on iPhone, 2.5 on iPad from 900 points wide (the board's 180×140 runner), 1 on Watch. The
 ground moves 29 art pixels a metre, wrapping at 268; hills at a twenty-fifth of that, wrapping at 536; stride drawing
 `floor(metres / 2.2 × 12) mod 12`, so feet hold the ground at any speed. The ghost's stride follows its own metres and is four
-drawings on, so that you are out of step even when level. It is drawn behind you at 55% strength. Between readings your drawn
+drawings on, so that you are out of step even when level. While `isStanding` is true it is drawn standing (`run-paused`), never in a frozen stride. It is drawn behind you at 55% strength. Between readings your drawn
 metres run on at pace now for at most 3 s, then hold; when a reading is behind the drawing, the drawing waits for it.
 
 - [ ] Failing tests `JourneyFrameTests`: at 0 and 2.2 m the same drawing; at 1.1 m drawing 6; level with the ghost the two
   drawings differ; `.walking` at the same metres is the same frame as `.running`; `yourCycles: 0.5` is drawing 6 at any metres;
   ground at 10 m is 22 (290 mod 268); a frame at 4,180 m equals one built after 4,179 m; drawn metres never fall over 600 s of a
-  scripted run with gaps; paused uses `run-paused`.
+  scripted run with gaps; paused uses `run-paused` for you while the ghost still runs; a ghost at its own pause uses `run-paused` while you run.
 - [ ] Implement. The road page, top to bottom as on board `Run`: the road, 318 high, with the switch at its top right; XP and "62
   in 820 m" over the strip; distance, with heart and zones on its right while fresh; Time, Pace /km and the last split ("Km 4"),
   pace and split green when as fast as the ghost's average or faster and amber when slower, whoever is in front; the chart of Task
@@ -298,10 +315,11 @@ green. "62 in 970 m" becomes "62 waiting" in green. It is a preview; the banner 
   then none of the four is filled. Just ahead reads "With you" and keeps both; they start from your present pace (over the last 30 s).
   As on boards `RunGhost` and `PadRunPause`, each choice or press slides the ghost at once with its badge to 9 m in front of you, stopping
   within 450 ms; you do not move, so another press changes its pace and not the 9 m. RESUME keeps what is there. Choosing the ghost in use
-  at the pause, or the one the run began with, slides it back untouched to its own place, with its own gap.
+  at the pause, or the one the run began with, slides it back untouched to its own place, which is where it has got to by now. A ghost you change
+  to waits at 9 m until RESUME, which is when it joins.
 - [ ] Failing tests on `LiveRun`: gap +14, press Faster once from 5:38: "5:35 /km −9 m"; twice: "5:30 /km −9 m", before and after
   RESUME; Faster
-  then Slower: "5:40 /km −9 m" and none filled, then Last time: "Last time +14 m"; three different choices in one pause: −9 m; Just
+  then Slower: "5:40 /km −9 m" and none filled, then Last time 42 s into the pause: "Last time −110 m"; three different choices in one pause: −9 m; Just
   ahead: −9 m and "With you", then Faster at a present pace of 4:55 is "4:50 /km −9 m"; a second pause can put Last time back, which
   stands where its own track has it; closed and opened while paused keeps the
   choice. Implement, commit.
@@ -311,7 +329,7 @@ green. "62 in 970 m" becomes "62 waiting" in green. It is a preview; the banner 
 - [ ] Numbers, board `RunPlain`: XP and strip on top, "+14 m" and the ghost's name in place of slice 6's Average (which stays with
   Nobody), splits green when as fast as the ghost's pace or faster, else amber. The choice of road or numbers is remembered on the
   device.
-- [ ] Finish: "Last time" is always the newest earlier run of that kind, whichever ghost was raced: its metres at today's active
+- [ ] Finish: "Last time" is always the newest earlier run of that kind, whichever ghost was raced: its metres at today's race
   time, against today's distance. Test: raced a 5:30 pace, last time 5:38 average for 6 km, today 6,000 m in 2,008 s gives +59 m
   (the board's state is given its +58 as it stands). No earlier run: the figure is absent.
 - [ ] iPad `PadTrainRoad`, boards `PadRun` and `PadRunPause`: the road edge to edge, 430 high, the time beneath, Pause and FINISH side
@@ -321,8 +339,8 @@ green. "62 in 970 m" becomes "62 waiting" in green. It is a preview; the banner 
 ### Task 12: A whole race, driven
 
 - [ ] `Tests/iOSUITests/TrainGhostTests.swift` on the practice server with a scripted run and a planted earlier run with a track:
-  pick last time, fall 20 m behind, pass it once, cross a level, pause, change to 5:30, RESUME at −9 m, close and open the app,
-  finish, save. Then race that saved run and see its own track followed, not its average. Once with `simctl location` for real GPS
+  pick last time, fall 20 m behind, pass it once, cross a level, pause and see it run on, change to 5:30, RESUME at −9 m, close and open the app,
+  finish, save. Then race that saved run and see its own track followed, not its average, standing still where it was paused. Once with `simctl location` for real GPS
   code.
 - [ ] Do the steps in "The contract for this slice", on iPhone 17 Pro and iPad. The programme's short check, one review, the points
   of "Done".

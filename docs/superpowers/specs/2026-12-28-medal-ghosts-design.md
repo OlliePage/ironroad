@@ -35,7 +35,8 @@ accessibility work.
 
 ## The rules
 
-1. **Like for like.** Medals are kept per distance and ranked by average pace over active time. An effort is one workout's run, row, ride or swim.
+1. **Like for like.** Medals are kept per distance and ranked by average pace over the whole time from START to the end, pauses included
+   (Ollie, 28 December 2026: otherwise sprints with ten-minute rests would be a two-hour marathon). An effort is one workout's run, row, ride or swim.
    Where a workout holds several at one distance, such as intervals logged as sets in Hevy, only the quickest counts, so one session never takes two medals at
    a distance. Each effort belongs to exactly one distance: a usual race distance when within 5 per cent of it, else the nearest half kilometre.
    Usual distances: running and walking 1, 3, 5, 10 km, half marathon, marathon; rowing 500, 1,000, 2,000, 5,000, 6,000, 10,000 m, half

@@ -4,7 +4,7 @@ import Testing
 
 private func effort(_ id: String, day: Int, km: Double, seconds: Double, workout: String? = nil) -> MedalEffort {
     MedalEffort(id: id, workoutID: workout ?? id, startedAt: Date(timeIntervalSince1970: Double(day) * 86_400),
-                activeSeconds: seconds, metres: km * 1_000)
+                raceSeconds: seconds, metres: km * 1_000)
 }
 
 /// The 47 made-up runs of the board `RunPick`, newest first.
@@ -39,6 +39,14 @@ private func names(_ holders: [MedalHolder]) -> [String] { holders.map { "\($0.m
         #expect(held(2) == ["gold b"])
         #expect(held(3) == ["gold b", "silver a"])
         #expect(held(4) == ["gold b", "silver a", "bronze c"])
+    }
+
+    /// Ollie, 28 December 2026: otherwise sprints with ten-minute rests between
+    /// them would be a two-hour marathon.
+    @Test func restsCountTowardsAMedal() {
+        let rested = effort("sprints and rests", day: 1, km: 42.195, seconds: 7_200 + 10_800)
+        let steady = effort("steady", day: 2, km: 42.195, seconds: 16_200)
+        #expect(names(Medals([rested, steady], kind: .running).holders(at: 42_195)) == ["gold steady"])
     }
 
     @Test func aTieKeepsTheOlder() {

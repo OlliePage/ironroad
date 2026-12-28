@@ -4,6 +4,20 @@ import IronroadCore
 import Logging
 
 extension WebhookRouter {
+    static func trainUnavailable() -> Response {
+        apiError(.serviceUnavailable, code: "service_unavailable", message: "Training is temporarily unavailable.")
+    }
+
+    /// The service, for a caller who may use it while one of `parts` is on.
+    static func trainService(_ service: TrainService?, openFor parts: Set<TrainPart>, to caller: Caller)
+        -> (service: TrainService?, refusal: Response) {
+        guard let service, !service.on.isDisjoint(with: parts) else { return (nil, trainUnavailable()) }
+        guard parts.contains(where: { service.parts(for: caller.user)[$0] }) else {
+            return (nil, apiError(.forbidden, code: "logging_unavailable", message: "You cannot log a workout here yet."))
+        }
+        return (service, trainUnavailable())
+    }
+
     /// The Train routes: what the tab shows, what a workout starts with, what
     /// each set is priced from, and the workout itself when it is finished.
     /// `IRONROAD_TRAIN_PARTS` switches them on.
@@ -14,19 +28,11 @@ extension WebhookRouter {
         on players: PlayerRoutes, service: TrainService?, ingest: WebhookIngestService,
         workoutOutcomes: (any WorkoutOutcomeStore)?, now: @escaping @Sendable () -> Date, logger: Logger
     ) {
-        @Sendable func unavailable() -> Response {
-            apiError(.serviceUnavailable, code: "service_unavailable", message: "Training is temporarily unavailable.")
-        }
         @Sendable func invalid(_ field: String? = nil) -> Response {
             apiError(.badRequest, code: "invalid_request", message: "The request is not valid.", reason: field)
         }
-        /// The service, for a caller who may use it while one of `parts` is on.
         @Sendable func open(_ parts: Set<TrainPart>, to caller: Caller) -> (service: TrainService?, refusal: Response) {
-            guard let service, !service.on.isDisjoint(with: parts) else { return (nil, unavailable()) }
-            guard parts.contains(where: { service.parts(for: caller.user)[$0] }) else {
-                return (nil, apiError(.forbidden, code: "logging_unavailable", message: "You cannot log a workout here yet."))
-            }
-            return (service, unavailable())
+            trainService(service, openFor: parts, to: caller)
         }
         @Sendable func failure(_ error: any Error, _ what: String) -> Response {
             switch error {
@@ -35,7 +41,7 @@ extension WebhookRouter {
                 return apiError(.notFound, code: "routine_not_found", message: "That routine is not in your routines.")
             default:
                 logger.error("Train \(what) failed", metadata: ["error": .string(String(describing: error))])
-                return unavailable()
+                return trainUnavailable()
             }
         }
 

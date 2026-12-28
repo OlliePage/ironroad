@@ -140,7 +140,7 @@ protocol RouteReading: AnyObject { func fixes() -> AsyncStream<[RouteFix]>; func
 - Location, asked at the first outdoor START: "Ironroad uses your location while you record an outdoor run or walk, to draw your
   route. The route stays in Apple Health and is never sent to your server."
 - [ ] Failing `WatchRunRecorderTests`, scripted session: readings 10, 25, 24, 40 give 10, 25, 25, 40; 5 minutes paused adds no
-  active time; the two-button event pauses once and resumes once; Health refused, location refused and both refused each finish
+  active time and thirty flat points; the two-button event pauses once and resumes once; Health refused, location refused and both refused each finish
   with a saved run; `.noAnswer` posts no outing and `.refused` posts one; killed at each `RunSaveStep`, a new store ends with one
   submission of identical bytes; `recover` false carries on from the last 10 s on disk with no distance source, and the finish
   asks for the distance. `LocationScanTests` names `WatchRouteReader.swift`.
@@ -215,7 +215,8 @@ public struct WatchHeartReference: Codable, Equatable, Sendable {      // applic
 - Paused (8): "Paused 0:42", the ghost's pace by the crown, from 2:30 to 15:00 per km, crown up is faster; RESUME; Finish.
   The crown's stops are the multiples of 5 s and the ghost's own pace, as on the board: 5:38, 5:35, 5:30. A changed ghost is slice 7's
   rule: at each step it slides to 9 m in front, in about half a second, and turning back to its own pace puts it back with its own gap.
-  No badge shows while paused, as drawn; RESUME keeps the ghost where it is and the badge returns with its new pace. A Just ahead
+  No badge shows while paused, as drawn; RESUME keeps the ghost where it is and the badge returns with its new pace. A ghost left alone runs on
+  through the pause, and "its own gap" is the one it has by then (slice 7's race clock). A Just ahead
   ghost never occurs here.
 - Finish: distance, time, average pace, "Last time" as slice 7 works it out; Save workout, Keep going, Discard (asks once). With
   no distance, the crown types it in 0.1 km steps from the set distance, and Save waits until it is above 0.

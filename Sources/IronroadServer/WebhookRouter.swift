@@ -180,6 +180,7 @@ public enum WebhookRouter {
         // The TRAIN tab and the workouts logged in it. Nil says every part of
         // it is off.
         train: TrainService? = nil,
+        activityTracks: (any ActivityTrackStore)? = nil,
         // The seed is issued here, never chosen by the phone, so luck cannot
         // be rerolled. Injected so tests and the QA server are deterministic.
         seedGenerator: @escaping @Sendable () -> UInt64 = { UInt64.random(in: .min ... .max) },
@@ -239,6 +240,7 @@ public enum WebhookRouter {
         registerXPForecastRoutes(on: players, service: xpForecast, enabled: xpForecastEnabled, logger: logger)
         let fadingNotices = decayDigest.map { FadingNotices(decay: $0, forecasts: xpForecastEnabled ? xpForecast : nil, now: now) }
         registerTrainRoutes(on: players, service: train, ingest: ingest, workoutOutcomes: workoutOutcomes, now: now, logger: logger)
+        registerActivityTrackRoutes(on: players, service: train, tracks: activityTracks, now: now, logger: logger)
 
         // What `GET /sync` says, which the operator's summary repeats.
         @Sendable func syncStatus(for user: UserID) async throws -> WorkoutSyncPayload {
@@ -1107,7 +1109,7 @@ public enum WebhookRouter {
             workoutHistory, equipment, equipmentDiscoveries, bodyMass, decayPause, decaySpeed, derivedAwards,
             healthActivities, activityAnswers, sessionDrops, workoutEnergyXP, energySnapshots,
             workoutOutcomes, notificationPreferences, devicePushRegistrations, fights, bag, mixing,
-            drinking, lamps, journey, shop, randomEvents, diaries, content, train
+            drinking, lamps, journey, shop, randomEvents, diaries, content, train, activityTracks
         ]
         let writeStoresReady = writeStores.allSatisfy { $0 != nil } && (xpForecast != nil || !xpForecastEnabled)
 

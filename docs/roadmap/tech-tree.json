@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v50, TestFlight build 3621",
-      "commit": "98c59999a",
+      "label": "Server v50, TestFlight build 3623",
+      "commit": "883bbbb71 / 98c59999a",
       "date": "2026-12-28"
     }
   },
@@ -6632,14 +6632,17 @@
       "id": "sh-forge-muscle-blows",
       "area": "shell",
       "title": "The forge: a blow for every muscle",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Each trained muscle throws its effort on the anvil and lands its own blow; a coin is made only when 4,000 XP fills the channel. Full haptics and sound.",
-      "session": "claude/forge-muscle-blows — Building the approved forge with haptics",
       "depends": [
         "sh-kinetic-forge-redesign"
       ],
-      "evidence": [],
+      "evidence": [
+        "design/concepts/2026-12-28-forge-muscle-blows/05-built-iphone.jpg",
+        "design/concepts/2026-12-28-forge-muscle-blows/06-built-ipad-upright.jpg",
+        "teardown 2026-12-28: freed 5.5 GB; worktree kept (no worktree at that path); simulators: 1 removed, 0 kept"
+      ],
       "updated": "2026-12-28"
     },
     {
@@ -12618,7 +12621,7 @@
       "title": "A run's distance over time is kept",
       "status": "branch",
       "size": "M",
-      "summary": "Every ten seconds of a run is kept, so it can be raced later. No location and no heart rate.",
+      "summary": "Every ten seconds of a run is kept, pauses and all, so it can be raced later as it was run. No location and no heart rate.",
       "depends": [
         "sh-train-finish"
       ],
@@ -13422,7 +13425,7 @@
       "id": "sh-train-finish",
       "area": "outcomes",
       "title": "The finish: XP pours in and levels land",
-      "status": "branch",
+      "status": "live",
       "size": "M",
       "summary": "After Save the XP pours into each skill, levels land, and the chest waits underneath.",
       "depends": [
@@ -13431,11 +13434,14 @@
       "evidence": [
         "Apps/iOS/Train/WorkoutPourPieces.swift",
         "docs/operations/2026-12-28-train-finish-note.md",
-        "docs/superpowers/plans/2026-12-27-train-02-the-finish.md"
+        "docs/operations/2026-12-28-train-finish-release.md",
+        "docs/superpowers/plans/2026-12-27-train-02-the-finish.md",
+        "teardown 2026-12-28: freed 0.0 GB; worktree kept (no worktree at that path)",
+        "teardown 2026-12-28: freed 0.0 GB; worktree kept (worktree holds ignored files that are not build output: qa/certs/); simulators: 0 removed, 3 kept",
+        "teardown 2026-12-28: freed 20.5 GB; worktree removed; simulators: 3 removed, 0 kept"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/finish-record"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "nt-train-lock-screen",
@@ -14047,12 +14053,13 @@
       ],
       "evidence": [
         "AppsTests/iOS/PhoneClaimedResultTests.swift",
-        "docs/superpowers/plans/2026-12-27-train-02-the-finish.md"
+        "docs/operations/2026-12-28-train-finish-release.md",
+        "docs/superpowers/plans/2026-12-27-train-02-the-finish.md",
+        "teardown 2026-12-28: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "status": "branch",
+      "status": "live",
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-finish"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-host",

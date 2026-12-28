@@ -39,15 +39,15 @@ struct TrainShellTests {
             .appendingPathComponent("train-shell-\(UUID().uuidString)", isDirectory: true))
     }
 
-    private static func store(_ client: SkillsAPIClient?) -> LiveWorkoutStore {
-        LiveWorkoutStore(.init(client: { client }, scope: { "one" }, energy: { nil }, isReady: true,
+    private static func store(_ client: SkillsAPIClient?, still: Date? = nil) -> LiveWorkoutStore {
+        LiveWorkoutStore(.init(client: { client }, scope: { "one" }, energy: { nil }, now: { still ?? Date() }, isReady: true,
                                defaults: UserDefaults(suiteName: "train-shell-\(UUID().uuidString)")!,
                                files: files()))
     }
 
     static func shell(width: CGFloat, page: ShellDestination, api: PhoneOutcomeAPIFake? = nil,
                               workout: LiveWorkout? = nil, still: Date? = nil) async throws -> Shell {
-        let settings = settings(), store = store(client()), place = ShellPlace()
+        let settings = settings(), store = store(client(), still: still), place = ShellPlace()
         await store.refreshHome()
         if let workout {
             store.adopt(home: TrainFixture.home, opened: nil, workout: workout, problem: nil)

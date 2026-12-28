@@ -216,9 +216,10 @@ struct HealthActivityDeletionTests {
         try await SQLiteEnergyCheckHistoryTests().assertCompleteHistory(both)
     }
 
-    /// A Watch and a rowing app can both save one session to Apple Health. The
-    /// Hevy row can join only one of them, or ask about it. With that one
-    /// deleted, it belongs with the other, or the session is still paid twice.
+    /// A Watch and a rowing app can both save one session to Apple Health, and
+    /// the player can have called them separate. The Hevy row can join only one
+    /// of them, or ask about it. With that one deleted, it belongs with the
+    /// other, or the session is still paid twice.
     @Test("With a second recording still in the Log, the Hevy copy goes to that one", arguments: [990.0, 800.0], [false, true])
     func theHevyCopyGoesToTheRecordingThatStays(healthMetres: Double, onAnOlderServer: Bool) async throws {
         let database = try IronroadDatabase.inMemory(), withoutIt = try IronroadDatabase.inMemory(), hevyOnly = try IronroadDatabase.inMemory()
@@ -227,6 +228,7 @@ struct HealthActivityDeletionTests {
         try arrive(healthRow(metres: healthMetres), database)
         try arrive(hevyRow(), database)
         try arrive(stays, database)
+        _ = try await answer(.separate, for: "health-b", hour: 0, database)
         #expect(try await count("activity", database) == 2, "or there is no second recording to go to")
         try arrive(stays, withoutIt)
         try arrive(hevyRow(), withoutIt)
@@ -379,8 +381,8 @@ struct HealthActivityDeletionTests {
         try await expectSameTotals(database, as: alone)
     }
 
-    /// Two apps saving one class is the usual duplicate. Whichever copy goes,
-    /// the one that stays was the first class of its day.
+    /// Two apps saved one class, and the player called them separate. Whichever
+    /// copy goes, the one that stays was the first class of its day.
     @Test("Deleting the first of two recordings of a class gives the second the full price", arguments: [false, true])
     func theClassThatStaysIsPricedAsTheFirst(onAnOlderServer: Bool) async throws {
         let both = try IronroadDatabase.inMemory(), alone = try IronroadDatabase.inMemory()
@@ -388,6 +390,7 @@ struct HealthActivityDeletionTests {
         for server in [both, alone] {
             try await record(Self.second, .yoga, endingAt: Self.morning.addingTimeInterval(20), metres: nil, minutes: 60, in: server)
         }
+        _ = try await answer(.separate, for: "health-\(Self.second)", hour: -1, both)
 
         let duplicate = "activity-health-\(Self.first)", kept = "activity-health-\(Self.second)"
         if onAnOlderServer {
@@ -398,7 +401,8 @@ struct HealthActivityDeletionTests {
 
         try await expectSameTotals(both, as: alone)
         let detail = try #require(try await SQLiteWorkoutHistoryStore(database: both).workout(id: kept, for: .owner))
-        #expect(detail.activity?.revisions.map(\.reason) == [nil, "Updated when you deleted an earlier recording that day"])
+        #expect(detail.activity?.revisions.map(\.reason) == [ActivityReceiptCopy.revisedSeparated.message,
+                                                               "Updated when you deleted an earlier recording that day"])
     }
 
     /// The day's curve is read as each class arrives, so one that synced late

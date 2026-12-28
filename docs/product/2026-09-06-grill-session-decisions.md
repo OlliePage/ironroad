@@ -195,6 +195,8 @@ At endurance 40 that is 70 per cent against a tier-one bandit and 20 per cent ag
 
 **Amended (v6, stage 5, applied 28 September 2026).** Recorded activities from Hevy or Health both count now, still never ambient samples: Health summaries (type, times, distance, active duration, power, method, source ID) may reach the server, raw heart-rate samples never do. See `docs/product/2026-09-22-activity-scoring-amendment.md`.
 
+**Amended (27 December 2026).** Ollie said yes to the server also keeping how far a run Ironroad recorded had gone at every ten seconds of active time, so that it can be raced later. It says how far and when. No place, height or heart rate is sent, and the route refuses a body with anything else in it. See `docs/superpowers/plans/2026-12-27-train-06-record-a-run.md`.
+
 ## 17. Cardio attributes to muscle groups; the rate drops
 
 **Decided.** Running feeds endurance at 100 per cent and conditioning, calves, quads and hamstrings at 33; cycling feeds quads and glutes; swimming feeds back, shoulders and core; rowing feeds back, hamstrings and core. Replaces the ascent token. *(Rate subsequently revised — see decision 28.)*
