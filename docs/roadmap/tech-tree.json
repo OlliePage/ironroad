@@ -1888,7 +1888,7 @@
       "id": "wd-shop-ui",
       "area": "world",
       "title": "The shop screen",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Merchant stall: today's stock, the balance and prices in Kinetics, sell and buy via shop routes. It opens from the Kinetics pouch in the bag. Built switched off: it waits for prices (wd-move-point-economy), for pictures of 18 of the 24 pieces it can stock, and for Ollie to say whether the shop may open before the world does (question 36). When it opens to players, add shop stock to NextWearable.obtainable so the Watch's Next to wear counts gear that can be bought.",
       "depends": [
@@ -1899,7 +1899,8 @@
         "docs/superpowers/plans/2026-09-06-coins-and-shop.md",
         "docs/superpowers/plans/2026-12-22-next-features/stall.md"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-28",
+      "session": "claude/wd-shop-ui — Building the merchant's stall, opened from the Kinetics pouch and kept behind the closed shop switch"
     },
     {
       "id": "wd-audio",
