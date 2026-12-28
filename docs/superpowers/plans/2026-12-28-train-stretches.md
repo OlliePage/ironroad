@@ -54,7 +54,7 @@ It needs a name of its own, `ActivityType.stretching`: sent as yoga, the Log and
   (Flexibility, no distance asked for).
 - Screens: `StretchPage` (before START), `StretchScreen` (iPhone and iPad), a row in `ExercisesList`, the shared finish with the figure in
   place of a road. The ring, its sizes and the level card are the plank's.
-- Boards first: `StretchList`, `StretchReady`, `StretchSides`, `StretchHold`, `StretchPaused`, `StretchDone`, `PadStretchReady`, `PadStretch`.
+- Boards first, in `design/contract/train` (slice 21): `StretchList`, `StretchReady`, `StretchSides`, `StretchHold`, `StretchPaused`, `StretchDone`, `PadStretchReady`, `PadStretch`.
 
 Switch: part `stretch` of `IRONROAD_TRAIN_PARTS`, not in `fly.toml`. No table changes, so no migration.
 
