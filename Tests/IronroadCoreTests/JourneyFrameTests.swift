@@ -79,6 +79,28 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         #expect(JourneyKit.kit(for: .rowing) == .rowing && abs(PaceUnit.per500Metres.metresPerSecond(300) - JourneyKit.rowing.usualSpeed) < 1e-9)
     }
 
+    @Test func thePedalsGoByTheMachinesCadenceAndTheRoadByTheMetres() {
+        var turns = TurnCount()
+        for second in 0..<60 { turns.take(90, at: Date(timeIntervalSince1970: Double(second))) }
+        #expect(near(turns.count(at: Date(timeIntervalSince1970: 60)), 90, 1e-6) && turns.perMinute(at: Date(timeIntervalSince1970: 61)) == 90)
+        // Three seconds without a word, and they stop. A pause stops them at once.
+        #expect(near(turns.count(at: Date(timeIntervalSince1970: 300)), 93, 1e-6) && turns.perMinute(at: Date(timeIntervalSince1970: 300)) == nil)
+        turns.take(0, at: Date(timeIntervalSince1970: 60))
+        #expect(near(turns.count(at: Date(timeIntervalSince1970: 300)), 90, 1e-6))
+
+        func ride(_ metres: Double, turns: Double? = nil, standing: Bool = false) -> JourneyFrame {
+            var instant = RaceInstant(you: metres)
+            instant.isStanding = standing
+            instant.ghosts = [.init(metres: metres - 54, isMain: true)]
+            return JourneyFrame(instant, kit: .cycling, yourCycles: turns, width: 402, height: 318)
+        }
+        #expect(ride(60).you == .stride(0) && ride(63).you == .stride(4) && ride(60, turns: 0.5).you == .stride(4))
+        #expect(ride(60, turns: 0.5).ground == ride(60).ground && ride(61).ground != ride(60).ground)
+        // At rest nobody gets off, no feet kick up dust, and 54 m is as near as 13.5 on foot.
+        #expect(ride(63, standing: true).you == .stride(4) && ride(63).dust.isEmpty)
+        #expect(near(ride(60).ghosts.first?.middle, 201 + GhostScale.offset(gap: 13.5, width: 402)))
+    }
+
     @Test func dustIsOnlyKickedUpByFeet() {
         #expect(frame(50, standing: true).dust.isEmpty && frame(0).dust.isEmpty)
         #expect(stride(from: 50, to: 52.2, by: 0.1).contains { !frame($0).dust.isEmpty })
@@ -141,6 +163,15 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         let open = RunStrip(you: 2_500, ghosts: [.init(metres: 9_000, isMain: true)], plannedMetres: nil, stones: stones)
         #expect(open.end == 5_000 && open.you == 0.5 && open.ghost == 1 && !open.hasFlag)
         #expect(open.levels.map(\.isPassed) == [true, false] && open.kilometres == [0.2, 0.4, 0.6, 0.8])
+    }
+
+    @Test func aRidesStripIsMarkedEveryFiveKilometres() {
+        let stones = LevelStones(levels: [:], stretch: 5_000)
+        #expect(stones.end == 5_000)
+        #expect(RunStrip(you: 13_900, ghosts: [], plannedMetres: 20_000, stones: stones, every: JourneyKit.cycling.splitMetres).kilometres == [0.25, 0.5, 0.75])
+        var splits = RunSplits(splitMetres: 5_000)
+        for minute in 1...40 { splits.add(metres: Double(minute) * 500, activeSeconds: Double(minute) * 60) }
+        #expect(splits.done.map(\.kilometre) == [5, 10, 15, 20] && splits.done.allSatisfy { abs($0.seconds - 600) < 0.001 })
     }
 
     /// A stone is never behind you before its level has come.

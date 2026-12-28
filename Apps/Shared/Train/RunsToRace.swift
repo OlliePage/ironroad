@@ -3,7 +3,7 @@ import Foundation
 import IronroadCore
 import Observation
 
-/// Past runs or walks and whoever is chosen from them to run with. What the
+/// Past runs, walks or rides and whoever is chosen from them to run with. What the
 /// server said last is kept on the device, because a run often starts where
 /// there is no signal.
 @MainActor @Observable
@@ -30,6 +30,8 @@ final class RunsToRace {
     }
 
     let activity: ActivityType
+    /// Of rides, those indoors or those outdoors. Nil for every run there is.
+    let isIndoor: Bool?
     /// Nil for "No distance".
     var plannedMetres: Double?
     private(set) var chosen = GhostOffer.Row.setPace
@@ -51,19 +53,20 @@ final class RunsToRace {
     private var hasChosen = false
     @ObservationIgnored private let services: Services
 
-    init(activity: ActivityType, plannedMetres: Double?, services: Services) {
+    init(activity: ActivityType, isIndoor: Bool? = nil, plannedMetres: Double?, services: Services) {
         self.activity = activity
+        self.isIndoor = isIndoor
         self.plannedMetres = plannedMetres
         self.services = services
-        medalsOn = Set((services.defaults.stringArray(forKey: Self.medalsKey(activity, services.scope())) ?? []).compactMap(Medal.init(rawValue:)))
+        medalsOn = Set((services.defaults.stringArray(forKey: Self.medalsKey(Self.sort(activity, isIndoor), services.scope())) ?? []).compactMap(Medal.init(rawValue:)))
         if let data = try? Data(contentsOf: file), let kept = try? JSONDecoder().decode(Kept.self, from: data), kept.version == 1 { self.kept = kept }
         settle()
     }
 
     #if DEBUG
     /// Made-up runs, for looking at the screens.
-    convenience init(activity: ActivityType, plannedMetres: Double?, written: [RunHistoryItem], now: Date) {
-        self.init(activity: activity, plannedMetres: plannedMetres, services: .init(
+    convenience init(activity: ActivityType, isIndoor: Bool? = nil, plannedMetres: Double?, written: [RunHistoryItem], now: Date) {
+        self.init(activity: activity, isIndoor: isIndoor, plannedMetres: plannedMetres, services: .init(
             client: { nil }, scope: { "written" }, directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),
             defaults: UserDefaults(suiteName: "written-runs")!, now: { now }))
         kept.runs = written
@@ -72,10 +75,12 @@ final class RunsToRace {
     }
     #endif
 
-    var runs: [RunHistoryItem] { kept.runs }
+    var runs: [RunHistoryItem] { GhostChoices.among(kept.runs, isIndoor: isIndoor) }
+    /// What its medals are won at.
+    var medalKind: MedalKind? { MedalKind(activity, isIndoor: isIndoor == true) }
 
     var offers: [GhostOffer] {
-        GhostChoices.offers(from: kept.runs, plannedMetres: plannedMetres, activity: activity, pace: pace, picked: pickedID, now: services.now(),
+        GhostChoices.offers(from: kept.runs, plannedMetres: plannedMetres, activity: activity, isIndoor: isIndoor, pace: pace, picked: pickedID, now: services.now(),
                             calendar: .current)
     }
 
@@ -90,7 +95,7 @@ final class RunsToRace {
 
     /// The medals at today's distance, or at the nearest that has any. Nil before the first run.
     var medals: MedalOffer? {
-        MedalKind(activity, isIndoor: false).flatMap { GhostChoices.medals(from: kept.runs, plannedMetres: plannedMetres, kind: $0) }
+        medalKind.flatMap { GhostChoices.medals(from: runs, plannedMetres: plannedMetres, kind: $0) }
     }
 
     /// Those that are switched on, ready to run from START.
@@ -100,7 +105,7 @@ final class RunsToRace {
 
     func set(medals: Set<Medal>) {
         medalsOn = medals
-        services.defaults.set(Medal.allCases.filter(medals.contains).map(\.rawValue), forKey: Self.medalsKey(activity, services.scope()))
+        services.defaults.set(Medal.allCases.filter(medals.contains).map(\.rawValue), forKey: Self.medalsKey(Self.sort(activity, isIndoor), services.scope()))
         Task { await readTracks() }
     }
 
@@ -136,7 +141,7 @@ final class RunsToRace {
 
     private func settle() {
         if pickedID.map({ id in !kept.runs.contains { $0.id == id } }) == true { pickedID = nil }
-        if !hasChosen { openPace = GhostChoices.openingPace(lastSet: lastPace, history: kept.runs, activity: activity) }
+        if !hasChosen { openPace = GhostChoices.openingPace(lastSet: lastPace, history: runs, activity: activity) }
         let offers = offers
         // A run that was chosen may have been deleted since.
         if !hasChosen || !offers.contains(where: { $0.row == chosen }) || chosen == .history && pickedID == nil { chosen = GhostChoices.first(of: offers) }
@@ -157,14 +162,17 @@ final class RunsToRace {
 
     // MARK: - On the device
 
-    private var paceKey: String { "ironroad.train.ghost-pace.\(activity.rawValue)" }
+    /// Rides indoors keep a pace, medals and a file of their own.
+    private static func sort(_ activity: ActivityType, _ isIndoor: Bool?) -> String { activity.rawValue + (isIndoor == true ? "-indoor" : "") }
+
+    private var paceKey: String { "ironroad.train.ghost-pace.\(Self.sort(activity, isIndoor))" }
     private var lastPace: Double? { services.defaults.object(forKey: paceKey) as? Double }
 
-    private static func medalsKey(_ activity: ActivityType, _ scope: String) -> String { "ironroad.train.medal-ghosts.\(name(scope)).\(activity.rawValue)" }
+    private static func medalsKey(_ sort: String, _ scope: String) -> String { "ironroad.train.medal-ghosts.\(name(scope)).\(sort)" }
 
     private static func name(_ scope: String) -> String { SHA256.hash(data: Data(scope.utf8)).map { String(format: "%02x", $0) }.joined() }
 
-    private var file: URL { services.directory.appendingPathComponent("\(Self.name(services.scope()))-\(activity.rawValue).json") }
+    private var file: URL { services.directory.appendingPathComponent("\(Self.name(services.scope()))-\(Self.sort(activity, isIndoor)).json") }
 
     /// Only a copy of what the server has, so losing it costs one read.
     private func keep() {

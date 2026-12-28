@@ -4,7 +4,7 @@ import HealthKit
 import IronroadCore
 import Observation
 
-/// Records a run, a walk or a row with Apple Health on this iPhone. Health holds the
+/// Records a run, a walk, a row or a ride with Apple Health on this iPhone. Health holds the
 /// session, the heart rate and the calories; the distance and the route are
 /// Ironroad's, so Health shows the figure the player saw.
 @available(iOS 26.0, *)
@@ -18,7 +18,11 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
     @ObservationIgnored private var builder: HKLiveWorkoutBuilder?
 
     nonisolated private static func distance(_ activity: ActivityType) -> HKQuantityType {
-        HKQuantityType(activity == .rowing ? .distanceRowing : .distanceWalkingRunning)
+        switch activity {
+        case .rowing: HKQuantityType(.distanceRowing)
+        case .cycling: HKQuantityType(.distanceCycling)
+        default: HKQuantityType(.distanceWalkingRunning)
+        }
     }
 
     init(heart: SessionHeartRateSource) {
@@ -29,12 +33,12 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
     /// Asks for what a run writes, and for the heart rate other devices put there.
     /// Its own workouts and routes an app may always read back, and Health shows
     /// its sheet only for what it has not asked about.
-    /// A row's distance is asked for when a row is first started, and not before.
-    func ask(for activity: ActivityType) async {
+    /// A row's distance is asked for when a row is first started, and not before. So are a ride's, and the watts of one indoors.
+    func ask(for kind: WorkoutRecordingKind) async {
         guard HKHealthStore.isHealthDataAvailable() else { return }
-        try? await store.requestAuthorization(
-            toShare: [.workoutType(), HKSeriesType.workoutRoute(), Self.distance(activity), HKQuantityType(.activeEnergyBurned)],
-            read: [SessionHeartRateSource.type])
+        var writes: Set<HKSampleType> = [.workoutType(), HKSeriesType.workoutRoute(), Self.distance(kind.activity), HKQuantityType(.activeEnergyBurned)]
+        if kind.activity == .cycling, kind.isIndoor { writes.insert(HKQuantityType(.cyclingPower)) }
+        try? await store.requestAuthorization(toShare: writes, read: [SessionHeartRateSource.type])
     }
 
     private var isAllowed: Bool { HKHealthStore.isHealthDataAvailable() && store.authorizationStatus(for: .workoutType()) == .sharingAuthorized }
@@ -63,6 +67,7 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
         configuration.activityType = switch kind.activity {
         case .walking: .walking
         case .rowing: .rowing
+        case .cycling: .cycling
         default: .running
         }
         configuration.locationType = kind.isIndoor ? .indoor : .outdoor
@@ -76,7 +81,13 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
     private func take(_ session: HKWorkoutSession, _ builder: HKLiveWorkoutBuilder) {
         let source = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: session.workoutConfiguration)
         // Ours goes in at the end. With both, Health would add them together.
-        source.disableCollection(for: HKQuantityType(session.workoutConfiguration.activityType == .rowing ? .distanceRowing : .distanceWalkingRunning))
+        switch session.workoutConfiguration.activityType {
+        case .rowing: source.disableCollection(for: HKQuantityType(.distanceRowing))
+        case .cycling:
+            source.disableCollection(for: HKQuantityType(.distanceCycling))
+            source.disableCollection(for: HKQuantityType(.cyclingPower))
+        default: source.disableCollection(for: HKQuantityType(.distanceWalkingRunning))
+        }
         builder.dataSource = source
         builder.delegate = heart
         session.delegate = self
@@ -136,6 +147,10 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
             }
             // Each is a permission of its own, and a no costs only itself.
             if let samples = Self.samples(figures, end) { try? await builder.addSamples(samples) }
+            let watts = figures.power.map {
+                HKQuantitySample(type: HKQuantityType(.cyclingPower), quantity: HKQuantity(unit: .watt(), doubleValue: $0.watts), start: $0.start, end: $0.end)
+            }
+            if !watts.isEmpty { try? await builder.addSamples(watts) }
             await addRoute(figures.routeFile, to: builder, end)
             try await builder.endCollection(at: end)
             // Nil on a locked iPhone, where it is saved and cannot be read back.

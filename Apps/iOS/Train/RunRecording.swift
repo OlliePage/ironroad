@@ -20,11 +20,14 @@ enum RunRecording {
             client: { settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) } },
             scope: { settings.accountScope },
             recorder: recorder,
-            distance: { kind, file in kind.isIndoor || !measures ? nil : GPSDistanceSource(routeFile: file) },
+            distance: { kind, file in
+                kind.isIndoor || !measures ? nil
+                    : GPSDistanceSource(routeFile: file, topSpeed: kind.activity == .cycling ? RunDistanceFilter.fastestRide : RunDistanceFilter.fastest)
+            },
             heart: { heart },
             heartReference: { cardio.maximumHeartRate.map { .init(maximumHeartRate: $0, restingHeartRate: cardio.restingHeartRate) } },
             prepare: { kind in
-                await recorder.ask(for: kind.activity)
+                await recorder.ask(for: kind)
                 if !kind.isIndoor, measures { await GPSDistanceSource.ask() }
             },
             claim: { inbox.claimResult(workoutID: $0) }, release: { inbox.releaseClaim(workoutID: $0) },

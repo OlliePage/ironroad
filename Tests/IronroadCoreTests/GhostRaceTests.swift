@@ -132,6 +132,23 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
     @Test(arguments: [(338.0, true, 335.0), (335, true, 330), (338, false, 345), (335, false, 340), (150, true, 150), (900, false, 900)])
     func fiveSecondsAtATime(from: Double, isFaster: Bool, to: Double) { #expect(PaceUnit.perKilometre.stepped(from, isFaster: isFaster) == to) }
 
+    @Test("A ride is told and pressed in half kilometres an hour", arguments: [(30.0, true, "30.5"), (30.2, true, "30.5"), (30.2, false, "29.5"), (60, true, "60.0"), (5, false, "5.0")])
+    func halfAKilometreAnHour(from: Double, isFaster: Bool, to: String) {
+        #expect(PaceUnit.kilometresPerHour.figure(PaceUnit.kilometresPerHour.stepped(3_600 / from, isFaster: isFaster)) == to)
+    }
+
+    @Test func aRidesGhostWaitsFortyMetresAhead() {
+        let kit = JourneyKit.cycling
+        var race = GhostRace(ghost: .pace(120, kit: kit))
+        #expect(race.metres(atRaceSeconds: 60, you: 0) == 500 && race.ghost?.name == "30.0 km/h")
+        race.step(isFaster: true, present: nil, kit: kit)
+        #expect(race.ghost?.name == "30.5 km/h" && race.metres(atRaceSeconds: 60, you: 480) == 520)
+        // At sixty one press is only half a second a kilometre, and is a change all the same.
+        var quick = GhostRace(ghost: .pace(60, kit: kit))
+        quick.step(isFaster: false, present: nil, kit: kit)
+        #expect(quick.ghost?.name == "59.5 km/h")
+    }
+
     @Test func fasterFromJustAheadStartsFromYourOwnPace() {
         var race = GhostRace(ghost: recorded())
         race.choose(.justAhead(kit: .running))
@@ -264,6 +281,9 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
         }
         #expect(rows(false, rides).map(\.row) == [.lastTime, .setPace, .nobody] && rows(false, rides)[0].item?.id == "2026-12-12")
         #expect(rows(true, rides)[0].item?.id == "2026-12-20" && rows(true, [rides[1]]).map(\.row) == [.setPace, .nobody])
+        // Twenty is set, and there are bests at ten and at forty.
+        let two = rows(true, [ride(12, km: 40, isIndoor: true), ride(4, km: 10, isIndoor: true)])
+        #expect(two.first { $0.row == .best }?.name == "Your best 10 km" && two.first { $0.row == .setPace }?.detail == "48:00 for 20 km")
     }
 
     @Test func theUsualIsTheLastTenByTheirWholeTimeAndDistance() {
@@ -279,6 +299,7 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
         }
         #expect(opening(325, Self.runs) == 325 && opening(nil, Self.runs) == 340)
         #expect(opening(nil, []) == 360 && opening(nil, [], .walking) == 640 && opening(9_999, []) == 360)
+        #expect(opening(nil, [], .cycling) == 144 && opening(120, [], .cycling) == 120)
     }
 
     @Test func theGhostOfEachRow() throws {

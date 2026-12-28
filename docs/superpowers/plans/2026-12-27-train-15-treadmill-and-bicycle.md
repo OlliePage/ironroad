@@ -122,6 +122,19 @@ rides); `scripts/prepare_testflight.py` if it checks those words; the two privac
 - The history's distance for a ride paid without one comes from its track, else its outing, else the one set Hevy logged for it. That
   last covers a gym bike that a Watch recorded without a distance and Hevy with one: it was in no list before.
 - `isIndoor` is left out of the answer, not sent as null, where nothing says it.
+- 15c is cut from 15a joined with the river (`sh-train-row`, pull request 562), whose `JourneyKit` it adds a kit to. It does not wait for the
+  Bluetooth link: a machine gives its distance as a `RaceDistanceSource`, and its watts and turns to `LiveRun.hear(_:at:)`.
+- What a workout is paid by is said once, in `RunBody.evidence(metres:activeSeconds:)`, for the preview and for what is sent.
+- `RunPreviewTests` and `RunDistanceFilterTests` are in `RunDistanceTests.swift`; `Ghost` and `GhostChoicesTests` in `GhostRaceTests.swift`.
+- `JourneyKit.metresToOne` is 4 for a ride. The board `Ride` has 1.15 points a metre, a quarter of a run's 4.6: at 30 km/h two riders are soon 50 m
+  apart, which on foot is out of sight.
+- **No rider with a foot down.** The contract's own line for `RidePause` is "sits still on the bicycle, hands on the bars, both feet on the pedals", which
+  is the drawing the pedals stopped at. No new art.
+- With no machine the finish also has room for the average watts on the bike's own screen. They may be left empty: the ride is then paid by its time, at
+  half. Typed watts go to the server and not to Health, which holds what was measured.
+- `racesIndoor` keeps the History, the pace, the medals and the last time of rides indoors apart from those outdoors, on the device as on the server.
+- **Waits for other branches:** the Watch beside a ride (`BesideState`, `WatchBesideScreenTests`, `aRideAsksTheWatch`), which is slices 12 and 14b, and
+  joining a bike, which is slice 14b and Task 5.
 - An indoor ride now takes part in the medals of `MedalKind.indoorCycling`, which until now only Hevy's and older outings did.
 
 ## Tasks

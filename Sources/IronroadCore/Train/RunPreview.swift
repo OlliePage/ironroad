@@ -4,7 +4,7 @@ public struct RunPreviewFigures: Sendable, Equatable {
     public struct NextLevel: Sendable, Equatable {
         public let skill: Skill
         public let level: Int
-        /// At the pace of the run so far.
+        /// At the pace, or the watts, of the run so far.
         public let metresAway: Double
     }
 
@@ -31,7 +31,9 @@ public enum RunPreview {
     /// While it runs a figure never falls below what was shown before
     /// (`RunBody.keep`). From Finish on it is the true one.
     public static func read(_ body: RunBody, at now: Date) -> Answer {
-        guard let metres = body.distance else { return .noDistance }
+        // A ride indoors is not paid by its distance, so it needs none.
+        guard body.distance != nil || body.isPaidByPower else { return .noDistance }
+        let metres = body.distance ?? 0
         guard let player = body.figures, let version = ScoringVersion.supported(id: player.scoringVersion) else { return .waiting }
         let isFinished = body.finishPressedAt != nil
         let seconds = body.clock.activeSeconds(at: body.end(at: now))
@@ -69,17 +71,18 @@ public enum RunPreview {
     private static func pay(_ body: RunBody, metres: Double, seconds: Double, player: TrainPlayerFigures,
                             version: ScoringVersion) throws -> Paid? {
         func score(_ metres: Double, _ seconds: Double) throws -> ActivityScore? {
-            let score = try ActivityScoring.score(ActivityEvidence(activity: body.activity, source: .health, activeSeconds: seconds,
-                                                                   distanceMetres: metres), version: version)
-            return score.method == .performanceDistance ? score : nil
+            let score = try ActivityScoring.score(body.evidence(metres: metres, activeSeconds: seconds), version: version)
+            // A ride indoors with no watts is paid by its time, at half.
+            let isPaid = body.isPaidByPower ? [.performancePower, .durationEstimate].contains(score.method) : score.method == .performanceDistance
+            return isPaid ? score : nil
         }
-        guard metres > 0, seconds > 0 else {
+        guard metres > 0 || body.isPaidByPower, seconds > 0 else {
             return body.finishPressedAt == nil ? Paid(xp: [:], lead: body.lead ?? .endurance) : nil
         }
         guard let now = try score(metres, seconds) else { return nil }
         var base = now.skillShares
         // A run that is planned longer than ten minutes trains Endurance from its first step.
-        if body.finishPressedAt == nil, let planned = body.plannedMetres, planned > metres,
+        if body.finishPressedAt == nil, let planned = body.plannedMetres, metres > 0, planned > metres,
            let whole = try score(planned, seconds * planned / metres), whole.baseXP > 0 {
             base = whole.skillShares.mapValues { $0 * now.baseXP / whole.baseXP }
         }
@@ -100,7 +103,9 @@ public enum RunPreview {
                                   version: ScoringVersion) -> RunPreviewFigures.NextLevel? {
         let step = 100.0
         // The first metres are too few to foretell anything by.
-        guard metres >= 50, let after = try? pay(body, metres: metres + step, seconds: seconds * (metres + step) / metres, player: player, version: version),
+        // Of a ride with no watts nobody can say where it brings a level, for its XP goes by time alone.
+        guard metres >= 50, !body.isPaidByPower || seconds >= 60 && body.averageWatts != nil,
+              let after = try? pay(body, metres: metres + step, seconds: seconds * (metres + step) / metres, player: player, version: version),
               after.lead == paid.lead else { return nil }
         return paid.xp.compactMap { skill, xp -> RunPreviewFigures.NextLevel? in
             let row = player.totalsBefore.first { $0.skill == skill.rawValue }

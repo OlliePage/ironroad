@@ -30,7 +30,7 @@ protocol RunSource: AnyObject, Observable {
     /// The last change is not on the disk, or the disk could not be read.
     var problem: String? { get }
     /// Whoever can be raced at this. Nil where nothing measures how far it goes.
-    func runsToRace(_ activity: ActivityType) -> RunsToRace?
+    func runsToRace(_ kind: WorkoutRecordingKind) -> RunsToRace?
     var race: RaceActions { get }
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async
     func answer(_ answer: ActivityAnswer)
@@ -48,7 +48,7 @@ extension RunSource {
     var problem: String? { nil }
     var settles: String { "" }
     var race: RaceActions { RaceActions() }
-    func runsToRace(_ activity: ActivityType) -> RunsToRace? { nil }
+    func runsToRace(_ kind: WorkoutRecordingKind) -> RunsToRace? { nil }
     func readBefore() async {}
     func settle() async {}
 }
@@ -69,7 +69,7 @@ final class RunDesk {
         didSet { defaults.set(showsRoad, forKey: "ironroad.train.run-shows-road") }
     }
     /// Those to race, by what is done. They are read again at every set-up.
-    @ObservationIgnored private var toRace: [ActivityType: RunsToRace] = [:]
+    @ObservationIgnored private var toRace: [WorkoutRecordingKind: RunsToRace] = [:]
     @ObservationIgnored private var isStarting = false
     @ObservationIgnored private let defaults = UserDefaults.standard
 
@@ -83,12 +83,14 @@ final class RunDesk {
     }
 
     /// For the page before START, where the kind can be changed.
-    var runs: RunsToRace? { aim.kind.isIndoor ? nil : runs(for: aim.kind.activity) }
+    var runs: RunsToRace? { aim.kind.isIndoor ? nil : runs(for: aim.kind) }
 
-    func runs(for activity: ActivityType) -> RunsToRace? {
-        if let kept = toRace[activity] { return kept }
-        toRace[activity] = source?.runsToRace(activity)
-        return toRace[activity]
+    func runs(for kind: WorkoutRecordingKind) -> RunsToRace? {
+        // A run races every run, and a ride only its own sort.
+        let kind = WorkoutRecordingKind(activity: kind.activity, isIndoor: kind.racesIndoor ?? false)
+        if let kept = toRace[kind] { return kept }
+        toRace[kind] = source?.runsToRace(kind)
+        return toRace[kind]
     }
 
     func close() { isSettingUp = false }
@@ -174,7 +176,7 @@ struct TrainRunHost: ViewModifier {
             case .finish(let saved): finish(source, read(.now), saved)
             case .going, .paused:
                 if last.body.race != nil {
-                    TrainRunRacePages(read: read, isPad: isPad, runs: desk.runs(for: last.body.activity),
+                    TrainRunRacePages(read: read, isPad: isPad, runs: desk.runs(for: last.body.kind),
                                       showsRoad: Binding(get: { desk.showsRoad }, set: { desk.showsRoad = $0 }), actions: source.actions, race: source.race)
                 } else if isPad {
                     PadTrainRun(isPaused: stage == .paused, read: read, actions: source.actions)

@@ -1,6 +1,6 @@
 import Foundation
 
-/// A run or a walk recorded here, from START until the server has it. It holds
+/// A run, a walk, a row or a ride recorded here, from START until the server has it. It holds
 /// how far and when, and never where: the route is in a file of its own.
 public struct RunBody: Codable, Sendable, Equatable {
     public let runID: UUID
@@ -37,6 +37,10 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var figures: TrainPlayerFigures?
     /// What a ride's machine says of the effort. Nil until one that measures it is joined.
     public var power: PowerAverage?
+    /// What the player read off the bike at the finish, where nothing measured it.
+    public var typedWatts: Double?
+    /// The turns of the pedals, for a machine that counts them.
+    public var turns: TurnCount?
     /// Race time at the last reading.
     private var reachedSeconds = 0.0
     /// The same by the reading's own time, on the Watch, which has it a few seconds late.
@@ -51,15 +55,31 @@ public struct RunBody: Codable, Sendable, Equatable {
         clock = ActiveClock(startedAt: startedAt)
         self.distanceSource = distanceSource
         self.figures = figures
+        pace = RunSplits(splitMetres: JourneyKit.kit(for: activity).splitMetres)
     }
 
-    public var averageWatts: Double? { power?.averageWatts }
+    /// What may be typed. The rest is a slip of the finger.
+    public static let wattsAnybodyHolds = 1.0...999
+
+    /// Of a ride, over the seconds ridden. Nil when nobody knows, which is never nought.
+    public var averageWatts: Double? { typedWatts ?? power?.averageWatts }
+
+    /// A ride indoors is paid by its watts and its time. How far it went is the
+    /// machine's own guess, is raced and kept, and is worth nothing.
+    public var isPaidByPower: Bool { activity == .cycling && isIndoor }
+
+    /// What the scorer is given of it. The one place that says which figures a workout is paid by.
+    public func evidence(metres: Double?, activeSeconds: Double) -> ActivityEvidence {
+        ActivityEvidence(activity: activity, source: .health, activeSeconds: activeSeconds,
+                         distanceMetres: ActivityScoring.scoredDistance(metres, activity: activity, isIndoor: isIndoor),
+                         averageWatts: isPaidByPower ? averageWatts : nil)
+    }
 
     public var kind: WorkoutRecordingKind { .init(activity: activity, isIndoor: isIndoor) }
     /// The road, or the river.
     public var ground: JourneyKit.Ground { JourneyKit.kit(for: activity).ground }
 
-    /// The whole kilometres so far.
+    /// The whole kilometres so far, or every five of a ride.
     public var splits: [RunSplit] { pace.done }
 
     /// The run's one distance: on screen, in Health, paid and in the track.

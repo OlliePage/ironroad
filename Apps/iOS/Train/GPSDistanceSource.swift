@@ -10,14 +10,20 @@ final class GPSDistanceSource: RaceDistanceSource {
 
     private let file: RouteFile
     private let (stream, voice) = AsyncStream.makeStream(of: DistanceReading.self)
-    private var filter = RunDistanceFilter()
+    private let topSpeed: Double
+    private var filter: RunDistanceFilter
     private var began: RoutePlace?
     private var background: CLBackgroundActivitySession?
     private var listening: [Task<Void, Never>] = []
     private var said: DistanceReading.Signal?
     private var isRefused = false
 
-    init(routeFile: URL) { file = RouteFile(url: routeFile) }
+    /// `topSpeed` in metres a second: what is faster is a fault of the GPS.
+    init(routeFile: URL, topSpeed: Double) {
+        file = RouteFile(url: routeFile)
+        self.topSpeed = topSpeed
+        filter = RunDistanceFilter(topSpeed: topSpeed)
+    }
 
     /// The player has said no, or may not say yes.
     static var isRefused: Bool { [.denied, .restricted].contains(CLLocationManager().authorizationStatus) }
@@ -37,9 +43,9 @@ final class GPSDistanceSource: RaceDistanceSource {
     func start(from metres: Double, at: Date) async {
         if let route = file.read() {
             began = route.start
-            filter = RunDistanceFilter(metres: metres, from: route.fixes.last)
+            filter = RunDistanceFilter(metres: metres, from: route.fixes.last, topSpeed: topSpeed)
         } else if metres > 0 {
-            filter = RunDistanceFilter(metres: metres, from: nil)
+            filter = RunDistanceFilter(metres: metres, from: nil, topSpeed: topSpeed)
         }
         // Before the updates: with it they go on while the iPhone is locked.
         background = CLBackgroundActivitySession()

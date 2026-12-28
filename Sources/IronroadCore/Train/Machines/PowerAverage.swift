@@ -69,13 +69,13 @@ public struct PowerAverage: Codable, Equatable, Sendable {
     }
 
     /// Ten seconds each, for Apple Health. None is longer than the workout, which ended at `end`.
-    public func samples(to end: Date) -> [(start: Date, end: Date, watts: Double)] {
+    public func samples(to end: Date) -> [PowerSample] {
         guard let startedAt, let averageWatts else { return [] }
         return tens.enumerated().compactMap { index, ten in
             let start = startedAt.addingTimeInterval(Double(index) * Self.sampleSeconds)
             guard ten.seconds > 0, start < end else { return nil }
             // An average of a whole piece says nothing about any ten seconds of it.
-            return (start, min(end, start.addingTimeInterval(Self.sampleSeconds)), isByPiece ? averageWatts : ten.joules / ten.seconds)
+            return PowerSample(start: start, end: min(end, start.addingTimeInterval(Self.sampleSeconds)), watts: isByPiece ? averageWatts : ten.joules / ten.seconds)
         }
     }
 }

@@ -27,7 +27,7 @@ struct WatchRunSetUp: View {
             .onTapGesture { run.light(.distance) }
             .placed(scale, 9, 97, 92, 88)
             .accessibilityIdentifier("watch.run.how-far")
-            caption(aim.kind.activity == .walking ? RaceWords.walkWith : RaceWords.runWith, scale).placed(scale, 107, 80, 92, 16)
+            caption(RaceWords.with(aim.kind.activity), scale).placed(scale, 107, 80, 92, 16)
             with(aim, scale)
             Button(WorkoutLogCopy.start) { Task { await run.start() } }
                 .buttonStyle(WatchTrainButtonStyle(look: .gold, scale: scale, width: 190, height: 46))
@@ -108,7 +108,7 @@ private struct WatchRunWith: View {
                 VStack(spacing: scale(5)) {
                     HStack(spacing: scale(8)) {
                         WatchRunBack(scale: scale) { run.isChoosing = false }
-                        Text(activity == .walking ? RaceWords.walkWith : RaceWords.runWith)
+                        Text(RaceWords.with(activity))
                             .font(IronroadStyle.gameFont(size: scale(20))).foregroundStyle(WatchTrainColour.heading)
                         Spacer(minLength: 0)
                     }

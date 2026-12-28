@@ -58,7 +58,7 @@ public enum GhostChoices {
             }
         }
         offers.append(.init(row: .setPace, name: RaceWords.setPace,
-                            detail: plannedMetres.map { RaceWords.finish(pace: pace, metres: $0) } ?? RaceWords.stepsOfPace,
+                            detail: plannedMetres.map { RaceWords.finish(pace: pace, metres: $0) } ?? RaceWords.steps(JourneyKit.kit(for: activity).pace),
                             secondsPerKilometre: pace, item: nil))
         offers.append(.init(row: .nobody, name: RaceWords.nobody, detail: RaceWords.justTheRoad, secondsPerKilometre: nil, item: nil))
         return offers
@@ -69,9 +69,9 @@ public enum GhostChoices {
 
     /// The pace "Set a pace" opens at: the one last set here, or your usual.
     public static func openingPace(lastSet: Double?, history: [RunHistoryItem], activity: ActivityType) -> Double {
-        if let lastSet, PaceUnit.limits.contains(lastSet) { return lastSet }
-        let usual = usual(history) ?? history.first?.secondsPerKilometre ?? 1_000 / JourneyKit.kit(for: activity).usualSpeed
-        return min(max((usual / PaceUnit.step).rounded() * PaceUnit.step, PaceUnit.limits.lowerBound), PaceUnit.limits.upperBound)
+        let kit = JourneyKit.kit(for: activity)
+        if let lastSet, kit.pace.range.contains(lastSet) { return lastSet }
+        return kit.pace.nearest(usual(history) ?? history.first?.secondsPerKilometre ?? 1_000 / kit.usualSpeed)
     }
 
     /// Whoever was chosen, ready to run. Nil for nobody. With no track it keeps to its average.
@@ -157,7 +157,7 @@ public struct RunHistoryList: Sendable, Equatable {
     public let sections: [Section]
 
     /// `history` comes newest first, and so do equal runs in every order.
-    public init(_ history: [RunHistoryItem], order: Order, plannedMetres: Double?, activity: ActivityType, now: Date, calendar: Calendar) {
+    public init(_ history: [RunHistoryItem], order: Order, plannedMetres: Double?, activity: ActivityType, isIndoor: Bool = false, now: Date, calendar: Calendar) {
         func dated(_ items: [RunHistoryItem]) -> [Row] { items.map { Row(item: $0, day: RaceWords.day($0.startedAt, now: now, calendar: calendar)) } }
         switch order {
         case .newest:
@@ -170,7 +170,7 @@ public struct RunHistoryList: Sendable, Equatable {
             }
             sections = months.map { Section(heading: $0.heading, rows: $0.rows) }
         case .fastest:
-            let kind = MedalKind(activity, isIndoor: false) ?? .running
+            let kind = MedalKind(activity, isIndoor: isIndoor) ?? .running
             let set = plannedMetres.flatMap(kind.distance(of:))
             let groups = Dictionary(grouping: history) { kind.distance(of: $0.distanceMetres) }
             // The one set for today, then what you run most. Those too short to rank come last.
