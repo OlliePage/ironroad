@@ -16,7 +16,9 @@ struct XPForecastPlanScreen: View {
 
     var body: some View {
         Group {
-            if hasOpened, let day = plan.pickerDay { chooser(for: day) } else { week }
+            if hasOpened, let day = plan.pickerDay {
+                chooser(for: day).preference(key: PhonePanelOwnBackPreferenceKey.self, value: true)
+            } else { week }
         }
         .task {
             // Back from a page it opened, the strip stays where it was left.

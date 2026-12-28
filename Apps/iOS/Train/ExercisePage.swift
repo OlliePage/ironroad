@@ -132,14 +132,13 @@ struct ExercisePage: View {
             switch worth {
             case .reading: EmptyView()
             case .xp(let words):
-                IronroadStyle.numberText(words, size: 30).foregroundStyle(IronroadStyle.levelUp)
+                IronroadStyle.numberText(words, size: 30).foregroundStyle(IronroadStyle.levelUp).accessibilityIdentifier("train.run.worth")
                 Text("XP").font(IronroadStyle.font(.label, size: 15)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
             case .words(let words):
                 Text(words).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.muted).lineLimit(1)
             }
         }
         .frame(height: 34)
-        .containerIdentifier("train.run.worth")
     }
 
     /// The list of machines nearby.

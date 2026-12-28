@@ -347,7 +347,7 @@ final class TrainRunTests: XCTestCase {
         tap("train.exercises.running.indoor")
         tap("train.target.time")
         let minutes = element("train.target.figure").label
-        XCTAssertTrue(element("train.run.worth").staticTexts["XP"].waitForExistence(timeout: 20), "It does not say what it would pay")
+        XCTAssertTrue(element("train.run.worth").waitForExistence(timeout: 20), "It does not say what it would pay")
         photograph("plan-2 the run")
         tap("train.run.start")
         see("phone.forecast.plan.change")
@@ -361,8 +361,8 @@ final class TrainRunTests: XCTestCase {
         XCTAssertEqual(element("train.target.figure").label, minutes)
         tap("train.run.close")
 
+        // Home is as it was left, at the week.
         tap("phone.navigation.home")
-        plan("phone.home.forecast.edit")
         plan("phone.forecast.plan.change")
         tap("train.run.remove")
         XCTAssertTrue(element("phone.forecast.plan.change").waitForNonExistence(timeout: 20), "It is still in the day")
@@ -371,7 +371,6 @@ final class TrainRunTests: XCTestCase {
 
         // One lift from the list of every exercise goes in at once, and START is on it.
         tap("phone.navigation.home")
-        plan("phone.home.forecast.edit")
         plan("phone.forecast.plan.add")
         tap("chooser.exercises")
         plan("train.exercises.all")

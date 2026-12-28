@@ -113,7 +113,7 @@ struct TrainRouteTests {
                 archiveDirectory: FileManager.default.temporaryDirectory.appendingPathComponent("train-routes-\(UUID().uuidString)"),
                 activityScoringEnabled: true),
             fetchWorkout: { _ in try #require(hevy) }, currentUser: SingleOwnerUserResolver(), now: { Self.now },
-            xpForecast: forecasts ? forecast : nil, trainParts: parts, logger: Logger(label: "test.train-routes"))
+            xpForecast: forecasts ? forecast : nil, xpForecastEnabled: forecasts, trainParts: parts, logger: Logger(label: "test.train-routes"))
         let (ingest, runner) = (composition.ingest, composition.runner)
         try await Application(router: composition.router).test(.router) { client in
             let server = Server(client: client, stores: set)

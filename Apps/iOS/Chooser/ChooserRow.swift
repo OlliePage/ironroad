@@ -78,7 +78,7 @@ struct ChooserRow: View {
                 }
                 if let reason = row.reason {
                     HStack(spacing: 5) {
-                        if row.isPlanned { Image(systemName: "calendar").font(.system(size: 13, weight: .medium)) }
+                        if row.isPlanned { ChooserCalendar().stroke(IronroadStyle.figure, lineWidth: 1.5).frame(width: 13, height: 13) }
                         Text(reason).font(IronroadStyle.font(.body, size: small)).fixedSize(horizontal: false, vertical: true)
                     }
                     .foregroundStyle(row.isPlanned ? IronroadStyle.figure : IronroadStyle.muted)
@@ -103,6 +103,22 @@ struct ChooserRow: View {
             if row.isTicked { XPForecastTick(size: 13).foregroundStyle(IronroadStyle.background) }
         }
         .frame(width: 26, height: 26)
+    }
+}
+
+/// A page of a calendar, beside what is planned.
+private struct ChooserCalendar: Shape {
+    func path(in rect: CGRect) -> Path {
+        let top = rect.minY + rect.height * 0.15, line = rect.minY + rect.height * 0.42
+        return Path { path in
+            path.addRoundedRect(in: CGRect(x: rect.minX, y: top, width: rect.width, height: rect.maxY - top), cornerSize: CGSize(width: 2, height: 2))
+            path.move(to: CGPoint(x: rect.minX, y: line))
+            path.addLine(to: CGPoint(x: rect.maxX, y: line))
+            for x in [0.3, 0.7] {
+                path.move(to: CGPoint(x: rect.minX + rect.width * x, y: rect.minY))
+                path.addLine(to: CGPoint(x: rect.minX + rect.width * x, y: top + 2))
+            }
+        }
     }
 }
 

@@ -1774,7 +1774,7 @@ struct XPForecastExerciseTests {
         for index in 0..<count {
             let end = days(lastDay - Double(count - 1 - index)), seconds = secondsPerKilometre * 5
             let sets = [HevySet(type: .normal, distanceMeters: 5_000, durationSeconds: seconds)]
-            let done = HevyWorkout(id: "\(template)-\(index)", title: "Run", startTime: formatter.string(from: end.addingTimeInterval(-seconds)),
+            let done = HevyWorkout(id: "\(template)-\(Int(end.timeIntervalSince1970))", title: "Run", startTime: formatter.string(from: end.addingTimeInterval(-seconds)),
                                    endTime: formatter.string(from: end),
                                    exercises: [HevyExercise(title: templateValues[template]?.title, exerciseTemplateID: template, sets: sets)])
             try await score(database, done, at: end)

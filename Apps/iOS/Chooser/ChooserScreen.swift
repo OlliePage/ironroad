@@ -15,24 +15,32 @@ struct ChooserScreen<Exercises: View>: View {
     @FocusState private var isSearching: Bool
 
     private var showsExercises: Bool { list?.wrappedValue == .exercises }
+    /// An iPhone's keyboard takes half the page, so until it has gone what is left is the rows'.
+    private var isTyping: Bool { isSearching && !look.isTight }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if look.hasHeader { ChooserHeader(words: model.topLine, isBusy: look.isBusy, make: showsExercises ? nil : actions.make, back: actions.back) }
-            if let list { ChooserSwitch(list: list) }
+            if let list, !isTyping { ChooserSwitch(list: list) }
             if showsExercises {
                 exercises
             } else {
-                ChooserTally(model: model)
+                if !isTyping { ChooserTally(model: model) }
                 ChooserSearch(search: $search, look: look, focus: $isSearching, refresh: actions.refresh)
                 if let words = look.updateWords { ChooserUpdateLine(words: words) }
                 rows
-                ChooserButton(model: model, isBusy: look.isBusy, press: actions.press)
+                if !isTyping { ChooserButton(model: model, isBusy: look.isBusy, press: actions.press) }
             }
         }
         // Its button stands under the rows, so they end at it.
         .contentMargins(.bottom, 0, for: .scrollContent)
         .containerIdentifier("chooser")
+    }
+
+    /// What was looked for is found, so the keyboard goes and the button is back.
+    private func choose(_ act: () -> Void) {
+        if isTyping { isSearching = false }
+        act()
     }
 
     private var rows: some View {
@@ -48,7 +56,8 @@ struct ChooserScreen<Exercises: View>: View {
                             XPForecastNoPastSessions(message: empty)
                         } else if isOpen || group.title.isEmpty {
                             ForEach(group.rows) { row in
-                                ChooserRow(row: row, isTight: look.isTight, tick: { actions.tick(row.id) }, open: { actions.open(row) }).id(row.id)
+                                ChooserRow(row: row, isTight: look.isTight, tick: { choose { actions.tick(row.id) } }, open: { choose { actions.open(row) } })
+                                    .id(row.id)
                             }
                         }
                     }
@@ -122,7 +131,7 @@ struct ChooserSearch: View {
     var body: some View {
         HStack(spacing: 8) {
             HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(IronroadStyle.header)
+                TrainGlass().stroke(IronroadStyle.header, lineWidth: 2.5).frame(width: 17, height: 17)
                 TextField(ChooserCopy.search(withPast: look.hasPast), text: $search)
                     .font(IronroadStyle.font(.body, size: 20))
                     .foregroundStyle(IronroadStyle.cream)

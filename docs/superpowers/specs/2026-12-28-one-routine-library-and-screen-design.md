@@ -101,6 +101,13 @@ same in both. These differ:
 10. **iPad.** The list is on the right in both. On the left is the week, or the ticked routine with the levels in reach.
 11. **Watch.** Its list keeps its look. It reads the same library, and ticks and starts by rules 1 to 3.
 
+Two rules came of trying it on an iPhone (28 December 2026):
+
+- **While something is typed in the search**, the XP line, the switch and the main button make way for the rows, for the keyboard takes
+  half the page and left them no room. Ticking a row puts the keyboard away and brings them back.
+- **There is one way back.** The arrow beside ADD TO MONDAY 28 goes to the week, and the frame's own Back, which would leave
+  planning altogether, is not shown over it.
+
 ## Exercises
 
 Ollie approved this on 28 December 2026: "Yes", to the drawing in pictures 13 to 18.
