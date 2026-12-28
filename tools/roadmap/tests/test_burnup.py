@@ -183,13 +183,42 @@ class BurnupHistoryTests(unittest.TestCase):
             [("10:05", 1), ("10:40", 3), ("09:00", 4)],
         )
 
-    def test_only_published_pages_carry_the_burnup(self):
+    def test_each_point_counts_the_cards_finished_and_on_the_page(self):
+        self.commit_graph(graph(node("a", "open"), node("d", "out")), "2026-09-20T10:00:00+01:00")
+        self.commit_graph(
+            graph(node("a", "merged", "L"), node("b", "live"), node("c", "active"),
+                  node("d", "out"), node("g", "live", area="goal")),
+            "2026-09-21T10:00:00+01:00",
+        )
+        points = builder.burnup(self.root, "HEAD")["points"]
+        self.assertEqual([(p["finished"], p["cards"]) for p in points], [(0, 1), (2, 3)])
+
+    def test_the_private_page_carries_masters_burnup_and_then_its_own_graph(self):
+        self.commit_graph(graph(node("a", "open")), "2026-09-20T10:00:00+01:00")
+        on_master = self.git("rev-parse", "--short", "HEAD")
+        self.git("update-ref", "refs/remotes/origin/master", "HEAD")
+        self.commit_graph(graph(node("a", "active")), "2026-09-21T10:00:00+01:00")
+        private = self.root / "private"
+        builder.main(["--root", str(self.root), "--out", str(private)])
+        computed = self.payload(private)["computed"]
+        self.assertEqual([p["hash"] for p in computed["burnup"]["points"]], [on_master, "this copy"])
+        self.assertEqual(computed["burnup"]["points"][-1]["pct"], computed["overall"]["exact"])
+        self.assertEqual(len(computed["history"]), 1)
+
+    def test_a_graph_that_has_not_moved_adds_no_point(self):
+        tree = graph(node("a", "merged"))
+        self.commit_graph(tree, "2026-09-20T10:00:00+01:00")
+        series = builder.burnup(self.root, "HEAD")
+        overall = builder.compute(tree)["overall"]
+        self.assertEqual(len(builder.with_this_copy(series, overall)["points"]), 1)
+
+    def test_without_a_master_to_read_the_page_has_no_burnup(self):
         self.commit_graph(graph(node("a", "open")), "2026-09-20T10:00:00+01:00")
         published, committed = self.root / "published", self.root / "committed"
         builder.main(
             ["--history", "HEAD", "--root", str(self.root), "--out", str(published)]
         )
-        builder.main(["--out", str(committed)])
+        builder.main(["--root", str(self.root), "--out", str(committed)])
         self.assertEqual(
             len(self.payload(published)["computed"]["burnup"]["points"]), 1
         )
