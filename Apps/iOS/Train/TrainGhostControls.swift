@@ -141,7 +141,8 @@ struct TrainRunViewSwitch: View {
         .padding(2)
         .frame(height: isFaint ? 52 : 42)
         .background {
-            if !isFaint { RoundedRectangle(cornerRadius: 8).fill(IronroadStyle.background.opacity(0.85)).strokeBorder(TrainPalette.quietEdge) }
+            RoundedRectangle(cornerRadius: isFaint ? 9 : 8).fill(IronroadStyle.background.opacity(isFaint ? 0.69 : 0.85))
+                .strokeBorder(isFaint ? .clear : TrainPalette.quietEdge)
         }
     }
 
