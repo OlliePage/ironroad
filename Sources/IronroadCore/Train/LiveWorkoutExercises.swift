@@ -30,7 +30,7 @@ extension LiveWorkout {
     @discardableResult
     public mutating func swap(block id: UUID, for listing: TrainExerciseListing, makeID: () -> UUID = UUID.init) throws -> SwapOutcome {
         guard canSwap(id), let index = blocks.firstIndex(where: { $0.id == id }) else { throw LiveWorkoutError.cannotChange }
-        let old = blocks[index], isFinished = old.firstLeft == nil && old.loggedCount > 0
+        let old = blocks[index], isFinished = old.isFinished
         if let later = blocks.lastIndex(where: { $0.templateID == listing.id && $0.id != id && $0.loggedCount == 0 }) {
             let other = blocks[later]
             // Of a finished one nothing is left to do later.
@@ -85,6 +85,7 @@ extension LiveWorkout {
         blocks.remove(at: index)
         if distanceClock?.row.block == id { distanceClock = nil }
         if hold?.row.block == id { hold = nil }
+        if reopened?.block == id { reopened = nil }
         if front == id || opened == id {
             let near = blocks.indices.contains(index) ? blocks[index] : blocks.last
             front = near?.id

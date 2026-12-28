@@ -14389,7 +14389,7 @@
       "id": "sh-train-watch-beside",
       "area": "shell",
       "title": "Watch and iPhone together",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Heart rate and zones on the iPhone from the Watch, and the end of rest felt on the wrist.",
       "depends": [
@@ -14398,8 +14398,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-12-watch-beside-iphone.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-watch-beside — What the iPhone shows of the Watch's heart rate, and the Watch's page while it helps"
     },
     {
       "id": "sh-train-watch-run",
@@ -14460,9 +14461,10 @@
         "sh-train-map-painter"
       ],
       "evidence": [
+        "design/concepts/train/map-proof/levels-city-blocks.png",
         "docs/superpowers/plans/2026-12-27-train-16-the-inked-map.md"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
@@ -14790,7 +14792,7 @@
       "id": "sh-train-finished-list",
       "area": "shell",
       "title": "Finished exercises stay on the list",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "On iPhone, an exercise you have finished stays at the bottom of the workout in green, with its XP and a tick. A tap opens it again, to fix a weight or add a set. Ollie chose this on 28 December 2026.",
       "depends": [
@@ -14800,7 +14802,8 @@
         "design/canvas/train/DoneListed.dc.html"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie chose on 28 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie chose on 28 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-finished-list — The finished exercises at the foot of the iPhone's workout, opened again with a tap"
     },
     {
       "id": "sh-train-pad-beside",

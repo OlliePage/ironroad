@@ -34,6 +34,8 @@ public enum WorkoutLogCopy {
     public static let finish = "Finish"
     public static let finishAll = "FINISH"
     public static let allSetsDone = "All sets done"
+    /// Under the name of an exercise with nothing left to do.
+    public static let finished = "Finished"
     public static let nextExercise = "NEXT EXERCISE"
     public static let addSet = "Add a set"
     public static let startNow = "START NOW"
@@ -304,6 +306,9 @@ public enum WorkoutLogCopy {
 
     // On the Watch, whose pages have room for a word where the iPhone has a line.
     public static let newOnWatch = "New", saveOnWatch = "Save workout", startOnWatch = "Start"
+    /// While it helps with a workout on the iPhone.
+    public static let nextOnWatch = "Next", newRecord = "New record", waitingForPhone = "Waiting for iPhone"
+    public static let noHeartRate = "No heart rate. Allow it in the Health app."
     public static let discardThis = "Discard this workout?", doneOnWatch = "Done", keepOneOnWatch = "Keep one"
     public static func exercises(_ count: Int) -> String { count == 1 ? "1 exercise" : "\(count) exercises" }
     /// What Discard takes: "16 sets and 12,450 XP will go".
@@ -412,8 +417,8 @@ public enum WorkoutLogCopy {
     }
 
     static var all: [String] {
-        [title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp,
-         finish, finishAll, allSetsDone, nextExercise, addSet, startNow, done, typeIt, getIntoPlace, stop, holdLonger, then, topLevel, toGo("893"), levelAtSave(42),
+        [nextOnWatch, newRecord, waitingForPhone, noHeartRate, title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp,
+         finish, finishAll, allSetsDone, finished, nextExercise, addSet, startNow, done, typeIt, getIntoPlace, stop, holdLonger, then, topLevel, toGo("893"), levelAtSave(42),
          firstTime, xpWaiting, setHead, lastHead, xpHead,
          kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet,
          eachHand, added, ofHelp, ready, lastSet, restIsOver,

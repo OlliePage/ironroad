@@ -27,7 +27,7 @@ struct TrialReplayTests {
         let lift: [(Double, TrialEvent)] = [
             (0, .session(.started)), (30, .setLogged(.app)), (30, .rest(.started)), (32, .rest(.leftToNotice)), (60, .rest(.cutShort)),
             (60, .setLogged(.lockScreen)), (60, .rest(.started)), (61, .press(.tooSoon)), (151, .restOver(.panel, late: 1)), (160, .setTakenBack),
-            (170, .hold(.started)), (220, .hold(.ended)), (221, .setLogged(.watch)), (300, .restOver(.tap, late: 0)), (400, .save(.submission, .asked)),
+            (170, .hold(.started)), (220, .hold(.ended)), (221, .setLogged(.watch)), (240, .rest(.leftToWatch)), (300, .restOver(.tap, late: 0)), (400, .save(.submission, .asked)),
         ]
         let workouts = try TrialReplay.read(Self.record("running", run).text + Self.record("walking indoor", walk).text
                                              + Self.record("lift", lift).text)

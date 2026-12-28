@@ -75,6 +75,7 @@ final class WatchTrain {
     var run: WatchRun?
     /// This Watch as a helper of a workout on the iPhone, which has a session of its own.
     @ObservationIgnored var beside: WatchBesideSession?
+    let besideFace = WatchBesideFace()
     /// The set on the page. Nil is the overview.
     private(set) var shown: LiveWorkout.RowReference?
     private(set) var strike: Strike?
@@ -149,7 +150,7 @@ final class WatchTrain {
 
     /// Both parts on, as last read for this account, or a workout that is still somebody's.
     var isOffered: Bool {
-        store.hasPage || !store.unsent.isEmpty || offersLifts || offersRuns || run?.isBusy == true || run?.live.unsent.isEmpty == false
+        store.hasPage || beside?.isHelping == true || !store.unsent.isEmpty || offersLifts || offersRuns || run?.isBusy == true || run?.live.unsent.isEmpty == false
     }
     var offersLifts: Bool { store.parts[.lift] && store.parts[.watch] }
     var offersRuns: Bool { run != nil && store.parts[.watchRun] }

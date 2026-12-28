@@ -235,7 +235,7 @@ Health. `HealthWorkoutMapping` has no kind for strength, so the saved copy canno
 - The store adds START, Finish, Keep going, Discard, a workout taken up again, and a Lock Screen press that did nothing and why. `WorkoutOutbox` adds what saving answered:
   "save submission asked" is "already in your Log".
 - The end of rest: `rest over panel 1` or `rest over tap 0`, with the seconds it was late. `rest leftToNotice` is when the app gave it to the system, which never tells
-  when it has said it. The Watch that helps an iPhone writes its own tap under "helping".
+  when it has said it. `rest leftToWatch` is when a Watch that helps is to tap: it writes its own tap under "helping", in its own record.
 - **A line has the time that the thing happened,** so a hold noticed late, or a rest that had run out, stands under a later line with an earlier time.
 - One record on each device for lifts and runs (`TrialRecordFile.shared`). The Watch sends it when a lift is saved or thrown away, and not while one is in hand.
 - No weight, repetition, exercise or routine can be in it. "Send trial record" is in Settings while lifting or running is on.

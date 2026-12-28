@@ -46,6 +46,18 @@ Where this section and a task below differ, this section wins.
 - **Who is told what.** The link asks once for each workout. A Watch that shows itself late, or after the iPhone's app was closed, is told
   the workout in hand, or that there is none. `BesideHost.follow()` does this from the disk; Task 5 calls it after each change. `onWrite` and
   `moved` are one closure each and the Lock Screen's panel has both, so Task 5 has to share them.
+- **When the iPhone is quiet at the end of rest (Tasks 5 and 6 as built).** Not merely while the Watch is `.helping`: nobody knows yet how soon
+  a lost Watch is noticed, and an end that nobody tells is worse than two taps. The panel or the notice is set as without a Watch, and is
+  taken back only when a reading was taken in the last ten seconds of the rest (`HeartRateReading.freshSeconds`, the same limit as for the
+  figure on the page). An overtake goes by the same limit. A Watch that may not read the heart is never heard, so there are two taps.
+- **What the trial must settle for it:** whether the iPhone, locked and in the background, is woken for the readings of a rest's last ten
+  seconds; how often they come; how soon Apple says that a Watch has gone; and whether the notice, if both speak, is felt as a second tap.
+- **`WatchBeside`** (iPhone and iPad) says when `BesideHost.follow()` is called. It adds itself to `onWrite` and `moved` after the panel. The Watch
+  is asked once the app is in front with an unfinished workout, never by an app that iOS opened unseen.
+- **The first asking shows nothing.** The grey heart with dots is only for asking again. A run has no grey heart: going on after a pause asks.
+- **`WatchFirstHeart`** goes by the link's `latest` and not by its stream, which has one listener and may be the iPad's.
+- **The heart during a set** stands between last time's XP and the total, on iPhone and iPad (`SetsHeart`). It is left out where it has no room.
+- **On the Watch** `WatchBesideFace` chooses the page. TRAIN opens by itself when the iPhone asks, but not over a result or a page the player opened.
 - **The iPhone's own workout comes first.** `ask` does nothing for another device's workout while the iPhone has one of its own, and `send`
   and `end` do nothing for any workout but the one the link holds. Task 4b's relay goes through these.
 - **Nothing is sent only to say that the iPhone is still there.** Fifteen minutes with no change to the workout, a paused run for example, let

@@ -317,6 +317,7 @@ enum WatchTrainProof {
     }()
     static let state = asked.flatMap(Page.init(rawValue:))
     static let runState = asked.flatMap(WatchRunBoards.Page.init(rawValue:))
+    static let besideState = asked.flatMap(WatchBesideBoards.Page.init(rawValue:))
 
     static func make() -> WatchTrain? {
         if let runState {
@@ -326,6 +327,11 @@ enum WatchTrainProof {
             Task { await WatchRunBoards.arrange(train, practice, runState) }
             kept = practice
             return train
+        }
+        if let besideState {
+            let practice = WatchTrainPractice()
+            kept = practice
+            return WatchBesideBoards.make(besideState, practice)
         }
         guard let state else { return nil }
         let practice = WatchTrainPractice()

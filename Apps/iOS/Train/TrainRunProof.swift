@@ -132,7 +132,8 @@ final class RunProof: RunSource {
 
         let isWalk = [B.runDoneWalk, .runSavedWalk].contains(board), isRow = board.isRow
         let activity: ActivityType = isRow ? .rowing : isWalk ? .walking : .running
-        let isTyped = isRow || [B.runClock, .runDoneAsk, .padRunPlain, .padRunHeart, .padRunTall, .padRunNarrow, .padRunHeld, .padRunDoneAsk].contains(board)
+        let isTyped = isRow || [B.runClock, .runDoneAsk, .padRunPlain, .padRunHeart, .padRunTall, .padRunNarrow, .padRunTallHeart,
+                                 .padRunNarrowHeart, .padRunHeld, .padRunDoneAsk].contains(board)
         let isDone = board.endsRun, seconds: Double = isWalk ? 3_010 : isDone ? (isRow ? 1_360 : 2_008) : 1_408
         let hold: Double = [B.runHeld, .padRunHeld].contains(board) ? 48 : 0
         let start = now.addingTimeInterval(-seconds - hold)
@@ -156,7 +157,7 @@ final class RunProof: RunSource {
         if isDone { made.finishPressedAt = now; made.clock.pause(at: now) }
         body = made
         signal = isTyped ? nil : board == .runLooking ? .looking : .good
-        heart = [B.runPlain, .padRunHeart, .runHeld].contains(board) ? 159 : nil
+        heart = [B.runPlain, .padRunHeart, .padRunTallHeart, .padRunNarrowHeart, .runHeld].contains(board) ? 159 : nil
         if isDone {
             let ahead: Double = isWalk ? 140 : isRow ? 44 : 58
             before = RunHistoryItem(id: "before", recordID: nil, title: "Run", startedAt: start.addingTimeInterval(-86_400 * 5), activeSeconds: seconds,
@@ -201,7 +202,7 @@ extension TrainFixture.Board {
     }
     var isRun: Bool {
         setsUpRun || endsRun || isRace || isRow || [.runPlain, .runBare, .runLooking, .runClock, .runHeld, .padRunPlain, .padRunHeart, .padRunTall, .padRunNarrow,
-                                 .padRunHeld].contains(self)
+                                 .padRunTallHeart, .padRunNarrowHeart, .padRunHeld].contains(self)
     }
     /// 06:58 before it, 07:21 on the way, 07:32 at the end.
     var runInstant: TimeInterval { setsUpRun ? 1_798_354_680 : endsRun ? 1_798_356_720 : 1_798_356_060 }

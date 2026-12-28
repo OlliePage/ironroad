@@ -33,7 +33,8 @@ public enum TrialEvent: Sendable, Equatable {
     /// Where a set was logged.
     public enum From: String, Sendable { case app, lockScreen, watch }
     /// `leftToNotice`: the app will be asleep by then, so the system is to say it, and does not tell when it has.
-    public enum Rest: String, Sendable { case started, ended, cutShort, leftToNotice }
+    /// `leftToWatch`: the one that helps is to tap, and writes that down itself.
+    public enum Rest: String, Sendable { case started, ended, cutShort, leftToNotice, leftToWatch }
     public enum Voice: String, Sendable { case panel, tap }
     public enum Hold: String, Sendable { case started, ended }
 
