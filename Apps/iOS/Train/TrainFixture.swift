@@ -47,7 +47,7 @@ enum TrainFixture {
         case runPick = "RunPick", runPickKind = "RunPickKind", runPickNone = "RunPickNone", runPickRefused = "RunPickRefused"
         case runPlain = "RunPlain", runBare = "RunBare", runLooking = "RunLooking", runClock = "RunClock", runHeld = "RunHeld"
         case runDoneRun = "RunDoneRun", runDoneWalk = "RunDoneWalk", runDoneAsk = "RunDoneAsk", runDoneNoSignal = "RunDoneNoSignal"
-        case runDoneSame = "RunDoneSame", runSavedRun = "RunSavedRun", runSavedWalk = "RunSavedWalk", runDonePlain = "RunDonePlain"
+        case runDoneSame = "RunDoneSame", runDoneDiscard = "RunDoneDiscard", runSavedRun = "RunSavedRun", runSavedWalk = "RunSavedWalk", runDonePlain = "RunDonePlain"
         case padRunPick = "PadRunPick", padRunPlain = "PadRunPlain", padRunHeart = "PadRunHeart", padRunTall = "PadRunTall"
         case padRunNarrow = "PadRunNarrow", padRunHeld = "PadRunHeld", padRunDone = "PadRunDone", padRunDoneAsk = "PadRunDoneAsk"
         case padRunDoneNoSignal = "PadRunDoneNoSignal", padRunDoneSame = "PadRunDoneSame", padRunSaved = "PadRunSaved"
@@ -109,6 +109,7 @@ enum TrainFixture {
     static func arrange(_ place: TrainPlace) {
         if let board, board.isRun {
             place.run.source = RunProof(board, at: instant)
+            place.run.isChoosing = board == .runDoneDiscard
             if board.setsUpRun {
                 var aim = RunAim()
                 aim.kilometres = board == .runPickNone ? nil : 6

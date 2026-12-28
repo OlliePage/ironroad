@@ -151,7 +151,7 @@ extension TrainFixture.Board {
     var setsUpRun: Bool { [.runPick, .runPickKind, .runPickNone, .runPickRefused, .padRunPick].contains(self) }
     var isPaidRun: Bool { [.runSavedRun, .runSavedWalk, .runDonePlain, .padRunSaved].contains(self) }
     var endsRun: Bool {
-        isPaidRun || [.runDoneRun, .runDoneWalk, .runDoneAsk, .runDoneNoSignal, .runDoneSame, .padRunDone, .padRunDoneAsk, .padRunDoneNoSignal,
+        isPaidRun || [.runDoneRun, .runDoneWalk, .runDoneAsk, .runDoneNoSignal, .runDoneSame, .runDoneDiscard, .padRunDone, .padRunDoneAsk, .padRunDoneNoSignal,
                       .padRunDoneSame].contains(self)
     }
     var isRun: Bool {

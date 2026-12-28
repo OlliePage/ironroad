@@ -48,7 +48,7 @@ final class RunDesk {
     var source: (any RunSource)?
     var aim = RunAim()
     private(set) var isSettingUp = false
-    /// The panel of four is open from the first (contract).
+    /// The page's question or panel is open from the first (contract).
     @ObservationIgnored var isChoosing = false
     @ObservationIgnored private var isStarting = false
     @ObservationIgnored private let defaults = UserDefaults.standard
@@ -166,9 +166,9 @@ struct TrainRunHost: ViewModifier {
             if let shown { finishClosed(shown) }
         }
         return TrainRunFinish(reading: reading, saved: saved, result: result, isPad: isPad, services: services, actions: actions,
-                              answer: source.answer) { outcome in
+                              answer: source.answer, seen: { outcome in
             inbox.finishForge(outcome.id, identity: inbox.presentationIdentity)
-        }
+        }, asksToDiscard: desk.isChoosing)
         .task(id: result?.outcome.id) {
             guard let result else { return }
             await inbox.didRenderCanonical(.init(outcome: result.outcome, identity: inbox.presentationIdentity))

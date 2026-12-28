@@ -71,6 +71,8 @@ struct TrainRunFinish: View {
     var answer: (ActivityAnswer) -> Void = { _ in }
     /// The XP and the forge have been seen, and are not shown again.
     var seen: (WorkoutOutcomePayload) -> Void = { _ in }
+    /// The question is there from the first (contract).
+    var asksToDiscard = false
 
     @State private var pour: WorkoutPourModel?
     @State private var hasForged = false
@@ -106,7 +108,10 @@ struct TrainRunFinish: View {
         // The keyboard comes over the buttons, and nothing jumps out of its way.
         .ignoresSafeArea(.keyboard)
         .overlay { questions }
-        .onAppear { isOnScreen = true }
+        .onAppear {
+            isOnScreen = true
+            if asksToDiscard { isDiscarding = true }
+        }
         .onDisappear {
             isOnScreen = false
             pour?.chest?.leave()
