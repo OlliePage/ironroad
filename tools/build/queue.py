@@ -6,6 +6,10 @@
         commit replaces the older one and keeps your place. Then go on writing: nobody waits, and nobody builds.
   queue.py status
         Who waits, what is with the builder, what failed and where.
+  queue.py again <branch> [<branch> ...]
+        Puts back, as it was handed in, one that was sent away for something that was not its fault.
+  queue.py drop <n> [--without <branch> ...]
+        Gives a batch up. Its branches wait again, all but those named.
   queue.py batch
         Joins everything that waits into one commit and pushes it as claude/batch-<n>. A branch that clashes in its text is put
         aside with the clash named.
@@ -49,6 +53,10 @@ SETTINGS = {
 BY = {'GIT_AUTHOR_NAME': 'Claude', 'GIT_AUTHOR_EMAIL': 'noreply@anthropic.com', 'GIT_COMMITTER_NAME': 'Claude', 'GIT_COMMITTER_EMAIL': 'noreply@anthropic.com'}
 SIGNED = '\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>'
 RELEASES, TREE, PROJECT = 'Apps/Shared/releases.json', 'docs/roadmap/tech-tree.json', 'Ironroad.xcodeproj/'
+
+
+# Nothing is left to do for a batch in one of these.
+OVER = ('passed', 'nobody left', 'untested', 'out of time', 'dropped')
 
 
 class Stop(Exception):
@@ -144,6 +152,42 @@ def submit(queue, where, tests, remote='origin'):
         (queue.home / 'done' / queue.name(branch)).unlink(missing_ok=True)
     if changed:
         print('Not in it, because it is not committed:\n' + changed)
+
+
+def again(queue, branches):
+    with queue.lock():
+        for branch in branches:
+            done = queue.home / 'done' / queue.name(branch)
+            entry = queue.read(done)
+            if not entry or entry['state'] not in ('failed', 'clash'):
+                raise Stop(f'{branch} did not fail and was not put aside')
+            put_back(queue, entry)
+            done.unlink()
+
+
+def put_back(queue, entry):
+    """A newer one that was handed in meanwhile stays."""
+    path = queue.home / 'waiting' / queue.name(entry['branch'])
+    if not queue.read(path):
+        queue.write(path, {key: entry[key] for key in ('branch', 'commit', 'tests', 'since')})
+        queue.log(f'{entry["branch"]} {entry["commit"][:9]} waits again, as it was')
+
+
+def drop(queue, number, without):
+    with queue.lock('joining'), queue.lock():
+        batch = queue.read(queue.home / 'batches' / f'{number}.json')
+        if not batch or batch['state'] in OVER:
+            raise Stop(f'there is no batch {number} to drop')
+        if strangers := set(without) - {entry['branch'] for entry in batch['joined']}:
+            raise Stop(f'not in {batch["name"]}: {", ".join(sorted(strangers))}')
+        for entry in batch['joined']:
+            if entry['branch'] in without:
+                queue.finish(entry, 'failed', batch=batch['name'], says=f'taken out of {batch["name"]} by hand: {batch["state"]}')
+                queue.log(f'{entry["branch"]} {entry["commit"][:9]} is taken out of {batch["name"]} by hand')
+            else:
+                put_back(queue, entry)
+        queue.keep({**batch, 'state': 'dropped'})
+        queue.log(f'{batch["name"]} is dropped')
 
 
 # Joining
@@ -412,6 +456,10 @@ DECLARED = re.compile(r'\b(?:func|var|let|case|class|struct|enum|actor|protocol|
 LABEL = re.compile(r'\b(\w+)(?:\s+\w+)?:\s')
 
 
+# More than this at once is a guess, and a guess sends good work away.
+SURE = 3
+
+
 class Blame:
     """Whose an error is: whoever wrote the line, and whoever changed what the error names."""
 
@@ -429,6 +477,13 @@ class Blame:
                         names.update(LABEL.findall(line))
             self.declared[entry['branch']] = names
 
+    def changers(self, quoted):
+        """Who changed the rarest of these names: the one that the fewest in the batch changed."""
+        words = {word for part in quoted for word in re.findall(r'[A-Za-z_]\w+', part)}
+        theirs = [owners for word in words if (owners := {branch for branch, names in self.declared.items() if word in names})]
+        fewest = min(map(len, theirs), default=0)
+        return {branch for owners in theirs if len(owners) == fewest for branch in owners}
+
     def whose(self, error, is_test=False):
         branches = [entry['branch'] for entry in self.batch['joined']]
         if not error['file']:
@@ -442,8 +497,10 @@ class Blame:
                      if any(word.rsplit('/', 1)[-1] in says or test in word.split('/') for words in entry['tests'].values() for word in words)]
             whose = whose or asked
         else:
-            words = {word for quoted in re.findall(r"'([^']+)'", error['says'] + ' ' + error['more']) for word in re.findall(r'[A-Za-z_]\w+', quoted)}
-            whose += [branch for branch in branches if branch not in whose and words & self.declared[branch]]
+            # A note quotes a whole signature, and everybody changed something called `at` or `for`: of a note, only the name before
+            # the bracket, and only where the error itself names nothing that anybody else changed.
+            others = self.changers(re.findall(r"'([^']+)'", error['says'])) - set(whose) or self.changers(re.findall(r"'([^'(]+)[^']*'", error['more']))
+            whose += [branch for branch in branches if branch not in whose and branch in others]
         return whose or [entry['branch'] for entry in self.batch['joined'] if error['file'] in changed(self.where, self.batch['base'], entry['commit'])]
 
 
@@ -510,16 +567,19 @@ def failed(queue, batch, where, found, tested):
     theirs, nobodys = {}, []
     for error in found:
         whose = blame.whose(error, tested is not None)
+        if len(whose) > SURE:
+            nobodys.append(f'not sure whose of {", ".join(whose)}: {told(error)}')
+            continue
         for branch in whose:
             theirs.setdefault(branch, []).append({'file': error['file'], 'line': error['line'], 'says': error['says'], 'with': [other for other in whose if other != branch]})
         if not whose:
-            nobodys.append(told(error))
+            nobodys.append(f'nobody in it wrote it: {told(error)}')
     for error in nobodys:
-        queue.log(f'{batch["name"]}, and nobody in it wrote it: {error}')
+        queue.log(f'{batch["name"]}, for the lead, {error}')
     if not theirs:
         batch['state'] = 'stuck: ' + nobodys[0]
         queue.keep(batch)
-        queue.log(f'{batch["name"]} is stuck. The base may be broken by itself, or it is the join')
+        queue.log(f'{batch["name"]} is stuck. Find whose it is, then: queue.py drop {number} --without <branch>. The base may also be broken by itself, or it is the join')
         return batch
     for entry in batch['joined']:
         if mine := theirs.get(entry['branch']):
@@ -737,13 +797,14 @@ def status(queue):
         asked = '; '.join(f'{kind} {" ".join(entry["tests"][kind])}' for kind in KINDS if entry['tests'][kind])
         print(f'  {entry["branch"]} {entry["commit"][:9]}, since {entry["since"][11:16]}: {asked or "no tests asked for"}')
     for batch in queue.batches():
-        if batch['state'] not in ('passed', 'nobody left', 'untested', 'out of time'):
+        if batch['state'] not in OVER:
             print(f'{batch["name"]} {batch["commit"][:9]}, {batch["state"]}: {", ".join(entry["branch"] for entry in batch["joined"])}')
             if batch['state'] == 'to test':
                 print(''.join(f'  {kind}: {"|".join(words)}\n' for kind, words in batch['tests'].items() if words), end='')
     done = [queue.read(file) for file in sorted((queue.home / 'done').glob('[!.]*.json'))]
     for entry in done:
-        if entry['state'] in ('failed', 'clash'):
+        # What became of an older one no longer matters once a newer waits.
+        if entry['state'] in ('failed', 'clash') and entry['branch'] not in [other['branch'] for other in waiting]:
             print(f'{entry["state"]}: {entry["branch"]} {entry["commit"][:9]}')
             print(''.join(f'  {told(error)}{" (with " + ", ".join(error["with"]) + ")" if error["with"] else ""}\n' for error in entry.get('errors', []))
                   or f'  {entry["says"]}\n', end='')
@@ -765,6 +826,10 @@ def main(arguments):
         handing.add_argument(f'--{kind}', action='append', default=[])
     verbs.add_parser('status')
     verbs.add_parser('batch')
+    verbs.add_parser('again').add_argument('branches', nargs='+')
+    dropping = verbs.add_parser('drop')
+    dropping.add_argument('number', type=int)
+    dropping.add_argument('--without', nargs='+', default=[])
     verbs.add_parser('run')
     telling = verbs.add_parser('result')
     telling.add_argument('number', type=int)
@@ -774,6 +839,10 @@ def main(arguments):
     queue = Queue()
     if asked.verb == 'submit':
         submit(queue, Path.cwd(), {kind: getattr(asked, kind) for kind in KINDS})
+    elif asked.verb == 'again':
+        again(queue, asked.branches)
+    elif asked.verb == 'drop':
+        drop(queue, asked.number, asked.without)
     elif asked.verb == 'batch':
         make(queue)
     elif asked.verb == 'result':

@@ -1,0 +1,36 @@
+[0;36m241 |[0;0m             #expect(throws: DatabaseError.self) {
+[0;36m242 |[0;0m                 try db.execute(sql: """
+
+[#NoUsage]: <https://docs.swift.org/compiler/documentation/diagnostics/no-usage>
+[#UnnecessaryEffectMarker]: <https://docs.swift.org/compiler/documentation/diagnostics/unnecessary-effect-marker>
+[3530 / 3594] IronroadPersistenceTests-product
+[3530 / 3594] IronroadQATests-product
+[3533 / 3594] IronroadPersistenceTests-product
+[3534 / 3594] IronroadPersistenceTests-product
+error: SwiftCompile normal arm64 /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/sh-one-routine-screen-m5/Tests/IronroadPersistenceTests/SQLiteFightStoreTests.swift failed with a nonzero exit code. Command line:     cd /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad
+    builtin-SwiftPerFileCompile SQLiteFightStoreTests.swift
+/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/sh-one-routine-screen-m5/Tests/IronroadPersistenceTests/SQLiteEnergyRulesV2Tests.swift:111:14: [1;33mwarning: [1;39mresult of call to 'reingest(workoutID:causeKey:at:)' is unused[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/no-usage\NoUsage]8;;\]
+[0;36m109 |[0;0m         // An edit rescores the sets but never reprices the stored debit.
+[0;36m110 |[0;0m         try await processor(database, workout("hard", end: day(4), sets: 5), now: day(4.5))
+[0;36m111 |[0;0m             .reingest(workoutID: "hard", causeKey: "hard-edit", at: day(4.5))
+    [0;36m|[0;0m              `- [1;33mwarning: [1;39mresult of call to 'reingest(workoutID:causeKey:at:)' is unused[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/no-usage\NoUsage]8;;\]
+[0;36m112 |[0;0m         let edited = try #require(try await debit("hard", in: database))
+[0;36m113 |[0;0m         #expect(edited["cost"] as Int == hard["cost"] as Int)
+
+/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/sh-one-routine-screen-m5/Tests/IronroadPersistenceTests/SQLiteFightStoreTests.swift:808:37: [1;31merror: [1;39mmissing argument for parameter 'onLeg' in call[0;0m
+ [0;36m806 |[0;0m         #expect(preview.character.hitPoints == 264)
+ [0;36m807 |[0;0m         guard case .opened(let ticket) = try await store.open(
+ [0;36m808 |[0;0m             speciesID: "moor_bandit", levelsBySkill: Self.uniform(50), bodyMassKilograms: 120, rules: .v5,
+     [0;36m|[0;0m                                     `- [1;31merror: [1;39mmissing argument for parameter 'onLeg' in call[0;0m
+ [0;36m809 |[0;0m             seed: 7, at: Self.openedAt, for: .owner
+ [0;36m810 |[0;0m         ) else { Issue.record("expected a fresh v5 fight"); return }
+
+IronroadPersistence.SQLiteFightStore.open:2:13: [1;39mnote: [1;39m'open(speciesID:onLeg:levelsBySkill:bodyMassKilograms:rules:seed:at:for:)' declared here[0;0m
+[0;36m1 |[0;0m struct SQLiteFightStore {
+[0;36m2 |[0;0m public func open(speciesID: IronroadCore.SpeciesID, onLeg leg: Int?, levelsBySkill: [IronroadCore.Skill : Int], bodyMassKilograms: Double?, rules: IronroadCore.CombatRules, seed: UInt64, at date: Date, for user: IronroadCore.UserID) async throws -> IronroadServer.FightOpening}
+  [0;36m|[0;0m             `- [1;39mnote: [1;39m'open(speciesID:onLeg:levelsBySkill:bodyMassKilograms:rules:seed:at:for:)' declared here[0;0m
+[0;36m3 |[0;0m 
+
+[#NoUsage]: <https://docs.swift.org/compiler/documentation/diagnostics/no-usage>
+Failed frontend command:
+error: Build failed

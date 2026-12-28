@@ -173,6 +173,35 @@ class ResultTests(QueueCase):
         self.assertEqual([self.done(f'claude/{name}') is None for name in ('one', 'two', 'three')], [True, False, False])
         self.assertEqual(self.done('claude/two')['errors'][0]['with'], ['claude/three'])
 
+    def test_a_whole_signature_in_a_note_blames_only_who_changed_what_the_error_names(self):
+        """The first real batch: its log blamed twelve branches for what one had done, because everybody had changed an `at` or a `for`."""
+        test = 'Tests/IronroadPersistenceTests/SQLiteFightStoreTests.swift'
+        self.git('checkout', '-q', 'base')
+        self.commit({'Sources/Store.swift': 'func open(speciesID: Int,\n          at date: Int) {}\n', test: '\n' * 806 + 'let ticket = open(\n    speciesID: 1, at: 2)\n'})
+        self.git('push', '-q', 'origin', 'base')
+        self.branch('claude/wild', {'Sources/Store.swift': 'func open(speciesID: Int, onLeg leg: Int?,\n          at date: Int) {}\n'})
+        for name in ('One', 'Two', 'Three', 'Four'):
+            self.branch(f'claude/{name}', {f'Sources/{name}.swift': f'func open{name}(at date: Int, for user: Int, seed: Int, rules: Int) {{}}\nenum {name} {{ case open }}\n'})
+        build.make(self.queue)
+        batch = build.result(self.queue, 1, [Path(__file__).with_name('batch-1-package.log')])
+        self.assertEqual([(error['file'], error['line'], error['with']) for error in self.done('claude/wild')['errors']], [(test, 808, [])])
+        self.assertEqual([entry['branch'] for entry in batch['joined']], ['claude/One', 'claude/Two', 'claude/Three', 'claude/Four'])
+
+    def test_an_error_that_could_be_anybodys_sends_nobody_away(self):
+        for name in ('One', 'Two', 'Three', 'Four'):
+            self.branch(f'claude/{name}', {f'Sources/{name}.swift': f'enum {name} {{ case open }}\n'})
+        build.make(self.queue)
+        batch = build.result(self.queue, 1, self.print("/x/Sources/A.swift:2:5: error: no exact matches in call\n  `- note: 'open(at:for:)' declared here\n"))
+        self.assertTrue(batch['state'].startswith('stuck: not sure whose of claude/One, claude/Two, claude/Three, claude/Four: Sources/A.swift:2'))
+        self.assertIsNone(self.done('claude/One'))
+        build.drop(self.queue, 1, ['claude/Two'])
+        self.assertEqual([entry['branch'] for entry in self.queue.waiting()], ['claude/One', 'claude/Three', 'claude/Four'])
+        build.again(self.queue, ['claude/Two'])
+        self.assertEqual([entry['branch'] for entry in self.queue.waiting()], ['claude/One', 'claude/Two', 'claude/Three', 'claude/Four'])
+        self.assertIsNone(self.done('claude/Two'))
+        with self.assertRaises(build.Stop):
+            build.drop(self.queue, 1, [])
+
     def test_what_nobody_wrote_blames_nobody(self):
         self.three()
         self.assertIn('stuck', build.result(self.queue, 1, self.print("/x/Sources/A.swift:1:1: error: odd\nerror: no such module 'B'\n".split('\n', 1)[1]))['state'])
