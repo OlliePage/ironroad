@@ -13486,6 +13486,20 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "pl-train-join",
+      "area": "platform",
+      "title": "Train's second joined release",
+      "status": "active",
+      "size": "S",
+      "summary": "Join the five parts of Train built on 28 December in one tree, build and test them once, and release them.",
+      "session": "claude/pl-train-join — joining records, medals, the Lock Screen run, your own exercise and the Watch's run, and testing them once",
+      "depends": [
+        "pl-train-release-route"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "pl-train-release-route",
       "area": "platform",
       "title": "Releasing from the M5 Mac mini",
