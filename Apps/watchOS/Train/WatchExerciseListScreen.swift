@@ -58,11 +58,11 @@ struct WatchExerciseListScreen: View {
 
     /// Why these come first: the muscles they share with the one that leaves.
     private func alike(_ list: ExerciseListPresentation, _ scale: WatchBoardScale) -> some View {
-        HStack(spacing: scale(4)) {
-            Text(WorkoutLogCopy.sameMuscles).font(IronroadStyle.gameFont(size: scale(14))).foregroundStyle(WatchTrainColour.quiet)
+        HStack(spacing: scale(3)) {
+            Text(WorkoutLogCopy.sameMuscles).font(IronroadStyle.gameFont(size: scale(13))).foregroundStyle(WatchTrainColour.quiet)
                 .lineLimit(1).minimumScaleFactor(0.6)
             Spacer(minLength: 0)
-            ForEach(list.skills, id: \.self) { SkillIcon(skill: $0).frame(width: scale(17), height: scale(17)) }
+            ForEach(list.skills, id: \.self) { SkillIcon(skill: $0).frame(width: scale(16), height: scale(16)) }
         }
         .padding(.horizontal, scale(14))
     }

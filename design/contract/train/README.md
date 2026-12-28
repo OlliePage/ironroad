@@ -63,4 +63,4 @@ script can read the canvas by itself. A screen that was never drawn is drawn on 
 
 The eight rest screens and the twelve of a hold drawn on 28 December 2026 (AD-050 and AD-052 in the decision log), and the
 twenty of a run drawn that day for slice 6, the six of slice 4 (a lift's page, the finish with several records, the iPad's record
-in reach), three of the medals (`MedalPage`, `PadMedalGold`, `PadMedalDone`) and the nine of a player's own exercise for slice 10, are not on the canvas yet, so `live` calls them gone from it. Once they are there, take each one's file from the canvas and pin it again.
+in reach), three of the medals (`MedalPage`, `PadMedalGold`, `PadMedalDone`) the nine of a player's own exercise for slice 10 and the Watch's two lists of exercises for slice 8 (`WatchSwap`, `WatchAdd`), are not on the canvas yet, so `live` calls them gone from it. Once they are there, take each one's file from the canvas and pin it again.
