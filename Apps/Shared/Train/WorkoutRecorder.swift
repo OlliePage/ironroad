@@ -37,12 +37,21 @@ protocol RaceDistanceSource: AnyObject {
     /// machine knows, and only the player can say that it was them.
     var beforeStart: MachineFigures? { get }
     /// What to keep with the run, so that it goes on after the app was closed.
-    var toKeep: SavedMachine? { get }
+    func keep() -> SavedMachine?
+    /// What it would say now. For the press that ends the run, which must not
+    /// wait for the next reading.
+    var newest: DistanceReading? { get }
+    /// A heart rate that comes with the distance, and strokes a minute.
+    var beats: HeartRateReading? { get }
+    var cadence: Double? { get }
 }
 
 extension RaceDistanceSource {
     var beforeStart: MachineFigures? { nil }
-    var toKeep: SavedMachine? { nil }
+    func keep() -> SavedMachine? { nil }
+    var newest: DistanceReading? { nil }
+    var beats: HeartRateReading? { nil }
+    var cadence: Double? { nil }
 }
 
 @MainActor

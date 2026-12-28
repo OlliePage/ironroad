@@ -20,7 +20,7 @@ struct TrainRunPaused: View {
                         HStack(alignment: .bottom, spacing: 8) {
                             HStack(alignment: .lastTextBaseline, spacing: 10) {
                                 RunBigFigure(words: page.distance ?? "", size: 92, id: "train.run.distance").foregroundStyle(IronroadStyle.figure)
-                                Text(RunCopy.kilometresHead).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.muted).fixedSize()
+                                Text(page.distanceHead).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.muted).fixedSize()
                             }
                             Spacer(minLength: 0)
                             Self.heart(page)

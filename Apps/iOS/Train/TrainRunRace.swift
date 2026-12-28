@@ -105,7 +105,7 @@ struct TrainRunRace: View {
         HStack(alignment: .bottom, spacing: 8) {
             HStack(alignment: .lastTextBaseline, spacing: 10) {
                 RunBigFigure(words: page.distance ?? "", size: 92, id: "train.run.distance").foregroundStyle(IronroadStyle.figure)
-                Text(RunCopy.kilometresHead).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.muted).fixedSize()
+                Text(page.distanceHead).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.muted).fixedSize()
             }
             Spacer(minLength: 0)
             TrainRunPaused.heart(page)
@@ -115,7 +115,7 @@ struct TrainRunRace: View {
         RaceFigures(page: page).padding(.top, 18)
         if body.clock.isPaused {
             let hasMedals = medals?.holders.isEmpty == false
-            TrainGhostControls(ghost: body.race?.race.ghost, offers: offers, step: race.step,
+            TrainGhostControls(ghost: body.race?.race.ghost, pace: JourneyKit.kit(for: body.activity).pace, offers: offers, step: race.step,
                                choose: { ghost($0).map(race.choose) }, stayAhead: { race.choose(.justAhead(kit: .kit(for: body.activity))) })
                 .padding(.horizontal, isPad ? 0 : -6)
                 .padding(.top, hasMedals ? 14 : 46)
@@ -126,7 +126,7 @@ struct TrainRunRace: View {
                     .padding(.top, 8)
             }
         } else if let points = body.raceChart(at: reading.now) {
-            TrainGapChart(points: points, caption: RaceWords.caption(ghost: body.race?.race.ghost, average: Self.average(reading), unit: .perKilometre),
+            TrainGapChart(points: points, caption: RaceWords.caption(ghost: body.race?.race.ghost, average: Self.average(reading), unit: JourneyKit.kit(for: body.activity).pace),
                           reaches: body.plannedMetres.map { min((body.metres ?? 0) / $0, 1) } ?? 1, medals: body.medalLines(at: reading.now),
                           isPace: body.chartIsPace)
                 .padding(.top, 26)
@@ -167,7 +167,7 @@ struct TrainRunRace: View {
     @ViewBuilder
     private func unmeasuredName(_ page: RunNumbers, size: CGFloat) -> some View {
         if page.isLooking {
-            Text(RunCopy.lookingForYou).font(IronroadStyle.gameFont(size: 44)).foregroundStyle(IronroadStyle.figure)
+            Text(page.lookingWords).font(IronroadStyle.gameFont(size: 44)).foregroundStyle(IronroadStyle.figure)
                 .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("train.run.looking")
         } else {
             IronroadStyle.wordsText(page.title, size: size).font(IronroadStyle.gameFont(size: size)).foregroundStyle(IronroadStyle.cream)
@@ -190,15 +190,19 @@ struct TrainRunRace: View {
 }
 
 /// The time, your pace and the last kilometre: green when it was as quick as
-/// the ghost's own average, whoever is in front.
+/// the ghost's own average, whoever is in front. A row has its strokes a minute
+/// in the place of the kilometre.
 private struct RaceFigures: View {
     let page: RunNumbers
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             figure(page.clock, page.paused == nil ? RunCopy.time : RunCopy.pausedHead, IronroadStyle.cream, "train.run.clock")
-            if let pace = page.pace { figure(pace, RunCopy.pace, colour(page.isFast), "train.run.pace") }
-            if let last = page.splits.last {
+            if let pace = page.pace { figure(pace, page.paceHead, colour(page.isFast), "train.run.pace") }
+            if let cadence = page.cadence {
+                // The gap in the name's badge is the one from before the link went.
+                figure(cadence, page.isReconnecting ? MachineCopy.reconnecting : RunCopy.strokes, IronroadStyle.cream, "train.run.strokes")
+            } else if let last = page.splits.last {
                 figure(last.time, RaceWords.kilometre(last.kilometre), colour(last.isFast), "train.run.last-split")
             } else if let average = page.average {
                 figure(average, RunCopy.average, IronroadStyle.cream, "train.run.average")

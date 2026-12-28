@@ -27,7 +27,7 @@ public enum RunCopy {
     public static func minutes(_ seconds: Double) -> String { "\(Int(max(0, seconds) / 60)) min" }
 
     // On the way.
-    public static let kilometresHead = "km", metresHead = "m", rowPace = "Pace /500 m", time = "Time", pausedHead = "Paused", pace = "Pace /km", average = "Average"
+    public static let kilometresHead = "km", metresHead = "m", rowPace = "Pace /500 m", strokes = "Strokes /min", time = "Time", pausedHead = "Paused", pace = "Pace /km", average = "Average"
     public static let pause = "Pause", resume = "RESUME", finishGold = "FINISH", finish = "Finish"
     public static let lookingForYou = "Looking for you", noPace = "–"
     public static func paused(_ clock: String) -> String { "Paused \(clock)" }
@@ -65,11 +65,14 @@ public enum RunCopy {
         return "\(hundredths / 100).\(rest < 10 ? "0" : "")\(rest)"
     }
 
+    /// "3,483". Cut as a machine's own screen cuts it.
+    static func wholeMetres(_ metres: Double) -> String { XPFormat.whole((max(0, metres) + 1e-6).rounded(.down)) }
+
     /// The finish of one that nobody could run in that time.
     public static let checkDistance = "Check the distance"
 
     static var all: [String] {
-        RunAim.kinds.map(name) + [run, walk, rowingMachine, howFar, noDistance, kilometres(6), metres(5_000), metresHead, rowPace, locationIsOff(on: "iPhone"), healthIsOff,
+        RunAim.kinds.map(name) + [run, walk, rowingMachine, howFar, noDistance, kilometres(6), metres(5_000), metresHead, rowPace, strokes, locationIsOff(on: "iPhone"), healthIsOff,
             kilometresHead, time, pausedHead, pace, average, pause, resume, finishGold, finish, lookingForYou, noPace, paused("0:48"), xp("25,377"),
             next(level: 62, metres: 820), next(level: 62, metres: 1_240), waiting(level: 62), xpWaiting, lastTime, howFarDidYouGo, ahead(58), ahead(-1_200), ahead(0),
             bothTimes(.running, active: "33:48", all: "35:48"), bothTimes(.walking, active: "33:48", all: "35:48"), discard(.running), discard(.walking), discard(.rowing), bothTimes(.rowing, active: "33:48", all: "35:48"),

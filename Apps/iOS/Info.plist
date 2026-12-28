@@ -48,6 +48,7 @@
 	<array>
 		<string>remote-notification</string>
 		<string>location</string>
+		<string>bluetooth-central</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict>

@@ -9,7 +9,7 @@ import Foundation
 public struct MachineOdometer: Codable, Equatable, Sendable {
     /// What was done about a figure, for the trial record. The last fifty.
     public enum Event: Codable, Equatable, Sendable {
-        /// The first figure was somebody else's, and counting began from it.
+        /// The figure was somebody else's, at first or after a long silence, and counting began from it.
         case leftover(Double)
         /// The first figure was the player's own, rowed before START.
         case adopted(Double)
@@ -24,6 +24,8 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
     private static let longestSeconds = 3.0 * 3_600
     private static let staleSeconds = 3.0
     private static let unsharedSeconds = 5.0
+    /// With nothing heard for longer than this, somebody else may have sat down.
+    private static let longestAway = 180.0
     /// Less than this on a machine is not worth a question.
     private static let leastUnderWay = 10.0
 
@@ -44,7 +46,9 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
     /// When `figure` last changed. A machine that moves in steps of a hundredth
     /// of a mile says the same thing many times in between.
     private var changedAt = Date.distantPast
-    private var heardAt: Date?
+    public private(set) var heardAt: Date?
+    /// When a figure last came, the same one or another.
+    private var figuredAt: Date?
     private var movingSince: Date?
 
     /// - Parameters:
@@ -69,13 +73,26 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
             movingSince = nil
         }
         guard let new = reading.metres, new.isFinite, new >= 0 else { return }
+        let away = figuredAt.map { now.timeIntervalSince($0) } ?? 0
+        figuredAt = now
         defer { machineSeconds = max(machineSeconds ?? 0, reading.machineSeconds ?? 0) }
         guard let old = figure else {
             begin(at: new, reading, now: now)
             return follow(new, now)
         }
         let believable = 3 * reference * (max(0, now.timeIntervalSince(changedAt)) + 1)
-        if new <= old - 3 || (reading.machineSeconds ?? .infinity) <= (machineSeconds ?? 0) - 2 {
+        let hasBegunAgain = new <= old - 3 || (reading.machineSeconds ?? .infinity) <= (machineSeconds ?? 0) - 2
+        if away > Self.longestAway {
+            // The app was closed, or the phone was out of reach. Somebody who only
+            // rowed on has kept the machine's clock going nearly all that time.
+            let worked = reading.machineSeconds.map { hasBegunAgain ? $0 : $0 - (machineSeconds ?? 0) } ?? 0
+            guard worked >= away - Self.longestAway else {
+                note(.leftover(new))
+                machineSeconds = nil
+                return follow(new, now)
+            }
+        }
+        if hasBegunAgain {
             // The new piece counts from 0. After one wild reading, though, the
             // right figure is a fall too, and would count the whole row twice.
             note(.reset(at: old))

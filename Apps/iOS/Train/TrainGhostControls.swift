@@ -5,6 +5,7 @@ import SwiftUI
 struct TrainGhostControls: View {
     /// Nil with nobody.
     let ghost: Ghost?
+    var pace = PaceUnit.perKilometre
     /// Those there are: last time, the usual and the best.
     let offers: [GhostOffer]
     let step: (_ isFaster: Bool) -> Void
@@ -39,7 +40,7 @@ struct TrainGhostControls: View {
 
     private var words: String {
         guard let ghost else { return RaceWords.nobody }
-        return ghost.kind == .justAhead ? RaceWords.withYou : PaceUnit.perKilometre.words(ghost.secondsPerKilometre)
+        return ghost.kind == .justAhead ? RaceWords.withYou : pace.words(ghost.secondsPerKilometre)
     }
 
     private func word(_ row: GhostOffer.Row) -> String {

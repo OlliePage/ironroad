@@ -89,6 +89,17 @@ struct MachineOdometerTests {
         #expect(total.metres == 0 && total.events == [.leftover(metres)])
     }
 
+    @Test("After twenty minutes out of reach, a row that went on is ours, and what somebody else did meanwhile is not", arguments: [
+        (4_600.0, 1_320.0, 4_600.0), (1_600, 400, 1_000), (900, 230, 1_000)
+    ])
+    func outOfReach(metres: Double, machine: Double, expected: Double) {
+        var total = Self.joined()
+        total.take(Self.moving(metres, machine: machine), at: Self.start + 1_200)
+        #expect(total.metres == expected)
+        total.take(Self.moving(metres + 5, machine: machine + 1), at: Self.start + 1_201)
+        #expect(total.metres == expected + 5)
+    }
+
     @Test("The player is asked only about a piece under way that could be theirs and was not saved before")
     func whatIsAsked() {
         func asked(_ reading: MachineReading, notBefore: Date? = nil, counted: MachineFigures? = nil) -> Double? {

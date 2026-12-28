@@ -9,8 +9,8 @@ public enum PaceUnit: Sendable, Equatable {
     public static let limits = 150.0...900.0
 
     /// Seconds a kilometre to one press. A row goes by whole seconds for 500 m.
-    private var press: Double { self == .perKilometre ? Self.step : 2 }
-    private var range: ClosedRange<Double> { self == .perKilometre ? Self.limits : 150...600 }
+    public var press: Double { self == .perKilometre ? Self.step : 2 }
+    public var range: ClosedRange<Double> { self == .perKilometre ? Self.limits : 150...600 }
 
     /// To the next multiple of five seconds, as the boards press: 5:38 goes to 5:35 and then 5:30, or to 5:45.
     public func stepped(_ seconds: Double, isFaster: Bool) -> Double {

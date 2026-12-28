@@ -87,11 +87,13 @@ targets:
         # D4 follow-up (Ollie, 25 Sep): lets a content-available quiet-hours
         # wake-up reach `application(_:didReceiveRemoteNotification:)` even
         # when this app is backgrounded, not only foreground.
-        # `location` keeps a run measured with the iPhone locked. An iPhone has no
+        # `location` keeps a run measured with the iPhone locked, and
+        # `bluetooth-central` a row on a joined machine. An iPhone has no
         # `workout-processing`: Apple refuses an upload that names it.
         UIBackgroundModes:
           - remote-notification
           - location
+          - bluetooth-central
         # One window on an iPad, of any size: two would each hold a bag of
         # their own while sharing one inbox. Xcode's generated manifest allows
         # several.
@@ -111,6 +113,7 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Ironroad
         INFOPLIST_KEY_NSHealthShareUsageDescription: Ironroad reads your workouts, heart rate, resting heart rate, active energy, cycling power, date of birth, sleep, mindful minutes and weight from Apple Health to work out XP and Energy. Your server gets the results, a summary of each workout and your weight, but never your heart-rate readings, date of birth or sleep times. For a run you record here your server also gets your distance every ten seconds, never your route.
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Ironroad uses your location while you record an outdoor run or walk, to measure how far you have gone and draw your route. The route stays in Apple Health and is never sent to your server.
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: Ironroad joins the rowing machine you pick, to read its distance, speed, power and heart rate.
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: Ironroad saves the lifts, runs, walks and rows you record in it to Apple Health. It never changes or deletes anything already there.
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight

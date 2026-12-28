@@ -13,15 +13,19 @@ struct TrainRunSetUp: View {
 
     /// Whoever can be run with. Nil where there is no distance to race by.
     private let runs: RunsToRace?
+    /// Before a row, where machines are offered.
+    private let machine: MachineSession?
 
     @State private var isChoosing: Bool
+    @State private var isFindingMachine = false
     private let history: RunHistoryList.Order?
     @State private var showsHistory: Bool
     @Environment(\.workoutMoment) private var moment
 
-    init(aim: Binding<RunAim>, refusals: [String], isPad: Bool, runs: RunsToRace? = nil, history: RunHistoryList.Order? = nil, isChoosing: Bool = false, start: @escaping () -> Void,
+    init(aim: Binding<RunAim>, refusals: [String], isPad: Bool, runs: RunsToRace? = nil, machine: MachineSession? = nil, history: RunHistoryList.Order? = nil, isChoosing: Bool = false, start: @escaping () -> Void,
          close: @escaping () -> Void) {
         self.runs = runs
+        self.machine = machine
         self.history = history
         _showsHistory = State(initialValue: history != nil)
         _aim = aim
@@ -37,6 +41,11 @@ struct TrainRunSetUp: View {
             VStack(spacing: isPad ? 14 : 4) {
                 heading
                 distance
+                if let machine {
+                    TrainMachineLine(session: machine, isPad: isPad) { isFindingMachine = true }
+                        .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { isFindingMachine ? PanelAnchors(button: $0) : nil }
+                        .padding(.top, isPad ? 6 : 8)
+                }
             }
             .frame(maxWidth: isPad ? 620 : .infinity)
             .padding(.horizontal, 16)
@@ -85,6 +94,8 @@ struct TrainRunSetUp: View {
         .onChange(of: aim.plannedMetres, initial: true) { runs?.plannedMetres = aim.plannedMetres }
         .onChange(of: runs?.activity) { runs?.plannedMetres = aim.plannedMetres }
         .task(id: runs?.activity) { await runs?.refresh() }
+        .onChange(of: isFindingMachine) { _, isOpen in if isOpen { machine?.open(for: .rowing) } else { machine?.close() } }
+        .onChange(of: aim.kind) { isFindingMachine = false }
         .containerIdentifier("train.run.setup")
     }
 
@@ -150,18 +161,32 @@ struct TrainRunSetUp: View {
     @ViewBuilder
     private func panel(_ anchor: Anchor<CGRect>?) -> some View {
         if isPad {
-            if let anchor, isChoosing {
+            if let anchor, isChoosing || isFindingMachine {
                 GeometryReader { proxy in
-                    Color.black.opacity(0.6).ignoresSafeArea().contentShape(Rectangle()).onTapGesture { isChoosing = false }
+                    Color.black.opacity(0.6).ignoresSafeArea().contentShape(Rectangle()).onTapGesture { putAway() }
                         .accessibilityIdentifier("train.panel.scrim")
-                    PadPanelCard(anchor: proxy[anchor], page: proxy.size, size: CGSize(width: 320, height: CGFloat(RunAim.kinds.count) * 62 + 8), side: .above) { kinds }
+                    if isChoosing {
+                        PadPanelCard(anchor: proxy[anchor], page: proxy.size, size: CGSize(width: 320, height: CGFloat(RunAim.kinds.count) * 62 + 8), side: .above) { kinds }
+                    } else if let machine {
+                        let size = CGSize(width: min(420, proxy.size.width - 16), height: min(MachineListPanel.height, proxy.size.height - 16))
+                        PadPanelCard(anchor: proxy[anchor], page: proxy.size, size: size, side: .above) {
+                            MachineListPanel(session: machine, width: size.width, done: putAway)
+                        }
+                    }
                 }
                 .modifier(TapsOnceStill())
             }
         } else {
-            FinishSheet(isOpen: isChoosing, putAway: { isChoosing = false }) { kinds }
+            ZStack {
+                FinishSheet(isOpen: isChoosing, putAway: putAway) { kinds }
+                if let machine {
+                    FinishSheet(isOpen: isFindingMachine, putAway: putAway) { MachineListPanel(session: machine, done: putAway) }
+                }
+            }
         }
     }
+
+    private func putAway() { (isChoosing, isFindingMachine) = (false, false) }
 
     private var kinds: some View {
         VStack(spacing: 0) {

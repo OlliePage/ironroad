@@ -28,7 +28,7 @@ public enum GhostChoices {
         var offers: [GhostOffer] = []
         if let last = history.first {
             offers.append(.init(row: .lastTime, name: RaceWords.lastTime,
-                                detail: "\(RaceWords.recentDay(last.startedAt, now: now, calendar: calendar)), \(RaceWords.kilometres(last.distanceMetres))",
+                                detail: "\(RaceWords.recentDay(last.startedAt, now: now, calendar: calendar)), \(RaceWords.distance(last.distanceMetres, activity))",
                                 secondsPerKilometre: last.secondsPerKilometre, item: last))
         }
         if let usual = usual(history) {
@@ -43,7 +43,7 @@ public enum GhostChoices {
         }
         if history.count > 1 {
             if let item = history.first(where: { $0.id == picked }) {
-                offers.append(.init(row: .history, name: RaceWords.day(item.startedAt, now: now, calendar: calendar), detail: RaceWords.run(item),
+                offers.append(.init(row: .history, name: RaceWords.day(item.startedAt, now: now, calendar: calendar), detail: RaceWords.run(item, activity),
                                     secondsPerKilometre: item.secondsPerKilometre, item: item))
             } else {
                 offers.append(.init(row: .history, name: RaceWords.history, detail: "All \(RaceWords.count(history.count, activity: activity))",
@@ -51,7 +51,7 @@ public enum GhostChoices {
             }
         }
         offers.append(.init(row: .setPace, name: RaceWords.setPace,
-                            detail: plannedMetres.map { RaceWords.finish(pace: pace, metres: $0) } ?? RaceWords.stepsOfPace,
+                            detail: plannedMetres.map { RaceWords.finish(pace: pace, metres: $0, activity) } ?? RaceWords.steps(of: JourneyKit.kit(for: activity).pace),
                             secondsPerKilometre: pace, item: nil))
         offers.append(.init(row: .nobody, name: RaceWords.nobody, detail: RaceWords.justTheRoad, secondsPerKilometre: nil, item: nil))
         return offers
@@ -62,9 +62,10 @@ public enum GhostChoices {
 
     /// The pace "Set a pace" opens at: the one last set here, or your usual.
     public static func openingPace(lastSet: Double?, history: [RunHistoryItem], activity: ActivityType) -> Double {
-        if let lastSet, PaceUnit.limits.contains(lastSet) { return lastSet }
-        let usual = usual(history) ?? history.first?.secondsPerKilometre ?? 1_000 / JourneyKit.kit(for: activity).usualSpeed
-        return min(max((usual / PaceUnit.step).rounded() * PaceUnit.step, PaceUnit.limits.lowerBound), PaceUnit.limits.upperBound)
+        let kit = JourneyKit.kit(for: activity), limits = kit.pace.range, step = kit.pace.press
+        if let lastSet, limits.contains(lastSet) { return lastSet }
+        let usual = usual(history) ?? history.first?.secondsPerKilometre ?? 1_000 / kit.usualSpeed
+        return min(max((usual / step).rounded() * step, limits.lowerBound), limits.upperBound)
     }
 
     /// Whoever was chosen, ready to run. Nil for nobody. With no track it keeps to its average.
@@ -177,7 +178,7 @@ public struct RunHistoryList: Sendable, Equatable {
             sections = distances.map { distance in
                 let runs = (groups[distance] ?? []).enumerated()
                     .sorted { ($0.element.secondsPerKilometre.rounded(), $0.offset) < ($1.element.secondsPerKilometre.rounded(), $1.offset) }
-                return Section(heading: distance.map { MedalWords.distance($0, kind: kind) } ?? "Under 1 km", rows: dated(runs.map(\.element)))
+                return Section(heading: distance.map { MedalWords.distance($0, kind: kind) } ?? (kind == .rowing ? "Under 500 m" : "Under 1 km"), rows: dated(runs.map(\.element)))
             }
         case .nearest:
             let metres = plannedMetres ?? 0

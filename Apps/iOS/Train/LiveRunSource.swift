@@ -78,9 +78,11 @@ final class LiveRunSource: RunSource {
 
     var race: RaceActions { RaceActions(step: run.stepGhost, choose: { [run] in run.race($0) }, medals: { [run] in run.race(medals: $0) }) }
 
-    /// Past runs are only of use where a run is measured.
+    var machine: MachineSession? { RunRecording.machine }
+
+    /// Past runs are only of use where a run is measured. A row is, on either device, by its machine.
     func runsToRace(_ activity: ActivityType) -> RunsToRace? {
-        guard RunRecording.measures else { return nil }
+        guard RunRecording.measures || activity == .rowing else { return nil }
         return RunsToRace(activity: activity, plannedMetres: nil, services: .init(client: client, scope: { [run] in run.player }, health: { await HealthRunTrack.read($0) }))
     }
 
