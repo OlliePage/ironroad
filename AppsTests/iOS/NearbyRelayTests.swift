@@ -140,11 +140,14 @@ struct NearbyHeartTests {
         }
     }
 
-    @Test("Bluetooth is touched only once it is turned on, and after that from launch")
-    func onlyWhenTurnedOn() {
-        let room = Room(), (heart, radio) = room.open()
+    /// A rowing machine asks for Bluetooth too, and a yes to that is no yes to this.
+    @Test("Bluetooth is touched only once it is turned on, and after that from launch", arguments: [CBManagerAuthorization.notDetermined, .allowedAlways])
+    func onlyWhenTurnedOn(bluetooth: CBManagerAuthorization) {
+        let room = Room()
+        room.bluetooth = bluetooth
+        let (heart, radio) = room.open()
         heart.follow()
-        #expect(!heart.isOn && radio.starts == 0 && room.kept.isEmpty)
+        #expect(NearbyHeart.isShown && !heart.isOn && radio.starts == 0 && room.kept.isEmpty)
         heart.turn(true)
         // iOS is still asking, and the app comes to the front as it does.
         heart.follow()

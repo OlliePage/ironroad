@@ -51,6 +51,12 @@ struct GroupedFigureFlow {
         "caption", "body", "description", "summary", "line", "note", "status", "kind", "id", "workoutID",
     ]
 
+    /// Producers that are not followed. A set's distance goes into the line of
+    /// a set, whose names in that file (`load`, `size`, `minutes`) belong to
+    /// every other line as well: followed, it taints Home and the Log.
+    /// `trainWordSites` holds the views that draw it.
+    private static let held: Set<String> = ["WorkoutLogCopy.metres"]
+
     struct Declaration {
         let kind: String
         let name: String
@@ -103,7 +109,7 @@ struct GroupedFigureFlow {
 
     private mutating func absorb(_ file: File) {
         var names = local[file.path] ?? []
-        for declaration in file.declarations where declaration.isText && taints(declaration.body, in: file.path) {
+        for declaration in file.declarations where declaration.isText && !Self.held.contains("\(declaration.type ?? "").\(declaration.name)") && taints(declaration.body, in: file.path) {
             names.insert(declaration.name)
             if let type = declaration.type { qualified.insert("\(type).\(declaration.name)") }
         }

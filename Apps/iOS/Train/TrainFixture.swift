@@ -47,7 +47,7 @@ enum TrainFixture {
         case cable = "SetsCable", padCable = "PadSetsCable", hold = "SetsHold", bodyweight = "SetsBody"
         case setsHeart = "SetsHeart", setsHeartLost = "SetsHeartLost", setsHeartAsking = "SetsHeartAsking"
         case firstTime = "SetsFirst", firstTimeSum = "SetsFirstSum", lastOfExercise = "SetsLastOfExercise", outOfOrder = "SetsOutOfOrder"
-        case doneListed = "DoneListed"
+        case doneListed = "DoneListed", setRemoved = "SetRemoved"
         case allDone = "SetsAllDone", padAllDone = "PadSetsAllDone"
         case save = "Save", finishEmpty = "FinishEmpty", finishDiscard = "FinishDiscard", finishNoSignal = "FinishNoSignal"
         case finishWaiting = "FinishWaiting", finishTwice = "FinishTwice", logRowWaiting = "LogRowWaiting"
@@ -67,6 +67,7 @@ enum TrainFixture {
         case padHoldBefore = "PadHoldBefore", padHoldGetReady = "PadHoldGetReady", padHolding = "PadHolding", padHoldLonger = "PadHoldLonger"
         case swap = "Swap", swapLong = "SwapLong", pick = "RoutinePick", noRoutine = "TrainNoRoutine"
         case choice = "Choice"
+        case heartSwitchOff = "SettingsHeartOff", heartSwitchOn = "SettingsHeartOn", heartSwitchRefused = "SettingsHeartRefused"
         case padHoldFirstTime = "PadHoldFirstTime", padHoldNoPicture = "PadHoldNoPicture"
         // The records away from the workout. Those of a lift's page are in `LiftPageBoards`.
         case liftPage = "LiftPage", liftPageOnce = "LiftPageOnce", padLiftPage = "PadLiftPage", padRecord = "PadTrainRecord"
@@ -94,6 +95,14 @@ enum TrainFixture {
         case exercises = "Exercises", exerciseSwim = "ExerciseSwim", padExercises = "PadExercises"
         /// A row by itself, which nothing measures.
         case rowClock = "RowClock", rowDoneAsk = "RowDoneAsk", padRowClock = "PadRowClock"
+        /// A ride on a gym's bike that says how far, on one that says nothing, and one outdoors before START.
+        case ride = "Ride", rideBehind = "RideBehind", rideLevel = "RideLevel", ridePause = "RidePause", rideGhost = "RideGhost", ridePlain = "RidePlain"
+        case rideDone = "RideDone", padRideDone = "PadRideDone"
+        case ridePick = "RidePick", rideClock = "RideClock", rideDoneAsk = "RideDoneAsk"
+        /// A row on a machine. Those on the way are in `WrittenRow`.
+        case row = "Row", rowBehind = "RowBehind", rowPause = "RowPause", rowGhost = "RowGhost", rowPlain = "RowPlain"
+        case padRow = "PadRow", padRowPause = "PadRowPause", padRowPlain = "PadRowPlain"
+        case rowDone = "RowDone", runDoneRow = "RunDoneRow", runSavedRow = "RunSavedRow", padRowDone = "PadRowDone"
         case pickNobody = "PickNobody", pickRun = "PickRun"
         case padRunPick = "PadRunPick", padRunPlain = "PadRunPlain", padRunHeart = "PadRunHeart", padRunTall = "PadRunTall"
         case padRunTallHeart = "PadRunTallHeart", padRunNarrowHeart = "PadRunNarrowHeart"
@@ -148,14 +157,14 @@ enum TrainFixture {
         case .padRushUp: 2.6
         case .rushUp: 4.3
         // As dark as it gets, and long after the two presses.
-        case .runPause: 0.4
+        case .runPause, .ridePause, .rowPause, .padRowPause: 0.4
         case .medalPause: 64
-        case .runGhost: 42
+        case .runGhost, .rideGhost, .rowGhost: 42
         // Of the climb: each with its medal in the sky.
         case .medalBronze: 2
         case .medalSilver: 2.9
         case .medalGold, .medalFirst, .padMedalGold: 3.4
-        case .some(let board) where board.isRace && !board.setsUpRun: 0
+        case .some(let board) where (board.isRace || board.isRowOnItsWay) && !board.setsUpRun: 0
         case .some(let board) where board.isPaid || board.isRun: 60
         default: nil
         }
@@ -172,7 +181,7 @@ enum TrainFixture {
         case .shrunkOnHome: .home
         case .shrunkOnLog, .logRow, .logDetail, .logRowWaiting, .liftPage, .liftPageOnce, .padLiftPage,
              .medalLog, .medalPage: .adventureLog
-        case .choice: .settings
+        case .choice, .heartSwitchOff, .heartSwitchOn, .heartSwitchRefused: .settings
         default: .train
         }
     }
@@ -185,9 +194,15 @@ enum TrainFixture {
     @MainActor
     static func arrange(_ place: TrainPlace) {
         if let board, board.isRun {
-            place.run.source = board.isRace ? WrittenRace(board, at: instant, moment: moment) : RunProof(board, at: instant)
+            if board.isRowOnItsWay {
+                place.run.source = WrittenRow(board, at: instant, moment: moment ?? 0)
+            } else if board.isRace {
+                place.run.source = WrittenRace(board, at: instant, moment: moment)
+            } else {
+                place.run.source = RunProof(board, at: instant)
+            }
             // The boards of the numbers are the slice before the road's.
-            place.run.showsRoad = board.isRow || board.isRace && ![.runPlain, .medalNumbers].contains(board)
+            place.run.showsRoad = (board.isRow || board == .rideClock || board.isRace) && ![.runPlain, .medalNumbers, .ridePlain, .rowPlain, .padRowPlain].contains(board)
             place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest, .medalHistory: .fastest][board]
             place.run.isChoosing = board == .runDoneDiscard
             if board.setsUpRun {
@@ -196,7 +211,8 @@ enum TrainFixture {
                     aim.kind = .init(activity: .swimming, isIndoor: true)
                     (aim.choice, aim.target) = (.time, .seconds(1_200))
                 } else {
-                    aim.target = board == .runPickNone ? .none : .metres(board == .medalNear ? 15_000 : 6_000)
+                    if board.isRide { aim.kind = .init(activity: .cycling, isIndoor: false) }
+                    aim.target = board == .runPickNone ? .none : .metres(board.isRide ? 20_000 : board == .medalNear ? 15_000 : 6_000)
                 }
                 place.run.show(aim, isChoosing: false)
             }
@@ -237,6 +253,8 @@ enum TrainFixture {
         }
     }
 
+    @MainActor static let nearbyHeart = board?.nearbyHeart()
+
     @MainActor
     static func makeStore() -> LiveWorkoutStore? {
         guard isRequested else { return nil }
@@ -255,7 +273,7 @@ enum TrainFixture {
                                            restAlert: hasAlerts ? LocalRestAlert() : nil, askForAlerts: {
                                                guard hasAlerts else { return true }
                                                return (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
-                                           }, resultWait: .seconds(2)))
+                                           }, resultWait: .seconds(2), undoWait: board == .setRemoved ? .seconds(86_400) : .seconds(6)))
         guard let board else { return store }
         store.exerciseList.adopt((board == .ownRow || board == .ownCorrect ? [TrainBoards.carry] : []) + (board == .pick ? TrainBoards.exercisesToPick : TrainBoards.exerciseList),
                                  removed: board == .ownUndo ? TrainBoards.carry : nil)
@@ -266,6 +284,8 @@ enum TrainFixture {
         if board == .update { Task { await store.refreshRoutines() } }
         // By the app's own way, so its XP is on its way as it would be.
         if let tap = scene?.tap { store.log(tap) }
+        // Its first set, so the rest after the second goes on.
+        if board == .setRemoved, let block = store.workout?.blocks[1] { store.removeSet(.init(block: block.id, row: block.rows[0].id)) }
         // By the app's own way too: what the server says is in `respond`.
         if [Board.finishNoSignal, .finishWaiting, .finishTwice, .padFinishNoSignal, .padFinishTwice].contains(board) || board.isPaid {
             Task { await store.save() }
@@ -522,7 +542,7 @@ enum TrainFixture {
                                  skills: [.shoulders, .biceps, .core], templates: ["7B8D84E8", "422B08F1", "7E3BC8B6"]))
         }
         return TrainHomePayload(
-            schemaVersion: 1, parts: .init(board?.isLock == true ? [.lift, .lockScreen]
+            schemaVersion: 1, parts: .init(board?.isLock == true || board?.hasHeartSwitch == true ? [.lift, .lockScreen]
                                            : arguments.contains("--ironroad-train-records-runs") ? [.lift, .run, .lockScreen]
                                            : board == .train || board?.isRun == true || runSpeed != nil ? [.lift, .run] : [.lift]),
             suggested: pushACard(inReach: [.init(skill: Skill.chest.rawValue, from: 55, to: 56),

@@ -87,14 +87,17 @@ targets:
         # D4 follow-up (Ollie, 25 Sep): lets a content-available quiet-hours
         # wake-up reach `application(_:didReceiveRemoteNotification:)` even
         # when this app is backgrounded, not only foreground.
-        # `location` keeps a run measured with the iPhone locked. An iPhone has no
+        # `location` keeps a run measured with the iPhone locked, and
+        # `bluetooth-central` a row on a joined machine. An iPhone has no
         # `workout-processing`: Apple refuses an upload that names it.
         UIBackgroundModes:
           - remote-notification
           - location
+          - bluetooth-central
           # An iPad finds the player's own iPhone in a pocket, for the Watch's heart rate.
           - bluetooth-peripheral
-        NSBluetoothAlwaysUsageDescription: Ironroad passes your Watch's heart rate to your own iPad during a workout.
+        # One sentence for all that uses Bluetooth: the iPad's heart rate and the machines in a gym.
+        NSBluetoothAlwaysUsageDescription: Ironroad uses Bluetooth to pass your Watch's heart rate from your iPhone to your own iPad, and to read the gym machine you pick.
         # One window on an iPad, of any size: two would each hold a bag of
         # their own while sharing one inbox. Xcode's generated manifest allows
         # several.

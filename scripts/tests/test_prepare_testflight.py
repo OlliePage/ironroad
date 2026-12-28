@@ -39,7 +39,7 @@ class PreparationTests(unittest.TestCase):
             if relative == '':
                 info.update(NSSupportsLiveActivities=True)
                 info.update(NSLocationWhenInUseUsageDescription='Measures a run.', NSBluetoothAlwaysUsageDescription='Reaches your iPad.',
-                            UIBackgroundModes=['remote-notification', 'location', 'bluetooth-peripheral'])
+                            UIBackgroundModes=['remote-notification', 'location', 'bluetooth-central', 'bluetooth-peripheral'])
             if relative == 'Watch/Ironroad.app':
                 info.update(WKCompanionAppBundleIdentifier=tf.MAIN_ID, WKApplication=True, WKBackgroundModes=['workout-processing'],
                             NSLocationWhenInUseUsageDescription='Draws a route.', UIBackgroundModes=['remote-notification', 'location'])
@@ -233,12 +233,13 @@ class PreparationTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaisesRegex(tf.UpdateError, fault):
                 tf.audit(app, SHA, '3000', signed=self.entitlements)
 
-    def test_the_ipads_heart_rate_needs_its_bluetooth_words_and_mode_on_the_iphone(self):
+    def test_bluetooth_needs_its_words_and_both_modes_on_the_iphone(self):
         app = self.package()
         path = app / 'Info.plist'
         original = path.read_bytes()
         for change, fault in [({'NSBluetoothAlwaysUsageDescription': ' '}, 'NSBluetoothAlwaysUsageDescription'),
-                              ({'UIBackgroundModes': ['remote-notification', 'location']}, 'missing: bluetooth-peripheral')]:
+                              ({'UIBackgroundModes': ['remote-notification', 'location', 'bluetooth-peripheral']}, 'missing: bluetooth-central'),
+                              ({'UIBackgroundModes': ['remote-notification', 'location', 'bluetooth-central']}, 'missing: bluetooth-peripheral')]:
             path.write_bytes(plistlib.dumps(plistlib.loads(original) | change))
             with self.subTest(change=change), self.assertRaisesRegex(tf.UpdateError, fault):
                 tf.audit(app, SHA, '3000', signed=self.entitlements)

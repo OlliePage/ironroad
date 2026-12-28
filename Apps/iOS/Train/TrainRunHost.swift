@@ -33,6 +33,8 @@ protocol RunSource: AnyObject, Observable {
     var measures: Bool { get }
     /// What was done of this before, and whoever of it can be raced.
     func runsToRace(_ activity: ActivityType) -> RunsToRace?
+    /// What joins a gym machine. Nil where nothing can.
+    var machine: MachineSession? { get }
     var race: RaceActions { get }
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async
     func answer(_ answer: ActivityAnswer)
@@ -52,6 +54,7 @@ extension RunSource {
     var measures: Bool { true }
     var race: RaceActions { RaceActions() }
     func runsToRace(_ activity: ActivityType) -> RunsToRace? { nil }
+    var machine: MachineSession? { nil }
     func readBefore() async {}
     func settle() async {}
 }
@@ -61,7 +64,10 @@ extension RunSource {
 final class RunDesk {
     /// Nil where nothing can record one. There is then no way in.
     var source: (any RunSource)?
-    var aim = RunAim()
+    var aim = RunAim() {
+        // One machine takes one app, so it is not kept for a run.
+        didSet { if !aim.kind.isOnRowingMachine { source?.machine?.letGo() } }
+    }
     private(set) var isSettingUp = false
     /// The page's question or panel is open from the first (contract).
     @ObservationIgnored var isChoosing = false
@@ -77,6 +83,8 @@ final class RunDesk {
     /// What was set before has been read. Until then `aim` is nobody's choice, and may not be kept.
     @ObservationIgnored private var hasRead = false
     @ObservationIgnored private let defaults = UserDefaults.standard
+    /// Whether the server lets this player join a machine.
+    var offersMachines = false
 
     var isOpen: Bool { isSettingUp || source?.stage != nil }
 
@@ -100,17 +108,30 @@ final class RunDesk {
         (aim, hasRead) = (.kept(in: defaults), true)
     }
 
-    /// Only somebody on foot can be raced yet, and only by what goes along to measure it.
-    var hasGhosts: Bool { source?.measures == true && aim.kind.isMeasured && [.running, .walking].contains(aim.kind.activity) && runs != nil }
-    var runs: RunsToRace? { runs(for: aim.kind.activity) }
+    /// Only what is drawn on its way can be raced, and only by what measures it: what goes along, or a rowing machine that is joined.
+    var hasGhosts: Bool {
+        guard runs != nil else { return false }
+        if aim.kind.isOnRowingMachine { return machine?.isHeld == true }
+        return source?.measures == true && aim.kind.isMeasured && aim.kind.hasRoad
+    }
+    var runs: RunsToRace? { runs(for: aim.kind) }
 
-    func runs(for activity: ActivityType) -> RunsToRace? {
-        if let kept = toRace[activity] { return kept }
-        toRace[activity] = source?.runsToRace(activity)
-        return toRace[activity]
+    /// Offered before a row on a machine, where the server has it switched on.
+    var machine: MachineSession? { offersMachines && aim.kind.isOnRowingMachine ? source?.machine : nil }
+
+    func runs(for kind: WorkoutRecordingKind) -> RunsToRace? {
+        if let kept = toRace[kind.activity] { return kept }
+        let made = source?.runsToRace(kind.activity)
+        // Taken up after the app was closed, no page before START has said where it is.
+        made?.isIndoor = kind.isIndoor
+        toRace[kind.activity] = made
+        return made
     }
 
-    func close() { isSettingUp = false }
+    func close() {
+        isSettingUp = false
+        source?.machine?.letGo()
+    }
 
     func start() {
         guard let source, !isStarting else { return }
@@ -146,6 +167,7 @@ struct TrainRunHost: ViewModifier {
     let finishClosed: (WorkoutOutcomePayload) -> Void
 
     @Environment(LiveRun.self) private var live: LiveRun?
+    @Environment(LiveWorkoutStore.self) private var train: LiveWorkoutStore?
     @Environment(\.scenePhase) private var scenePhase
 
     /// A run in front of the player must not go dark. Held, it may.
@@ -177,6 +199,8 @@ struct TrainRunHost: ViewModifier {
                     desk.source = LiveRunSource(live, client: client, inbox: inbox, refresh: refresh)
                 }
             }
+            // Switched on for each player by the server.
+            .onChange(of: train?.home?.parts[.machines] == true, initial: true) { desk.offersMachines = $1 }
             .task(id: desk.source?.stage != nil) { if desk.source?.stage != nil { await desk.source?.readBefore() } }
             .task(id: desk.source?.settles) { await desk.source?.settle() }
             .onChange(of: staysLit) { _, isLit in UIApplication.shared.isIdleTimerDisabled = isLit }
@@ -192,7 +216,7 @@ struct TrainRunHost: ViewModifier {
             case .finish(let saved): finish(source, read(.now), saved)
             case .going, .paused:
                 if last.body.race != nil {
-                    TrainRunRacePages(read: read, isPad: isPad, runs: desk.runs(for: last.body.activity),
+                    TrainRunRacePages(read: read, isPad: isPad, runs: desk.runs(for: last.body.kind),
                                       showsRoad: Binding(get: { desk.showsRoad }, set: { desk.showsRoad = $0 }), actions: source.actions, race: source.race)
                 } else if isPad {
                     PadTrainRun(isPaused: stage == .paused, read: read, actions: source.actions)

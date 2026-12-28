@@ -37,9 +37,9 @@ struct RunsToRaceTests {
                        activeSeconds: 2_000, raceSeconds: 2_000 + Double(days), distanceMetres: 6_000, hasTrack: tracked, source: "health", isIndoor: isIndoor)
     }
 
-    private func open(as player: String = "me") -> RunsToRace {
+    private func open(_ activity: ActivityType = .running, as player: String = "me") -> RunsToRace {
         let server = server
-        return RunsToRace(activity: .running, target: .metres(6_000), services: .init(
+        return RunsToRace(activity: activity, target: .metres(6_000), services: .init(
             client: { SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "key", appWriteKey: "key", transport: { try server.answer($0) }) },
             scope: { player }, directory: folder, defaults: defaults, now: { Self.now }))
     }
@@ -76,13 +76,13 @@ struct RunsToRaceTests {
         #expect(runs.chosen == .lastTime && runs.ghost?.kind == .lastTime)
     }
 
-    @Test("A run on a treadmill is nobody to race outdoors, and counts for the medals still")
-    func whereItWasDone() async {
+    @Test("A run on a treadmill is nobody to race outdoors, and counts for the medals still. A ride's medals are apart as well", arguments: [ActivityType.running, .cycling])
+    func whereItWasDone(_ activity: ActivityType) async {
         server.runs = [Self.run(1, isIndoor: true), Self.run(4, isIndoor: false), Self.run(9)]
-        let runs = open()
+        let runs = open(activity)
         await runs.refresh()
         #expect(runs.alike.map(\.id) == ["run-4", "run-9"] && runs.offers.first?.item?.id == "run-4")
-        #expect(runs.medals?.holders.count == 3)
+        #expect(runs.medals?.holders.count == (activity == .cycling ? 1 : 2), "The slowest never holds one")
         runs.isIndoor = true
         #expect(runs.alike.map(\.id) == ["run-1"] && runs.offers.first?.item?.id == "run-1")
     }

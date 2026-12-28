@@ -2,7 +2,7 @@ import Foundation
 import IronroadCore
 import Observation
 
-/// A run or a walk being recorded, and what has just become of it. It has no
+/// A run, a walk, a row or a ride being recorded, and what has just become of it. It has no
 /// screen: the page, the Lock Screen and the Watch all read this one. It is on
 /// the disk at START, every ten seconds and at every press, before Apple or the
 /// server is asked for anything, so the app can be closed at any moment.
@@ -21,6 +21,8 @@ final class LiveRun {
         var recorder: any WorkoutRecorder
         /// What measures this sort of run here. Nil when nothing does, and the distance is typed at the end.
         var distance: (_ kind: WorkoutRecordingKind, _ routeFile: URL) -> (any RaceDistanceSource)? = { _, _ in nil }
+        /// Asks for the machine that a run was joined to before the app was closed. `distance` then gives it.
+        var rejoin: (SavedMachine) -> Void = { _ in }
         var heart: () -> (any HeartRateSource)? = { nil }
         /// Nil until a highest heart rate is known, and then there are no zones.
         var heartReference: () -> CardioXP.HeartRateReference? = { nil }
@@ -76,8 +78,15 @@ final class LiveRun {
     private(set) var owesClimb = false
     /// Nil when nothing measures this run: then there is a clock and no distance.
     private(set) var signal: DistanceReading.Signal?
-    /// The last one. Show it only while it `isFresh`.
-    private(set) var heart: HeartRateReading?
+    /// The last one from the Watch, a strap or earphones.
+    private var worn: HeartRateReading?
+    /// The last one. Show it only while it `isFresh`. A machine's own is for when nothing else gives one.
+    var heart: HeartRateReading? {
+        if let worn, worn.isFresh(at: now) { return worn }
+        return distance?.beats ?? worn
+    }
+    /// Strokes a minute, from a machine that says.
+    var cadence: Double? { distance?.cadence }
     /// What it pays so far, or the true figure once Finish is pressed.
     private(set) var preview = RunPreview.Answer.noDistance
     /// Runs that are saved and not with the server yet, the oldest first.
@@ -164,7 +173,7 @@ final class LiveRun {
             return
         }
         // Heard before Health is, because a run is measured without Health.
-        listen(taken)
+        listenAgain(taken)
         tick()
         setTimeAlert()
         await distance?.start(from: taken.metres ?? 0, at: now)
@@ -190,6 +199,7 @@ final class LiveRun {
     }
 
     private func write() {
+        if let distance { body?.machine = distance.keep() }
         guard let body else { return }
         do {
             try services.files.write(RunDraft(deviceID: deviceID, revision: revision + 1, updatedAt: now, body: body), scope: scope)
@@ -224,10 +234,12 @@ final class LiveRun {
         // Reading the question can take a while.
         guard asked == scope, placeIsFree() else { return false }
         leaveFinish()
-        let at = now, runID = UUID()
+        let at = now, runID = UUID(), source = self.source(kind, runID)
+        // What the player had done on a machine before START was done before START.
+        let began = at.addingTimeInterval(-(source?.beforeStart?.seconds ?? 0))
         var started = RunBody(runID: runID, activity: kind.activity, isIndoor: kind.isIndoor, plannedMetres: target.metres,
-                              plannedSeconds: target.seconds, startedAt: at, distanceSource: .typed)
-        listen(started)
+                              plannedSeconds: target.seconds, startedAt: began, distanceSource: .typed)
+        listen(to: source)
         if let distance { started.distanceSource = distance.kind }
         // With no distance the road still moves, and there is nobody on it.
         if kind.hasRoad {
@@ -237,15 +249,15 @@ final class LiveRun {
         body = started
         write()
         setTimeAlert()
-        services.trial?.begin(kind: kind.activity.rawValue + (kind.isIndoor ? " indoor" : ""), startedAt: at)
+        services.trial?.begin(kind: kind.activity.rawValue + (kind.isIndoor ? " indoor" : ""), startedAt: began)
         note(.session(.started), at: at)
         showPreview()
         moved?(.turned)
         Task { await readFigures() }
         await distance?.start(from: 0, at: at)
-        await services.recorder.start(kind: kind, workoutID: runID.uuidString.lowercased(), at: at)
+        await services.recorder.start(kind: kind, workoutID: runID.uuidString.lowercased(), at: began)
         if case .lost(let loss) = services.recorder.state {
-            services.trial?.add(.session(loss == .refused ? .lostRefused : loss == .anotherApp ? .lostToAnotherApp : .lostFailed), at: now, of: at)
+            services.trial?.add(.session(loss == .refused ? .lostRefused : loss == .anotherApp ? .lostToAnotherApp : .lostFailed), at: now, of: began)
         }
         // Paused, finished or thrown away while Apple was still starting.
         if body?.runID != runID { await services.recorder.discard() } else if body?.clock.isPaused == true { services.recorder.pause(at: now) }
@@ -259,9 +271,21 @@ final class LiveRun {
         }
     }
 
-    private func listen(_ body: RunBody) {
+    private func source(_ kind: WorkoutRecordingKind, _ runID: UUID) -> (any RaceDistanceSource)? {
+        services.distance(kind, services.files.routeFile(runID, scope: scope))
+    }
+
+    /// After the app was closed.
+    private func listenAgain(_ body: RunBody) {
+        if let machine = body.machine { services.rejoin(machine) }
+        listen(to: source(body.kind, body.runID))
+        // A machine that was joined is on its way back, and the race waits for it.
+        if body.machine != nil, distance != nil { signal = .lost }
+    }
+
+    private func listen(to source: (any RaceDistanceSource)?) {
         stopListening()
-        distance = services.distance(body.kind, services.files.routeFile(body.runID, scope: scope))
+        distance = source
         signal = distance.map { _ in .looking }
         if let distance {
             let readings = distance.readings()
@@ -286,7 +310,7 @@ final class LiveRun {
         listening.forEach { $0.cancel() }
         listening = []
         signal = nil
-        heart = nil
+        worn = nil
         lastDistanceAt = nil
     }
 
@@ -295,9 +319,15 @@ final class LiveRun {
         if signal != reading.signal {
             signal = reading.signal
             note(.signal(.init(rawValue: reading.signal.rawValue) ?? .lost), at: reading.at)
+            // Nothing more may come before the app is closed.
+            if reading.signal == .lost { write() }
         }
         switch reading.signal {
         case .looking, .refused: return
+        case .notShared: return goWithout()
+        // What a machine counts while it is out of reach comes when it is back,
+        // and belongs to all of that time.
+        case .lost where distance?.kind == .machine: return
         case .good, .lost: break
         }
         if reading.signal == .good {
@@ -306,18 +336,53 @@ final class LiveRun {
             }
             lastDistanceAt = reading.at
         }
-        guard body?.clock.isPaused == false else { return }
+        if body?.clock.isPaused == true {
+            // Whoever rows on is not pausing. A stroke that was under way is no reason.
+            guard distance?.kind == .machine, reading.metres >= (body?.metres ?? 0) + Self.goesOnAfter else { return }
+            resume()
+        }
         body?.reach(reading.metres, at: reading.at)
         tick()
+    }
+
+    /// What a bike says of the effort: its watts, by which a ride indoors is paid, and the turns
+    /// of its pedals. How far it went comes as any other distance does (`RaceDistanceSource`).
+    func hear(_ reading: MachineReading, at: Date) {
+        guard var next = body, next.activity == .cycling, !isFinishing else { return }
+        let isPaused = next.clock.isPaused
+        if next.isPaidByPower {
+            var power = next.power ?? PowerAverage()
+            power.take(reading, at: at, paused: isPaused)
+            next.power = power
+        }
+        if let cadence = reading.cadence {
+            var turns = next.turns ?? TurnCount()
+            turns.take(isPaused ? 0 : cadence, at: at)
+            next.turns = turns
+        }
+        body = next
+    }
+
+    /// Metres on a machine that end a pause.
+    private static let goesOnAfter = 10.0
+
+    /// Nothing measures it after all, so there is nobody to race, and the player
+    /// says how far at the end.
+    private func goWithout() {
+        guard let old = body, old.metres == nil else { return }
+        body?.distanceSource = .typed
+        body?.race = RaceState(activity: old.activity, plannedMetres: old.plannedMetres, ghost: nil)
+        write()
+        moved?(.turned)
     }
 
     private func hear(_ reading: HeartRateReading) {
         // The time up to now belongs to the zone before it.
         tick()
-        if let last = heart?.at, reading.at.timeIntervalSince(last) > 15 {
+        if let last = worn?.at, reading.at.timeIntervalSince(last) > 15 {
             note(.gap(.heart, seconds: Int(reading.at.timeIntervalSince(last))), at: reading.at)
         }
-        heart = reading
+        worn = reading
     }
 
     /// Once a second. Every sum here is made from dates, so a second missed, or
@@ -330,7 +395,13 @@ final class LiveRun {
         body = next
         showPreview()
         let worth: RunPreviewFigures? = if case .figures(let figures) = preview { figures } else { nil }
-        let passed = body?.reachRace(at: now, isLooking: signal.map { $0 != .refused } ?? false, worth: worth) ?? []
+        var passed: [LevelPassed] = []
+        if signal == .lost, distance?.kind == .machine {
+            // Nobody knows how far you are, so nobody gets away from you.
+            body?.race?.cutOff()
+        } else {
+            passed = body?.reachRace(at: now, isLooking: signal?.measures ?? false, worth: worth) ?? []
+        }
         sayTheTimeIsUp(after: next.clock.activeSeconds(at: now))
         if next.clock.activeSeconds(at: now) - writtenAt >= 10 { write() }
         let tookTheLead = next.race?.lead.isInFront == false && body?.race?.lead.isInFront == true
@@ -388,12 +459,16 @@ final class LiveRun {
 
     private func stand(_ event: TrialEvent.Session) {
         guard body != nil, !isFinishing else { return }
+        if let newest = distance?.newest { hear(newest) }
         tick()
         let at = now
         body?.clock.pause(at: at)
         body?.pauseRace(at: at)
-        // From here to `resume` the track is level.
-        if let metres = body?.metres { body?.reach(metres, at: at) }
+        body?.turns?.take(0, at: at)
+        // From here to `resume` the track is level. The last stroke before a pause
+        // is on the machine too, and at the end it is taken in.
+        let last = event == .finished ? distance?.newest?.metres : nil
+        if let metres = [body?.metres, last].compactMap({ $0 }).max() { body?.reach(metres, at: at) }
         if event == .finished {
             body?.finishPressedAt = at
             body?.save = .finished
@@ -463,10 +538,11 @@ final class LiveRun {
         guard isFinishing else { return }
         body?.finishPressedAt = nil
         body?.typedMetres = nil
+        body?.typedWatts = nil
         body?.save = .running
         // Its sources are gone if the app was closed on the finish.
         if let body, distance == nil, listening.isEmpty {
-            listen(body)
+            listenAgain(body)
             let at = now
             Task {
                 await distance?.start(from: body.metres ?? 0, at: at)
@@ -490,12 +566,24 @@ final class LiveRun {
         showPreview()
     }
 
+    /// A ride indoors that no machine told the watts of. It is paid by its time without them.
+    var asksWatts: Bool { isFinishing && body?.isPaidByPower == true && body?.power?.averageWatts == nil }
+
+    /// The average the bike's own screen shows, from the player.
+    func type(watts: Double?) {
+        guard asksWatts else { return }
+        body?.typedWatts = watts.flatMap { RunBody.wattsAnybodyHolds.contains($0) ? $0 : nil }
+        write()
+        showPreview()
+    }
+
     /// Saves it. It is on the disk as what is to be sent before it is gone as
     /// the run in hand, and from then another workout can start. It returns
     /// once this run has an answer, or none can be had now.
     func save() async {
         guard var run = body, run.finishPressedAt != nil else { return }
         run.save = .saving
+        run.machine = nil
         do {
             try services.files.writeUnsent(RunDraft(deviceID: deviceID, revision: revision + 1, updatedAt: now, body: run), scope: scope)
         } catch {

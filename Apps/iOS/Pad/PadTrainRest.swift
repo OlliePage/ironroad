@@ -73,7 +73,7 @@ struct PadTrainRest: View {
         if let current = workout.current, let block = workout.block(current.block), let set = workout.row(current)?.set {
             VStack(spacing: 0) {
                 if let words = WorkoutLogCopy.next(set, aim: page.aim(current), kind: page.kind(block)) {
-                    Text(words)
+                    IronroadStyle.numberText(words, size: 92)
                         .font(IronroadStyle.gameFont(size: 92))
                         .lineLimit(1)
                         .minimumScaleFactor(0.4)

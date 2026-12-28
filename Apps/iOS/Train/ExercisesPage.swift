@@ -70,6 +70,8 @@ struct ExercisesPage: View {
             .frame(width: 392)
         }
         .onAppear { desk.openLast() }
+        // A machine that was joined and not used is let go of, as on the page that covers everything.
+        .onDisappear { if !desk.isOpen { desk.close() } }
     }
 
     private var every: some View {

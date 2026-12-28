@@ -35,6 +35,56 @@ struct LiveWorkoutTests {
         #expect(workout.current?.block == workout.blocks[0].id)
     }
 
+    @Test("The set logged last of all is found by its time and taken back, wherever the workout has gone since")
+    func undoNewest() throws {
+        var workout = TrainSample.workout([.init("a", sets: 2, rest: 90), .init("b", sets: 2)])
+        let a = workout.blocks[0].id, rows = workout.blocks[0].rows.map { LiveWorkout.RowReference(block: a, row: $0.id) }
+        #expect(workout.newestLogged == nil)
+        // The second before the first, as the Watch lets a player do.
+        try workout.log(.repetitions(8), in: rows[1], at: at(0))
+        try workout.log(.repetitions(8), in: rows[0], at: at(1))
+        #expect(workout.newestLogged == rows[0] && workout.current?.block == workout.blocks[1].id && workout.rest?.after == rows[0])
+        workout.undo(rows[0])
+        #expect(workout.current == rows[0] && workout.inHand == a && workout.rest == nil)
+        #expect(workout.newestLogged == rows[1] && workout.blocks[0].loggedCount == 1)
+    }
+
+    @Test("A logged set taken out is put back once, in its place and at its time, whatever was done meanwhile, and moves nothing")
+    func putBack() throws {
+        var workout = TrainSample.workout([.init("a", sets: 3, rest: 90), .init("b", sets: 1)])
+        let a = workout.blocks[0].id, rows = workout.blocks[0].rows.map { LiveWorkout.RowReference(block: a, row: $0.id) }
+        for (minute, count) in [8, 7, 6].enumerated() { try workout.log(.repetitions(count), at: at(minute)) }
+        let before = workout
+        var taken = workout.removeSet(rows[1])
+        workout.putBack(try #require(taken))
+        #expect(workout == before)
+        workout.putBack(try #require(taken))
+        #expect(workout == before)
+
+        // The newest takes its rest with it, and brings none back.
+        taken = workout.removeSet(rows[2])
+        #expect(workout.rest == nil)
+        workout.putBack(try #require(taken))
+        #expect(workout.blocks == before.blocks && workout.rest == nil && workout.current == before.current)
+
+        // The one before it goes too, and another is added.
+        taken = workout.removeSet(rows[1])
+        workout.removeSet(rows[0])
+        workout.addSet(to: a, id: UUID())
+        let undone = workout.removeSet(.init(block: a, row: workout.blocks[0].rows[1].id))
+        #expect(undone == nil)
+        workout.addSet(to: a, id: UUID())
+        workout.putBack(try #require(taken))
+        #expect(workout.blocks[0].rows.map(\.set.repetitions) == [7, 6, 6])
+        #expect(workout.blocks[0].rows.map(\.loggedAt) == [at(1), at(2), nil])
+
+        // Its exercise has gone.
+        try workout.remove(block: workout.blocks[1].id)
+        let other = workout
+        workout.putBack(.init(block: before.blocks[1].id, set: before.blocks[0].rows[0], before: []))
+        #expect(workout == other)
+    }
+
     @Test("Rest moves by fifteens, and below now it ends now, as any other does")
     func movedRest() throws {
         var workout = TrainSample.workout([.init("a", sets: 2, rest: 90)])

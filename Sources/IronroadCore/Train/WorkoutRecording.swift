@@ -58,6 +58,18 @@ public enum WorkoutRecorderState: Sendable, Equatable {
     case lost(Loss)
 }
 
+/// A ride's watts over a few seconds, as Health keeps them.
+public struct PowerSample: Sendable, Equatable {
+    public let start: Date, end: Date
+    public let watts: Double
+
+    public init(start: Date, end: Date, watts: Double) {
+        self.start = start
+        self.end = end
+        self.watts = watts
+    }
+}
+
 /// What the finish gives to Health.
 public struct RecordedFigures: Sendable, Equatable {
     /// Ironroad's own ID for it, which Health keeps with it.
@@ -70,19 +82,28 @@ public struct RecordedFigures: Sendable, Equatable {
     public let track: [Double]
     /// Nil when there is no route to draw.
     public let routeFile: URL?
+    /// Of a ride on a machine that measures them.
+    public let power: [PowerSample]
 
-    public init(workoutID: String, kind: WorkoutRecordingKind, clock: ActiveClock, metres: Double?, track: [Double], routeFile: URL?) {
+    public init(workoutID: String, kind: WorkoutRecordingKind, clock: ActiveClock, metres: Double?, track: [Double], routeFile: URL?,
+                power: [PowerSample] = []) {
         self.workoutID = workoutID
         self.kind = kind
         self.clock = clock
         self.metres = metres
         self.track = track
         self.routeFile = routeFile
+        self.power = power
     }
 }
 
 public struct DistanceReading: Sendable, Equatable {
-    public enum Signal: String, Codable, Sendable { case looking, good, lost, refused }
+    /// `notShared`: a machine is joined and moves, and never says how far.
+    public enum Signal: String, Codable, Sendable {
+        case looking, good, lost, refused, notShared
+        /// Something measures it, or will, or did until it was lost.
+        public var measures: Bool { self != .refused && self != .notShared }
+    }
 
     /// The total since START.
     public let metres: Double

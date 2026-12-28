@@ -95,11 +95,12 @@ final class TrainRunTests: XCTestCase {
         XCTAssertEqual(element("train.run.distance").label, stood, "A paused run went on")
         photograph("04 Paused")
         tap("train.run.resume")
-        see("train.run.numbers")
+        // The run before is there to race, so the page is the race's.
+        see("train.run.race")
         // Finish is a pause, and Keep going is the same run.
         tap("train.run.finish")
         tap("train.finish.keep-going")
-        see("train.run.numbers")
+        see("train.run.race")
         XCTAssertGreaterThanOrEqual(Double(element("train.run.distance").label) ?? 0, Double(stood) ?? 99)
         tap("train.run.finish")
         see("train.run.both-times")
@@ -200,6 +201,53 @@ final class TrainRunTests: XCTestCase {
         collect()
     }
 
+    /// On either device a gym's bike that says nothing has a clock, and is told how far and how hard at the end.
+    func testARideOnAGymsBikeHasItsDistanceAndWattsTyped() throws {
+        openRun("cycling.indoor")
+        XCTAssertEqual(element("train.run.kind").label, "Gym bike")
+        photograph("50 How far to ride")
+        tap("train.run.start")
+        if app.buttons["train.run.show-road"].waitForExistence(timeout: 10) { app.buttons["train.run.show-road"].tap() }
+        see("train.run.road")
+        XCTAssertFalse(element("train.run.distance").exists, "Nothing can say how far it is")
+        sleep(3)
+        photograph("51 On the bicycle")
+        tap("train.run.finish")
+        for (identifier, words) in [("train.run.typed", "12.5"), ("train.run.typed-watts", "185")] {
+            let field = app.textFields[identifier]
+            XCTAssertTrue(field.waitForExistence(timeout: 10), identifier)
+            field.tap()
+            field.typeText(words + "\n")
+            if app.keyboards.firstMatch.exists { element("train.run.name").tap() }
+            XCTAssertEqual(field.value as? String, words)
+        }
+        photograph("52 A ride's finish")
+        collect()
+    }
+
+    /// The first ride there has been: there is a speed to ride against, and it is told in km/h.
+    func testARideOutdoorsAgainstASpeed() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
+        openRun("cycling.outdoor")
+        see("train.run.with.no-rides")
+        for _ in 0..<5 where !app.buttons["train.run.pace.faster"].isHittable { app.swipeUp() }
+        tap("train.run.pace.faster")
+        photograph("53 An outdoor ride")
+        tap("train.run.start")
+        if app.buttons["train.run.show-road"].waitForExistence(timeout: 10) { app.buttons["train.run.show-road"].tap() }
+        see("train.run.road")
+        see("train.run.distance")
+        sleep(6)
+        photograph("54 On the road")
+        tap("train.run.pause")
+        see("train.run.paused-for")
+        photograph("55 Paused on the bicycle")
+        tap("train.run.finish")
+        XCTAssertEqual(element("train.run.name").label, "Outdoor cycle")
+        XCTAssertFalse(app.textFields["train.run.typed-watts"].exists, "The road is paid by how far it was")
+        collect()
+    }
+
     /// A swim has no distance until it is typed, and does not need one.
     func testASwimIsSavedWithNoDistance() throws {
         openRun("swimming.indoor")
@@ -278,6 +326,92 @@ final class TrainRunTests: XCTestCase {
         XCTAssertGreaterThan(total ?? 0, 0)
     }
 
+    /// On a machine that is not there (`ScriptedMachineLink`), rowed by itself at 4 m/s. Its link goes a minute after
+    /// it is joined and is back half a minute later, and the app is closed and opened in between.
+    /// `tools/qa/check_train.py phone --routine r-legs-a --test TrainRunTests/testARowOnAMachineIsKeptAndPaid`.
+    func testARowOnAMachineIsKeptAndPaid() async throws {
+        try startRow(on: "drop30")
+        rowTo(20)
+        photograph("row-1 on the river")
+        XCTAssertTrue(app.staticTexts["Reconnecting"].firstMatch.waitForExistence(timeout: 90), "It does not say that the link is gone")
+        let before = metres
+        photograph("row-2 the link is gone")
+        // As a player closes it, which keeps the row as it stands.
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) || app.wait(for: .runningBackgroundSuspended, timeout: 5), "It is still in front")
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(element("train.run.distance").waitForExistence(timeout: 30), "The row did not come back")
+        XCTAssertGreaterThanOrEqual(metres, before)
+        // What was rowed meanwhile is on the machine, and all of it counts.
+        rowTo(before + 125)
+        photograph("row-3 joined again")
+
+        tap("train.run.finish")
+        see("train.finish.save")
+        XCTAssertFalse(app.textFields["train.run.typed"].exists, "The machine said how far, and it asks")
+        photograph("row-4 finish")
+        tap("train.finish.save")
+        let paid = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'XP'"), object: element("train.finish.caption"))
+        XCTAssertEqual(XCTWaiter.wait(for: [paid], timeout: 90), .completed, "It was not paid")
+        XCTAssertGreaterThan(Int(element("train.finish.total").label.filter(\.isNumber)) ?? 0, 0)
+        photograph("row-5 paid")
+    }
+
+    /// Somebody left 2,000 m on the machine, and the player says nothing about them. Run as the one before.
+    func testTheLastPersonsMetresAreNotMine() async throws {
+        try startRow(on: "leftover") {
+            self.see("train.run.machine.already")
+            self.photograph("row-6 somebody's metres")
+        }
+        rowTo(4)
+        XCTAssertLessThan(metres, 1_000, "Somebody else's metres are counted")
+        photograph("row-7 from nothing")
+        tap("train.run.finish")
+        tap("train.finish.discard")
+        see("train.panel.discard")
+        tap("train.discard.discard")
+        XCTAssertTrue(element("train.run.finish").waitForNonExistence(timeout: 10), "The row is still there")
+    }
+
+    /// From the list of ten to the river, on a machine that is joined.
+    private func startRow(on script: String, beforeStart: () -> Void = {}) throws {
+        let server = try PracticeServer()
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-home-first"]
+        app.launch()
+        try server.connect(app)
+        app.terminate()
+        app.launchArguments = ["--ironroad-home-first", "--ironroad-machine=\(script)"]
+        app.launch()
+        tap("phone.navigation.train")
+        tap("train.exercises.open")
+        tap("train.exercises.rowing.indoor")
+        tap("train.run.machine")
+        let machine = app.buttons["train.machines.row"].firstMatch
+        XCTAssertTrue(machine.waitForExistence(timeout: 20), "No machine is in the list")
+        photograph("row-0 machines")
+        machine.tap()
+        XCTAssertTrue(element("train.panel.machines").waitForNonExistence(timeout: 20), "The list is still open")
+        beforeStart()
+        tap("train.run.start")
+        allow(location: false)
+        if XCUIApplication(bundleIdentifier: "com.apple.Preferences").wait(for: .runningForeground, timeout: 5) { app.activate() }
+        XCTAssertTrue(element("train.run.distance").waitForExistence(timeout: 30), "The machine's distance is not there")
+    }
+
+    /// "1,234" on the page.
+    private var metres: Int { Int(element("train.run.distance").label.filter(\.isNumber)) ?? 0 }
+
+    private func rowTo(_ far: Int, line: UInt = #line) {
+        let end = Date().addingTimeInterval(120)
+        while Date() < end {
+            if metres >= far { return }
+            sleep(1)
+        }
+        XCTFail("It did not reach \(far) m", line: line)
+    }
+
     private func reach(_ kilometres: Double, line: UInt = #line) {
         let far = element("train.run.distance"), end = Date().addingTimeInterval(90)
         while Date() < end {
@@ -287,8 +421,8 @@ final class TrainRunTests: XCTestCase {
         XCTFail("It did not reach \(kilometres) km: \(far.exists ? far.label : "no distance")", line: line)
     }
 
-    /// Apple's own questions before the first run: what goes in Health, then where it is.
-    private func allow() {
+    /// Apple's own questions before the first run: what goes in Health, then where it is, which a row on a machine is not asked.
+    private func allow(location: Bool = true) {
         let all = app.cells["UIA.Health.AuthSheet.AllCategoryButton"].firstMatch
         if all.waitForExistence(timeout: 15) {
             photograph("real-0 Health")
@@ -310,6 +444,7 @@ final class TrainRunTests: XCTestCase {
                 XCTAssertTrue(everything.waitForNonExistence(timeout: 10), "Health's question is still there")
             }
         }
+        guard location else { return }
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allows = system.buttons["Allow While Using App"].firstMatch
         if allows.waitForExistence(timeout: 15) { allows.tap() }

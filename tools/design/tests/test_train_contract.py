@@ -186,6 +186,14 @@ class TrainContractTests(unittest.TestCase):
         self.roadmap("live", "merged")
         self.assertIn("rosette", " ".join(tc.check_problems(self.home, self.graph)))
 
+    def test_a_screen_not_yet_compared_stops_no_release_but_a_broken_contract_does(self):
+        self.roadmap("live", "live")
+        self.assertNotEqual(tc.check_problems(self.home, self.graph), [])
+        self.assertEqual(tc.whole_problems(self.home, self.graph), [])
+        for picture in (self.home / "boards").glob("*.jpg"):
+            picture.unlink()
+        self.assertNotEqual(tc.whole_problems(self.home, self.graph), [])
+
     def test_a_dropped_node_does_not_hide_the_rest_of_its_slice(self):
         self.contract["slices"]["1"].append("records")
         self.save()

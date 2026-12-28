@@ -52,6 +52,8 @@ final class IronroadTrainRoutineTests: XCTestCase {
         if !element("train.page").exists { tap("phone.navigation.train") }
         let title = app.staticTexts["train.card.title"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 20))
+        // An iPad puts the page where the card was.
+        let name = title.label
         title.tap()
         XCTAssertTrue(element("train.routine-page").waitForExistence(timeout: 10), "A tap on the card did not open its page")
         let count = rows.count
@@ -59,7 +61,6 @@ final class IronroadTrainRoutineTests: XCTestCase {
         photograph("Page")
 
         // Still Hevy's: into a folder of its own, out of the list, and back.
-        let name = title.label
         tap("train.routine.move")
         tap("train.folder.new")
         let folder = app.textFields["train.folder.name"].firstMatch

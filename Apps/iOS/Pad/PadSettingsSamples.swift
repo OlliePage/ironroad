@@ -66,7 +66,8 @@ final class PadSettingsSamples {
                            await sync.refresh()
                        },
                        onClose: {}, onConnected: screen.onConnected, form: form, cardioStore: cardio, prayerStore: prayer,
-                       decayPauseStore: decay, fadingSpeedStore: fading, lockScreenPanel: screen.lockScreenPanel, hevySwitch: hevy,
+                       decayPauseStore: decay, fadingSpeedStore: fading, lockScreenPanel: screen.lockScreenPanel,
+                       nearbyHeart: TrainFixture.nearbyHeart, hevySwitch: hevy,
                        workoutHistory: screen.workoutHistory, logsHere: screen.logsHere)
     }
 

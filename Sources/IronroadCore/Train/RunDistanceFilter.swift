@@ -10,6 +10,8 @@ public struct RouteFix: Codable, Sendable, Equatable {
     public let accuracy: Double
     /// Metres a second, when the device says.
     public let speed: Double?
+    /// How far the run had gone with this fix counted. A route written before it was kept has none.
+    public var metres: Double?
 
     public init(at: Date, east: Double, north: Double, accuracy: Double, speed: Double?) {
         self.at = at
@@ -67,9 +69,12 @@ public struct RunDistanceFilter: Sendable, Equatable {
     }
 
     /// A run taken up again after the app was closed: the way since `from`
-    /// counts as a straight line.
+    /// counts as a straight line. The run is saved every ten seconds and its
+    /// route at every fix, so either can be the further on: counting goes on
+    /// from the fix's own total, and what is shown never falls.
     public init(metres: Double, from: RouteFix?, activity: ActivityType = .running) {
-        (legs, self.metres) = (metres, metres)
+        legs = from?.metres ?? metres
+        self.metres = max(metres, legs)
         fastest = Self.fastest(activity)
         guard let from else { return }
         anchor = Place(east: from.east, north: from.north)

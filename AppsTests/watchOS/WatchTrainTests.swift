@@ -294,9 +294,180 @@ struct WatchTrainTests {
         #expect(!train.canUndo)
         train.move(1)
         train.undo()
+        // The same finger again, on the tick that has come in its place.
+        train.tick()
         #expect(train.workout?.setsDone == 1 && train.workout?.blocks[0].rows[1].loggedAt == nil)
+        await practice.pass(2)
         train.tick()
         #expect(train.workout?.setsDone == 2)
+    }
+
+    @Test("The set logged last of all can be taken back though it was its exercise's last, and the workout's: the player is at it again")
+    func undoLastOfAll() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice, "every")
+        train.open(try #require(train.workout?.blocks.last))
+        await set(train, practice)
+        let last = try #require(train.shown)
+        train.tick()
+        await practice.pass(3)
+        // The Watch has turned to the first exercise by itself, and its rest goes on.
+        #expect(train.workout?.rest?.after == last && train.shown?.block == train.workout?.blocks[0].id)
+        train.open(try #require(train.workout?.blocks.last))
+        #expect(train.page == .set(last) && train.canUndo && !train.canChange)
+        train.move(-1)
+        #expect(train.canChange && !train.canUndo)
+        train.move(1)
+        await practice.pass(2)
+        train.undo()
+        #expect(train.page == .set(last) && train.isOpen(last) && train.workout?.current == last && train.workout?.rest == nil)
+
+        // With nothing left to do it is the way back from the finish, too.
+        train.store.change { workout in
+            for block in workout.blocks.dropLast() {
+                for row in block.rows { workout.removeSet(.init(block: block.id, row: row.id)) }
+            }
+        }
+        await practice.pass(2)
+        train.tick()
+        await practice.pass(3)
+        await eventually { train.page == .finish }
+        train.keepGoing()
+        #expect(train.page == .set(last) && train.canUndo)
+        train.undo()
+        #expect(train.workout?.current == last && train.workout?.setsDone == 1)
+    }
+
+    @Test("A logged set taken out has a page with Undo: it is there again with its time, nothing begins, and the page goes by itself")
+    func removed() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        train.turn(by: 1)
+        for _ in 0..<2 { await set(train, practice) }
+        train.move(-1)
+        train.move(-1)
+        let first = try #require(train.shown), before = try #require(train.workout), told = practice.haptics
+        train.removeSet()
+        guard case .removed(let taken) = train.page else { Issue.record("no way back"); return }
+        #expect(taken.reference == first && train.workout?.setsDone == 1)
+        // The same finger again, wherever it lands.
+        train.putBack()
+        train.leaveRemoved()
+        #expect(train.workout?.setsDone == 1 && train.store.removed != nil)
+        await practice.pass(2)
+        train.putBack()
+        let after = try #require(train.workout)
+        #expect(after.blocks == before.blocks && after.rest == before.rest && after.current == before.current)
+        #expect(abs(after.shownXP - before.shownXP) < 0.5 && train.page == .set(first))
+        #expect(train.strike == nil && train.record == nil && practice.haptics == told)
+
+        // Left alone, it goes on to the next set.
+        await practice.pass(2)
+        train.removeSet()
+        await practice.pass(6.1)
+        let next = try #require(train.shown)
+        #expect(train.page == .set(next) && next != first)
+        train.putBack()
+        #expect(train.workout?.setsDone == 1)
+
+        // One still to do goes as before.
+        train.move(1)
+        train.removeSet()
+        guard case .set = train.page else { Issue.record("it was never done"); return }
+    }
+
+    @Test("A set of a finished exercise is changed where it stands: its time, the rest and the next set stay, and nothing is said of it")
+    func changed() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        for _ in 0..<3 { await set(train, practice) }
+        // The last of its four, with the rest after it going on.
+        train.tick()
+        await practice.pass(3)
+        let before = try #require(train.workout), bench = before.blocks[0]
+        try #require(bench.isFinished && before.rest != nil)
+        train.showOverview()
+        train.open(bench)
+        train.move(-1)
+        #expect(train.canChange && !train.canUndo)
+        // Turned and left alone.
+        train.change()
+        train.turn(by: -2)
+        #expect(train.shown.map { train.figures($0).count } == 6)
+        train.move(-1)
+        #expect(train.workout == before)
+
+        await practice.pass(2)
+        train.move(1)
+        let third = try #require(train.shown)
+        train.change()
+        // The same finger again, on the button that has come in its place.
+        train.tick()
+        #expect(train.workout?.correcting == third)
+        await practice.pass(2)
+        train.turn(by: -2)
+        train.lit = .first
+        train.turn(by: 1)
+        train.tick()
+        var after = try #require(train.workout)
+        #expect(after.blocks[0].rows.map(\.set.repetitions) == [8, 8, 6, 8])
+        #expect(after.blocks[0].rows.map(\.set.weightKilograms) == [80, 80, 82.5, 80])
+        #expect(after.blocks[0].rows.map(\.loggedAt) == bench.rows.map(\.loggedAt))
+        #expect(after.rest == before.rest && after.current == before.current && after.reopened == nil && train.page == .set(third))
+
+        // One that is better now is in the total, and has no page of its own.
+        let total = after.shownXP
+        await practice.pass(2)
+        train.move(-1)
+        train.change()
+        train.turn(by: 4)
+        await practice.pass(2)
+        train.tick()
+        after = try #require(train.workout)
+        #expect(after.shownXP > total && train.strike == nil && train.record == nil)
+    }
+
+    @Test("A finished hold and a finished run are changed by their seconds, and one left open as the app closes is as it was")
+    func changedSeconds() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice, "every")
+        func seconds(_ block: Int) -> [Double?] { train.workout?.blocks[block].rows.map(\.set.durationSeconds) ?? [] }
+        train.open(try #require(train.workout?.blocks.first))
+        for _ in 0..<2 {
+            train.tick()
+            let hold = try #require(train.workout?.hold)
+            await practice.pass(hold.endsAt.timeIntervalSince(practice.now) + 0.1)
+            await practice.pass(3)
+            train.leaveRest()
+            await practice.pass(2)
+        }
+        for _ in 0..<2 {
+            train.tick()
+            await practice.pass(90)
+            train.tick()
+            await practice.pass(3)
+            train.leaveRest()
+            await practice.pass(2)
+        }
+        // The newest of all is a push-up.
+        await set(train, practice)
+        try #require(train.workout?.blocks.prefix(2).allSatisfy(\.isFinished) == true)
+        for (block, notches) in [(0, 1), (1, -5)] {
+            train.open(try #require(train.workout?.blocks[block]))
+            train.change()
+            train.turn(by: notches)
+            await practice.pass(2)
+            train.tick()
+            await practice.pass(2)
+        }
+        #expect(seconds(0) == [45, 50] && seconds(1) == [90, 85] && train.workout?.blocks[1].rows[1].set.distanceMetres == 400)
+        #expect(train.workout?.hold == nil && train.workout?.distanceClock == nil)
+
+        let kept = train.workout
+        train.change()
+        train.turn(by: 3)
+        #expect(train.workout?.correcting != nil)
+        let again = practice.make()
+        await again.becameActive()
+        #expect(again.page == .overview && again.workout == kept)
     }
 
     @Test("A hold logs what was held, and a distance the time its clock ran")

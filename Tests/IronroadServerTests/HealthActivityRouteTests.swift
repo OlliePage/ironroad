@@ -236,6 +236,31 @@ struct HealthActivityRouteTests {
         }
     }
 
+    @Test("A ride indoors is paid once by its watts, and Apple Health's copy of it changes nothing")
+    func indoorRideAndItsCopy() async throws {
+        let app = makeApplication(healthActivities: SQLiteHealthActivityStore(database: try .inMemory(), dropRoll: { 0.999 }, pilotDropRoll: { 0.999 }),
+                                  activityScoringEnabled: true)
+        let first = Self.validSubmission
+        @Sendable func ride(watts: Double) -> HealthActivitySubmission {
+            HealthActivitySubmission(
+                submissionID: first.submissionID, workoutUUID: first.workoutUUID, sourceRevision: 1, activity: .cycling,
+                startedAt: first.startedAt, endedAt: first.endedAt, activeSeconds: 1_200, distanceMetres: nil, averageWatts: watts,
+                method: .performancePower, heartRateBaseXP: nil, formulaVersion: 6)
+        }
+        try await app.test(.router) { client in
+            func send(_ submission: HealthActivitySubmission) async throws -> HealthActivityReceiptPayload {
+                let response = try await client.execute(uri: "/activities/health", method: .post,
+                                                        headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                                                        body: ByteBuffer(data: try APIJSONCoding.encode(submission)))
+                #expect(response.status == .ok)
+                return try Self.decode(response.body, as: HealthActivityReceiptPayload.self)
+            }
+            let paid = try await send(ride(watts: 201)), copy = try await send(ride(watts: 200.8))
+            #expect(!paid.duplicate && paid.method == .performancePower && !paid.baseXP.isEmpty)
+            #expect(copy.duplicate && copy.activityID == paid.activityID && copy.baseXP == paid.baseXP)
+        }
+    }
+
     @Test("An outing another account has already recorded answers 409, so the app stops sending it")
     func anotherAccountsOutingIsConflict() async throws {
         let app = makeApplication(healthActivities: AnotherAccountsHealthActivityStore(), activityScoringEnabled: true)

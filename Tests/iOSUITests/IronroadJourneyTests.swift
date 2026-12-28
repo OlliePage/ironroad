@@ -169,6 +169,11 @@ final class IronroadJourneyTests: XCTestCase {
             rows(are: 4)
             log(count, rows: 5)
         }
+        // Taken out by mistake and put back, it is the same set, and paid once too.
+        tap("train.block")
+        tap("train.kind.remove")
+        tap("train.set.put-back")
+        rows(are: 5)
         tap("train.finish")
         see("train.finish.save")
         let shown = try XCTUnwrap(Int(settled("train.finish.total").filter(\.isNumber)))
@@ -278,7 +283,8 @@ final class IronroadJourneyTests: XCTestCase {
         tap("train.rep.10")
         read("train.road.name", "CONTAINS 'Mobility Flow'")
         tap("train.hold.type")
-        tap("train.rep.2")
+        // Ten seconds of it.
+        tap("train.rep.10")
         read("train.road.name", "CONTAINS 'Running'")
         tap("train.start-now")
         gone("train.rest-road")
