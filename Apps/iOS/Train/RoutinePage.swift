@@ -35,10 +35,11 @@ struct RoutineName: View {
     @FocusState private var isTyping: Bool
 
     var body: some View {
+        let shown = typed ?? title, fitted = title.count > 24 ? 22 : title.count > 16 ? min(28, size) : size
         HStack(spacing: 8) {
             RoutineBackButton(action: back)
             // A field takes all the room there is, so on iPad the name itself says how much.
-            Text((typed ?? title).isEmpty ? " " : typed ?? title)
+            IronroadStyle.wordsText(shown.isEmpty ? " " : shown, size: fitted)
                 .lineLimit(2)
                 .padding(.trailing, isPad ? 24 : 0)
                 .frame(maxWidth: isPad && !isTyping ? nil : .infinity, alignment: .leading)
@@ -53,7 +54,7 @@ struct RoutineName: View {
                         .focused($isTyping)
                         .accessibilityIdentifier("train.routine.name")
                 }
-                .font(IronroadStyle.gameFont(size: title.count > 24 ? 22 : title.count > 16 ? min(28, size) : size))
+                .font(IronroadStyle.gameFont(size: fitted))
             Button { isTyping = true } label: {
                 RoutinePencil().fill(TrainPalette.heads).frame(width: 18, height: 18)
                     .frame(width: 36, height: 48)
