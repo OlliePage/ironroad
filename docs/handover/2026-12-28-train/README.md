@@ -2,6 +2,13 @@
 
 Read this, then `docs/superpowers/plans/2026-12-27-train-0-programme.md`. Ollie is the customer, not an engineer.
 
+## Update, 28 December, 22:01: build 3640 and server v54 are out
+
+**Build 3640 is on TestFlight**, app commit `55a4c4499`, with **server v54**, commit `8b76ff323`, live since 21:53 (migration v100). Both left
+from the M4 Mac mini. The record is `docs/operations/2026-12-28-train-v54-release.md`. It carries your own exercise, a run from the Watch and
+on the Lock Screen, medals and the records of each lift. Going back to v53 is proven, and the command is in the record. The way back to v52
+further down is history now. Every line below about build 3638 or v53 is older than this one.
+
 ## Update, 28 December, 20:15: the app is out and recorded
 
 **Build 3638 is on TestFlight**, app commit `f5da28b69`, server v53 `9caa1934e`. The record is `docs/operations/2026-12-28-train-joined-release.md`
