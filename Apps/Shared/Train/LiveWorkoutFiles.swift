@@ -143,6 +143,18 @@ struct LiveWorkoutFiles {
 
     func removeRoutine(id: String, scope: String) throws { try remove("routine-\(id).json", scope) }
 
+    // MARK: - Sent, and not in Apple Health yet
+
+    func write(_ lift: LiftForHealth, scope: String) throws { try write(JSONEncoder().encode(lift), "health-\(lift.id).json", scope) }
+
+    func removeLiftForHealth(id: String, scope: String) { try? remove("health-\(id).json", scope) }
+
+    /// Empty also when the disk will not open yet. They are asked for again.
+    func liftsForHealth(scope: String) -> [LiftForHealth] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: folder(scope).path)) ?? []).sorted().filter { $0.hasPrefix("health-") }
+            .compactMap { name in (try? read(name, scope)).flatMap { try? JSONDecoder().decode(LiftForHealth.self, from: $0) } }
+    }
+
     // MARK: - For a day with no signal
 
     // Copies of what the server said last. Losing one costs a read, so nothing
