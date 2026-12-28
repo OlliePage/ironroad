@@ -1,46 +1,66 @@
 {
- "board": "29c2db92ab68442de32741223f3381525de5451bc0b4a51594742d535016f47f",
- "source": "6c0f53ed255914e990864252a1bde04e9d4a8743b81c3298e09a3109e6e82671",
- "photo": "e67f0ba59e39413757a0e65ab5a1ce7aa608bdfc45655831d5bbb3adf7ba82ee",
- "commit": "c52363fa52186462fa99e2331f1d74306630b578",
- "builtBy": "holds builder",
- "checkedBy": "the lead, who built none of it",
+ "board": "cec74acb470408fabfe2b6a533e9c3e69c6d3f5a383b2a9b36b219574710ce1b",
+ "source": "db1b49303c4c88ff9abbdc0f199cae412a842c0a0eb2e188e8d728295bdf7204",
+ "photo": "e778d47816f266d50bff55662466c71f4fa1f6c41f22afc3c8cc076f0850e342",
+ "commit": "90858b976a51b22783aa2e7abd5741f3f84581b8",
+ "builtBy": "the lead",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "ready-count": {
    "verdict": "match",
-   "note": "3 as drawn; seen counting from 5 to 1 in the running app.",
+   "note": "Seen counting from 5 to 1 in the running app. The photograph shows '3' in yellow, the same size and place in the ring as drawn (36 by 60 points).",
    "asked": "'3' stands in yellow at 96 points at the foot of the ring. It counts 5, 4, 3, 2, 1."
   },
   "ready-words": {
    "verdict": "match",
-   "note": "As drawn.",
-   "asked": "'Get into place' stands in cream at 44 points under the ring, where the XP comes."
+   "note": "'Get into place' in cream, 214.5 points wide at the ring's right, above the level tile, as drawn.",
+   "asked": "'Get into place' stands in cream at 44 points at the ring's right, where the XP comes."
   },
   "ready-ring": {
    "verdict": "match",
-   "note": "As drawn.",
-   "asked": "One ring, 420 across and 21 thick, in the middle of the sets' place, is not filled yet: a dark green track (#25301F). The pale mark is at eight ninths already."
+   "note": "No green in it, track #25301F, pale mark at 0.889 of the way round. Painted edge to edge it is 406 across and about 20.5 thick, exactly as in the drawing (the 410 is the drawing's frame).",
+   "asked": "One ring, 410 across and 21 thick, at the left of the sets' place, is not filled yet: a dark green track (#25301F). The pale mark is at eight ninths already."
   },
   "name": {
    "verdict": "match",
-   "note": "As drawn.",
+   "note": "Both lines are the drawn size and centred as drawn. On iPad they stand about 3 points nearer the ring than drawn.",
    "asked": "Over the ring are 'Plank' at 44 points and 'Last time 0:40' at 26 under it."
   },
   "picture-inside": {
    "verdict": "match",
-   "note": "As drawn.",
+   "note": "The right figure for this hold, same size and place in the ring as drawn, worked muscle in red.",
    "asked": "Inside the ring is the drawn figure doing this very hold, 256 across, with the worked muscle in red."
   },
   "stop-alone": {
    "verdict": "match",
-   "note": "As drawn. Pressed during the count in the running iPhone app: nothing was logged and START came back.",
+   "note": "Pressed during the count in the running iPhone app: nothing was logged and START came back. The photograph shows one plain Stop, 699 by 76, and no HOLD LONGER.",
    "asked": "Only a plain 'Stop' stands at the foot, 698 by 76. Tapped now, it logs nothing and the ring before START comes back."
   },
   "list-stays": {
    "verdict": "match",
-   "note": "As drawn, with the castle wall behind the page as on every page of the app.",
+   "note": "Five exercises and Finish stand exactly where they do on the app's set page (rows 320 by 76, Finish 154 by 76); title and player's figures along the top. The lit line reads 'Set 3 of 3' and 1,706. Not asked but unlike the drawing: Incline Press and Overhead Press also say '28 kg' and '45 kg', as they do on the set page.",
    "asked": "The five exercises and Finish keep their places at the left, and the page's title and the player's figures theirs along the top. The hold's own line there is lit and reads 'Set 3 of 3' and 1,706. The hold stands where the sets were."
+  },
+  "level-card": {
+   "verdict": "match",
+   "note": "Not seen moving in the running app: the practice exercise scores no XP. The falling figure is held by package tests and these photographs at two moments. Tile 268 by 108, '40' in yellow, '2,241 to go', bar 43% full.",
+   "asked": "Under the XP is a stone tile the width of the space beside the ring and 108 high, with the Core icon, the level '40' in yellow and '2,241 to go' under it; the green bar along its foot is about 43% full. The words count down as the hold goes on, and the level itself does not change before Save."
+  },
+  "then-card": {
+   "verdict": "match",
+   "note": "What it says after the last set of all (Finish) is held by a package test, not seen. Card 699 by 80, 'Then', 'Rope Pushdown', '3 sets, 27.5 kg', words and sizes as drawn. The comma in '3 sets, 27.5 kg' stops on the line the letters stand on; in the drawing it hangs below it.",
+   "asked": "Under the ring, as wide as the buttons, is a dark card 698 by 80: 'Then', 'Rope Pushdown' in cream and '3 sets, 27.5 kg' at the right. It says what comes after this hold: its next set, else the next exercise, else Finish."
+  },
+  "nothing-overlaps": {
+   "verdict": "match",
+   "note": "All parts stand apart and nothing is cut off. The space between the 'Then' card and the buttons is 27 points against 50 drawn, because the app's buttons stand higher.",
+   "asked": "The ring, the XP, the level, what comes next and the buttons stand apart; none covers another or is cut off."
+  },
+  "even-pixels": {
+   "verdict": "match",
+   "note": "Measured: every colour change in the figure falls on a 8-pixel grid, across and down, with none off it. No blurred edges.",
+   "asked": "The figure's drawn pixels are all the same size, 8 by 8 of the screen's, with hard edges and no blur."
   }
  }
 }

@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v51, TestFlight build 3628",
-      "commit": "4719ee555 / 7c918542e",
+      "label": "Server v52, TestFlight build 3629",
+      "commit": "34d117c88",
       "date": "2026-12-28"
     }
   },
@@ -3603,6 +3603,20 @@
       "releaseExemption": "Optional developer-only second app; the production game does not require it."
     },
     {
+      "id": "sh-drawer-quick-press",
+      "area": "shell",
+      "title": "Pages stay whole when tabs are pressed quickly",
+      "status": "active",
+      "size": "S",
+      "summary": "A tab pressed while another page is still sliding no longer parts the page's frame from its words, and no line crosses the wall to the pressed tab.",
+      "session": "claude/stone-drawer-quick-press — Giving the frame's slide its own timing",
+      "depends": [
+        "sh-stone-drawer"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "qa-swift-suite",
       "area": "quality",
       "title": "Swift test suite",
@@ -4027,7 +4041,8 @@
         "tf-activity-result-levels",
         "nt-outcome-extra-fields",
         "in-indoor-ride-distance",
-        "sh-stone-drawer"
+        "sh-stone-drawer",
+        "sh-drawer-quick-press"
       ],
       "evidence": [],
       "updated": "2026-12-28"
@@ -7552,7 +7567,7 @@
       "id": "sh-atrophy-plan",
       "area": "shell",
       "title": "Atrophy on Home, joined to your plan",
-      "status": "branch",
+      "status": "live",
       "size": "M",
       "summary": "Home's box is called Atrophy and shows only the skills that are in it. Pressing a workout opens it, says what it levels up and what it saves, and adds it to today or a later day.",
       "depends": [
@@ -7561,10 +7576,11 @@
       ],
       "evidence": [
         "Tests/IronroadCoreTests/AtrophyBoardTests.swift",
-        "docs/superpowers/specs/2026-12-28-atrophy-plan-design.md"
+        "docs/operations/2026-12-28-atrophy-plan-release.md",
+        "docs/superpowers/specs/2026-12-28-atrophy-plan-design.md",
+        "teardown 2026-12-28: kept resources — this session is still using the worktree; its build output is deleted below"
       ],
-      "updated": "2026-12-28",
-      "branch": "claude/busy-bohr-cde168"
+      "updated": "2026-12-28"
     },
     {
       "id": "sh-bag-menu-placement",
@@ -13989,14 +14005,16 @@
       "id": "sh-train-hold-cards",
       "area": "shell",
       "title": "The level and what comes next, under a hold's ring",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "While a hold runs, a card counts down to the next level and another says what comes after it.",
-      "session": "claude/sh-train-hold-cards — The two cards under the ring, iPhone and iPad",
       "depends": [
         "sh-train-holds"
       ],
-      "evidence": [],
+      "evidence": [
+        "design/contract/train/built/Holding.jpg",
+        "teardown 2026-12-28: kept resources — The Lock Screen branch builds next from the same warm cache"
+      ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
