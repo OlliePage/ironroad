@@ -66,9 +66,7 @@ struct PhoneMorningEnergyOverlay: View {
         .task(id: mayShow ? store.morning?.id : nil) {
             guard mayShow, store.morning != nil else { return }
             do { try await Task.sleep(for: .seconds(Self.waits)) } catch { return }
-            guard let morning = store.morning else { return }
-            showing = morning
-            store.morningIsShowing()
+            if let morning = store.takeMorning() { showing = morning }
         }
         .task(id: showing) {
             guard showing != nil, held == nil else { return }

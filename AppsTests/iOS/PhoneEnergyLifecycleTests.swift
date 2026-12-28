@@ -711,10 +711,9 @@ struct PhoneEnergyLifecycleTests {
         #expect(store.morning == nil)
         fixture.clock.value = woke.addingTimeInterval(61 * 60)
         await store.refresh()
-        let moment = try #require(store.morning)
+        let moment = try #require(store.takeMorning())
         #expect(moment.slept == "7h 42m asleep")
         #expect(moment.balanceAfter - moment.balanceBefore == moment.restored)
-        store.morningIsShowing()
         #expect(store.morning == nil)
         await store.refresh()
         #expect(store.morning == nil)
@@ -724,6 +723,22 @@ struct PhoneEnergyLifecycleTests {
         await relaunched.start()
         #expect(relaunched.morning == nil)
         relaunched.suspend()
+    }
+
+    @Test("A morning found while the app was away is dropped if the player comes back in the evening")
+    func aMorningIsNotShownAtNight() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        let (samples, woke) = try await morning(in: fixture)
+        fixture.clock.value = woke.addingTimeInterval(2 * 3_600)
+        let store = fixture.store(readSleep: { _, _ in
+            .init(addedSamples: samples, deletedSampleIDs: [], anchorData: Data([1]))
+        })
+        await store.start()
+        #expect(store.morning != nil)
+        fixture.clock.value = woke.addingTimeInterval(13 * 3_600)
+        #expect(store.takeMorning() == nil)
+        store.suspend()
     }
 
     @Test("Nothing is offered from the saved file alone: it may hold half a night")

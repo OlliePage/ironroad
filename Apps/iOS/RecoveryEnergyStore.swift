@@ -312,18 +312,26 @@ final class RecoveryEnergyStore: ObservableObject {
     /// Only after a pass that could read the nights: the file alone may hold
     /// the first half of one, from a reading taken before the player got up.
     private func lookForMorning() {
-        guard permitsWork, nightsAreRead, let activeScope, activeScope == currentScope,
-              let entries = try? document.replay().entries else { return }
-        morning = MorningEnergyMoment.latest(
-            in: entries, readsSleep: document.sleepRecoveryEnabled,
-            lastShownAt: MorningEnergyMemory.lastShownAt(account: activeScope, in: preferences), now: now())
+        guard permitsWork, nightsAreRead, let activeScope, activeScope == currentScope else { return }
+        morning = latestMorning(of: activeScope)
     }
 
-    /// The morning is on the screen, and is not shown to this account here again.
-    func morningIsShowing() {
-        guard morning != nil, let activeScope else { return }
-        MorningEnergyMemory.record(at: now(), account: activeScope, in: preferences)
+    private func latestMorning(of account: String) -> MorningEnergyMoment? {
+        guard let entries = try? document.replay().entries else { return nil }
+        return .latest(in: entries, readsSleep: document.sleepRecoveryEnabled,
+                       lastShownAt: MorningEnergyMemory.lastShownAt(account: account, in: preferences), now: now())
+    }
+
+    /// Gives the morning to the screen about to show it, and not to this
+    /// account here again. The app may have been away since it was found, so
+    /// one whose time has passed is dropped.
+    func takeMorning() -> MorningEnergyMoment? {
+        guard let found = morning else { return nil }
         morning = nil
+        guard let activeScope else { return found } // Only a review has no account open.
+        guard let current = latestMorning(of: activeScope) else { return nil }
+        MorningEnergyMemory.record(at: now(), account: activeScope, in: preferences)
+        return current
     }
 
     private func performRefresh() async {
