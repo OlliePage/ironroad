@@ -14547,7 +14547,7 @@
       "id": "sh-train-watch-run-adapters",
       "area": "shell",
       "title": "The Watch measures a run by itself",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Distance, pace and heart rate from the Watch, kept the same way as on the iPhone.",
       "depends": [
@@ -14557,8 +14557,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-13-run-from-the-watch.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-watch-run — The Watch measures a run by itself: route, session, distance and sending"
     },
     {
       "id": "sh-train-river",
