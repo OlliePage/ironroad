@@ -182,6 +182,9 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
         get { newBest ?? false }
         set { newBest = newValue ? true : nil }
     }
+    /// The best it holds, for one of its player's three fastest at a distance.
+    /// Worked out when the Log is read, so it moves when another is deleted.
+    public var medal: MedalHolder?
     public let id: String
     public let title: String
     public let startedAt: Date?
@@ -211,7 +214,7 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
     public let pictureTemplateID: String?
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, startedAt, endedAt, totalXP, exerciseCount, attributions, detailsAvailable, recoveryEnergyDebit, recoveryEnergyXP, bonusWeekend, comeback, drinks, bonusAttributions, historyAdjustments, badge, pictureTemplateID
+        case id, title, startedAt, endedAt, totalXP, exerciseCount, attributions, detailsAvailable, recoveryEnergyDebit, recoveryEnergyXP, bonusWeekend, comeback, drinks, bonusAttributions, historyAdjustments, badge, pictureTemplateID, medal
         case newBest = "hasNewBest"
     }
 
@@ -269,6 +272,8 @@ public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
     public var newBests: [WorkoutNewBestPayload]?
     /// All four kinds, of which `newBests` is the first. Nil from an older server.
     public var records: [WorkoutRecordPayload]?
+    /// What it holds now, the best first. Nil with none, and from an older server.
+    public var medals: [MedalHolder]?
     /// The result this workout or activity came to, read or not, for
     /// `GET /outcomes/<id>`. The list of unread ones holds the oldest first and
     /// only so many, so today's may be on no page of it.

@@ -62,5 +62,5 @@ the old board has to be compared again. `live` compares the pins with the canvas
 script can read the canvas by itself. A screen that was never drawn is drawn on the canvas first and joins the contract like the rest.
 
 The eight rest screens and the twelve of a hold drawn on 28 December 2026 (AD-050 and AD-052 in the decision log), and the
-twenty of a run drawn that day for slice 6 and the six of slice 4 (a lift's page, the finish with several records, the iPad's record
-in reach), are not on the canvas yet, so `live` calls them gone from it. Once they are there, take each one's file from the canvas and pin it again.
+twenty of a run drawn that day for slice 6, the six of slice 4 (a lift's page, the finish with several records, the iPad's record
+in reach) and three of the medals (`MedalPage`, `PadMedalGold`, `PadMedalDone`), are not on the canvas yet, so `live` calls them gone from it. Once they are there, take each one's file from the canvas and pin it again.

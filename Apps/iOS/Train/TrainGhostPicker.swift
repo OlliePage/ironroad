@@ -11,6 +11,7 @@ struct TrainGhostPicker: View {
             Text(runs.activity == .walking ? RaceWords.walkWith : RaceWords.runWith)
                 .font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.figure)
             ForEach(runs.offers) { row($0) }
+            TrainAlsoOnTheRoad(runs: runs).padding(.top, 8)
         }
         .containerIdentifier("train.run.with")
     }
@@ -32,6 +33,7 @@ struct TrainGhostPicker: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 6)
                     Spacer(minLength: 8)
+                    if let medal = offer.item?.medal { MedalMark(medal: medal, size: 92.0 / 3).padding(.trailing, 12) }
                     if let pace = offer.secondsPerKilometre, !isOpen {
                         Text(verbatim: PaceUnit.perKilometre.figure(pace)).font(IronroadStyle.gameFont(size: 32))
                             .foregroundStyle(isChosen ? IronroadStyle.figure : IronroadStyle.cream).fixedSize()
@@ -183,6 +185,7 @@ struct TrainRunHistoryPanel: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
+                if let medal = row.item.medal { MedalMark(medal: medal, size: 92.0 / 3).padding(.trailing, 4) }
                 Text(verbatim: PaceUnit.perKilometre.figure(row.item.secondsPerKilometre)).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(colour)
                     .fixedSize()
             }

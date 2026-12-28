@@ -7,12 +7,15 @@ public struct JourneyGhost: Sendable, Equatable {
     public let isMain: Bool
     public let medal: Medal?
     public let isStanding: Bool
+    /// Seconds since you went past it, for a medal that is turning over.
+    public let passedFor: Double?
 
-    public init(metres: Double, isMain: Bool, medal: Medal? = nil, isStanding: Bool = false) {
+    public init(metres: Double, isMain: Bool, medal: Medal? = nil, isStanding: Bool = false, passedFor: Double? = nil) {
         self.metres = metres
         self.isMain = isMain
         self.medal = medal
         self.isStanding = isStanding
+        self.passedFor = passedFor
     }
 }
 
@@ -57,8 +60,12 @@ public struct RaceInstant: Sendable, Equatable {
 
     public init(you: Double) { self.you = you }
 
-    /// Where the main ghost is, for the strip.
+    /// Where the main ghost is.
     public var ghost: Double? { ghosts.first(where: \.isMain)?.metres }
+    /// You minus a ghost, as the picture has it: below nothing when it is in front.
+    public func gap(to ghost: JourneyGhost) -> Double { you - ghost.metres }
+    /// The medals that run besides the main ghost, gold first.
+    public var medals: [JourneyGhost] { ghosts.filter { !$0.isMain } }
 }
 
 /// A race as it is run. It is told each reading and each press, and says what
@@ -74,6 +81,13 @@ public struct RaceState: Codable, Sendable, Equatable {
     private struct Slide: Codable, Sendable, Equatable {
         let raceSeconds: Double
         let fromGap: Double
+    }
+
+    /// A medal that runs along, and whether you have gone past it.
+    private struct Pacer: Codable, Sendable, Equatable {
+        let runs: MedalGhost
+        var lead = GhostGap()
+        var passedAt: Double?
     }
 
     /// How long a changed ghost takes to its new place.
@@ -97,15 +111,24 @@ public struct RaceState: Codable, Sendable, Equatable {
     private var slide: Slide?
     /// When you last stopped or went on.
     private var turnedAt: Double?
+    /// Missing in a run that an older app began.
+    private var pacers: [Pacer]?
 
-    public init(activity: ActivityType, plannedMetres: Double?, ghost: Ghost?, levels: [Skill: Int] = [:]) {
+    public init(activity: ActivityType, plannedMetres: Double?, ghost: Ghost?, medals: [MedalGhost] = [], levels: [Skill: Int] = [:]) {
         self.activity = activity
         self.plannedMetres = plannedMetres
         race = GhostRace(ghost: ghost)
         stones = LevelStones(levels: levels)
+        race(medals: medals)
     }
 
     public var kit: JourneyKit { .kit(for: activity) }
+    /// The medals that are switched on, gold first.
+    public var medals: [MedalGhost] { (pacers ?? []).map(\.runs) }
+    /// The one that whoever you run with holds. They are one figure.
+    public var medalWithYou: Medal? { medals.first(where: isWithYou)?.medal }
+
+    private func isWithYou(_ medal: MedalGhost) -> Bool { race.ghost?.runID.map { $0 == medal.ghost.runID } ?? false }
 
     // MARK: - What it is told
 
@@ -129,6 +152,12 @@ public struct RaceState: Codable, Sendable, Equatable {
         self.metres = max(self.metres, metres)
         glide.read(metres: self.metres, at: raceSeconds, speed: isPaused ? 0 : speed)
         if let gap = gap(at: raceSeconds), lead.update(gap: gap, raceSeconds: raceSeconds) == .passed { passedAt = raceSeconds }
+        pacers = pacers?.map { pacer in
+            var pacer = pacer
+            let gap = self.metres - pacer.runs.ghost.metres(atRaceSeconds: raceSeconds, you: self.metres)
+            if pacer.lead.update(gap: gap, raceSeconds: raceSeconds) == .passed { pacer.passedAt = raceSeconds }
+            return pacer
+        }
         let passed = stones.update(metres: self.metres, ahead: ahead, reached: reached)
         for level in passed {
             // Two at once go up one after the other.
@@ -160,6 +189,13 @@ public struct RaceState: Codable, Sendable, Equatable {
 
     public mutating func step(isFaster: Bool, present: Double?, atRaceSeconds seconds: Double) {
         change(at: seconds) { [kit] in $0.step(isFaster: isFaster, present: present, kit: kit) }
+    }
+
+    /// Which medals run along from now on. Each is where its own run has got to,
+    /// and one that is here already goes on as it was.
+    public mutating func race(medals: [MedalGhost]) {
+        let here = pacers ?? []
+        pacers = medals.map { medal in here.first { $0.runs.medal == medal.medal && $0.runs.ghost.runID == medal.ghost.runID } ?? Pacer(runs: medal) }
     }
 
     private mutating func change(at seconds: Double, _ change: (inout GhostRace) -> Void) {
@@ -197,10 +233,16 @@ public struct RaceState: Codable, Sendable, Equatable {
         guard isMeasured else { return instant }
         if let shown = shownGap(at: seconds, you: you) {
             let isStill = race.isStanding(atRaceSeconds: seconds) || race.ghost?.kind == .justAhead && instant.isStanding
-            instant.ghosts = [JourneyGhost(metres: you - shown, isMain: true, isStanding: isStill)]
+            instant.ghosts = [JourneyGhost(metres: you - shown, isMain: true, medal: medalWithYou, isStanding: isStill)]
             instant.name = race.ghost?.name
             // While you stand, the ghost still moves away between readings.
             instant.gap = isPaused ? gap(at: seconds) ?? 0 : lead.gap
+        }
+        instant.ghosts += (pacers ?? []).filter { !isWithYou($0.runs) }.map { pacer in
+            let ghost = pacer.runs.ghost, passedFor = pacer.passedAt.map { seconds - $0 }
+            return JourneyGhost(metres: ghost.metres(atRaceSeconds: seconds, you: you), isMain: false, medal: pacer.runs.medal,
+                                isStanding: ghost.isStanding(atRaceSeconds: seconds),
+                                passedFor: passedFor.flatMap { (0..<MedalTurn.seconds).contains($0) ? $0 : nil })
         }
         instant.stones = stones.passed.map { .init(skill: $0.skill, level: $0.level, atMetres: $0.atMetres) }
             + stones.ahead.map { .init(skill: $0.skill, level: $0.level, atMetres: max($0.atMetres, you)) }
@@ -212,7 +254,7 @@ public struct RaceState: Codable, Sendable, Equatable {
 
     /// The strip under the road, from the same metres as the picture.
     public func strip(_ instant: RaceInstant) -> RunStrip {
-        RunStrip(you: instant.you, ghost: instant.ghost, plannedMetres: plannedMetres, stones: stones)
+        RunStrip(you: instant.you, ghosts: instant.ghosts, plannedMetres: plannedMetres, stones: stones)
     }
 }
 

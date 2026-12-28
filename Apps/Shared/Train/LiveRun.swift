@@ -62,6 +62,10 @@ final class LiveRun {
     /// The run just saved, for its page alone, until `leaveFinish`.
     private(set) var ending: RunBody?
     private(set) var saved: Saved?
+    /// The medal the run just saved has won, and whether its climb is still to
+    /// be played: once, however often its finish is drawn.
+    private(set) var win: MedalWin?
+    private(set) var owesClimb = false
     /// Nil when nothing measures this run: then there is a clock and no distance.
     private(set) var signal: DistanceReading.Signal?
     /// The last one. Show it only while it `isFresh`.
@@ -184,7 +188,7 @@ final class LiveRun {
     // MARK: - Running
 
     /// START. False when a workout is going already, which is brought forward instead.
-    func start(_ kind: WorkoutRecordingKind, plannedMetres: Double?, against ghost: Ghost? = nil) async -> Bool {
+    func start(_ kind: WorkoutRecordingKind, plannedMetres: Double?, against ghost: Ghost? = nil, medals: [MedalGhost] = []) async -> Bool {
         guard services.canRecord, body == nil, !isStarting else { return false }
         isStarting = true
         defer { isStarting = false }
@@ -200,7 +204,8 @@ final class LiveRun {
         listen(started)
         if let distance { started.distanceSource = distance.kind }
         // With no distance the road still moves, and there is nobody on it.
-        started.race = RaceState(activity: kind.activity, plannedMetres: plannedMetres, ghost: distance == nil ? nil : ghost)
+        started.race = RaceState(activity: kind.activity, plannedMetres: plannedMetres, ghost: distance == nil ? nil : ghost,
+                                 medals: distance == nil ? [] : medals)
         body = started
         write()
         services.trial?.begin(kind: kind.activity.rawValue + (kind.isIndoor ? " indoor" : ""), startedAt: at)
@@ -362,6 +367,13 @@ final class LiveRun {
         write()
     }
 
+    /// Which medals run along from now on.
+    func race(medals: [MedalGhost]) {
+        guard !isFinishing else { return }
+        body?.race(medals: medals)
+        write()
+    }
+
     /// The ghost a step slower or faster.
     func stepGhost(isFaster: Bool) {
         guard !isFinishing else { return }
@@ -457,9 +469,12 @@ final class LiveRun {
     func leaveFinish() {
         ending = nil
         saved = nil
+        (win, owesClimb) = (nil, false)
         if let claimed { services.release(claimed) }
         claimed = nil
     }
+
+    func climbStarted() { owesClimb = false }
 
     // MARK: - Sending
 
@@ -485,6 +500,7 @@ final class LiveRun {
             saved = .asked(receipt)
         } else {
             saved = .accepted(activityID: receipt.activityID)
+            (win, owesClimb) = (receipt.medal, receipt.medal != nil)
         }
     }
 

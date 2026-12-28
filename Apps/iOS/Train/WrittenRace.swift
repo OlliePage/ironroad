@@ -26,7 +26,8 @@ final class WrittenRace: RunSource {
         return (km - (from.metres + (to.metres - from.metres) * part * part * (3 - 2 * part)) / 1_000) * 338
     }
     /// Kilometres from START.
-    private static let places = ["RunBehind": 3.62, "RunFar": 4.5, "RunPass": 4.0, "PickNobody": 2.6, "PickRun": 2.6]
+    private static let places = ["RunBehind": 3.62, "RunFar": 4.5, "RunPass": 4.0, "PickNobody": 2.6, "PickRun": 2.6,
+                                 "MedalRun": 4.35, "MedalNumbers": 4.35, "MedalPause": 4.35]
     /// The 47 runs of the board, the newest first: day, kilometres and seconds.
     private static let written = """
         22-12:6:2028 19-12:5:1735 15-12:10.4:3661 13-12:4.2:1432 9-12:4.2:1470 6-12:10:3390 4-12:8.2:2919 1-12:3:1029 29-11:6.4:2214 25-11:4.2:1420 \
@@ -44,22 +45,24 @@ final class WrittenRace: RunSource {
     private var started = Date.distantPast
 
     init(_ board: TrainFixture.Board, at instant: Date, moment: Double) {
-        let written = Self.pastRuns(instant)
-        runs = RunsToRace(activity: .running, plannedMetres: 6_000, written: written, now: instant)
+        let written = board.isOfMedals ? Self.ranked(Self.runs(of: board, instant)) : Self.pastRuns(instant)
+        runs = RunsToRace(activity: .running, plannedMetres: board == .medalNear ? 15_000 : 6_000, written: written, now: instant)
+        runs.set(medals: board.isOfMedals ? Set(Medal.allCases) : [])
         switch board {
         case .pickNobody: runs.choose(.nobody)
         case .pickDone, .pickRun: runs.pick(written[4])
         case .pickPace: runs.pace = 330; runs.choose(.setPace)
+        case let board where board.isOfMedals: runs.pace = 335; runs.choose(.setPace)
         default: runs.choose(.lastTime)
         }
         guard !board.setsUpRun else { return }
 
         let opened = Self.clock[min(Int((Self.at ?? Self.places[board.rawValue] ?? 4.18) * 1_000), 7_000)]
-        begin(at: (Self.plays ? .now : instant).addingTimeInterval(-opened - moment), against: runs.ghost)
+        begin(at: (Self.plays ? .now : instant).addingTimeInterval(-opened - moment), against: runs.ghost, medals: runs.medalGhosts)
         for second in stride(from: 1.0, to: opened, by: 1) { reach(started.addingTimeInterval(second)) }
         let here = started.addingTimeInterval(opened)
         reach(here)
-        if board == .runPause || board == .runGhost { hold(at: here) }
+        if [.runPause, .runGhost, .medalPause].contains(board) { hold(at: here) }
         if board == .runGhost {
             body?.stepRace(isFaster: true, at: here.addingTimeInterval(1))
             body?.stepRace(isFaster: true, at: here.addingTimeInterval(1.1))
@@ -77,10 +80,35 @@ final class WrittenRace: RunSource {
         }
     }
 
-    private func begin(at start: Date, against ghost: Ghost?) {
+    /// Fewer of them for the boards on which medals are missing.
+    private static func runs(of board: TrainFixture.Board, _ instant: Date) -> [RunHistoryItem] {
+        let all = pastRuns(instant)
+        func keeping(_ days: [String]) -> [RunHistoryItem] { all.filter { $0.distanceMetres != 6_000 || days.contains($0.id) } }
+        switch board {
+        case .medalTwo: return keeping(["22-12", "2-10", "16-9"])
+        case .medalOne: return keeping(["22-12", "2-10"])
+        case .medalNone: return all.filter { ["22-12", "19-12", "6-12"].contains($0.id) }
+        case .medalNew: return []
+        default: return all
+        }
+    }
+
+    /// The same runs with the medals the server would give them.
+    private static func ranked(_ runs: [RunHistoryItem]) -> [RunHistoryItem] {
+        let medals = Medals(runs.map {
+            MedalEffort(id: $0.id, workoutID: $0.id, startedAt: $0.startedAt, raceSeconds: $0.raceSeconds, metres: $0.distanceMetres)
+        }, kind: .running).all
+        return runs.map { run in
+            RunHistoryItem(id: run.id, recordID: nil, title: run.title, startedAt: run.startedAt, activeSeconds: run.activeSeconds, raceSeconds: run.raceSeconds,
+                           distanceMetres: run.distanceMetres, hasTrack: false, source: run.source, workoutID: run.id,
+                           medal: medals.first { $0.effort.id == run.id }?.medal, distance: MedalKind.running.distance(of: run.distanceMetres))
+        }
+    }
+
+    private func begin(at start: Date, against ghost: Ghost?, medals: [MedalGhost]) {
         (started, last, stood) = (start, start, 0)
         var made = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: runs.plannedMetres, startedAt: start, distanceSource: .gps)
-        made.race = RaceState(activity: .running, plannedMetres: runs.plannedMetres, ghost: ghost, levels: [.endurance: 61, .calves: 49])
+        made.race = RaceState(activity: .running, plannedMetres: runs.plannedMetres, ghost: ghost, medals: medals, levels: [.endurance: 61, .calves: 49])
         body = made
     }
 
@@ -106,14 +134,14 @@ final class WrittenRace: RunSource {
     var result: PhoneClaimedResult? { nil }
     var actions: RunActions { RunActions(pause: pause, resume: resume) }
     var race: RaceActions {
-        RaceActions(step: { self.body?.stepRace(isFaster: $0, at: .now) }, choose: { self.body?.race($0, at: .now) })
+        RaceActions(step: { self.body?.stepRace(isFaster: $0, at: .now) }, choose: { self.body?.race($0, at: .now) }, medals: { self.body?.race(medals: $0) })
     }
     func refusals(for kind: WorkoutRecordingKind) -> [String] { [] }
     func runsToRace(_ activity: ActivityType) -> RunsToRace? { activity == .running ? runs : nil }
     func answer(_ answer: ActivityAnswer) {}
 
-    func start(_ aim: RunAim, against ghost: Ghost?) async {
-        begin(at: .now, against: ghost)
+    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {
+        begin(at: .now, against: ghost, medals: medals)
         Task { await play() }
     }
 

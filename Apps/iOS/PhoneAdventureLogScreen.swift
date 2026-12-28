@@ -579,6 +579,7 @@ struct PhoneWorkoutRow: View {
                         if PhoneNewBestPresentation.approvedArtworkAvailable, workout.hasNewBest {
                             PhoneNewBestRosette(size: 22).padding(.vertical, -1)
                         }
+                        if let holder = workout.medal { MedalMark(medal: holder.medal, isCoin: true, size: 22).padding(.vertical, -1) }
                     }
 
                     Text(PhoneLogFormat.workoutDate(workout.endedAt))
@@ -799,6 +800,7 @@ struct PhoneWorkoutDetailScreen: View {
             }
 
             PhoneWorkoutNewBests(detail: detail, depth: depth + 1)
+            PhoneWorkoutMedals(medals: detail.medals ?? [])
 
             PhoneWorkoutXPContext(debit: detail.recoveryEnergyDebit ?? summary.recoveryEnergyDebit,
                                   outcome: detail.recoveryEnergyXP ?? summary.recoveryEnergyXP,

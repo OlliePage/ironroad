@@ -16,6 +16,15 @@ extension Medal {
         }
     }
 
+    /// Its line in the chart, where the others' colours would be too bright.
+    var line: Color {
+        switch self {
+        case .gold: Color(hex: 0xF7C93C)
+        case .silver: Color(hex: 0xD2DBE2)
+        case .bronze: Color(hex: 0xD98A4C)
+        }
+    }
+
     /// Turns the player's own figure into a ghost of this metal.
     var tint: ColorMatrix {
         switch self {

@@ -8,12 +8,12 @@ import Testing
 
 @Suite("The distance track beside a recorded run")
 struct SQLiteActivityTrackStoreTests {
-    private static let now = Date(timeIntervalSince1970: 1_798_000_000)
-    private static let friend = try! UserID("friend")
+    static let now = Date(timeIntervalSince1970: 1_798_000_000)
+    static let friend = try! UserID("friend")
 
-    private static func uuid(_ number: Int) -> String { "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3" + String(format: "%02x", number) }
+    static func uuid(_ number: Int) -> String { "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3" + String(format: "%02x", number) }
 
-    private struct World {
+    struct World {
         let database: IronroadDatabase
         let store: SQLiteActivityTrackStore
 
@@ -30,12 +30,12 @@ struct SQLiteActivityTrackStoreTests {
 
         /// A half-hour run, as Apple Health's copy of it arrives.
         @discardableResult
-        func run(_ number: Int, hoursAgo: Double, later: Double = 0, metres: Double? = 5_000,
-                 for user: UserID = .owner) async throws -> HealthActivityReceiptPayload? {
+        func run(_ number: Int, hoursAgo: Double, later: Double = 0, metres: Double? = 5_000, seconds: Double = 1_800,
+                 _ activity: ActivityType = .running, for user: UserID = .owner) async throws -> HealthActivityReceiptPayload? {
             let start = now.addingTimeInterval(-hoursAgo * 3_600 + later)
             let sent = HealthActivitySubmission(
-                submissionID: "health-\(uuid(number))", workoutUUID: uuid(number), sourceRevision: 1, activity: .running,
-                startedAt: start, endedAt: start.addingTimeInterval(1_800), activeSeconds: 1_800, distanceMetres: metres,
+                submissionID: "health-\(uuid(number))", workoutUUID: uuid(number), sourceRevision: 1, activity: activity,
+                startedAt: start, endedAt: start.addingTimeInterval(seconds), activeSeconds: seconds, distanceMetres: metres,
                 averageWatts: nil, method: metres == nil ? .durationEstimate : .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6)
             switch try await SQLiteHealthActivityStore(database: database)
                 .record(sent, record: HealthActivities.validate(sent, now: now), receivedAt: now, for: user) {
@@ -297,7 +297,8 @@ struct SQLiteActivityTrackStoreTests {
         try await world.older(1, hoursAgo: 40, metres: 20_000, kind: .cycling)
         try await world.older(2, hoursAgo: 50, metres: 20_000, kind: .indoorCycling)
         func efforts(_ kind: MedalKind) async throws -> [MedalEffort] {
-            try await world.database.writer.read { try readActivityEfforts(kind: kind, in: $0, for: .owner) }
+            let activity: ActivityType = kind == .running ? .running : .cycling
+            return try await world.database.writer.read { medalEfforts(try readPastEfforts(activity, in: $0, for: .owner), kind) }
         }
         let runs = try await efforts(.running)
         #expect(runs.map(\.metres) == [3_000, 3_000] && Set(runs.map(\.id)).count == 2 && Set(runs.map(\.workoutID)) == ["plain"])
