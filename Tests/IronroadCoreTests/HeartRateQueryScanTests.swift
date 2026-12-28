@@ -6,11 +6,12 @@ import Testing
 /// and a release waits for the iPhone tests.
 @Suite("Heart-rate query scan")
 struct HeartRateQueryScanTests {
-    /// The second shows the player their own heart during a run recorded here,
-    /// and hears it from that run's session alone.
-    private static let readers = ["HealthKitWorkoutClient.swift", "SessionHeartRateSource.swift"]
+    /// The first is bounded by one workout. The others show the player their own
+    /// heart during a run recorded here or a lift on the Watch, each from that
+    /// workout's own session alone, and never send it.
+    private static let readers = ["HealthKitWorkoutClient.swift", "SessionHeartRateSource.swift", "WatchWorkoutSession.swift"]
 
-    @Test("Heart rate is read in two files, each bounded by a workout")
+    @Test("Heart rate is read in three files, each bounded by a workout")
     func noUnscopedHeartRateQueryExists() throws {
         // Decision 16's guard: ambient heart rate never scores. The workout
         // client's sample query is bounded by one workout's interval. The
@@ -26,7 +27,7 @@ struct HeartRateQueryScanTests {
                 readers.append(url.lastPathComponent)
             }
         }
-        // Naming the two as well shows that the scan really read the apps.
+        // Naming them as well shows that the scan really read the apps.
         #expect(readers.sorted() == Self.readers, "heart rate is read somewhere else: \(readers)")
     }
 }

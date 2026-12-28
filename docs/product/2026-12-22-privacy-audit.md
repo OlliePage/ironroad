@@ -66,8 +66,9 @@ files on an operator's computer or the test servers. The guide says what to do a
 
 ## From Apple Health
 
-Every request but two is read-only. A lift logged in Ironroad is saved to Health as a strength workout: its start, its end
-and Ironroad's ID for it (`LiftHealthWriter.swift`). A run is the second, below. The others ask to read and nothing else (`toShare: []`: `HealthKitWorkoutClient.swift:119`,
+Every request but three is read-only: the iPhone's for a lift, the Watch's for a lift done on it ("A lift on the Watch", below), and
+the one for a run recorded in Ironroad, also below. A lift logged in Ironroad is saved to Health as a strength workout: its start, its end
+and Ironroad's ID for it (`LiftHealthWriter.swift`). The others ask to read and nothing else (`toShare: []`: `HealthKitWorkoutClient.swift:119`,
 `HealthKitSleepClient.swift:48`, `HealthKitMindfulClient.swift:68`, `HealthKitBodyMassClient.swift:79`).
 Each switch starts off (`CardioAwardPersistence.swift:252`, `RecoveryEnergyPersistence.swift:68`,
 `PrayerAwardPersistence.swift:60`, `BodyMassHealthSyncPersistence.swift:90`).
@@ -118,6 +119,10 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   heart rate, sleep or date of birth. It follows the iPhone's switch, asks only when the player taps, and looks
   back no further than the day that was. Outings not sent yet wait in a file left out of backups; turning off
   "Recorded workouts" or "Watch can make changes" deletes them.
+- **A lift on the Watch (added 28 December 2026):** Apple's own workout session reads heart rate and active
+  energy while the lift goes on (`Apps/watchOS/Train/WatchWorkoutSession.swift`). The page shows the newest heart
+  rate for ten seconds. Ironroad neither keeps nor sends it. At the end the session saves one strength workout to
+  Health, with those readings and Ironroad's id for it. The server gets the sets, by the Watch's own key.
 
 ### 2. Heart rate
 

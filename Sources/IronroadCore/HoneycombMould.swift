@@ -84,7 +84,7 @@ public enum HoneycombMould {
 public struct WatchHoneycombMetrics: Sendable, Equatable {
     public enum Position: CaseIterable, Hashable, Sendable {
         case topLeading, topTrailing, middleLeading, centre, middleTrailing
-        case bottomLeading, bottomTrailing, secondaryTop, secondaryBottom
+        case bottomLeading, bottomTrailing, secondaryTop, secondaryBottom, secondaryBottomLeading
     }
 
     public let includesSecondaryCells: Bool
@@ -204,6 +204,7 @@ public struct WatchHoneycombMetrics: Sendable, Equatable {
         case .bottomTrailing: offset(for: HoneycombMould.FaceDirection.bottomTrailing)
         case .secondaryTop: .init(x: 0, y: -HoneycombMould.rootThree * (tileWidth + gap))
         case .secondaryBottom: .init(x: 0, y: HoneycombMould.rootThree * (tileWidth + gap))
+        case .secondaryBottomLeading: .init(x: -(tileWidth + gap), y: HoneycombMould.rootThree * (tileWidth + gap))
         }
     }
 }

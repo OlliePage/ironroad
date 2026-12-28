@@ -1,0 +1,303 @@
+import IronroadCore
+import SwiftUI
+
+/// One set: its weight and its count on two drums that the crown turns, and
+/// one large tick.
+struct WatchSetScreen: View {
+    let train: WatchTrain
+    let row: LiveWorkout.RowReference
+    @State private var crown = 0.0
+    @State private var notch = 0
+    @State private var isChoosingKind = false
+    @FocusState private var hasCrown: Bool
+
+    var body: some View {
+        if isChoosingKind, let block = train.workout?.block(row.block), let index = block.rows.firstIndex(where: { $0.id == row.row }) {
+            WatchSetKindPage(kinds: block.rows.map(\.set.kind), index: index) { choice in
+                isChoosingKind = false
+                switch choice {
+                case .kind(let kind): train.choose(kind: kind)
+                case .remove: train.removeSet()
+                case .leave: break
+                }
+            }
+        } else if let page = train.presentation(), let block = page.workout.block(row.block), let set = page.workout.row(row) {
+            WatchTrainPage { scale in
+                head(page, block, set, scale)
+                if page.kind(block) == .distance, train.isTiming {
+                    // The clock moves by itself, so nothing here waits for a touch.
+                    TimelineView(.periodic(from: page.workout.distanceClock?.startedAt ?? .now, by: 1)) { moment in
+                        drums(page, block, set, scale, clocked: page.workout.distanceClock.map { train.time(moment.date).timeIntervalSince($0.startedAt) })
+                    }
+                } else {
+                    drums(page, block, set, scale, clocked: nil)
+                }
+                foot(page.kind(block), set, scale)
+            }
+            .focusable(set.loggedAt == nil)
+            .focused($hasCrown)
+            .digitalCrownRotation($crown, from: -100_000, through: 100_000, by: 1, sensitivity: .low, isContinuous: false,
+                                  isHapticFeedbackEnabled: true)
+            .onChange(of: crown) { _, place in
+                let next = Int(place.rounded())
+                guard next != notch else { return }
+                train.turn(by: next - notch)
+                notch = next
+            }
+            .onAppear { hasCrown = true }
+            .onChange(of: row) { hasCrown = true }
+            .containerIdentifier("watch.train.set")
+        }
+    }
+
+    private func head(_ page: LiveWorkoutPresentation, _ block: LiveWorkout.Block, _ set: LiveWorkout.SetRow, _ scale: WatchBoardScale) -> some View {
+        let name = page.name(block), isLong = name.count > 17
+        return ZStack(alignment: .topLeading) {
+            Button { train.showOverview() } label: { arrow(isForward: false, scale, 9, 14, 2.8) }
+                .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 30, height: 30, corner: 15))
+                .placed(scale, 14, 9, 30, 30)
+                .accessibilityIdentifier("watch.train.back")
+            Button { isChoosingKind = true } label: {
+                HStack(spacing: scale(5)) {
+                    WatchSetBlocks(block: block, shown: row.row, scale: scale, width: 15, height: 7, room: 84)
+                    if set.set.kind != "normal", let mark = mark(block) {
+                        Text(mark).font(IronroadStyle.gameFont(size: scale(15))).foregroundStyle(WatchTrainColour.quiet)
+                    }
+                }
+                .frame(width: scale(96), height: scale(34), alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .placed(scale, 52, 6.5, 96, 34, alignment: .leading)
+            .accessibilityIdentifier("watch.train.set.kind")
+            Text(name)
+                .font(IronroadStyle.gameFont(size: scale(isLong ? 16 : 22)))
+                .foregroundStyle(WatchTrainColour.cream)
+                .lineLimit(2)
+                .minimumScaleFactor(0.6)
+                .placed(scale, 14, isLong ? 40 : 44, 182, isLong ? 40 : 26, alignment: .leading)
+        }
+    }
+
+    /// "W", "F" or "D", where the set is not an ordinary one.
+    private func mark(_ block: LiveWorkout.Block) -> String? {
+        guard let index = block.rows.firstIndex(where: { $0.id == row.row }) else { return nil }
+        return SetComparison.marks(block.rows.map(\.set.kind))[index]
+    }
+
+    private func arrow(isForward: Bool, _ scale: WatchBoardScale, _ width: CGFloat, _ height: CGFloat, _ line: CGFloat) -> some View {
+        WatchTrainArrow(isForward: isForward).stroke(Color(hex: 0xFFE7B0), lineWidth: scale(line))
+            .frame(width: scale(width * 0.6), height: scale(height * 0.75))
+    }
+
+    // MARK: - The drums
+
+    @ViewBuilder
+    private func drums(_ page: LiveWorkoutPresentation, _ block: LiveWorkout.Block, _ set: LiveWorkout.SetRow, _ scale: WatchBoardScale,
+                       clocked: TimeInterval?) -> some View {
+        let kind = page.kind(block), figures = train.figures(row), isOpen = set.loggedAt == nil
+        if let first = train.drum(.first, row) {
+            WatchDrum(drum: first, isLit: isOpen && train.lit == .first, scale: scale) { value, isChosen in
+                kind == .distance ? WorkoutLogCopy.number(value) + (isChosen ? " m" : "")
+                    : (WorkoutLogCopy.weight(value, kind: kind) ?? "") + (isChosen ? " kg" : "")
+            }
+            .onTapGesture { if isOpen { train.lit = .first } }
+            .placed(scale, 9, 84, 92, 88)
+            .accessibilityIdentifier("watch.train.drum.weight")
+        }
+        if let second = train.drum(.second, row) {
+            let hasOne = train.drum(.first, row) == nil
+            let running = clocked.map { CrownDrum(value: max(0, $0.rounded(.down)), step: 1, range: 0...LoggedWorkoutLimits.length) }
+            WatchDrum(drum: figures.hasOwnTime ? second : running ?? second, isLit: isOpen && train.lit == .second, scale: scale) { value, _ in
+                kind == .timed || kind == .distance ? WorkoutLogCopy.clock(value) : "× \(Int(value))"
+            }
+            .onTapGesture { if isOpen { train.lit = .second } }
+            .placed(scale, hasOne ? 38 : 107, 84, hasOne ? 132 : 92, 88)
+            .accessibilityIdentifier("watch.train.drum.count")
+        }
+    }
+
+    // MARK: - The foot
+
+    private func foot(_ kind: LiftEntryKind, _ set: LiveWorkout.SetRow, _ scale: WatchBoardScale) -> some View {
+        ZStack(alignment: .topLeading) {
+            step(-1, scale).placed(scale, 10, 183, 36, 42)
+            step(1, scale).placed(scale, 162, 183, 36, 42)
+            if set.loggedAt == nil {
+                Button { train.tick() } label: {
+                    if kind == .timed || kind == .distance {
+                        Text(kind == .distance && (train.isTiming || train.figures(row).hasOwnTime) ? WorkoutLogCopy.doneOnWatch : WorkoutLogCopy.startOnWatch)
+                    } else {
+                        WatchTrainTick().stroke(WatchTrainColour.figure, lineWidth: scale(5.7)).frame(width: scale(27), height: scale(18))
+                    }
+                }
+                .buttonStyle(WatchTrainButtonStyle(look: .gold, scale: scale, width: 100, height: 50, corner: 15, text: 22))
+                .placed(scale, 54, 179, 100, 50)
+                .accessibilityIdentifier("watch.train.tick")
+            } else if train.canUndo {
+                Button(WorkoutLogCopy.undo) { train.undo() }
+                    .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 100, height: 50, corner: 15, text: 22))
+                    .placed(scale, 54, 179, 100, 50)
+                    .accessibilityIdentifier("watch.train.undo")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func step(_ way: Int, _ scale: WatchBoardScale) -> some View {
+        if train.neighbour(way) != nil {
+            Button { train.move(way) } label: { arrow(isForward: way > 0, scale, 10, 16, 2.5) }
+                .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 36, height: 42, corner: 12))
+                .accessibilityIdentifier(way > 0 ? "watch.train.next" : "watch.train.previous")
+        }
+    }
+}
+
+/// A shaded drum: the chosen figure between two bronze lines, the one before
+/// it above and the one after it below.
+struct WatchDrum: View {
+    let drum: CrownDrum
+    let isLit: Bool
+    let scale: WatchBoardScale
+    let words: (_ value: Double, _ isChosen: Bool) -> String
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: scale(12))
+        VStack(spacing: 0) {
+            side(drum.above).opacity(0.6).frame(height: scale(27))
+            WatchTrainColour.line.frame(height: 1)
+            IronroadStyle.numberText(words(drum.value, true), size: scale(33))
+                .foregroundStyle(isLit ? WatchTrainColour.figure : WatchTrainColour.cream)
+                .lineLimit(1).minimumScaleFactor(0.55)
+                .padding(.horizontal, scale(4))
+                .frame(maxWidth: .infinity).frame(height: scale(33))
+            WatchTrainColour.line.frame(height: 1)
+            side(drum.below).frame(height: scale(26))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(LinearGradient(stops: [
+            .init(color: Color(hex: 0x070503), location: 0), .init(color: Color(hex: 0x241C11), location: 0.32),
+            .init(color: Color(hex: 0x33291A), location: 0.5), .init(color: Color(hex: 0x241C11), location: 0.68),
+            .init(color: Color(hex: 0x070503), location: 1)], startPoint: .top, endPoint: .bottom))
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(isLit ? WatchTrainColour.figure : Color(hex: 0x6D5A38), lineWidth: isLit ? 2 : 1) }
+        .contentShape(shape)
+    }
+
+    private func side(_ value: Double?) -> some View {
+        IronroadStyle.numberText(value.map { words($0, false) } ?? "", size: scale(18))
+            .foregroundStyle(WatchTrainColour.quiet).lineLimit(1).minimumScaleFactor(0.6)
+    }
+}
+
+/// What sort of set it is, and the way to take it out. One tap does it.
+struct WatchSetKindPage: View {
+    enum Choice { case kind(String), remove, leave }
+    let kinds: [String]
+    let index: Int
+    let choose: (Choice) -> Void
+
+    var body: some View {
+        WatchTrainPage { scale in
+            ScrollView {
+                VStack(spacing: scale(6)) {
+                    HStack(spacing: scale(8)) {
+                        Button { choose(.leave) } label: {
+                            WatchTrainArrow(isForward: false).stroke(Color(hex: 0xFFE7B0), lineWidth: scale(2.8)).frame(width: scale(5.4), height: scale(10.5))
+                        }
+                        .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 30, height: 30, corner: 15))
+                        Text(WorkoutLogCopy.setType).font(IronroadStyle.gameFont(size: scale(18))).foregroundStyle(WatchTrainColour.heading)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.leading, scale(14))
+                    row("warmup", WorkoutLogCopy.warmUp, scale)
+                    row("normal", WorkoutLogCopy.normalSet, scale)
+                    row("failure", WorkoutLogCopy.failureSet, scale)
+                    row("dropset", WorkoutLogCopy.dropSet, scale)
+                    Button(WorkoutLogCopy.removeSet) { choose(.remove) }
+                        .buttonStyle(WatchTrainButtonStyle(look: .red, scale: scale, width: 184, height: 40, text: 18))
+                        .accessibilityIdentifier("watch.train.kind.remove")
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, scale(9)).padding(.bottom, scale(20))
+            }
+            .scrollIndicators(.hidden)
+        }
+        .containerIdentifier("watch.train.kind")
+    }
+
+    private func row(_ kind: String, _ words: String, _ scale: WatchBoardScale) -> some View {
+        Button { choose(.kind(kind)) } label: {
+            HStack {
+                Text(words)
+                Spacer(minLength: 0)
+                if kinds[index] == kind {
+                    WatchTrainTick().stroke(WatchTrainColour.done, lineWidth: scale(3.5)).frame(width: scale(16), height: scale(11))
+                }
+            }
+            .padding(.horizontal, scale(14))
+        }
+        .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 184, height: 40, text: 18))
+        .accessibilityIdentifier("watch.train.kind.\(kind)")
+    }
+}
+
+/// A hold going on: a green line round the edge, the seconds left, and two buttons.
+struct WatchHoldScreen: View {
+    let train: WatchTrain
+    let hold: HoldClock
+
+    var body: some View {
+        WatchTrainPage { scale in
+            TimelineView(.periodic(from: hold.tappedAt, by: 1)) { moment in
+                let phase = hold.phase(at: train.time(moment.date))
+                ZStack(alignment: .topLeading) {
+                    WatchEdgeRing(share: fill(phase), colour: WatchTrainColour.done, scale: scale)
+                    Text(name).font(IronroadStyle.gameFont(size: scale(name.count > 17 ? 16 : 20))).foregroundStyle(WatchTrainColour.cream)
+                        .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
+                        .placed(scale, 22, 32, 164, 40)
+                    Text(figure(phase)).font(IronroadStyle.gameFont(size: scale(72)))
+                        .foregroundStyle(isGettingReady(phase) ? WatchTrainColour.cream : WatchTrainColour.figure).outlined(scale(2))
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .placed(scale, 10, 74, 188, 66)
+                    if isGettingReady(phase) {
+                        Text(WorkoutLogCopy.getIntoPlace).font(IronroadStyle.gameFont(size: scale(18))).foregroundStyle(WatchTrainColour.quiet)
+                            .placed(scale, 10, 142, 188, 24)
+                    }
+                }
+            }
+            Button(WorkoutLogCopy.stop) { train.stopHold() }
+                .buttonStyle(WatchTrainButtonStyle(look: .gold, scale: scale, width: 96, height: 46, corner: 15))
+                .placed(scale, 18, 176, 96, 46)
+                .accessibilityIdentifier("watch.train.hold.stop")
+            Button("+\(HoldClock.longerBy) s") { train.holdLonger() }
+                .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 68, height: 46, corner: 15, text: 18))
+                .placed(scale, 122, 176, 68, 46)
+                .accessibilityIdentifier("watch.train.hold.longer")
+        }
+        .containerIdentifier("watch.train.hold")
+    }
+
+    private var name: String {
+        guard let page = train.presentation(), let block = page.workout.block(hold.row.block) else { return "" }
+        return page.name(block)
+    }
+
+    private func isGettingReady(_ phase: HoldClock.Phase) -> Bool { if case .gettingReady = phase { true } else { false } }
+
+    private func figure(_ phase: HoldClock.Phase) -> String {
+        switch phase {
+        case .gettingReady(let seconds): String(seconds)
+        case .holding(_, let left, _): WorkoutLogCopy.clock(Double(left))
+        case .done: WorkoutLogCopy.clock(0)
+        }
+    }
+
+    private func fill(_ phase: HoldClock.Phase) -> Double {
+        switch phase {
+        case .gettingReady: 0
+        case .holding(_, _, let fill): fill
+        case .done: 1
+        }
+    }
+}

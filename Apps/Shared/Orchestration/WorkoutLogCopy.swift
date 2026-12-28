@@ -188,6 +188,13 @@ public enum WorkoutLogCopy {
     }
     public static func keep(_ count: Int) -> String { count == 1 ? "Keep it" : "Keep them" }
 
+    // On the Watch, whose pages have room for a word where the iPhone has a line.
+    public static let routines = "Routines", newRoutine = "New", undo = "Undo", saveOnWatch = "Save workout", startOnWatch = "Start"
+    public static let discardThis = "Discard this workout?", doneOnWatch = "Done", keepOneOnWatch = "Keep one"
+    public static func exercises(_ count: Int) -> String { count == 1 ? "1 exercise" : "\(count) exercises" }
+    /// What Discard takes: "16 sets and 12,450 XP will go".
+    public static func willGo(sets count: Int, xp: String?) -> String { sets(count) + (xp.map { " and \($0) XP" } ?? "") + " will go" }
+
     /// "52 min", to the nearest, because the seconds are not shown.
     public static func minutes(_ seconds: TimeInterval) -> String { "\(max(1, Int((seconds / 60).rounded()))) min" }
 
@@ -306,7 +313,8 @@ public enum WorkoutLogCopy {
          advice(.takeOff(10)), advice(.justTheBar), advice(.inEachHand(28)),
          onTheBar(PlateRule.load(15)), onTheBar(PlateRule.load(80.5)),
          xp, moreThanLastTime("879"), bestOneRepMax, struck, beatLastTime, best(104), newBests(2),
-         kinetics(3), openTheChest,
+         kinetics(3), openTheChest, routines, newRoutine, undo, saveOnWatch, startOnWatch, discardThis, doneOnWatch, keepOneOnWatch, exercises(1), exercises(5),
+         willGo(sets: 16, xp: "12,450"), willGo(sets: 1, xp: nil),
          plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)]
             + (LiftRecordKind.allCases.map { RecordLine.record($0, figure: 82.5) } + [.moreThanYouWeigh(kilograms: 82.5)])
                 .flatMap { [recordName($0), recordFigure($0)] }

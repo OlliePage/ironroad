@@ -14398,7 +14398,7 @@
       "id": "sh-train-watch-lifting",
       "area": "shell",
       "title": "Sets, rest and finish on the Watch",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Log each set, rest, and save on the Watch. Hidden until TRAIN joins the launcher.",
       "depends": [
@@ -14407,8 +14407,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-08-lift-from-the-watch.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-watch-lifting — Written, compiled for the Watch and joined with master; waits for the one shared test to run it on a Watch"
     },
     {
       "id": "sh-train-beside-link",

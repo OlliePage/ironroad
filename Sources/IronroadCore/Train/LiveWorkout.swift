@@ -236,7 +236,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         try log(entry, in: current, at: instant)
     }
 
-    mutating func log(_ entry: Entry, in reference: RowReference, at instant: Date) throws {
+    /// Logs one set of the player's own choosing, whatever comes next in the workout.
+    public mutating func log(_ entry: Entry, in reference: RowReference, at instant: Date) throws {
         func holds(_ seconds: Double) -> Bool { seconds >= LoggedWorkoutLimits.shortest && seconds <= LoggedWorkoutLimits.length }
         switch entry {
         case .repetitions(let count):
