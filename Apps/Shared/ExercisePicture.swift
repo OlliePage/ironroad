@@ -386,6 +386,13 @@ enum ExercisePicture {
         "0B841777": "ExerciseShrugBarbell", // Shrug (Barbell)
         "DCFF3E9F": "ExerciseSquatDumbbell", // Squat (Dumbbell)
         "B09A1304": "ExerciseOverheadPressSmithMachine", // Overhead Press (Smith Machine)
+
+        // The cleans and snatches, put together the same way (AD-056)
+        "ABB00838": "ExerciseClean", // Clean
+        "BD4E7E53": "ExerciseHangClean", // Hang Clean
+        "FB09C938": "ExerciseSnatch", // Snatch
+        "F99C211D": "ExerciseKettlebellClean", // Kettlebell Clean
+        "89304423": "ExerciseKettlebellSnatch", // Kettlebell Snatch
     ]
 
     static func assetName(templateID: String?) -> String? {

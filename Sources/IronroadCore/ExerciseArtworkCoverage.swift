@@ -66,6 +66,8 @@ public enum ExerciseArtworkCoverage {
         "9E09CEC3", "F4E77594",
         // Put together from drawings already in the app, 28 Dec 2026 (AD-056).
         "3601968B", "DDCC3821", "9694DA61", "0B841777", "DCFF3E9F", "B09A1304",
+        // The cleans and snatches, put together the same way (AD-056).
+        "ABB00838", "BD4E7E53", "FB09C938", "F99C211D", "89304423",
     ]
     /// Deliberate owner exclusions, not an allowlist for unreviewed candidates.
     /// Source: docs/art/2026-09-28-approved-lift-art.json (AD-036).
@@ -86,9 +88,9 @@ public enum ExerciseArtworkCoverage {
         "059E835D": "9237BAD1", // Shoulder Press (Machine Plates): Seated Shoulder Press (Machine), drawn with plates
         "473CF5B8": "72880C57", // Lat Pulldown (Machine): Vertical Traction (Machine)
         "5E1A7777": "C284D923", // Lunge: Reverse Lunge, drawn with nothing in the hands
-        "FB09C938": "F4E77594", // Snatch: Hang Snatch
-        "E22F9358": "F4E77594", // Power Snatch: Hang Snatch
-        "2CFED196": "F4E77594", // Overhead Squat: Hang Snatch, a squat with the bar overhead
+        "C628D768": "BD4E7E53", // Power Clean: Hang Clean, both caught high
+        "E22F9358": "F4E77594", // Power Snatch: Hang Snatch, both caught high
+        "2CFED196": "FB09C938", // Overhead Squat: Snatch, both a full squat with the bar overhead
         "E764B907": "9E09CEC3", // Split Jerk: Clean and Jerk
         "8C9D2928": "7DA843A3", // Yoga: Downward Dog
         "1C34A172": "33EDD7DB", // Hiking: Walking
