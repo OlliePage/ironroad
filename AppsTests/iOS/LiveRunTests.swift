@@ -175,6 +175,38 @@ struct LiveRunTests {
         #expect(sent.activeSeconds == 65 && sent.endedAt.timeIntervalSince(sent.startedAt) == 95)
     }
 
+    @Test("The ghost runs through a pause, and is where it was when the app opens again")
+    func raced() async throws {
+        let device = Device(), run = device.open(Self.steady(60))
+        // As quick as you are, until you stop.
+        let ghost = Ghost(kind: .lastTime, name: "Last time", raceSeconds: 100, distanceMetres: 300, headStartMetres: 0)
+        #expect(await run.start(Self.outdoors, plannedMetres: nil, against: ghost))
+        await device.pass(run, through: 60)
+        #expect(run.body?.race?.gap(at: 60) == 0)
+        run.pause()
+        await device.pass(run, through: 70)
+        #expect(run.body?.race?.gap(at: 70) == -30)
+
+        let again = device.open()
+        await again.load()
+        #expect(again.body?.race?.gap(at: 70) == -30 && again.body?.race?.isPaused == true)
+        // Another one waits just ahead, and sets off with you.
+        again.race(.pace(300, kit: .running))
+        again.resume()
+        #expect(again.body?.race?.gap(at: 70) == -9)
+        await again.discard()
+    }
+
+    @Test("With no distance there is nobody to race")
+    func notRaced() async {
+        let device = Device()
+        device.isMeasured = false
+        let run = device.open()
+        _ = await run.start(Self.outdoors, plannedMetres: nil, against: Ghost.justAhead(kit: .running))
+        #expect(run.body != nil && run.body?.race == nil)
+        await run.discard()
+    }
+
     @Test("The five zones add up to the clock, with a gap in the readings")
     func zones() async throws {
         let device = Device()

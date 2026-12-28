@@ -25,7 +25,10 @@ protocol RunSource: AnyObject, Observable {
     var actions: RunActions { get }
     /// The last change is not on the disk, or the disk could not be read.
     var problem: String? { get }
-    func start(_ aim: RunAim) async
+    /// Whoever can be raced at this. Nil where nothing measures how far it goes.
+    func runsToRace(_ activity: ActivityType) -> RunsToRace?
+    var race: RaceActions { get }
+    func start(_ aim: RunAim, against ghost: Ghost?) async
     func answer(_ answer: ActivityAnswer)
     /// Reads the run before this one.
     func readBefore() async
@@ -37,6 +40,8 @@ protocol RunSource: AnyObject, Observable {
 extension RunSource {
     var problem: String? { nil }
     var settles: String { "" }
+    var race: RaceActions { RaceActions() }
+    func runsToRace(_ activity: ActivityType) -> RunsToRace? { nil }
     func readBefore() async {}
     func settle() async {}
 }
@@ -50,6 +55,14 @@ final class RunDesk {
     private(set) var isSettingUp = false
     /// The page's question or panel is open from the first (contract).
     @ObservationIgnored var isChoosing = false
+    /// So is History, in this order.
+    @ObservationIgnored var history: RunHistoryList.Order?
+    /// Whether a run shows its road or its numbers. It opens on the one used last.
+    var showsRoad = UserDefaults.standard.object(forKey: "ironroad.train.run-shows-road") as? Bool ?? true {
+        didSet { defaults.set(showsRoad, forKey: "ironroad.train.run-shows-road") }
+    }
+    /// Those to race, by what is done. They are read again at every set-up.
+    @ObservationIgnored private var toRace: [ActivityType: RunsToRace] = [:]
     @ObservationIgnored private var isStarting = false
     @ObservationIgnored private let defaults = UserDefaults.standard
 
@@ -58,7 +71,17 @@ final class RunDesk {
     func setUp() {
         guard source != nil else { return }
         aim = .kept(in: defaults)
+        toRace = [:]
         isSettingUp = true
+    }
+
+    /// For the page before START, where the kind can be changed.
+    var runs: RunsToRace? { aim.kind.isIndoor ? nil : runs(for: aim.kind.activity) }
+
+    func runs(for activity: ActivityType) -> RunsToRace? {
+        if let kept = toRace[activity] { return kept }
+        toRace[activity] = source?.runsToRace(activity)
+        return toRace[activity]
     }
 
     func close() { isSettingUp = false }
@@ -68,7 +91,7 @@ final class RunDesk {
         isStarting = true
         aim.keep(in: defaults)
         Task {
-            await source.start(aim)
+            await source.start(aim, against: runs?.ghost)
             isStarting = false
             // Where it could not start, the page stays and says why.
             if source.stage != nil { isSettingUp = false }
@@ -111,7 +134,7 @@ struct TrainRunHost: ViewModifier {
                             page(source, stage)
                         } else {
                             TrainRunSetUp(aim: Binding(get: { desk.aim }, set: { desk.aim = $0 }), refusals: source.refusals(for: desk.aim.kind),
-                                          isPad: isPad, isChoosing: desk.isChoosing, start: desk.start, close: desk.close)
+                                          isPad: isPad, runs: desk.runs, history: desk.history, isChoosing: desk.isChoosing, start: desk.start, close: desk.close)
                         }
                     }
                     .background(IronroadStyle.background.ignoresSafeArea())
@@ -143,7 +166,10 @@ struct TrainRunHost: ViewModifier {
             switch stage {
             case .finish(let saved): finish(source, read(.now), saved)
             case .going, .paused:
-                if isPad {
+                if last.body.race != nil {
+                    TrainRunRacePages(read: read, isPad: isPad, runs: desk.runs(for: last.body.activity),
+                                      showsRoad: Binding(get: { desk.showsRoad }, set: { desk.showsRoad = $0 }), actions: source.actions, race: source.race)
+                } else if isPad {
                     PadTrainRun(isPaused: stage == .paused, read: read, actions: source.actions)
                 } else if stage == .paused {
                     TrainRunPaused(read: read, isPad: false, actions: source.actions)

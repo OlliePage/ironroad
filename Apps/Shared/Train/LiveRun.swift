@@ -78,6 +78,8 @@ final class LiveRun {
     var hasPage: Bool { body != nil || ending != nil }
     var now: Date { services.now() }
     var canRecord: Bool { services.canRecord }
+    /// Whose runs these are.
+    var player: String { services.scope() }
     /// What was written down about the runs recorded here, to send for a fault.
     var trialRecord: URL? { services.trial?.toShare }
 
@@ -182,7 +184,7 @@ final class LiveRun {
     // MARK: - Running
 
     /// START. False when a workout is going already, which is brought forward instead.
-    func start(_ kind: WorkoutRecordingKind, plannedMetres: Double?) async -> Bool {
+    func start(_ kind: WorkoutRecordingKind, plannedMetres: Double?, against ghost: Ghost? = nil) async -> Bool {
         guard services.canRecord, body == nil, !isStarting else { return false }
         isStarting = true
         defer { isStarting = false }
@@ -196,7 +198,10 @@ final class LiveRun {
         var started = RunBody(runID: runID, activity: kind.activity, isIndoor: kind.isIndoor, plannedMetres: plannedMetres, startedAt: at,
                               distanceSource: .typed)
         listen(started)
-        if let distance { started.distanceSource = distance.kind }
+        if let distance {
+            started.distanceSource = distance.kind
+            started.race = RaceState(activity: kind.activity, plannedMetres: plannedMetres, ghost: ghost)
+        }
         body = started
         write()
         services.trial?.begin(kind: kind.activity.rawValue + (kind.isIndoor ? " indoor" : ""), startedAt: at)
@@ -290,6 +295,7 @@ final class LiveRun {
         next.zones.add(next.clock.activeSeconds(at: now) - next.zones.seconds.reduce(0, +), zone: zone(next, at: now))
         body = next
         showPreview()
+        if case .figures(let figures) = preview { body?.reachRace(at: now, worth: figures) } else { body?.reachRace(at: now) }
         if next.clock.activeSeconds(at: now) - writtenAt >= 10 { write() }
     }
 
@@ -319,6 +325,7 @@ final class LiveRun {
         tick()
         let at = now
         body?.clock.pause(at: at)
+        body?.pauseRace(at: at)
         // From here to `resume` the track is level.
         if let metres = body?.metres { body?.reach(metres, at: at) }
         if event == .finished {
@@ -339,12 +346,27 @@ final class LiveRun {
     private func goOn(_ event: TrialEvent.Session) {
         let at = now
         body?.clock.resume(at: at)
+        body?.resumeRace(at: at)
         if let metres = body?.metres { body?.reach(metres, at: at) }
         write()
         services.recorder.resume(at: at)
         distance?.resume(at: at)
         services.trial?.add(.session(event), at: at)
         showPreview()
+    }
+
+    /// Somebody else to run with. They wait just ahead until Resume.
+    func race(_ ghost: Ghost) {
+        guard !isFinishing else { return }
+        body?.race(ghost, at: now)
+        write()
+    }
+
+    /// The ghost a step slower or faster.
+    func stepGhost(isFaster: Bool) {
+        guard !isFinishing else { return }
+        body?.stepRace(isFaster: isFaster, at: now)
+        write()
     }
 
     // MARK: - The finish

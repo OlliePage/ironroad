@@ -15,12 +15,15 @@ struct TrainRunSetUp: View {
     private let runs: RunsToRace?
 
     @State private var isChoosing: Bool
-    @State private var showsHistory = false
+    private let history: RunHistoryList.Order?
+    @State private var showsHistory: Bool
     @Environment(\.workoutMoment) private var moment
 
-    init(aim: Binding<RunAim>, refusals: [String], isPad: Bool, runs: RunsToRace? = nil, isChoosing: Bool = false, start: @escaping () -> Void,
+    init(aim: Binding<RunAim>, refusals: [String], isPad: Bool, runs: RunsToRace? = nil, history: RunHistoryList.Order? = nil, isChoosing: Bool = false, start: @escaping () -> Void,
          close: @escaping () -> Void) {
         self.runs = runs
+        self.history = history
+        _showsHistory = State(initialValue: history != nil)
         _aim = aim
         self.refusals = refusals
         self.isPad = isPad
@@ -76,9 +79,10 @@ struct TrainRunSetUp: View {
         .background(IronroadStyle.background.ignoresSafeArea())
         .overlayPreferenceValue(PanelAnchorKey.self) { anchor in panel(anchor) }
         .overlay {
-            if let runs, showsHistory { TrainRunHistoryPanel(runs: runs) { showsHistory = false } }
+            if let runs, showsHistory { TrainRunHistoryPanel(runs: runs, order: history ?? .newest) { showsHistory = false } }
         }
         .onChange(of: aim.plannedMetres, initial: true) { runs?.plannedMetres = aim.plannedMetres }
+        .onChange(of: runs?.activity) { runs?.plannedMetres = aim.plannedMetres }
         .task(id: runs?.activity) { await runs?.refresh() }
         .containerIdentifier("train.run.setup")
     }

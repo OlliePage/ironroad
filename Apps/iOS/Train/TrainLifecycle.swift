@@ -87,8 +87,8 @@ struct TrainLifecycle: ViewModifier {
             // window made wide must not lose the workout that filled it.
             .onChange(of: place.isWorkoutOpen && isPad, initial: true) { _, isPage in if isPage { openTrain() } }
             #if DEBUG
-            .transformEnvironment(\.workoutInstant) { if TrainFixture.board != nil { $0 = TrainFixture.instant } }
-            .transformEnvironment(\.workoutMoment) { if TrainFixture.board != nil { $0 = TrainFixture.moment } }
+            .transformEnvironment(\.workoutInstant) { if TrainFixture.board != nil, !WrittenRace.plays { $0 = TrainFixture.instant } }
+            .transformEnvironment(\.workoutMoment) { if TrainFixture.board != nil, !WrittenRace.plays { $0 = TrainFixture.moment } }
             #endif
     }
 }

@@ -97,7 +97,7 @@ final class RunsToRace {
         guard let client = services.client() else { return }
         var runs: [RunHistoryItem] = [], next: String?
         repeat {
-            guard let page = try? await client.runHistory(activity, before: next) else { return }
+            guard let page = try? await client.activityHistory(kind: activity, limit: RunHistoryPayload.limits.upperBound, before: next) else { return }
             runs += page.items
             next = page.next
         } while next != nil && runs.count < Self.mostRuns
@@ -120,7 +120,7 @@ final class RunsToRace {
     private func readTracks() async {
         for run in offers.compactMap(\.item) where kept.tracks[run.id] == nil {
             var track: ActivityTrackPayload?
-            if run.hasTrack, let recordID = run.recordID { track = try? await services.client()?.activityTrack(recordID) }
+            if run.hasTrack, let recordID = run.recordID { track = try? await services.client()?.activityTrack(recordID: recordID) }
             if track == nil, !run.hasTrack { track = await services.health(run) }
             guard let track else { continue }
             kept.tracks[run.id] = track
@@ -142,18 +142,5 @@ final class RunsToRace {
     private func keep() {
         try? FileManager.default.createDirectory(at: services.directory, withIntermediateDirectories: true)
         try? JSONEncoder().encode(kept).write(to: file, options: .atomic)
-    }
-}
-
-extension SkillsAPIClient {
-    func runHistory(_ activity: ActivityType, before: String? = nil) async throws -> RunHistoryPayload {
-        var request = readRequest(path: ["activities", "history"])
-        request.url?.append(queryItems: [.init(name: "kind", value: activity.rawValue), .init(name: "limit", value: "\(RunHistoryPayload.limits.upperBound)")]
-            + (before.map { [.init(name: "before", value: $0)] } ?? []))
-        return try await sendAPI(request, as: RunHistoryPayload.self)
-    }
-
-    func activityTrack(_ recordID: String) async throws -> ActivityTrackPayload {
-        try await sendAPI(readRequest(path: ["activities", "track", recordID]), as: ActivityTrackPayload.self)
     }
 }

@@ -48,6 +48,10 @@ enum TrainFixture {
         case runPlain = "RunPlain", runBare = "RunBare", runLooking = "RunLooking", runClock = "RunClock", runHeld = "RunHeld"
         case runDoneRun = "RunDoneRun", runDoneWalk = "RunDoneWalk", runDoneAsk = "RunDoneAsk", runDoneNoSignal = "RunDoneNoSignal"
         case runDoneSame = "RunDoneSame", runDoneDiscard = "RunDoneDiscard", runSavedRun = "RunSavedRun", runSavedWalk = "RunSavedWalk", runDonePlain = "RunDonePlain"
+        // Theirs are in `WrittenRace`.
+        case run = "Run", runBehind = "RunBehind", runFar = "RunFar", runPass = "RunPass", runPause = "RunPause", runGhost = "RunGhost"
+        case pickDone = "PickDone", pickFast = "PickFast", pickHistory = "PickHist", pickNear = "PickNear", pickPace = "PickPace"
+        case pickNobody = "PickNobody", pickRun = "PickRun"
         case padRunPick = "PadRunPick", padRunPlain = "PadRunPlain", padRunHeart = "PadRunHeart", padRunTall = "PadRunTall"
         case padRunNarrow = "PadRunNarrow", padRunHeld = "PadRunHeld", padRunDone = "PadRunDone", padRunDoneAsk = "PadRunDoneAsk"
         case padRunDoneNoSignal = "PadRunDoneNoSignal", padRunDoneSame = "PadRunDoneSame", padRunSaved = "PadRunSaved"
@@ -86,6 +90,10 @@ enum TrainFixture {
         case .rush, .padRush: 0.75
         case .padRushUp: 2.6
         case .rushUp: 4.3
+        // As dark as it gets, and long after the two presses.
+        case .runPause: 0.4
+        case .runGhost: 42
+        case .some(let board) where board.isRace && !board.setsUpRun: 0
         case .some(let board) where board.isPaid || board.isRun: 60
         default: nil
         }
@@ -108,7 +116,9 @@ enum TrainFixture {
     @MainActor
     static func arrange(_ place: TrainPlace) {
         if let board, board.isRun {
-            place.run.source = RunProof(board, at: instant)
+            place.run.source = board.isRace ? WrittenRace(board, at: instant, moment: moment ?? 0) : RunProof(board, at: instant)
+            place.run.showsRoad = board != .runPlain
+            place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest][board]
             place.run.isChoosing = board == .runDoneDiscard
             if board.setsUpRun {
                 var aim = RunAim()

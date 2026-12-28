@@ -10,6 +10,19 @@ extension RunBody {
                    speed: pace.pace.map { 1_000 / $0 } ?? JourneyKit.kit(for: activity).usualSpeed, ahead: ahead, reached: reached) ?? []
     }
 
+    /// The same, with the levels by the XP on screen.
+    @discardableResult
+    public mutating func reachRace(at now: Date, worth: RunPreviewFigures?) -> [LevelPassed] {
+        guard let worth, let metres else { return reachRace(at: now) }
+        let ahead = worth.nextLevel.map { [LevelAhead(skill: $0.skill, level: $0.level, atMetres: metres + $0.metresAway)] } ?? []
+        let reached = (figures?.totalsBefore ?? []).compactMap { row -> (skill: Skill, level: Int)? in
+            guard let skill = Skill(rawValue: row.skill), let xp = worth.bySkill[skill] else { return nil }
+            let total = SkillTotals(skill: skill, earned: row.earned, granted: row.granted, decayed: row.decayed, muscleMemory: row.muscleMemory).total
+            return (skill, SkillTotals.level(forTotal: total + xp))
+        }
+        return reachRace(at: now, ahead: ahead, reached: reached.sorted { worth.bySkill[$0.skill] ?? 0 > worth.bySkill[$1.skill] ?? 0 })
+    }
+
     public mutating func pauseRace(at now: Date) { race?.pause(atRaceSeconds: clock.raceSeconds(at: now)) }
     public mutating func resumeRace(at now: Date) { race?.resume(atRaceSeconds: clock.raceSeconds(at: now)) }
     public mutating func race(_ ghost: Ghost, at now: Date) { race?.choose(ghost, atRaceSeconds: clock.raceSeconds(at: now)) }

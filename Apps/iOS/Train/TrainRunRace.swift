@@ -8,6 +8,29 @@ struct RaceActions {
     var choose: (Ghost) -> Void = { _ in }
 }
 
+/// A race on its road or in numbers, whichever the player looked at last.
+struct TrainRunRacePages: View {
+    let read: (Date) -> RunReading
+    let isPad: Bool
+    /// Who can be changed to while it is held.
+    let runs: RunsToRace?
+    @Binding var showsRoad: Bool
+    let actions: RunActions
+    let race: RaceActions
+
+    var body: some View {
+        if showsRoad {
+            TrainRunRace(read: read, isPad: isPad, offers: runs?.offers ?? [], ghost: { runs?.ghost(for: $0) }, showsRoad: $showsRoad,
+                         actions: actions, race: race)
+        } else if read(.now).body.clock.isPaused {
+            TrainRunPaused(read: read, isPad: isPad, actions: actions)
+                .overlay(alignment: .topTrailing) { TrainRunViewSwitch(showsRoad: $showsRoad).padding(.top, isPad ? 24 : 8).padding(.trailing, isPad ? 28 : 14) }
+        } else {
+            TrainRunNumbers(read: read, isPad: isPad, actions: actions, showsRoad: $showsRoad)
+        }
+    }
+}
+
 /// A run on its road, going or held: boards `Run` and `RunPause`. It is one
 /// page for both, so that the road you were on is the road that grows dark.
 struct TrainRunRace: View {
@@ -65,7 +88,7 @@ struct TrainRunRace: View {
         }
         .frame(height: 78)
         .padding(.top, 18)
-        RaceFigures(reading: reading, page: page).padding(.top, 18)
+        RaceFigures(page: page).padding(.top, 18)
         if body.clock.isPaused {
             TrainGhostControls(ghost: body.race?.race.ghost, offers: offers, step: race.step,
                                choose: { ghost($0).map(race.choose) }, stayAhead: { race.choose(.justAhead(kit: .kit(for: body.activity))) })
@@ -103,26 +126,21 @@ struct TrainRunRace: View {
 /// The time, your pace and the last kilometre: green when it was as quick as
 /// the ghost's own average, whoever is in front.
 private struct RaceFigures: View {
-    let reading: RunReading
     let page: RunNumbers
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             figure(page.clock, page.paused == nil ? RunCopy.time : RunCopy.pausedHead, IronroadStyle.cream, "train.run.clock")
-            if let pace = page.pace { figure(pace, RunCopy.pace, colour(reading.body.pace.pace), "train.run.pace") }
-            if let last = reading.body.splits.last {
-                figure(PaceUnit.perKilometre.figure(last.seconds), RaceWords.kilometre(last.kilometre), colour(last.seconds), "train.run.last-split")
+            if let pace = page.pace { figure(pace, RunCopy.pace, colour(page.isFast), "train.run.pace") }
+            if let last = page.splits.last {
+                figure(last.time, RaceWords.kilometre(last.kilometre), colour(last.isFast), "train.run.last-split")
             } else if let average = page.average {
                 figure(average, RunCopy.average, IronroadStyle.cream, "train.run.average")
             }
         }
     }
 
-    private func colour(_ pace: Double?) -> Color {
-        let ghost = reading.body.race?.race.ghost.flatMap { $0.kind == .justAhead ? nil : $0.secondsPerKilometre }
-        guard let pace, let against = ghost ?? TrainRunRace.average(reading) else { return IronroadStyle.cream }
-        return pace.rounded() <= against.rounded() ? IronroadStyle.progress : IronroadStyle.lagging
-    }
+    private func colour(_ isFast: Bool) -> Color { isFast ? IronroadStyle.progress : IronroadStyle.lagging }
 
     private func figure(_ words: String, _ caption: String, _ colour: Color, _ id: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
