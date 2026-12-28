@@ -608,7 +608,8 @@ final class LiveRun {
         // The page is read in a pause of its own, whatever is said of the one before it.
         if body?.unclaimed != nil, let end = body?.finishPressedAt { body?.clock.pauseAfresh(from: end) }
         body?.finishPressedAt = nil
-        (body?.typedMetres, body?.typedWatts) = (nil, nil)
+        body?.typedMetres = nil
+        body?.typedWatts = nil
         body?.save = .running
         // Its sources are gone if the app was closed on the finish.
         if let body, distance == nil, listening.isEmpty {
