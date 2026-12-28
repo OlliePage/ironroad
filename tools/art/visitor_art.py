@@ -1,4 +1,4 @@
-"""Put the approved visitor pictures into the app: two scenes, and two rewards cut from their backgrounds.
+"""Put the approved visitor pictures into the app: the scenes, and the rewards cut from their backgrounds.
 
     uv run --no-project --with pillow python tools/art/visitor_art.py
 
@@ -16,7 +16,8 @@ from PIL import Image, ImageCms
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "design/concepts/random-events/2026-12-28-visitor-choices"
 RECORD = SOURCE / "exports.json"
-SCENES = {"drystone-waller": "VisitorQuarrymanBackdrop", "gatepost": "VisitorIronbellyBackdrop"}
+SCENES = {"drystone-waller": "VisitorQuarrymanBackdrop", "gatepost": "VisitorIronbellyBackdrop",
+          "floating-llama": "VisitorFloatingLlamaBackdrop", "withy": "VisitorWillowBackdrop"}
 # The picture, and a point inside each hole that the background shows through.
 REWARDS = {
     "reward-ring": ("Item_quarryman_ring", [(539, 601)]),

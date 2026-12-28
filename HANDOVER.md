@@ -5,7 +5,7 @@
 > plans, the designs and the worktrees. Players have **build 3640 and Server v54** ([the record](docs/operations/2026-12-28-train-v54-release.md)).
 
 **THREE HEALTH VISITORS ARE BUILT AND SWITCHED OFF, 2026-12-29 (`it-random-events-health`).** The Floating Llama,
-the Stoker and the Willow wait behind `HEALTH_VISITORS_ENABLED` for names and pictures. `RandomEventVisitorNames` holds
+the Stoker and the Withy (id `willow`) wait behind `HEALTH_VISITORS_ENABLED` for the last of their pictures. `RandomEventVisitorNames` holds
 every visitor's name, one line each. The phone judges by `RandomEventHealthProof` and the server judges again from its own
 record (`provesMinutes`); both take an outing's skill from `RandomEventOuting.mainSkill`, so they cannot disagree. The
 phone answers for each visitor by the setting it judges them from, and only for those `GET /events` names in

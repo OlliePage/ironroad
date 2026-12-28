@@ -18,8 +18,9 @@ import Foundation
 // MARK: - Vocabulary
 
 /// The six visitors, in the fixed order `RandomEventVisitors.all` lists them.
-/// These are stored, so they never change. Two of them are now shown under other
-/// names: `quarryman` is the Drystone Waller and `ironbelly` is the Gatepost.
+/// These are stored, so they never change. Three of them are now shown under other
+/// names: `quarryman` is the Drystone Waller, `ironbelly` is the Gatepost and
+/// `willow` is the Withy.
 public enum RandomEventVisitorID: String, Sendable, Equatable, Codable, CaseIterable {
     case floatingLlama = "floating_llama"
     case roadwarden
@@ -159,7 +160,7 @@ public enum RandomEventVisitorNames {
         case .stoker: "The Stoker"
         case .quarryman: "The Drystone Waller"
         case .ironbelly: "The Gatepost"
-        case .willow: "The Willow"
+        case .willow: "The Withy"
         }
     }
 
@@ -331,7 +332,7 @@ public struct RandomEventRules: Sendable, Equatable {
         public var pacedDistanceMinutes: RandomEventLadder
         /// The Stoker: minutes of Conditioning in one outing.
         public var conditioningOutingMinutes: RandomEventLadder
-        /// The Willow: minutes of Flexibility in one outing.
+        /// The Withy: minutes of Flexibility in one outing.
         public var flexibilityOutingMinutes: RandomEventLadder
         /// The Drystone Waller's `strength_goal`: an e1RM ratio (a multiple of body
         /// mass) for a large skill, at the level the challenge is set. This
@@ -1033,7 +1034,7 @@ struct EventConditioningOutingTemplate: RandomEventTemplate {
     }
 }
 
-/// "Give the willow {n} minutes of Flexibility in one outing."
+/// "Give the withy {n} minutes of Flexibility in one outing."
 struct EventFlexibilityOutingTemplate: RandomEventTemplate {
     let id: RandomEventTemplateID = .flexibilityOuting
     let path: RandomEventJudgingPath = .deviceHealth

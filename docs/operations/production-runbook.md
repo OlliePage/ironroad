@@ -1685,7 +1685,7 @@ and deploy the same image. Workouts already paid keep what they earned.
 
 ### The three Health visitors: switch on, and stop them with their switch
 
-`HEALTH_VISITORS_ENABLED` in `fly.toml` brings the Floating Llama, the Stoker and the Willow. It is
+`HEALTH_VISITORS_ENABLED` in `fly.toml` brings the Floating Llama, the Stoker and the Withy (id `willow`). It is
 off until Ollie has approved their names and pictures (`it-random-events-ui`). It has nothing to do
 with `ROADWARDEN_ENABLED`: neither changes what the other does.
 
