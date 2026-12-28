@@ -51,7 +51,7 @@ final class FriendsStore {
     /// Ends it for both.
     func remove(linkID: String) async -> Problem? { await ask { try await $0.removeFriend(linkID: linkID) } }
 
-    private func ask(_ request: (SkillsAPIClient) async throws -> FriendsPayload) async -> Problem? {
+    private func ask(_ request: @MainActor (SkillsAPIClient) async throws -> FriendsPayload) async -> Problem? {
         guard let client = services.client() else { return .serverBusy }
         let scope = services.scope()
         asked += 1

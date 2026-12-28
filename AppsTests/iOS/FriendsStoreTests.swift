@@ -21,7 +21,7 @@ struct FriendsStoreTests {
         /// What the server says to each request in turn. Nil is no signal.
         var answers: [(status: Int, body: Data)?] = []
         /// Runs before an answer comes back.
-        var meanwhile: (() async -> Void)?
+        var meanwhile: (@MainActor () async -> Void)?
 
         func says(_ payload: FriendsPayload) throws { answers.append((200, try APIJSONCoding.encode(payload))) }
         func says(_ status: Int, _ code: String) { answers.append((status, Data(#"{"error":{"code":"\#(code)","message":"No."}}"#.utf8))) }
@@ -49,15 +49,20 @@ struct FriendsStoreTests {
     func requests() async throws {
         let device = Device(), store = device.store()
         #expect(store.friends == nil && !store.isOff)
-        for name in ["One", "Two", "Three", "Four", "Five", "Six"] { try device.says(Self.payload(name)) }
-        func shown() -> String? { store.friends?.rows.first { !$0.isYou }?.name }
-
-        #expect(await store.refresh() == nil && shown() == "One")
-        #expect(await store.invite(FriendInvitationRequest(requestID: "id", name: "Ro")) == nil && shown() == "Two")
-        #expect(await store.cancelInvitation(requestID: "id") == nil && shown() == "Three")
-        #expect(await store.accept(try #require(FriendCode(typed: "k7qf-2mxd")), name: "Al") == nil && shown() == "Four")
-        #expect(await store.rename(linkID: Self.link, to: "Rowan") == nil && shown() == "Five")
-        #expect(await store.remove(linkID: Self.link) == nil && shown() == "Six")
+        let code = try #require(FriendCode(typed: "k7qf-2mxd"))
+        let steps: [(name: String, step: @MainActor () async -> FriendsStore.Problem?)] = [
+            ("One", { await store.refresh() }),
+            ("Two", { await store.invite(FriendInvitationRequest(requestID: "id", name: "Ro")) }),
+            ("Three", { await store.cancelInvitation(requestID: "id") }),
+            ("Four", { await store.accept(code, name: "Al") }),
+            ("Five", { await store.rename(linkID: Self.link, to: "Rowan") }),
+            ("Six", { await store.remove(linkID: Self.link) })
+        ]
+        for (name, step) in steps {
+            try device.says(Self.payload(name))
+            #expect(await step() == nil)
+            #expect(store.friends?.rows.map(\.name).contains(name) == true, "\(name)")
+        }
         #expect(device.asked == [
             "GET /friends read", "POST /friends/invitations write", "DELETE /friends/invitations/id write",
             "POST /friends/accept write", "PUT /friends/\(Self.link) write", "DELETE /friends/\(Self.link) write"
