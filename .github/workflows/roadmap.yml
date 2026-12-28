@@ -4,7 +4,7 @@ name: Roadmap
 # from a public mirror repository. Two jobs turn the roadmap contract
 # (docs/roadmap/production-schematic.md §4) into gates:
 #
-#   contract  manual dispatch: graph validates and built pages are current.
+#   contract  manual dispatch: graph validates and its pages build.
 #   publish   manual dispatch: publish verified master with the configured key.
 # There are deliberately NO push/PR/schedule triggers. Local Git-native hooks
 # and the explicit publisher cover installed clones; see the 2026-09-08 audit.
@@ -32,7 +32,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - name: Graph validates and built pages are current
+      - name: Graph validates and its pages build
         run: python3 tools/roadmap/build_tech_tree.py --check
       - name: Work moved the graph and no claim is left active
         if: github.event_name == 'pull_request'

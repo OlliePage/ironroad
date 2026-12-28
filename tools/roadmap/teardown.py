@@ -116,6 +116,12 @@ BUILD_OUTPUT_NAMES = frozenset(
 # source, and `build` or `cache` could legitimately be a checked-in directory.
 WORKTREE_TEARDOWN_NAMES = frozenset({".build", "DerivedData"})
 
+# Ignored files that claim.py makes again from the graph. They never hold a
+# worktree back. Exact paths, so nothing else beside them is ever covered.
+WORKTREE_BUILT_PAGES = frozenset(
+    {"docs/roadmap/index.html", "docs/roadmap/tech-tree.html"}
+)
+
 # What `xcodebuild -derivedDataPath` writes straight into the folder it is given.
 # These names mean build output only beside the info.plist that Xcode puts there.
 DERIVED_DATA_NAMES = frozenset(
@@ -444,7 +450,8 @@ def _disallowed_ignored_entries(worktree_dir: Path) -> list[str] | None:
     everything else, and `git status --porcelain` (without --ignored) never
     lists them, so without this check a worktree holding real credentials
     or a QA database is silently destroyed the moment it looks "clean".
-    Only top-level ignored .build/ and DerivedData/ directories qualify.
+    Only top-level ignored .build/ and DerivedData/ directories and the two
+    built roadmap pages qualify.
     None means the check itself failed and must not be trusted."""
     result = subprocess.run(
         ["git", "-C", str(worktree_dir), "status", "--porcelain", "--ignored", "-z"],
@@ -458,7 +465,7 @@ def _disallowed_ignored_entries(worktree_dir: Path) -> list[str] | None:
     allowed = {
         str(p.relative_to(worktree_dir)) + "/"
         for p in _worktree_top_level_candidates(worktree_dir)
-    }
+    } | WORKTREE_BUILT_PAGES
     for line in result.stdout.split("\0"):
         if not line.startswith("!! "):
             continue

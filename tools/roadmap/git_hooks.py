@@ -30,7 +30,6 @@ import storage
 SCRIPT = Path(__file__).resolve()
 GRAPH = guard.GRAPH_REL
 SNAPSHOT_FILES = (GRAPH, "docs/roadmap/tech-tree.template.html",
-                  "docs/roadmap/index.html", "docs/roadmap/tech-tree.html",
                   "tools/roadmap/build_tech_tree.py")
 OID = re.compile(r"^[0-9a-f]{40}(?:[0-9a-f]{24})?$")
 
@@ -64,11 +63,13 @@ def check_snapshot(root, sha):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(subprocess.check_output(
                 ["git", "-C", str(root), "show", f"{sha}:{name}"], stderr=subprocess.PIPE, timeout=15))
-        result = subprocess.run([sys.executable, str(snapshot / SNAPSHOT_FILES[-1]), "--check"],
+        # Without --check, which in a branch cut before 28 December 2026 still
+        # asks for the two built pages. Building refuses a malformed graph too.
+        result = subprocess.run([sys.executable, str(snapshot / SNAPSHOT_FILES[-1])],
                                 capture_output=True, text=True, timeout=30,
                                 env=dict(os.environ, TMPDIR=folder, PYTHONDONTWRITEBYTECODE="1"))
         if result.returncode:
-            raise ValueError("pushed snapshot has an invalid graph or stale pages:\n" + result.stdout[-1200:])
+            raise ValueError("pushed snapshot has an invalid graph:\n" + result.stdout[-1200:])
         return json.loads((snapshot / GRAPH).read_text(encoding="utf-8"))
 
 
@@ -77,6 +78,12 @@ def validate_updates(root, updates):
         if not remote_ref.startswith("refs/heads/") or set(sha) == {"0"}:
             continue  # tags and deletions do not carry a source snapshot
         graph = check_snapshot(root, sha)
+        # A push to master is compared with what the remote says master is now: this
+        # clone's own note of it may be from before the pages left.
+        to_master = remote_ref == "refs/heads/master" and set(old) != {"0"}
+        put_back = guard.pages_put_back(root, sha, *([old] if to_master else []))
+        if put_back:
+            raise ValueError(put_back)
         if set(old) == {"0"}:
             base = git(root, "merge-base", sha, "refs/remotes/origin/master")
         else:
@@ -190,5 +197,5 @@ if __name__ == "__main__":
     try:
         sys.exit(main(sys.argv[1:]))
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
-        print(f"roadmap: {exc}. Fetch the remote and check the committed graph/pages before retrying.", file=sys.stderr)
+        print(f"roadmap: {exc}. Fetch the remote and check the committed graph before retrying.", file=sys.stderr)
         sys.exit(1)

@@ -2,7 +2,7 @@
 
 **Date:** 2026-09-05, audited 2026-09-08 · **Status:** roadmap working contract ·
 **Companion:** `docs/roadmap/tech-tree.json` (the graph), https://olliepage.github.io/p-b34bad6f3a43/
-(the page, GitHub Pages on a public mirror repo fed from `docs/roadmap/index.html` on `master`),
+(the page, GitHub Pages on a public mirror repo built from the graph on `master`),
 `tools/roadmap/build_tech_tree.py` (validates the graph and renders the page).
 
 This document names the areas a production-ready Ironroad is made of, so that every
@@ -111,17 +111,17 @@ stated in `CLAUDE.md` and `AGENTS.md`, and it is enforced by machines, not by me
    completion. Never before.
 5. **Blocked nodes name the blocker.** "Ollie: choose the anchor" is a blocker. "Waiting on
    art" is not.
-6. **The graph travels with the work.** The claim and release commands rebuild both pages;
-   commit `docs/roadmap/` in the same branch as the code it describes. Never hand-edit a
-   built page.
+6. **The graph travels with the work.** Commit `docs/roadmap/tech-tree.json` in the
+   same branch as the code it describes. The claim and release commands also build the two
+   pages in your checkout; Git ignores them. Never hand-edit a built page.
 
 ### The gates
 
 | Where | What refuses | Escape |
 |---|---|---|
-| Git-native `pre-push`, installed with `python3 tools/roadmap/git_hooks.py install` | Each outgoing branch snapshot with an invalid graph/stale generated page, or work changed in that push without a graph change. Checks actual pushed objects, including non-HEAD refs. | `--no-verify` or the documented session override; record the reason. Every clone needs installation. |
-| `.claude/settings.json` → `tools/roadmap/roadmap_guard.py` (every Claude Code session in this repo, local or cloud) | An edit to a work file on a branch with no claimed node. `git push` / `gh pr create` when work files changed but the graph did not, or a built page is stale. `gh pr merge` or a push to master while a claim is still active. Ending a turn that left unclaimed changes to work files. | `export IRONROAD_ROADMAP_GUARD=off` for one session; say why in the PR. |
-| `.github/workflows/roadmap.yml` (manual dispatch only; hosted Actions is off by decision because this hobby project pays GitHub nothing) | Reference for the same three checks, run as `roadmap_guard.py ci`. Not a gate: nothing runs it on GitHub. | None. |
+| Git-native `pre-push`, installed with `python3 tools/roadmap/git_hooks.py install` | Each outgoing branch snapshot with an invalid graph, work changed in that push without a graph change, or the two built pages put back into Git. Checks actual pushed objects, including non-HEAD refs. | `--no-verify` or the documented session override; record the reason. Every clone needs installation. |
+| `.claude/settings.json` → `tools/roadmap/roadmap_guard.py` (every Claude Code session in this repo, local or cloud) | An edit to a work file on a branch with no claimed node. `git push` / `gh pr create` when work files changed but the graph did not, the graph is invalid, or the built pages are back in Git. `gh pr merge` or a push to master while a claim is still active. Ending a turn that left unclaimed changes to work files. | `export IRONROAD_ROADMAP_GUARD=off` for one session; say why in the PR. |
+| `.github/workflows/roadmap.yml` (manual dispatch only; hosted Actions is off by decision because this hobby project pays GitHub nothing) | Reference for the same checks, run as `roadmap_guard.py ci`. Not a gate: nothing runs it on GitHub. | None. |
 | Branch protection making a check required | A raw `git push origin HEAD:master` from a shell that bypasses the hooks. | Out by decision: it needs GitHub Pro on a private repo. A raw push around the hooks is a fleet-rule breach, not a hole worth paying to close. |
 
 Paths under `docs/roadmap/`, `tools/roadmap/`, `.claude/`, `.github/`, plus `CLAUDE.md`,
@@ -130,8 +130,8 @@ Paths under `docs/roadmap/`, `tools/roadmap/`, `.claude/`, `.github/`, plus `CLA
 ### Publishing
 
 The page is served by GitHub Pages from a public mirror repository that holds only the built
-page (`meta.pagesRepo` in the graph). `tools/roadmap/publish_pages.sh` pushes master's page
-there; installed hooks and the manually dispatched workflow can call it. A
+page (`meta.pagesRepo` in the graph). `tools/roadmap/publish_pages.sh` builds the page from
+master's graph and pushes it there; installed hooks and the manually dispatched workflow can call it. A
 successful publish updates the mirror immediately; Pages serves it after its
 own deployment, not a promised deadline. The mirror was created with
 `tools/roadmap/bootstrap_pages_mirror.sh`.
@@ -139,9 +139,8 @@ own deployment, not a promised deadline. The mirror was created with
 Roadmap-only changes do not wait for a pull request (Ollie, 2026-09-06): a claim or release
 committed on a branch is pushed to master on its own by `tools/roadmap/push_roadmap_to_master.sh`,
 which three-way merges the graph by node/field into `origin/master`, fails on
-concurrent conflicts, regenerates both pages, pushes that one commit, and runs
-`publish_pages.sh`. Code still travels by pull request; the three roadmap files take this
-road so the status page never lags the truth. From a cloud session, `publish_pages.sh` pushes
+concurrent conflicts, pushes that one commit, and runs `publish_pages.sh`, which builds the
+pages. Code still travels by pull request; the graph alone takes this road so the status page never lags the truth. From a cloud session, `publish_pages.sh` pushes
 the mirror over HTTPS when `ROADMAP_PAGES_REMOTE` names it and the session has attached the
 mirror repository; on a Mac it uses SSH as before.
 
@@ -156,7 +155,7 @@ stays off. Details, installation and tests are in
 
 Pages follows master, with branch claims/releases copied there promptly. The live preview
 is the Claude artifact at `meta.artifactUrl`: after every `claim.py` write, the session
-republishes `docs/roadmap/tech-tree.html` to that URL with the Artifact tool. This is the one
+republishes the `docs/roadmap/tech-tree.html` that write built to that URL with the Artifact tool. This is the one
 step no hook can perform, because only a Claude session holds the tool; `CLAUDE.md` rule 4 and
 the SessionStart message both name it, and the 2026-09-05 session that forgot it is why they do.
 
