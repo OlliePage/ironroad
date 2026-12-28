@@ -77,6 +77,10 @@ the page asks, what is typed still shows in the figures, and Save does not wait.
 The three of slice 20 were made from the boards' own files on 28 December 2026 and are not on the canvas yet either: `WatchChange` and
 `WatchRemoved` from `WatchSet`, and `SetRemoved` from `SetsFirst` with the strip of `OwnUndo`.
 
+The six of a won pet (slice `pets`: `PetUp`, `PetDone`, `PadPetDone`, `PetBanner`, `PetResult` and `WatchPet`) were drawn on 28 December 2026
+from the app's own art and sizes and are not on the canvas yet. `PetBanner`, `PetResult` and `WatchPet` are the ordinary banner and result, outside
+TRAIN. `--ironroad-train-state` opens them too, on the real screens.
+
 The two of slice 23 (`MedalWatch`, `MedalWatchWon`) are on the canvas and move, so their pictures are one moment of them, drawn from the
 board's file with the app's own art: 4.30 km into the run, where gold is on the road, and the medal's page as its light has gone.
 The three of slice 21 (`PadDoneListed`, `PadDoneListedTall`, `PadDoneListedNarrow`) were made that day from `PadSetsAllDone`, `PadTrainPortrait`

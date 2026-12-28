@@ -515,7 +515,7 @@ enum TrainBoards {
             workout.finishedAt = TrainFixture.instant
             return Scene(workout: workout, panel: board == .finishDiscard || board == .padFinishDiscard ? .discard : nil)
         case .rush, .rushUp, .finish, .rushDone, .rushDoneTwoBests, .rushDoneRecords, .rushDonePlain,
-             .padRush, .padRushUp, .padRushDone, .padRushDoneRecords, .padRushNarrow:
+             .padRush, .padRushUp, .padRushDone, .padRushDoneRecords, .padRushNarrow, .petUp, .petDone, .padPetDone:
             // Four of its sets beat last time's, or there was no last time.
             let isFirst = board == .rushDonePlain
             var better = incline()

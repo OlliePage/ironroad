@@ -184,6 +184,35 @@ struct PhoneEquipmentDiscoveryTests {
         #expect(!keptEvent.matches(settings))
     }
 
+    @Test("Equip gives its notice once, for what was put on")
+    func equipGivesItsNotice() async throws {
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://find-notice.invalid"
+        settings.readKey = "read"
+        settings.appWriteKey = "write"
+        let store = EquipmentDiscoveryProof.store(settings: settings)
+        let id = try #require(EquipmentDiscoveryProof.finds.first { $0.item.id == "leather_hood" }?.id)
+        await store.open(id: id)
+        let notice = await store.equip()
+        #expect(notice?.text == "Equipped: \(ItemCatalog.name(of: "leather_hood"))")
+        #expect(await store.equip() == nil)
+    }
+
+    @Test("A refused Equip gives no notice")
+    func refusedEquipGivesNoNotice() async {
+        let saved = find()
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://find-refused.invalid"
+        settings.readKey = "read"
+        settings.appWriteKey = "write"
+        let store = EquipmentDiscoveryStore(settings: settings, detail: { _, _, _ in saved },
+            action: { _, _, _, _, _ in throw EquipmentDiscoveryClientError.requirementNotMet },
+            operationPersistence: .ephemeral)
+        await store.open(id: saved.id)
+        #expect(await store.equip() == nil)
+        #expect(store.errorMessage != nil)
+    }
+
     @Test("A saved displaced find can equip again against the current slot snapshot")
     func displacedSavedFindCanEquip() async throws {
         let source = find(slot: "ironbound_barbell")
