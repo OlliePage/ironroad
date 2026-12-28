@@ -19,17 +19,19 @@ struct ShopRouteTests {
     }
 
     private actor RecordingShopStore: ShopStore {
+        nonisolated let isOpen = true
         private(set) var stockCalls: [UserID] = []
         private(set) var sellCalls: [(request: ShopTransactionRequest, user: UserID)] = []
         private(set) var buyCalls: [(request: ShopTransactionRequest, user: UserID)] = []
         var stockResult = ShopPayload(
-            day: 3, rotatesAt: Date(timeIntervalSince1970: 4 * 86_400), stock: [], balanceThousandths: 12_250
+            isOpen: true, day: 3, rotatesAt: Date(timeIntervalSince1970: 4 * 86_400), stock: [],
+            sellable: [ShopSellablePayload(itemID: "bread", quantity: 4, sellThousandths: 250)], balanceThousandths: 12_250
         )
         var sellResult: ShopTransactionResult = .recorded(
-            ShopTransactionResponse(kind: "sell", itemID: "bread", quantity: 1, thousandths: 250, balanceThousandths: 5_000, bag: .empty, duplicate: false)
+            ShopTransactionResponse(transactionID: "shop-a", kind: "sell", itemID: "bread", quantity: 1, thousandths: 250, balanceThousandths: 5_000, bag: .empty, duplicate: false)
         )
         var buyResult: ShopTransactionResult = .recorded(
-            ShopTransactionResponse(kind: "buy", itemID: "bread", quantity: 1, thousandths: -1_000, balanceThousandths: 5_000, bag: .empty, duplicate: false)
+            ShopTransactionResponse(transactionID: "shop-a", kind: "buy", itemID: "bread", quantity: 1, thousandths: -1_000, balanceThousandths: 5_000, bag: .empty, duplicate: false)
         )
 
         func setStockResult(_ value: ShopPayload) { stockResult = value }
@@ -96,7 +98,7 @@ struct ShopRouteTests {
         itemID: String = "bread",
         quantity: Int = 1
     ) -> String {
-        #"{"transactionID":"\#(transactionID)","itemID":"\#(itemID)","quantity":\#(quantity)}"#
+        #"{"transactionID":"\#(transactionID)","itemID":"\#(itemID)","quantity":\#(quantity),"thousandths":250}"#
     }
 
     // MARK: GET /shop
@@ -111,7 +113,8 @@ struct ShopRouteTests {
                 #expect(response.status == .ok)
                 let payload = try Self.decode(response.body, as: ShopPayload.self)
                 #expect(payload.day == 3)
-                #expect(payload.balanceThousandths == 12_250)
+                #expect(payload.balanceThousandths == 12_250 && payload.isOpen)
+                #expect(payload.sellable == [ShopSellablePayload(itemID: "bread", quantity: 4, sellThousandths: 250)])
             }
         }
         let calls = await store.stockCalls
@@ -147,7 +150,7 @@ struct ShopRouteTests {
     func validSellReturnsResponse() async throws {
         let store = RecordingShopStore()
         await store.setSellResult(.recorded(
-            ShopTransactionResponse(kind: "sell", itemID: "bread", quantity: 2, thousandths: 500, balanceThousandths: 5_000, bag: .empty, duplicate: false)
+            ShopTransactionResponse(transactionID: "shop-a", kind: "sell", itemID: "bread", quantity: 2, thousandths: 500, balanceThousandths: 5_000, bag: .empty, duplicate: false)
         ))
         try await makeApplication(shop: store).test(.router) { client in
             try await client.execute(
@@ -166,14 +169,14 @@ struct ShopRouteTests {
         #expect(calls.count == 1)
         #expect(calls.first?.user == .owner)
         #expect(calls.first?.request.itemID == "bread")
-        #expect(calls.first?.request.quantity == 2)
+        #expect(calls.first?.request.quantity == 2 && calls.first?.request.thousandths == 250)
     }
 
     @Test("A duplicate sell answers 200 with duplicate: true")
     func duplicateSellReturnsDuplicateTrue() async throws {
         let store = RecordingShopStore()
         await store.setSellResult(.duplicate(
-            ShopTransactionResponse(kind: "sell", itemID: "bread", quantity: 1, thousandths: 250, balanceThousandths: 5_000, bag: .empty, duplicate: true)
+            ShopTransactionResponse(transactionID: "shop-a", kind: "sell", itemID: "bread", quantity: 1, thousandths: 250, balanceThousandths: 5_000, bag: .empty, duplicate: true)
         ))
         try await makeApplication(shop: store).test(.router) { client in
             try await client.execute(
@@ -210,6 +213,8 @@ struct ShopRouteTests {
         arguments: [
             (ShopTransactionRefusal.unpriced, "no_price"),
             (ShopTransactionRefusal.worn, "worn"),
+            (ShopTransactionRefusal.lastOne, "last_one"),
+            (ShopTransactionRefusal.keepsake, "keepsake"),
             (ShopTransactionRefusal.ledgerSide, "ledger_side"),
             (ShopTransactionRefusal.unknownItem, "unknown_item"),
             (ShopTransactionRefusal.insufficientHeld, "insufficient_held"),
@@ -233,19 +238,23 @@ struct ShopRouteTests {
         }
     }
 
-    @Test("A shut shop answers a sale with 409 shop_closed")
-    func sellClosedAnswers409ShopClosed() async throws {
+    @Test("A shut shop and a changed price each answer by name, for either trade",
+          arguments: [(ShopTransactionRefusal.closed, "shop_closed"), (.priceChanged, "shop_price_changed")])
+    func namedForEitherTrade(refusal: ShopTransactionRefusal, code: String) async throws {
         let store = RecordingShopStore()
-        await store.setSellResult(.refused(.closed))
+        await store.setSellResult(.refused(refusal))
+        await store.setBuyResult(.refused(refusal))
         try await makeApplication(shop: store).test(.router) { client in
-            try await client.execute(
-                uri: "/shop/sell", method: .post,
-                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
-                body: ByteBuffer(string: Self.body())
-            ) { response in
-                #expect(response.status == .conflict)
-                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
-                #expect(envelope.error.code == "shop_closed")
+            for uri in ["/shop/sell", "/shop/buy"] {
+                try await client.execute(
+                    uri: uri, method: .post,
+                    headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                    body: ByteBuffer(string: Self.body())
+                ) { response in
+                    #expect(response.status == .conflict)
+                    let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                    #expect(envelope.error.code == code)
+                }
             }
         }
     }
@@ -277,7 +286,7 @@ struct ShopRouteTests {
     func validBuyReturnsResponse() async throws {
         let store = RecordingShopStore()
         await store.setBuyResult(.recorded(
-            ShopTransactionResponse(kind: "buy", itemID: "bread", quantity: 3, thousandths: -3_000, balanceThousandths: 5_000, bag: .empty, duplicate: false)
+            ShopTransactionResponse(transactionID: "shop-a", kind: "buy", itemID: "bread", quantity: 3, thousandths: -3_000, balanceThousandths: 5_000, bag: .empty, duplicate: false)
         ))
         try await makeApplication(shop: store).test(.router) { client in
             try await client.execute(
@@ -347,7 +356,7 @@ struct ShopRouteTests {
     @Test(
         "A sell-only refusal reaching the buy route (unreachable in practice) answers a neutral reason, not unknown_item",
         arguments: [
-            ShopTransactionRefusal.unpriced, .worn, .ledgerSide, .insufficientHeld, .heldForOpenFight
+            ShopTransactionRefusal.unpriced, .worn, .lastOne, .ledgerSide, .keepsake, .insufficientHeld, .heldForOpenFight
         ]
     )
     func buyCrossVerbFallthroughReasonIsNeutral(refusal: ShopTransactionRefusal) async throws {

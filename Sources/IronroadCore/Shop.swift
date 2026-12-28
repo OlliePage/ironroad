@@ -162,8 +162,8 @@ public enum ShopStock {
     /// Every catalogue item of kind `food` and every fight-side `potion`
     /// (never ledger-side) is always stocked, unlimited quantity. On top,
     /// `rules.rotatingGearCount` distinct weapons and armour — also never
-    /// ledger-side, and never without a price — are drawn without replacement from
-    /// `SeededStream(seed: userSeed, name: "shop", ordinals: [day])`, using
+    /// ledger-side, and never without a price — are drawn without replacement
+    /// from `SeededStream(seed: userSeed, name: "shop", ordinals: [day])`, using
     /// `draw` in the contract's style (`WildEncounter.roll`,
     /// `DropRoll.roll`). No equip-level ceiling: the equip requirement is
     /// the gate, as the fights design says, not the shop.
@@ -174,16 +174,18 @@ public enum ShopStock {
     ) -> [ShopStockEntry] {
         let staples = stapleItems(in: ItemCatalog.all).map { ShopStockEntry(itemID: $0.id, staple: true) }
 
-        var candidates = ItemCatalog.all
-            .filter { stocked($0) && KineticsPrices.isGear($0.kind) }
+        var candidates = Self.gear
         var stream = SeededStream(seed: userSeed, name: "shop", ordinals: [day])
-        var gear: [ShopStockEntry] = []
-        while gear.count < rules.rotatingGearCount, !candidates.isEmpty {
+        var drawn: [ShopStockEntry] = []
+        while drawn.count < rules.rotatingGearCount, !candidates.isEmpty {
             let index = stream.draw(0, candidates.count - 1)
-            gear.append(ShopStockEntry(itemID: candidates.remove(at: index).id, staple: false))
+            drawn.append(ShopStockEntry(itemID: candidates.remove(at: index).id, staple: false))
         }
-        return staples + gear
+        return staples + drawn
     }
+
+    /// Every piece the daily draw can put on the shelf.
+    static let gear = ItemCatalog.all.filter { stocked($0) && KineticsPrices.isGear($0.kind) }
 
     static func stapleItems(in items: [ItemDefinition]) -> [ItemDefinition] {
         items.filter { stocked($0) && ($0.kind == .food || $0.kind == .potion) }
