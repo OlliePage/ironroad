@@ -62,6 +62,17 @@ public enum WorkoutLogCopy {
 
     /// At the head of the line on the rest road.
     public static func heading(_ kind: RestLine.Kind) -> String { kind == .note ? "Your note" : "Did you know?" }
+    /// The player's own past of the exercise that comes next. Never its name.
+    public static func history(_ past: RestHistory) -> String? {
+        func best(_ when: String, _ set: LoggedSet) -> String? {
+            aim(load: load(set, kind: .weighted), repetitions: set.repetitions).map { "\(when) your best here was \($0)." }
+        }
+        return switch past {
+        case .yearAgo(let set, let isToday): best(isToday ? "A year ago today" : "A year ago this week", set)
+        case .longGap(let days): "It is \(days) days since you last did this."
+        case .lastTime(let set): best("Last time", set)
+        }
+    }
     /// Beside the weight on the rest road: what to do before the next set.
     public static func advice(_ advice: PlateRule.Advice) -> String {
         switch advice {
@@ -369,7 +380,21 @@ public enum WorkoutLogCopy {
                 .flatMap { [recordName($0), recordFigure($0), record($0)] }
             + LiftRecordKind.allCases.flatMap { [finishRecord($0, weightKilograms: 82.5), finishRecordNote($0, weightKilograms: 82.5)] }
             + [records(1), records(4), recordInReach(.init(templateID: "", title: "", weightKilograms: 82.5, repetitions: 9))]
-            + RoutineNotice.allCases.map(routineNotice) + exerciseList
+            + RoutineNotice.allCases.map(routineNotice) + exerciseList + besideTheBody + ownPast
+    }
+
+    /// The records of a lift done with the body and a weight, among `all`.
+    private static var besideTheBody: [String] {
+        [LiftLoadKind.added, LiftLoadKind.assisted].flatMap { (load: LiftLoadKind) -> [String] in
+            let line = RecordLine.record(.heaviestWeight, figure: load.signed(12.5), load: load)
+            return [recordName(line), recordFigure(line), finishRecord(.mostReps, weightKilograms: 12.5, load: load)]
+        }
+    }
+
+    private static var ownPast: [String] {
+        func set(_ kilograms: Double, _ count: Int) -> LoggedSet { LoggedSet(kind: "normal", weightKilograms: kilograms, repetitions: count) }
+        let past: [RestHistory] = [.yearAgo(set(62.5, 8), isToday: true), .yearAgo(set(102.25, 12), isToday: false), .longGap(days: 43), .lastTime(set(80, 8))]
+        return past.compactMap { history($0) }
     }
 
     /// Registers this table under `workoutLog`, the same way
