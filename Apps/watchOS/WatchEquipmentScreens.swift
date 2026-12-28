@@ -155,6 +155,7 @@ struct WatchInventoryScreen: View {
                 NavigationLink(value: WatchOutcomeDestination.tab(.wornEquipment)) {
                     WatchMasterRow(icon: "NavEquipment", title: "Equipment")
                 }.buttonStyle(.plain)
+                    .accessibilityIdentifier("watch.inventory.equipment")
                 NavigationLink("Found equipment", value: WatchOutcomeDestination.discovery(workoutID: nil, findID: nil))
                     .buttonStyle(WatchWorkoutButtonStyle())
                     .accessibilityIdentifier("watch.inventory.finds")

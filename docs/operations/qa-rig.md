@@ -1065,6 +1065,10 @@ out, to see a test fail for want of them; `--packages <folder>` reuses the packa
 the build downloaded. Xcode records the setup code as it is typed, so its log is
 private: keep the log and the result bundle on this Mac.
 
+The iPad has a journey of its own, `IronroadPadTests/testAWholeLift`, run the same way on an
+iPad Simulator: most of Legs A with the app turned, closed and opened on the way, the result,
+Hevy's copy and the Log.
+
 History older than the database earns XP but no Kinetics, because a new database pays
 those only from the day it was made.
 
