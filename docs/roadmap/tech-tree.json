@@ -14329,7 +14329,7 @@
       "id": "sh-train-lifts-health",
       "area": "shell",
       "title": "Lifts in Apple Health",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "A lift logged in Ironroad is saved to Apple Health.",
       "depends": [
@@ -14337,11 +14337,11 @@
       ],
       "evidence": [
         "AppsTests/iOS/LiftsToHealthTests.swift",
-        "docs/superpowers/plans/2026-12-27-train-06-record-a-run.md"
+        "docs/superpowers/plans/2026-12-27-train-06-record-a-run.md",
+        "teardown 2026-12-28: kept resources — Merged and released first; the build and simulator go right after"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-lifts-health"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-watch-session",
