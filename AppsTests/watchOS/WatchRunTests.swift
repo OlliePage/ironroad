@@ -213,6 +213,28 @@ struct WatchRunTests {
         #expect(practice.runs.runs.count == 1 && practice.runs.tracks.count == 1 && practice.runs.outings.isEmpty)
     }
 
+    @Test("Health that never answers START holds up neither this run nor the next, which is paused as the player paused it", .timeLimit(.minutes(1)))
+    func startIsSilent() async throws {
+        let practice = WatchTrainPractice()
+        practice.healthWait = .milliseconds(20)
+        practice.session.hangsAtStart = true
+        defer { practice.session.hangsAtStart = false }
+        let (_, run) = try await started(practice)
+        #expect(!run.isStarting && practice.session.state == .idle)
+        #expect(practice.session.workoutID == run.live.body?.runID.uuidString.lowercased())
+        await run.discard()
+        #expect(practice.session.workoutID == nil && practice.session.discarded == 1)
+        run.open(.running)
+        run.choose(.nobody)
+        await run.start()
+        let next = try #require(run.live.body?.runID.uuidString.lowercased())
+        run.live.pause()
+        practice.session.hangsAtStart = false
+        await eventually { practice.session.isPaused }
+        #expect(practice.session.state == .running && practice.session.isPaused && practice.session.workoutID == next)
+        #expect(practice.session.started.count == 2 && practice.session.discarded == 1)
+    }
+
     enum Late: CaseIterable, Sendable { case savesItNow, hadIt, cannotSay }
 
     @Test("Health that answers once the next run has begun leaves that one alone, and never has the first twice", arguments: Late.allCases)
