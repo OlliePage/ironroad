@@ -317,6 +317,84 @@ struct WatchRunTests {
         #expect(run.page == .going && run.live.body?.metres == 180)
     }
 
+    // MARK: - Medals
+
+    @Test("The medals switched on on the iPhone run along, and one that is raced already is one runner", arguments: [true, false])
+    func medals(isOn: Bool) async throws {
+        let practice = WatchTrainPractice()
+        practice.runs.history = WatchRunServer.medals
+        practice.medals = isOn ? [.gold, .silver] : []
+        let (_, run) = try await opened(practice)
+        await run.readRuns()
+        run.open(.running)
+        run.choose(.lastTime)
+        await run.start()
+        await go(run, practice, 300, metres: { $0 * 3 })
+        let instant = try #require(run.live.body?.race?.instant(atRaceSeconds: 300))
+        #expect(instant.medals.map(\.medal) == (isOn ? [.gold] : []))
+        #expect(instant.ghosts.first { $0.isMain }?.medal == (isOn ? .silver : nil))
+        let reading = try #require(run.reading(at: practice.now))
+        #expect(reading.strip?.medals.count == (isOn ? 2 : 0))
+    }
+
+    @Test("The switches are the iPhone's, kept for this player, and an iPhone that says nothing of them changes none")
+    func switchesFromTheIPhone() {
+        let watch = ActionFixture()
+        func hear(_ medals: WatchMedalSwitches?) {
+            var context = ConnectionSettings.watchApplicationContext(serverURL: "https://a.invalid/api", readKey: "a-read", notificationWriteKey: "alerts",
+                                                                     connectivityGeneration: 1, recoveryEnergySnapshot: .initial(now: Date(timeIntervalSince1970: 0)))
+            context[WatchMedalSwitches.contextKey] = medals?.data
+            if let heard = WatchConnectionTransfer.parse(context) { _ = watch.settings.applyTransferredContext(heard) }
+        }
+        #expect(watch.settings.medalSwitches == nil)
+        let first = WatchMedalSwitches([.running: [.gold]]), second = WatchMedalSwitches([.running: []])
+        hear(first)
+        hear(nil)
+        #expect(watch.settings.medalSwitches == first)
+        hear(second)
+        #expect(watch.settings.medalSwitches == second)
+        watch.connect("b")
+        #expect(watch.settings.medalSwitches == nil)
+    }
+
+    private func finished(_ practice: WatchTrainPractice, hasResult: Bool) async throws -> WatchRun {
+        let (_, run) = try await started(practice)
+        practice.runs.medal = WatchRunBoards.win(1_950, after: WatchRunServer.beforeSilver)
+        await go(run, practice, 300, metres: { $0 * 3 })
+        await run.finish()
+        if hasResult { practice.result = try WatchRunBoards.result(try #require(run.live.body), workoutID: "run", at: practice.now) }
+        await save(run, practice)
+        return run
+    }
+
+    @Test("A medal won is shown once, after the XP and before the Kinetics")
+    func medalWon() async throws {
+        let practice = WatchTrainPractice(), run = try await finished(practice, hasResult: true)
+        #expect(run.result != nil && run.wonMedal == nil)
+        let hasMedal = run.poured()
+        #expect(hasMedal && run.wonMedal?.medal == .silver)
+        run.medalIsUp()
+        #expect(practice.haptics.last == .record)
+        let hasKinetics = run.medalIsDone()
+        #expect(hasKinetics && run.wonMedal == nil && run.kinetics != nil)
+        #expect(practice.runs.runs.count == 1 && practice.session.finished == 1)
+        run.leave()
+        #expect(run.page == nil)
+    }
+
+    @Test("Done with the XP still on its way shows the medal first, and a run that is asked about has none", arguments: [WatchRunServer.Answer.ok, .pending])
+    func medalWithoutItsXP(answer: WatchRunServer.Answer) async throws {
+        let practice = WatchTrainPractice()
+        practice.runs.answer = answer
+        let run = try await finished(practice, hasResult: false)
+        #expect(run.wonMedal == nil)
+        let hasMedal = run.pressedDone()
+        #expect(hasMedal == (answer == .ok) && (run.wonMedal != nil) == hasMedal)
+        guard hasMedal else { return }
+        let hasMore = run.medalIsDone()
+        #expect(!hasMore && run.wonMedal == nil)
+    }
+
     // MARK: - Before START
 
     @Test("Everything is as it was last time, and a set pace is what the crown then turns")

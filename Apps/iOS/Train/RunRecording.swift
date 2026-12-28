@@ -12,6 +12,8 @@ enum RunRecording {
     private(set) static weak var current: LiveRun?
     /// The gym machine a workout is joined to. It has no radio until its list is opened.
     private(set) static var machine: MachineSession?
+    /// Which medals run along was changed here. The Watch runs with the same ones.
+    private(set) static var medalsSwitched: () -> Void = {}
 
     /// An iPad is propped up beside a treadmill, not carried.
     static var measures: Bool { UIDevice.current.userInterfaceIdiom == .phone }
@@ -23,6 +25,7 @@ enum RunRecording {
         heart.strap = strap
         let machine = MachineSession(link: machineLink(), known: KnownMachines(), log: MachineRawLogFile())
         self.machine = machine
+        medalsSwitched = { [weak settings] in settings?.sendConfigurationToWatch() }
         let run = LiveRun(.init(
             client: { settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) } },
             scope: { settings.accountScope },

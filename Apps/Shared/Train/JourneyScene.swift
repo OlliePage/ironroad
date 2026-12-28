@@ -193,8 +193,8 @@ struct JourneyScene: View {
         // A medal has no name. Its coin is over its head, and higher where something is there already.
         for runner in frame.ghosts where !runner.ghost.isMain {
             guard let medal = runner.ghost.medal else { continue }
-            var place = CGRect(x: runner.middle - Self.coin / 2, y: size.height - runner.top * frame.scale - 20, width: Self.coin, height: Self.coin)
-            while let other = taken.first(where: { $0.intersects(place) }) { place.origin.y = other.minY - Self.coin - 2 }
+            let over = CGRect(x: runner.middle - Self.coin / 2, y: size.height - runner.top * frame.scale - 20, width: Self.coin, height: Self.coin)
+            let place = MedalCoinPlace.clear(over, of: taken)
             taken.append(place)
             draw(medal, at: CGPoint(x: place.midX, y: place.midY), turned: runner.ghost.passedFor.map(MedalTurn.width) ?? 1, context)
         }
