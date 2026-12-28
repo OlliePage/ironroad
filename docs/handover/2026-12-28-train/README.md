@@ -2,6 +2,12 @@
 
 Read this, then `docs/superpowers/plans/2026-12-27-train-0-programme.md`. Ollie is the customer, not an engineer.
 
+## Update, 18:49: the app is out
+
+**Build 3638 is on TestFlight**, app commit `f5da28b69`, server v53 `9caa1934e`. Do not release it again: skip to "When it is on TestFlight",
+whose steps 2 to 5 are still to do (Docker is stopped and `RELEASE-RUNNING` is gone). The next paragraphs are how it got there.
+Its Watch tests first failed on practice data, mended in PR 546.
+
 ## First thing to do: finish the release
 
 The server is live as **v53**, commit `9caa1934e`, since 16:19 (migrations v98 and v99). Runs, the Lock Screen and
