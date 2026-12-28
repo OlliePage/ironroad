@@ -17,7 +17,11 @@ final class IronroadTrainPanelTests: XCTestCase {
         try server.connect(app)
         tap(app, "phone.navigation.train")
         see(app, "train.start", 20)
-        if !element(app, "train.card.title").label.hasPrefix("Legs A") { tap(app, "train.routine.r-legs-a") }
+        if !element(app, "train.card.title").label.hasPrefix("Legs A") {
+            app.bringIntoView("train.routine.r-legs-a")
+            tap(app, "train.routine.r-legs-a")
+            app.bringIntoView("train.start")
+        }
         tap(app, "train.start")
         allowHealth()
         tap(app, "train.rep.8")
@@ -33,10 +37,11 @@ final class IronroadTrainPanelTests: XCTestCase {
         seeOnPanel("Set 1 of 4")
         photograph("panel-before")
         // Each of these starts the app again by itself. The time first, while there is plenty of it.
-        let before = secondsLeft()
+        // When the rest ends, and not what is left of it: that goes on falling while the app starts.
+        let before = restEnds()
         element(system, "train.panel.rest").tap()
-        let isLonger = expectation(for: NSPredicate { [self] _, _ in secondsLeft() > before }, evaluatedWith: nil)
-        wait(for: [isLonger], timeout: 15)
+        let isLonger = expectation(for: NSPredicate { [self] _, _ in restEnds() > before + 10 }, evaluatedWith: nil)
+        wait(for: [isLonger], timeout: Self.coldStart)
         photograph("panel-after-15")
         // The set is six at 97.5 kg.
         for (button, words) in [("more", "× 7"), ("fewer", "× 6"), ("fewer", "× 5"), ("more", "× 6")] {
@@ -109,16 +114,59 @@ final class IronroadTrainPanelTests: XCTestCase {
         XCTAssertTrue(element(system, "train.panel.log").exists)
     }
 
+    /// A real run, by the iPhone's own GPS and Apple Health: the panel keeps up with it, and says so when the app has gone.
+    /// Run it with `TEST_RUNNER_IRONROAD_MOVES=1` and the Simulator going at three metres a second:
+    /// `xcrun simctl location <UDID> start --speed=3 --interval=1 0.001,0.001 0.05,0.001`.
+    func testARunWithTheScreenLocked() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["IRONROAD_MOVES"] != nil, "Only while the Simulator moves.")
+        app.launchArguments = ["--ironroad-home-first", "--ironroad-train-fixture", "--ironroad-train-records-runs"]
+        app.launch()
+        tap(app, "phone.navigation.train")
+        tap(app, "train.run")
+        tap(app, "train.run.start")
+        allowHealth()
+        let place = system.buttons["Allow While Using App"].firstMatch
+        if place.waitForExistence(timeout: 15) { place.tap() }
+        see(app, "train.run.distance", 60)
+        lock()
+        let far = system.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "[0-9]+\\.[0-9]{2} km")).firstMatch
+        XCTAssertTrue(far.waitForExistence(timeout: 20), "The panel does not say how far")
+        func metres() -> Double { (Double(far.label.dropLast(3)) ?? 0) * 1_000 }
+        let from = (metres: metres(), at: Date())
+        photograph("run-begun")
+        for _ in 1...4 {
+            wait(until: Date() + 15)
+            let gone = metres() - from.metres, due = 3 * Date().timeIntervalSince(from.at)
+            print("On the panel \(gone) m, on the road \(due) m")
+            XCTAssertEqual(gone, due, accuracy: 25)
+        }
+        photograph("run-going")
+        app.terminate()
+        let closed = Date()
+        XCTAssertTrue(system.staticTexts["Open Ironroad to carry on"].waitForExistence(timeout: 240), "It says nothing of the app having gone")
+        print("It said so \(Int(Date().timeIntervalSince(closed))) seconds after the app was closed")
+        photograph("run-closed")
+        XCTAssertTrue(far.exists, "How far you came has gone")
+    }
+
     /// The contract's photographs, which `train_contract.py capture` cannot take of a locked iPhone. Run it with
     /// `TEST_RUNNER_IRONROAD_LOCK_PHOTOS=<folder>`: one of each `Lock` board there.
     func testPhotographTheLockScreen() throws {
         let folder = try photographs()
-        for name in ["LockScreen", "LockRestOver", "LockNoRest", "LockAllDone", "LockWaiting", "LockHold", "LockLongName", "LockBodyWeight"] {
+        for name in ["LockScreen", "LockRestOver", "LockNoRest", "LockAllDone", "LockWaiting", "LockHold", "LockLongName", "LockBodyWeight",
+                     "LockRecord", "LockRecordNext", "RunLock", "RunLockBehind", "RunLockPlain", "RunLockNoHeart", "RunLockPause", "RunLockClock"] {
             let drawn = open(name, seconds: 10)
             lock()
             wait(until: drawn)
             try save(name, in: folder)
         }
+        // A run in the Dynamic Island, small and then held open.
+        _ = open("RunLock", seconds: 0)
+        XCUIDevice.shared.press(.home)
+        wait(until: Date() + 2)
+        try save("RunIsland", in: folder)
+        holdTheIsland()
+        try save("RunIslandOpen", in: folder)
     }
 
     private func photographs() throws -> URL {
@@ -160,7 +208,8 @@ final class IronroadTrainPanelTests: XCTestCase {
     /// The first START asks whether lifts may be saved to Apple Health, over the workout.
     private func allowHealth() {
         let all = app.cells["UIA.Health.AuthSheet.AllCategoryButton"].firstMatch
-        guard all.waitForExistence(timeout: 5) else { return }
+        // On a busy Mac it is slow to come, and then takes the tap meant for the set.
+        guard all.waitForExistence(timeout: 20) else { return }
         photograph("health-sheet")
         all.tap()
         let allow = app.buttons["UIA.Health.Allow.Button"].firstMatch
@@ -174,10 +223,14 @@ final class IronroadTrainPanelTests: XCTestCase {
         XCUIDevice.shared.press(.home)
         wait(until: Date() + 2)
         photograph("island")
-        system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.036)).press(forDuration: 1.2)
-        wait(until: Date() + 1)
+        holdTheIsland()
         photograph("island-open")
         XCUIDevice.shared.press(.home)
+        wait(until: Date() + 1)
+    }
+
+    private func holdTheIsland() {
+        system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.036)).press(forDuration: 1.2)
         wait(until: Date() + 1)
     }
 
@@ -188,7 +241,7 @@ final class IronroadTrainPanelTests: XCTestCase {
     }
 
     private func seeOnPanel(_ words: String, line: UInt = #line) {
-        XCTAssertTrue(system.staticTexts.matching(Self.says(words)).firstMatch.waitForExistence(timeout: 15), "The panel does not say \(words)", line: line)
+        XCTAssertTrue(system.staticTexts.matching(Self.says(words)).firstMatch.waitForExistence(timeout: Self.coldStart), "The panel does not say \(words)", line: line)
     }
 
     private func panelWords() -> [String] {
@@ -198,6 +251,11 @@ final class IronroadTrainPanelTests: XCTestCase {
 
     /// The iPhone's own clock has two figures before its colon. One that runs may be read out as minutes and seconds.
     private static let isClock = NSPredicate(format: "label MATCHES %@ OR label CONTAINS 'minute' OR label CONTAINS 'second'", "[0-9]:[0-9]{2}")
+
+    /// A press starts the app from nothing. That took 14 seconds on a Mac with other builds going.
+    private static let coldStart: TimeInterval = 40
+
+    private func restEnds() -> Date { Date() + TimeInterval(secondsLeft()) }
 
     private func secondsLeft() -> Int {
         let clock = system.staticTexts.matching(Self.isClock).firstMatch

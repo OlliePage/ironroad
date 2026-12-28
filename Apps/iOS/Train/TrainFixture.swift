@@ -14,9 +14,11 @@ import UserNotifications
 /// opens the real screen with that board's figures and its clocks standing, for
 /// the contract's photographs, and `--ironroad-train-moment <milliseconds>`
 /// holds what moves there at that time after the tap, which is on
-/// `--ironroad-train-tap <count>` where the board has none of its own. A `Lock` board begins the
+/// `--ironroad-train-tap <count>` where the board has none of its own. `--ironroad-train-foot` shows a
+/// page of Settings, as `Choice` is, from its end. A `Lock` board begins the
 /// app's own real panel, whose clock runs: its figures are those of the launch,
 /// or of so many milliseconds after it, which leaves time to lock the screen.
+/// `--ironroad-train-records-runs` beside the fixture has the Run tile and the panel, and the app's own real recorder.
 /// None of them exists in a release build.
 enum TrainFixture {
     /// The boards that can be opened, by the names they have in the contract.
@@ -26,6 +28,14 @@ enum TrainFixture {
         case routine = "RoutinePage", routineEdit = "RoutineEdit", routineLoad = "RoutineLoad", routineStart = "RoutineStart"
         case routines = "Routines", firstRoutines = "RoutineFirst", padRoutines = "PadRoutineList"
         case padRoutine = "PadRoutine", padRoutineSets = "PadRoutineSets"
+        case own = "RoutineOwn", ownBlank = "OwnBlank", ownTyping = "OwnTyping", ownFull = "OwnFull", ownNoSignal = "OwnNoSignal"
+        case ownCorrect = "OwnCorrect", ownRow = "OwnRow", ownUndo = "OwnUndo"
+        case padOwn = "PadRoutineOwn", padOwnWorkout = "PadOwnWorkout", padOwnTall = "PadOwnTall"
+
+        /// An exercise of the player's own, made or corrected from a routine.
+        var isOwnInRoutine: Bool {
+            [.own, .ownBlank, .ownTyping, .ownFull, .ownNoSignal, .ownCorrect, .ownRow, .ownUndo, .padOwn].contains(self)
+        }
         case padPlan = "PadPlan", shrunkOnHome = "Home", shrunkOnLog = "PadTrainShrunk"
         case logRow = "LogRowIronroad", logDetail = "LogDetailIronroad"
         case workout = "Main", workoutUpright = "PadTrainPortrait", workoutNarrow = "PadTrainNarrow", padSet = "PadSet"
@@ -52,11 +62,20 @@ enum TrainFixture {
         case swap = "Swap", swapLong = "SwapLong", pick = "RoutinePick", noRoutine = "TrainNoRoutine"
         case choice = "Choice"
         case padHoldFirstTime = "PadHoldFirstTime", padHoldNoPicture = "PadHoldNoPicture"
+        // The records away from the workout. Those of a lift's page are in `LiftPageBoards`.
+        case liftPage = "LiftPage", liftPageOnce = "LiftPageOnce", padLiftPage = "PadLiftPage", padRecord = "PadTrainRecord"
+        case rushDoneRecords = "RushDoneRecords", padRushDoneRecords = "PadRushDoneRecords"
         case lock = "LockScreen", lockRestOver = "LockRestOver", lockNoRest = "LockNoRest", lockAllDone = "LockAllDone"
         case lockWaiting = "LockWaiting", lockHold = "LockHold", lockLongName = "LockLongName", lockBodyWeight = "LockBodyWeight"
+        case lockRecord = "LockRecord", lockRecordNext = "LockRecordNext"
+        // Theirs are in `RunLockProof`.
+        case runLock = "RunLock", runLockBehind = "RunLockBehind", runLockPlain = "RunLockPlain", runLockNoHeart = "RunLockNoHeart"
+        case runLockPause = "RunLockPause", runLockClock = "RunLockClock"
+        // As `runLock`, until the app has been closed for two minutes.
+        case runLockOld = "RunLockOld"
 
         /// On the Lock Screen, where the system keeps the time.
-        var isLock: Bool { rawValue.hasPrefix("Lock") }
+        var isLock: Bool { rawValue.hasPrefix("Lock") || isRunLock }
         // Their figures are in `RunProof`.
         case runPick = "RunPick", runPickKind = "RunPickKind", runPickNone = "RunPickNone", runPickRefused = "RunPickRefused"
         case runPlain = "RunPlain", runBare = "RunBare", runLooking = "RunLooking", runClock = "RunClock", runHeld = "RunHeld"
@@ -69,6 +88,14 @@ enum TrainFixture {
         case padRunPick = "PadRunPick", padRunPlain = "PadRunPlain", padRunHeart = "PadRunHeart", padRunTall = "PadRunTall"
         case padRunNarrow = "PadRunNarrow", padRunHeld = "PadRunHeld", padRunDone = "PadRunDone", padRunDoneAsk = "PadRunDoneAsk"
         case padRunDoneNoSignal = "PadRunDoneNoSignal", padRunDoneSame = "PadRunDoneSame", padRunSaved = "PadRunSaved"
+        case medalLog = "MedalLog", medalPage = "MedalPage", medalHistory = "MedalHist"
+        case medalBronze = "MedalBronze", medalSilver = "MedalSilver", medalGold = "MedalGold", medalFirst = "MedalFirst", medalDone = "MedalDone"
+        case padMedalGold = "PadMedalGold", padMedalDone = "PadMedalDone"
+        case medalPick = "MedalPick", medalTwo = "MedalTwo", medalOne = "MedalOne", medalNear = "MedalNear", medalNone = "MedalNone", medalNew = "MedalNew"
+        case medalRun = "MedalRun", medalNumbers = "MedalNumbers", medalPause = "MedalPause"
+
+        /// Its runs have their medals. The boards drawn before there were any have none.
+        var isOfMedals: Bool { rawValue.contains("Medal") }
     }
 
     private static let arguments = ProcessInfo.processInfo.arguments
@@ -111,12 +138,20 @@ enum TrainFixture {
         case .rushUp: 4.3
         // As dark as it gets, and long after the two presses.
         case .runPause: 0.4
+        case .medalPause: 64
         case .runGhost: 42
+        // Of the climb: each with its medal in the sky.
+        case .medalBronze: 2
+        case .medalSilver: 2.9
+        case .medalGold, .medalFirst, .padMedalGold: 3.4
         case .some(let board) where board.isRace && !board.setsUpRun: 0
         case .some(let board) where board.isPaid || board.isRun: 60
         default: nil
         }
     }()
+
+    /// The page of Settings is photographed from its end.
+    static let showsFoot = arguments.contains("--ironroad-train-foot")
 
     static let tapped = arguments.firstIndex(of: "--ironroad-train-tap").flatMap { arguments.indices.contains($0 + 1) ? Int(arguments[$0 + 1]) : nil }
 
@@ -124,7 +159,8 @@ enum TrainFixture {
         switch board {
         case nil: nil
         case .shrunkOnHome: .home
-        case .shrunkOnLog, .logRow, .logDetail, .logRowWaiting: .adventureLog
+        case .shrunkOnLog, .logRow, .logDetail, .logRowWaiting, .liftPage, .liftPageOnce, .padLiftPage,
+             .medalLog, .medalPage: .adventureLog
         case .choice: .settings
         default: .train
         }
@@ -138,14 +174,14 @@ enum TrainFixture {
     @MainActor
     static func arrange(_ place: TrainPlace) {
         if let board, board.isRun {
-            place.run.source = board.isRace ? WrittenRace(board, at: instant, moment: moment ?? 0) : RunProof(board, at: instant)
+            place.run.source = board.isRace ? WrittenRace(board, at: instant, moment: moment) : RunProof(board, at: instant)
             // The boards of the numbers are the slice before the road's.
-            place.run.showsRoad = board.isRace && board != .runPlain
-            place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest][board]
+            place.run.showsRoad = board.isRace && ![.runPlain, .medalNumbers].contains(board)
+            place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest, .medalHistory: .fastest][board]
             place.run.isChoosing = board == .runDoneDiscard
             if board.setsUpRun {
                 var aim = RunAim()
-                aim.kilometres = board == .runPickNone ? nil : 6
+                aim.kilometres = board == .runPickNone ? nil : board == .medalNear ? 15 : 6
                 place.run.show(aim, isChoosing: board == .runPickKind)
             }
         } else if board == nil || board == .train, let speed = runSpeed ?? (board == .train ? 3 : nil) {
@@ -161,11 +197,16 @@ enum TrainFixture {
             if board == .routineLoad, let set = open.sets.first(where: { !$0.set.isWarmUp }) {
                 place.panel = .weight(.init(block: open.id, row: set.id))
             }
+        case .some(let board) where board.isOwnInRoutine || board == .pick:
+            place.isRoutineOpen = true
+            if board != .padOwn { place.panel = .addExercises }
+            place.ownExercise = TrainBoards.form(for: board)
         case .routines, .firstRoutines, .padRoutines: place.isRoutineListOpen = true
         case .shrunkOnHome, .shrunkOnLog: break
         default:
             place.isWorkoutOpen = scene != nil
             place.panel = scene?.panel
+            place.ownExercise = board.flatMap(TrainBoards.form)
             if let workout = scene?.workout, workout.restFace == .road { place.showRoad(after: workout.rest?.after) }
         }
     }
@@ -190,7 +231,8 @@ enum TrainFixture {
                                                return (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
                                            }, resultWait: .seconds(2)))
         guard let board else { return store }
-        store.exerciseList.adopt(TrainBoards.exerciseList)
+        store.exerciseList.adopt((board == .ownRow || board == .ownCorrect ? [TrainBoards.carry] : []) + (board == .pick ? TrainBoards.exercisesToPick : TrainBoards.exerciseList),
+                                 removed: board == .ownUndo ? TrainBoards.carry : nil)
         store.asDrawn = TrainBoards.drawn
         store.skillsAsDrawn = board.isFinish ? TrainBoards.finishGains : nil
         store.adopt(home: home, routine: routine, workout: scene?.workout,
@@ -241,6 +283,7 @@ enum TrainFixture {
         let path = url.path.split(separator: "/").map(String.init)
         if request.httpMethod == "POST", path == ["train", "workouts"] { return try save(request, url) }
         if path.count >= 3, path.prefix(2) == ["train", "routines"], request.httpMethod != "GET" { return try keep(request, url) }
+        if path.count == 3, path.prefix(2) == ["train", "exercises"] { return try keepExercise(request, url) }
         if path == ["train", "figures"], board != .noRoutine { return try figures(url) }
         let body: Data? = switch (request.httpMethod ?? "GET", path.count) {
         case ("GET", 1) where path == ["train"]: try APIJSONCoding.encode(home)
@@ -253,7 +296,8 @@ enum TrainFixture {
     /// The routine a board is of.
     static let routine: TrainStartPayload? = switch board {
     case .padPlan: TrainBoards.planned
-    case .routine, .routineEdit, .routineLoad, .padRoutine, .padRoutineSets: TrainBoards.own(TrainBoards.planned)
+    case .routine, .routineEdit, .routineLoad, .padRoutine, .padRoutineSets, .pick: TrainBoards.own(TrainBoards.planned)
+    case .some(let board) where board.isOwnInRoutine: TrainBoards.own(TrainBoards.planned)
     case .routineStart: TrainBoards.own(TrainBoards.starter)
     default: nil
     }
@@ -267,11 +311,29 @@ enum TrainFixture {
         let known = TrainBoards.planned.figures
         let read = TrainFiguresPayload(player: known.player, exercises: ids.compactMap { id in
             if let own = known.exercises.first(where: { $0.templateID == id }) { return own }
+            if let own = made.withLock({ $0[id] }) {
+                let shares: [(Skill, Double)] = [(own.main, 1)] + own.others.map { ($0, 0.33) }
+                return TrainExerciseFigures(templateID: id, title: own.name, entryKind: own.counted.entryKind, needsWeight: false,
+                                            shares: shares.map { .init(skill: $0.0.rawValue, share: $0.1) }, lastSets: [])
+            }
             guard let listing = TrainBoards.exerciseList.first(where: { $0.id == id }) else { return nil }
             return TrainExerciseFigures(templateID: id, title: listing.title, entryKind: listing.entryKind, needsWeight: listing.entryKind == .weighted,
                                         shares: listing.mainSkills.map { .init(skill: $0.rawValue, share: 1) }, lastSets: listing.last?.sets ?? [])
         })
         return (try APIJSONCoding.encode(read), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+
+    /// The exercises made here, as a server would have them.
+    private static let made = Mutex<[String: OwnExercise]>([:])
+
+    private static func keepExercise(_ request: URLRequest, _ url: URL) throws -> (Data, URLResponse) {
+        if board == .ownNoSignal { throw URLError(.notConnectedToInternet) }
+        guard request.httpMethod == "PUT" else {
+            return (Data(), HTTPURLResponse(url: url, statusCode: 204, httpVersion: nil, headerFields: nil)!)
+        }
+        let sent = try APIJSONCoding.decode(OwnExercisePayload.self, from: request.httpBody ?? Data())
+        made.withLock { $0[sent.exercise.id] = sent.exercise }
+        return (try APIJSONCoding.encode(sent), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
     }
 
     /// What the server says to a change, and to the end, of a routine.
@@ -321,15 +383,23 @@ enum TrainFixture {
     // MARK: - The routines on the boards
 
     private static func card(_ id: String, _ title: String, source: String = "hevy", sets: Int, minutes: Int, xp: Double? = nil,
-                             skills: [Skill], templates: [String], inReach: [XPForecastLevelUpPayload] = []) -> TrainRoutineCard {
+                             skills: [Skill], templates: [String], inReach: [XPForecastLevelUpPayload] = [],
+                             record: TrainRecordInReach? = nil) -> TrainRoutineCard {
         TrainRoutineCard(routineID: id, title: title, folderTitle: nil, source: source, exerciseCount: templates.count,
                          setCount: sets, minutes: minutes, lastXP: xp, lastDoneAt: nil, skills: skills.map(\.rawValue),
-                         templateIDs: templates, inReach: inReach)
+                         templateIDs: templates, inReach: inReach, recordInReach: record)
+    }
+
+    /// What a set of Push A could be today, on the boards that say it.
+    private static let record: TrainRecordInReach? = switch board {
+    case .train: .init(templateID: "79D0BB3A", title: "Bench", weightKilograms: 80, repetitions: 9)
+    case .padRecord: .init(templateID: "7B8D84E8", title: "Overhead Press", weightKilograms: 45, repetitions: 9)
+    default: nil
     }
 
     private static func pushACard(inReach: [XPForecastLevelUpPayload]) -> TrainRoutineCard {
         card("push-a", "Push A", source: "ironroad", sets: 16, minutes: 52, xp: 11_571, skills: [.chest, .triceps, .shoulders],
-             templates: ["79D0BB3A", "07B38369", "7B8D84E8", "422B08F1", "94B7239B"], inReach: inReach)
+             templates: ["79D0BB3A", "07B38369", "7B8D84E8", "422B08F1", "94B7239B"], inReach: inReach, record: inReach.isEmpty ? nil : record)
     }
 
     static let home: TrainHomePayload = {
@@ -359,6 +429,7 @@ enum TrainFixture {
         }
         return TrainHomePayload(
             schemaVersion: 1, parts: .init(board?.isLock == true ? [.lift, .lockScreen]
+                                           : arguments.contains("--ironroad-train-records-runs") ? [.lift, .run, .lockScreen]
                                            : board == .train || board?.isRun == true || runSpeed != nil ? [.lift, .run] : [.lift]),
             suggested: pushACard(inReach: [.init(skill: Skill.chest.rawValue, from: 55, to: 56),
                                            .init(skill: Skill.triceps.rawValue, from: 50, to: 51)]),

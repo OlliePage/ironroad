@@ -5,19 +5,21 @@ import SwiftUI
 struct WatchRoutineListScreen: View {
     let train: WatchTrain
     @State private var turn = 0.0
+    @State private var presses = 0
 
     var body: some View {
         WatchTrainPage { scale in
             ScrollView {
                 VStack(spacing: scale(5)) {
-                    Text(WorkoutLogCopy.routines)
+                    if train.offersRuns, let run = train.run { WatchRunButtons(run: run, scale: scale).padding(.top, scale(34)) }
+                    Text(train.offersLifts ? WorkoutLogCopy.routines : "")
                         .font(IronroadStyle.gameFont(size: scale(23)))
                         .foregroundStyle(WatchTrainColour.heading)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.leading, scale(16)).padding(.top, scale(30)).padding(.bottom, scale(1))
+                        .padding(.leading, scale(16)).padding(.top, scale(train.offersRuns ? 4 : 30)).padding(.bottom, scale(1))
                     if let words = train.startProblem ?? train.store.problem.map(problem) { line(words, scale) }
-                    if train.listed.isEmpty { line(train.store.homeProblem == nil ? WorkoutLogCopy.noRoutines : train.homeWords, scale) }
-                    ForEach(Array(train.listed.enumerated()), id: \.element.routineID) { index, card in
+                    if train.offersLifts, train.listed.isEmpty { line(train.store.homeProblem == nil ? WorkoutLogCopy.noRoutines : train.homeWords, scale) }
+                    ForEach(Array((train.offersLifts ? train.listed : []).enumerated()), id: \.element.routineID) { index, card in
                         Button { Task { await train.start(card.routineID) } } label: { row(card, isFirst: index == 0, scale) }
                             .buttonStyle(WatchCardButtonStyle())
                             .disabled(train.isStarting)
@@ -84,12 +86,20 @@ struct WatchRoutineListScreen: View {
     }
 
     private func refreshButton(_ scale: WatchBoardScale) -> some View {
-        Button { Task { await train.refreshFromHevy() } } label: {
+        Button {
+            presses += 1
+            Task { await train.refreshFromHevy() }
+        } label: {
             WatchTrainTurning().stroke(Color(hex: 0xFFE7B0), style: .init(lineWidth: scale(2.4), lineJoin: .miter))
                 .frame(width: scale(17), height: scale(17))
                 .rotationEffect(.degrees(turn))
         }
-        .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 38, height: 38, corner: 19))
+        .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 38, height: 38, corner: 19, pressed: 1))
+        // The whole of the dip is seen, however short the touch was.
+        .keyframeAnimator(initialValue: 1.0, trigger: presses) { $0.scaleEffect($1) } keyframes: { _ in
+            CubicKeyframe(0.86, duration: 0.15)
+            CubicKeyframe(1, duration: 0.3)
+        }
         .placed(scale, 157, 200, 38, 38)
         .accessibilityIdentifier("watch.train.refresh")
         .task(id: train.refresh) {

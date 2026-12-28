@@ -17,7 +17,7 @@ public struct RunBody: Codable, Sendable, Equatable {
     public private(set) var pace = RunSplits()
     public var zones = HeartZoneClock()
     public var finishPressedAt: Date?
-    /// What the player says at the finish, where nothing measured it.
+    /// What the player says at the finish, where nothing measured it to the end.
     public var typedMetres: Double?
     /// The figures on screen never tick down (`RunPreview`).
     public private(set) var highestXP: [Skill: Double] = [:]
@@ -37,6 +37,8 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var figures: TrainPlayerFigures?
     /// Race time at the last reading.
     private var reachedSeconds = 0.0
+    /// The same by the reading's own time, on the Watch, which has it a few seconds late.
+    var measuredAt: Double?
 
     public init(runID: UUID, activity: ActivityType, isIndoor: Bool, plannedMetres: Double?, startedAt: Date,
                 distanceSource: ActivityDistanceSource, figures: TrainPlayerFigures? = nil) {
@@ -55,7 +57,7 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var splits: [RunSplit] { pace.done }
 
     /// The run's one distance: on screen, in Health, paid and in the track.
-    public var distance: Double? { metres ?? typedMetres }
+    public var distance: Double? { typedMetres ?? metres }
 
     /// When it ended, if Finish has been pressed, or now.
     public func end(at now: Date) -> Date { finishPressedAt ?? now }
@@ -77,6 +79,7 @@ public struct RunBody: Codable, Sendable, Equatable {
             let share = seconds > reachedSeconds ? max(0, (point - reachedSeconds) / (seconds - reachedSeconds)) : 1
             track.append(from + share * (to - from))
         }
+        if distanceSource == .watch, metres == nil || to > from { measuredAt = min(seconds, max(0, now.timeIntervalSince(clock.startedAt))) }
         metres = to
         reachedSeconds = max(reachedSeconds, seconds)
         pace.add(metres: to, activeSeconds: clock.activeSeconds(at: now))

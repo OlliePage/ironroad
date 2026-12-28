@@ -8,7 +8,7 @@ import SwiftUI
 @MainActor
 enum WatchMasterProof {
     static var screen: String? {
-        if WatchTrainProof.state != nil { return "train" }
+        if WatchTrainProof.state != nil || WatchTrainProof.runState != nil { return "train" }
         let args = ProcessInfo.processInfo.arguments
         guard let index = args.firstIndex(of: "--watch-master-proof"), args.indices.contains(index + 1) else { return nil }
         return args[index + 1]
@@ -30,7 +30,7 @@ enum WatchMasterProof {
     static var kineticsBalance: Int64 {
         let args = ProcessInfo.processInfo.arguments
         guard let index = args.firstIndex(of: "--watch-proof-kinetics"), args.indices.contains(index + 1),
-              let value = Int64(args[index + 1]) else { return 2_547 }
+              let value = Int64(args[index + 1]) else { return WatchTrainProof.state == nil ? 2_547 : 12 }
         return value
     }
     static var showsFading: Bool { ProcessInfo.processInfo.arguments.contains("--watch-proof-fading") }
@@ -105,10 +105,11 @@ enum WatchMasterProof {
             + ["lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant"])
             .map { BagInventoryProjection.Row.id(for: ItemID(rawValue: $0)) } + ["ironbound_barbell@proof-push", "clue:proof-clue"])
         settings.saveInventoryArrangement(arrangement)
+        let hitPoints = WatchTrainProof.state == nil ? 36 : 62
         let character = WatchScopedRead(settings: settings,
             cache: ReadSnapshotCache<WatchCharacterPayload>.init(kind: "character", rootURL: root, validate: WatchResourceValidation.character),
             validate: WatchResourceValidation.character, now: { date }, request: { _, _ in
-                .init(currentHitPoints: 36, maximumHitPoints: 36, combatLevel: 4, sampledAt: date)
+                .init(currentHitPoints: hitPoints, maximumHitPoints: hitPoints, combatLevel: 4, sampledAt: date)
             })
         let journey = WatchScopedRead(settings: settings,
             cache: ReadSnapshotCache<JourneyStatePayload>.init(kind: "journey", rootURL: root, validate: WatchResourceValidation.journey),

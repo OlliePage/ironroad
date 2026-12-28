@@ -22,13 +22,17 @@ protocol RunSource: AnyObject, Observable {
     func reading(at now: Date) -> RunReading?
     /// What was paid, where it does not come by the inbox.
     var result: PhoneClaimedResult? { get }
+    /// The medal a saved run has won, and whether its climb is still to be played.
+    var win: MedalWin? { get }
+    var owesClimb: Bool { get }
+    func climbStarted()
     var actions: RunActions { get }
     /// The last change is not on the disk, or the disk could not be read.
     var problem: String? { get }
     /// Whoever can be raced at this. Nil where nothing measures how far it goes.
     func runsToRace(_ activity: ActivityType) -> RunsToRace?
     var race: RaceActions { get }
-    func start(_ aim: RunAim, against ghost: Ghost?) async
+    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async
     func answer(_ answer: ActivityAnswer)
     /// Reads the run before this one.
     func readBefore() async
@@ -38,6 +42,9 @@ protocol RunSource: AnyObject, Observable {
 }
 
 extension RunSource {
+    var win: MedalWin? { nil }
+    var owesClimb: Bool { false }
+    func climbStarted() {}
     var problem: String? { nil }
     var settles: String { "" }
     var race: RaceActions { RaceActions() }
@@ -91,7 +98,7 @@ final class RunDesk {
         isStarting = true
         aim.keep(in: defaults)
         Task {
-            await source.start(aim, against: runs?.ghost)
+            await source.start(aim, against: runs?.ghost, medals: runs?.medalGhosts ?? [])
             isStarting = false
             // Where it could not start, the page stays and says why.
             if source.stage != nil { isSettingUp = false }
@@ -191,7 +198,8 @@ struct TrainRunHost: ViewModifier {
             leave()
             if let shown { finishClosed(shown) }
         }
-        return TrainRunFinish(reading: reading, saved: saved, result: result, isPad: isPad, services: services, actions: actions,
+        return TrainRunFinish(reading: reading, saved: saved, result: result, win: source.win, owesClimb: source.owesClimb,
+                              climbStarted: source.climbStarted, isPad: isPad, services: services, actions: actions,
                               answer: source.answer, seen: { outcome in
             inbox.finishForge(outcome.id, identity: inbox.presentationIdentity)
         }, asksToDiscard: desk.isChoosing)

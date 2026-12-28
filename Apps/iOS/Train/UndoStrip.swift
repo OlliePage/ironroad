@@ -7,17 +7,34 @@ struct UndoStrip: View {
     let store: RoutineStore
 
     var body: some View {
+        NoticeStrip(notice: store.notice.map { notice in
+            .init(id: notice.id, words: WorkoutLogCopy.routineNotice(notice.kind), undo: notice.canUndo ? { Task { await store.undo() } } : nil)
+        })
+    }
+}
+
+/// The strip itself, for whatever has just been done.
+struct NoticeStrip: View {
+    struct Notice {
+        let id: UUID
+        let words: String
+        let undo: (() -> Void)?
+    }
+
+    let notice: Notice?
+
+    var body: some View {
         ZStack {
-            if let notice = store.notice {
+            if let notice {
                 let shape = RoundedRectangle(cornerRadius: 12)
                 HStack(spacing: 10) {
-                    IronroadStyle.wordsText(WorkoutLogCopy.routineNotice(notice.kind), size: 20)
+                    IronroadStyle.wordsText(notice.words, size: 20)
                         .foregroundStyle(IronroadStyle.cream)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("train.routine.notice")
-                    if notice.canUndo {
-                        Button(WorkoutLogCopy.undo) { Task { await store.undo() } }
+                    if let undo = notice.undo {
+                        Button(WorkoutLogCopy.undo, action: undo)
                             .buttonStyle(TrainQuietButtonStyle(width: 76, height: 40, text: 20, colour: IronroadStyle.figure))
                             .frame(width: 76)
                             .accessibilityIdentifier("train.routine.undo")
@@ -33,6 +50,6 @@ struct UndoStrip: View {
             }
         }
         .frame(maxWidth: 530)
-        .animation(.easeOut(duration: 0.3), value: store.notice)
+        .animation(.easeOut(duration: 0.3), value: notice?.id)
     }
 }

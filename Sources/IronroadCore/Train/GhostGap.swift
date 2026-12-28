@@ -49,19 +49,48 @@ public struct GapPoint: Sendable, Equatable {
     }
 }
 
+/// A medal's own line in that chart, above nothing where it was in front of the ghost.
+public struct MedalLine: Sendable, Equatable {
+    public let medal: Medal
+    public let points: [GapPoint]
+}
+
 /// The line under the figures: how the race has gone.
 public enum GapChart {
     public static let mostPoints = 120
 
     /// The gap at every ten seconds and now, by whichever ghost you ran with then.
     public static func points(yours: [Double], you: Double, raceSeconds: Double, race: GhostRace) -> [GapPoint] {
+        line(yours: yours, you: you, raceSeconds: raceSeconds) { seconds, metres in
+            race.metres(atRaceSeconds: seconds, you: metres).map { metres - $0 }
+        }
+    }
+
+    /// The same moments for another runner, so you are above its line where you are in front of it.
+    public static func points(of medal: Ghost, yours: [Double], you: Double, raceSeconds: Double, race: GhostRace) -> [GapPoint] {
+        line(yours: yours, you: you, raceSeconds: raceSeconds) { seconds, metres in
+            race.metres(atRaceSeconds: seconds, you: metres).map { medal.metres(atRaceSeconds: seconds, you: metres) - $0 }
+        }
+    }
+
+    private static func line(yours: [Double], you: Double, raceSeconds: Double, _ value: (_ seconds: Double, _ metres: Double) -> Double?) -> [GapPoint] {
         let step = Double(ActivityTrackSubmission.stepSeconds)
         var points = yours.enumerated().map { (Double($0.offset + 1) * step, $0.element) }.filter { $0.0 < raceSeconds }
         points.insert((0, 0), at: 0)
         points.append((raceSeconds, you))
-        return thinned(points.compactMap { seconds, metres in
-            race.metres(atRaceSeconds: seconds, you: metres).map { GapPoint(raceSeconds: seconds, value: metres - $0) }
-        })
+        return thinned(points.compactMap { seconds, metres in value(seconds, metres).map { GapPoint(raceSeconds: seconds, value: $0) } })
+    }
+
+    /// Marks at the ends of lines, moved up or down until none hides another.
+    public static func apart(_ places: [Double], by room: Double, within: ClosedRange<Double>) -> [Double] {
+        var moved = places.enumerated().sorted { $0.element < $1.element }.map { (index: $0.offset, at: min(max($0.element, within.lowerBound), within.upperBound)) }
+        for index in moved.indices.dropFirst() { moved[index].at = max(moved[index].at, moved[index - 1].at + room) }
+        var most = within.upperBound
+        for index in moved.indices.reversed() {
+            moved[index].at = min(moved[index].at, most)
+            most = moved[index].at - room
+        }
+        return moved.sorted { $0.index < $1.index }.map(\.at)
     }
 
     /// With nobody to race: seconds a kilometre better than your average, by
@@ -78,10 +107,11 @@ public enum GapChart {
         })
     }
 
-    /// Half its height, in metres.
-    public static func scale(_ values: [Double]) -> Double {
+    /// Half its height: in metres, or in seconds a kilometre where the line is your pace. `least`
+    /// is for a line that hardly moves, which is to look like one.
+    public static func scale(_ values: [Double], least: Double = 20) -> Double {
         let most = values.map(abs).max() ?? 0
-        return max(20, (1.2 * most / 10).rounded(.up) * 10)
+        return max(least, (1.2 * most / 10).rounded(.up) * 10)
     }
 
     private static func thinned(_ points: [GapPoint]) -> [GapPoint] {

@@ -106,8 +106,11 @@ public struct WatchHoneycombMetrics: Sendable, Equatable {
     public let contentHeight: Double
     public let centreX: Double
     public let centreY: Double
+    /// How far the list is turned as it opens, with the middle cell in the middle of the screen.
+    public let homeOffset: Double
+    /// Where the last row's middle stands with the list turned all the way down: whole, above the strip.
+    public let footRest: Double
     public let statusHeight: Double
-    public let statusBottomInset: Double
     public let statusTop: Double
 
     public init(canvasWidth: Double, canvasHeight: Double,
@@ -134,8 +137,9 @@ public struct WatchHoneycombMetrics: Sendable, Equatable {
             contentHeight = 0
             centreX = 0
             centreY = 0
+            homeOffset = 0
+            footRest = 0
             statusHeight = 0
-            statusBottomInset = 0
             statusTop = 0
             return
         }
@@ -154,32 +158,29 @@ public struct WatchHoneycombMetrics: Sendable, Equatable {
         // background wedge between cells.
         gap = 0
 
-        statusHeight = 22 + 6 * sizeProgress
-        statusBottomInset = 4 + sizeProgress
-        statusTop = canvasHeight - statusBottomInset - statusHeight
+        // The cells run to every edge of the screen, and on beneath the strip.
+        let share = canvasWidth / 208
+        statusHeight = 23 * max(0.85, share)
+        statusTop = canvasHeight - 4 * share - statusHeight
         viewportWidth = canvasWidth
-        viewportTop = 24 + 5 * sizeProgress
-        viewportHeight = max(0, statusTop - viewportTop - 2)
+        viewportTop = 0
+        viewportHeight = canvasHeight
 
         let neighbourDistance = tileWidth + gap
         clusterWidth = 2 * neighbourDistance + tileWidth
         clusterHeight = (includesSecondaryCells ? 2 : 1) * HoneycombMould.rootThree * neighbourDistance
             + tileHeight
 
-        // Padding lets every outer tile's centre reach the viewport centre,
-        // matching the free thumb-panning behaviour of Apple's app grid.
-        let horizontalPanInset = max(
-            4,
-            viewportWidth / 2 - tileWidth / 2
-        )
-        let verticalPanInset = max(
-            4,
-            viewportHeight / 2 - tileHeight / 2
-        )
-        contentWidth = clusterWidth + 2 * horizontalPanInset
-        contentHeight = clusterHeight + 2 * verticalPanInset
+        // The list turns one way, up and down. Turned to either end, that
+        // row is whole: below the name and the clock, or above the strip.
+        let reach = (clusterHeight - tileHeight) / 2
+        let topRest = 39 * share + tileHeight / 2
+        footRest = statusTop - 13 * share - tileHeight / 2
+        contentWidth = viewportWidth
         centreX = contentWidth / 2
-        centreY = contentHeight / 2
+        centreY = topRest + reach
+        contentHeight = centreY + reach + viewportHeight - footRest
+        homeOffset = centreY - viewportHeight * 125 / 248
     }
 
     public func offset(

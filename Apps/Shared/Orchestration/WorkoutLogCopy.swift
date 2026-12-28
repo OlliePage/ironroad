@@ -62,6 +62,17 @@ public enum WorkoutLogCopy {
 
     /// At the head of the line on the rest road.
     public static func heading(_ kind: RestLine.Kind) -> String { kind == .note ? "Your note" : "Did you know?" }
+    /// The player's own past of the exercise that comes next. Never its name.
+    public static func history(_ past: RestHistory) -> String? {
+        func best(_ when: String, _ set: LoggedSet) -> String? {
+            aim(load: load(set, kind: .weighted), repetitions: set.repetitions).map { "\(when) your best here was \($0)." }
+        }
+        return switch past {
+        case .yearAgo(let set, let isToday): best(isToday ? "A year ago today" : "A year ago this week", set)
+        case .longGap(let days): "It is \(days) days since you last did this."
+        case .lastTime(let set): best("Last time", set)
+        }
+    }
     /// Beside the weight on the rest road: what to do before the next set.
     public static func advice(_ advice: PlateRule.Advice) -> String {
         switch advice {
@@ -76,20 +87,24 @@ public enum WorkoutLogCopy {
     /// On the pill as a record falls: which it is, and by itself at the right its figure.
     public static func recordName(_ line: RecordLine) -> String {
         switch line {
-        case .record(.oneRepMax, _): "Best one-rep max"
-        case .record(.heaviestWeight, _): "Best weight"
-        case .record(.mostReps, _): "Most reps"
-        case .record(.biggestSet, _): "Biggest set"
+        case .record(.oneRepMax, _, _): "Best one-rep max"
+        case .record(.heaviestWeight, _, let load): LiftRecordCopy.heaviest(load)
+        case .record(.mostReps, _, _): "Most reps"
+        case .record(.biggestSet, _, _): "Biggest set"
         case .moreThanYouWeigh: "More than you weigh"
         }
     }
     public static func recordFigure(_ line: RecordLine) -> String {
         switch line {
-        case .record(.mostReps, let count): number(count)
-        case .record(.heaviestWeight, let kilograms), .moreThanYouWeigh(let kilograms): KilogramCopy.liftedKilograms(kilograms)
-        case .record(_, let kilograms): KilogramCopy.kilograms(kilograms)
+        case .record(.mostReps, let count, _): number(count)
+        case .record(.heaviestWeight, let kilograms, let load): KilogramCopy.liftedKilograms(kilograms, load: load)
+        case .record(_, let kilograms, let load): KilogramCopy.kilograms(kilograms, load: load)
+        case .moreThanYouWeigh(let kilograms): KilogramCopy.liftedKilograms(kilograms)
         }
     }
+
+    /// Both at once, on the Lock Screen: "Best one-rep max, 104 kg".
+    static func record(_ line: RecordLine) -> String { "\(recordName(line)), \(recordFigure(line))" }
 
     /// Under the weight of a barbell: the whole of what goes on it.
     static func onTheBar(_ load: PlateRule.Load) -> String {
@@ -154,9 +169,28 @@ public enum WorkoutLogCopy {
     public static let xp = "XP"
     public static func moreThanLastTime(_ xp: String) -> String { "XP, \(xp) more than last time" }
     /// The prizes beneath the skills: what each is, and a word on it.
-    public static let bestOneRepMax = "best one-rep max", struck = "struck", beatLastTime = "beat last time"
-    public static func best(_ kilograms: Double) -> String { "\(number((kilograms * 10).rounded() / 10)) kg" }
+    public static let struck = "struck", beatLastTime = "beat last time"
     public static func newBests(_ count: Int) -> String { "\(count) new bests" }
+    public static func records(_ count: Int) -> String { count == 1 ? "1 record" : "\(count) records" }
+    /// A record at the finish, in the list by its lift: "Most reps at 82.5 kg".
+    /// The weight is as it was typed.
+    public static func finishRecord(_ kind: LiftRecordKind, weightKilograms: Double, load: LiftLoadKind = .load) -> String {
+        LiftRecordCopy.recordKind(kind, kilograms: KilogramCopy.liftedKilograms(load.signed(weightKilograms), load: load), load: load)
+    }
+    /// The same under a figure on a prize, where every note is lower case.
+    public static func finishRecordNote(_ kind: LiftRecordKind, weightKilograms: Double, load: LiftLoadKind = .load) -> String {
+        let words = finishRecord(kind, weightKilograms: weightKilograms, load: load)
+        return words.prefix(1).lowercased() + words.dropFirst()
+    }
+    public static func finishRecordFigure(_ kind: LiftRecordKind, _ figure: Double, load: LiftLoadKind = .load) -> String {
+        let words = recordFigure(.record(kind, figure: figure, load: load))
+        return kind == .mostReps ? LiftRecordCopy.reps(words) : words
+    }
+    /// The set that would be a record today: "80 × 9", or "+12.5 × 7" beside the body.
+    public static func recordInReach(_ record: TrainRecordInReach) -> String {
+        let sign = record.loadKind == .added ? "+" : record.loadKind == .assisted ? "\u{2212}" : ""
+        return "\(sign)\(number(record.weightKilograms)) × \(record.repetitions)"
+    }
     public static func kinetics(_ count: Int64) -> String { "\(CountFormat.whole(count)) Kinetics" }
     public static let openTheChest = "OPEN THE CHEST"
     public static let alreadyInLog = "Already in your Log", keepOne = "KEEP ONE", keepBoth = "Keep both"
@@ -338,13 +372,29 @@ public enum WorkoutLogCopy {
          advice(.takeOff(10)), advice(.justTheBar), advice(.inEachHand(28)),
          deleteRoutine, routines, newRoutine, anotherRoutine, makeYourOwn, threeToStart, changeAnything, undo, restLabel, addWeight, noExercisesYet, noWeightYet(sets: 3),
          onTheBar(PlateRule.load(15)), onTheBar(PlateRule.load(80.5)),
-         xp, moreThanLastTime("879"), bestOneRepMax, struck, beatLastTime, best(104), newBests(2),
+         xp, moreThanLastTime("879"), struck, beatLastTime, newBests(2),
          kinetics(3), openTheChest, newOnWatch, saveOnWatch, startOnWatch, discardThis, doneOnWatch, keepOneOnWatch, exercises(1), exercises(5),
          willGo(sets: 16, xp: "12,450"), willGo(sets: 1, xp: nil),
          plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)]
             + (LiftRecordKind.allCases.map { RecordLine.record($0, figure: 82.5) } + [.moreThanYouWeigh(kilograms: 82.5)])
-                .flatMap { [recordName($0), recordFigure($0)] }
-            + RoutineNotice.allCases.map(routineNotice) + exerciseList
+                .flatMap { [recordName($0), recordFigure($0), record($0)] }
+            + LiftRecordKind.allCases.flatMap { [finishRecord($0, weightKilograms: 82.5), finishRecordNote($0, weightKilograms: 82.5)] }
+            + [records(1), records(4), recordInReach(.init(templateID: "", title: "", weightKilograms: 82.5, repetitions: 9))]
+            + RoutineNotice.allCases.map(routineNotice) + exerciseList + besideTheBody + ownPast
+    }
+
+    /// The records of a lift done with the body and a weight, among `all`.
+    private static var besideTheBody: [String] {
+        [LiftLoadKind.added, LiftLoadKind.assisted].flatMap { (load: LiftLoadKind) -> [String] in
+            let line = RecordLine.record(.heaviestWeight, figure: load.signed(12.5), load: load)
+            return [recordName(line), recordFigure(line), finishRecord(.mostReps, weightKilograms: 12.5, load: load)]
+        }
+    }
+
+    private static var ownPast: [String] {
+        func set(_ kilograms: Double, _ count: Int) -> LoggedSet { LoggedSet(kind: "normal", weightKilograms: kilograms, repetitions: count) }
+        let past: [RestHistory] = [.yearAgo(set(62.5, 8), isToday: true), .yearAgo(set(102.25, 12), isToday: false), .longGap(days: 43), .lastTime(set(80, 8))]
+        return past.compactMap { history($0) }
     }
 
     /// Registers this table under `workoutLog`, the same way

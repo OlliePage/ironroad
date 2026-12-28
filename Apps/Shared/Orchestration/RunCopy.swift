@@ -16,17 +16,27 @@ public enum RunCopy {
     public static func locationIsOff(on device: String) -> String { "Location is off for Ironroad, so this \(device) can't measure how far you go." }
     public static let healthIsOff = "Apple Health is off for Ironroad, so this won't be in Health."
 
+    // On the wrist.
+    public static let runGold = "RUN", walkGold = "WALK", outdoors = "Outdoors", indoors = "Indoors"
+    /// Of a run that nobody kept the steps of.
+    public static let evenPace = "At an even pace"
+    public static let ghost = "Ghost", eachKilometre = "/km", towardsFaster = "faster"
+    /// The clock with the wrist down, when the screen is drawn once a minute.
+    public static func minutes(_ seconds: Double) -> String { "\(Int(max(0, seconds) / 60)) min" }
+
     // On the way.
     public static let kilometresHead = "km", time = "Time", pausedHead = "Paused", pace = "Pace /km", average = "Average"
     public static let pause = "Pause", resume = "RESUME", finishGold = "FINISH", finish = "Finish"
     public static let lookingForYou = "Looking for you", noPace = "–"
     public static func paused(_ clock: String) -> String { "Paused \(clock)" }
     public static func xp(_ figure: String) -> String { "\(figure) XP" }
-    /// "62 in 820 m": the next level, and how much further it is.
+    /// "62 in 820 m": the next level, and how much further it is. In metres however far, so that it counts down.
     public static func next(level: Int, metres: Double) -> String {
-        let tens = (metres / 10).rounded(.up) * 10
-        return "\(level) in " + (tens < 1_000 ? "\(Int(tens)) m" : "\((metres / 100).rounded(.up) / 10) km")
+        // Clocks and places are a hair out, and 820 m is not 830.
+        "\(level) in \(XPFormat.whole(max(1, (metres / 10 - 1e-6).rounded(.up)) * 10)) m"
     }
+    /// A level this run has reached. It is given once the run is saved.
+    public static func waiting(level: Int) -> String { "\(level) waiting" }
 
     // The finish.
     public static let xpWaiting = WorkoutLogCopy.xpWaiting, lastTime = "Last time", howFarDidYouGo = "How far did you go?"
@@ -59,9 +69,9 @@ public enum RunCopy {
     static var all: [String] {
         RunAim.kinds.map(name) + [run, walk, howFar, noDistance, kilometres(6), locationIsOff(on: "iPhone"), healthIsOff,
             kilometresHead, time, pausedHead, pace, average, pause, resume, finishGold, finish, lookingForYou, noPace, paused("0:48"), xp("25,377"),
-            next(level: 62, metres: 820), next(level: 62, metres: 1_240), xpWaiting, lastTime, howFarDidYouGo, ahead(58), ahead(-1_200), ahead(0),
+            next(level: 62, metres: 820), next(level: 62, metres: 1_240), waiting(level: 62), xpWaiting, lastTime, howFarDidYouGo, ahead(58), ahead(-1_200), ahead(0),
             bothTimes(.running, active: "33:48", all: "35:48"), bothTimes(.walking, active: "33:48", all: "35:48"), discard(.running), discard(.walking),
-            checkDistance, keepIt, later, nextKinetic, forge, forgeTitle, skip, kinetics(1), kinetics(9), towards("1,500"), pace(335), distance(4_180)] + RaceWords.all
+            runGold, walkGold, outdoors, indoors, evenPace, ghost, eachKilometre, towardsFaster, minutes(1_408), checkDistance, keepIt, later, nextKinetic, forge, forgeTitle, skip, kinetics(1), kinetics(9), towards("1,500"), pace(335), distance(4_180)] + RunPanelCopy.all + RaceWords.all
     }
 
     public static func registerDisplayStrings() { DisplayCopyRegistry.register(context: "trainRun") { all } }

@@ -3166,10 +3166,10 @@
     {
       "id": "sh-watch-live-cardio",
       "area": "shell",
-      "title": "Live cardio XP on the Watch",
-      "status": "designed",
+      "title": "Live cardio XP on the Watch, superseded",
+      "status": "out",
       "size": "M",
-      "summary": "During a Watch-recorded cardio workout the Watch shows XP accrued and the distance to the next level, updated on wrist-raise, no haptics, no audio; the figure is provisional and no level-up banner fires from it. The Watch already reads finished outings and cycling power (sh-watch-first), so this adds heart rate and the one being recorded; the privacy wording changes for it. Decision 25.",
+      "summary": "Built as part of sh-train-watch-run.",
       "depends": [
         "pr-cardio",
         "sh-watch",
@@ -3178,7 +3178,7 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#25-the-watch-shows-live-cardio-xp"
       ],
-      "updated": "2026-12-27"
+      "updated": "2026-12-28"
     },
     {
       "id": "sh-friends",
@@ -3880,7 +3880,9 @@
         "pl-release-1225",
         "pl-app-check-reads-once",
         "pl-release-1227",
-        "pl-release-1228"
+        "pl-release-1228",
+        "pl-train-join",
+        "pl-train-mends"
       ],
       "evidence": [],
       "updated": "2026-12-28"
@@ -4205,7 +4207,6 @@
         "en-polish",
         "sh-prologue",
         "in-backfill",
-        "sh-watch-live-cardio",
         "sh-watch-workout-style",
         "sh-watch-character-home",
         "sh-watch-equipment-art",
@@ -12864,49 +12865,58 @@
       "id": "in-train-resplit",
       "area": "ingest",
       "title": "Scoring again never stops on a missing exercise",
-      "status": "designed",
+      "status": "branch",
       "size": "S",
       "summary": "An exercise that no longer exists keeps the XP it earned.",
       "depends": [
         "sh-train-routines"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/LiftingReattributionTests.swift",
         "docs/superpowers/plans/2026-12-27-train-10-your-own-exercise.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/sh-train-own-exercise"
     },
     {
       "id": "in-train-own-exercise",
       "area": "ingest",
       "title": "The server keeps your own exercises",
-      "status": "designed",
+      "status": "branch",
       "size": "M",
       "summary": "An exercise you made pays the muscles you chose for it.",
       "depends": [
         "in-train-resplit"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/OwnExerciseScoringTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteOwnExerciseStoreTests.swift",
+        "Tests/IronroadServerTests/OwnExerciseRouteTests.swift",
         "docs/superpowers/plans/2026-12-27-train-10-your-own-exercise.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/sh-train-own-exercise"
     },
     {
       "id": "in-train-machine-bytes",
       "area": "ingest",
       "title": "Understanding a rowing machine",
-      "status": "designed",
+      "status": "branch",
       "size": "M",
       "summary": "Reads a Concept2 rower's own messages, and never invents a distance.",
       "depends": [
         "sh-train-ghost"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/FitnessMachineParserTests.swift",
+        "Tests/IronroadCoreTests/MachineLinkRulesTests.swift",
         "docs/superpowers/plans/2026-12-27-train-14-row-a-boat.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-mends"
     },
     {
       "id": "in-train-medal-rules",
@@ -13483,6 +13493,39 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "pl-train-join",
+      "area": "platform",
+      "title": "Train's second joined release",
+      "status": "branch",
+      "size": "S",
+      "summary": "Join the five parts of Train built on 28 December in one tree, build and test them once, and release them.",
+      "depends": [
+        "pl-train-release-route"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-0-programme.md"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/pl-train-mends"
+    },
+    {
+      "id": "pl-train-mends",
+      "area": "platform",
+      "title": "Train's third joined release",
+      "status": "branch",
+      "size": "S",
+      "summary": "Join the mends that bring the built screens to their drawings, and the reading of gym machines, build and test them once, and release them.",
+      "depends": [
+        "pl-train-join"
+      ],
+      "evidence": [
+        "Tests/iOSUITests/TrainRunTests.swift",
+        "docs/superpowers/plans/2026-12-27-train-0-programme.md"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/pl-train-mends"
+    },
+    {
       "id": "pl-train-release-route",
       "area": "platform",
       "title": "Releasing from the M5 Mac mini",
@@ -13650,7 +13693,7 @@
       "id": "nt-train-lock-screen-run",
       "area": "outcomes",
       "title": "Follow a run from the Lock Screen",
-      "status": "designed",
+      "status": "branch",
       "size": "S",
       "summary": "The same panel shows distance, pace, heart rate and the ghost during a run.",
       "depends": [
@@ -13659,10 +13702,12 @@
         "sh-train-records"
       ],
       "evidence": [
+        "Tests/IronroadAppOrchestrationTests/TrainPanelRunTests.swift",
         "docs/superpowers/plans/2026-12-27-train-11-the-locked-phone.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-mends"
     },
     {
       "id": "sh-small-faults-releases",
@@ -13844,6 +13889,24 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-lift-mend",
+      "area": "shell",
+      "title": "The lift's screens match their drawings",
+      "status": "branch",
+      "size": "M",
+      "summary": "Records for added weight and assisted lifts, the rest road's line from your own past, and the lifting screens put right beside their drawings on iPhone and iPad.",
+      "depends": [
+        "sh-train-swap",
+        "sh-train-records"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/LiftRecordCopyTests.swift"
+      ],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-mends"
+    },
+    {
       "id": "sh-ipad-on",
       "area": "shell",
       "title": "Ironroad opens full size on an iPad",
@@ -13938,7 +14001,7 @@
       "id": "sh-train-medals",
       "area": "shell",
       "title": "Medals for your fastest",
-      "status": "designed",
+      "status": "branch",
       "size": "L",
       "summary": "Gold, silver and bronze beside the three fastest at each distance, in the Log and in History. Winning one is a climb up three steps at the finish.",
       "depends": [
@@ -13946,30 +14009,35 @@
         "sh-train-ghost"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/MedalsTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteMedalsTests.swift",
         "design/concepts/train/09d-winning-a-medal.png",
         "design/concepts/train/09f-kinetics-at-the-finish.png",
         "docs/superpowers/plans/2026-12-28-train-medals.md",
         "docs/superpowers/specs/2026-12-28-medal-ghosts-design.md"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-mends"
     },
     {
       "id": "sh-train-medals-road",
       "area": "shell",
       "title": "Race your medals",
-      "status": "designed",
+      "status": "branch",
       "size": "L",
       "summary": "Gold, silver and bronze as extra ghosts, each switched on or off, on the road, the strip and the chart beside the one you chose.",
       "depends": [
         "sh-train-medals"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/MedalGhostsTests.swift",
         "design/concepts/train/09-race-your-medals.png",
         "docs/superpowers/plans/2026-12-28-train-medals.md"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-mends"
     },
     {
       "id": "sh-train-log-iphone",
@@ -14054,18 +14122,21 @@
     {
       "id": "sh-train-lift-page",
       "area": "shell",
-      "title": "A lift's own page",
-      "status": "designed",
+      "title": "Records at the finish, in reach, and on a lift's own page",
+      "status": "branch",
       "size": "S",
-      "summary": "Its history and its records in one place, on iPhone and iPad.",
+      "summary": "The finish lists every record of the workout by lift, Train shows one a set could beat today, and a lift's page has its four records and its history in one place, on iPhone and iPad.",
       "depends": [
         "sh-train-records"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/LiftRecordRulesTests.swift",
+        "Tests/IronroadServerTests/LiftRecordsRouteTests.swift",
         "docs/superpowers/plans/2026-12-27-train-04-records.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-mends"
     },
     {
       "id": "sh-train-any-exercise",
@@ -14106,6 +14177,23 @@
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
       "branch": "claude/release-app"
+    },
+    {
+      "id": "sh-train-run-mend",
+      "area": "shell",
+      "title": "The run's screens match their drawings",
+      "status": "branch",
+      "size": "M",
+      "summary": "What an independent comparison of the run and ghost screens on iPhone and iPad found different from the agreed drawings is put right.",
+      "depends": [
+        "sh-train-ghost"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/GhostRaceTests.swift"
+      ],
+      "updated": "2026-12-28",
+      "releaseExemption": "Mends additions Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-mends"
     },
     {
       "id": "sh-train-ghost",
@@ -14201,17 +14289,20 @@
       "id": "sh-train-own-exercise",
       "area": "shell",
       "title": "Your own exercise",
-      "status": "designed",
+      "status": "branch",
       "size": "M",
       "summary": "Make an exercise that is not in the list and have it pay the right muscles.",
       "depends": [
         "in-train-own-exercise"
       ],
       "evidence": [
+        "Tests/IronroadServerTests/OwnExerciseRouteTests.swift",
+        "Tests/iOSUITests/IronroadTrainOwnExerciseTests.swift",
         "docs/superpowers/plans/2026-12-27-train-10-your-own-exercise.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-mends"
     },
     {
       "id": "sh-train-watch-beside",
@@ -14530,6 +14621,23 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-watch-mend",
+      "area": "shell",
+      "title": "The Watch's Train screens match their drawings",
+      "status": "branch",
+      "size": "M",
+      "summary": "The Watch's lifting pages were compared with their drawings and mended: the dumbbell in TRAIN, a page and a rosette for a record, Add and Swap exercise, and the launcher's edges.",
+      "depends": [
+        "sh-train-watch-lifting"
+      ],
+      "evidence": [
+        "Tests/IronroadAppOrchestrationTests/WatchRunPresentationTests.swift"
+      ],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-mends"
+    },
+    {
       "id": "sh-train-beside-link",
       "area": "shell",
       "title": "Watch and iPhone share one workout",
@@ -14633,7 +14741,7 @@
       "id": "sh-train-watch-run-adapters",
       "area": "shell",
       "title": "The Watch measures a run by itself",
-      "status": "designed",
+      "status": "branch",
       "size": "M",
       "summary": "Distance, pace and heart rate from the Watch, kept the same way as on the iPhone.",
       "depends": [
@@ -14641,10 +14749,12 @@
         "sh-train-watch"
       ],
       "evidence": [
+        "Tests/IronroadAppOrchestrationTests/WatchRunPresentationTests.swift",
         "docs/superpowers/plans/2026-12-27-train-13-run-from-the-watch.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-mends"
     },
     {
       "id": "sh-train-river",

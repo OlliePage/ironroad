@@ -17,6 +17,8 @@ enum RunSaved: Equatable {
 /// iPhone, `PadRunDone` on iPad.
 struct RunFinishSizes {
     let picture: CGFloat, name: CGFloat
+    /// The figures the player types, in a box 54 high.
+    let typed: CGFloat
     let figure: CGFloat, figureLine: CGFloat, figureCaption: CGFloat, figureGap: CGFloat
     let both: CGFloat
     let total: CGFloat, totalLine: CGFloat, totalTop: CGFloat, caption: CGFloat, captionTop: CGFloat, skillsTop: CGFloat
@@ -26,19 +28,19 @@ struct RunFinishSizes {
     let card: CGFloat, cardTitle: CGFloat, cardWords: CGFloat, coin: CGFloat, chest: CGFloat
 
     static let phone = RunFinishSizes(
-        picture: 318, name: 24, figure: 32, figureLine: 30, figureCaption: 16, figureGap: 4, both: 16,
+        picture: 318, name: 24, typed: 40, figure: 32, figureLine: 30, figureCaption: 16, figureGap: 4, both: 16,
         total: 62, totalLine: 50, totalTop: 26, caption: 20, captionTop: 4, skillsTop: 10,
         rows: rows(row: 40, gap: 12, icon: 32, name: 21, nameWidth: 138, bar: 13, gain: 66),
         save: 60, saveText: 24, keep: 50, keepText: 21, button: 60,
         side: 22, buttonSide: 16, foot: 18, card: 62, cardTitle: 24, cardWords: 16, coin: 42, chest: 76)
     static let pad = RunFinishSizes(
-        picture: 340, name: 34, figure: 48, figureLine: 46, figureCaption: 22, figureGap: 6, both: 22,
+        picture: 340, name: 34, typed: 50, figure: 48, figureLine: 46, figureCaption: 22, figureGap: 6, both: 22,
         total: 96, totalLine: 80, totalTop: 26, caption: 26, captionTop: 6, skillsTop: 18,
         rows: rows(row: 52, gap: 16, icon: 44, name: 26, nameWidth: 176, bar: 18, gain: 76),
         save: 72, saveText: 30, keep: 62, keepText: 26, button: 72,
         side: 28, buttonSide: 28, foot: 34, card: 78, cardTitle: 30, cardWords: 20, coin: 54, chest: 96)
     static let wide = RunFinishSizes(
-        picture: 554, name: 34, figure: 66, figureLine: 62, figureCaption: 26, figureGap: 8, both: 24,
+        picture: 554, name: 34, typed: 50, figure: 66, figureLine: 62, figureCaption: 26, figureGap: 8, both: 24,
         total: 104, totalLine: 84, totalTop: 62, caption: 26, captionTop: 6, skillsTop: 30,
         rows: rows(row: 66, gap: 11, icon: 50, name: 26, nameWidth: 176, bar: 22, gain: 76),
         save: 72, saveText: 30, keep: 62, keepText: 26, button: 72,
@@ -65,6 +67,10 @@ struct TrainRunFinish: View {
     let saved: RunSaved
     /// What the server paid for it, once that has come.
     let result: PhoneClaimedResult?
+    /// The medal it has won. Its climb comes before the XP, and only once.
+    let win: MedalWin?
+    let owesClimb: Bool
+    let climbStarted: () -> Void
     let isPad: Bool
     let services: WorkoutPourServices
     let actions: RunActions
@@ -75,6 +81,9 @@ struct TrainRunFinish: View {
     var asksToDiscard = false
 
     @State private var pour: WorkoutPourModel?
+    @State private var isClimbing = false
+    @State private var pictureFrame = CGRect.zero
+    @State private var figuresFoot: CGFloat = 0
     @State private var hasForged = false
     @State private var isForging = false
     @State private var isChestOpen = false
@@ -102,6 +111,11 @@ struct TrainRunFinish: View {
                 }
                 // An iPad's pages are measured from the edges of its window, as its boards are.
                 .ignoresSafeArea(edges: isPad ? .all : [])
+                // Over either way to stand, so that turning an iPad does not begin it again.
+                if let win, let kind = MedalKind(reading.body.activity, isIndoor: reading.body.isIndoor) {
+                    MedalClimbView(climb: MedalClimb(win: win), kind: kind, picture: pictureFrame, figuresFoot: figuresFoot,
+                                   isOver: !isClimbing && (!owesClimb || pour != nil)) { isClimbing = false }
+                }
             }
             if isForging { forge.transition(.opacity) }
         }
@@ -117,7 +131,11 @@ struct TrainRunFinish: View {
             pour?.chest?.leave()
         }
         .onChange(of: scenePhase) { _, phase in if phase != .active { pour?.chest?.leave() } }
+        .onChange(of: win, initial: true) { _, _ in begin() }
         .onChange(of: result?.outcome.id, initial: true) { _, _ in begin() }
+        // Asked here, and not by the climb itself: it goes on with the page as it
+        // was when it began, which still owed a climb and knew of no XP.
+        .onChange(of: isClimbing) { _, climbs in if !climbs { begin() } }
         // The forge's pictures take a moment to make. By the time it opens they are there.
         .task(id: result?.outcome.id) {
             guard result?.outcome.kinetics != nil else { return }
@@ -126,9 +144,15 @@ struct TrainRunFinish: View {
         .containerIdentifier("train.run.done")
     }
 
-    /// A medal's climb goes before this, over the picture: it calls `pour.start()` as it ends.
+    /// A medal's climb first, and the XP as it ends. With no medal, or with one
+    /// heard of once the XP has begun, the XP waits for nothing.
     private func begin() {
-        guard pour == nil, let result else { return }
+        guard pour == nil, !isClimbing else { return }
+        if win != nil, owesClimb {
+            isClimbing = true
+            return climbStarted()
+        }
+        guard let result else { return }
         let outcome = result.outcome
         let model = WorkoutPourModel(outcome: outcome, summary: WorkoutFinishSummary(
             workoutID: outcome.workoutID ?? outcome.id, title: page.name, minutes: 0, sets: 0, lastXP: nil, setsBeaten: 0,
@@ -147,7 +171,8 @@ struct TrainRunFinish: View {
             picture(sizes)
                 // The question of how far needs the room.
                 .frame(height: page.asksHowFar ? sizes.picture - 68 : sizes.picture)
-                .overlay(alignment: .bottomLeading) { name(sizes).padding(.leading, sizes.side).padding(.bottom, 8) }
+                // A medal and its words take its place.
+                .overlay(alignment: .bottomLeading) { if win == nil { name(sizes).padding(.leading, sizes.side).padding(.bottom, 8) } }
                 .padding(.bottom, 8)
             facts(sizes).padding(.horizontal, sizes.side)
             paid(sizes)
@@ -174,6 +199,7 @@ struct TrainRunFinish: View {
     private func picture(_ sizes: RunFinishSizes) -> some View {
         let dark = Color(hex: 0x141109)
         return RunRoad(metres: reading.body.distance ?? 0, figure: .arrives)
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { pictureFrame = $0 }
             .overlay(alignment: .top) {
                 LinearGradient(colors: [dark.opacity(0.85), dark.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 70)
             }
@@ -217,6 +243,7 @@ struct TrainRunFinish: View {
             }
             if page.asksHowFar { howFar(sizes) }
         }
+        .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) { figuresFoot = $0 }
     }
 
     private func colour(_ figure: RunFinish.Figure) -> Color {
@@ -237,7 +264,7 @@ struct TrainRunFinish: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 TextField("", text: Binding(get: { typed ?? kept }, set: { if isTyping { change($0) } }),
                           prompt: Text(kept.isEmpty ? "0" : kept).foregroundStyle(IronroadStyle.figure.opacity(0.45)))
-                    .font(IronroadStyle.gameFont(size: sizes.figure + 8))
+                    .font(IronroadStyle.gameFont(size: sizes.typed))
                     .foregroundStyle(IronroadStyle.figure)
                     .tint(IronroadStyle.figure)
                     .multilineTextAlignment(.trailing)
@@ -533,19 +560,17 @@ struct TrainRunFinish: View {
     @ViewBuilder
     private var questions: some View {
         let asked: ActivityQuestionPayload? = if case .asks(let question) = saved { question } else { nil }
-        FinishSheet(isOpen: isDiscarding || asked != nil, putAway: { if isDiscarding { isDiscarding = false } else { actions.leave() } }) {
-            Group {
-                if isDiscarding {
-                    DiscardQuestion(title: RunCopy.discard(reading.body.activity), detail: WorkoutLogCopy.cannotBeBroughtBack(1),
-                                    keepWords: RunCopy.keepIt, isCard: false, keep: { isDiscarding = false }, discard: {
-                                        isDiscarding = false
-                                        actions.discard()
-                                    })
-                } else if let asked {
-                    RunSameActivityQuestion(question: asked, answer: answer, later: actions.leave)
-                }
+        FinishSheet(isOpen: isDiscarding || asked != nil, width: isPad ? 520 : nil,
+                    putAway: { if isDiscarding { isDiscarding = false } else { actions.leave() } }) {
+            if isDiscarding {
+                DiscardQuestion(title: RunCopy.discard(reading.body.activity), detail: WorkoutLogCopy.cannotBeBroughtBack(1),
+                                keepWords: RunCopy.keepIt, isCard: false, isFlat: true, keep: { isDiscarding = false }, discard: {
+                                    isDiscarding = false
+                                    actions.discard()
+                                })
+            } else if let asked {
+                RunSameActivityQuestion(question: asked, answer: answer, later: actions.leave)
             }
-            .frame(maxWidth: 520)
         }
     }
 }
@@ -602,9 +627,9 @@ private struct RunSameActivityQuestion: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 10)
-            Button(question.sameLabel) { answer(.same) }.buttonStyle(FinishQuestionButtonStyle(isDanger: false))
+            Button(question.sameLabel) { answer(.same) }.buttonStyle(TrainQuietButtonStyle(height: 60, text: 24))
                 .accessibilityIdentifier("activity-question-same")
-            Button(question.separateLabel) { answer(.separate) }.buttonStyle(FinishQuestionButtonStyle(isDanger: false))
+            Button(question.separateLabel) { answer(.separate) }.buttonStyle(TrainQuietButtonStyle(height: 60, text: 24))
                 .accessibilityIdentifier("activity-question-separate")
             Button(action: later) {
                 Text(RunCopy.later).font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.muted)

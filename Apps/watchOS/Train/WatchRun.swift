@@ -1,0 +1,387 @@
+import Foundation
+import IronroadCore
+import Observation
+
+/// A run or a walk on the wrist: what is set before START, which page shows,
+/// what the crown turns, and the tap for going past the ghost. The run itself,
+/// its race, what is kept on the disk and the sending are the iPhone's own
+/// (`LiveRun`).
+@MainActor @Observable
+final class WatchRun {
+    @MainActor struct Services {
+        var now: () -> Date = Date.init
+        var sleep: (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+        var client: () -> SkillsAPIClient? = { nil }
+        var defaults = UserDefaults.standard
+        /// Where past runs are kept for a START with no signal.
+        var racesFolder: URL?
+        var haptic: (WatchOutcomeHaptic) -> Void = { _ in }
+        var find: (_ workoutID: String) async -> ProgressionInboxItem? = { _ in nil }
+        var markSeen: (ProgressionInboxItem) -> Void = { _ in }
+        /// "Same activity?" goes the way any other answer from this Watch goes.
+        var answer: (_ recordID: String, ActivityAnswer) -> Void = { _, _ in }
+        /// Why this Watch cannot send just now, if that is not for want of signal.
+        var obstacle: () -> WatchNotSent? = { nil }
+        /// Without Health nothing measures a run here.
+        var healthIsOff: () -> Bool = { false }
+    }
+
+    enum Page: Equatable { case setUp, going, paused, finish }
+    enum Drum: Equatable { case distance, pace }
+
+    static let resultTries = 8, resultWait = Duration.seconds(20)
+    static let rows = 200
+    /// A step of the finish's drum, and as far as it goes.
+    static let typedStep = 100.0, furthestTyped = 100_000.0
+
+    let live: LiveRun
+    let session: any WatchWorkoutKeeping
+    /// What is being set before START. Nil when that page is shut.
+    private(set) var aim: RunAim?
+    /// The list under "Run with" is open.
+    var isChoosing = false
+    private(set) var lit = Drum.distance
+    private(set) var isStarting = false
+    private(set) var startProblem: String?
+    /// The page with the figures, under the road.
+    var showsNumbers = false
+    /// A touch on the road brings up PAUSE for a moment.
+    var showsPause = false
+    var isAskingToDiscard = false
+    private(set) var isSaving = false
+    private(set) var result: ProgressionInboxItem?
+    private(set) var resultAt: Date?
+    private(set) var hasWaited = false
+    /// The XP has landed, and what it forged is shown next.
+    var hasPoured = false
+    private(set) var question: ActivityQuestionPayload?
+    /// When the crown last moved the ghost, which slides to its new place.
+    private(set) var turnedAt: Date?
+
+    @ObservationIgnored private let services: Services
+    @ObservationIgnored private var tap = OvertakeTap()
+    @ObservationIgnored private var races: [ActivityType: RunsToRace] = [:]
+    @ObservationIgnored private var isSettling = false
+    @ObservationIgnored private var player: String
+    private var frozen: Date?
+
+    init(_ services: Services, session: any WatchWorkoutKeeping, live: LiveRun.Services) {
+        self.services = services
+        self.session = session
+        final class Bell { var ring: @MainActor () -> Void = {} }
+        let bell = Bell()
+        var live = live
+        live.ticked = { bell.ring() }
+        self.live = LiveRun(live)
+        player = live.scope()
+        bell.ring = { [weak self] in self?.ticked() }
+        session.pauseAsked = { [weak self] in self?.bothButtons() }
+    }
+
+    private var now: Date { services.now() }
+    /// A board's photograph is of one moment. Everywhere else the time is the time.
+    func time(_ date: Date) -> Date { frozen ?? date }
+    var isPosed: Bool { frozen != nil }
+
+    var page: Page? {
+        if live.ending != nil || live.isFinishing { return .finish }
+        if let body = live.body { return body.clock.isPaused ? .paused : .going }
+        return aim == nil ? nil : .setUp
+    }
+
+    /// Something on this page would be lost to the player if another took its place.
+    var isBusy: Bool { live.hasPage }
+    func isOfAccount(_ scope: String) -> Bool { live.hasPage && live.player == scope }
+
+    /// What its pages are drawn from.
+    func reading(at now: Date) -> RunReading? {
+        guard let body = live.ending ?? live.body else { return nil }
+        // Saved, the run in hand is gone and its preview with it.
+        let answer = body.finishPressedAt == nil ? live.preview : RunPreview.read(body, at: now)
+        var worth: RunWorth?
+        if case .figures(let figures) = answer {
+            worth = RunWorth(total: figures.total, bySkill: figures.bySkill, next: figures.nextLevel.map { .init(level: $0.level, metres: $0.metresAway) })
+        }
+        return RunReading(body: body, now: now, signal: live.signal, heart: live.heart, heartZone: live.heartZone, worth: worth,
+                          before: runsToRace(body.activity).runs.first { $0.startedAt < body.clock.startedAt }, isTooFast: answer == .checkDistance)
+    }
+
+    // MARK: - Who there is to race
+
+    func runsToRace(_ activity: ActivityType) -> RunsToRace {
+        if let kept = races[activity] { return kept }
+        var asks = RunsToRace.Services(client: services.client, scope: { [live] in live.player }, defaults: services.defaults, now: services.now,
+                                       mostRuns: Self.rows)
+        if let folder = services.racesFolder { asks.directory = folder }
+        let made = RunsToRace(activity: activity, plannedMetres: nil, services: asks)
+        races[activity] = made
+        return made
+    }
+
+    /// Any past run is picked on the iPhone, where there is room for the list.
+    func offers(_ activity: ActivityType) -> [GhostOffer] { runsToRace(activity).offers.filter { $0.row != .history } }
+
+    /// Read while there is signal, for a run that starts where there is none.
+    func readRuns() async {
+        for activity in [ActivityType.running, .walking] { await runsToRace(activity).refresh() }
+    }
+
+    // MARK: - Before START
+
+    private func place(_ what: String, _ activity: ActivityType) -> String { "ironroad.watch.run.\(what).\(activity.rawValue)" }
+
+    func open(_ activity: ActivityType) {
+        var aim = RunAim.kept(in: services.defaults)
+        aim.kind = .init(activity: activity, isIndoor: services.defaults.bool(forKey: place("indoors", activity)))
+        self.aim = aim
+        (lit, isChoosing, startProblem) = (.distance, false, nil)
+        let races = runsToRace(activity)
+        races.plannedMetres = aim.plannedMetres
+        if let kept = services.defaults.string(forKey: place("with", activity)), let offer = offers(activity).first(where: { "\($0.row)" == kept }) {
+            races.choose(offer.row)
+        }
+    }
+
+    func close() { (aim, isChoosing) = (nil, false) }
+
+    func setIndoors(_ isIndoor: Bool) {
+        guard let kind = aim?.kind else { return }
+        aim?.kind = .init(activity: kind.activity, isIndoor: isIndoor)
+        aimed()
+    }
+
+    func light(_ drum: Drum) {
+        if drum == .pace, aim.map({ runsToRace($0.kind.activity).chosen != .setPace }) ?? true || lit == .pace { isChoosing = true } else { lit = drum }
+    }
+
+    func choose(_ row: GhostOffer.Row) {
+        guard let aim else { return }
+        runsToRace(aim.kind.activity).choose(row)
+        services.defaults.set("\(row)", forKey: place("with", aim.kind.activity))
+        isChoosing = false
+        // Its pace is the next thing to turn.
+        lit = row == .setPace ? .pace : .distance
+    }
+
+    /// The crown on the page before START. A notch upwards goes further, or faster.
+    func turnAim(by notches: Int) {
+        guard let kind = aim?.kind, !isChoosing else { return }
+        switch lit {
+        case .distance:
+            aim?.step(notches)
+            aimed()
+        case .pace:
+            let races = runsToRace(kind.activity)
+            for _ in 0..<abs(notches) { races.pace = PaceUnit.perKilometre.stepped(races.pace, isFaster: notches > 0) }
+        }
+    }
+
+    private func aimed() {
+        guard let aim else { return }
+        aim.keep(in: services.defaults)
+        services.defaults.set(aim.kind.isIndoor, forKey: place("indoors", aim.kind.activity))
+        runsToRace(aim.kind.activity).plannedMetres = aim.plannedMetres
+    }
+
+    var healthIsOff: Bool { services.healthIsOff() }
+
+    func start() async {
+        guard let aim, !isStarting else { return }
+        isStarting = true
+        defer { isStarting = false }
+        startProblem = nil
+        (showsNumbers, showsPause, turnedAt) = (false, false, nil)
+        forgetFinish()
+        guard await live.start(aim.kind, plannedMetres: aim.plannedMetres, against: runsToRace(aim.kind.activity).ghost) else {
+            startProblem = live.problem == .couldNotOpen ? WorkoutLogCopy.couldNotOpen(on: "Watch") : nil
+            return
+        }
+        close()
+    }
+
+    // MARK: - On the way
+
+    /// Once a second, and at every reading.
+    private func ticked() {
+        if tap.isDue(live.body, at: now) { services.haptic(.overtake) }
+    }
+
+    /// Both side buttons together, which is Apple's own sign for a pause.
+    private func bothButtons() {
+        switch page {
+        case .going: live.pause()
+        case .paused: resume()
+        default: break
+        }
+    }
+
+    func resume() {
+        turnedAt = nil
+        live.resume()
+    }
+
+    /// The pace on the drum, in seconds for a kilometre: the ghost's, or yours
+    /// with nobody there. Nil where nobody can be raced.
+    var ghostPace: Double? {
+        guard let body = live.body, let race = body.race, race.isMeasured else { return nil }
+        if let ghost = race.race.ghost { return ghost.secondsPerKilometre }
+        let average = body.metres.flatMap { $0 >= 50 ? body.clock.activeSeconds(at: now) / $0 * 1_000 : nil }
+        return body.pace.pace ?? average ?? 1_000 / race.kit.usualSpeed
+    }
+
+    /// The crown while paused: up is faster. It stops at every five seconds and
+    /// at the pace of the ghost you were running with, who then has his own place again.
+    func turnGhost(by notches: Int) {
+        guard page == .paused, notches != 0 else { return }
+        for _ in 0..<abs(notches) {
+            guard let pace = ghostPace, let race = live.body?.race else { return }
+            let used = race.race.used, own = used?.secondsPerKilometre.rounded()
+            let next = race.kit.pace.stepped(pace, isFaster: notches > 0, stoppingAt: own)
+            guard next != pace.rounded() else { return }
+            if let used, next == own { live.race(used) } else { live.race(.pace(next, kit: race.kit)) }
+        }
+        turnedAt = now
+    }
+
+    /// The road is still while you are, but for the ghost on its way to a new place.
+    func isSliding(at now: Date) -> Bool { turnedAt.map { now.timeIntervalSince($0) < RaceState.slideSeconds + 0.15 } ?? false }
+
+    // MARK: - The finish
+
+    func finish() async {
+        await live.finish()
+        await readBefore()
+    }
+
+    /// The drum opens at the distance that was set.
+    private func suggest() {
+        if live.asksHowFar, live.body?.distance == nil, let planned = live.body?.plannedMetres { live.type(metres: planned) }
+    }
+
+    private func readBefore() async {
+        suggest()
+        guard let activity = live.body?.activity else { return }
+        if runsToRace(activity).runs.isEmpty { await runsToRace(activity).refresh() }
+    }
+
+    /// How far it was, where nothing measured it to the end: tenths of a kilometre.
+    var typedDrum: CrownDrum { CrownDrum(value: live.body?.distance ?? 0, step: Self.typedStep, range: 0...Self.furthestTyped) }
+
+    func turnTyped(by notches: Int) {
+        guard live.asksHowFar, !isAskingToDiscard else { return }
+        live.type(metres: typedDrum.turned(by: notches).value)
+    }
+
+    func keepGoing() {
+        isAskingToDiscard = false
+        live.keepGoing()
+    }
+
+    func discard() async {
+        isAskingToDiscard = false
+        await live.discard()
+    }
+
+    func save() async {
+        guard !isSaving, live.isFinishing, (live.body?.distance ?? 0) > 0 else { return }
+        isSaving = true
+        forgetFinish()
+        await live.save()
+        isSaving = false
+        await settle()
+    }
+
+    /// Finds what the server made of the run just saved. It may be asked at any time.
+    private func settle() async {
+        guard !isSettling, result == nil, question == nil else { return }
+        isSettling = true
+        defer { isSettling = false }
+        switch live.saved {
+        case .accepted(let id): await awaitResult(id)
+        case .asked(let receipt):
+            let asked = await services.client()?.question(about: receipt)
+            guard live.saved == .asked(receipt) else { return }
+            question = asked
+            hasWaited = true
+        default: break
+        }
+    }
+
+    private func awaitResult(_ id: String) async {
+        func isStill() -> Bool { live.saved == .accepted(activityID: id) }
+        let wait = Task { [services] in
+            do { try await services.sleep(Self.resultWait) } catch { return }
+            if isStill() { hasWaited = true }
+        }
+        defer { if result != nil { wait.cancel() } }
+        for _ in 0..<Self.resultTries where isStill() && result == nil {
+            if let found = await services.find(id), isStill(), let outcome = found.workoutOutcome {
+                (result, resultAt) = (found, now)
+                services.markSeen(found)
+                return services.haptic(WatchOutcomeFeedback.haptic(for: .outcome(outcome)))
+            }
+            do { try await services.sleep(.seconds(5)) } catch { return }
+        }
+    }
+
+    func answer(_ answer: ActivityAnswer) {
+        guard let question else { return }
+        // Its XP comes as any other does, and the entry asks again if this is not heard.
+        services.answer(question.recordID, answer)
+        leave()
+    }
+
+    /// Done, or any other way out of a finish that is saved.
+    func leave() {
+        live.leaveFinish()
+        forgetFinish()
+    }
+
+    private func forgetFinish() { (result, resultAt, hasWaited, question, hasPoured) = (nil, nil, false, nil, false) }
+
+    // MARK: - The app comes and goes
+
+    func becameActive() async {
+        live.went(away: false)
+        await load()
+    }
+
+    func load() async {
+        await live.load()
+        if live.isFinishing { await readBefore() }
+    }
+
+    func wentAway() { live.went(away: true) }
+
+    func accountChanged() async {
+        let isAnother = live.player != player, wasGoing = live.body != nil
+        player = live.player
+        if isAnother {
+            races = [:]
+            close()
+            forgetFinish()
+        }
+        await live.accountChanged()
+        // The run stays on the disk for its owner. Its session cannot go on under another's name.
+        if isAnother, wasGoing, live.body == nil { await session.discard() }
+    }
+
+    func send() async {
+        await live.sendUnsent()
+        // One that waited on its finish may just have gone.
+        Task { await settle() }
+    }
+
+    var waitingWords: String { services.obstacle().map { WatchActionCopy.message(for: $0, isRetry: false) } ?? WorkoutLogCopy.sendsWithSignal }
+
+    /// Saved, and with the server's answer still to come.
+    var hasWaiting: Bool { live.unsent.contains { $0.setAsideReason == nil } }
+
+    #if DEBUG
+    /// For a board's photograph.
+    func pose(at date: Date, result: ProgressionInboxItem? = nil, resultAt: Date? = nil) {
+        frozen = date
+        if let result { (self.result, self.resultAt) = (result, resultAt) }
+    }
+    #endif
+}

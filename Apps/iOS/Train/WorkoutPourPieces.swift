@@ -336,8 +336,13 @@ struct FinishPrizes: View {
     @ViewBuilder
     private func prize(_ tile: FinishTile) -> some View {
         switch tile {
-        case .best(let name, let kilograms):
-            column(WorkoutLogCopy.best(kilograms), WorkoutLogCopy.bestOneRepMax, name: name) { PhoneNewBestRosette(size: sizes.art) }
+        case .record(let name, let kind, let figure, let weight, let load):
+            column(WorkoutLogCopy.finishRecordFigure(kind, figure, load: load),
+                   WorkoutLogCopy.finishRecordNote(kind, weightKilograms: weight, load: load), name: name) {
+                PhoneNewBestRosette(size: sizes.art)
+            }
+        case .records(let count):
+            column(WorkoutLogCopy.records(count), nil) { PhoneNewBestRosette(size: sizes.art) }
         case .bests(let count):
             column(WorkoutLogCopy.newBests(count), nil) { PhoneNewBestRosette(size: sizes.art) }
         case .kinetics(let count):

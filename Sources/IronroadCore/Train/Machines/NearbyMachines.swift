@@ -1,0 +1,86 @@
+import Foundation
+
+/// The machines to choose from: any used before, then the nearest.
+public struct NearbyMachines: Sendable {
+    public struct Row: Identifiable, Equatable, Sendable {
+        public let id: UUID
+        public let title: String
+        /// The end of a Concept2's serial number, which its own screen shows.
+        public let digits: String?
+        public let isKnown: Bool
+
+        public init(id: UUID, title: String, digits: String?, isKnown: Bool) {
+            self.id = id
+            self.title = title
+            self.digits = digits
+            self.isKnown = isKnown
+        }
+    }
+
+    private struct Heard {
+        var name: String?
+        var isConcept2 = false
+        /// Smoothed, in dBm. Nil until the phone has said how strong it was.
+        var signal: Double?
+        var at: Date
+    }
+
+    private static let goneSeconds = 6.0
+    /// A row must not move from under a finger.
+    private static let sortSeconds = 2.0
+    private static let newest = 0.3
+    private static let longestName = 24
+
+    private var machines: [UUID: Heard] = [:]
+    private var order: [UUID] = []
+    private var sortedAt: Date?
+
+    public init() {}
+
+    /// - Parameter signal: in dBm, below 0. Apple's 127 means that it is not known.
+    public mutating func heard(id: UUID, name: String?, isConcept2: Bool, signal: Int, at now: Date) {
+        var machine = machines[id] ?? Heard(at: now)
+        // Not every call carries the name.
+        machine.name = name ?? machine.name
+        machine.isConcept2 = machine.isConcept2 || isConcept2 || name?.hasPrefix("PM5") == true
+        machine.at = now
+        if signal < 0 {
+            machine.signal = machine.signal.map { Self.newest * Double(signal) + (1 - Self.newest) * $0 } ?? Double(signal)
+        }
+        machines[id] = machine
+    }
+
+    public mutating func rows(known: [UUID], now: Date) -> [Row] {
+        machines = machines.filter { now.timeIntervalSince($0.value.at) < Self.goneSeconds }
+        func isBefore(_ one: UUID, _ other: UUID) -> Bool {
+            let ranks = [one, other].map { id in
+                (known.contains(id) ? 0 : 1, -(machines[id]?.signal ?? -.greatestFiniteMagnitude), id.uuidString)
+            }
+            return ranks[0] < ranks[1]
+        }
+        order = order.filter { machines[$0] != nil }
+        if order.isEmpty { sortedAt = nil }
+        if let sortedAt, abs(now.timeIntervalSince(sortedAt)) < Self.sortSeconds {
+            order = order + Set(machines.keys).subtracting(order).sorted(by: isBefore)
+        } else {
+            order = machines.keys.sorted(by: isBefore)
+            sortedAt = now
+        }
+        return order.compactMap { id in
+            machines[id].map { Row(id: id, title: Self.title($0), digits: Self.digits($0), isKnown: known.contains(id)) }
+        }
+    }
+
+    private static func title(_ machine: Heard) -> String {
+        guard !machine.isConcept2 else { return "Concept2" }
+        let name = (machine.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? "Machine" : String(name.prefix(longestName))
+    }
+
+    /// "PM5 430501610 Row" gives "1610".
+    private static func digits(_ machine: Heard) -> String? {
+        guard machine.isConcept2, let name = machine.name else { return nil }
+        let serial = name.split(separator: " ").first { $0.count >= 4 && $0.allSatisfy { $0.isASCII && $0.isNumber } }
+        return serial.map { String($0.suffix(4)) }
+    }
+}

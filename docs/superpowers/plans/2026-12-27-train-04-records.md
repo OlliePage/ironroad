@@ -32,6 +32,39 @@ their plans give them; `RestLine`, `RestRoad.Moment` and the rest road's screens
 [slice 3](2026-12-27-train-03-rest-and-holds.md). None was built when this was written, so Task 1 begins by correcting this plan
 against the merged code. The contents below do not change.
 
+## As it was built (28 December 2026)
+
+Read this before the tasks: where the two differ, this is what the code does.
+
+- **Tasks 1 to 3, 5, 7 and 8** are in the first release. `LiveRecords` stands in `Sources/IronroadCore/Train/` with the pill's
+  `RecordLine`, not in `Apps/Shared/Train/`: a line has no weight, since the pill never says one.
+- **Task 4 is not built**, nor is its half of Task 9: nothing has `LiftHistoryFacts`, `history` on the marks or a history line on
+  the rest strip. No card holds it. The words and the table below still stand for whoever takes it up.
+- **The finish, the tile on TRAIN and the lift's page** (Task 9 without the rest strip, and Task 10) were built together on
+  `sh-train-lift-page`, one server field and one release:
+  - `FinishTile` keeps `bests(count:)`, "2 new bests", for a server that sends no `records`. Such a server's one best is a
+    `record` of kind `oneRepMax`. A server that sends an empty list is believed.
+  - The list is `FinishRecordGroup.list(_:)`, drawn by `FinishRecordList`. The chest stands at the list's right rather than under
+    it, so that both are on an iPhone's page at once.
+  - Where an iPad shows the exercises at the left, the list stands at the foot of their column (`listWithRecords` in
+    `WorkoutPourScreen`). Between the prizes and the button there is room for two lines and no more.
+  - Under a figure on a prize the words are lower case, "most reps at 82.5 kg", as the other prizes' are. In the list they have a
+    capital.
+  - The tile in reach has the movement's name, "Bench Press", since the weight says which version it is. Few names have a word
+    short enough to stand beside the rosette in a third of an iPhone's row, so the longer ones go under it. The row grows with
+    the name, and an upright iPad uses the iPhone's sizes for three.
+  - `skillLifts` takes the strict history status, `recordHistory`, beside the loose one its counts go by.
+  - `mostReps` on a lift's page is the newest such record, since every weight has its own.
+  - The lift's page is about 325 points wide inside the iPhone's frame, so the four tiles always stand two in a row, and a last
+    third has a row to itself. A weight's tile says its set, "85 kg × 3". No weight and no set
+    is broken over two lines. The year is added once it is not this year.
+  - The records stand first, under the lift's name, so that an iPhone shows all four without a scroll. How often it was done, the
+    lifetime volume and the history follow. A page without records keeps today's order.
+  - `--ironroad-lift-history-review` keeps a page with no records, as an older server would give. The new pages are the boards
+    `LiftPage`, `LiftPageOnce` and `PadLiftPage`.
+  - No screen test was added (the rule of 28 December: a journey, or nothing). The words, the order and the rule are in the fast
+    tests, and one app test reads the page with four records, with none yet and with the old single best.
+
 ## Constraints
 
 - **The boards are a contract** (Ollie, 27 December 2026): `design/contract/train/README.md`. Take sizes, colours, words and timings
@@ -70,6 +103,10 @@ Drawn on the canvas first, so that each joins `contract.json` under slice 4 with
 - iPhone: the finish with three records from two lifts, one name on two lines.
 - iPad, wide and tall: the pop-up in place above the set table, at the moment the light meets its tail; and the lift's page in the
   right pane.
+- Added on 28 December: the iPad's TRAIN page with the tile in reach, and its finish with a list.
+- Drawn on 28 December: `LiftPage`, `LiftPageOnce`, `RushDoneRecords`, `PadLiftPage`, `PadRushDoneRecords` and `PadTrainRecord`, in the
+  contract under slice 4. There is no sheet, as with the rest, holds and run boards. The iPad's pop-up is not drawn: it was built and
+  released with the records themselves.
 
 Nothing else is undrawn: the strip's rosette, the row's rosette, the pop-up on iPhone and the TRAIN tile are on the boards.
 
@@ -488,6 +525,13 @@ Nothing. The buzz as the light closes is worth a look on the day, with the rest 
 - **Records for each kind of equipment.** Today a dumbbell version is compared with the barbell's best, so it can almost never
   win. That is how the Log already judges new bests. If Ollie wants them apart, the group in `LiftAggregation` gains the equipment
   mark, for the Log's rosettes as well.
-- Records for added weight, body-weight reps and holds. The Log's own rosettes for the three new kinds.
+- Records for body-weight reps and holds. The Log's own rosettes for the three new kinds.
+- **Added weight and help have records since 28 December** (`sh-train-lift-mend`): the best one-rep max, the most added or the
+  least help, and the most reps at one weight. No biggest set, which would have to count the body and show it. All sets of a lift
+  are measured by one body weight, so that a weigh-in is never a record: the player's now on a page and in a workout, and the
+  workout's own day's in the Log. A player with no weight has none. Nothing new is stored, and no XP changes.
+- **The rest road's line of history** is made on the phone from last time's sets and their day: a year ago, a gap of 28 days or
+  more, else last time's best. One a lift in a workout, with the ID `history:<template ID>`. Task 4's other five kinds need the
+  server's older sets and are still to come.
 - The XP bonus for a personal best: `pr-personal-record-bonus`, which can now find records.
 - Records for a player with no Hevy history: `sh-train-friends`.

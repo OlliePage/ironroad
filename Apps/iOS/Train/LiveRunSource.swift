@@ -43,6 +43,9 @@ final class LiveRunSource: RunSource {
     }
 
     var result: PhoneClaimedResult? { nil }
+    var win: MedalWin? { run.win }
+    var owesClimb: Bool { run.owesClimb }
+    func climbStarted() { run.climbStarted() }
 
     var problem: String? {
         switch run.problem {
@@ -53,16 +56,7 @@ final class LiveRunSource: RunSource {
     }
 
     func reading(at now: Date) -> RunReading? {
-        guard let body = run.ending ?? run.body else { return nil }
-        // Saved, the run in hand is gone and its preview with it.
-        let answer = body.finishPressedAt == nil ? run.preview : RunPreview.read(body, at: now)
-        var worth: RunWorth?
-        if case .figures(let figures) = answer {
-            worth = RunWorth(total: figures.total, bySkill: figures.bySkill,
-                             next: figures.nextLevel.map { .init(level: $0.level, metres: $0.metresAway) })
-        }
-        return RunReading(body: body, now: now, signal: run.signal, heart: run.heart, heartZone: run.heartZone, worth: worth,
-                          before: before?.runID == body.runID ? before?.item : nil, isTooFast: answer == .checkDistance)
+        run.reading(at: now, before: before?.runID == (run.ending ?? run.body)?.runID ? before?.item : nil)
     }
 
     func refusals(for kind: WorkoutRecordingKind) -> [String] {
@@ -82,7 +76,7 @@ final class LiveRunSource: RunSource {
                    discard: { [run] in Task { await run.discard() } }, leave: run.leaveFinish)
     }
 
-    var race: RaceActions { RaceActions(step: run.stepGhost, choose: run.race) }
+    var race: RaceActions { RaceActions(step: run.stepGhost, choose: { [run] in run.race($0) }, medals: { [run] in run.race(medals: $0) }) }
 
     /// Past runs are only of use where a run is measured.
     func runsToRace(_ activity: ActivityType) -> RunsToRace? {
@@ -90,8 +84,8 @@ final class LiveRunSource: RunSource {
         return RunsToRace(activity: activity, plannedMetres: nil, services: .init(client: client, scope: { [run] in run.player }, health: { await HealthRunTrack.read($0) }))
     }
 
-    func start(_ aim: RunAim, against ghost: Ghost?) async {
-        _ = await run.start(aim.kind, plannedMetres: aim.plannedMetres, against: ghost)
+    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {
+        _ = await run.start(aim.kind, plannedMetres: aim.plannedMetres, against: ghost, medals: medals)
     }
 
     /// What the finish sets this run beside. With no answer, or no earlier one, it has nothing.
@@ -116,8 +110,7 @@ final class LiveRunSource: RunSource {
                 do { try await Task.sleep(for: .seconds(5)) } catch { return }
             }
         case .asked(let receipt):
-            let detail = try? await client()?.workout(id: receipt.activityID)
-            question = detail?.activities?.compactMap(\.question).first
+            question = await client()?.question(about: receipt)
             hasWaited = true
         default: break
         }

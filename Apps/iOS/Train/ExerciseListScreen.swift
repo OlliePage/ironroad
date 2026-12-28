@@ -6,54 +6,137 @@ import SwiftUI
 /// own exercises stay beside it.
 struct ExerciseListScreen: View {
     let list: ExerciseListPresentation
+    /// Where the player's own are kept, and the page that is open on one.
+    let store: TrainExerciseListStore
+    let place: TrainPlace
     let isPad: Bool
     let cancel: () -> Void
     let remove: () -> Void
     let choose: ([TrainExerciseListing]) -> Void
     /// iPad, beside a routine: a tap puts the exercise in at once, or takes it out, and there is no ADD.
     var toggle: ((TrainExerciseListing) -> Void)?
+    /// One of the player's own has another name or other muscles now.
+    var corrected: (TrainExerciseListing) -> Void = { _ in }
 
     @State private var search = ""
-    @State private var skill: Skill?
-    @State private var chosen: [String] = []
+    @State private var skill: Skill? = ExerciseListScreen.asDrawn.skill
+    @State private var chosen: [String] = ExerciseListScreen.asDrawn.chosen
     /// A swap opens on what is like the one that leaves.
     @State private var showsAll = false
     @State private var keyboardRoom: CGFloat = 0
     @FocusState private var isSearching: Bool
 
+    /// What the board `RoutinePick` has chosen, for its photograph.
+    private static var asDrawn: (skill: Skill?, chosen: [String]) {
+        #if DEBUG
+        if TrainFixture.board == .pick { return (.back, TrainBoards.picked) }
+        #endif
+        return (nil, [])
+    }
+
     private var isSwap: Bool { list.leaving != nil }
     private var isAlike: Bool { isSwap && !showsAll && !list.alike.isEmpty }
-    private var shown: [TrainExerciseListing] { isAlike ? list.alike : list.matching(search, skill: skill) }
+    private var words: String { search.trimmingCharacters(in: .whitespaces) }
+    private var shown: [TrainExerciseListing] { list.matching(search, skill: skill) }
 
     var body: some View {
+        if let form = place.ownExercise {
+            // Its field may write once more as the page goes, which must not open it again.
+            OwnExercisePage(store: store, form: Binding { place.ownExercise ?? form } set: { if place.ownExercise?.id == $0.id { place.ownExercise = $0 } },
+                            isPad: isPad, cancel: { place.ownExercise = nil }, kept: kept, removed: removed)
+                // Another exercise is another page.
+                .id(form.id)
+                // Beside a routine its ADD stands level with START.
+                .padding(.bottom, toggle == nil ? 0 : -8)
+        } else {
+            everyExercise
+        }
+    }
+
+    private var everyExercise: some View {
         VStack(spacing: 0) {
             if toggle == nil { heading }
             if !isAlike { finder }
             GeometryReader { proxy in
-                ScrollView {
-                    VStack(spacing: 0) {
-                        if isAlike { leaving }
-                        if let toggle {
-                            cards(columns: max(1, Int(proxy.size.width / 210)), toggle)
-                        } else {
-                            rows(columns: proxy.size.width < 560 ? 1 : proxy.size.width < 900 ? 2 : 3)
-                        }
+                let columns = proxy.size.width < 560 ? 1 : proxy.size.width < 900 ? 2 : 3
+                if isAlike {
+                    // As many of the four as stand whole above the button. It scrolls only where two do not.
+                    ViewThatFits(in: .vertical) {
+                        choices(4, columns: columns)
+                        choices(3, columns: columns)
+                        choices(2, columns: columns)
+                        ScrollView { choices(4, columns: columns) }.scrollIndicators(.hidden)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 4)
-                    .padding(.bottom, 16)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                } else {
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            if let toggle { cards(columns: max(1, Int(proxy.size.width / 210)), toggle) } else { rows(columns: columns) }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 4)
+                        .padding(.bottom, 16)
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollDismissesKeyboard(.immediately)
                 }
-                .scrollIndicators(.hidden)
-                .scrollDismissesKeyboard(.immediately)
             }
             .padding(.bottom, isPad ? keyboardRoom : 0)
             foot
+        }
+        .overlay(alignment: .bottom) {
+            NoticeStrip(notice: store.removed.map { removed in
+                .init(id: removed.id, words: WorkoutLogCopy.routineNotice(.exerciseRemoved), undo: { Task { await store.undoRemove() } })
+            })
+            .padding(.horizontal, 16)
+            .padding(.bottom, isAlike || !chosen.isEmpty ? 84 : 12)
         }
         .padKeyboardRoom($keyboardRoom)
         .contentShape(Rectangle())
         // A tap between the rows is not a tap on the page beneath, which closes what is open.
         .onTapGesture { isSearching = false }
         .containerIdentifier("train.list")
+    }
+
+    // MARK: - One of the player's own
+
+    private func make() {
+        isSearching = false
+        place.ownExercise = OwnExerciseForm(search: search, skill: skill)
+    }
+
+    private func correct(_ own: OwnExercise) {
+        isSearching = false
+        place.ownExercise = OwnExerciseForm(correcting: own)
+    }
+
+    /// A new one does what a tap on its row would have done.
+    private func kept(_ listing: TrainExerciseListing) {
+        guard let form = place.ownExercise, form.id == listing.id else { return }
+        place.ownExercise = nil
+        guard form.kept == nil else { return corrected(listing) }
+        search = ""
+        skill = nil
+        if isSwap { choose([listing]) } else if let toggle { toggle(listing) } else { chosen.append(listing.id) }
+    }
+
+    private func removed() {
+        chosen.removeAll { $0 == place.ownExercise?.id }
+        place.ownExercise = nil
+    }
+
+    /// Beside the row it is on, so that neither takes the other's tap.
+    @ViewBuilder
+    private func pencil(_ listing: TrainExerciseListing) -> some View {
+        if let own = listing.own {
+            Button { correct(own) } label: {
+                RoutinePencil().fill(TrainPalette.heads).frame(width: 18, height: 18)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("train.list.correct")
+        }
     }
 
     private var heading: some View {
@@ -125,12 +208,18 @@ struct ExerciseListScreen: View {
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
                     TrainExerciseArt(templateID: block.templateID).frame(width: 68, height: 68)
-                    words(listing.shortName ?? listing.title, LiveWorkoutPresentation.place(in: block, kind: listing.entryKind) ?? "", size: 26)
-                    if list.canRemove {
-                        Button(WorkoutLogCopy.remove, action: remove)
-                            .buttonStyle(TrainQuietButtonStyle(width: 92, height: 44, text: 20, colour: TrainPalette.failure))
-                            .accessibilityIdentifier("train.list.remove")
+                    VStack(alignment: .leading, spacing: 0) {
+                        IronroadStyle.wordsText(listing.shortName ?? listing.title, size: 26).foregroundStyle(IronroadStyle.cream)
+                        // Beside the short line, so that the name above has the whole width.
+                        HStack(spacing: 8) {
+                            IronroadStyle.wordsText(list.leavingLine, size: 20).foregroundStyle(IronroadStyle.muted)
+                            Spacer(minLength: 0)
+                            if list.canRemove { removeButton }
+                        }
                     }
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 14))
                 .frame(minHeight: 88)
@@ -151,20 +240,51 @@ struct ExerciseListScreen: View {
         }
     }
 
+    /// It takes no more height than the line it stands on, and a thumb has more than is drawn.
+    private var removeButton: some View {
+        Button(action: remove) {
+            let shape = RoundedRectangle(cornerRadius: 8)
+            Text(WorkoutLogCopy.remove)
+                .font(IronroadStyle.gameFont(size: 18))
+                .foregroundStyle(TrainPalette.failure)
+                .frame(width: 84, height: 28)
+                .background { shape.fill(TrainPalette.quiet).overlay { shape.strokeBorder(TrainPalette.quietEdge) } }
+                .frame(width: 100, height: 44, alignment: .trailing)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, -10)
+        .accessibilityIdentifier("train.list.remove")
+    }
+
     // MARK: - The exercises
+
+    /// The one that leaves, and so many of those that may come.
+    private func choices(_ most: Int, columns: Int) -> some View {
+        let offered = Array(list.alike.prefix(most))
+        return VStack(spacing: 0) {
+            leaving
+            VStack(spacing: 9) {
+                ForEach(Array(stride(from: 0, to: offered.count, by: columns)), id: \.self) { first in
+                    HStack(alignment: .top, spacing: 9) {
+                        ForEach(first..<(first + columns), id: \.self) { place in
+                            // An empty place keeps the last card as wide as the others.
+                            if place < offered.count { row(offered[place]) } else { Color.clear.frame(height: 1) }
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
+        .padding(.bottom, 16)
+    }
 
     @ViewBuilder
     private func rows(columns: Int) -> some View {
-        let shown = shown
-        if shown.isEmpty {
-            Text(WorkoutLogCopy.nothingFound)
-                .font(IronroadStyle.gameFont(size: 20))
-                .foregroundStyle(IronroadStyle.muted)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 32)
-        }
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 9, alignment: .top), count: columns), spacing: 9) {
             ForEach(shown) { row($0) }
+            MakeOwnExercise(search: words, isTile: false, make: make)
         }
     }
 
@@ -175,7 +295,7 @@ struct ExerciseListScreen: View {
                 let isHere = list.state(listing) == .alreadyHere, name = listing.title
                 Button { toggle(listing) } label: {
                     VStack(spacing: 4) {
-                        TrainExerciseArt(templateID: listing.id).frame(width: 112, height: 112)
+                        TrainExerciseArt(templateID: listing.id, staysInside: true).frame(width: 112, height: 112)
                         IronroadStyle.wordsText(name, size: name.count > 22 ? 17 : 20)
                             .foregroundStyle(isHere ? IronroadStyle.figure : IronroadStyle.cream)
                         if !isHere { IronroadStyle.wordsText(list.line(listing), size: 17).foregroundStyle(IronroadStyle.muted) }
@@ -199,7 +319,9 @@ struct ExerciseListScreen: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("train.list.card")
+                .overlay(alignment: .topLeading) { pencil(listing) }
             }
+            MakeOwnExercise(search: words, isTile: true, make: make)
         }
     }
 
@@ -210,8 +332,10 @@ struct ExerciseListScreen: View {
             if isSwap { choose([listing]) } else { chosen = ExerciseListPresentation.toggled(listing.id, in: chosen) }
         } label: {
             HStack(spacing: 12) {
-                TrainExerciseArt(templateID: listing.id).frame(width: picture, height: picture)
+                TrainExerciseArt(templateID: listing.id, staysInside: isAlike).frame(width: picture, height: picture)
                 words(listing.title, list.line(listing), size: isAlike ? 26 : 23)
+                // Room for its pencil, which is a button of its own.
+                if listing.own != nil { Color.clear.frame(width: 44, height: 44) }
                 if !isSwap { marker(place, isHere: isHere) }
             }
             .padding(EdgeInsets(top: 6, leading: 8, bottom: 6, trailing: 14))
@@ -223,6 +347,7 @@ struct ExerciseListScreen: View {
         .buttonStyle(.plain)
         .allowsHitTesting(!isHere)
         .accessibilityIdentifier("train.list.exercise")
+        .overlay(alignment: .trailing) { pencil(listing).padding(.trailing, isSwap ? 14 : 58) }
     }
 
     private func words(_ name: String, _ line: String, size: CGFloat) -> some View {
@@ -305,7 +430,7 @@ struct AddExercisesButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                TrainPlus().stroke(TrainPalette.gold, lineWidth: 3).frame(width: 16, height: 16)
+                TrainPlus().stroke(IronroadStyle.figure, lineWidth: 3).frame(width: 16, height: 16)
                 Text(WorkoutLogCopy.addExercises).font(IronroadStyle.gameFont(size: 23)).foregroundStyle(IronroadStyle.cream)
             }
             .frame(maxWidth: .infinity, minHeight: 60)
@@ -331,7 +456,7 @@ extension LiveWorkoutScreen {
     }
 
     func exerciseList(_ list: ExerciseListPresentation) -> some View {
-        ExerciseListScreen(list: list, isPad: isPad, cancel: { place.panel = nil }, remove: {
+        ExerciseListScreen(list: list, store: store.exerciseList, place: place, isPad: isPad, cancel: { place.panel = nil }, remove: {
             place.panel = nil
             if let leaving = list.leaving { store.remove(block: leaving.id) }
         }, choose: { chosen in

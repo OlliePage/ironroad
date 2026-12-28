@@ -9,6 +9,7 @@ extension TrainFixture.Board {
         switch self {
         case .logRow, .logDetail: [TrainLogBoards.pushA, TrainLogBoards.swim, TrainLogBoards.pullB]
         case .logRowWaiting: [TrainLogBoards.swim, TrainLogBoards.pullB]
+        case .medalLog, .medalPage: TrainLogBoards.medals
         case .choice: [TrainLogBoards.pushA, TrainLogBoards.swim(named: "Swim, 1.2 km"), TrainLogBoards.run, TrainLogBoards.pullB]
         // The board's Home has read its Log and found it empty.
         case .shrunkOnHome: []
@@ -28,8 +29,8 @@ extension TrainFixture.Board {
 
     /// Saved, and its result is here.
     var isPaid: Bool {
-        [.rush, .rushUp, .finish, .rushDone, .rushDoneTwoBests, .rushDonePlain, .rushNine,
-         .padRush, .padRushUp, .padRushDone, .padRushNarrow].contains(self)
+        [.rush, .rushUp, .finish, .rushDone, .rushDoneTwoBests, .rushDoneRecords, .rushDonePlain, .rushNine,
+         .padRush, .padRushUp, .padRushDone, .padRushDoneRecords, .padRushNarrow].contains(self)
     }
 
     /// What the server paid, where the finish shows it.
@@ -47,6 +48,7 @@ extension TrainFixture.Board {
         case .rushNine: TrainLogBoards.fullBody
         case .rushDone: TrainLogBoards.pushA(bench: "Bench Press (Barbell)", bests: 1)
         case .rushDoneTwoBests: TrainLogBoards.pushA(bests: 2)
+        case .rushDoneRecords, .padRushDoneRecords: TrainLogBoards.pushARecords
         case .rushDonePlain: TrainLogBoards.pushA(bests: 0)
         default: TrainLogBoards.pushA
         }
@@ -56,15 +58,18 @@ extension TrainFixture.Board {
     var energy: Int { self == .logRow || self == .logDetail ? 82 : 100 }
 
     /// The three that Push A earned are in the purse.
-    var coins: Int64 { [.logRow, .logDetail, .padRushDone, .padRushNarrow].contains(self) ? 15 : 12 }
+    var coins: Int64 { [.logRow, .logDetail, .padRushDone, .padRushDoneRecords, .padRushNarrow].contains(self) ? 15 : 12 }
 
     /// What is open there, as `--ironroad-open=` would name it.
     var logWords: [String]? {
         switch self {
-        case .logRow, .logRowWaiting: ["log", "plain"]
+        case .logRow, .logRowWaiting, .medalLog: ["log", "plain"]
+        case .medalPage: ["log", "plain", "workout", "0"]
         case .logDetail: ["log", "plain", "workout", "0"]
         case .shrunkOnLog: ["log", "plain", "workout", "2", "exercise", "0"]
         case .choice: ["settings", "cardio", "sample"]
+        case .liftPage, .liftPageOnce: ["log", "lifts"]
+        case .padLiftPage: ["log", "lifts", "0"]
         default: nil
         }
     }
@@ -80,11 +85,12 @@ enum TrainLogBoards {
             recoveryEnergyDebit: detail.recoveryEnergyDebit, recoveryEnergyXP: detail.recoveryEnergyXP, badge: detail.badge,
             pictureTemplateID: detail.exercises.first?.templateID ?? pictures[detail.id])
         row.hasNewBest = detail.newBests?.isEmpty == false
+        row.medal = detail.medals?.first
         return row
     }
 
     /// Ended at a time in London in December, which is Greenwich's.
-    private static func ended(_ day: Int, _ hour: Int, _ minute: Int) -> Date {
+    static func ended(_ day: Int, _ hour: Int, _ minute: Int) -> Date {
         // Midnight as 1 December 2026 begins.
         Date(timeIntervalSince1970: 1_796_083_200 + Double((day - 1) * 86_400 + hour * 3_600 + minute * 60))
     }
@@ -134,14 +140,30 @@ enum TrainLogBoards {
 
     static let pushA = pushA(bests: 1)
 
-    static func pushA(bench: String = "Bench Press", bests: Int) -> WorkoutDetailPayload {
+    /// The first set of the bench beat three of its records. The press went up in weight.
+    static let pushARecords: WorkoutDetailPayload = {
+        var detail = pushA(bench: "Bench Press (Barbell)", press: "Standing Overhead Press (Barbell)", bests: 1)
+        func record(_ kind: LiftRecordKind, _ lift: (name: String, skill: Skill, id: String, index: Int), _ set: (Double, Double),
+                    _ figure: Double, over previous: Double) -> WorkoutRecordPayload {
+            .init(kind: kind.rawValue, key: "movement:\(lift.name)", name: lift.name, skill: lift.skill, templateID: lift.id, exerciseIndex: lift.index,
+                  setIndex: 0, weightKilograms: set.0, repetitions: set.1, figure: figure, previousFigure: previous)
+        }
+        let bench = (name: "Bench Press", skill: Skill.chest, id: "79D0BB3A", index: 0)
+        detail.records = [record(.oneRepMax, bench, (80, 9), 104, over: 101.3), record(.mostReps, bench, (80, 9), 9, over: 8),
+                          record(.biggestSet, bench, (80, 9), 720, over: 640),
+                          record(.heaviestWeight, (name: "Overhead Press", skill: .shoulders, id: "7B8D84E8", index: 2), (45, 8), 45, over: 42.5)]
+        return detail
+    }()
+
+    static func pushA(bench: String = "Bench Press", press: String = "Overhead Press", bests: Int,
+                      _ badge: LogBadge = .ironroad, ended end: Date = ended(12, 18, 32)) -> WorkoutDetailPayload {
         var detail = workout(
-            "ironroad-push-a", "Push A", .ironroad, ended: ended(12, 18, 32), minutes: 52,
+            "ironroad-push-a", "Push A", badge, ended: end, minutes: 52,
             xp: [.init(skill: .chest, xp: 4_078), .init(skill: .shoulders, xp: 3_217), .init(skill: .triceps, xp: 5_155)],
             exercises: exercises([
                 ("79D0BB3A", bench, [(80, 9, 1), (80, 8, 1), (80, 8, 1), (80, 8, 1)], [.chest: 2_500, .shoulders: 700, .triceps: 1_700]),
                 ("07B38369", "Incline Press", three(28, 10), [.chest: 1_578, .shoulders: 517, .triceps: 455]),
-                ("7B8D84E8", "Overhead Press", three(45, 8), [.shoulders: 1_200, .triceps: 1_000]),
+                ("7B8D84E8", press, three(45, 8), [.shoulders: 1_200, .triceps: 1_000]),
                 ("422B08F1", "Lateral Raise", three(10, 15), [.shoulders: 800]),
                 ("94B7239B", "Rope Pushdown", three(27.5, 12), [.triceps: 2_000]),
             ]), energy: (18, 11))
@@ -207,7 +229,7 @@ enum TrainLogBoards {
     }()
 
     /// What the server says of an entry with no exercises in it.
-    private static let pictures = [swim.id: ActivityType.swimming, run.id: .running].compactMapValues(\.pictureTemplateID)
+    private static let pictures = [swim.id: ActivityType.swimming, run.id: .running, "activity-health-medal": .running].compactMapValues(\.pictureTemplateID)
 
     static let swim = swim(named: "Swimming")
 
@@ -219,6 +241,15 @@ enum TrainLogBoards {
     static let run = workout("activity-health-run", "Run, 6 km", .ironroad, ended: ended(10, 7, 21), minutes: 33,
                              xp: [.init(skill: .endurance, xp: 15_702)]
                                  + [Skill.conditioning, .calves, .quads, .hamstrings].map { .init(skill: $0, xp: 5_181) })
+
+    /// A run with a silver, a swim with a gold, and a lift with a new best.
+    static let medals: [WorkoutDetailPayload] = {
+        var run = workout("activity-health-medal", "Outdoor run", .ironroad, ended: ended(12, 7, 32), minutes: 33, xp: TrainLogBoards.run.attributions), swim = TrainLogBoards.swim
+        run.medals = MedalClimbReview.win("silver")?.after.filter { $0.medal == .silver }
+        swim.medals = [MedalHolder(medal: .gold, kind: .swimming, distance: 1_000, effort: MedalEffort(
+            id: swim.id, workoutID: swim.id, startedAt: swim.endedAt, raceSeconds: 1_650, metres: 1_000))]
+        return [run, swim, pushA(bests: 1, .hevy, ended: ended(8, 18, 14))]
+    }()
 
     static let pullB = workout(
         "pull-b", "Pull B", .hevy, ended: ended(8, 18, 14), minutes: 42,

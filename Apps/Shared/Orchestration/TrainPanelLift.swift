@@ -60,6 +60,13 @@ extension TrainPanelState {
     private static func lastAnswer(_ workout: LiveWorkout, _ reading: LiveWorkoutScorer.Reading?) -> Answer? {
         guard let last = lastLogged(workout) else { return nil }
         let xp: Double? = if case .xp(let xp)? = reading?.rows[last.row] { xp } else { reading?.sums[last.block] }
-        return Answer(xp: xp.map { Int($0.rounded(.toNearestOrEven)) })
+        return Answer(xp: xp.map { Int($0.rounded(.toNearestOrEven)) }, record: record(workout, last))
+    }
+
+    /// Not only what was announced: with the app away nothing is, and here it is still to be read.
+    private static func record(_ workout: LiveWorkout, _ row: LiveWorkout.RowReference) -> Record? {
+        guard let block = workout.block(row.block), let line = LiveRecords(workout).line(for: row.row) else { return nil }
+        let page = LiveWorkoutPresentation(workout: workout, reading: nil, road: nil)
+        return Record(name: page.name(block), text: WorkoutLogCopy.record(line))
     }
 }

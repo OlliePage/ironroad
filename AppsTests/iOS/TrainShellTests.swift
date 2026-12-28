@@ -224,7 +224,7 @@ struct TrainShellTests {
         func card(_ sizes: TrainSizes) -> TrainRoutineBigCard { TrainRoutineBigCard(card: pushA, sizes: sizes, start: {}) }
         let skills = SkillGridViewModel.trainReview(TrainFixture.skills).snapshots
         func column(_ sizes: TrainSizes) -> some View {
-            VStack(spacing: 0) { card(sizes); TrainInReach(levels: pushA.inReach, snapshots: skills, sizes: sizes) }
+            VStack(spacing: 0) { card(sizes); TrainInReach(levels: pushA.inReach, record: nil, snapshots: skills, sizes: sizes) }
         }
         func row(_ id: String, _ sizes: TrainSizes, chosen: String? = nil) -> some View {
             TrainRoutineList(routines: home.routines.filter { $0.routineID == id }, chosenID: chosen, isEmpty: false, sizes: sizes) { _ in }

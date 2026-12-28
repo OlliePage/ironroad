@@ -1162,6 +1162,7 @@ final class CardioAwardStore: ObservableObject {
         maximumHeartRateSource = document.maximumHeartRateSource
         restingHeartRate = document.restingHeartRate
         restingHeartRateSource = document.restingHeartRateSource
+        settings.publishHeartReference(.init(maximum: maximumHeartRate, resting: restingHeartRate))
     }
 
     private static func resolvedState(

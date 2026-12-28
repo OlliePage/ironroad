@@ -76,11 +76,15 @@ struct PadLiftRecord: View {
     @ViewBuilder
     private var figures: some View {
         hero
+        let records = SkillLiftsPresentation.records(record)
+        if let records { LiftRecordTiles(tiles: records, skill: record.skill, isPad: true) }
         counts
         HStack(spacing: 12) {
-            fact(LiftRecordCopy.bestHeading,
-                 record.bestEstimatedOneRepMaxKilograms.map(SkillLiftsPresentation.kilograms) ?? LiftRecordCopy.bestBodyweight,
-                 LiftRecordCopy.bestNote)
+            if records == nil {
+                fact(LiftRecordCopy.bestHeading,
+                     record.bestEstimatedOneRepMaxKilograms.map(SkillLiftsPresentation.kilograms) ?? LiftRecordCopy.bestBodyweight,
+                     LiftRecordCopy.bestNote)
+            }
             fact(LiftRecordCopy.volumeHeading, SkillLiftsPresentation.volume(record.lifetimeVolumeKilograms),
                  LiftRecordCopy.volumeNote)
         }

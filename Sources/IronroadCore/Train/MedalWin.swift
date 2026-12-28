@@ -42,7 +42,7 @@ extension Medals {
         let others = now.filter { $0.workoutID != id }
         let last = others.filter { $0.startedAt < won.effort.startedAt }.max { $0.startedAt < $1.startedAt }
         return MedalWin(medal: won.medal, distance: won.distance, workouts: now.count,
-                        before: Self.holders(among: others, at: won.distance), after: holders(at: won.distance),
+                        before: holders(among: others, at: won.distance), after: holders(at: won.distance),
                         lastPlace: last.flatMap(others.firstIndex(of:)).map { $0 + 1 })
     }
 }

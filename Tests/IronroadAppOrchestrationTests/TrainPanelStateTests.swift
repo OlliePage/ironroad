@@ -14,6 +14,8 @@ struct TrainPanelStateTests {
         let id: String, kind: LiftEntryKind, sets: [LoggedSet]
         /// None on a lift never done before.
         var best: Double? = 100
+        /// Its best one-rep max, by the server, which has eight at 80 kg as well.
+        var record: Double?
     }
 
     private static func sets(_ count: Int, _ kilograms: Double? = 80, _ repetitions: Int? = 8, _ kind: String = "normal") -> [LoggedSet] {
@@ -34,6 +36,9 @@ struct TrainPanelStateTests {
                 .init(templateID: lift.id, title: lift.id, entryKind: lift.kind, shares: [.init(skill: "chest", share: 1)],
                       rollingBest: lift.best.map {
                           .init(exerciseID: lift.id, peak: $0, referenceValue: $0, lastObservation: six.addingTimeInterval(-86_400))
+                      }, marks: lift.record.map {
+                          TrainRecordMarks(standing: LiftRecordMarks(group: lift.id, sets: [.init(type: "normal", weightKilograms: $0, repetitions: 1),
+                                                                                                   .init(type: "normal", weightKilograms: 80, repetitions: 8)]))
                       })
             }), lastXP: nil), id: UUID(), at: six)
     }
@@ -44,7 +49,8 @@ struct TrainPanelStateTests {
     }
 
     private static func lift(_ state: TrainPanelState) -> TrainPanelState.Lift {
-        switch state.body { case .lift(let lift): lift }
+        guard case .lift(let lift) = state.body else { fatalError("It is a run's") }
+        return lift
     }
 
     private static func lift(_ workout: LiveWorkout, at now: Date = six, hasScorer: Bool = true) -> TrainPanelState.Lift {
@@ -143,6 +149,24 @@ struct TrainPanelStateTests {
         #expect((Self.lift(workout, at: Self.six + 60).answer?.xp ?? 0) > 0)
     }
 
+    @Test("A record names the lift where the app has its rosette")
+    func aRecordNamesTheLift() throws {
+        var workout = Self.workout([Lift(id: "press", kind: .weighted, sets: Self.sets(2), record: 101.34)])
+        try workout.log(.repetitions(8), at: Self.six)
+        #expect(Self.lift(workout).answer?.record == nil)
+        try workout.log(.repetitions(9), at: Self.six + 200)
+        let answer = try #require(Self.lift(workout, at: Self.six + 200).answer)
+        #expect(answer.record == .init(name: "press", text: "Best one-rep max, 104 kg") && (answer.xp ?? 0) > 0)
+        // It is there without the figures' scorer too, and at the end of the rest.
+        #expect(Self.lift(workout, hasScorer: false).answer?.record == answer.record)
+    }
+
+    @Test("A panel begun by the build before still opens")
+    func olderState() throws {
+        let old = #"{"revision":4,"body":{"lift":{"_0":{"answer":{"xp":1747}}}}}"#
+        #expect(try Self.lift(JSONDecoder().decode(TrainPanelState.self, from: Data(old.utf8))).answer == .init(xp: 1_747))
+    }
+
     @Test("With figures this app cannot use the XP is waiting, and never nought")
     func noScorer() throws {
         var workout = Self.workout()
@@ -156,7 +180,8 @@ struct TrainPanelStateTests {
         let state = TrainPanelState(revision: 9_999, body: .lift(.init(
             next: .init(rowID: UUID(), name: String(repeating: "🏋", count: 100), setLabel: "Set 50 of 50", count: "50/50", load: "+1000 kg", repetitions: 1_000,
                         mostRepetitions: 100, action: .log),
-            rest: .init(startedAt: Self.six + 0.123, endsAt: Self.six + 150.456, phase: .running), answer: .init(xp: 1_000_000),
+            rest: .init(startedAt: Self.six + 0.123, endsAt: Self.six + 150.456, phase: .running), answer: .init(
+                xp: 1_000_000, record: .init(name: String(repeating: "🏋", count: 100), text: "More than you weigh, 1,000.25 kg")),
             picture: String(repeating: "P", count: 60))))
         let data = try JSONEncoder().encode(state)
         #expect(data.count <= 2_048)

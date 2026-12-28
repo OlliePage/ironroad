@@ -86,6 +86,7 @@ public struct SQLiteStoreSet: Sendable {
     public let trainExercises: SQLiteTrainExerciseStore
     public let activityTracks: SQLiteActivityTrackStore
     public let ownRoutines: SQLiteOwnRoutineStore
+    public let ownExercises: SQLiteOwnExerciseStore
     public let workoutSources: SQLiteWorkoutSourceStore
 
     public init(
@@ -171,6 +172,7 @@ public struct SQLiteStoreSet: Sendable {
         self.trainExercises = SQLiteTrainExerciseStore(database: database)
         self.activityTracks = SQLiteActivityTrackStore(database: database)
         self.ownRoutines = SQLiteOwnRoutineStore(database: database)
+        self.ownExercises = SQLiteOwnExerciseStore(database: database)
         self.workoutSources = SQLiteWorkoutSourceStore(database: database)
         self.mixing = SQLiteItemMixStore(database: database)
         self.drinking = SQLiteItemDrinkStore(database: database)
@@ -252,7 +254,7 @@ public struct SQLiteStoreSet: Sendable {
             }
         )
         self.collectionLog = SQLiteCollectionLogStore(database: database)
-        self.liftRecords = SQLiteLiftRecordsStore(database: database)
+        self.liftRecords = SQLiteLiftRecordsStore(database: database, bodyMass: datedBodyMassResolver)
         self.liftHistoryImport = SQLiteLiftHistoryImportStore(database: database)
         self.strengthStandards = SQLiteStrengthStandardsStore(database: database, bodyMass: bodyMassProvider)
         self.derivedAwards = SQLiteDerivedAwardStore(database: database, bodyMassResolver: datedBodyMassResolver,
@@ -416,6 +418,7 @@ public struct SQLiteStoreSet: Sendable {
             loggedWorkouts: loggedWorkouts,
             activityTracks: activityTracks,
             ownRoutines: ownRoutines,
+            ownExercises: ownExercises,
             trainExercises: trainExercises,
             workoutSources: workoutSources
         )

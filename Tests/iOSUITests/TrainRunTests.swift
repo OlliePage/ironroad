@@ -40,9 +40,9 @@ final class TrainRunTests: XCTestCase {
         XCTAssertTrue(element(identifier).waitForExistence(timeout: 20), identifier, line: line)
     }
 
-    private func openRun() {
+    private func openRun(_ more: String...) {
         app = XCUIApplication()
-        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-train-fixture", "--ironroad-train-run", "90"]
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-train-fixture", "--ironroad-train-run", "90"] + more
         app.launch()
         if !element("train.page").waitForExistence(timeout: 20) { tap("phone.navigation.train") }
         photograph("01 Train")
@@ -109,6 +109,44 @@ final class TrainRunTests: XCTestCase {
         collect()
     }
 
+    /// Two medals from START, a third while it is held, and one won at the end.
+    func testMedalsRunAlongAndOneIsWon() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
+        openRun("--ironroad-train-medal", "silver")
+        while !element("train.run.medal.gold.off").waitForExistence(timeout: 2) || !app.buttons["train.run.medal.gold.off"].isHittable { app.swipeUp() }
+        photograph("20 Medals off")
+        tap("train.run.medal.gold.off")
+        tap("train.run.medal.bronze.off")
+        see("train.run.medal.gold.on")
+        see("train.run.medal.silver.off")
+        photograph("21 Two medals on")
+        tap("train.run.start")
+        if element("train.run.show-road").waitForExistence(timeout: 10) { tap("train.run.show-road") }
+        see("train.run.road")
+        sleep(8)
+        photograph("22 On the road")
+        tap("train.run.show-figures")
+        see("train.run.medal-gap.gold")
+        XCTAssertFalse(element("train.run.medal-gap.silver").exists, "Silver was not switched on")
+        photograph("23 In numbers")
+        tap("train.run.show-road")
+        tap("train.run.pause")
+        see("train.run.medal.bronze.on")
+        tap("train.run.medal.silver.off")
+        see("train.run.medal.silver.on")
+        photograph("24 Paused, silver on")
+        tap("train.run.resume")
+        tap("train.run.show-figures")
+        see("train.run.medal-gap.silver")
+        tap("train.run.finish")
+        tap("train.finish.save")
+        see("train.medal.climb")
+        sleep(3)
+        photograph("25 On the steps")
+        XCTAssertTrue(app.buttons["train.run.forge"].waitForExistence(timeout: 40), "The climb held up the XP")
+        photograph("26 With its medal")
+    }
+
     func testARunOnAnIPadHasItsDistanceTyped() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -151,7 +189,8 @@ final class TrainRunTests: XCTestCase {
         tap("train.run")
         tap("train.run.start")
         allow()
-        see("train.run.numbers")
+        // Health opens Settings at Passcode, once, on an iPhone that has none. A Simulator has none.
+        if XCUIApplication(bundleIdentifier: "com.apple.Preferences").wait(for: .runningForeground, timeout: 5) { app.activate() }
         let far = element("train.run.distance")
         XCTAssertTrue(far.waitForExistence(timeout: 60), "It never found where it is")
         reach(0.06)
@@ -212,9 +251,19 @@ final class TrainRunTests: XCTestCase {
             all.tap()
             for _ in 0..<3 {
                 let next = app.buttons["UIA.Health.Allow.Button"].firstMatch
-                guard next.waitForExistence(timeout: 3) else { break }
-                for _ in 0..<3 where !next.isHittable { app.swipeUp() }
+                // Below everything a run asks for, and iOS does not say it is there until it is in view.
+                for _ in 0..<8 where !next.isHittable { app.swipeUp() }
+                guard next.exists else { break }
                 next.tap()
+                if !next.waitForNonExistence(timeout: 5) { continue }
+                guard app.buttons["UIA.Health.Allow.Button"].firstMatch.waitForExistence(timeout: 3) else { break }
+            }
+            // Reading as well brings a page of its own: how much to share. ALLOW is shut until it is answered.
+            let everything = app.staticTexts["All Recorded Data and Future Data"].firstMatch
+            if everything.waitForExistence(timeout: 5) {
+                everything.tap()
+                app.buttons["Allow"].firstMatch.tap()
+                XCTAssertTrue(everything.waitForNonExistence(timeout: 10), "Health's question is still there")
             }
         }
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")

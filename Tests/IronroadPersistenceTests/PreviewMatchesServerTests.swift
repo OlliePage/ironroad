@@ -184,6 +184,20 @@ struct PreviewMatchesServerTests {
         #expect(done.shown.rows.values.count { $0 == .waiting } == 2)
     }
 
+    @Test("Exercises the player made, however they are counted, beside one of Hevy's")
+    func ownExercises() async throws {
+        let world = try await Self.practised()
+        let sets: [OwnExercise.Counted: LoggedSet] = [.weightAndRepetitions: Self.set(60), .repetitions: Self.set(nil, 12),
+                                                      .time: LoggedSet(kind: "normal", durationSeconds: 45)]
+        var exercises = [Self.press]
+        for (counted, set) in sets {
+            let own = OwnExercise(name: "Mine", main: .core, others: [.back, .biceps], counted: counted)
+            #expect(try await world.stores.ownExercises.save(own, at: Self.days(-1), for: .owner) == .saved(own))
+            exercises.append((own.id, [set, set, set]))
+        }
+        try await world.expectMatch(exercises)
+    }
+
     // MARK: Whatever multiplies them
 
     @Test("An outfit")

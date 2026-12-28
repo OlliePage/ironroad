@@ -36,6 +36,7 @@ final class TrainPlace {
             guard panel != oldValue else { return }
             typed = nil
             following = nil
+            ownExercise = nil
         }
     }
     /// What is typed in the open panel, kept while the window changes.
@@ -53,6 +54,9 @@ final class TrainPlace {
     /// The page of all the routines, which a routine opened from it goes back to.
     var isRoutineListOpen = false
 
+    /// An exercise being made or corrected, in the place of the list it was opened from.
+    var ownExercise: OwnExerciseForm?
+
     /// The exercise whose sets are open on a routine's page, and which of them.
     var routineExercise: UUID?
     var routineSet: UUID?
@@ -65,6 +69,7 @@ final class TrainPlace {
 
     func closeExercise() {
         panel = nil
+        ownExercise = nil
         routineSet = nil
         routineExercise = nil
     }

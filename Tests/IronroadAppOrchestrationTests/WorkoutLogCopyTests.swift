@@ -22,6 +22,38 @@ struct WorkoutLogCopyTests {
         #expect(WorkoutLogCopy.plan(sets(1, metres: 1_200), kind: .distance) == "1 set, 1200 m")
     }
 
+    @Test("A record at the finish says its kind and its figure, and the one in reach its set")
+    func records() {
+        let kinds = LiftRecordKind.allCases
+        #expect(kinds.map { WorkoutLogCopy.finishRecord($0, weightKilograms: 81.25) }
+            == ["Best one-rep max", "Best weight", "Most reps at 81.25 kg", "Biggest set"])
+        #expect(kinds.map { WorkoutLogCopy.finishRecordNote($0, weightKilograms: 80) }
+            == ["best one-rep max", "best weight", "most reps at 80 kg", "biggest set"])
+        #expect(zip(kinds, [104.0, 81.25, 9, 1_440]).map { WorkoutLogCopy.finishRecordFigure($0, $1) } == ["104 kg", "81.25 kg", "9 reps", "1,440 kg"])
+        #expect(WorkoutLogCopy.records(4) == "4 records")
+        #expect(WorkoutLogCopy.recordInReach(.init(templateID: "a", title: "Bench Press", weightKilograms: 82.5, repetitions: 9)) == "82.5 × 9")
+    }
+
+    @Test("Beside the body a record says what was added, or what help was left")
+    func recordsBesideTheBody() {
+        #expect(WorkoutLogCopy.recordName(.record(.heaviestWeight, figure: 12.5, load: .added)) == "Most added")
+        #expect(WorkoutLogCopy.recordFigure(.record(.heaviestWeight, figure: 12.5, load: .added)) == "+12.5 kg")
+        #expect(WorkoutLogCopy.recordName(.record(.heaviestWeight, figure: -17.5, load: .assisted)) == "Least help")
+        #expect(WorkoutLogCopy.recordFigure(.record(.heaviestWeight, figure: -17.5, load: .assisted)) == "\u{2212}17.5 kg")
+        #expect(WorkoutLogCopy.recordFigure(.record(.oneRepMax, figure: 0, load: .assisted)) == "0 kg")
+        #expect(WorkoutLogCopy.finishRecord(.mostReps, weightKilograms: 20, load: .assisted) == "Most reps at \u{2212}20 kg")
+        #expect(WorkoutLogCopy.recordInReach(.init(templateID: "a", title: "Dip", weightKilograms: 12.5, repetitions: 7, load: .added)) == "+12.5 × 7")
+    }
+
+    @Test("A rest says the player's own past in one short sentence, with no exercise's name")
+    func ownPast() {
+        let set = LoggedSet(kind: "normal", weightKilograms: 62.5, repetitions: 8)
+        #expect(WorkoutLogCopy.history(.yearAgo(set, isToday: true)) == "A year ago today your best here was 62.5 kg × 8.")
+        #expect(WorkoutLogCopy.history(.yearAgo(set, isToday: false)) == "A year ago this week your best here was 62.5 kg × 8.")
+        #expect(WorkoutLogCopy.history(.longGap(days: 43)) == "It is 43 days since you last did this.")
+        #expect(WorkoutLogCopy.history(.lastTime(set)) == "Last time your best here was 62.5 kg × 8.")
+    }
+
     @Test("What the routine leaves out is not made up")
     func gaps() {
         #expect(WorkoutLogCopy.plan(sets(4), kind: .weighted) == "4 sets")

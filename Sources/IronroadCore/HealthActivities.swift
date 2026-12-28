@@ -168,6 +168,9 @@ public struct HealthActivityReceiptPayload: Codable, Sendable, Equatable {
     public let explanation: String
     public let baseXP: [WorkoutXPAttributionPayload]
     public let duplicate: Bool
+    /// What it has just won, with all the climb at the finish needs. Nil with
+    /// nothing won, and while "Same activity?" waits for its answer.
+    public var medal: MedalWin?
 
     public init(submissionID: String, activityID: String, linkState: ActivityLinkState, method: ActivityScoreMethod,
                 explanation: String, baseXP: [WorkoutXPAttributionPayload], duplicate: Bool) {

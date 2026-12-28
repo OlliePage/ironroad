@@ -12,23 +12,32 @@ import IronroadServer
 public struct SQLiteLiftRecordsStore: LiftRecordsStore {
     private let database: IronroadDatabase
     private let epleyRepetitionDivisor: Double
+    /// For the records of lifts done with the body. They are measured by one
+    /// weight for all sets, so that a weigh-in never makes a record.
+    private let bodyMass: ProjectionBodyMassResolver
+    private let now: @Sendable () -> Date
 
-    public init(database: IronroadDatabase, liftingConstants: LiftingXP.Constants = .default) {
+    public init(database: IronroadDatabase, liftingConstants: LiftingXP.Constants = .default,
+                bodyMass: @escaping ProjectionBodyMassResolver = { _, _, _ in nil }, now: @escaping @Sendable () -> Date = { Date() }) {
+        self.bodyMass = bodyMass
+        self.now = now
         self.database = database
         self.epleyRepetitionDivisor = liftingConstants.epleyRepetitionDivisor
     }
 
     public func skillLifts(_ skill: Skill, historyEnabled: Bool, for user: UserID) async throws -> SkillLiftsPayload {
-        let (templates, observations, history) = try await database.writer.read { db in
+        let (templates, observations, history, recordHistory, body) = try await database.writer.read { db in
             (
                 try Self.readTemplates(from: db, for: user),
                 try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user),
-                try Self.readHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
+                try Self.readHistoryStatus(historyEnabled: historyEnabled, from: db, for: user),
+                try Self.readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user),
+                try bodyMass(db, now(), user)
             )
         }
         return LiftRecords.skillLifts(
-            skill: skill, templates: templates, observations: observations, history: history,
-            epleyRepetitionDivisor: epleyRepetitionDivisor
+            skill: skill, templates: templates, observations: observations, history: history, recordHistory: recordHistory,
+            bodyKilograms: body, epleyRepetitionDivisor: epleyRepetitionDivisor
         )
     }
 
@@ -87,10 +96,19 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
         return try await database.writer.read { db in
             let history = try Self.readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
             guard history.state == .complete else { return [:] }
-            let all = LiftRecords.workoutRecords(templates: try Self.readTemplates(from: db, for: user),
-                observations: try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user), history: history)
-            let requested = Set(workoutIDs)
-            return all.filter { requested.contains($0.key) }
+            let templates = try Self.readTemplates(from: db, for: user)
+            let observations = try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user)
+            var records: [String: [WorkoutRecordPayload]] = [:]
+            // Each by the player's weight on its own day, or one would come and
+            // go from the Log with the scales. Those of one weight share a reading.
+            let ends = Dictionary(observations.map { ($0.workoutID, $0.endedAt) }) { first, _ in first }
+            let bodies = try Dictionary(uniqueKeysWithValues: Set(workoutIDs).compactMap { id in ends[id].map { (id, $0) } }
+                .map { id, endedAt in (id, try bodyMass(db, endedAt, user)) })
+            for (body, workouts) in Dictionary(grouping: bodies, by: \.value) {
+                let all = LiftRecords.workoutRecords(templates: templates, observations: observations, history: history, bodyKilograms: body)
+                for (id, _) in workouts { records[id] = all[id] }
+            }
+            return records
         }
     }
 
@@ -100,7 +118,8 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
             let history = try Self.readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
             guard history.state == .complete else { return [:] }
             return LiftRecords.marks(templateIDs: templateIDs, templates: try Self.readTemplates(from: db, for: user),
-                observations: try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user), history: history)
+                observations: try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user), history: history,
+                bodyKilograms: try bodyMass(db, now(), user))
         }
     }
 
@@ -131,7 +150,12 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
             SELECT id, title, type, primary_muscle_group, is_custom FROM exercise_template
             WHERE \(isVisibleTemplate) ORDER BY id
             """, arguments: visibleTemplateArguments(for: user))
-        return rows.map { row in
+        // Those made in Ironroad count as Hevy's custom ones do, removed or not:
+        // what was lifted in one still stands.
+        let own = try SQLiteOwnExerciseStore.kept(withRemoved: true, in: db, for: user).map(\.exercise).map {
+            LiftTemplate(id: $0.id, title: $0.name, type: $0.template.type, skill: $0.main, isCustom: true)
+        }
+        return own + rows.map { row in
             let id: String = row["id"]
             let title: String? = row["title"]
             let type: String? = row["type"]

@@ -20,6 +20,7 @@ playable boards are at <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 | `03b-finish-and-level-up` | Save, XP pouring in, level landing, everything collected | Asked for by Ollie; look proposed |
 | `RushDone`, `RushDoneTwoBests`, `RushDonePlain`, `RushNine` (in [the contract](../../contract/train/README.md)) | The collected page with a long lift name, with two bests, with nothing but Kinetics, and with nine skills and a treadmill | Drawn on 28 December 2026 for what the first sheet left out; proposed |
 | `PadRush`, `PadRushUp`, `PadRushDone`, `PadRushNarrow` (in the contract) | The pour, a level and the collected page on an iPad, and on a small upright one | Drawn on 28 December 2026. The exercises, total and skills stay where they were before Save; proposed |
+| `LiftPage`, `LiftPageOnce`, `RushDoneRecords`, `PadLiftPage`, `PadRushDoneRecords`, `PadTrainRecord` | A lift's own page with its four records, the same for a lift done once, the finish with several records, and the iPad's three. Pictures in `design/contract/train/boards/` | Drawn on 28 December 2026 from the app's own pages, art and sizes; proposed |
 | `04-watch-workout`, `04b-watch-finish-and-run` | The whole Watch workout | A run has a second page, numbers over the heart zones, for parity with the iPhone (asked for by Ollie). Built from Ollie's screens. Redrawn after Ollie found the first version basic; look proposed. The refresh button on the routine list was asked for by Ollie |
 | `05-ipad` | Mid-exercise, a set logged, changing the weight, the set type menu, a run in three views, a finished run, building a session | Proposed. The view switch moved under the corner map after Ollie found it too dominant |
 | `05b-ipad-rest-is-the-sunrise` | Rest on iPad, start to end | Proposed. Replaces a plain black version Ollie rejected. The strip along the bottom is Ollie's idea |
@@ -29,6 +30,7 @@ playable boards are at <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 | The same six names with `Pad` in front | The same on iPad, with the exercises still beside the ring. Pictures in `design/contract/train/boards/` | Drawn on 28 December 2026; proposed |
 | `08-making-a-routine` | No routines yet, the list, choosing exercises, one routine, an exercise open, your own exercise, and the same on iPad | Asked for by Ollie; look proposed |
 | `09-locked-phone` | The Lock Screen panel at rest over, with no rest, all done, a first-time lift, a hold, the longest name and a body-weight lift, with −1 and +1 for the reps | Look approved with the `LockScreen` board; −1 and +1 chosen by Ollie, 28 December 2026; the other states proposed |
+| `09-locked-phone-run` | The Lock Screen panel of a run: behind, nobody to race, no heart rate, paused, after the app has gone, and with no distance. Then a lift's record on it | Look approved with the `RunLock` board; these states proposed, 28 December 2026 |
 | `06-where-it-fits` | Where the new tab and screens sit | Proposed |
 | `map-proof/sheet`, `map-proof/growing` | Twenty made-up runs drawn as inked maps by `tools/art/run_map_proof.py`, and three filling in | Sent to Ollie on 27 December 2026. Not yet approved |
 

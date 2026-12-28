@@ -6,7 +6,7 @@ import IronroadServer
 /// `in-train-track`: how far a run had gone at every ten seconds. What the run
 /// is worth is in `activity`, and nothing here touches it.
 public struct SQLiteActivityTrackStore: ActivityTrackStore {
-    private let database: IronroadDatabase
+    let database: IronroadDatabase
 
     public init(database: IronroadDatabase) {
         self.database = database
@@ -65,19 +65,23 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
 
     public func history(kind: ActivityType, limit: Int, before: String?, for user: UserID) async throws -> RunHistoryPayload? {
         try await database.writer.read { db in
-            var efforts = try readPastEfforts(kind, in: db, for: user)[...]
+            let all = try readPastEfforts(kind, in: db, for: user)
+            var efforts = all[...]
             if let before {
                 // One deleted since the last page still marks the place.
                 guard let place = efforts.firstIndex(where: { $0.id == before }) else { return nil }
                 efforts = efforts[(place + 1)...]
             }
             let runs = efforts.lazy.filter { !$0.isDeleted }.prefix(limit + 1)
+            let medals: [String: Medal] = medalHolders(kind, all).reduce(into: [:]) { $0[$1.effort.id] = $1.medal }
             let items = try runs.prefix(limit).map { run in
                 RunHistoryItem(id: run.id, recordID: run.recordID, title: run.title, startedAt: Date(timeIntervalSince1970: run.startedAt),
                                activeSeconds: run.activeSeconds, raceSeconds: run.raceSeconds, distanceMetres: run.metres, hasTrack: run.hasTrack,
                                // An older outing is Health's own, and in no Log to ask.
                                source: run.id.hasPrefix("outing-") ? LogBadge.health.rawValue
-                                   : try logBadge(ofEntry: run.workoutID, in: db, for: user).rawValue)
+                                   : try logBadge(ofEntry: run.workoutID, in: db, for: user).rawValue,
+                               workoutID: run.entryID, medal: medals[run.id],
+                               distance: MedalKind(kind, isIndoor: run.isIndoor)?.distance(of: run.metres))
             }
             return RunHistoryPayload(items: items, next: runs.count > limit ? items.last?.id : nil)
         }

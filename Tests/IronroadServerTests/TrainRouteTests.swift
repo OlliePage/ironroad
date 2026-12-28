@@ -363,6 +363,71 @@ struct TrainRouteTests {
         }
     }
 
+    @Test("A row on a machine is sent, then its track, and it is read back as a row and never as a run")
+    func rowTrack() async throws {
+        try await withServer(parts: [.run]) { server in
+            let row = HealthActivitySubmission(
+                submissionID: "health-\(Self.runID)", workoutUUID: Self.runID, sourceRevision: 1, activity: .rowing,
+                startedAt: Self.at(0), endedAt: Self.at(20), activeSeconds: 1_200, distanceMetres: 5_000, averageWatts: nil,
+                method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6)
+            let track = ActivityTrackSubmission(
+                recordID: row.submissionID, runID: Self.runID, activity: .rowing, startedAt: row.startedAt, endedAt: row.endedAt,
+                activeSeconds: 1_200, distanceMetres: 5_000, isIndoor: true, distanceSource: .machine,
+                metres: (1...120).map { Double($0) * 5_000 / 120 })
+            #expect(try await server.ask(.post, "/activities/health", APIJSONCoding.encode(row)).status == .ok)
+            #expect(try await server.ask(.post, "/activities/track", APIJSONCoding.encode(track)).status == .created)
+            func history(_ kind: String) async throws -> [RunHistoryItem] {
+                try APIJSONCoding.decode(RunHistoryPayload.self, from: await server.ask(.get, "/activities/history?kind=\(kind)").body).items
+            }
+            let rows = try await history("rowing")
+            #expect(rows.map(\.recordID) == [row.submissionID] && rows.map(\.hasTrack) == [true] && rows.map(\.source) == ["ironroad"])
+            #expect(try await history("running").isEmpty)
+            try server.refused(.badRequest, "invalid_request", await server.ask(.get, "/activities/history?kind=skiing"))
+        }
+    }
+
+    /// A run of 5 km that began so many minutes after 18:00.
+    private static func run(_ number: Int, from start: Double, seconds: Double) throws -> Data {
+        let id = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3b\(number)"
+        return try APIJSONCoding.encode(HealthActivitySubmission(
+            submissionID: "health-\(id)", workoutUUID: id, sourceRevision: 1, activity: .running,
+            startedAt: at(start), endedAt: at(start).addingTimeInterval(seconds), activeSeconds: seconds, distanceMetres: 5_000, averageWatts: nil,
+            method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6))
+    }
+
+    @Test("A run is told what it has won, the same each time it is sent, and the Log and its page show it")
+    func medals() async throws {
+        try await withServer(parts: [.run]) { server in
+            func send(_ run: Data) async throws -> HealthActivityReceiptPayload {
+                try APIJSONCoding.decode(HealthActivityReceiptPayload.self, from: await server.ask(.post, "/activities/health", run).body)
+            }
+            func page(_ id: String) async throws -> WorkoutDetailPayload {
+                try JSONDecoder().decode(WorkoutDetailPayload.self, from: await server.ask(.get, "/workouts/\(id)").body)
+            }
+            let slow = try await send(Self.run(1, from: 0, seconds: 1_800))
+            #expect(slow.medal == nil)
+            let quick = try Self.run(2, from: 60, seconds: 1_700)
+            let first = try await send(quick), again = try await send(quick)
+            #expect(first.medal?.medal == .gold && first.medal?.story == .first && !first.duplicate)
+            #expect(again.duplicate && again.medal == first.medal)
+
+            #expect(try await server.log().map { $0.medal.map(MedalWords.title) } == ["Gold, 5 km", nil])
+            #expect(try await page(first.activityID).medals?.map(MedalWords.title) == ["Gold, 5 km"])
+            #expect(try await page(slow.activityID).medals == nil)
+        }
+    }
+
+    @Test("With running switched off nobody is shown a medal")
+    func medalsSwitchedOff() async throws {
+        try await withServer(parts: [.lift]) { server in
+            for run in try [Self.run(1, from: 0, seconds: 1_800), Self.run(2, from: 60, seconds: 1_700)] {
+                let answer = try await server.ask(.post, "/activities/health", run)
+                #expect(try APIJSONCoding.decode(HealthActivityReceiptPayload.self, from: answer.body).medal == nil)
+            }
+            #expect(try await server.log().map(\.medal) == [nil, nil])
+        }
+    }
+
     /// Decision 16: how far and when, and nothing about where or the heart.
     @Test("A track with a place or a heart rate in it, or too long, is refused whole")
     func trackBodies() async throws {

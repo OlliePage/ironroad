@@ -8,12 +8,13 @@ struct TrainExerciseListTests {
     private static let now = Date(timeIntervalSince1970: 1_798_394_640)
 
     private static func listing(_ id: String, _ title: String? = nil, movement: String? = nil, _ kind: LiftEntryKind = .weighted,
-                                main: [Skill] = [.chest], doneDaysAgo: Double? = nil) -> TrainExerciseListing {
+                                main: [Skill] = [.chest], doneDaysAgo: Double? = nil, madeDaysAgo: Double? = nil) -> TrainExerciseListing {
         TrainExerciseListing(id: id, title: title ?? id, movement: movement, entryKind: kind, mainSkills: main,
-                             last: doneDaysAgo.map { .init(at: now.addingTimeInterval(-$0 * 86_400)) })
+                             last: doneDaysAgo.map { .init(at: now.addingTimeInterval(-$0 * 86_400)) },
+                             madeAt: madeDaysAgo.map { now.addingTimeInterval(-$0 * 86_400) })
     }
 
-    @Test("A swap offers the same movement, then what was done before, then what shares most, then by name")
+    @Test("A swap offers the same movement, then what shares most, then what was done before, then by name")
     func same() {
         let current = Self.listing("bench", movement: "bench-press", main: [.chest, .triceps])
         let all = [
@@ -23,9 +24,21 @@ struct TrainExerciseListTests {
             Self.listing("press hold", nil, .timed, main: [.chest], doneDaysAgo: 1),
         ]
         #expect(TrainExerciseOrder.same(as: current, in: all).map(\.id)
-            == ["same with dumbbells", "done lately", "done long ago", "shares two", "A new", "b new"])
+            == ["same with dumbbells", "shares two", "done lately", "done long ago", "A new", "b new"])
         #expect(TrainExerciseOrder.same(as: Self.listing("press hold 2", nil, .timed), in: all).map(\.id) == ["press hold"])
         #expect(TrainExerciseOrder.same(as: Self.listing("neck", main: []), in: all).isEmpty)
+    }
+
+    @Test("The lesser muscles count as well, so that a press comes before a fly done yesterday")
+    func lesserMuscles() {
+        func one(_ id: String, _ others: [Skill], doneDaysAgo: Double? = nil) -> TrainExerciseListing {
+            TrainExerciseListing(id: id, title: id, entryKind: .weighted, mainSkills: [.chest], otherSkills: others,
+                                 last: doneDaysAgo.map { .init(at: Self.now.addingTimeInterval(-$0 * 86_400)) })
+        }
+        let all = [one("fly", [.shoulders], doneDaysAgo: 1), one("floor press", [.triceps, .shoulders]), one("machine", [.triceps, .shoulders], doneDaysAgo: 9)]
+        #expect(TrainExerciseOrder.same(as: one("bench", [.triceps, .shoulders]), in: all).map(\.id) == ["machine", "floor press", "fly"])
+        // Only a main muscle in common makes it one of them.
+        #expect(TrainExerciseOrder.same(as: Self.listing("pushdown", main: [.triceps]), in: all).isEmpty)
     }
 
     @Test("A search finds every word anywhere, whatever its case or accents")
@@ -36,6 +49,17 @@ struct TrainExerciseListTests {
         #expect(TrainExerciseOrder.matching("developpe", in: all).map(\.id) == ["2"])
         #expect(TrainExerciseOrder.matching("", in: all).map(\.id) == ["3", "2", "1", "4"])
         #expect(TrainExerciseOrder.matching("", skill: .back, in: all).map(\.id) == ["4"])
+    }
+
+    @Test("One just made stands first, and below what has been done since")
+    func own() {
+        let bench = Self.listing("bench"), made = Self.listing("mine", madeDaysAgo: 2)
+        let all = [bench, Self.listing("done before", doneDaysAgo: 5), Self.listing("done since", doneDaysAgo: 1), made]
+        #expect(TrainExerciseOrder.matching("", in: all).map(\.id) == ["done since", "mine", "done before", "bench"])
+        #expect(TrainExerciseOrder.same(as: bench, in: all).map(\.id) == ["done since", "mine", "done before"])
+        // Once done, that day counts and not the day it was made.
+        #expect(TrainExerciseOrder.matching("", in: [Self.listing("older", doneDaysAgo: 4, madeDaysAgo: 1), all[1], Self.listing("newer", doneDaysAgo: 3)])
+            .map(\.id) == ["newer", "older", "done before"])
     }
 
     @Test("The last time's best set, by what the exercise is counted in, and never a warm-up", arguments: [

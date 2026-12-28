@@ -82,14 +82,16 @@ public struct MedalEffort: Codable, Sendable, Equatable, Identifiable {
     fileprivate var pace: Double { (raceSeconds / metres * 10_000).rounded() }
 }
 
-/// An effort with the medal it holds, and the distance it holds it at.
+/// An effort with the medal it holds, and what it holds it at.
 public struct MedalHolder: Codable, Sendable, Equatable {
     public let medal: Medal
+    public let kind: MedalKind
     public let distance: Double
     public let effort: MedalEffort
 
-    public init(medal: Medal, distance: Double, effort: MedalEffort) {
+    public init(medal: Medal, kind: MedalKind, distance: Double, effort: MedalEffort) {
         self.medal = medal
+        self.kind = kind
         self.distance = distance
         self.effort = effort
     }
@@ -141,18 +143,20 @@ public struct Medals: Sendable, Equatable {
 
     /// Gold first. A medal has beaten something, so the slowest never has one.
     public func holders(at distance: Double) -> [MedalHolder] {
-        Self.holders(among: ranked(at: distance), at: distance)
+        holders(among: ranked(at: distance), at: distance)
     }
 
-    static func holders(among ranked: [MedalEffort], at distance: Double) -> [MedalHolder] {
-        zip(Medal.allCases, ranked.dropLast()).map { MedalHolder(medal: $0, distance: distance, effort: $1) }
+    func holders(among ranked: [MedalEffort], at distance: Double) -> [MedalHolder] {
+        zip(Medal.allCases, ranked.dropLast()).map { MedalHolder(medal: $0, kind: kind, distance: distance, effort: $1) }
     }
 
-    /// The best first, and the longer distance first when two are the same.
-    public func medals(ofWorkout id: String) -> [MedalHolder] {
-        places.keys.sorted(by: >).flatMap { holders(at: $0) }.filter { $0.effort.workoutID == id }
-            .enumerated().sorted { ($0.element.medal.place, $0.offset) < ($1.element.medal.place, $1.offset) }.map(\.element)
+    /// Every medal there is: the best first, and the longer distance first when two are the same.
+    public var all: [MedalHolder] {
+        places.keys.flatMap { holders(at: $0) }.sorted { ($0.medal.place, -$0.distance) < ($1.medal.place, -$1.distance) }
     }
+
+    /// In the order of `all`.
+    public func medals(ofWorkout id: String) -> [MedalHolder] { all.filter { $0.effort.workoutID == id } }
 
     /// The efforts at the distance set, or at the nearest one with a medal when
     /// it has none. Nil when nothing has been done yet.
@@ -165,6 +169,13 @@ public struct Medals: Sendable, Equatable {
         let isHere = planned == nil || distance == planned
         return MedalOffer(distance: distance, best: best, holders: holders(at: distance), isElsewhere: !isHere,
                           prompt: withMedals.isEmpty ? (isHere ? .again(metres: distance) : .anyTwice) : nil)
+    }
+
+    /// The quickest at the distance set, medal or none, or else at the nearest that anybody has done.
+    /// With no distance set it is the one in `offer`.
+    public func best(planned metres: Double?) -> (distance: Double, effort: MedalEffort)? {
+        guard let planned = metres.flatMap(kind.distance(of:)) else { return offer(planned: metres).map { ($0.distance, $0.best) } }
+        return nearest(to: planned, in: Array(places.keys)).flatMap { distance in ranked(at: distance).first.map { (distance, $0) } }
     }
 
     private func nearest(to metres: Double, in distances: [Double]) -> Double? {

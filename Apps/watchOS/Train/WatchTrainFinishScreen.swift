@@ -46,7 +46,8 @@ struct WatchTrainFinishScreen: View {
             IronroadStyle.numberText(total, size: scale(50))
                 .foregroundStyle(WatchTrainColour.figure).outlined(scale(2))
                 .lineLimit(1).minimumScaleFactor(0.6)
-                .placed(scale, 4, 32, 200, 44)
+                .fixedSize(horizontal: false, vertical: true)
+                .placed(scale, 4, 32, 200, 42)
         }
         Group {
             if finish.workout.hasLoggedSets {
@@ -120,7 +121,7 @@ struct WatchTrainFinishScreen: View {
     }
 }
 
-private struct WatchDoneButton: View {
+struct WatchDoneButton: View {
     let scale: WatchBoardScale
     let done: () -> Void
 
@@ -134,7 +135,7 @@ private struct WatchDoneButton: View {
 
 /// The workout paid: its bars fill one skill at a time, and a level is told
 /// here for the first time.
-private struct WatchSavedScreen: View {
+struct WatchSavedScreen: View {
     let outcome: WorkoutOutcomePayload
     let plan: WorkoutPourPlan
     let since: Date

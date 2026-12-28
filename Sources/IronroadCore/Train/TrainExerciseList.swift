@@ -40,6 +40,8 @@ public struct TrainExerciseListing: Codable, Sendable, Equatable, Identifiable {
     private let other: [String]
     /// Nil for one never done.
     public let last: Last?
+    /// When the player made it. Nil for every exercise that is not their own.
+    public let madeAt: Date?
 
     public var mainSkills: [Skill] { main.compactMap(Skill.init) }
     public var otherSkills: [Skill] { other.compactMap(Skill.init) }
@@ -61,7 +63,7 @@ public struct TrainExerciseListing: Codable, Sendable, Equatable, Identifiable {
     }
 
     public init(id: String, title: String, shortName: String? = nil, movement: String? = nil, mark: String? = nil,
-                entryKind: LiftEntryKind, mainSkills: [Skill], otherSkills: [Skill] = [], last: Last? = nil) {
+                entryKind: LiftEntryKind, mainSkills: [Skill], otherSkills: [Skill] = [], last: Last? = nil, madeAt: Date? = nil) {
         self.id = id
         self.title = title
         self.shortName = shortName
@@ -71,41 +73,46 @@ public struct TrainExerciseListing: Codable, Sendable, Equatable, Identifiable {
         main = mainSkills.map(\.rawValue)
         other = otherSkills.map(\.rawValue)
         self.last = last
+        self.madeAt = madeAt
     }
+
+    /// When it was last done, or made: one just made is wanted at the top.
+    fileprivate var newestAt: Date? { last?.at ?? madeAt }
 }
 
 public enum TrainExerciseOrder {
     /// What may take the place of `current`: it works at least one of the same
     /// main muscles. The same movement with other kit comes first, then those
-    /// done before, newest first, then those that share most.
+    /// that work most of its muscles, the lesser ones counted, and of those the
+    /// ones done or made before, newest first.
     public static func same(as current: TrainExerciseListing, in all: [TrainExerciseListing]) -> [TrainExerciseListing] {
-        let skills = Set(current.mainSkills)
+        let skills = Set(current.mainSkills), every = skills.union(current.otherSkills)
         func isTimedOrRun(_ listing: TrainExerciseListing) -> Bool { listing.entryKind == .timed || listing.entryKind == .distance }
         return all.compactMap { listing -> (TrainExerciseListing, shared: Int)? in
-            let shared = skills.intersection(listing.mainSkills).count
+            let isShared = !skills.isDisjoint(with: listing.mainSkills), shared = every.intersection(listing.mainSkills + listing.otherSkills).count
             // One counted by the clock cannot take over planned repetitions, nor the other way round.
             let isAlike = isTimedOrRun(current) || isTimedOrRun(listing) ? current.entryKind == listing.entryKind : true
-            return shared > 0 && isAlike && listing.id != current.id ? (listing, shared) : nil
+            return isShared && isAlike && listing.id != current.id ? (listing, shared) : nil
         }.sorted { first, second in
             let isSame = (first.0.movement != nil && first.0.movement == current.movement, second.0.movement != nil && second.0.movement == current.movement)
             if isSame.0 != isSame.1 { return isSame.0 }
-            if first.0.last?.at != second.0.last?.at { return isNewer(first.0, second.0) }
-            return first.shared == second.shared ? isEarlierByName(first.0, second.0) : first.shared > second.shared
+            if first.shared != second.shared { return first.shared > second.shared }
+            return first.0.newestAt == second.0.newestAt ? isEarlierByName(first.0, second.0) : isNewer(first.0, second.0)
         }.map(\.0)
     }
 
-    /// Every word of `search` is somewhere in the title. Those done before come
-    /// first, newest first, then the rest by name.
+    /// Every word of `search` is somewhere in the title. Those done or made before
+    /// come first, newest first, then the rest by name.
     public static func matching(_ search: String, skill: Skill? = nil, in all: [TrainExerciseListing]) -> [TrainExerciseListing] {
         let words = plain(search).split(whereSeparator: \.isWhitespace)
         return all.filter { listing in
             let title = plain(listing.title)
             return words.allSatisfy { title.contains($0) } && (skill.map { listing.mainSkills.contains($0) } ?? true)
-        }.sorted { $0.last?.at == $1.last?.at ? isEarlierByName($0, $1) : isNewer($0, $1) }
+        }.sorted { $0.newestAt == $1.newestAt ? isEarlierByName($0, $1) : isNewer($0, $1) }
     }
 
     private static func isNewer(_ first: TrainExerciseListing, _ second: TrainExerciseListing) -> Bool {
-        (first.last?.at ?? .distantPast) > (second.last?.at ?? .distantPast)
+        (first.newestAt ?? .distantPast) > (second.newestAt ?? .distantPast)
     }
 
     private static func isEarlierByName(_ first: TrainExerciseListing, _ second: TrainExerciseListing) -> Bool {
