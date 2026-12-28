@@ -317,8 +317,8 @@ with no `race`. If slice 11b is in, its panel reads km and km/h.
 ### Task 8: Release
 - [ ] Privacy documents: the server also gets a ride's average watts and its track. Health and location wording says rides.
 - [ ] Do the steps in "The contract for this slice", with the states drawn for "Pictures to draw first" among them.
-- [ ] Review the branch, the programme's short check, merge, release, live check. Release the node `dark`, switched off by "waiting
-  for the machines: slice 17's four checks on a real treadmill and a real bike". Copy the hands-on list into slice 17's plan.
+- [ ] Review the branch, the programme's short check, merge, release, live check. It goes out switched on, like
+  every part (Ollie, 28 December 2026, `docs/product/2026-12-28-owner-answers-train.md`). Copy the hands-on list into slice 17's plan.
   Clear the workspace.
 
 ## Server, storage and release notes
