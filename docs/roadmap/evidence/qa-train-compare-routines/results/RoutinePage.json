@@ -17,11 +17,11 @@
   },
   "hevy-kept": {
     "verdict": "differs",
-    "note": "Read. The badge stands beside the sets and minutes, but \"Delete routine\" is there too. Ollie approved that after the board was drawn: \"Any routine can be changed, moved or deleted, wherever it came from\" (docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md, rule 5, 28 December 2026)."
+    "note": "Read. The badge stands beside the sets and minutes, but \"Delete routine\" is there too, since the routine library. A question for Ollie."
   },
   "own-version": {
     "verdict": "match",
-    "note": "Read. The badge goes from the page and the line is said; \"Delete routine\" was there before too. RoutineStoreTests.ownVersion. Rule 6 of docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md, approved later, says the badge \"stays after a change\": the lists keep it and this page does not."
+    "note": "Read. The badge goes from the page and the line is said; \"Delete routine\" was there before too. RoutineStoreTests.ownVersion. The lists keep the badge."
   },
   "xp-counts": {
     "verdict": "match",
