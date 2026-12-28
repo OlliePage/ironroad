@@ -309,7 +309,7 @@ enum WatchTrainProof {
     enum Page: String {
         case home = "WatchHome", homeDown = "WatchHomeDown", routines = "WatchRoutines", routinesNew = "WatchRoutinesNew", routinesTurn = "WatchRoutinesTurn"
         case overview = "WatchOverview", actions = "WatchActions", discard = "WatchDiscard", set = "WatchSet", long = "WatchLong"
-        case change = "WatchChange", removed = "WatchRemoved"
+        case change = "WatchChange", removed = "WatchRemoved", resting = "WatchSetResting"
         case strike = "WatchStrike", medal = "WatchMedal", swap = "WatchSwap", add = "WatchAdd", rest = "WatchRest", save = "WatchSave", saved = "WatchSaved"
         case play, undo, weight, ready, hold, holding, distance, running, bodyweight, waiting, twice, empty
 
@@ -424,9 +424,13 @@ enum WatchTrainProof {
             if state == .removed { train.removeSet() }
             if state == .weight { train.lit = .first; train.turn(by: 1) }
             if state == .medal { train.turn(by: 1) }
-            if [.strike, .medal, .rest, .ready].contains(state) { train.tick() }
+            if [.strike, .medal, .rest, .resting, .ready].contains(state) { train.tick() }
             if state == .medal { await practice.pass(WatchTrain.strikeSeconds + 0.1) }
             if state == .rest || state == .ready { await practice.pass(state == .rest ? 54 : 150.5) }
+            if state == .resting {
+                await practice.pass(54)
+                train.lookAtSet()
+            }
         }
         // The board of a record is as the light has gone.
         let strike = train.strike, record = train.record.map { WatchTrain.Record(line: $0.line, since: practice.now.addingTimeInterval(-2.95)) }

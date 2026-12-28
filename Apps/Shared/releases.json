@@ -10,12 +10,15 @@
         "On a shared iPhone or iPad, your walks and runs no longer tick another player's diary.",
         "While you rest, Train now looks back further: your best set, your first time, your 50th day.",
         "Update a planned workout just as you finish or remove it, and its page no longer gets stuck.",
-        "Your medals now run with you on the Watch too, and one you win there gets a screen of its own."
+        "Your medals now run with you on the Watch too, and one you win there gets a screen of its own.",
+        "Row or ride on your iPhone and your Watch shows the river or road, your ghost and your zones.",
+        "Swipe up in a rest on your Watch to look at your next set, and down to go back to the rest.",
+        "A run or walk from your Watch now saves without a distance too. It is paid by its time."
       ]
     },
     {
       "date": "2026-12-28",
-      "label": "Server v54",
+      "label": "Server v55",
       "notes": [
         "Ride in Train: outdoors by GPS, or on a gym bike with your distance and watts typed at the end.",
         "As a skill levels up after a workout, its new bar starts with a sliver of green, not empty.",

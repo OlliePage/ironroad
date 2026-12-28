@@ -98,6 +98,8 @@ final class WatchTrain {
     private(set) var pulseAtSet: Int?
     /// The set it was read for.
     private var pulseRow: LiveWorkout.RowReference?
+    /// Both as they were before a set was looked at in this rest, for when the road is back.
+    private var pulseBefore: (rest: Date, pulse: Int?, row: LiveWorkout.RowReference?)?
     private(set) var result: ProgressionInboxItem?
     private(set) var resultAt: Date?
     private(set) var hasWaited = false
@@ -379,6 +381,7 @@ final class WatchTrain {
     /// A set begins as its page opens, not as the one before it ends: the rest between them is what brings the heart down.
     private func notePulse() {
         guard case .set(let row) = page, row != pulseRow, workout?.row(row)?.loggedAt == nil else { return }
+        if let rest = restBehind(at: now), pulseBefore?.rest != rest.startedAt { pulseBefore = (rest.startedAt, pulseAtSet, pulseRow) }
         pulseRow = row
         pulseAtSet = session.pulse(at: now) ?? pulseAtSet
     }
@@ -697,6 +700,30 @@ final class WatchTrain {
         follow()
     }
 
+    /// The sets, while the rest runs on behind them: its time is on their page, and the wrist is still tapped as it ends.
+    func lookAtSet() {
+        guard case .rest(let rest) = page else { return }
+        restLeft = rest.startedAt
+        notePulse()
+        follow()
+    }
+
+    /// The rest that runs on while a set is on the page in place of its road. Nil once it is over, and while a distance is timed.
+    func restBehind(at now: Date) -> LiveWorkout.Rest? {
+        guard case .set = page, let workout, workout.distanceClock == nil, let rest = workout.rest, RestRoad.phase(rest, now: now) != .over else { return nil }
+        return rest
+    }
+
+    /// The road again. A set that was being put right is left as it was.
+    func backToRest() {
+        guard let rest = restBehind(at: now) else { return }
+        closeReopened()
+        if let workout, let next = workout.current, shown.flatMap({ workout.row($0) })?.loggedAt != nil { show(next) }
+        if let before = pulseBefore, before.rest == rest.startedAt { (pulseAtSet, pulseRow) = (before.pulse, before.row) }
+        restLeft = nil
+        follow()
+    }
+
     /// Everything that is over by now. It may be asked at any moment, and late:
     /// the Watch may have slept through it.
     func settle() {
@@ -710,6 +737,8 @@ final class WatchTrain {
             if restTapped != rest.startedAt {
                 restTapped = rest.startedAt
                 if RestTap.isDue(at: now, endsAt: rest.endsAt) {
+                    // A set that was open before now begins now.
+                    pulseRow = nil
                     services.haptic(.restOver)
                     store.note(.restIsOver(by: .tap, endsAt: rest.endsAt, now: now), ofRest: rest.endsAt)
                 }
