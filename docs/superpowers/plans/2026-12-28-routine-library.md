@@ -173,7 +173,7 @@ func answer(id: String, takesHevys: Bool, revision: String, at: Date, for user: 
 folder". In `RoutineLibraryPayloads.swift`: `RoutineFolder { folderID: Int, title: String, count: Int }`, and
 `RoutineMoveRequest { schemaVersion: Int, place: Place }` with `enum Place { case folder(Int), new(String), none }`.
 
-The migration is `v100-routine-library`, or the next free number when it is written:
+The migration is `v101-routine-library` (`v100` went to `in-train-own-exercise`):
 
 ```sql
 CREATE TABLE train_library (user_id TEXT PRIMARY KEY REFERENCES account(user_id), taken_at DOUBLE NOT NULL);

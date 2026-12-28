@@ -1498,7 +1498,7 @@ struct PhoneRootScreen: View {
             if place.train.isRoutineOpen {
                 let name = place.train.routineTitle(liveWorkout)
                 return PhoneShellTitle(text: name, field: AnyView(
-                    RoutineName(store: liveWorkout.routines, title: name, size: size ?? 30) { place.train.closeRoutine(liveWorkout) }
+                    RoutineName(store: liveWorkout.routines, title: name, size: size ?? 30, isPad: true) { place.train.closeRoutine(liveWorkout) }
                         .frame(maxWidth: 560)))
             }
             if place.train.isRoutineListOpen {

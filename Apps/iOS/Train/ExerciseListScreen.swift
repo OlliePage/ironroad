@@ -365,6 +365,7 @@ private struct SwapArrows: Shape {
 
 /// The end of a workout's exercises: a way to more of them.
 struct AddExercisesButton: View {
+    var height: CGFloat = 60
     let action: () -> Void
 
     var body: some View {
@@ -373,7 +374,7 @@ struct AddExercisesButton: View {
                 TrainPlus().stroke(TrainPalette.gold, lineWidth: 3).frame(width: 16, height: 16)
                 Text(WorkoutLogCopy.addExercises).font(IronroadStyle.gameFont(size: 23)).foregroundStyle(IronroadStyle.cream)
             }
-            .frame(maxWidth: .infinity, minHeight: 60)
+            .frame(maxWidth: .infinity, minHeight: height)
             .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(TrainPalette.quietEdge, style: StrokeStyle(lineWidth: 2, dash: [7, 5])) }
             .contentShape(Rectangle())
         }

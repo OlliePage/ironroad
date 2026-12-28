@@ -27,6 +27,8 @@ struct RoutineName: View {
     let title: String
     /// The page's own size for a short name. A long one is smaller, on two lines.
     let size: CGFloat
+    /// On iPad the pencil follows the name. On iPhone it stands at the page's edge.
+    var isPad = false
     let back: () -> Void
 
     @State private var typed: String?
@@ -35,15 +37,23 @@ struct RoutineName: View {
     var body: some View {
         HStack(spacing: 8) {
             RoutineBackButton(action: back)
-            TextField("", text: Binding(get: { typed ?? title }, set: keep), axis: .vertical)
-                .lineLimit(1...2)
+            // A field takes all the room there is, so on iPad the name itself says how much.
+            Text((typed ?? title).isEmpty ? " " : typed ?? title)
+                .lineLimit(2)
+                .padding(.trailing, isPad ? 24 : 0)
+                .frame(maxWidth: isPad && !isTyping ? nil : .infinity, alignment: .leading)
+                .hidden()
+                .overlay(alignment: .leading) {
+                    TextField("", text: Binding(get: { typed ?? title }, set: keep), axis: .vertical)
+                        .lineLimit(1...2)
+                        .foregroundStyle(IronroadStyle.figure)
+                        .tint(IronroadStyle.figure)
+                        .autocorrectionDisabled()
+                        .submitLabel(.done)
+                        .focused($isTyping)
+                        .accessibilityIdentifier("train.routine.name")
+                }
                 .font(IronroadStyle.gameFont(size: title.count > 24 ? 22 : title.count > 16 ? min(28, size) : size))
-                .foregroundStyle(IronroadStyle.figure)
-                .tint(IronroadStyle.figure)
-                .autocorrectionDisabled()
-                .submitLabel(.done)
-                .focused($isTyping)
-                .accessibilityIdentifier("train.routine.name")
             Button { isTyping = true } label: {
                 RoutinePencil().fill(TrainPalette.heads).frame(width: 18, height: 18)
                     .frame(width: 36, height: 48)
@@ -51,6 +61,7 @@ struct RoutineName: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("train.routine.rename")
+            if isPad { Spacer(minLength: 0) }
         }
         .frame(minHeight: 50)
         .onChange(of: isTyping) { _, isTyping in typed = isTyping ? title : nil }
@@ -531,8 +542,12 @@ struct RoutinePanels: ViewModifier {
         func change(_ field: RoutineEdits.Field) { store.change(field, set: row.row, of: row.block) }
         switch panel {
         case .weight:
+            let load = PlateRule.load(set.weightKilograms, templateID: exercise.templateID, title: exercise.title, mark: figures?.mark,
+                                      entryKind: figures?.entryKind ?? .weighted)
             return Sheet(isKind: false, content: AnyView(
-                WeightPanel(kilograms: set.weightKilograms, kind: figures?.entryKind ?? .weighted, mark: figures?.mark, place: place, isCard: false) {
+                // The number keys take the bar's room, as in a workout.
+                WeightPanel(kilograms: set.weightKilograms, kind: figures?.entryKind ?? .weighted, mark: figures?.mark, place: place, isCard: false,
+                            load: load, barScale: load.map { !$0.isLighterThanBar } == true && place.typed == nil ? 2 : nil) {
                     change(.weight($0))
                 }))
         case .kind:

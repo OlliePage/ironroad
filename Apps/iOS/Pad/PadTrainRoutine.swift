@@ -14,7 +14,7 @@ struct PadTrainRoutine: View {
     let start: () -> Void
     let close: () -> Void
 
-    private var sizes: RoutineSizes { .pad(work: layout.work.width) }
+    private var sizes: RoutineSizes { .pad(work: layout.work.size) }
     /// The one a row was tapped for. Without one the right side has every
     /// exercise, or the first one's sets where there is no list to show.
     private var chosen: RoutineDocument.Exercise? {
@@ -64,7 +64,7 @@ struct PadTrainRoutine: View {
                         row(exercise, isLifted, grip)
                     }
                     if chosen != nil, !exercises.isEmpty {
-                        AddExercisesButton { place.closeExercise() }.padding(.top, 4)
+                        AddExercisesButton(height: 50) { place.closeExercise() }.padding(.top, 4)
                     } else if !page.document.exercises.isEmpty {
                         RoutineFoot(store: store, place: place, page: page, shelf: shelf, isPad: true, close: close)
                     }
@@ -82,13 +82,14 @@ struct PadTrainRoutine: View {
 
     private func row(_ exercise: RoutineDocument.Exercise, _ isLifted: Bool, _ grip: AnyGesture<Void>) -> some View {
         let shape = RoundedRectangle(cornerRadius: 9), isChosen = exercise.id == chosen?.id
+        let hasGrip = page.document.exercises.count > 1 && (chosen == nil || exercises.isEmpty)
         return HStack(spacing: 0) {
-            RoutineExerciseRow(facts: .init(exercise: exercise, page: page), sizes: sizes, isChosen: isChosen) {
+            RoutineExerciseRow(facts: .init(exercise: exercise, page: page), sizes: sizes, isChosen: isChosen, isLast: !hasGrip) {
                 place.panel = nil
                 place.routineSet = nil
                 place.routineExercise = exercise.id
             }
-            if page.document.exercises.count > 1, chosen == nil || exercises.isEmpty { RoutineGrip(sizes: sizes).highPriorityGesture(grip) }
+            if hasGrip { RoutineGrip(sizes: sizes).highPriorityGesture(grip) }
         }
         .background(isLifted ? TrainPalette.lifted : TrainPalette.card, in: shape)
         .overlay { shape.strokeBorder(isChosen ? IronroadStyle.figure : TrainPalette.edge, lineWidth: isChosen ? 2 : 1) }
@@ -135,7 +136,7 @@ struct PadTrainRoutine: View {
             ScrollView {
                 VStack(spacing: 0) {
                     HStack(spacing: 16) {
-                        TrainExerciseArt(templateID: exercise.templateID).frame(width: 100, height: 100)
+                        TrainExerciseArt(templateID: exercise.templateID).frame(width: sizes.isLow ? 90 : 100, height: sizes.isLow ? 90 : 100)
                         VStack(alignment: .leading, spacing: 0) {
                             IronroadStyle.wordsText(facts.name, size: 34).foregroundStyle(IronroadStyle.cream)
                             IronroadStyle.wordsText(facts.words, size: 26).foregroundStyle(IronroadStyle.muted)
@@ -149,11 +150,11 @@ struct PadTrainRoutine: View {
                                 .fixedSize()
                         }
                     }
-                    .frame(minHeight: 104)
+                    .frame(minHeight: sizes.isLow ? 92 : 104)
                     RoutineSets(store: store, place: place, page: page, exercise: exercise, sizes: sizes,
                                 swap: exercises.isEmpty ? nil : { place.panel = .swap(exercise.id) })
                 }
-                .padding(.bottom, 20)
+                .padding(.bottom, sizes.isLow ? 6 : 20)
             }
             .scrollIndicators(.hidden)
             .onChange(of: place.panel) { _, panel in
