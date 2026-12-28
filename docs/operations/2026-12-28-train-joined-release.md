@@ -40,12 +40,12 @@ For build 3634, whose run is the one this record's writer saw:
 - Without a key the live server answers `/workout-sources` with 401 and `/health` with 200.
 
 For build 3638: Ollie passed on its session's words, "It passed every test and uploaded: build 3638 reached Apple at 18:24." App Store
-Connect shows it valid and in testing. Its own receipt is on the M5. That it is the same commit is worked out, not read from a receipt: no app
-code reached master between the 18:05 mend, which its tests needed, and its upload.
+Connect shows it valid and in testing. Its receipt, read on the M5 afterwards, names commit `f5da28b69`:
+`Scratch/ironroad/testflight/runs/20261228T180556Z-7ed9f2c3/receipt.json`.
 
 **Not checked:** a real run or walk; the Lock Screen's +15 s, -1 and +1 with the app closed; the Dynamic Island; a lift from a real Watch;
 the finish of a run on an iPhone; and most of the new screens against their drawings, which is card `qa-train-compare`. The notice to
-players' phones was not sent for 3634, because this Mac has not had its one-time push setup. Whether 3638's was is not known here.
+players' phones was not sent for 3634, because this Mac has not had its one-time push setup. For 3638 it was sent from the M5, and Apple accepted it.
 
 ## Times
 

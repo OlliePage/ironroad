@@ -233,7 +233,6 @@ Apps/watchOS/WatchEquipmentScreens.swift: Text("\(index + 1)").font(.system(size
 Apps/watchOS/WatchEquipmentScreens.swift: Text(error).font(.footnote).foregroundStyle(IronroadStyle.lagging)
 Apps/watchOS/WatchForecastTodayScreen.swift: .font(.system(size: 11, weight: .bold)).tracking(1.2)
 Apps/watchOS/WatchForecastTodayScreen.swift: .font(.system(size: 11, weight: .bold)).tracking(1.2)
-Apps/watchOS/WatchHoneycombLauncher.swift: .font(.system(size: 19, weight: .medium))
 Apps/watchOS/WatchLampRitualScreen.swift: .font(.system(size: 10.5, weight: .medium)).foregroundStyle(LampStyle.muted)
 Apps/watchOS/WatchLampRitualScreen.swift: .font(.system(size: 11.3, weight: .heavy))
 Apps/watchOS/WatchLampRitualScreen.swift: .font(.system(size: 11.3, weight: .heavy)).foregroundStyle(LampStyle.muted)
@@ -315,7 +314,6 @@ Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Image(systemName: isPlayer ? "l
 Apps/iOS/WorldMap/WorldMapNodeMarker.swift: Image(systemName: glyph)
 Apps/watchOS/WatchEquipmentScreens.swift: Image(systemName: "shippingbox").foregroundStyle(WatchMasterStyle.muted)
 Apps/watchOS/WatchEquipmentScreens.swift: Image(systemName: entry.assetName).resizable().scaledToFit().scaleEffect(0.55)
-Apps/watchOS/WatchHoneycombLauncher.swift: Image(systemName: "scope")
 Apps/watchOS/WatchWorkoutOutcomeScreen.swift: Image(systemName: "xmark")
 
 # XP Forecast (merged 5 Oct 2026): its text is in the house styles; what stays is

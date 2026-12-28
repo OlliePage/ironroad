@@ -83,10 +83,10 @@ in `boards/`.
 - **iPhone screens this slice builds:** `RoutineOwn`.
 - **iPad screens this slice builds:** `PadRoutineOwn`.
 - **Lines that fall due now on screens already built:** `PadRoutine` (make-your-own-tile); `RoutinePick` (make-own-row).
-- [ ] Each of these opens in the DEBUG app with `--ironroad-train-state <name>`, as the real screen with the board's figures.
+- [x] Each of these opens in the DEBUG app with `--ironroad-train-state <name>`, as the real screen with the board's figures.
 - [ ] `python3 tools/design/train_contract.py capture`, then `pair`, for slice 10. Mend until nothing differs. A fresh agent who
   built none of it then answers every line with `record`, and `gate` passes, which looks again at every screen built before.
-- [ ] A screen drawn during this slice goes on the canvas and into the contract before it is built.
+- [ ] A screen drawn during this slice goes on the canvas and into the contract before it is built. (In the contract, not on the canvas.)
 
 ## Files
 New: `Sources/IronroadCore/Train/OwnExerciseID.swift`, `OwnExercise.swift` · `Sources/HevyKit/OwnExerciseTemplate.swift` ·
@@ -271,6 +271,12 @@ Skill); var exercise: OwnExercise? }`.
 - [ ] Failing tests: core, back, biceps gives core as main; tapping core again gives back as main with biceps; a seventh muscle is
   refused; a name of spaces gives nil; the longest name wraps whole at 375 points; no signal keeps the form. Implement, run
   `python3 scripts/app_check.py`, photograph beside `RoutineOwn`, `PadRoutineOwn` and the new pictures, mend. Commit.
+
+> **28 December 2026, tasks 6 and 7.** The app tests pass, all but the longest name at 375 points, which nobody has tested. Every
+> screen was photographed beside its board. On the joined app and a practice server the journey made an exercise with the server
+> stopped and started, did two sets of it and was paid Core 657, Back 255 and Biceps 227. There the test stopped, because it did
+> not open the chest it had won. It is mended and has not run since: still to be seen are the exercise after the app is closed,
+> and Remove and Undo on a real server. No journey ran on an iPad.
 
 ### Task 7: Whole way through, and release
 - [ ] Screen test `IronroadTrainOwnExerciseTests` on the practice server, on an iPhone 17 Pro and an iPad: make one from New
