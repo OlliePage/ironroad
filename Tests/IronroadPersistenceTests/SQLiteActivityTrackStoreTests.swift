@@ -146,6 +146,28 @@ struct SQLiteActivityTrackStoreTests {
         #expect(runs.map(\.recordID) == ["health-\(Self.uuid(2))"] && runs.map(\.hasTrack) == [true])
     }
 
+    /// Ollie, 28 December 2026: a race's clock does not stop for a pause.
+    @Test("A run with ten minutes of rest in it is raced by the whole time it took")
+    func restsCount() async throws {
+        let world = try World(), start = Self.now.addingTimeInterval(-7_200), id = Self.uuid(1)
+        let run = HealthActivitySubmission(
+            submissionID: "health-\(id)", workoutUUID: id, sourceRevision: 1, activity: .running, startedAt: start,
+            endedAt: start.addingTimeInterval(2_400), activeSeconds: 1_800, distanceMetres: 5_000, averageWatts: nil,
+            method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6)
+        _ = try await SQLiteHealthActivityStore(database: world.database)
+            .record(run, record: HealthActivities.validate(run, now: Self.now), receivedAt: Self.now, for: .owner)
+        let item = try #require(try await world.history().items.first)
+        #expect(item.activeSeconds == 1_800 && item.raceSeconds == 2_400)
+
+        let metres = (1...240).map { Double($0 <= 90 ? $0 : max(90, $0 - 60)) * 5_000 / 180 }
+        let track = ActivityTrackSubmission(
+            recordID: "health-\(id)", runID: id, activity: .running, startedAt: start, endedAt: start.addingTimeInterval(2_400),
+            activeSeconds: 1_800, distanceMetres: 5_000, isIndoor: false, distanceSource: .gps, metres: metres)
+        #expect(try await world.store.save(track, body: APIJSONCoding.encode(track), receivedAt: Self.now, for: .owner) == .recorded)
+        let kept = try #require(try await world.store.track(recordID: "health-\(id)", for: .owner))
+        #expect(kept.raceSeconds == 2_400 && kept.metres[89] == 2_500 && kept.metres[149] == 2_500 && kept.metres[239] == 5_000)
+    }
+
     @Test("The runs there are to race come newest first, a page at a time, each once")
     func history() async throws {
         let world = try World()

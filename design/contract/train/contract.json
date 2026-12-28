@@ -1951,7 +1951,7 @@
     {
      "id": "riders-still",
      "kind": "art",
-     "text": "The road goes to dusk and stops. You and the ghost sit still on your bicycles, hands on the bars and feet on the pedals, with no leg or wheel moving."
+     "text": "The road goes to dusk and stops. You sit still on your bicycle, hands on the bars and feet on the pedals, with no leg or wheel moving. The ghost rides on past you."
     },
     {
      "id": "ghost-speed",
@@ -1962,7 +1962,7 @@
     {
      "id": "kept-or-put-back",
      "kind": "behaviour",
-     "text": "RESUME keeps the new ghost. Just ahead also joins 40 m in front. Pressing Last time before RESUME slides it back and restores the old gap, +54 m.",
+     "text": "RESUME keeps the new ghost. Just ahead also joins 40 m in front. Pressing Last time before RESUME slides that ghost to where it has got to by then, with that gap.",
      "ruling": "03f4f813-9c00-4311-92c7-77a66f8520c6"
     },
     {
@@ -2443,7 +2443,7 @@
     {
      "id": "boat-at-rest",
      "kind": "art",
-     "text": "The river stops and goes to dusk. You and the ghost sit upright in your boats with the oars at rest, in a drawing made for it."
+     "text": "The river goes to dusk. You sit upright in your boat with the oars at rest, in a drawing made for it. The ghost rows on past you."
     },
     {
      "id": "ghost-pace-per-500",
@@ -2454,7 +2454,7 @@
     {
      "id": "kept-or-put-back",
      "kind": "behaviour",
-     "text": "RESUME keeps the new ghost. Just ahead also joins 20 m in front. Pressing Last time before RESUME slides it back and restores the old gap, +10 m.",
+     "text": "RESUME keeps the new ghost. Just ahead also joins 20 m in front. Pressing Last time before RESUME slides that ghost to where it has got to by then, with that gap.",
      "ruling": "03f4f813-9c00-4311-92c7-77a66f8520c6"
     },
     {
@@ -2798,7 +2798,7 @@
     {
      "id": "ghost-waits",
      "kind": "behaviour",
-     "text": "The ghost stops and stretches beside you. The gap reads the same after a minute's pause as when you stopped.",
+     "text": "The ghost runs on while you stretch. After a minute's pause the gap has fallen by as far as it ran in that minute. A ghost you have just changed to waits for RESUME.",
      "ruling": "03f4f813-9c00-4311-92c7-77a66f8520c6"
     },
     {
@@ -2816,7 +2816,7 @@
     {
      "id": "kept-or-put-back",
      "kind": "behaviour",
-     "text": "RESUME keeps the new ghost. Pressing Last time before RESUME slides the ghost back and restores the old gap, +14 m.",
+     "text": "RESUME keeps the new ghost. Pressing Last time before RESUME slides that ghost to where it has got to by then, with that gap.",
      "ruling": "03f4f813-9c00-4311-92c7-77a66f8520c6"
     },
     {
@@ -4240,7 +4240,7 @@
     {
      "id": "kept-or-put-back",
      "kind": "behaviour",
-     "text": "RESUME keeps the new ghost. \"Just ahead\" also joins 40 metres in front. Pressing \"Last time\" before RESUME slides it back and restores the old gap, +54 m.",
+     "text": "RESUME keeps the new ghost. \"Just ahead\" also joins 40 metres in front. Pressing \"Last time\" before RESUME slides that ghost to where it has got to by then, with that gap.",
      "ruling": "03f4f813-9c00-4311-92c7-77a66f8520c6"
     },
     {
@@ -4349,7 +4349,7 @@
     {
      "id": "standing-still",
      "kind": "look",
-     "text": "The road, wheels and pedals have all stopped and the scene is dusky blue. You and the ghost are both still in it.",
+     "text": "The road and your wheels and pedals have all stopped and the scene is dusky blue. The ghost rides on past you and leaves at the right.",
      "ruling": "81748995-e851-4200-abff-b6ac990f88c4"
     },
     {
@@ -4361,7 +4361,7 @@
     {
      "id": "rider-rests",
      "kind": "art",
-     "text": "You and the ghost sit still on your bicycles, both hands on the bars and both feet on the pedals, with no leg or wheel moving. Neither is cut off or shown without the bicycle.",
+     "text": "You sit still on your bicycle, both hands on the bars and both feet on the pedals, with no leg or wheel moving. A ghost you have just changed to waits the same way. Neither is cut off or shown without the bicycle.",
      "ruling": "81748995-e851-4200-abff-b6ac990f88c4"
     },
     {
@@ -5097,7 +5097,7 @@
     {
      "id": "kept-or-put-back",
      "kind": "behaviour",
-     "text": "RESUME keeps the new ghost. \"Just ahead\" also joins 20 metres in front. Pressing \"Last time\" before RESUME slides it back and restores the old gap, +10 m.",
+     "text": "RESUME keeps the new ghost. \"Just ahead\" also joins 20 metres in front. Pressing \"Last time\" before RESUME slides that ghost to where it has got to by then, with that gap.",
      "ruling": "03f4f813-9c00-4311-92c7-77a66f8520c6"
     },
     {
@@ -5162,7 +5162,7 @@
     {
      "id": "at-rest",
      "kind": "art",
-     "text": "You sit upright in the boat with the oars resting, and the ghost sits the same way in its own boat. Neither is held in the middle of a pull.",
+     "text": "You sit upright in the boat with the oars resting, not held in the middle of a pull. The ghost rows on past you. One you have just changed to waits the same way as you.",
      "ruling": "81748995-e851-4200-abff-b6ac990f88c4"
     },
     {
@@ -5594,7 +5594,7 @@
     {
      "id": "ghost-in-front",
      "kind": "art",
-     "text": "The ghost now stands just in front of you, to the right and partly overlapping, still stretching."
+     "text": "The ghost now stands just in front of you, to the right and partly overlapping, stretching, because one you have just changed to waits for RESUME."
     },
     {
      "id": "press",
@@ -5611,7 +5611,7 @@
     {
      "id": "kept-or-put-back",
      "kind": "behaviour",
-     "text": "RESUME keeps the new ghost, starting 9 metres in front. Pressing \"Last time\" before RESUME slides the ghost back and restores the old gap, +14 m.",
+     "text": "RESUME keeps the new ghost, starting 9 metres in front. Pressing \"Last time\" before RESUME slides that ghost to where it has got to by then, with that gap, and it runs on.",
      "ruling": "03f4f813-9c00-4311-92c7-77a66f8520c6"
     },
     {
@@ -5909,7 +5909,7 @@
     {
      "id": "stretching",
      "kind": "art",
-     "text": "Your runner has stopped and stands stretching one arm across the chest, a different drawing from the running one, not a frozen stride. The ghost beside you stands and stretches too, with its badge \"Last time +14 m\" still above it.",
+     "text": "Your runner has stopped and stands stretching one arm across the chest, a different drawing from the running one, not a frozen stride. The ghost runs on: its badge starts at \"Last time +14 m\" and the gap falls as it passes you and leaves at the right, where the badge stays at the edge and goes on counting.",
      "ruling": "81748995-e851-4200-abff-b6ac990f88c4"
     },
     {
@@ -7615,7 +7615,7 @@
     {
      "id": "both-stopped",
      "kind": "motion",
-     "text": "Photograph at 0, 1 and 3 s. The road does not move and neither figure runs. You stand stretching an arm across the chest and the ghost waits too, grey and half see-through, on the right once made faster. No name badge shows while paused."
+     "text": "Photograph at 0, 1 and 3 s. The road does not move and you do not run: you stand stretching an arm across the chest. The ghost runs on until it is out of sight, or waits at the right, grey and half see-through, once made faster. No name badge shows while paused."
     },
     {
      "id": "ghost-pace-biggest",
@@ -7642,7 +7642,7 @@
     {
      "id": "untouched-ghost",
      "kind": "behaviour",
-     "text": "Leave the crown alone, or turn it back to 5:38, and press RESUME: the same ghost carries on with the gap exactly as it was.",
+     "text": "Leave the crown alone, or turn it back to 5:38, and press RESUME: the same ghost carries on from where it has got to, with the gap it has by then.",
      "ruling": "03f4f813-9c00-4311-92c7-77a66f8520c6"
     },
     {

@@ -35,11 +35,12 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
             }
             guard distancesAgree(record.distanceMetres, submission.distanceMetres) else { return .distanceDisagrees }
             try db.execute(sql: """
-                INSERT INTO activity_track (user_id, record_id, run_id, activity_type, started_at, active_seconds, distance_metres,
-                    is_indoor, distance_source, step_seconds, metres_json, body_sha256, received_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO activity_track (user_id, record_id, run_id, activity_type, started_at, active_seconds, race_seconds,
+                    distance_metres, is_indoor, distance_source, step_seconds, metres_json, body_sha256, received_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, arguments: [user.rawValue, recordID, submission.runID, submission.activity.rawValue,
-                                 submission.startedAt.timeIntervalSince1970, submission.activeSeconds, submission.distanceMetres,
+                                 submission.startedAt.timeIntervalSince1970, submission.activeSeconds, submission.raceSeconds,
+                                 submission.distanceMetres,
                                  submission.isIndoor, submission.distanceSource.rawValue, submission.stepSeconds, metres, digest,
                                  receivedAt.timeIntervalSince1970])
             return .recorded
@@ -49,13 +50,14 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
     public func track(recordID: String, for user: UserID) async throws -> ActivityTrackPayload? {
         try await database.writer.read { db in
             try Row.fetchOne(db, sql: """
-                SELECT track.active_seconds, track.distance_metres, track.step_seconds, track.metres_json
+                SELECT track.active_seconds, track.race_seconds, track.distance_metres, track.step_seconds, track.metres_json
                 FROM activity_track track
                 JOIN activity_record record ON record.user_id = track.user_id AND record.record_id = track.record_id
                 WHERE track.user_id = ? AND track.record_id = ? AND NOT \(activityIsDeletedSQL("record"))
                 """, arguments: [user.rawValue, recordID]).map { row in
                 ActivityTrackPayload(
-                    activeSeconds: row["active_seconds"], distanceMetres: row["distance_metres"], stepSeconds: row["step_seconds"],
+                    activeSeconds: row["active_seconds"], raceSeconds: row["race_seconds"],
+                    distanceMetres: row["distance_metres"], stepSeconds: row["step_seconds"],
                     metres: try JSONDecoder().decode([Double].self, from: Data((row["metres_json"] as String).utf8)))
             }
         }
@@ -80,6 +82,13 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
             let rows = try Row.fetchAll(db, sql: """
                 SELECT activity.activity_id, activity.scored_record_id, entry.title,
                        paying.window_start, paying.active_seconds, paying.distance_metres,
+                       -- Start to end, pauses and all. Hevy says only how long an
+                       -- exercise took, so Health's copy of it is asked first.
+                       MAX(paying.active_seconds, COALESCE(
+                           CASE WHEN paying.source = 'health' THEN paying.window_end - paying.window_start END,
+                           (SELECT MIN(health.window_end - health.window_start) FROM activity_record health
+                            WHERE health.user_id = activity.user_id AND health.activity_id = activity.activity_id
+                              AND health.source = 'health' AND health.link_state <> 'pending'), 0)) AS race_seconds,
                        COALESCE(
                            (SELECT record_id FROM activity_track track
                             WHERE track.user_id = activity.user_id AND track.record_id = activity.scored_record_id
@@ -101,7 +110,7 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
                 return RunHistoryItem(
                     id: id, recordID: tracked ?? row["scored_record_id"], title: row["title"] ?? ActivityDisplayCopy.title(for: kind),
                     startedAt: Date(timeIntervalSince1970: row["window_start"]), activeSeconds: row["active_seconds"],
-                    distanceMetres: row["distance_metres"], hasTrack: tracked != nil,
+                    raceSeconds: row["race_seconds"], distanceMetres: row["distance_metres"], hasTrack: tracked != nil,
                     source: try logBadge(ofEntry: id, in: db, for: user).rawValue)
             }
             return RunHistoryPayload(items: items, next: rows.count > limit ? items.last?.id : nil)
@@ -132,6 +141,7 @@ func migrateActivityTracks(in db: Database) throws {
             activity_type TEXT NOT NULL,
             started_at DOUBLE NOT NULL,
             active_seconds DOUBLE NOT NULL,
+            race_seconds DOUBLE NOT NULL,
             distance_metres DOUBLE NOT NULL,
             is_indoor INTEGER NOT NULL,
             distance_source TEXT NOT NULL,

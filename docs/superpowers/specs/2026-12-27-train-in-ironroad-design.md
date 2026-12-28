@@ -189,8 +189,13 @@ run strip, a map, a view without animation, and larger heart rate and splits.
   list. Tap one and it is the ghost. Sorted by newest (under months), fastest, or nearest to the distance you
   set; the best has a rosette. A workout with no distance or no time is left out, since it cannot be raced.
   If the one picked was shorter than today's, the ghost carries on at its average pace. The badge names it by
-  its date. Rowing and cycling use the same screen. A run recorded here is raced as it was run. An older one, or one from
-  another app, holds only a distance and a time, so its ghost keeps to its average pace, and the list says so.
+  its date. Rowing and cycling use the same screen. A run recorded here is raced as it was run.
+  One from another app is too, when Apple Health kept its distances along the way. A run with only a distance and a time keeps to its average pace, and the list says so.
+- **A true ghost (Ollie, 28 December 2026):** "It should actually trace the run rather than just linearly get the correct time." A sprint, a slow
+  start, a fast finish and a stop all come where they came. Points are ten seconds apart, so a dash of a few seconds is smoothed.
+- **The race clock never stops (Ollie, the same day),** as in the London Marathon. It runs from START to Finish, for you and the ghost. It decides ghosts, "Your best"
+  and medals. A ghost stands still where its own run was paused, for as long, and you can run past it. Pace, splits and XP leave pauses out. The
+  finish says both: "33:48 running, 35:48 in all". A pause nobody ran after is not counted, so a forgotten Finish costs nothing.
 - **Nobody:** no ghost, and the chart shows your own pace against your average instead of a gap.
 - **Whole-run strip:** you, the pacer, kilometre marks, levels ahead and the finish. With no
   distance set it runs to the next level, then redraws.
@@ -245,8 +250,8 @@ its panel when rest reaches 0:00, so the panel must read correctly at zero by it
 alerts when rest ends, "preferably via the live activity that will be on". The panel gives the alert whenever the app is able to, an ordinary alert
 does otherwise, never both, and neither if the player is already back. It is the second thing allowed to light the screen.
 
-**Paused (Ollie).** Dusk falls, the runner stops and stretches, and the ghost waits too, so the gap
-freezes. "Paused 0:48" counts. Resume takes Pause's place in gold and Finish turns plain. The same
+**Paused (Ollie).** Dusk falls and the runner stops and stretches. The ghost runs on, and the gap with it (changed on
+28 December 2026; it used to wait). "Paused 0:48" counts. Resume takes Pause's place in gold and Finish turns plain. The same
 in all three views.
 
 **Changing the ghost while paused (Ollie).** For a long workout where you feel stronger or weaker than you
@@ -254,7 +259,7 @@ expected. The chart gives way to one control: Slower and Faster either side of t
 a kilometre, 1 second per 500 m, or half a km/h at a time), and beneath it Last time, Usual, Best and Just ahead.
 
 - Anyone you change to starts a few metres in front of you, so there is a race again at once however wide
-  the gap was. Leave the ghost alone and the gap stays as it was. The start gaps drawn are 9 m running,
+  the gap was. It waits there until you resume. Leave the ghost alone and it runs on. The start gaps drawn are 9 m running,
   20 m rowing and 40 m cycling, to be tuned when built.
 - Just ahead has no pace of its own: it speeds up and slows down with you and stays a few metres in front.
 - The name badge says who it is now: "5:30 /km −9 m", "Your best 5 km", "Just ahead".

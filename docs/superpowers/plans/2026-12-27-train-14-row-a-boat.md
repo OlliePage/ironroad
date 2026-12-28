@@ -340,7 +340,7 @@ it; `backdateSeconds` moves `ActiveClock` and the recorder back, and the track i
 signals: joined is `good`, stale is `lost`, and `DistanceReading.Signal` gains `notShared`. The race is offered wherever a live
 distance is, on iPad too.
 While `lost` the badge holds the last gap and says "Reconnecting"; then it settles on the truth, and an overtake during the gap
-fires once. **Paused:** 10 m more on the machine resumes by itself and those metres count, so the saved figure matches the
+fires once. **Paused:** the other boat rows on, by slice 7's race clock. 10 m more on the machine resumes by itself and those metres count, so the saved figure matches the
 monitor. **Finish** freezes the metres; Keep going takes in what the machine counted meanwhile. `SavedMachine` is written with the
 track, every 10 s. `MachineRawLogFile` appends Task 4's lines to `machine-<runID>.jsonl` beside slice 6's trial record. If slice
 11b is in, `TrainPanelState.Run` gains an optional `activity: ActivityType?` (none means a run), and its figures take their units

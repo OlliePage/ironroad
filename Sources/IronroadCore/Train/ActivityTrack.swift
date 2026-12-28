@@ -3,9 +3,11 @@ import Foundation
 /// Where a run's distance came from.
 public enum ActivityDistanceSource: String, Codable, Sendable { case gps, typed, machine, watch }
 
-/// `POST /activities/track`: how far a run had gone at every ten seconds of
-/// active time. It says how far and when, never where, and no heart rate: the
-/// route refuses a body with any other key in it.
+/// `POST /activities/track`: how far a run had gone at every ten seconds of its
+/// race time, which runs from START to the end and does not stop for a pause
+/// (Ollie, 28 December 2026). A pause or a stop is the same figure again. It
+/// says how far and when, never where, and no heart rate: the route refuses a
+/// body with any other key in it.
 public struct ActivityTrackSubmission: Codable, Sendable, Equatable {
     public static let stepSeconds = 10
     /// Twelve hours.
@@ -27,7 +29,7 @@ public struct ActivityTrackSubmission: Codable, Sendable, Equatable {
     public let isIndoor: Bool
     public let distanceSource: ActivityDistanceSource
     public let stepSeconds: Int
-    /// The total at `(index + 1) * stepSeconds` seconds of active time. Empty
+    /// The total at `(index + 1) * stepSeconds` seconds after START. Empty
     /// for a distance that was typed.
     public let metres: [Double]
 
@@ -48,6 +50,9 @@ public struct ActivityTrackSubmission: Codable, Sendable, Equatable {
         self.metres = metres.map { ($0 * 10).rounded() / 10 }
     }
 
+    /// From START to the end, pauses and all: what a race is won on.
+    public var raceSeconds: Double { endedAt.timeIntervalSince(startedAt) }
+
     /// Nil when it can be kept, or the reason it cannot.
     public func validate() -> String? {
         guard stepSeconds == Self.stepSeconds else { return "invalid_step" }
@@ -59,7 +64,7 @@ public struct ActivityTrackSubmission: Codable, Sendable, Equatable {
         else { return "invalid_figures" }
         guard zip(metres, metres.dropFirst()).allSatisfy({ $0 <= $1 }) else { return "not_rising" }
         guard let last = metres.last else { return nil }
-        guard abs(Double(metres.count) - (activeSeconds / Double(stepSeconds)).rounded(.down)) <= 1 else { return "wrong_length" }
+        guard abs(Double(metres.count) - (raceSeconds / Double(stepSeconds)).rounded(.down)) <= 1 else { return "wrong_length" }
         return last > distanceMetres * 1.05 ? "past_the_distance" : nil
     }
 }
@@ -73,19 +78,23 @@ public struct RunHistoryItem: Codable, Sendable, Equatable, Identifiable {
     public let title: String
     public let startedAt: Date
     public let activeSeconds: Double
+    /// From start to end, pauses and all. The pace beside a run to race, and
+    /// its medal, come from this. The active time when nothing longer is known.
+    public let raceSeconds: Double
     public let distanceMetres: Double
     /// Whether there are points to race. A typed distance has none.
     public let hasTrack: Bool
     /// A `LogBadge`, as the word that was sent.
     public let source: String
 
-    public init(id: String, recordID: String?, title: String, startedAt: Date, activeSeconds: Double, distanceMetres: Double,
-                hasTrack: Bool, source: String) {
+    public init(id: String, recordID: String?, title: String, startedAt: Date, activeSeconds: Double, raceSeconds: Double,
+                distanceMetres: Double, hasTrack: Bool, source: String) {
         self.id = id
         self.recordID = recordID
         self.title = title
         self.startedAt = startedAt
         self.activeSeconds = activeSeconds
+        self.raceSeconds = raceSeconds
         self.distanceMetres = distanceMetres
         self.hasTrack = hasTrack
         self.source = source
@@ -110,12 +119,14 @@ public struct RunHistoryPayload: Codable, Sendable, Equatable {
 /// `GET /activities/track/:recordID`.
 public struct ActivityTrackPayload: Codable, Sendable, Equatable {
     public let activeSeconds: Double
+    public let raceSeconds: Double
     public let distanceMetres: Double
     public let stepSeconds: Int
     public let metres: [Double]
 
-    public init(activeSeconds: Double, distanceMetres: Double, stepSeconds: Int, metres: [Double]) {
+    public init(activeSeconds: Double, raceSeconds: Double, distanceMetres: Double, stepSeconds: Int, metres: [Double]) {
         self.activeSeconds = activeSeconds
+        self.raceSeconds = raceSeconds
         self.distanceMetres = distanceMetres
         self.stepSeconds = stepSeconds
         self.metres = metres
