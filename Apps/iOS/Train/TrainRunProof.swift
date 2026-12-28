@@ -22,6 +22,8 @@ final class RunProof: RunSource {
     @ObservationIgnored private var refused: [String] = []
     @ObservationIgnored private var going: Task<Void, Never>?
     @ObservationIgnored private let speed: Double
+    /// The level that its words name on the way. A run that goes by itself has it on its road, its strip and its map as well.
+    private static let level = LevelAhead(skill: .endurance, level: 62, atMetres: 5_000)
 
     init(speed: Double) { self.speed = speed }
 
@@ -91,7 +93,7 @@ final class RunProof: RunSource {
                        startedAt: .now,
                        distanceSource: isMeasured ? .gps : .typed, figures: RunBoards.figures(aim.kind.activity))
         body?.race = RaceState(activity: aim.kind.activity, plannedMetres: aim.target.metres, ghost: isMeasured ? ghost : nil,
-                               medals: isMeasured ? medals : [])
+                               medals: isMeasured ? medals : [], levels: [Self.level.skill: Self.level.level - 1])
         signal = isMeasured ? .looking : nil
         stage = .going
         going = Task { [speed] in
@@ -106,7 +108,8 @@ final class RunProof: RunSource {
                 signal = .good
                 metres += speed
                 body?.reach(metres, at: .now)
-                body?.reachRace(at: .now)
+                body?.reachRace(at: .now, ahead: [Self.level],
+                                reached: [(Self.level.skill, metres >= Self.level.atMetres ? Self.level.level : Self.level.level - 1)])
             }
         }
     }
@@ -121,7 +124,7 @@ final class RunProof: RunSource {
             return RunWorth(total: 25_377, bySkill: [:], next: .init(level: 62, metres: 820))
         }
         return RunWorth(total: RunBoards.total(activity) * share, bySkill: Dictionary(uniqueKeysWithValues: awards.map { ($0.skill, $0.xp * share) }),
-                        next: .init(level: 62, metres: max(10, 5_000 - metres)))
+                        next: metres < level.atMetres ? .init(level: level.level, metres: max(10, level.atMetres - metres)) : nil)
     }
 
     private static func machine(_ script: ScriptedMachineLink.Script, isPicked: Bool) -> MachineSession {
@@ -304,6 +307,8 @@ enum RunBoards {
     }
     static func total(_ activity: ActivityType) -> Double { activity == .cycling ? 21_640 : activity == .walking ? 17_120 : activity == .rowing ? 24_208 : 36_426 }
 
+    /// Version 1 has no rules for a run, so the map foretells no level from these by the app's own scorer. The levels are the
+    /// board's, told by its race, and the scorer's would stand elsewhere on the road than its words say.
     static func figures(_ activity: ActivityType) -> TrainPlayerFigures {
         TrainPlayerFigures(schemaVersion: 1, scoringVersion: 1, instant: TrainFixture.instant, bodyMassKilograms: nil, energyMultiplier: 1,
                            trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: awards(activity).map {
