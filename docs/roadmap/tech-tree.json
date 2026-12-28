@@ -6639,7 +6639,8 @@
         "sh-kinetic-forge-redesign"
       ],
       "evidence": [
-        "design/concepts/2026-12-28-forge-muscle-blows/05-built-iphone.jpg"
+        "design/concepts/2026-12-28-forge-muscle-blows/05-built-iphone.jpg",
+        "design/concepts/2026-12-28-forge-muscle-blows/06-built-ipad-upright.jpg"
       ],
       "updated": "2026-12-28",
       "branch": "claude/forge-muscle-blows"
@@ -12620,7 +12621,7 @@
       "title": "A run's distance over time is kept",
       "status": "branch",
       "size": "M",
-      "summary": "Every ten seconds of a run is kept, so it can be raced later. No location and no heart rate.",
+      "summary": "Every ten seconds of a run is kept, pauses and all, so it can be raced later as it was run. No location and no heart rate.",
       "depends": [
         "sh-train-finish"
       ],
