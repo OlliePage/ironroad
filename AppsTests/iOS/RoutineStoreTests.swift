@@ -176,7 +176,7 @@ struct RoutineStoreTests {
         #expect(store.routines.page != nil && store.routines.notice?.kind == .notDeleted)
         device.server = .answers
         #expect(await store.routines.delete())
-        #expect(store.routines.page == nil && store.routines.notice?.kind == .versionDeleted)
+        #expect(store.routines.page == nil && store.routines.notice?.kind == .routineDeleted)
         await store.routines.undo()
         #expect(device.asked.suffix(3).contains("POST /train/routines/\(id)/restore") && store.routines.notice == nil)
     }
