@@ -14330,9 +14330,9 @@
       "title": "Lifts in Apple Health",
       "status": "active",
       "size": "S",
-      "summary": "A lift logged in Ironroad is saved to Apple Health and closes the rings.",
+      "summary": "A lift logged in Ironroad is saved to Apple Health.",
       "depends": [
-        "sh-train-run-recorder"
+        "sh-train-log-iphone"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-06-record-a-run.md"
