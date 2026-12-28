@@ -111,7 +111,8 @@ Smaller things that were on this list and are done:
 - ~~`RestRoadScreenTests` flaking at width 402; `PhoneResultsOnTwoDevicesTests` using a fixed 15 January 2027 time~~: the first waits for the road and reads it at several sizes, the second takes its time from the clock.
 - ~~Sending older outings with real Health history now runs are on~~: read through on 28 December, and a run saved in Ironroad cannot
   be paid twice this way. What pays leaves out Ironroad's own workouts by who wrote them (`e038619cb`). An older outing goes only to
-  the diaries (`0ba551618`), where nothing pays XP and an old one ticks nothing. Only a real phone can show the sending itself.
+  the diaries (`0ba551618`), where nothing pays XP and an old one ticks nothing; `paidOnce` in
+  `SQLiteActivityTrackStoreTests` holds that. Only a real phone can show the sending itself.
 
 ## Ollie's answers of 28 December 2026, evening
 
