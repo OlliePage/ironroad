@@ -14125,6 +14125,22 @@
       "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-medals-everywhere",
+      "area": "shell",
+      "title": "Medals on the river, the iPad and the map",
+      "status": "active",
+      "size": "M",
+      "summary": "Three boards of the Train canvas that the build contract never took in: MedalRow (the medals as boats on the river), MedalPad (the iPad's road with the medals on the corner map as well) and MedalMap (small medals at their true place on the route, stacked by MarkerStack). Each joins the contract, gets an example page in the app, is compared with the board line by line, and what is missing or differs is built.",
+      "session": "claude/sh-train-medals-everywhere — Comparing the three medal boards with the app, and building what differs",
+      "depends": [
+        "sh-train-medals-road",
+        "sh-train-map"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-medals-fit",
       "area": "shell",
       "title": "The medals fit above START",
