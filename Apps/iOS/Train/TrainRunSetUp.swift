@@ -1,7 +1,7 @@
 import IronroadCore
 import SwiftUI
 
-/// Before a run: how far, which kind, and START. The runner waits
+/// Before a run: which kind, how far or how long, and START. The runner waits
 /// on the road where the ghosts to race will stand (`RunPick`).
 struct TrainRunSetUp: View {
     @Binding var aim: RunAim
@@ -34,13 +34,13 @@ struct TrainRunSetUp: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(spacing: isPad ? 14 : 4) {
+            VStack(spacing: isPad ? 20 : 14) {
                 heading
-                distance
+                TrainTargetPicker(aim: $aim, about: aim.about(runs?.usualPace), isPad: isPad)
             }
             .frame(maxWidth: isPad ? 620 : .infinity)
             .padding(.horizontal, 16)
-            .padding(.top, isPad ? 24 : 6)
+            .padding(.top, isPad ? 24 : 0)
             if let runs {
                 ScrollView {
                     TrainGhostPicker(runs: runs) { showsHistory = true }
@@ -71,7 +71,7 @@ struct TrainRunSetUp: View {
                 .buttonStyle(TrainStartButtonStyle(height: isPad ? 72 : 60, text: isPad ? 30 : 24))
                 .frame(maxWidth: isPad ? 620 : .infinity)
                 .padding(.horizontal, 16)
-                // Every row and the medals under them are on an iPhone's screen at once.
+                // Every row is on an iPhone's screen at once, with the medals under them.
                 .padding(.top, isPad ? 20 : runs == nil ? 16 : 6)
                 .padding(.bottom, isPad ? 24 : 4)
                 .accessibilityIdentifier("train.run.start")
@@ -82,67 +82,44 @@ struct TrainRunSetUp: View {
         .overlay {
             if let runs, showsHistory { TrainRunHistoryPanel(runs: runs, order: history ?? .newest) { showsHistory = false } }
         }
-        .onChange(of: aim.plannedMetres, initial: true) { runs?.plannedMetres = aim.plannedMetres }
-        .onChange(of: runs?.activity) { runs?.plannedMetres = aim.plannedMetres }
+        .onChange(of: aim.target, initial: true) { runs?.target = aim.target }
+        .onChange(of: runs?.activity) { runs?.target = aim.target }
         .task(id: runs?.activity) { await runs?.refresh() }
         .containerIdentifier("train.run.setup")
     }
 
+    /// The kind's name is the title, and what changes it.
     private var heading: some View {
         HStack(spacing: 0) {
             Button(action: close) {
-                TrainChevron().stroke(IronroadStyle.cream, lineWidth: 2.5).frame(width: 16, height: 8)
-                    .frame(width: 36, height: 44, alignment: .leading)
+                TrainChevron().stroke(IronroadStyle.figure, lineWidth: 2.5).frame(width: 18, height: 9).rotationEffect(.degrees(90))
+                    .frame(width: 10)
+                    .frame(width: 36, height: 48, alignment: .leading)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("train.run.close")
-            Text(RunCopy.howFar)
-                .font(IronroadStyle.gameFont(size: isPad ? 36 : 30))
-                .foregroundStyle(IronroadStyle.figure)
-            Spacer(minLength: 8)
-            Button { isChoosing.toggle() } label: {
-                HStack(spacing: 8) {
-                    Text(RunCopy.name(aim.kind)).font(IronroadStyle.gameFont(size: isPad ? 26 : 22))
-                    TrainChevron().stroke(IronroadStyle.muted, lineWidth: 2).frame(width: 12, height: 7)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(RunCopy.trainNow).font(IronroadStyle.gameFont(size: isPad ? 20 : 17)).foregroundStyle(IronroadStyle.cream)
+                Button { isChoosing.toggle() } label: {
+                    HStack(spacing: 10) {
+                        Text(RunCopy.name(aim.kind)).font(IronroadStyle.gameFont(size: isPad ? 42 : 30)).foregroundStyle(IronroadStyle.figure)
+                            .fixedSize()
+                        TrainChevron().stroke(IronroadStyle.muted, lineWidth: 2.5).frame(width: 14, height: 8)
+                    }
+                    .frame(height: isPad ? 42 : 30)
+                    // Easier to hit than its words are tall.
+                    .padding(.vertical, 7)
+                    .contentShape(Rectangle())
                 }
-                .foregroundStyle(IronroadStyle.cream)
-                .padding(.horizontal, 12)
-                .frame(height: isPad ? 48 : 38)
-                .background {
-                    let shape = RoundedRectangle(cornerRadius: 8)
-                    shape.fill(TrainPalette.quiet).overlay { shape.strokeBorder(TrainPalette.quietEdge) }
-                }
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .padding(.vertical, -7)
+                .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { isChoosing ? PanelAnchors(button: $0) : nil }
+                .accessibilityIdentifier("train.run.kind")
             }
-            .buttonStyle(.plain)
-            .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { isChoosing ? PanelAnchors(button: $0) : nil }
-            .accessibilityIdentifier("train.run.kind")
+            Spacer(minLength: 0)
         }
-        .frame(height: isPad ? 52 : 40)
-    }
-
-    private var distance: some View {
-        HStack(spacing: 8) {
-            step("−", by: -1, id: "train.run.nearer").opacity(aim.canGoNearer ? 1 : 0.35).disabled(!aim.canGoNearer)
-            Text(aim.words)
-                .font(IronroadStyle.gameFont(size: isPad ? 64 : aim.plannedMetres == nil ? 38 : 52))
-                .foregroundStyle(IronroadStyle.figure)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity)
-                .accessibilityIdentifier("train.run.how-far")
-            step("+", by: 1, id: "train.run.further").opacity(aim.canGoFurther ? 1 : 0.35).disabled(!aim.canGoFurther)
-        }
-        .frame(height: isPad ? 64 : 46)
-    }
-
-    private func step(_ words: String, by: Int, id: String) -> some View {
-        Button(words) { aim.step(by) }
-            .buttonStyle(TrainQuietButtonStyle(width: isPad ? 100 : 74, height: isPad ? 64 : 46, text: isPad ? 36 : 28))
-            .frame(width: isPad ? 100 : 74)
-            // Held, it goes on by itself: 42 is a long way from 5.
-            .buttonRepeatBehavior(.enabled)
-            .accessibilityIdentifier(id)
+        .frame(height: isPad ? 63 : 48)
     }
 
     // MARK: - The kinds

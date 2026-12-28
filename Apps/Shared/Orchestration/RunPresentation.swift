@@ -129,7 +129,8 @@ public struct RunAim: Codable, Equatable, Sendable {
     /// Takes what was typed, in the unit beside it. False for what is no target, which changes nothing.
     @discardableResult
     public mutating func type(_ words: String) -> Bool {
-        guard let typed = DistanceEntry.metres(words) else { return false }
+        // A row's comma is of its thousands. Anywhere else it may stand for the point.
+        guard let typed = DistanceEntry.metres(typedUnit == RunCopy.metresHead ? words.replacingOccurrences(of: ",", with: "") : words) else { return false }
         switch choice {
         case .distance:
             // To the ten metres that are shown, or to the whole metre of a row.

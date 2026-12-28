@@ -50,7 +50,7 @@ final class WrittenRace: RunSource {
         // You go past at 4.00 km, and the words have come up half a second later.
         let moment = moment ?? (board == .runPass ? 0.5 : 0)
         let written = board.isOfMedals ? Self.ranked(Self.runs(of: board, instant)) : Self.pastRuns(instant)
-        runs = RunsToRace(activity: .running, plannedMetres: board == .medalNear ? 15_000 : 6_000, written: written, now: instant)
+        runs = RunsToRace(activity: .running, target: .metres(board == .medalNear ? 15_000 : 6_000), written: written, now: instant)
         runs.set(medals: board.isOfMedals ? Set(Medal.allCases) : [])
         switch board {
         case .pickNobody, .runLockPlain: runs.choose(.nobody)
@@ -112,8 +112,8 @@ final class WrittenRace: RunSource {
 
     private func begin(at start: Date, against ghost: Ghost?, medals: [MedalGhost]) {
         (started, last, stood) = (start, start, 0)
-        var made = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: runs.plannedMetres, startedAt: start, distanceSource: .gps)
-        made.race = RaceState(activity: .running, plannedMetres: runs.plannedMetres, ghost: ghost, medals: medals, levels: [.endurance: 61, .calves: 49])
+        var made = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: runs.target.metres, startedAt: start, distanceSource: .gps)
+        made.race = RaceState(activity: .running, plannedMetres: runs.target.metres, ghost: ghost, medals: medals, levels: [.endurance: 61, .calves: 49])
         body = made
     }
 

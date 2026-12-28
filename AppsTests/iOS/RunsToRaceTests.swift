@@ -39,7 +39,7 @@ struct RunsToRaceTests {
 
     private func open(as player: String = "me") -> RunsToRace {
         let server = server
-        return RunsToRace(activity: .running, plannedMetres: 6_000, services: .init(
+        return RunsToRace(activity: .running, target: .metres(6_000), services: .init(
             client: { SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "key", appWriteKey: "key", transport: { try server.answer($0) }) },
             scope: { player }, directory: folder, defaults: defaults, now: { Self.now }))
     }
@@ -97,10 +97,10 @@ struct RunsToRaceTests {
         #expect(runs.medalGhosts.map(\.medal) == [.gold, .silver])
         #expect(runs.medalGhosts.first?.ghost.track.count == 200 && runs.medalGhosts.last?.ghost.track.isEmpty == true)
         #expect(open().medalsOn == [.gold, .silver] && open(as: "somebody else").medalsOn.isEmpty)
-        #expect(RunsToRace(activity: .walking, plannedMetres: 6_000, services: .init(client: { nil }, scope: { "me" }, directory: folder,
+        #expect(RunsToRace(activity: .walking, target: .metres(6_000), services: .init(client: { nil }, scope: { "me" }, directory: folder,
                                                                                     defaults: defaults)).medalsOn.isEmpty)
         // With nothing at this distance they come from the nearest, and START has them just the same.
-        runs.plannedMetres = 9_000
+        runs.target = .metres(9_000)
         #expect(runs.medals?.isElsewhere == true && runs.medalGhosts.count == 2)
         runs.set(medals: [])
         #expect(open().medalsOn.isEmpty)

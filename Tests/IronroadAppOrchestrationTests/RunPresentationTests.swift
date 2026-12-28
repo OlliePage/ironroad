@@ -139,6 +139,8 @@ struct RunPresentationTests {
         aim.step(-10)
         #expect(aim.words == "500 m" && !aim.canGoLess)
         #expect(aim.type("2150") && aim.words == "2,150 m")
+        #expect(aim.type("4,150") && aim.words == "4,150 m", "A keyboard has a comma, and it is of the thousands")
+        aim.type("2150")
         aim.step(1)
         #expect(aim.words == "2,500 m")
         aim.step(500)

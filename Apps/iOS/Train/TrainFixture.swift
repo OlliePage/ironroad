@@ -188,7 +188,8 @@ enum TrainFixture {
             if board.setsUpRun {
                 var aim = RunAim()
                 if board.isRow { aim.kind = RunAim.kinds[4] }
-                aim.kilometres = board == .runPickNone ? nil : board.isRow ? 5 : board == .medalNear ? 15 : 6
+                aim.metres = board.isRow ? 5_000 : board == .medalNear ? 15_000 : 6_000
+                if board == .runPickNone { aim.choice = .none }
                 place.run.show(aim, isChoosing: [.runPickKind, .rowPickKind].contains(board))
             }
         } else if board == nil || board == .train, let speed = runSpeed ?? (board == .train ? 3 : nil) {

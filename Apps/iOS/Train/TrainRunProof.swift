@@ -71,7 +71,7 @@ final class RunProof: RunSource {
 
     func runsToRace(_ activity: ActivityType) -> RunsToRace? {
         guard DeviceWords.kind == "iPhone" else { return nil }
-        return RunsToRace(activity: activity, plannedMetres: nil, written: activity == .running ? WrittenRace.pastRuns(TrainFixture.instant) : [],
+        return RunsToRace(activity: activity, target: .none, written: activity == .running ? WrittenRace.pastRuns(TrainFixture.instant) : [],
                           now: TrainFixture.instant)
     }
 
@@ -82,9 +82,10 @@ final class RunProof: RunSource {
 
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {
         let isMeasured = !aim.kind.isIndoor && DeviceWords.kind == "iPhone"
-        body = RunBody(runID: UUID(), activity: aim.kind.activity, isIndoor: aim.kind.isIndoor, plannedMetres: aim.plannedMetres, startedAt: .now,
+        body = RunBody(runID: UUID(), activity: aim.kind.activity, isIndoor: aim.kind.isIndoor, plannedMetres: aim.target.metres, plannedSeconds: aim.target.seconds,
+                       startedAt: .now,
                        distanceSource: isMeasured ? .gps : .typed, figures: RunBoards.figures(aim.kind.activity))
-        body?.race = RaceState(activity: aim.kind.activity, plannedMetres: aim.plannedMetres, ghost: isMeasured ? ghost : nil,
+        body?.race = RaceState(activity: aim.kind.activity, plannedMetres: aim.target.metres, ghost: isMeasured ? ghost : nil,
                                medals: isMeasured ? medals : [])
         signal = isMeasured ? .looking : nil
         stage = .going
