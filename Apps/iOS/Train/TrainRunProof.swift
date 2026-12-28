@@ -1,0 +1,202 @@
+#if DEBUG
+import Foundation
+import IronroadCore
+import Observation
+
+/// A run without a recorder, for the contract's photographs and for looking at
+/// the pages as they move. A board's figures stand still. With
+/// `--ironroad-train-run` beside `--ironroad-train-fixture` the Run tile is
+/// there, and a run goes by itself at 3 m/s, or at the metres a second that follow.
+@MainActor @Observable
+final class RunProof: RunSource {
+    private(set) var stage: RunStage?
+    private(set) var result: PhoneClaimedResult?
+    private var body: RunBody?
+    private var signal: DistanceReading.Signal?
+    private var heart: Double?
+    private var before: RunHistoryItem?
+    @ObservationIgnored private var refused: [String] = []
+    @ObservationIgnored private var going: Task<Void, Never>?
+    @ObservationIgnored private let speed: Double
+
+    init(speed: Double) { self.speed = speed }
+
+    func refusals(for kind: WorkoutRecordingKind) -> [String] { refused }
+
+    func reading(at now: Date) -> RunReading? {
+        body.map { body in
+            let zone = heart.map { $0 >= 150 ? 4 : 3 }
+            return RunReading(body: body, now: now, signal: signal, heart: heart.map { HeartRateReading(beats: $0, at: now) }, heartZone: zone,
+                              worth: body.distance.map { Self.worth($0, body.activity, isDone: body.finishPressedAt != nil) }, before: before)
+        }
+    }
+
+    // MARK: - One that goes by itself
+
+    var actions: RunActions {
+        RunActions(
+            pause: { self.body?.clock.pause(at: .now); self.stage = .paused },
+            resume: { self.body?.clock.resume(at: .now); self.stage = .going },
+            finish: {
+                self.body?.finishPressedAt = .now
+                self.body?.clock.pause(at: .now)
+                self.stage = .finish(.no)
+            },
+            keepGoing: {
+                self.body?.finishPressedAt = nil
+                self.body?.clock.resume(at: .now)
+                self.stage = .going
+            },
+            type: { self.body?.typedMetres = $0 },
+            save: {
+                self.stage = .finish(.waiting)
+                Task {
+                    try? await Task.sleep(for: .seconds(1.2))
+                    if let body = self.body { self.result = .init(outcome: RunBoards.result(body, carried: 1_500, hasChest: true), pours: true) }
+                }
+            },
+            discard: end, leave: end)
+    }
+
+    private func end() {
+        going?.cancel()
+        (stage, body, result) = (nil, nil, nil)
+    }
+
+    func start(_ aim: RunAim) async {
+        let isMeasured = !aim.kind.isIndoor && DeviceWords.kind == "iPhone"
+        body = RunBody(runID: UUID(), activity: aim.kind.activity, isIndoor: aim.kind.isIndoor, plannedMetres: aim.plannedMetres, startedAt: .now,
+                       distanceSource: isMeasured ? .gps : .typed, figures: RunBoards.figures(aim.kind.activity))
+        signal = isMeasured ? .looking : nil
+        stage = .going
+        going = Task { [speed] in
+            var metres = 0.0, seconds = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard stage == .going else { continue }
+                seconds += 1
+                if seconds > 4 { body?.zones.add(1, zone: seconds < 20 ? 2 : 3); heart = 128 + Double(seconds % 9) }
+                guard isMeasured, seconds > 3 else { continue }
+                signal = .good
+                metres += speed
+                body?.reach(metres, at: .now)
+            }
+        }
+    }
+
+    func answer(_ answer: ActivityAnswer) { stage = .finish(.waiting) }
+
+    private static func worth(_ metres: Double, _ activity: ActivityType, isDone: Bool) -> RunWorth {
+        let awards = RunBoards.awards(activity), whole = RunBoards.metres(activity)
+        // The board's figures at the board's distance, and in proportion elsewhere.
+        let share = metres / whole
+        if activity == .running, !isDone, abs(metres - RunBoards.running) < 1 {
+            return RunWorth(total: 25_377, bySkill: [:], next: .init(level: 62, metres: 820))
+        }
+        return RunWorth(total: RunBoards.total(activity) * share, bySkill: Dictionary(uniqueKeysWithValues: awards.map { ($0.skill, $0.xp * share) }),
+                        next: .init(level: 62, metres: max(10, 5_000 - metres)))
+    }
+
+    // MARK: - A board's
+
+    init(_ board: TrainFixture.Board, at now: Date) {
+        speed = 0
+        typealias B = TrainFixture.Board
+        if [B.runPickRefused].contains(board) { refused = [RunCopy.locationIsOff(on: DeviceWords.kind), RunCopy.healthIsOff] }
+        guard !board.setsUpRun else { return }
+
+        let isWalk = [B.runDoneWalk, .runSavedWalk].contains(board), activity: ActivityType = isWalk ? .walking : .running
+        let isTyped = [B.runClock, .runDoneAsk, .padRunPlain, .padRunHeart, .padRunTall, .padRunNarrow, .padRunHeld, .padRunDoneAsk].contains(board)
+        let isDone = board.endsRun, seconds: Double = isWalk ? 3_010 : isDone ? 2_008 : 1_408
+        let hold: Double = [B.runHeld, .padRunHeld].contains(board) ? 48 : 0
+        let start = now.addingTimeInterval(-seconds - hold)
+        var made = RunBody(runID: UUID(uuidString: "00000000-0000-0000-0000-000000000006")!, activity: activity, isIndoor: false,
+                           plannedMetres: [B.runDoneAsk, .padRunDoneAsk].contains(board) ? 5_000 : 6_000, startedAt: start,
+                           distanceSource: isTyped ? .typed : .gps, figures: RunBoards.figures(activity))
+        if board == .runLooking {
+            made = RunBody(runID: made.runID, activity: activity, isIndoor: false, plannedMetres: 6_000, startedAt: now.addingTimeInterval(-9),
+                           distanceSource: .gps, figures: made.figures)
+        } else if isTyped {
+            // The finish types the distance that was set.
+        } else {
+            for (metres, second) in isWalk ? [(4_400, 3_010)] : isDone ? [(6_000, 2_008)] : RunBoards.track {
+                made.reach(Double(metres), at: start.addingTimeInterval(Double(second)))
+            }
+        }
+        for (zone, time) in [226.0, 384, 723, 75, 0].enumerated() { made.zones.add(time, zone: zone + 1) }
+        if hold > 0 { made.clock.pause(at: start.addingTimeInterval(seconds)) }
+        if isDone { made.finishPressedAt = now; made.clock.pause(at: now) }
+        body = made
+        signal = isTyped ? nil : board == .runLooking ? .looking : .good
+        heart = [B.runPlain, .padRunHeart, .runHeld].contains(board) ? 159 : nil
+        if isDone {
+            let ahead: Double = isWalk ? 140 : 58
+            before = RunHistoryItem(id: "before", recordID: nil, title: "Run", startedAt: start.addingTimeInterval(-86_400 * 5), activeSeconds: seconds,
+                                    raceSeconds: seconds, distanceMetres: RunBoards.metres(activity) - ahead, hasTrack: true, source: "ironroad")
+        }
+        if board.isPaidRun { result = .init(outcome: RunBoards.result(made, carried: board == .runDonePlain ? nil : 1_500, hasChest: board != .runDonePlain), pours: true) }
+        stage = switch board {
+        case .runHeld, .padRunHeld: .paused
+        case .runDoneNoSignal, .padRunDoneNoSignal:
+            .finish(.kept(words: WorkoutLogCopy.saved(on: DeviceWords.kind), note: WorkoutLogCopy.sendsWithSignal))
+        case .runDoneSame, .padRunDoneSame: .finish(.asks(RunBoards.question))
+        default: isDone ? .finish(board.isPaidRun ? .waiting : .no) : .going
+        }
+    }
+}
+
+extension TrainFixture.Board {
+    var isPad: Bool { rawValue.hasPrefix("Pad") }
+    /// The page before START.
+    var setsUpRun: Bool { [.runPick, .runPickKind, .runPickNone, .runPickRefused, .padRunPick].contains(self) }
+    var isPaidRun: Bool { [.runSavedRun, .runSavedWalk, .runDonePlain, .padRunSaved].contains(self) }
+    var endsRun: Bool {
+        isPaidRun || [.runDoneRun, .runDoneWalk, .runDoneAsk, .runDoneNoSignal, .runDoneSame, .runDoneDiscard, .padRunDone, .padRunDoneAsk, .padRunDoneNoSignal,
+                      .padRunDoneSame].contains(self)
+    }
+    var isRun: Bool {
+        setsUpRun || endsRun || [.runPlain, .runBare, .runLooking, .runClock, .runHeld, .padRunPlain, .padRunHeart, .padRunTall, .padRunNarrow,
+                                 .padRunHeld].contains(self)
+    }
+    /// 06:58 before it, 07:21 on the way, 07:32 at the end.
+    var runInstant: TimeInterval { setsUpRun ? 1_798_354_680 : endsRun ? 1_798_356_720 : 1_798_356_060 }
+}
+
+/// The figures the boards of a run are drawn with.
+enum RunBoards {
+    static let running = 4_180.0
+    static func metres(_ activity: ActivityType) -> Double { activity == .walking ? 4_400 : 6_000 }
+
+    /// 5:40, 5:43, 5:43 and 5:26, then the last half minute at 4:55.
+    static let track: [(Int, Int)] = [(1_000, 340), (2_000, 683), (3_000, 1_026), (4_000, 1_352), (4_078, 1_378), (4_180, 1_408)]
+
+    typealias Award = (skill: Skill, xp: Double, level: Int, have: Double)
+    static func awards(_ activity: ActivityType) -> [Award] {
+        activity == .walking
+            ? [(.endurance, 8_602, 61, 18_490), (.calves, 2_839, 47, 5_905), (.quads, 2_839, 55, 3_500), (.glutes, 2_840, 51, 4_100)]
+            : [(.endurance, 15_701, 61, 18_490), (.conditioning, 5_181, 58, 7_000), (.calves, 5_181, 47, 5_905), (.quads, 5_181, 55, 3_500),
+               (.hamstrings, 5_181, 49, 1_450)]
+    }
+    static func total(_ activity: ActivityType) -> Double { activity == .walking ? 17_120 : 36_426 }
+
+    static func figures(_ activity: ActivityType) -> TrainPlayerFigures {
+        TrainPlayerFigures(schemaVersion: 1, scoringVersion: 1, instant: TrainFixture.instant, bodyMassKilograms: nil, energyMultiplier: 1,
+                           trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: awards(activity).map {
+                               .init(skill: $0.skill.rawValue, earned: Double(LevelCurve.xp(forLevel: $0.level)) + $0.have, granted: 0, decayed: 0,
+                                     muscleMemory: 0)
+                           })
+    }
+
+    static func result(_ body: RunBody, carried: Double?, hasChest: Bool) -> WorkoutOutcomePayload {
+        let share = (body.distance ?? 0) / metres(body.activity)
+        return TrainLogBoards.result(body.activity == .walking ? "Outdoor walk" : "Outdoor run", hasChest: hasChest, awards(body.activity).map {
+            let xp = ($0.xp * share).rounded()
+            return ($0.skill, xp, Double(LevelCurve.xp(forLevel: $0.level)) + $0.have + xp)
+        }, carried: carried)
+    }
+
+    static let question = ActivityQuestionPayload(
+        recordID: "run", source: .health, prompt: "Same activity?",
+        detail: "Two apps recorded a run at about 07:00. Count them once or twice?", sameLabel: "Same run", separateLabel: "Two runs")
+}
+#endif

@@ -119,7 +119,27 @@
    "WatchSave.dc.html": "51370cc12c92c88760a84bcff67c0ada73615e55488dce72a14830517a19603c",
    "WatchSaved.dc.html": "d1e0d8a46459677c11bd1de331fbf16a57cfdb09db1d1c6468a5fb7b451e120f",
    "WatchSet.dc.html": "82ffa9ba3d598b36f84875cf914c47c313dd94b60a2a7988d9d7ae7bf2aebb3f",
-   "WatchStrike.dc.html": "f1cba7112b6461026e887a3b8dde1a39c807fe4af982211d7ced861b25e6186a"
+   "WatchStrike.dc.html": "f1cba7112b6461026e887a3b8dde1a39c807fe4af982211d7ced861b25e6186a",
+   "RunPickKind.dc.html": "9dee06956975f3934068f3dda7bc7bd84f6fdf2fdbf1671bb50a5e32e83ab573",
+   "RunPickNone.dc.html": "a9080c855700ac518e0daa5330e5706f1e819fb6ef32f4e6260a447ced5a6cb9",
+   "RunPickRefused.dc.html": "6c8cf91cc15f33c5305ba446b7452375e27d8b6a243d08acd968b8055d63641c",
+   "RunBare.dc.html": "afe9f13627ab6631e7d3efdd5056ee5b9374c89d07a485e54b9091e11eb70f3c",
+   "RunLooking.dc.html": "0cf4af5a334390144a602d87a36de5dc21b002bb64c86691e1b7521e6855808a",
+   "RunClock.dc.html": "cd09f2897e173ad3407abfe0540f6b10f3a3d66396e0b8fb5465ce5351718ec9",
+   "RunHeld.dc.html": "ddbb16405bce78ef74ed3d0d12656f7753ae048088087e1d9600071f5b3591f4",
+   "RunDoneAsk.dc.html": "636f8028585de39c6457d76c4debee6a0d7de37e728d9479e77d903c31257b44",
+   "RunDoneNoSignal.dc.html": "b6fa26a5c444dd9f6b9dc2f8d5e768a60e37d39f02db030c8f1b854c0ba69968",
+   "RunDonePlain.dc.html": "41b8489a83fbeae0754d7af05492af9164373f579c0f02b152e9ca79d57d930d",
+   "RunDoneDiscard.dc.html": "4e1a185fe1773f6cb64e477398bf83e8feae080377b4df2bfafe681379d97567",
+   "RunDoneSame.dc.html": "6a9f79979a3fb4efe89ae13b20def6bd6ff54e89441a3f308f086d9562b50603",
+   "PadRunPick.dc.html": "a80b99c03e43ecbe7796bb314d70fea210ff6432cc076e544bdad53360582cb5",
+   "PadRunHeart.dc.html": "93fa93f70cf54cfd6a545137cd2695fd2cfd082f9e958b02c7ec3cc4698c59c3",
+   "PadRunTall.dc.html": "175090d3a5df6698f825be9f90c4f69e66f1d517c78a67c393632e82337e4b04",
+   "PadRunNarrow.dc.html": "c2ab1f8b0c17310d2e68cb43c4938baff956f233c3b0047d3bb06504218304ac",
+   "PadRunHeld.dc.html": "5e0ae4b8a7f555a4bae81323812d49a280471d6b1b077c594f5cccd74e7fafb1",
+   "PadRunDoneAsk.dc.html": "1356e416c308f22a5af298cc0b28159e56ec86789b2492df9ddfa049c0f5ba51",
+   "PadRunDoneNoSignal.dc.html": "27a4ad18b606e69394dc92d14857f358eeb66fec7a9e59ddb8940e80bb7ec1f8",
+   "PadRunDoneSame.dc.html": "a741a8b14cb76201ea6d6881df5195da0f02e24599b4adeae781ffdb64632b53"
   },
   "notScreens": [
    "Count.dc.html",
@@ -3568,7 +3588,8 @@
      "kind": "behaviour",
      "text": "After the last bar has filled, one drawn chest and \"OPEN THE CHEST\" take the place of the buttons."
     }
-   ]
+   ],
+   "clock": "07:32"
   },
   "PadRunGhost": {
    "board": "PadRun",
@@ -3826,7 +3847,8 @@
      "text": "At the top are 25,377 XP, \"62 in 820 m\" and the line with its level circles, your yellow square and the finish flag.",
      "slice": "15"
     }
-   ]
+   ],
+   "clock": "07:21"
   },
   "PadSet": {
    "board": "PadSet",
@@ -6526,7 +6548,8 @@
      "slice": "16",
      "ruling": "20b3b65f-5090-41e0-bade-92283f36052f"
     }
-   ]
+   ],
+   "clock": "07:32"
   },
   "RunDoneWalk": {
    "board": "RunDone",
@@ -6564,7 +6587,8 @@
      "slice": "16",
      "ruling": "20b3b65f-5090-41e0-bade-92283f36052f"
     }
-   ]
+   ],
+   "clock": "07:32"
   },
   "RunFar": {
    "board": "Run",
@@ -7059,7 +7083,8 @@
      "text": "Changing the distance changes the \"Set a pace\" line with it: at 6 km and 5:30 it reads \"33:00 for 6 km\".",
      "slice": "7"
     }
-   ]
+   ],
+   "clock": "06:58"
   },
   "RunPlain": {
    "board": "RunPlain",
@@ -7138,7 +7163,8 @@
      "kind": "layout",
      "text": "At the foot are two equal buttons 60 high: plain \"Pause\" at the left and gold-edged \"FINISH\" at the right. The last split is not hidden behind them."
     }
-   ]
+   ],
+   "clock": "07:21"
   },
   "RunSavedRow": {
    "board": "RunDone",
@@ -7221,7 +7247,8 @@
      "text": "Photograph from the press of Save at 0, 300, 900 and 1,500 ms and then once a second to the end: the gold squares fill one skill at a time from the top, each bar growing smoothly from where it stood, and the parchment banner comes once for each skill that rose. It is the lifting finish's own pour (Rush: pour-motion; RushUp: banner-motion).",
      "ruling": "3d0a2676-f23c-446b-a5b5-dae4b3e24ccf"
     }
-   ]
+   ],
+   "clock": "07:32"
   },
   "RunSavedWalk": {
    "board": "RunDone",
@@ -7262,7 +7289,8 @@
      "kind": "behaviour",
      "text": "Save plays the lifting finish's own pour, as after a run (RunSavedRun: pour-motion): one skill at a time, with one banner, for Calves."
     }
-   ]
+   ],
+   "clock": "07:32"
   },
   "Rush": {
    "board": "Save",
@@ -9730,6 +9758,456 @@
     }
    ],
    "clock": "18:32"
+  },
+  "RunPickKind": {
+   "board": "RunPickKind",
+   "device": "iphone",
+   "slice": "6",
+   "picture": "029ce0526aa73a9c3c5dead9ffbbc5a76f3daea5dafdac89d75e92cc4ae73b42",
+   "title": "Before a run: the four kinds",
+   "figures": "Outdoor run, 6 km, at 06:58.",
+   "must": [
+    {
+     "id": "four-kinds",
+     "kind": "words",
+     "text": "A sheet from the foot holds four rows in this order: 'Outdoor run', 'Indoor run', 'Outdoor walk', 'Indoor walk'."
+    },
+    {
+     "id": "one-chosen",
+     "kind": "look",
+     "text": "Only the kind in use has a gold edge 2 thick, a lighter fill and gold letters. The others are cream on dark brown."
+    },
+    {
+     "id": "page-behind",
+     "kind": "layout",
+     "text": "The page before START stands in the dark behind it, with nothing moved."
+    }
+   ],
+   "clock": "06:58"
+  },
+  "RunPickNone": {
+   "board": "RunPickNone",
+   "device": "iphone",
+   "slice": "6",
+   "picture": "89b25f4c60118f37f47a0c88e08cd0f1836af9a091f7949db60a4e693655c16a",
+   "title": "Before a run: no distance",
+   "figures": "Outdoor run, no distance set, at 06:58.",
+   "must": [
+    {
+     "id": "no-distance",
+     "kind": "words",
+     "text": "One step below 1 km the middle reads 'No distance' in gold, on one line between the two buttons."
+    },
+    {
+     "id": "kind-button",
+     "kind": "layout",
+     "text": "At the right of 'How far' is a dark button with the kind on it and a small arrow. At the left is an arrow that goes back to TRAIN."
+    },
+    {
+     "id": "road-and-runner",
+     "kind": "art",
+     "text": "The app's own drawn road fills the middle, between two bronze lines, and the runner stands on it, his feet on the path. No blank and no system symbol."
+    }
+   ],
+   "clock": "06:58"
+  },
+  "RunPickRefused": {
+   "board": "RunPickRefused",
+   "device": "iphone",
+   "slice": "6",
+   "picture": "67f637f71cfa36c081b290d4189ac7d3d400a9e0d6c0ce8b54fb26297dc4817c",
+   "title": "Before a run: location and Health refused",
+   "figures": "Outdoor run, 6 km, at 06:58. Both permissions refused.",
+   "must": [
+    {
+     "id": "one-line-each",
+     "kind": "words",
+     "text": "Above START, muted and centred: 'Location is off for Ironroad, so this iPhone can't measure how far you go.' and 'Apple Health is off for Ironroad, so this won't be in Health.'"
+    },
+    {
+     "id": "start-still-there",
+     "kind": "behaviour",
+     "text": "START is as bright as ever and starts a run with a clock."
+    }
+   ],
+   "clock": "06:58"
+  },
+  "RunBare": {
+   "board": "RunBare",
+   "device": "iphone",
+   "slice": "6",
+   "picture": "ba0780c149a96158d70abb14a9050fd0d7b41cf473335d5921606c0b947f4552",
+   "title": "A run in numbers with no heart rate",
+   "figures": "4.18 km, 23:28, pace 4:55, average 5:37, 25,377 XP, 62 in 820 m, splits 5:40, 5:43, 5:43, 5:26.",
+   "must": [
+    {
+     "id": "no-gap",
+     "kind": "layout",
+     "text": "With no heart rate there is no heart, number or zone, and the figures and splits have moved up into the place. No figure reads 0 or a dash."
+    },
+    {
+     "id": "three-figures",
+     "kind": "words",
+     "text": "Under the distance stand '23:28' Time, '4:55' Pace /km in green and '5:37' Average."
+    },
+    {
+     "id": "split-colours",
+     "kind": "look",
+     "text": "A kilometre as fast as this run's average is green, bar and time together, and a slower one amber: only kilometre 4 is green."
+    }
+   ],
+   "clock": "07:21"
+  },
+  "RunLooking": {
+   "board": "RunLooking",
+   "device": "iphone",
+   "slice": "6",
+   "picture": "ea90ade4d3ddb9ff39c19dd52be32290cc89abad582e850caa4856804054db0f",
+   "title": "A run before its first fix",
+   "figures": "9 seconds after START.",
+   "must": [
+    {
+     "id": "looking",
+     "kind": "words",
+     "text": "'Looking for you' stands in gold where the distance will be."
+    },
+    {
+     "id": "clock-goes",
+     "kind": "behaviour",
+     "text": "The time is under it and goes on. There is no distance, pace, XP or split, and none reads 0."
+    }
+   ],
+   "clock": "07:21"
+  },
+  "RunClock": {
+   "board": "RunClock",
+   "device": "iphone",
+   "slice": "6",
+   "picture": "161c47d485d37814e2a281f636ac5fa8eb1db698a4323c7bd924f833d318ef46",
+   "title": "A run that nothing measures",
+   "figures": "23:28.",
+   "must": [
+    {
+     "id": "clock-in-the-middle",
+     "kind": "layout",
+     "text": "The time is by far the largest thing, in the middle of the page and nearly its width, with 'Time' under it."
+    },
+    {
+     "id": "nothing-made-up",
+     "kind": "behaviour",
+     "text": "There is no distance, pace, XP or split, and none shows as 0 or a dash."
+    }
+   ],
+   "clock": "07:21"
+  },
+  "RunHeld": {
+   "board": "RunHeld",
+   "device": "iphone",
+   "slice": "6",
+   "picture": "f85cf8d2c316e84bf5370216cbaaaaebc70f246d8ccfd11e7a28b72e571914fd",
+   "title": "A run that is paused",
+   "figures": "4.18 km, 23:28, pace 4:55, average 5:37, 25,377 XP, 62 in 820 m, splits 5:40, 5:43, 5:43, 5:26. Paused for 0:48. Heart rate 159 in zone 4.",
+   "must": [
+    {
+     "id": "road-in-the-dark",
+     "kind": "art",
+     "text": "The top is the drawn road in the dark, the board RunPause's, with the runner standing still and nobody else on it."
+    },
+    {
+     "id": "paused-for",
+     "kind": "words",
+     "text": "'Paused 0:48' stands on it in gold, and counts."
+    },
+    {
+     "id": "splits-not-ghost",
+     "kind": "layout",
+     "text": "The kilometres so far stand where RunPause has its ghost. There is no ghost and no button about one."
+    },
+    {
+     "id": "resume-is-gold",
+     "kind": "layout",
+     "text": "At the foot RESUME is gold-edged at the left and 'Finish' plain at the right, both 60 high."
+    }
+   ],
+   "clock": "07:21"
+  },
+  "RunDoneAsk": {
+   "board": "RunDoneAsk",
+   "device": "iphone",
+   "slice": "6",
+   "picture": "1296b473bec916f1c29570619c5cf7f44fcb7fb1debfc705b07366ae4db9fabc",
+   "title": "The finish of a run nothing measured",
+   "figures": "33:28, set to 5 km: 5.00 km, 6:42 /km, 30,356 XP.",
+   "must": [
+    {
+     "id": "asks",
+     "kind": "words",
+     "text": "'How far did you go?' with a dark field at its right that reads '5.00' km, the distance set before START."
+    },
+    {
+     "id": "follows",
+     "kind": "behaviour",
+     "text": "What is typed changes the pace, the XP and the skills at once, and can be put right until SAVE WORKOUT."
+    },
+    {
+     "id": "needs-one",
+     "kind": "behaviour",
+     "text": "With no distance there is no XP, and SAVE WORKOUT is dim."
+    },
+    {
+     "id": "fits",
+     "kind": "layout",
+     "text": "The question, five skills and the three buttons all fit without scrolling. The keyboard comes over the buttons and moves nothing."
+    }
+   ],
+   "clock": "07:32"
+  },
+  "RunDoneNoSignal": {
+   "board": "RunDoneNoSignal",
+   "device": "iphone",
+   "slice": "6",
+   "picture": "ba7a581a3508eaa2f12d0e52322f653e596cf5b603e816542de7caa8e2c8986c",
+   "title": "A run saved with no signal",
+   "figures": "33:28, 6.00 km, 5:35 /km, +58 m on last time, 36,426 XP: the skills of RunDoneRun.",
+   "must": [
+    {
+     "id": "nothing-paid",
+     "kind": "behaviour",
+     "text": "It still says 'XP waiting', the gains are muted and no bar has moved."
+    },
+    {
+     "id": "saved-words",
+     "kind": "words",
+     "text": "'Saved on this iPhone' in cream with 'Sends when there is signal' muted beneath."
+    },
+    {
+     "id": "done",
+     "kind": "layout",
+     "text": "One gold button, DONE, takes the place of the three."
+    }
+   ],
+   "clock": "07:32"
+  },
+  "RunDonePlain": {
+   "board": "RunDonePlain",
+   "device": "iphone",
+   "slice": "6",
+   "picture": "c9193cd7cbcfe8fd5db8a2008e4c54a14332f98feb6b7acefc745c72e5efc05b",
+   "title": "A run paid, with no Kinetics and no chest",
+   "figures": "33:28, 6.00 km, 5:35 /km, +58 m on last time, 36,426 XP: the skills of RunDoneRun.",
+   "must": [
+    {
+     "id": "only-done",
+     "kind": "layout",
+     "text": "With no receipt of Kinetics there is no card and no forge, and with no chest there is only 'DONE'."
+    },
+    {
+     "id": "poured",
+     "kind": "look",
+     "text": "Endurance 62 and Calves 48 are green because they rose, and all the gains are gold."
+    }
+   ],
+   "clock": "07:32"
+  },
+  "RunDoneDiscard": {
+   "board": "RunDoneDiscard",
+   "device": "iphone",
+   "slice": "6",
+   "picture": "5a501494e341844d3bf9e9e60ef5033fe7985f7fb6085095165e902322992699",
+   "title": "Discard a run",
+   "figures": "33:28, 6.00 km, 5:35 /km, +58 m on last time, 36,426 XP: the skills of RunDoneRun.",
+   "must": [
+    {
+     "id": "question",
+     "kind": "words",
+     "text": "'Discard this run?' with 'It cannot be brought back.' beneath, then 'Keep it' and 'Discard'."
+    },
+    {
+     "id": "red-is-discard",
+     "kind": "look",
+     "text": "Only Discard is red, #ff8a73 on a dark red ground."
+    },
+    {
+     "id": "keep-it",
+     "kind": "behaviour",
+     "text": "'Keep it', and a tap beside the sheet, leave the finish as it was. A walk says 'Discard this walk?'."
+    }
+   ],
+   "clock": "07:32"
+  },
+  "RunDoneSame": {
+   "board": "RunDoneSame",
+   "device": "iphone",
+   "slice": "6",
+   "picture": "83c2f0001f25833366be689fdde98d0e7d21f999d415fc6e4ab81d741481c3cd",
+   "title": "Same activity?",
+   "figures": "33:28, 6.00 km, 5:35 /km, +58 m on last time, 36,426 XP: the skills of RunDoneRun.",
+   "must": [
+    {
+     "id": "question",
+     "kind": "words",
+     "text": "'Same activity?', the server's own sentence, its two answers as two plain buttons, and a quiet 'Later'."
+    },
+    {
+     "id": "nothing-waits",
+     "kind": "behaviour",
+     "text": "Later closes the finish. The run is safe, unpaid, and the Log asks again."
+    }
+   ],
+   "clock": "07:32"
+  },
+  "PadRunPick": {
+   "board": "PadRunPick",
+   "device": "ipad",
+   "slice": "6",
+   "picture": "85644b34885fcd3687f6eaf215fb98d666b63a0636e1cb313ff704ed25df3c5e",
+   "title": "Before a run",
+   "figures": "Outdoor run, 6 km, at 06:58.",
+   "must": [
+    {
+     "id": "order",
+     "kind": "layout",
+     "text": "'How far' and the kind, the distance between its two buttons and START stand in a column 620 wide in the middle. The drawn road crosses the whole window between them."
+    },
+    {
+     "id": "panel",
+     "kind": "behaviour",
+     "text": "The kind opens a card of four beside its button."
+    }
+   ],
+   "clock": "06:58"
+  },
+  "PadRunHeart": {
+   "board": "PadRunHeart",
+   "device": "ipad",
+   "slice": "6",
+   "picture": "5bc26c5a59af03dd170b0588502da64eaf28c6319f80d6254356d109a5768c95",
+   "title": "A run with a heart rate",
+   "figures": "23:28. Heart rate 159 in zone 4. Zones 3:46, 6:24, 12:03, 1:15, 0:00.",
+   "must": [
+    {
+     "id": "zones-behind",
+     "kind": "layout",
+     "text": "Five see-through columns with a solid top edge stand behind the figures across the width, each with its number and time beneath, and zone 4 in its own colour."
+    },
+    {
+     "id": "heart",
+     "kind": "layout",
+     "text": "The drawn heart, 96, and 159 in cream stand at the right of the time."
+    }
+   ],
+   "clock": "07:21"
+  },
+  "PadRunTall": {
+   "board": "PadRunTall",
+   "device": "ipad-upright",
+   "slice": "6",
+   "picture": "7610a8ab6f1565a38023c673792d83abd3f11d0f773d60d22f63608b2269a8aa",
+   "title": "A run on an iPad held upright",
+   "figures": "23:28.",
+   "must": [
+    {
+     "id": "one-column",
+     "kind": "layout",
+     "text": "The iPhone's column: the time nearly as wide as the window in its middle, 'Time' under it, Pause and FINISH at the foot. No text is cut."
+    }
+   ],
+   "clock": "07:21"
+  },
+  "PadRunNarrow": {
+   "board": "PadRunNarrow",
+   "device": "ipad-window",
+   "slice": "6",
+   "picture": "36739abedef1a0f6a93bb7e924e1019214335ec8a0931b44a4eff48fe826c7cf",
+   "title": "A run in a narrow window",
+   "figures": "23:28.",
+   "must": [
+    {
+     "id": "one-column",
+     "kind": "layout",
+     "text": "As PadRunTall at 507 by 834. Both buttons are on the screen and no text is cut."
+    }
+   ],
+   "clock": "07:21"
+  },
+  "PadRunHeld": {
+   "board": "PadRunHeld",
+   "device": "ipad",
+   "slice": "6",
+   "picture": "719587f8829482102e47716678c2e2e781f5abb9c9a39cfdb6b4c45f89c852f1",
+   "title": "A run that is paused",
+   "figures": "23:28, paused for 0:48.",
+   "must": [
+    {
+     "id": "road-over-clock",
+     "kind": "layout",
+     "text": "The drawn road in the dark crosses the upper half with the runner standing and 'Paused 0:48' on it. The time is large beneath."
+    },
+    {
+     "id": "resume-is-gold",
+     "kind": "layout",
+     "text": "RESUME and Finish stand side by side at the foot, 66 high, and RESUME is the gold one."
+    }
+   ],
+   "clock": "07:21"
+  },
+  "PadRunDoneAsk": {
+   "board": "PadRunDoneAsk",
+   "device": "ipad",
+   "slice": "6",
+   "picture": "0ea312a79ea5a7c96ce343f39cb0a1f79d22498d57d9150f307b3ef6c471dfda",
+   "title": "The finish asks how far",
+   "figures": "33:28, set to 5 km: 5.00 km, 6:42 /km, 30,356 XP.",
+   "must": [
+    {
+     "id": "asks",
+     "kind": "words",
+     "text": "Under the figures at the left: 'How far did you go?' with a field that reads '5.00' km."
+    },
+    {
+     "id": "follows",
+     "kind": "behaviour",
+     "text": "What is typed changes the pace, the XP and the skills at once."
+    }
+   ],
+   "clock": "07:32"
+  },
+  "PadRunDoneNoSignal": {
+   "board": "PadRunDoneNoSignal",
+   "device": "ipad",
+   "slice": "6",
+   "picture": "057f4458e4b371417da2aec90745b1ea916cdf9bf9d3acd833da78b6b5d73408",
+   "title": "A run saved with no signal",
+   "figures": "33:28, 6.00 km, 5:35 /km, +58 m on last time, 36,426 XP: the skills of RunDoneRun.",
+   "must": [
+    {
+     "id": "saved-words",
+     "kind": "words",
+     "text": "'Saved on this iPad' with 'Sends when there is signal' beneath, and DONE."
+    },
+    {
+     "id": "nothing-paid",
+     "kind": "behaviour",
+     "text": "It still says 'XP waiting' and no bar has moved."
+    }
+   ],
+   "clock": "07:32"
+  },
+  "PadRunDoneSame": {
+   "board": "PadRunDoneSame",
+   "device": "ipad",
+   "slice": "6",
+   "picture": "60d13603dafaa8f12ec3af47eb0640c48d3bc500f80664408e9b7aa469f7f94e",
+   "title": "Same activity?",
+   "figures": "33:28, 6.00 km, 5:35 /km, +58 m on last time, 36,426 XP: the skills of RunDoneRun.",
+   "must": [
+    {
+     "id": "question",
+     "kind": "words",
+     "text": "'Same activity?', the server's own sentence, two plain buttons and 'Later', on a sheet 520 wide in the middle of the foot."
+    }
+   ],
+   "clock": "07:32"
   }
  }
 }

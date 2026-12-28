@@ -154,7 +154,8 @@ enum TrainLogBoards {
     // MARK: - What the finish is paid
 
     /// Each skill's XP from this workout and what it came to: a level, and how far through it.
-    private static func result(_ title: String, hasChest: Bool, _ awards: [(skill: Skill, xp: Double, after: Double)]) -> WorkoutOutcomePayload {
+    /// `carried`: XP left over from the last forge. Nil is a result with no receipt.
+    static func result(_ title: String, hasChest: Bool, _ awards: [(skill: Skill, xp: Double, after: Double)], carried: Double? = 0) -> WorkoutOutcomePayload {
         let total = awards.reduce(0) { $0 + $1.xp }
         // In the server's order. The finish has its own.
         let paid = Skill.allCases.compactMap { skill in awards.first { $0.skill == skill } }.map { award in
@@ -170,7 +171,7 @@ enum TrainLogBoards {
             reward: hasChest ? .sealed(dropID: "ironroad-push-a", clueCasket: false) : nil,
             presentation: .init(contentVersion: 1, category: .workoutSummary, categoryIdentifier: .workoutSummary, title: title, body: "XP earned.",
                                 iconToken: .skill(.chest), actionIdentifier: .viewWorkout, actionTitle: "View workout", route: .workoutOutcome),
-            seenAt: nil, kinetics: try? Kinetics.forge(xp: total, bankedUnits: 0))
+            seenAt: nil, kinetics: carried.flatMap { try? Kinetics.forge(xp: total, bankedUnits: Int64($0) * Kinetics.unitsPerXP) })
     }
 
     static func pushAResult(hasChest: Bool) -> WorkoutOutcomePayload {

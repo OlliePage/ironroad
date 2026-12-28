@@ -2,26 +2,30 @@ import IronroadCore
 import SwiftUI
 import UIKit
 
-/// The run recorder as this app has it. Without Apple's live workouts, which an
-/// iPhone has from iOS 26, or on an iPad, there is none.
+/// The run recorder as this app has it. Without Apple's live workouts, which come
+/// with iOS 26, there is none. An iPad measures no distance and never asks where
+/// it is: its run is a clock, and the distance is typed at the end.
 @MainActor
 enum RunRecording {
     /// For Apple opening the app again after a crash, before any page is up.
     private(set) static weak var current: LiveRun?
 
+    /// An iPad is propped up beside a treadmill, not carried.
+    static var measures: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+
     static func make(settings: ConnectionSettings, cardio: CardioAwardStore, inbox: PhoneOutcomeInbox) -> LiveRun? {
-        guard #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .phone else { return nil }
+        guard #available(iOS 26.0, *) else { return nil }
         let heart = SessionHeartRateSource(), recorder = AppleWorkoutRecorder(heart: heart)
         let run = LiveRun(.init(
             client: { settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) } },
             scope: { settings.accountScope },
             recorder: recorder,
-            distance: { kind, file in kind.isIndoor ? nil : GPSDistanceSource(routeFile: file) },
+            distance: { kind, file in kind.isIndoor || !measures ? nil : GPSDistanceSource(routeFile: file) },
             heartRate: { heart },
             heartReference: { cardio.maximumHeartRate.map { .init(maximumHeartRate: $0, restingHeartRate: cardio.restingHeartRate) } },
             prepare: { kind in
                 await recorder.ask()
-                if !kind.isIndoor { await GPSDistanceSource.ask() }
+                if !kind.isIndoor, measures { await GPSDistanceSource.ask() }
             },
             claim: { inbox.claimResult(workoutID: $0) }, release: { inbox.releaseClaim(workoutID: $0) },
             trial: TrialRecordFile()))

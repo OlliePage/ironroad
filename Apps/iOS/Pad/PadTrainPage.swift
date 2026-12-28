@@ -14,6 +14,7 @@ struct PadTrainPage: View {
     let start: (String) -> Void
     let choose: (String) -> Void
     let open: (String) -> Void
+    var run: (() -> Void)?
 
     private let sizes = TrainSizes.pad
 
@@ -43,6 +44,7 @@ struct PadTrainPage: View {
                                                 open: { open(chosen.routineID) })
                             TrainInReach(levels: chosen.inReach, snapshots: snapshots, sizes: sizes)
                         }
+                        if let run { TrainRunTile(isPad: true, open: run).padding(.top, chosen == nil ? 0 : sizes.tileGap) }
                     }
                 }
                 .scrollIndicators(.hidden)
