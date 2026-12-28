@@ -63,7 +63,7 @@ struct HouseNumberCommaScanTests {
     /// name, or the line of sets under it: a player may have named it
     /// "Shoulders, Arms", and the line always has a comma.
     static func trainWordSites(in source: String) -> [String] {
-        let words = try! NSRegularExpression(pattern: #"\b(title|plan)\b|WorkoutLogCopy\.size\("#)
+        let words = try! NSRegularExpression(pattern: #"\b(title|plan|distance)\b|WorkoutLogCopy\.(size|metres|load|target|next)\("#)
         let original = source.components(separatedBy: "\n"), code = SwiftLiteralMask.maskedLines(source)
         return code.enumerated().flatMap { index, line in
             textCall.matches(in: line, range: NSRange(line.startIndex..., in: line)).compactMap { match in
@@ -77,6 +77,7 @@ struct HouseNumberCommaScanTests {
     @Test("A name and a line of sets in Train draw every comma, not only those in a figure")
     func trainWordsDrawTheirCommas() throws {
         #expect(Self.trainWordSites(in: "Text(card.title)\n    .font(IronroadStyle.gameFont(size: 26))") == ["Text(card.title)"])
+        #expect(Self.trainWordSites(in: "Text(distance).font(IronroadStyle.gameFont(size: 30))").count == 1)
         let files = try SwiftLiteralMask.swiftFiles(under: "Apps/iOS/Train")
             + ["Apps/iOS/Pad/PadTrainPage.swift", "Apps/iOS/WorldMap/PhoneShellOverlay.swift"].map { ($0, try SwiftLiteralMask.source($0)) }
         #expect(files.count > 6)

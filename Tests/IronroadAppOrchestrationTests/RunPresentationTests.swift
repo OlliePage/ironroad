@@ -248,11 +248,13 @@ struct RunPresentationTests {
         var turns = TurnCount()
         turns.take(93.4, at: at(1_667))
         (body.turns, body.distanceSource) = (turns, .machine)
-        let worth = RunWorth(total: 15_076, bySkill: [:], next: .init(level: 62, metres: 720))
+        let worth = RunWorth(total: 15_076, bySkill: [:], next: .init(level: 62, metres: 690))
         let page = RunNumbers(.init(body: body, now: at(1_668), signal: .good, worth: worth))
         #expect(page.title == "Gym bike" && page.distance == "13.9" && page.cadence == "93" && page.cadenceHead == "Rpm")
         #expect(page.pace == "30.0" && page.average == "30.0" && page.paceHead == "km/h" && page.isFast)
         #expect(page.next == "62 in 0.7 km")
+        // Never nearer than it is, as for a run.
+        #expect(RunCopy.next(level: 62, metres: 720, .cycling) == "62 in 0.8 km")
         #expect(page.splits.map(\.kilometre) == [5, 10] && page.splits.allSatisfy { $0.time == "30.0" && $0.isFast })
     }
 

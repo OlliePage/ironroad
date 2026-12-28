@@ -95,11 +95,12 @@ final class TrainRunTests: XCTestCase {
         XCTAssertEqual(element("train.run.distance").label, stood, "A paused run went on")
         photograph("04 Paused")
         tap("train.run.resume")
-        see("train.run.numbers")
+        // The run before is there to race, so the page is the race's.
+        see("train.run.race")
         // Finish is a pause, and Keep going is the same run.
         tap("train.run.finish")
         tap("train.finish.keep-going")
-        see("train.run.numbers")
+        see("train.run.race")
         XCTAssertGreaterThanOrEqual(Double(element("train.run.distance").label) ?? 0, Double(stood) ?? 99)
         tap("train.run.finish")
         see("train.run.both-times")
