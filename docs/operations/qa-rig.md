@@ -1063,6 +1063,11 @@ Run the iPhone's with `--routine r-legs-a`. It connects in Settings, logs every 
 the routine, saves, and closes the result. Hevy's own copy is then
 sent and must change nothing, and deleting the workout from the Log must take its XP back.
 
+A real run has `TrainRunTests/testARealRunIsKeptAndPaid`. Before it, set the Simulator walking, near 0,0 and nobody's road:
+`xcrun simctl location <UDID> start --speed=4 --interval=1 0.001,0.001 0.05,0.001`, and afterwards `… location <UDID> clear`.
+It answers Apple's questions, holds and resumes the run, closes the app on the way, saves with the server stopped, and is
+paid once it is back.
+
 Success means exactly that one test ran and passed. `--no-routines` leaves the routines
 out, to see a test fail for want of them; `--packages <folder>` reuses the packages
 the build downloaded. Xcode records the setup code as it is typed, so its log is
