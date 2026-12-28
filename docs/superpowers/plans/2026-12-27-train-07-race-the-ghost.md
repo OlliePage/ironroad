@@ -137,6 +137,11 @@ public enum GhostScale {
 }
 ```
 - [ ] Failing test for the stone: the same as `offset` at 2, 14 and 48 m; at 402 wide, 130 m ahead is 254 from you; it never falls as the gap grows.
+Changed on 28 December, when the app was compared with the boards (`sh-train-run-mend`): on iPhone and iPad it is now
+`offset = 0.437 × width × gap / ∛(gap³ + 38.2³)`, which has 9 m at 41 points and 14 m at 63 as boards `Run` and `RunPause` do, and 29 m
+and 36 m where `MedalRun` has them. It still leaves the screen between 47 and 48 m. The Watch keeps the sum above. The stone is drawn at the
+runners' own size with its foot at the ghost's, and a ghost level with you is one drawing on, not four.
+
 - [ ] Failing test `GhostScaleTests`, width 402, you in front: 2 m gives −15.6, 14 m −79.3, 60 m −166.2 and off screen, 175 m
   −212.8 and off screen; the same behind you with the sign changed; 47 m on, 48 m off, at widths 208, 375, 402 and 1194; never
   falls as the gap grows from 0 to 5,000.

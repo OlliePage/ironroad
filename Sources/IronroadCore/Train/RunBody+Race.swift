@@ -56,10 +56,13 @@ extension RunBody {
     public func raceChart(at now: Date) -> [GapPoint]? {
         guard let race, let metres, metres > 0 else { return nil }
         let seconds = clock.raceSeconds(at: now)
-        return race.race.ghost.map { $0.kind != .justAhead } ?? false
-            ? GapChart.points(yours: track, you: metres, raceSeconds: seconds, race: race.race)
-            : GapChart.paces(yours: track, raceSeconds: seconds, average: clock.activeSeconds(at: now) / metres * 1_000)
+        return chartIsPace
+            ? GapChart.paces(yours: track, raceSeconds: seconds, average: clock.activeSeconds(at: now) / metres * 1_000)
+            : GapChart.points(yours: track, you: metres, raceSeconds: seconds, race: race.race)
     }
+
+    /// With nobody, or with whoever stays just ahead, that line is your own pace.
+    public var chartIsPace: Bool { race?.race.ghost.map { $0.kind == .justAhead } ?? true }
 
     /// Which medals run along from now on.
     public mutating func race(medals: [MedalGhost]) { race?.race(medals: medals) }

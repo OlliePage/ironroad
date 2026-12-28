@@ -29,7 +29,7 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
     }
 
     @Test func aGhostBesideYouIsOutOfStep() {
-        #expect(frame(1.1, ghosts: [.init(metres: 1.1, isMain: true)]).ghosts.first?.pose == .stride(10))
+        #expect(frame(1.1, ghosts: [.init(metres: 1.1, isMain: true)]).ghosts.first?.pose == .stride(7))
         #expect(frame(1.1, ghosts: [.init(metres: 10, isMain: true, isStanding: true)]).ghosts.first?.pose == .standing)
         #expect(frame(1.1, standing: true).you == .standing)
     }
@@ -38,7 +38,7 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         let race = frame(1_000, ghosts: [.init(metres: 990, isMain: true), .init(metres: 1_030, isMain: false, medal: .gold),
                                          .init(metres: 1_100, isMain: false, medal: .silver), .init(metres: 940, isMain: false, medal: .bronze)])
         #expect(race.ghosts.map(\.ghost.medal) == [.gold, nil])
-        #expect(near(race.ghosts.last?.middle, 201 - 0.62 * 402 / 4))
+        #expect(near(race.ghosts.last?.middle, 201 - 45.7))
         #expect(race.edges.map(\.ghost.medal) == [.silver, .bronze] && race.edges.map(\.side) == [.ahead, .behind])
     }
 

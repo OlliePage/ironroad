@@ -17,7 +17,7 @@ public struct GhostOffer: Sendable, Equatable, Identifiable {
 }
 
 /// Who there is to race, from what has been run before. Nothing here ranks a
-/// run itself: "Your best" is the medals' own answer, so the two never differ.
+/// run itself: "Your best" comes from the medals' own order.
 public enum GhostChoices {
     public static let usualRuns = 10
 
@@ -106,19 +106,22 @@ public enum GhostChoices {
         return runs.reduce(0) { $0 + $1.raceSeconds } / runs.reduce(0) { $0 + $1.distanceMetres } * 1_000
     }
 
-    /// The medals at the distance set, or at the nearest that has any. Nil
-    /// before the first run. "Your best" comes from this too, so the row and
-    /// the medals never talk about different races.
+    /// The medals at the distance set, or at the nearest that has any. Nil before the first run.
     public static func medals(from history: [RunHistoryItem], plannedMetres: Double?, kind: MedalKind) -> MedalOffer? {
-        Medals(history.map {
-            MedalEffort(id: $0.id, workoutID: $0.workoutID ?? $0.id, startedAt: $0.startedAt, raceSeconds: $0.raceSeconds, metres: $0.distanceMetres)
-        }, kind: kind).offer(planned: plannedMetres)
+        ranks(history, kind).offer(planned: plannedMetres)
     }
 
+    private static func ranks(_ history: [RunHistoryItem], _ kind: MedalKind) -> Medals {
+        Medals(history.map {
+            MedalEffort(id: $0.id, workoutID: $0.workoutID ?? $0.id, startedAt: $0.startedAt, raceSeconds: $0.raceSeconds, metres: $0.distanceMetres)
+        }, kind: kind)
+    }
+
+    /// One run at the distance set is the best there, though it takes two for a medal.
     private static func best(_ history: [RunHistoryItem], plannedMetres: Double?, kind: MedalKind) -> (distance: Double, item: RunHistoryItem)? {
-        guard let offer = medals(from: history, plannedMetres: plannedMetres, kind: kind),
-              let item = history.first(where: { $0.id == offer.best.id }) else { return nil }
-        return (offer.distance, item)
+        guard let best = ranks(history, kind).best(planned: plannedMetres),
+              let item = history.first(where: { $0.id == best.effort.id }) else { return nil }
+        return (best.distance, item)
     }
 }
 
