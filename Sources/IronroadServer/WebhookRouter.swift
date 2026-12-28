@@ -243,6 +243,7 @@ public enum WebhookRouter {
         registerTrainRoutes(on: players, service: train, ingest: ingest, workoutOutcomes: workoutOutcomes, now: now, logger: logger)
         registerActivityTrackRoutes(on: players, service: train, tracks: activityTracks, now: now, logger: logger)
         registerOwnRoutineRoutes(on: players, service: train, now: now, logger: logger)
+        registerRoutineLibraryRoutes(on: players, service: train, now: now, logger: logger)
         registerWorkoutSourceRoutes(on: players, sources: workoutSources, now: now, logger: logger)
 
         // What `GET /sync` says, which the operator's summary repeats.
