@@ -157,6 +157,17 @@ Ollie wrote these on [the page of questions](https://claude.ai/artifact/PU6LN9o7
 beside ENERGY. Every other cell stays put, at the same size and in the same stone. `WatchHoneycombMetrics.Position` gains `secondaryBottomLeading` at
 one cell left and two rows down; the canvas already reaches that far, and the shared edges go from 16 to 18.
 
+## Answered by Ollie, 28 December 2026
+
+Ollie wrote these on [the page of four questions](https://claude.ai/artifact/RNXY5Yw94aiLnSzPkLuR5S).
+
+| Question | Answer | What follows |
+|---|---|---|
+| Keep the small muscle marks on the XP line while lifting? | "A": as it is now | Nothing changes. Do not remove them |
+| Show exercises you have finished? | "B": still listed | On iPhone a finished exercise stays at the bottom of the list, in green, with its XP and a tick; a tap opens it to fix a weight or add a set. Board `design/canvas/train/DoneListed.dc.html`. Card `sh-train-finished-list`, by whoever holds the lift screen |
+| Should slice 12 be built next? | "All of it in parallel." | The slices that are left are built side by side, one builder for each piece that stands alone. What needs another slice still waits for it, and the build and test limits stand |
+| Do the maps look like maps somebody drew of those runs? | Not answered. "So those red mountains are when there are level-ups in that specific run. How does this scale and generalise? What if there are no levels to be had? What if the user would level up 5 times, or 15 times, or 25 times? How does it scale?" | Slice 16 is **held**: its plan has the question and what is proposed |
+
 ## Decided by Claude, told once
 
 | Question | Decision, and why |

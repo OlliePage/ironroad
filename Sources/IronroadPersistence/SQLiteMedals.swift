@@ -40,7 +40,7 @@ func medalHolders(_ activity: ActivityType, _ efforts: [PastEffort]) -> [MedalHo
 
 /// Those of one kind, as medals are given to them: an entry in the Log never holds two at one distance.
 func medalEfforts(_ efforts: [PastEffort], _ kind: MedalKind) -> [MedalEffort] {
-    efforts.filter { !$0.isDeleted && kind != ($0.isIndoor == true ? .outdoorCycling : .indoorCycling) }
+    efforts.filter { !$0.isDeleted && kind != ($0.isIndoor ? .outdoorCycling : .indoorCycling) }
         .map { MedalEffort(id: $0.id, workoutID: $0.entryID, startedAt: Date(timeIntervalSince1970: $0.startedAt),
                            raceSeconds: $0.raceSeconds, metres: $0.metres) }
 }

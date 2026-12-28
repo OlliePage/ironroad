@@ -11,8 +11,8 @@ struct TrainGhostPicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(RaceWords.with(runs.activity))
-                .font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.figure)
-            if runs.activity == .cycling, runs.runs.isEmpty {
+                .font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
+            if runs.activity == .cycling, runs.alike.isEmpty {
                 IronroadStyle.wordsText(RaceWords.noRides, size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("train.run.with.no-rides")
@@ -129,14 +129,14 @@ struct TrainRunHistoryPanel: View {
             HStack {
                 Text(RaceWords.history).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.figure)
                 Spacer()
-                IronroadStyle.numberText(RaceWords.count(runs.runs.count, activity: runs.activity), size: 20)
+                IronroadStyle.numberText(RaceWords.count(runs.alike.count, activity: runs.activity), size: 20)
                     .font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
             }
             .padding(.horizontal, 20).padding(.vertical, 12)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 12).onEnded { if $0.translation.height > 60 { shut() } })
             HStack(spacing: 0) {
-                ForEach(RunHistoryList.Order.allCases.filter { $0 != .nearest || runs.plannedMetres != nil }, id: \.self) { each in
+                ForEach(RunHistoryList.Order.allCases.filter { $0 != .nearest || runs.target.metres != nil }, id: \.self) { each in
                     Button(word(each)) { order = each }.buttonStyle(TrainPartStyle(isChosen: order == each, text: 20))
                         .accessibilityIdentifier("train.run.history.\(each.rawValue)")
                 }
@@ -157,12 +157,13 @@ struct TrainRunHistoryPanel: View {
         switch order {
         case .newest: RaceWords.newest
         case .fastest: RaceWords.fastest
-        case .nearest: RaceWords.nearest(runs.plannedMetres ?? 0)
+        case .nearest: RaceWords.nearest(runs.target.metres ?? 0)
         }
     }
 
     private var list: some View {
-        let list = RunHistoryList(runs.runs, order: order, plannedMetres: runs.plannedMetres, activity: runs.activity, now: still ?? .now, calendar: .current)
+        let list = RunHistoryList(runs.alike, order: order, plannedMetres: runs.target.metres, activity: runs.activity, isIndoor: runs.isIndoor,
+                                  now: still ?? .now, calendar: .current)
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
                 ForEach(list.sections) { section in

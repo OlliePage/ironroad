@@ -62,7 +62,7 @@ enum RemoteNotificationRoute: Equatable {
 /// all — it is custom `"ironroad"` data alongside the ordinary alert — so it
 /// is checked ahead of, and instead of, the outcome/equipment categories.
 enum RemoteNotificationTapRoute: Equatable {
-    /// The rest between two sets is over (`RestAlert`).
+    /// The rest between two sets is over, or the time of a run is up (`TrainAlert`).
     case workout
     case ignoredUpdate
     case diaryPush(DiaryTierPushPayload)
@@ -99,7 +99,7 @@ enum RemoteNotificationRouting {
     /// is the one place that distinction matters, and this keeps it exact.
     static func tapRoute(categoryIdentifier: String?, userInfo: [AnyHashable: Any]) -> RemoteNotificationTapRoute {
         // First, because it came from this device and there is no result to look up.
-        guard categoryIdentifier != RestAlert.category else { return .workout }
+        if let categoryIdentifier, TrainAlert.categories.contains(categoryIdentifier) { return .workout }
         guard categoryIdentifier != AppBuildInfo.updateNotificationCategory else {
             return .ignoredUpdate
         }

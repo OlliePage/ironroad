@@ -22,8 +22,7 @@ struct PastEffort {
     let raceSeconds: Double
     let metres: Double
     let hasTrack: Bool
-    /// Always known for a ride. Of the others only a track says it.
-    let isIndoor: Bool?
+    let isIndoor: Bool
     /// It only marks its place, so that a page asked for after it still follows on.
     let isDeleted: Bool
 }
@@ -78,9 +77,8 @@ private func readActivityOutings(_ kind: ActivityType, in db: Database, for user
         // copy that came first and still pays.
         let points = own.filter { ($0["has_points"] as Bool?) == true }.map { $0["record_id"] as String }
         let tracked = points.contains(scored) ? scored : points.min()
-        let place: (metres: Double?, isIndoor: Bool?) = kind == .cycling ? ridePlace(own) : (nil, own.compactMap { $0["is_indoor"] as Bool? }.first)
         let paid: Double = row["distance_metres"] ?? 0
-        guard let metres = paid > 0 ? paid : place.metres else { return nil }
+        guard let metres = paid > 0 ? paid : unpaidMetres(own, kind) else { return nil }
         // Start to end, pauses and all. Hevy says only how long an exercise
         // took, so Health's copy of it is asked first.
         let health = own.filter { $0["source"] == "health" }.map { $0["elapsed"] as Double }
@@ -88,25 +86,30 @@ private func readActivityOutings(_ kind: ActivityType, in db: Database, for user
         return (PastEffort(id: id, workoutID: id, entryID: all.compactMap { $0["parent_id"] as String? }.min() ?? id, recordID: tracked ?? scored,
                            title: row["title"] ?? ActivityDisplayCopy.title(for: kind), startedAt: start,
                            endedAt: end, activeSeconds: active, raceSeconds: max(active, elapsed),
-                           metres: metres, hasTrack: tracked != nil, isIndoor: place.isIndoor, isDeleted: row["deleted_at"] != nil),
+                           metres: metres, hasTrack: tracked != nil, isIndoor: wasIndoors(own, kind), isDeleted: row["deleted_at"] != nil),
                 health.isEmpty)
     }
 }
 
-/// Whether a ride stayed where it was, and how far its machine said it went. An
-/// indoor ride is paid by its watts, so its distance is dropped before it is
-/// sent to be paid and is only with its track, its outing or Hevy's own set.
-private func ridePlace(_ records: [Row]) -> (metres: Double?, isIndoor: Bool?) {
+/// How far it went, where it was not paid by that. An indoor ride is paid by its
+/// watts, so its distance is dropped before it is sent to be paid and is only
+/// with its track, its outing or Hevy's own set.
+private func unpaidMetres(_ records: [Row], _ kind: ActivityType) -> Double? {
     func metres(_ column: String) -> Double? { records.compactMap { $0[column] as Double? }.first { $0 > 0 } }
-    let isIndoor = records.compactMap { $0["is_indoor"] as Bool? }.first ?? records.contains { record in
+    return metres("track_metres") ?? (kind == .cycling ? metres("outing_metres") ?? metres("set_metres") : nil)
+}
+
+/// Its track says where it was. Without one, only Health's word for a ride and
+/// Hevy's own exercises do.
+private func wasIndoors(_ records: [Row], _ kind: ActivityType) -> Bool {
+    records.compactMap { $0["is_indoor"] as Bool? }.first ?? records.contains { record in
         if (record["outing_kind"] as String?) == DiaryOutingKind.indoorCycling.rawValue { return true }
-        if let template = record["template_id"] as String?, HevyActivityAdapter.isIndoorBike(template) { return true }
+        if let template = record["template_id"] as String?, WorkoutRecordingKind(templateID: template)?.isIndoor == true { return true }
         // Until 22 December 2026 the app called every ride "cycling", and an
         // outdoor one that has a distance was always sent with it.
         let sent: Double = record["outing_metres"] ?? 0, paid: Double = record["distance_metres"] ?? 0
-        return sent > 0 && paid == 0
+        return kind == .cycling && sent > 0 && paid == 0
     }
-    return (metres("track_metres") ?? metres("outing_metres") ?? metres("set_metres"), isIndoor)
 }
 
 /// Known by the exercise's template and never by its name.
@@ -137,9 +140,9 @@ private func readSetEfforts(_ kind: ActivityType, in db: Database, for user: Use
         """, arguments: StatementArguments([user.rawValue] + templates)).compactMap { row in
         let workoutID: String = row["workout_id"], exercise: Int = row["exercise_index"], set: Int = row["set_index"]
         let metres: Double = row["distance_metres"], seconds: Double = row["duration_seconds"], endedAt: Double = row["ended_at"]
-        let isIndoor = kind == .cycling ? HevyActivityAdapter.isIndoorBike(row["template_id"]) : nil
+        let isIndoor = WorkoutRecordingKind(templateID: row["template_id"])?.isIndoor == true
         // A sprint of 400 m is part of a workout, and nobody's last run.
-        if let medals = MedalKind(kind, isIndoor: isIndoor == true), medals.distance(of: metres) == nil { return nil }
+        if let medals = MedalKind(kind, isIndoor: isIndoor), medals.distance(of: metres) == nil { return nil }
         return PastEffort(id: "set-\(workoutID)-\(exercise)-\(set)", workoutID: workoutID, entryID: workoutID, recordID: nil, title: row["title"],
                           startedAt: row["started_at"] ?? endedAt - seconds, endedAt: endedAt, activeSeconds: seconds, raceSeconds: seconds,
                           metres: metres, hasTrack: false, isIndoor: isIndoor, isDeleted: row["deleted_at"] != nil)
@@ -187,7 +190,7 @@ private func readOlderOutings(_ kind: ActivityType, besides known: [PastEffort],
         let id = "outing-\(row["outing_id"] as String)", active: Double = row["duration_seconds"]
         kept.append(PastEffort(id: id, workoutID: id, entryID: id, recordID: nil, title: ActivityDisplayCopy.title(for: kind), startedAt: start,
                                endedAt: end, activeSeconds: active, raceSeconds: max(active, end - start), metres: metres, hasTrack: false,
-                               isIndoor: kind == .cycling ? (row["kind"] as String) == DiaryOutingKind.indoorCycling.rawValue : nil,
+                               isIndoor: (row["kind"] as String) == DiaryOutingKind.indoorCycling.rawValue,
                                isDeleted: false))
     }
     return kept

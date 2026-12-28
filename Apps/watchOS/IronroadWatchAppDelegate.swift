@@ -1,4 +1,5 @@
 import Foundation
+import HealthKit
 import IronroadCore
 import WatchKit
 @preconcurrency import UserNotifications
@@ -43,7 +44,16 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
 
     /// The app closed in the middle of a workout, and Apple's session went on without it.
     func handleActiveWorkoutRecovery() {
-        Task { @MainActor in await Self.train?.recoverSession() }
+        Task { @MainActor in
+            await Self.train?.recoverSession()
+            await Self.train?.throwAwayHelper()
+        }
+    }
+
+    /// START was pressed on the iPhone, which would have this Watch help.
+    func handle(_ workoutConfiguration: HKWorkoutConfiguration) {
+        let kind = WorkoutConfiguration.kind(workoutConfiguration)
+        Task { @MainActor in await Self.train?.beside?.asked(kind) }
     }
 
     func didRegisterForRemoteNotifications(withDeviceToken deviceToken: Data) {
@@ -107,8 +117,8 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         #if DEBUG
         guard !WatchCelebrationOutcomeProof.isRequested && !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { completionHandler([]); return }
         #endif
-        if notification.request.content.categoryIdentifier == RestAlert.category {
-            // The rest's own page is in front, and it taps the wrist.
+        if TrainAlert.categories.contains(notification.request.content.categoryIdentifier) {
+            // The rest's or the run's own page is in front, and it taps the wrist.
             completionHandler([])
             return
         }
@@ -147,7 +157,7 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
             completionHandler()
             return
         }
-        if response.notification.request.content.categoryIdentifier == RestAlert.category {
+        if TrainAlert.categories.contains(response.notification.request.content.categoryIdentifier) {
             completionHandler()
             Task { @MainActor in WatchRestSelection.shared.tappedAt = Date() }
             return

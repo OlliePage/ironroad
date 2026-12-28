@@ -238,8 +238,8 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
                                run(11, 30, km: 6, seconds: 2_100), run(7, 23, km: 6, seconds: 1_998),
                                run(9, 2, km: 0.6, seconds: 150, year: 2025)]
 
-    private func offers(_ history: [RunHistoryItem], planned: Double? = 6_000, picked: String? = nil) -> [GhostOffer] {
-        GhostChoices.offers(from: history, plannedMetres: planned, activity: .running, pace: 330, picked: picked, now: Self.now, calendar: Self.calendar)
+    private func offers(_ history: [RunHistoryItem], target: WorkoutTarget = .metres(6_000), picked: String? = nil) -> [GhostOffer] {
+        GhostChoices.offers(from: history, target: target, activity: .running, pace: 330, picked: picked, now: Self.now, calendar: Self.calendar)
     }
 
     @Test func theSixRows() {
@@ -247,7 +247,7 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
         #expect(rows.map(\.name) == ["Last time", "Your usual", "Your best 6 km", "History", "Set a pace", "Nobody"])
         #expect(rows.map(\.detail) == ["Tuesday, 6 km", "Last six runs", "23 July", "All 6 runs", "33:00 for 6 km", "Just the road"])
         #expect(rows.map { $0.secondsPerKilometre.map(PaceUnit.perKilometre.figure) } == ["5:38", "5:41", "5:33", nil, "5:30", nil])
-        #expect(offers(Self.runs, planned: nil)[4].detail == "5 seconds at a time")
+        #expect(offers(Self.runs, target: .none)[4].detail == "5 seconds at a time")
         let picked = offers(Self.runs, picked: "2026-12-9")[3]
         #expect(picked.name == "9 December" && picked.detail == "4.2 km in 24:30" && picked.secondsPerKilometre == 350)
     }
@@ -255,8 +255,15 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
     @Test("Your best is at the distance set as soon as one run belongs to it, and else at the nearest that has one",
           arguments: [(4_000.0, "Your best 4 km", "9 December"), (5_000, "Your best 5 km", "19 December"), (12_000, "Your best 6 km", "23 July")])
     func yourBest(planned: Double, name: String, day: String) {
-        let best = offers(Self.runs, planned: planned)[2]
+        let best = offers(Self.runs, target: .metres(planned))[2]
         #expect(best.name == name && best.detail == day)
+    }
+
+    @Test("A pace says how far it goes in the time set, and your best is then the one you run most")
+    func aPaceForATime() {
+        #expect(offers(Self.runs, target: .seconds(900))[4].detail == "2.7 km in 15 min")
+        #expect(offers(Self.runs, target: .metres(5_000))[4].detail == "27:30 for 5 km")
+        #expect(offers(Self.runs, target: .seconds(900))[2] == offers(Self.runs, target: .none)[2])
     }
 
     @Test func withoutARunOnlyWhatCanBeRacedIsThere() {
@@ -265,25 +272,17 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
         #expect(one.map(\.row) == [.lastTime, .setPace, .nobody] && GhostChoices.first(of: one) == .lastTime)
     }
 
-    @Test("A ride indoors is offered indoor rides alone and one outdoors outdoor ones alone, and a run every run")
-    func indoorsAndOutNeverMeet() {
-        func ride(_ day: Int, km: Double, isIndoor: Bool?) -> RunHistoryItem {
-            let run = Self.run(12, day, km: km, seconds: 120 * km)
-            return RunHistoryItem(id: run.id, recordID: nil, title: "Ride", startedAt: run.startedAt, activeSeconds: run.activeSeconds,
-                                  raceSeconds: run.raceSeconds, distanceMetres: run.distanceMetres, hasTrack: false, source: "health", isIndoor: isIndoor)
+    @Test("A ride is offered its best at a ride's own distances, and a pace by its speed")
+    func ridesToRace() {
+        func rows(_ target: WorkoutTarget) -> [GhostOffer] {
+            GhostChoices.offers(from: [Self.run(12, 12, km: 40, seconds: 4_800), Self.run(12, 4, km: 10, seconds: 1_200)], target: target,
+                                activity: .cycling, isIndoor: true, pace: 144, now: Self.now, calendar: Self.calendar)
         }
-        let rides = [ride(20, km: 20, isIndoor: true), ride(12, km: 40, isIndoor: false), ride(4, km: 10, isIndoor: true)]
-        func ids(_ isIndoor: Bool?, _ history: [RunHistoryItem]) -> [String] { GhostChoices.among(history, isIndoor: isIndoor).map(\.id) }
-        #expect(ids(true, rides) == ["2026-12-20", "2026-12-4"] && ids(false, rides) == ["2026-12-12"])
-        #expect(ids(nil, Self.runs) == Self.runs.map(\.id))
-        func rows(_ isIndoor: Bool, _ history: [RunHistoryItem]) -> [GhostOffer] {
-            GhostChoices.offers(from: history, plannedMetres: 20_000, activity: .cycling, isIndoor: isIndoor, pace: 144, now: Self.now, calendar: Self.calendar)
-        }
-        #expect(rows(false, rides).map(\.row) == [.lastTime, .setPace, .nobody] && rows(false, rides)[0].item?.id == "2026-12-12")
-        #expect(rows(true, rides)[0].item?.id == "2026-12-20" && rows(true, [rides[1]]).map(\.row) == [.setPace, .nobody])
         // Twenty is set, and there are bests at ten and at forty.
-        let two = rows(true, [ride(12, km: 40, isIndoor: true), ride(4, km: 10, isIndoor: true)])
+        let two = rows(.metres(20_000))
         #expect(two.first { $0.row == .best }?.name == "Your best 10 km" && two.first { $0.row == .setPace }?.detail == "48:00 for 20 km")
+        #expect(two.first { $0.row == .history }?.detail == "All 2 rides")
+        #expect(rows(.none).first { $0.row == .setPace }?.detail == "Half a km/h at a time")
     }
 
     @Test func theUsualIsTheLastTenByTheirWholeTimeAndDistance() {

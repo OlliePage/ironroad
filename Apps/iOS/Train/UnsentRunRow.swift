@@ -25,7 +25,7 @@ private struct UnsentRunRow: View {
         HStack(alignment: look.isPad ? .center : .top, spacing: 10) {
             PhoneLogIcon.journal.frame(width: look.isPad ? 40 : 42, height: look.isPad ? 40 : 42)
             VStack(alignment: .leading, spacing: 3) {
-                IronroadStyle.wordsText(RunCopy.name(run.kind), size: look.isPad ? 21 : 20)
+                IronroadStyle.wordsText(run.kind.name, size: look.isPad ? 21 : 20)
                     .font(IronroadStyle.gameFont(size: look.isPad ? 21 : 20))
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)

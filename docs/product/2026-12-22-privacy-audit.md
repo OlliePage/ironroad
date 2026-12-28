@@ -87,7 +87,9 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   measured it (`ActivityTrackSubmission`). The server refuses a body with any other key, a place or a heart rate included.
 - **Stays on the device:** the route, in a file of its own that is left out of backups and is removed once the run is sent or
   discarded (`RouteFile.swift`), the heart rate, and the trial record: when the app slept, when readings stopped, and what each
-  step of saving answered. The player can send that record to somebody; it has no place, distance or heart rate in it.
+  step of saving answered. The player can send that record to somebody; it has no place, distance or heart rate in it. The Watch
+  passes its own to the iPhone it belongs to, and it goes no further until the player sends it from there (`WatchTrialRecordSending.swift`).
+  Neither is in a backup.
 - **Location** is asked for at the first outdoor run, "while using the app", and read only from START to Finish. Two files may
   name it, and a test holds them to that (`LocationScanTests.swift`).
 - **On the locked iPhone** (added 28 December 2026): while a run goes on, its distance, pace, heart rate and the gap to the ghost
@@ -243,6 +245,10 @@ Added 28 December 2026. Under the same switch as lifts typed in Ironroad.
   (`RoutineDocument.swift`). Notes written in Hevy come along with a copy of Hevy's routine.
 - **Kept:** the newest copy only (`train_routine`, `SQLiteOwnRoutineStore.swift`). A deleted one stays on the server, so that
   it can be brought back, until the account is erased.
+- **Hevy's routines are kept too:** each as it was last read from Hevy, a newer one waiting for the player's answer, the
+  folders, and where the player put each routine (`train_library` and the three tables beside it,
+  `SQLiteRoutineLibrary.swift`). They are read when the player presses the button for it, and
+  once by themselves for a player whose Hevy was never read. They are erased with the account.
 - **Who else:** nobody. It is never sent to Hevy, whose own routine stays as it was.
 
 ## Exercises made in Ironroad

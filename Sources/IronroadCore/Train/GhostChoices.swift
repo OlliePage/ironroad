@@ -21,17 +21,10 @@ public struct GhostOffer: Sendable, Equatable, Identifiable {
 public enum GhostChoices {
     public static let usualRuns = 10
 
-    /// Those that can be raced: a ride on a machine meets no hills and no wind,
-    /// so it races only its own sort. Nil keeps them all, as for a run.
-    public static func among(_ history: [RunHistoryItem], isIndoor: Bool?) -> [RunHistoryItem] {
-        isIndoor == nil ? history : history.filter { $0.isIndoor == isIndoor }
-    }
-
-    /// In the order they are listed. `history` holds one kind of outing, the
-    /// newest first. `picked` is the run chosen in History, which takes its row.
-    public static func offers(from history: [RunHistoryItem], plannedMetres: Double?, activity: ActivityType, isIndoor: Bool? = nil, pace: Double,
+    /// In the order they are listed. `history` holds one kind of outing, indoors
+    /// or out, the newest first. `picked` is the run chosen in History, which takes its row.
+    public static func offers(from history: [RunHistoryItem], target: WorkoutTarget, activity: ActivityType, isIndoor: Bool = false, pace: Double,
                               picked: String? = nil, now: Date, calendar: Calendar) -> [GhostOffer] {
-        let history = among(history, isIndoor: isIndoor)
         var offers: [GhostOffer] = []
         if let last = history.first {
             offers.append(.init(row: .lastTime, name: RaceWords.lastTime,
@@ -43,7 +36,7 @@ public enum GhostChoices {
                                 secondsPerKilometre: usual, item: nil))
         }
         // The only run there is would be both the last and the best.
-        if history.count > 1, let kind = MedalKind(activity, isIndoor: isIndoor == true), let best = best(history, plannedMetres: plannedMetres, kind: kind) {
+        if history.count > 1, let kind = MedalKind(activity, isIndoor: isIndoor), let best = best(history, plannedMetres: target.metres, kind: kind) {
             offers.append(.init(row: .best, name: RaceWords.best(best.distance, kind: kind),
                                 detail: RaceWords.day(best.item.startedAt, now: now, calendar: calendar),
                                 secondsPerKilometre: best.item.secondsPerKilometre, item: best.item))
@@ -57,9 +50,12 @@ public enum GhostChoices {
                                     secondsPerKilometre: nil, item: nil))
             }
         }
-        offers.append(.init(row: .setPace, name: RaceWords.setPace,
-                            detail: plannedMetres.map { RaceWords.finish(pace: pace, metres: $0) } ?? RaceWords.steps(JourneyKit.kit(for: activity).pace),
-                            secondsPerKilometre: pace, item: nil))
+        let ofPace = switch target {
+        case .metres(let metres): RaceWords.finish(pace: pace, metres: metres)
+        case .seconds(let seconds): RaceWords.reach(pace: pace, seconds: seconds)
+        case .none: RaceWords.steps(JourneyKit.kit(for: activity).pace)
+        }
+        offers.append(.init(row: .setPace, name: RaceWords.setPace, detail: ofPace, secondsPerKilometre: pace, item: nil))
         offers.append(.init(row: .nobody, name: RaceWords.nobody, detail: RaceWords.justTheRoad, secondsPerKilometre: nil, item: nil))
         return offers
     }
@@ -106,8 +102,8 @@ public enum GhostChoices {
         return metres - ghost.metres(atRaceSeconds: raceSeconds, you: metres)
     }
 
-    /// The last ten runs' whole time over their whole distance.
-    private static func usual(_ history: [RunHistoryItem]) -> Double? {
+    /// The last ten runs' whole time over their whole distance, in seconds a kilometre. Nil before there are two.
+    public static func usual(_ history: [RunHistoryItem]) -> Double? {
         let runs = history.prefix(usualRuns)
         guard runs.count > 1 else { return nil }
         return runs.reduce(0) { $0 + $1.raceSeconds } / runs.reduce(0) { $0 + $1.distanceMetres } * 1_000

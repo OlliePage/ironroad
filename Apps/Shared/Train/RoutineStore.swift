@@ -31,7 +31,7 @@ final class RoutineStore {
     struct Notice: Equatable {
         let id = UUID()
         let kind: RoutineNotice
-        var canUndo: Bool { [.exerciseRemoved, .routineDeleted, .versionDeleted].contains(kind) }
+        var canUndo: Bool { RoutineStore.canUndo(kind) }
         /// Seconds it stays.
         var time: Double { canUndo ? 6 : 4.2 }
     }
@@ -45,8 +45,12 @@ final class RoutineStore {
         case routine(RoutineDocument)
     }
 
+    private nonisolated static func canUndo(_ kind: RoutineNotice) -> Bool { [.exerciseRemoved, .routineDeleted, .hevysNow].contains(kind) }
+
     private(set) var page: Page?
     private(set) var notice: Notice?
+    /// The routine whose newer version in Hevy has been answered since the list was last read.
+    private(set) var answeredID: String?
 
     /// A page that draws routines is out of date: after a change, and again
     /// with `isSaved` once the server has it.
@@ -86,6 +90,7 @@ final class RoutineStore {
         (timers, sending, saves, deleted, removed) = ([:], [:], [:], [], nil)
         page = nil
         asked = nil
+        answeredID = nil
         notice = nil
         hasSaidUnsaved = false
         self.scope = scope
@@ -114,14 +119,21 @@ final class RoutineStore {
                 setCount: own.workingSetCount, minutes: RoutineEdits.minutes(own.exercises, recentSeconds: card.minutes.map { [Double($0) * 60] } ?? []),
                 lastXP: card.lastXP, lastDoneAt: card.lastDoneAt, skills: card.skills, templateIDs: own.exercises.map(\.templateID),
                 inReach: card.inReach,
-                recordInReach: card.recordInReach.flatMap { record in own.exercises.contains { $0.templateID == record.templateID } ? record : nil })
+                recordInReach: card.recordInReach.flatMap { record in own.exercises.contains { $0.templateID == record.templateID } ? record : nil },
+                isFromHevy: card.isFromHevy ?? (card.source == "hevy"), isNewerInHevy: card.isNewerInHevy, folderID: card.folderID)
         }
         return TrainHomePayload(schemaVersion: home.schemaVersion, parts: home.parts, suggested: home.suggested.flatMap(card),
-                                routines: home.routines.compactMap(card), problem: home.problem, fetchedAt: home.fetchedAt)
+                                routines: home.routines.compactMap(card), problem: home.problem, fetchedAt: home.fetchedAt, folders: home.folders)
     }
 
     /// The list has been read again, so it no longer has what was deleted.
-    func listWasRead() { deleted = [] }
+    func listWasRead() {
+        deleted = []
+        answeredID = nil
+    }
+
+    /// Hevy's newer version, as a page that only shows it.
+    func page(of version: HevyVersionPayload) -> Page { make(version.start.routine, version.start, unpriced: []) }
 
     // MARK: - The page
 
@@ -331,12 +343,17 @@ final class RoutineStore {
 
     // MARK: - Deleting it
 
-    /// Only one of the player's own, or a ready-made one. Nothing goes until the
-    /// server has said so, because a routine that came back would be worse.
-    /// True once it is gone.
+    /// Any routine. Nothing goes until the server has said so, because a routine
+    /// that came back would be worse. True once it is gone.
     func delete() async -> Bool {
-        guard let page, !page.isHevys else { return false }
-        let document = page.document, asked = scope
+        guard let page else { return false }
+        let asked = scope
+        // Hevy's would stand in its place again if the player's version of it had not gone first.
+        if page.document.sourceRoutineID != nil, saves[page.document.id]?.hasUnsent == true, await settled() == nil {
+            if asked == scope { failedToDelete(page.document.id) }
+            return false
+        }
+        let document = self.page?.document ?? page.document
         timers.removeValue(forKey: document.id)?.cancel()
         // One on its way would bring it back.
         await sending[document.id]?.value
@@ -355,9 +372,120 @@ final class RoutineStore {
         deleted.insert(document.id)
         removed = .routine(document)
         self.page = nil
-        say(document.sourceRoutineID == nil ? .routineDeleted : .versionDeleted)
+        say(.routineDeleted)
         changed(true)
         return true
+    }
+
+    // MARK: - Its folder, and Hevy's version of it
+
+    /// The server knows a routine by its own ID once a change to it has gone,
+    /// and by Hevy's until then.
+    private func settled() async -> (id: String, client: SkillsAPIClient)? {
+        guard let page, let client = services.client() else { return nil }
+        let document = page.document, asked = scope
+        if saves[document.id]?.hasUnsent == true {
+            timers.removeValue(forKey: document.id)?.cancel()
+            await sending[document.id]?.value
+            await send(document.id)
+        }
+        guard asked == scope, saves[document.id]?.hasUnsent != true else { return nil }
+        return (document.id, client)
+    }
+
+    /// Nothing moves until the server has said so. True once it has.
+    func move(to place: RoutineMoveRequest.Place) async -> Bool {
+        let asked = scope
+        guard let (id, client) = await settled() else {
+            if asked == scope { say(.notMoved) }
+            return false
+        }
+        do {
+            let folder = try await client.moveRoutine(id: id, to: place)
+            guard asked == scope else { return false }
+            say(.moved(folder?.title))
+            changed(true)
+            return true
+        } catch {
+            if asked == scope { notDone(error, id, .notMoved) }
+            return false
+        }
+    }
+
+    /// Why a move or an answer did not go through: `kind` where there was no signal.
+    private func notDone(_ error: any Error, _ id: String, _ kind: RoutineNotice) {
+        switch error {
+        case is XPForecastRoutineIsGone:
+            if page?.document.id == id { page = nil }
+            deleted.insert(id)
+            say(.deletedElsewhere)
+            changed(true)
+        case is RoutineRefused:
+            say(.refused)
+            changed(true)
+        default: say(kind)
+        }
+    }
+
+    /// Nil with no signal, which it says, and when none waits any more. Then it
+    /// has been answered: on another device, or here with the reply lost.
+    func readHevysVersion() async -> HevyVersionPayload? {
+        let asked = scope
+        guard let id = page?.document.id, let client = services.client() else { return nil }
+        do {
+            let version = try await client.hevysVersion(id: id, energy: services.energy())
+            return asked == scope ? version : nil
+        } catch is XPForecastRoutineIsGone {
+            if asked == scope { await readAnswered(id, client) }
+        } catch {
+            if asked == scope { say(.notOpened) }
+        }
+        return nil
+    }
+
+    /// A page that kept the player's version after Hevy's was taken would lose the next change to it.
+    private func readAnswered(_ id: String, _ client: SkillsAPIClient) async {
+        let asked = scope
+        if saves[id]?.hasUnsent != true, let start = try? await client.trainStart(routineID: id, energy: services.energy()),
+           asked == scope, let page, page.document.id == id, start.routineID != id {
+            took(start, inPlaceOf: page.document)
+            say(.hevysNow)
+        }
+        if asked == scope { changed(true) }
+    }
+
+    /// Hevy's is the routine now, and Undo brings the player's own back.
+    private func took(_ start: TrainStartPayload, inPlaceOf mine: RoutineDocument) {
+        timers.removeValue(forKey: mine.id)?.cancel()
+        saves[mine.id] = nil
+        try? services.files.removeRoutine(id: mine.id, scope: scope)
+        removed = .routine(mine)
+        services.files.keep(start: start, scope: scope)
+        guard page?.document.id == mine.id else { return }
+        asked = start.routineID
+        page = make(start.routine, start, unpriced: [])
+    }
+
+    enum HevyAnswer { case done, changedAgain, notDone }
+
+    /// Takes Hevy's version in place of the player's own, or keeps theirs. With
+    /// no signal the page stays as it was, and the same answer may be sent again.
+    func answerHevy(takes: Bool, version: HevyVersionPayload) async -> HevyAnswer {
+        let asked = scope
+        guard let (id, client) = await settled(), let mine = page?.document else {
+            if asked == scope { say(.notChanged) }
+            return .notDone
+        }
+        do { try await client.answerHevy(id: id, takes: takes, revision: version.revision) } catch {
+            if asked == scope { notDone(error, id, .notChanged) }
+            return error is RoutineRefused ? .changedAgain : .notDone
+        }
+        guard asked == scope else { return .notDone }
+        if takes { took(version.start, inPlaceOf: mine) }
+        answeredID = id
+        say(takes ? .hevysNow : .yoursStays)
+        changed(true)
+        return .done
     }
 
     private func failedToDelete(_ id: String) {
@@ -374,11 +502,12 @@ final class RoutineStore {
             clearNotice()
             edit { $0.exercises = exercises }
         case .routine(let document):
-            let asked = scope
+            let asked = scope, isVersion = notice?.kind == .hevysNow
             guard let client = services.client() else { return }
             fading?.cancel()
+            var back = document
             do {
-                _ = try await client.restoreRoutine(id: document.id)
+                back = try await client.restoreRoutine(id: document.id)
             } catch is XPForecastRoutineIsGone where document.isOwn {
                 // It was deleted before the server ever had it.
                 guard asked == scope else { return }
@@ -396,6 +525,12 @@ final class RoutineStore {
             guard asked == scope else { return }
             deleted.remove(document.id)
             clearNotice()
+            // Theirs again on the page that shows Hevy's.
+            if isVersion, let page, page.document.id == document.sourceRoutineID {
+                self.asked = back.id
+                replace(page, with: back)
+                keepForStart(back)
+            }
             changed(true)
         }
     }
@@ -403,7 +538,7 @@ final class RoutineStore {
     // MARK: - What the page says
 
     private func say(_ kind: RoutineNotice) {
-        if ![.exerciseRemoved, .routineDeleted, .versionDeleted].contains(kind) { removed = nil }
+        if !Self.canUndo(kind) { removed = nil }
         notice = Notice(kind: kind)
         fade()
     }

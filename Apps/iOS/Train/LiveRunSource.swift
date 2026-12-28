@@ -61,7 +61,7 @@ final class LiveRunSource: RunSource {
 
     func refusals(for kind: WorkoutRecordingKind) -> [String] {
         var lines: [String] = []
-        if !kind.isIndoor, RunRecording.measures, GPSDistanceSource.isRefused {
+        if kind.isMeasured, RunRecording.measures, GPSDistanceSource.isRefused {
             lines.append(RunCopy.locationIsOff(on: DeviceWords.kind))
         }
         if HKHealthStore.isHealthDataAvailable(), HKHealthStore().authorizationStatus(for: .workoutType()) == .sharingDenied {
@@ -78,24 +78,22 @@ final class LiveRunSource: RunSource {
 
     var race: RaceActions { RaceActions(step: run.stepGhost, choose: { [run] in run.race($0) }, medals: { [run] in run.race(medals: $0) }) }
 
-    /// Past runs are only of use where a run is measured.
-    func runsToRace(_ kind: WorkoutRecordingKind) -> RunsToRace? {
-        guard RunRecording.measures else { return nil }
-        return RunsToRace(activity: kind.activity, isIndoor: kind.racesIndoor, plannedMetres: nil, services: .init(
-            client: client, scope: { [run] in run.player }, health: { await HealthRunTrack.read($0, kind.activity) }))
+    var measures: Bool { RunRecording.measures }
+
+    func runsToRace(_ activity: ActivityType) -> RunsToRace? {
+        RunsToRace(activity: activity, target: .none, services: .init(
+            client: client, scope: { [run] in run.player }, health: { await HealthRunTrack.read($0, activity) }))
     }
 
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {
-        _ = await run.start(aim.kind, plannedMetres: aim.plannedMetres, against: ghost, medals: medals)
+        _ = await run.start(aim.kind, target: aim.target, against: ghost, medals: medals)
     }
 
     /// What the finish sets this run beside. With no answer, or no earlier one, it has nothing.
     func readBefore() async {
         guard let body = run.body ?? run.ending, before?.runID != body.runID,
-              // The last ride of its sort may be behind many of the other.
-              let page = try? await client()?.activityHistory(kind: body.activity, limit: body.kind.racesIndoor == nil ? 5 : 50),
-              let item = GhostChoices.among(page.items, isIndoor: body.kind.racesIndoor).first(where: { $0.startedAt < body.clock.startedAt })
-        else { return }
+              let page = try? await client()?.activityHistory(kind: body.activity, limit: 20),
+              let item = ExercisePageCopy.own(body.kind, in: page.items).first(where: { $0.startedAt < body.clock.startedAt }) else { return }
         before = (body.runID, item)
     }
 

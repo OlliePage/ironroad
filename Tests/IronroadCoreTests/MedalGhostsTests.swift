@@ -15,7 +15,7 @@ import Testing
     private static let holders = GhostChoices.medals(from: history, plannedMetres: 6_000, kind: .running)?.holders ?? []
 
     private func ghost(_ row: GhostOffer.Row) -> Ghost? {
-        GhostChoices.offers(from: Self.history, plannedMetres: 6_000, activity: .running, pace: 335, picked: "silver", now: Self.start, calendar: .current)
+        GhostChoices.offers(from: Self.history, target: .metres(6_000), activity: .running, pace: 335, picked: "silver", now: Self.start, calendar: .current)
             .first { $0.row == row }.flatMap { GhostChoices.ghost(for: $0, track: nil, activity: .running) }
     }
 
@@ -46,7 +46,7 @@ import Testing
         #expect(MedalGhosts.withYou(Self.holders, ghost: ghost(.setPace)) == nil && MedalGhosts.withYou(Self.holders, ghost: nil) == nil)
         let race = race([.gold, .silver], ghost: ghost(.best), seconds: 600), instant = race.instant(atRaceSeconds: 600)
         #expect(instant.ghosts.map(\.medal) == [.gold, .silver] && instant.ghosts.map(\.isMain) == [true, false])
-        #expect(race.strip(instant).ghost == nil && race.strip(instant).medals.map(\.medal) == [.gold, .silver])
+        #expect(race.strip(instant, flagMetres: 6_000).ghost == nil && race.strip(instant, flagMetres: 6_000).medals.map(\.medal) == [.gold, .silver])
     }
 
     @Test("Switched on at ten minutes, it is where its own run was then")
@@ -79,7 +79,7 @@ import Testing
         for second in 1...2_010 {
             read(&race, second, 335)
             guard second.isMultiple(of: 3) else { continue }
-            let instant = race.instant(atRaceSeconds: Double(second)), strip = race.strip(instant), places = strip.places(width: 342)
+            let instant = race.instant(atRaceSeconds: Double(second)), strip = race.strip(instant, flagMetres: 6_000), places = strip.places(width: 342)
             let frame = JourneyFrame(instant, kit: .running, width: 402, height: 318)
             #expect(frame.ghosts.count + frame.edges.count == 4 && places.count == 3)
             for ghost in instant.medals {

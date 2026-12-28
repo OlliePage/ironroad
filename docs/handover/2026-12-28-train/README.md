@@ -100,11 +100,15 @@ sending older outings with real Health history now runs are on; the empty bar on
 a Train workout; the routine picker's Refresh waiting three times ten seconds; "20 sets" counting warm-ups; the run panel going
 stale after 30 seconds; `RestRoadScreenTests` flaking at width 402; `PhoneResultsOnTwoDevicesTests` using a fixed 15 January 2027 time.
 
-## Questions only Ollie can answer (asked, not answered; nothing waits)
+## Ollie's answers of 28 December 2026, evening
 
-1. Do the maps look like maps somebody drew of those runs? (slice 16 only)
-2. Keep the small muscle marks on the XP line while lifting? Recommended: remove.
-3. List finished exercises at the foot of the iPhone screen, so a mistake can be fixed? Recommended: yes.
+Written on [the page of four questions](https://claude.ai/artifact/RNXY5Yw94aiLnSzPkLuR5S) and copied from it. The programme's section
+"Answered by Ollie, 28 December 2026" says where each is built.
+
+1. The small muscle marks on the XP line: "A". **They stay.** (Claude had recommended removing them.)
+2. Finished exercises on the iPhone screen: "B". **They are listed at the bottom, in green.** Card `sh-train-finished-list`.
+3. What to build next: "All of it in parallel."
+4. The maps: **not answered, so slice 16 is not approved.** Ollie asked how the red mountains scale. See slice 16's plan, "Held".
 
 Before Train opens to anyone but Ollie, a decision on what it stores about other people is owed.
 

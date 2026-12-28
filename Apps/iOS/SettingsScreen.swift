@@ -10,6 +10,7 @@ struct SettingsScreen: View {
     let decayPauseStore: PhoneDecayPauseStore?
     let fadingSpeedStore: PhoneFadingSpeedStore?
     let lockScreenPanel: TrainPanelHost?
+    let nearbyHeart: NearbyHeart?
     let hevySwitch: PhoneHevySwitchStore?
     let workoutHistory: PhoneAdventureLogViewModel?
     /// False for a player who has no TRAIN yet.
@@ -52,6 +53,7 @@ struct SettingsScreen: View {
         decayPauseStore: PhoneDecayPauseStore? = nil,
         fadingSpeedStore: PhoneFadingSpeedStore? = nil,
         lockScreenPanel: TrainPanelHost? = nil,
+        nearbyHeart: NearbyHeart? = nil,
         hevySwitch: PhoneHevySwitchStore? = nil,
         workoutHistory: PhoneAdventureLogViewModel? = nil,
         logsHere: Bool = true
@@ -63,6 +65,7 @@ struct SettingsScreen: View {
         self.decayPauseStore = decayPauseStore
         self.fadingSpeedStore = fadingSpeedStore
         self.lockScreenPanel = lockScreenPanel
+        self.nearbyHeart = nearbyHeart
         self.hevySwitch = hevySwitch
         self.workoutHistory = workoutHistory
         self.logsHere = logsHere
@@ -108,7 +111,8 @@ struct SettingsScreen: View {
         if decayPauseStore == nil { missing.insert(.decay) }
         if fadingSpeedStore == nil || skillModel == nil { missing.insert(.fadingSpeed) }
         if skillModel == nil || syncStatus == nil { missing.insert(.diagnostics) }
-        return SettingsList(missing: missing, showsLockScreenPanel: lockScreenPanel?.isOffered == true)
+        return SettingsList(missing: missing, showsLockScreenPanel: lockScreenPanel?.isOffered == true,
+                            showsPadHeart: nearbyHeart?.isOffered == true)
     }
 
     var body: some View {
@@ -180,6 +184,7 @@ struct SettingsScreen: View {
             // Draws its own line above itself, and nothing at all without a Watch.
             if let watchGrantKeeper { SettingsWatchChangesRow(keeper: watchGrantKeeper) }
         case .lockScreenPanel: if let lockScreenPanel { SettingsLockScreenPanelRow(panel: lockScreenPanel) }
+        case .padHeart: if let nearbyHeart { SettingsNearbyHeartRow(heart: nearbyHeart) }
         case .welcome:
             Button { openWelcome() } label: {
                 settingsRow(SettingsCopy.welcomeTitle, detail: SettingsCopy.welcomeDetail, icon: "play")

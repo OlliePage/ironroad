@@ -51,6 +51,17 @@ struct RunDistanceFilterTests {
         #expect(filter.take(Self.fix(3, 6)).metres < 10)
     }
 
+    @Test("A ride down a hill counts in full, where a runner's would be a jump", arguments: [1, 2, 3] as [UInt64])
+    func aFastDescentCounts(seed: UInt64) throws {
+        func metres(_ activity: ActivityType) throws -> Double {
+            var filter = RunDistanceFilter(activity: activity)
+            return try #require(Self.run(0...40, seed: seed, speed: 25, filter: &filter) { (25 * $0, 0) }.last).metres
+        }
+        // The middle of five fixes is two seconds behind the newest.
+        #expect(try abs(metres(.cycling) - 950) < 40)
+        #expect(try metres(.running) < 700)
+    }
+
     @Test("Twelve laps of a track are 4,800 metres", arguments: [3.0, nil], [1, 2, 3] as [UInt64])
     func laps(speed: Double?, seed: UInt64) throws {
         var filter = RunDistanceFilter()
@@ -93,16 +104,6 @@ struct RunDistanceFilterTests {
         filter.resume(at: start + 200)
         #expect(filter.take(Self.fix(200, 800)).metres == before && filter.take(Self.fix(201, 803)).metres <= before + 3)
         #expect(filter.reading(at: start + 202).signal == .good)
-    }
-
-    @Test("Down a hill at 15 m/s counts on a ride, and on foot it is a fault")
-    func aFastDescentCounts() {
-        var ride = RunDistanceFilter(topSpeed: RunDistanceFilter.fastestRide), run = RunDistanceFilter()
-        for second in 0...60 {
-            let fix = Self.fix(Double(second), Double(second) * 15, speed: 15)
-            _ = (ride.take(fix), run.take(fix))
-        }
-        #expect(abs(ride.metres - 900) < 18 && run.metres < 850, "\(ride.metres), \(run.metres)")
     }
 
     @Test("Old and poor fixes are not used, and the total never falls")
@@ -232,6 +233,8 @@ struct RunPreviewTests {
         #expect(try Self.figures(still, 1_800).nextLevel == nil)
         let outdoors = try Self.base(Self.ride(isIndoor: false, metres: 20_000, seconds: 2_400, watts: 150), 2_400)
         #expect(outdoors.method == .performanceDistance && abs(outdoors.baseXP - 12_096) < 0.005)
+        // Before anything has said its watts or its way there is no figure to show.
+        #expect(RunPreview.read(Self.ride(isIndoor: true, metres: nil, seconds: 0), at: start + 60) == .noDistance)
     }
 
     @Test("A ride's next level is as far off as its watts bring it")
@@ -246,6 +249,29 @@ struct RunPreviewTests {
         let next = try #require(try ride(had: need - paid * 1.1).nextLevel)
         #expect(next.skill == .endurance && next.level == 62 && abs(next.metresAway - 1_350) < 1)
         #expect(try ride(had: need - paid * 1.1, metres: 400, seconds: 50).nextLevel == nil)
+    }
+
+    @Test("With no distance it is paid by its time, and only once it is finished")
+    func paidByItsTime() throws {
+        func total(_ activity: ActivityType, isIndoor: Bool, typed: Double?, seconds: Double) throws -> Double {
+            var body = RunBody(runID: UUID(), activity: activity, isIndoor: isIndoor, plannedMetres: nil, startedAt: start, distanceSource: .typed,
+                               figures: Self.player())
+            #expect(RunPreview.read(body, at: start + 60) == .noDistance)
+            body.clock.pause(at: start + seconds)
+            (body.finishPressedAt, body.typedMetres) = (start + seconds, typed)
+            return try Self.figures(body, seconds).total
+        }
+        func scored(_ activity: ActivityType, _ metres: Double?, _ seconds: Double, _ method: ActivityScoreMethod) throws -> Double {
+            let score = try ActivityScoring.score(.init(activity: activity, source: .health, activeSeconds: seconds, distanceMetres: metres), version: .v9)
+            #expect(score.method == method)
+            return try WorkoutScoring.grade(baseXPBySkill: score.skillShares, version: .v9, totalsBefore: [:]).progressionBeforeEnergy.values.reduce(0, +)
+        }
+        let swim = try total(.swimming, isIndoor: true, typed: nil, seconds: 1_200)
+        #expect(try swim > 0 && abs(swim - scored(.swimming, nil, 1_200, .durationEstimate)) < 0.001)
+        #expect(try abs(total(.swimming, isIndoor: true, typed: 1_200, seconds: 1_680) - scored(.swimming, 1_200, 1_680, .performanceDistance)) < 0.001)
+        // How far a gym bike says it went is kept, and earns nothing.
+        #expect(try total(.cycling, isIndoor: true, typed: 8_000, seconds: 1_200) == total(.cycling, isIndoor: true, typed: nil, seconds: 1_200))
+        #expect(try total(.cycling, isIndoor: false, typed: 8_000, seconds: 1_200) != total(.cycling, isIndoor: true, typed: 8_000, seconds: 1_200))
     }
 
     @Test("The next level is as far away as it proves to be")

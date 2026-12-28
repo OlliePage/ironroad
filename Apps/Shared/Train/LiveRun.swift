@@ -26,6 +26,12 @@ final class LiveRun {
         var heartReference: () -> CardioXP.HeartRateReference? = { nil }
         /// Asks for what the first run needs, before its clock starts.
         var prepare: (_ kind: WorkoutRecordingKind) async -> Void = { _ in }
+        /// Says that the time set is up where the app is away or closed by then.
+        var timeAlert: (any RestAlerting)?
+        /// Asks to be allowed to, before a run that has a time and before no other.
+        var askForAlerts: () async -> Void = {}
+        /// The time is up and the app is here, so it says so itself.
+        var timeIsUp: () -> Void = {}
         /// The result with this ID belongs to the finish on screen, and no
         /// longer does.
         var claim: (_ activityID: String) -> Void = { _ in }
@@ -140,7 +146,7 @@ final class LiveRun {
             revision = draft.revision
             body = draft.body
             problem = nil
-            services.trial?.add(.session(.takenUpAgain), at: now)
+            note(.session(.takenUpAgain), at: now)
             await takeUpAgain()
         } catch {
             problem = .couldNotOpen
@@ -160,10 +166,17 @@ final class LiveRun {
         // Heard before Health is, because a run is measured without Health.
         listen(taken)
         tick()
+        setTimeAlert()
         await distance?.start(from: taken.metres ?? 0, at: now)
         if taken.clock.isPaused { distance?.pause(at: now) }
         _ = await services.recorder.recover()
         if body?.figures == nil { await readFigures() }
+    }
+
+    /// Written down about the run in hand.
+    private func note(_ event: TrialEvent, at: Date) {
+        guard let body else { return }
+        services.trial?.add(event, at: at, of: body.clock.startedAt)
     }
 
     private func readUnsent() { unsent = ((try? services.files.unsentRuns(scope: scope)) ?? []).map(\.body).filter(Self.isWaiting) }
@@ -200,35 +213,39 @@ final class LiveRun {
     // MARK: - Running
 
     /// START. False when a workout is going already, which is brought forward instead.
-    func start(_ kind: WorkoutRecordingKind, plannedMetres: Double?, against ghost: Ghost? = nil, medals: [MedalGhost] = []) async -> Bool {
+    func start(_ kind: WorkoutRecordingKind, target: WorkoutTarget, against ghost: Ghost? = nil, medals: [MedalGhost] = []) async -> Bool {
         guard services.canRecord, body == nil, !isStarting else { return false }
         isStarting = true
         defer { isStarting = false }
         guard placeIsFree() else { return false }
         let asked = scope
         await services.prepare(kind)
+        if target.seconds != nil { await services.askForAlerts() }
         // Reading the question can take a while.
         guard asked == scope, placeIsFree() else { return false }
         leaveFinish()
         let at = now, runID = UUID()
-        var started = RunBody(runID: runID, activity: kind.activity, isIndoor: kind.isIndoor, plannedMetres: plannedMetres, startedAt: at,
-                              distanceSource: .typed)
+        var started = RunBody(runID: runID, activity: kind.activity, isIndoor: kind.isIndoor, plannedMetres: target.metres,
+                              plannedSeconds: target.seconds, startedAt: at, distanceSource: .typed)
         listen(started)
         if let distance { started.distanceSource = distance.kind }
         // With no distance the road still moves, and there is nobody on it.
-        started.race = RaceState(activity: kind.activity, plannedMetres: plannedMetres, ghost: distance == nil ? nil : ghost,
-                                 medals: distance == nil ? [] : medals)
+        if kind.hasRoad {
+            started.race = RaceState(activity: kind.activity, plannedMetres: target.metres, ghost: distance == nil ? nil : ghost,
+                                     medals: distance == nil ? [] : medals)
+        }
         body = started
         write()
+        setTimeAlert()
         services.trial?.begin(kind: kind.activity.rawValue + (kind.isIndoor ? " indoor" : ""), startedAt: at)
-        services.trial?.add(.session(.started), at: at)
+        note(.session(.started), at: at)
         showPreview()
         moved?(.turned)
         Task { await readFigures() }
         await distance?.start(from: 0, at: at)
         await services.recorder.start(kind: kind, workoutID: runID.uuidString.lowercased(), at: at)
         if case .lost(let loss) = services.recorder.state {
-            services.trial?.add(.session(loss == .refused ? .lostRefused : loss == .anotherApp ? .lostToAnotherApp : .lostFailed), at: now)
+            services.trial?.add(.session(loss == .refused ? .lostRefused : loss == .anotherApp ? .lostToAnotherApp : .lostFailed), at: now, of: at)
         }
         // Paused, finished or thrown away while Apple was still starting.
         if body?.runID != runID { await services.recorder.discard() } else if body?.clock.isPaused == true { services.recorder.pause(at: now) }
@@ -277,7 +294,7 @@ final class LiveRun {
         guard body != nil, !isFinishing else { return }
         if signal != reading.signal {
             signal = reading.signal
-            services.trial?.add(.signal(.init(rawValue: reading.signal.rawValue) ?? .lost), at: reading.at)
+            note(.signal(.init(rawValue: reading.signal.rawValue) ?? .lost), at: reading.at)
         }
         switch reading.signal {
         case .looking, .refused: return
@@ -285,7 +302,7 @@ final class LiveRun {
         }
         if reading.signal == .good {
             if let last = lastDistanceAt, reading.at.timeIntervalSince(last) > 15 {
-                services.trial?.add(.gap(.distance, seconds: Int(reading.at.timeIntervalSince(last))), at: reading.at)
+                note(.gap(.distance, seconds: Int(reading.at.timeIntervalSince(last))), at: reading.at)
             }
             lastDistanceAt = reading.at
         }
@@ -316,7 +333,7 @@ final class LiveRun {
         // The time up to now belongs to the zone before it.
         tick()
         if let last = heart?.at, reading.at.timeIntervalSince(last) > 15 {
-            services.trial?.add(.gap(.heart, seconds: Int(reading.at.timeIntervalSince(last))), at: reading.at)
+            note(.gap(.heart, seconds: Int(reading.at.timeIntervalSince(last))), at: reading.at)
         }
         heart = reading
     }
@@ -332,10 +349,30 @@ final class LiveRun {
         showPreview()
         let worth: RunPreviewFigures? = if case .figures(let figures) = preview { figures } else { nil }
         let passed = body?.reachRace(at: now, isLooking: signal.map { $0 != .refused } ?? false, worth: worth) ?? []
+        sayTheTimeIsUp(after: next.clock.activeSeconds(at: now))
         if next.clock.activeSeconds(at: now) - writtenAt >= 10 { write() }
         let tookTheLead = next.race?.lead.isInFront == false && body?.race?.lead.isInFront == true
         moved?(tookTheLead ? .tookTheLead : passed.isEmpty ? .tick : .turned)
         services.ticked()
+    }
+
+    /// Once, when the time set has gone by. The run goes on until Finish.
+    private func sayTheTimeIsUp(after seconds: Double) {
+        guard let planned = body?.plannedSeconds, body?.toldTimeIsUp != true, seconds >= planned else { return }
+        body?.toldTimeIsUp = true
+        write()
+        // Long past, with the app closed until now, the notice has said it.
+        if RestTap.isDue(at: now, endsAt: now.addingTimeInterval(planned - seconds)) { services.timeIsUp() }
+    }
+
+    /// The notice for the end of the time set, by the clock as it goes now. None while the clock stands.
+    private func setTimeAlert() {
+        guard let body, let planned = body.plannedSeconds else { return }
+        if let end = body.timeIsUp(from: now) {
+            services.timeAlert?.set(endsAt: end, title: RunCopy.done(RunCopy.minutes(planned)), body: RunCopy.keepGoing)
+        } else {
+            services.timeAlert?.cancel()
+        }
     }
 
     /// Whether a zone can be told at all.
@@ -343,6 +380,11 @@ final class LiveRun {
 
     /// The zone the heart is in now, 1 to 5. Nil with no fresh reading.
     var heartZone: Int? { body.flatMap { zone($0, at: now) } }
+
+    /// Of a heart that is in no run of this device's: the iPhone's workout, which this Watch helps with.
+    func zone(of beats: Double) -> Int? {
+        services.heartReference().map { HeartZones.zone(beats: beats, reference: $0, constants: ScoringVersion.current.cardio) }
+    }
 
     private func zone(_ body: RunBody, at now: Date) -> Int? {
         guard let heart, heart.isFresh(at: now), let reference = services.heartReference() else { return nil }
@@ -376,9 +418,10 @@ final class LiveRun {
             body?.save = .finished
         }
         write()
+        setTimeAlert()
         services.recorder.pause(at: at)
         distance?.pause(at: at)
-        services.trial?.add(.session(event), at: at)
+        note(.session(event), at: at)
         moved?(.turned)
     }
 
@@ -393,9 +436,10 @@ final class LiveRun {
         body?.resumeRace(at: at)
         if let metres = body?.metres { body?.reach(metres, at: at) }
         write()
+        setTimeAlert()
         services.recorder.resume(at: at)
         distance?.resume(at: at)
-        services.trial?.add(.session(event), at: at)
+        note(.session(event), at: at)
         showPreview()
         moved?(.turned)
     }
@@ -428,7 +472,7 @@ final class LiveRun {
     /// Finish. Reading the page is a pause, so Keep going costs only the race.
     func finish() async {
         guard body != nil, !isFinishing else { return }
-        if let last = lastDistanceAt { services.trial?.add(.age(.distance, seconds: Int(now.timeIntervalSince(last))), at: now) }
+        if let last = lastDistanceAt { note(.age(.distance, seconds: Int(now.timeIntervalSince(last))), at: now) }
         stand(.finished)
         showPreview()
         await readFigures()
@@ -506,7 +550,7 @@ final class LiveRun {
             problem = .couldNotWrite
             return
         }
-        services.trial?.add(.session(.discarded), at: now)
+        note(.session(.discarded), at: now)
         forget()
         try? FileManager.default.removeItem(at: services.files.routeFile(run.runID, scope: scope))
         await services.recorder.discard()
@@ -514,6 +558,7 @@ final class LiveRun {
 
     private func forget() {
         stopListening()
+        if body?.plannedSeconds != nil { services.timeAlert?.cancel() }
         body = nil
         revision = 0
         writtenAt = 0
@@ -597,7 +642,7 @@ final class LiveRun {
     /// The scene has gone to the back, or has come to the front.
     func went(away: Bool) {
         guard body != nil else { return }
-        services.trial?.add(.app(away ? .asleep : .awake), at: now)
+        note(.app(away ? .asleep : .awake), at: now)
         tick()
         if away { write() }
     }

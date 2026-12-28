@@ -31,11 +31,12 @@ public enum RunPreview {
     /// While it runs a figure never falls below what was shown before
     /// (`RunBody.keep`). From Finish on it is the true one.
     public static func read(_ body: RunBody, at now: Date) -> Answer {
-        // A ride indoors is not paid by its distance, so it needs none.
-        guard body.distance != nil || body.isPaidByPower else { return .noDistance }
+        let isFinished = body.finishPressedAt != nil
+        // One with no distance is paid by its time, once that is all there is to
+        // know. A ride indoors needs none, once anything has said its watts.
+        guard isFinished || body.distance != nil || body.isPaidByPower && body.averageWatts != nil else { return .noDistance }
         let metres = body.distance ?? 0
         guard let player = body.figures, let version = ScoringVersion.supported(id: player.scoringVersion) else { return .waiting }
-        let isFinished = body.finishPressedAt != nil
         let seconds = body.clock.activeSeconds(at: body.end(at: now))
         let paid: Paid
         do {
@@ -72,17 +73,20 @@ public enum RunPreview {
                             version: ScoringVersion) throws -> Paid? {
         func score(_ metres: Double, _ seconds: Double) throws -> ActivityScore? {
             let score = try ActivityScoring.score(body.evidence(metres: metres, activeSeconds: seconds), version: version)
-            // A ride indoors with no watts is paid by its time, at half.
-            let isPaid = body.isPaidByPower ? [.performancePower, .durationEstimate].contains(score.method) : score.method == .performanceDistance
-            return isPaid ? score : nil
+            return switch score.method {
+            case .performanceDistance, .performancePower: score
+            // By its time, with nothing better to go by.
+            case .durationEstimate where body.isPaidByPower || body.finishPressedAt != nil: score
+            default: nil
+            }
         }
-        guard metres > 0 || body.isPaidByPower, seconds > 0 else {
+        guard seconds > 0, metres > 0 || body.isPaidByPower || body.finishPressedAt != nil else {
             return body.finishPressedAt == nil ? Paid(xp: [:], lead: body.lead ?? .endurance) : nil
         }
         guard let now = try score(metres, seconds) else { return nil }
         var base = now.skillShares
         // A run that is planned longer than ten minutes trains Endurance from its first step.
-        if body.finishPressedAt == nil, let planned = body.plannedMetres, metres > 0, planned > metres,
+        if body.finishPressedAt == nil, metres > 0, let planned = body.wholeMetres(metres: metres, seconds: seconds), planned > metres,
            let whole = try score(planned, seconds * planned / metres), whole.baseXP > 0 {
             base = whole.skillShares.mapValues { $0 * now.baseXP / whole.baseXP }
         }

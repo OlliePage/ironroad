@@ -2,20 +2,28 @@ import Foundation
 
 /// How a pace is told and stepped.
 public enum PaceUnit: Sendable, Equatable {
+    case perKilometre, per500Metres, per100Metres
     /// A ride is told by its speed. Its values are seconds a kilometre too, so that a race knows only one kind.
-    case perKilometre, per500Metres, kilometresPerHour
+    case kilometresPerHour
 
     public static let step = 5.0
     /// Seconds a kilometre, from the quickest pace that can be set to the slowest.
     public static let limits = 150.0...900.0
 
     /// Seconds a kilometre to one press. A row goes by whole seconds for 500 m.
-    private var press: Double { self == .perKilometre ? Self.step : 2 }
+    private var press: Double {
+        switch self {
+        case .per500Metres: 2
+        case .per100Metres: 10
+        case .perKilometre, .kilometresPerHour: Self.step
+        }
+    }
     /// Of a ride, 5 to 60 km/h.
     public var range: ClosedRange<Double> {
         switch self {
         case .perKilometre: Self.limits
         case .per500Metres: 150...600
+        case .per100Metres: 600...3_000
         case .kilometresPerHour: 60...720
         }
     }
@@ -44,24 +52,28 @@ public enum PaceUnit: Sendable, Equatable {
 
     public func metresPerSecond(_ seconds: Double) -> Double { 1_000 / seconds }
 
-    /// "5:30", from seconds a kilometre in any unit, or "30.0" for a ride.
+    /// "5:30", from seconds a kilometre in every unit, or "30.0" for a ride.
     public func figure(_ seconds: Double) -> String {
         switch self {
         case .perKilometre: return DiaryFormat.clock(seconds: seconds.rounded())
         case .per500Metres: return DiaryFormat.clock(seconds: (seconds / 2).rounded())
+        case .per100Metres: return DiaryFormat.clock(seconds: (seconds / 10).rounded())
         case .kilometresPerHour:
+            // Always with its tenth, so that the figure stands still while it changes.
             let tenths = Int((36_000 / seconds).rounded())
             return "\(tenths / 10).\(tenths % 10)"
         }
     }
-    /// "5:30 /km", "2:17 /500 m" or "30.0 km/h".
-    public func words(_ seconds: Double) -> String {
+    public var unit: String {
         switch self {
-        case .perKilometre: figure(seconds) + " /km"
-        case .per500Metres: figure(seconds) + " /500 m"
-        case .kilometresPerHour: figure(seconds) + " km/h"
+        case .perKilometre: "/km"
+        case .per500Metres: "/500 m"
+        case .per100Metres: "/100 m"
+        case .kilometresPerHour: "km/h"
         }
     }
+    /// "5:30 /km", "2:17 /500 m" or "30.0 km/h".
+    public func words(_ seconds: Double) -> String { figure(seconds) + " " + unit }
     /// Whether one pace is at least as quick as another, as the two are shown.
     public func isAsQuick(_ seconds: Double, as other: Double) -> Bool {
         self == .kilometresPerHour ? (36_000 / seconds).rounded() >= (36_000 / other).rounded() : seconds.rounded() <= other.rounded()
@@ -125,8 +137,11 @@ public struct JourneyKit: Sendable, Equatable {
     /// 2:30 for 500 m.
     public static let rowing = JourneyKit(figure: .boat, ground: .river, pace: .per500Metres, drawings: 4, metresPerCycle: 8.5,
                                           splitMetres: 1_000, headStartMetres: 20, usualSpeed: 500 / 150)
+    /// A swim is not drawn on its way. Of this only the speed and the pace's unit are used.
+    public static let swimming = JourneyKit(figure: .runner, ground: .road, pace: .per100Metres, drawings: 12, metresPerCycle: 2.2,
+                                            splitMetres: 1_000, headStartMetres: 9, usualSpeed: 100 / 150)
 
-    /// 25 km/h. The bicycle is the same indoors and out: a ride on a machine is drawn on the road as well.
+    /// 25 km/h. The bicycle is the same indoors and out: a ride on a gym bike is drawn on the road as well.
     public static let cycling = JourneyKit(figure: .bicycle, ground: .road, pace: .kilometresPerHour, drawings: 8, metresPerCycle: 6,
                                            splitMetres: 5_000, headStartMetres: 40, usualSpeed: 25 / 3.6, metresToOne: 4)
 
@@ -148,6 +163,7 @@ public struct JourneyKit: Sendable, Equatable {
         case .walking: .walking
         case .rowing: .rowing
         case .cycling: .cycling
+        case .swimming: .swimming
         default: .running
         }
     }

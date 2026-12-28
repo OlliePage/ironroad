@@ -22,12 +22,15 @@ final class WatchRun {
         var answer: (_ recordID: String, ActivityAnswer) -> Void = { _, _ in }
         /// Why this Watch cannot send just now, if that is not for want of signal.
         var obstacle: () -> WatchNotSent? = { nil }
+        /// What was written down about the runs here goes to the iPhone, if it is new.
+        var sendRecord: () -> Void = {}
         /// Without Health nothing measures a run here.
         var healthIsOff: () -> Bool = { false }
     }
 
     enum Page: Equatable { case setUp, going, paused, finish }
-    enum Drum: Equatable { case distance, pace }
+    /// What the crown turns before START: how far or how long, or the pace of a ghost.
+    enum Drum: Equatable { case target, pace }
 
     static let resultTries = 8, resultWait = Duration.seconds(20)
     static let rows = 200
@@ -40,7 +43,7 @@ final class WatchRun {
     private(set) var aim: RunAim?
     /// The list under "Run with" is open.
     var isChoosing = false
-    private(set) var lit = Drum.distance
+    private(set) var lit = Drum.target
     private(set) var isStarting = false
     private(set) var startProblem: String?
     /// The page with the figures, under the road.
@@ -59,6 +62,8 @@ final class WatchRun {
     private(set) var turnedAt: Date?
 
     @ObservationIgnored private let services: Services
+    /// The notice for the end of the time set, which only a Watch that is asleep by then needs.
+    @ObservationIgnored private let timeAlert: WatchRestAlert?
     @ObservationIgnored private var tap = OvertakeTap()
     @ObservationIgnored private var races: [ActivityType: RunsToRace] = [:]
     @ObservationIgnored private var isSettling = false
@@ -72,11 +77,16 @@ final class WatchRun {
         let bell = Bell()
         var live = live
         live.ticked = { bell.ring() }
+        live.timeIsUp = { services.haptic(.restOver) }
+        timeAlert = live.timeAlert as? WatchRestAlert
         self.live = LiveRun(live)
         player = live.scope()
         bell.ring = { [weak self] in self?.ticked() }
         session.pauseAsked = { [weak self] in self?.bothButtons() }
     }
+
+    /// Apple's session has begun, or is lost, and with it whether this Watch stays awake.
+    func sessionChanged() { timeAlert?.apply() }
 
     private var now: Date { services.now() }
     /// A board's photograph is of one moment. Everywhere else the time is the time.
@@ -113,7 +123,7 @@ final class WatchRun {
         var asks = RunsToRace.Services(client: services.client, scope: { [live] in live.player }, defaults: services.defaults, now: services.now,
                                        mostRuns: Self.rows)
         if let folder = services.racesFolder { asks.directory = folder }
-        let made = RunsToRace(activity: activity, plannedMetres: nil, services: asks)
+        let made = RunsToRace(activity: activity, target: .none, services: asks)
         races[activity] = made
         return made
     }
@@ -134,12 +144,13 @@ final class WatchRun {
         var aim = RunAim.kept(in: services.defaults)
         aim.kind = .init(activity: activity, isIndoor: services.defaults.bool(forKey: place("indoors", activity)))
         self.aim = aim
-        (lit, isChoosing, startProblem) = (.distance, false, nil)
+        (isChoosing, startProblem) = (false, nil)
         let races = runsToRace(activity)
-        races.plannedMetres = aim.plannedMetres
+        races.target = aim.target
         if let kept = services.defaults.string(forKey: place("with", activity)), let offer = offers(activity).first(where: { "\($0.row)" == kept }) {
             races.choose(offer.row)
         }
+        lightFirst()
     }
 
     func close() { (aim, isChoosing) = (nil, false) }
@@ -148,6 +159,25 @@ final class WatchRun {
         guard let kind = aim?.kind else { return }
         aim?.kind = .init(activity: kind.activity, isIndoor: isIndoor)
         aimed()
+    }
+
+    /// From a distance to a time, to no target, and round again.
+    func changeTarget() {
+        guard let choice = aim?.choice else { return }
+        let next: RunAim.Choice = switch choice {
+        case .distance: .time
+        case .time: .none
+        case .none: .distance
+        }
+        aim?.choice = next
+        aimed()
+        lightFirst()
+    }
+
+    /// The target, or with none the pace that was set.
+    private func lightFirst() {
+        guard let aim else { return }
+        lit = aim.drum == nil && runsToRace(aim.kind.activity).chosen == .setPace ? .pace : .target
     }
 
     func light(_ drum: Drum) {
@@ -160,14 +190,14 @@ final class WatchRun {
         services.defaults.set("\(row)", forKey: place("with", aim.kind.activity))
         isChoosing = false
         // Its pace is the next thing to turn.
-        lit = row == .setPace ? .pace : .distance
+        lit = row == .setPace ? .pace : .target
     }
 
-    /// The crown on the page before START. A notch upwards goes further, or faster.
+    /// The crown on the page before START. A notch upwards goes further, longer or faster.
     func turnAim(by notches: Int) {
         guard let kind = aim?.kind, !isChoosing else { return }
         switch lit {
-        case .distance:
+        case .target:
             aim?.step(notches)
             aimed()
         case .pace:
@@ -180,7 +210,7 @@ final class WatchRun {
         guard let aim else { return }
         aim.keep(in: services.defaults)
         services.defaults.set(aim.kind.isIndoor, forKey: place("indoors", aim.kind.activity))
-        runsToRace(aim.kind.activity).plannedMetres = aim.plannedMetres
+        runsToRace(aim.kind.activity).target = aim.target
     }
 
     var healthIsOff: Bool { services.healthIsOff() }
@@ -192,7 +222,7 @@ final class WatchRun {
         startProblem = nil
         (showsNumbers, showsPause, turnedAt) = (false, false, nil)
         forgetFinish()
-        guard await live.start(aim.kind, plannedMetres: aim.plannedMetres, against: runsToRace(aim.kind.activity).ghost) else {
+        guard await live.start(aim.kind, target: aim.target, against: runsToRace(aim.kind.activity).ghost) else {
             startProblem = live.problem == .couldNotOpen ? WorkoutLogCopy.couldNotOpen(on: "Watch") : nil
             return
         }
@@ -280,6 +310,7 @@ final class WatchRun {
     func discard() async {
         isAskingToDiscard = false
         await live.discard()
+        sendRecord()
     }
 
     func save() async {
@@ -288,6 +319,7 @@ final class WatchRun {
         forgetFinish()
         await live.save()
         isSaving = false
+        sendRecord()
         await settle()
     }
 
@@ -349,7 +381,11 @@ final class WatchRun {
     func load() async {
         await live.load()
         if live.isFinishing { await readBefore() }
+        sendRecord()
     }
+
+    /// Not during a run: its record grows each time the wrist comes up.
+    func sendRecord() { if live.body == nil { services.sendRecord() } }
 
     func wentAway() { live.went(away: true) }
 
@@ -368,6 +404,8 @@ final class WatchRun {
 
     func send() async {
         await live.sendUnsent()
+        // What became of a run that waited is in it now.
+        sendRecord()
         // One that waited on its finish may just have gone.
         Task { await settle() }
     }

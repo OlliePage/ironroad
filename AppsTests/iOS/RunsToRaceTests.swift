@@ -32,14 +32,14 @@ struct RunsToRaceTests {
     private let server = Server(), folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     private let defaults = UserDefaults(suiteName: "runs-to-race-\(UUID().uuidString)")!
 
-    private static func run(_ days: Int, tracked: Bool = false) -> RunHistoryItem {
+    private static func run(_ days: Int, tracked: Bool = false, isIndoor: Bool? = nil) -> RunHistoryItem {
         RunHistoryItem(id: "run-\(days)", recordID: tracked ? "health-\(days)" : nil, title: "Run", startedAt: now.addingTimeInterval(-86_400 * Double(days)),
-                       activeSeconds: 2_000, raceSeconds: 2_000 + Double(days), distanceMetres: 6_000, hasTrack: tracked, source: "health")
+                       activeSeconds: 2_000, raceSeconds: 2_000 + Double(days), distanceMetres: 6_000, hasTrack: tracked, source: "health", isIndoor: isIndoor)
     }
 
-    private func open(as player: String = "me") -> RunsToRace {
+    private func open(_ activity: ActivityType = .running, as player: String = "me") -> RunsToRace {
         let server = server
-        return RunsToRace(activity: .running, plannedMetres: 6_000, services: .init(
+        return RunsToRace(activity: activity, target: .metres(6_000), services: .init(
             client: { SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "key", appWriteKey: "key", transport: { try server.answer($0) }) },
             scope: { player }, directory: folder, defaults: defaults, now: { Self.now }))
     }
@@ -76,6 +76,17 @@ struct RunsToRaceTests {
         #expect(runs.chosen == .lastTime && runs.ghost?.kind == .lastTime)
     }
 
+    @Test("A run on a treadmill is nobody to race outdoors, and counts for the medals still. A ride's medals are apart as well", arguments: [ActivityType.running, .cycling])
+    func whereItWasDone(_ activity: ActivityType) async {
+        server.runs = [Self.run(1, isIndoor: true), Self.run(4, isIndoor: false), Self.run(9)]
+        let runs = open(activity)
+        await runs.refresh()
+        #expect(runs.alike.map(\.id) == ["run-4", "run-9"] && runs.offers.first?.item?.id == "run-4")
+        #expect(runs.medals?.holders.count == (activity == .cycling ? 2 : 3))
+        runs.isIndoor = true
+        #expect(runs.alike.map(\.id) == ["run-1"] && runs.offers.first?.item?.id == "run-1")
+    }
+
     @Test("The pace that was set is there next time")
     func thePace() {
         // Looking at the page sets none, so the pace it opens at still follows your runs.
@@ -97,38 +108,13 @@ struct RunsToRaceTests {
         #expect(runs.medalGhosts.map(\.medal) == [.gold, .silver])
         #expect(runs.medalGhosts.first?.ghost.track.count == 200 && runs.medalGhosts.last?.ghost.track.isEmpty == true)
         #expect(open().medalsOn == [.gold, .silver] && open(as: "somebody else").medalsOn.isEmpty)
-        #expect(RunsToRace(activity: .walking, plannedMetres: 6_000, services: .init(client: { nil }, scope: { "me" }, directory: folder,
+        #expect(RunsToRace(activity: .walking, target: .metres(6_000), services: .init(client: { nil }, scope: { "me" }, directory: folder,
                                                                                     defaults: defaults)).medalsOn.isEmpty)
         // With nothing at this distance they come from the nearest, and START has them just the same.
-        runs.plannedMetres = 9_000
+        runs.target = .metres(9_000)
         #expect(runs.medals?.isElsewhere == true && runs.medalGhosts.count == 2)
         runs.set(medals: [])
         #expect(open().medalsOn.isEmpty)
-    }
-
-    @Test("A ride on the road is not raced on a gym's bike, nor the other way round")
-    func ridesApart() async {
-        func ride(_ days: Int, isIndoor: Bool) -> RunHistoryItem {
-            RunHistoryItem(id: "ride-\(days)", recordID: nil, title: "Ride", startedAt: Self.now.addingTimeInterval(-86_400 * Double(days)), activeSeconds: 2_400,
-                           raceSeconds: 2_400, distanceMetres: 20_000, hasTrack: false, source: "ironroad", isIndoor: isIndoor)
-        }
-        server.runs = [ride(1, isIndoor: true), ride(3, isIndoor: false), ride(8, isIndoor: true)]
-        let server = server
-        func open(isIndoor: Bool) -> RunsToRace {
-            RunsToRace(activity: .cycling, isIndoor: isIndoor, plannedMetres: 20_000, services: .init(
-                client: { SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "key", appWriteKey: "key", transport: { try server.answer($0) }) },
-                scope: { "me" }, directory: folder, defaults: defaults, now: { Self.now }))
-        }
-        let indoors = open(isIndoor: true), outdoors = open(isIndoor: false)
-        await indoors.refresh()
-        await outdoors.refresh()
-        #expect(indoors.runs.map(\.id) == ["ride-1", "ride-8"] && outdoors.runs.map(\.id) == ["ride-3"])
-        #expect(indoors.medalKind == .indoorCycling && outdoors.medalKind == .outdoorCycling)
-        // Each is kept for a start with no signal, and neither takes the other's place or its pace.
-        indoors.pace = 100
-        server.isOut = true
-        #expect(open(isIndoor: true).runs.count == 2 && open(isIndoor: false).runs.count == 1)
-        #expect(open(isIndoor: true).pace == 100 && open(isIndoor: false).pace != 100)
     }
 
     @Test("An older run is found in Apple Health by the ID it has there")

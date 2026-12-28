@@ -40,7 +40,9 @@ final class AppAwake: AwakeHolding {
 
 /// Says that rest is over once, in one voice (`RestEndVoice`). The store tells
 /// it of a rest only while the player is away, and takes it back when they
-/// return, undo, save or discard.
+/// return, undo, save or discard. A Watch that is heard just before the end taps
+/// the wrist instead. Until then this stands ready, because the app may be asleep
+/// when a Watch is lost, and a notice once set needs nobody awake.
 @MainActor
 final class RestEndAnnouncer: RestAlerting {
     private let notice: any RestAlerting
@@ -48,6 +50,11 @@ final class RestEndAnnouncer: RestAlerting {
     private let awake: any AwakeHolding
     private let now: () -> Date
     private let wait: @MainActor (TimeInterval) async throws -> Void
+    /// Whether what the Watch last said is still fresh at an instant (`WatchBeside`).
+    var watchIsHeard: (Date) -> Bool = { _ in false }
+    /// The rest to be told of, whoever tells it.
+    private var wanted: (endsAt: Date, title: String, body: String)?
+    private var voice = RestEndVoice.none
     /// There while the panel is to say it.
     private var waiting: Task<Void, Never>?
 
@@ -61,8 +68,23 @@ final class RestEndAnnouncer: RestAlerting {
     }
 
     func set(endsAt: Date, title: String, body: String) {
-        cancel()
-        switch RestEndVoice.choose(endsAt: endsAt, now: now(), appIsActive: false, panelIsShown: panel.isShown, awakeFor: awake.secondsLeft) {
+        wanted = (endsAt, title, body)
+        choose()
+    }
+
+    /// The Watch has said something, or cannot be heard any more.
+    func watchChanged() {
+        // One that is over has been told of already, and one whose voice stands is left alone.
+        guard let wanted, wanted.endsAt > now(), watchIsHeard(wanted.endsAt) != (voice == .none) else { return }
+        choose()
+    }
+
+    private func choose() {
+        beQuiet()
+        guard let (endsAt, title, body) = wanted else { return }
+        voice = RestEndVoice.choose(endsAt: endsAt, now: now(), appIsActive: false, panelIsShown: panel.isShown, awakeFor: awake.secondsLeft,
+                                    watchIsHeard: watchIsHeard(endsAt))
+        switch voice {
         case .none: break
         case .notice: notice.set(endsAt: endsAt, title: title, body: body)
         case .panel:
@@ -78,6 +100,11 @@ final class RestEndAnnouncer: RestAlerting {
     }
 
     func cancel() {
+        wanted = nil
+        beQuiet()
+    }
+
+    private func beQuiet() {
         notice.cancel()
         waiting?.cancel()
         waiting = nil

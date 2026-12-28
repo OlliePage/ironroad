@@ -1,0 +1,137 @@
+import IronroadCore
+import SwiftUI
+
+/// One exercise before it starts: how far or how long, whoever runs beside you, and START.
+/// On a wide iPad it stands beside the list, which has the button.
+struct ExercisePage: View {
+    @Binding var aim: RunAim
+    /// What was done before, for its pace and its last time. Nil where that cannot be read.
+    let runs: RunsToRace?
+    /// Whether any of it can be raced: a measured run or walk that starts now.
+    let hasGhosts: Bool
+    /// What this device was not allowed, one line each.
+    let refusals: [String]
+    /// Whether this device is one that can say how far.
+    let measures: Bool
+    let isPad: Bool
+    var isBeside = false
+    /// History is open from the first, in this order (contract).
+    var history: RunHistoryList.Order?
+    let button: String
+    let press: () -> Void
+    let back: () -> Void
+
+    @State private var showsHistory = false
+    @Environment(\.workoutInstant) private var still
+
+    private var ghosts: RunsToRace? { hasGhosts ? runs : nil }
+    private var own: [RunHistoryItem] { runs.map { ExercisePageCopy.own(aim.kind, in: $0.runs) } ?? [] }
+    /// The last time is all there is to go by before there are two.
+    private var about: String? { aim.about(GhostChoices.usual(own) ?? own.first?.secondsPerKilometre) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: isPad ? 16 : 10) {
+                heading
+                TrainTargetPicker(aim: $aim, about: about, isPad: isPad)
+            }
+            .modifier(ExerciseColumn(isPad: isPad))
+            .padding(.top, isPad ? 20 : 2)
+            if let ghosts {
+                ScrollView {
+                    TrainGhostPicker(runs: ghosts) { showsHistory = true }
+                        .modifier(ExerciseColumn(isPad: isPad))
+                        .padding(.top, isPad ? 24 : 12)
+                        .frame(maxWidth: .infinity)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            } else {
+                picture.modifier(ExerciseColumn(isPad: isPad)).padding(.top, isPad ? 24 : 16)
+            }
+            lines.modifier(ExerciseColumn(isPad: isPad))
+            if isBeside {
+                Spacer().frame(height: 24)
+            } else {
+                Button(button, action: press)
+                    .buttonStyle(TrainStartButtonStyle(height: isPad ? 72 : 60, text: isPad ? 30 : 24))
+                    .modifier(ExerciseColumn(isPad: isPad))
+                    // Every row and the medals under them are on an iPhone's screen at once.
+                    .padding(.top, isPad ? 20 : ghosts == nil ? 16 : 6)
+                    .padding(.bottom, isPad ? 24 : 4)
+                    .accessibilityIdentifier("train.run.start")
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay {
+            if let ghosts, showsHistory { TrainRunHistoryPanel(runs: ghosts, order: history ?? .newest) { showsHistory = false } }
+        }
+        .onAppear { if history != nil { showsHistory = true } }
+        .onChange(of: aim, initial: true) { if let runs { (runs.target, runs.isIndoor) = (aim.target, aim.kind.isIndoor) } }
+        .task(id: runs?.activity) { await runs?.refresh() }
+        .containerIdentifier("train.run.setup")
+    }
+
+    private var heading: some View {
+        HStack(spacing: 6) {
+            if !isBeside { RoutineBackButton(action: back, identifier: "train.run.close") }
+            VStack(alignment: .leading, spacing: 0) {
+                if !isBeside {
+                    Text(WorkoutLogCopy.trainNow).font(IronroadStyle.gameFont(size: isPad ? 22 : 18)).foregroundStyle(IronroadStyle.cream)
+                }
+                Text(aim.kind.name).font(IronroadStyle.gameFont(size: isPad ? 40 : 30)).foregroundStyle(IronroadStyle.figure)
+                    .accessibilityIdentifier("train.run.kind")
+            }
+            .lineLimit(1)
+            .fixedSize()
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: 50)
+    }
+
+    /// As large as whole art pixels allow.
+    private var picture: some View {
+        let shape = RoundedRectangle(cornerRadius: 8)
+        return TrainExerciseArt(templateID: aim.kind.pictureTemplateID, staysInside: true)
+            .padding(12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { shape.fill(TrainPalette.row).overlay { shape.strokeBorder(TrainPalette.edge) } }
+            .accessibilityIdentifier("train.run.picture")
+    }
+
+    private var lines: some View {
+        VStack(spacing: 6) {
+            if ghosts == nil {
+                if let last = own.first {
+                    line(ExercisePageCopy.lastTime(last, kind: aim.kind, now: still ?? .now, calendar: .current), IronroadStyle.muted)
+                        .accessibilityIdentifier("train.run.last-time")
+                }
+                line(ExercisePageCopy.measuring(aim.kind, on: DeviceWords.kind, measures: measures), IronroadStyle.cream)
+            }
+            ForEach(refusals, id: \.self) { line($0, IronroadStyle.muted) }
+        }
+        .padding(.top, ghosts != nil && refusals.isEmpty ? 0 : 12)
+    }
+
+    private func line(_ words: String, _ colour: Color) -> some View {
+        IronroadStyle.wordsText(words, size: isPad ? 22 : 19)
+            .font(IronroadStyle.gameFont(size: isPad ? 22 : 19))
+            .foregroundStyle(colour)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+extension ExercisePage {
+    /// To do now, from what is open on TRAIN.
+    init(desk: RunDesk, source: any RunSource, isPad: Bool, isBeside: Bool = false) {
+        self.init(aim: Binding(get: { desk.aim }, set: { desk.aim = $0 }), runs: desk.runs, hasGhosts: desk.hasGhosts,
+                  refusals: source.refusals(for: desk.aim.kind), measures: source.measures, isPad: isPad, isBeside: isBeside,
+                  history: desk.history, button: WorkoutLogCopy.start, press: desk.start, back: desk.close)
+    }
+}
+
+private struct ExerciseColumn: ViewModifier {
+    let isPad: Bool
+
+    func body(content: Content) -> some View { content.frame(maxWidth: isPad ? 620 : .infinity).padding(.horizontal, 16) }
+}

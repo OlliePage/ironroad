@@ -65,8 +65,9 @@ final class WrittenRace: RunSource {
         let isRide = board.isRide
         let written = isRide ? Self.pastRides(instant) : board.isOfMedals ? Self.ranked(Self.runs(of: board, instant)) : Self.pastRuns(instant)
         self.isRide = isRide
-        runs = RunsToRace(activity: isRide ? .cycling : .running, isIndoor: isRide ? board != .ridePick : nil,
-                          plannedMetres: isRide ? 20_000 : board == .medalNear ? 15_000 : 6_000, written: written, now: instant)
+        runs = RunsToRace(activity: isRide ? .cycling : .running, target: .metres(isRide ? 20_000 : board == .medalNear ? 15_000 : 6_000),
+                          written: written, now: instant)
+        runs.isIndoor = isRide && board != .ridePick
         runs.set(medals: board.isOfMedals ? Set(Medal.allCases) : [])
         switch board {
         case .pickNobody, .runLockPlain: runs.choose(.nobody)
@@ -141,10 +142,10 @@ final class WrittenRace: RunSource {
 
     private func begin(at start: Date, against ghost: Ghost?, medals: [MedalGhost]) {
         (started, last, stood) = (start, start, 0)
-        var made = RunBody(runID: UUID(), activity: runs.activity, isIndoor: isRide, plannedMetres: runs.plannedMetres, startedAt: start,
+        var made = RunBody(runID: UUID(), activity: runs.activity, isIndoor: isRide, plannedMetres: runs.target.metres, startedAt: start,
                            distanceSource: isRide ? .machine : .gps)
         let levels: [Skill: Int] = isRide ? [.endurance: 61, .quads: 55, .glutes: 51] : [.endurance: 61, .calves: 49]
-        made.race = RaceState(activity: runs.activity, plannedMetres: runs.plannedMetres, ghost: ghost, medals: medals, levels: levels)
+        made.race = RaceState(activity: runs.activity, plannedMetres: runs.target.metres, ghost: ghost, medals: medals, levels: levels)
         if isRide { made.turns = TurnCount() }
         body = made
     }
@@ -187,7 +188,7 @@ final class WrittenRace: RunSource {
         RaceActions(step: { self.body?.stepRace(isFaster: $0, at: .now) }, choose: { self.body?.race($0, at: .now) }, medals: { self.body?.race(medals: $0) })
     }
     func refusals(for kind: WorkoutRecordingKind) -> [String] { [] }
-    func runsToRace(_ kind: WorkoutRecordingKind) -> RunsToRace? { kind.activity == runs.activity ? runs : nil }
+    func runsToRace(_ activity: ActivityType) -> RunsToRace? { activity == runs.activity ? runs : nil }
     func answer(_ answer: ActivityAnswer) {}
 
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {

@@ -19,7 +19,7 @@ enum TrainBoards {
         /// Its best one-rep max, where that is not `best`.
         var record: Double?
         var shares: [(skill: Skill, share: Double)] = []
-        let targets: [LoggedSet]
+        var targets: [LoggedSet]
         /// Last time's sets, where they were not the targets.
         var last: [LoggedSet]?
         /// The day of them, for a rest that says something of it.
@@ -250,11 +250,19 @@ enum TrainBoards {
     static let planned = payload([bench(0.9999), incline(2_340.0 / 2_253), overhead(1_740.0 / 1_661), lateral(642.0 / 625), rope], recentSeconds: [3_120])
 
     /// The same as one of the player's own, whose page the boards draw.
-    static func own(_ start: TrainStartPayload) -> TrainStartPayload {
+    static func own(_ start: TrainStartPayload, id: String? = nil) -> TrainStartPayload {
         let made = start.routine
-        return start.carrying(RoutineDocument(id: "ir-00000000-0000-4000-8000-000000000001", title: made.title, titleIsTyped: true, revision: 1,
+        return start.carrying(RoutineDocument(id: "ir-00000000-0000-4000-8000-000000000001", sourceRoutineID: id, title: made.title, titleIsTyped: true, revision: 1,
                                               createdAt: TrainFixture.instant, exercises: made.exercises))
     }
+
+    /// Hevy's newer version of it: a set more of the first, and other exercises at the end.
+    static let hevys: TrainStartPayload = {
+        var first = bench(0.9999)
+        first.targets.append(first.targets[first.targets.count - 1])
+        return payload([first, incline(2_340.0 / 2_253), overhead(1_740.0 / 1_661),
+                        Lift(id: "37FCC2BB", name: "Bicep Curl (Dumbbell)", shares: [(.biceps, 1)], targets: sets(3, 14, 12), last: []), rope])
+    }()
 
     /// A ready-made routine before any weight of it is known.
     static let starter: TrainStartPayload = {
@@ -483,13 +491,13 @@ enum TrainBoards {
             var scene = holding(plank, after: 2, tapped: 52)
             scene.workout.holdLonger(now: TrainFixture.instant.addingTimeInterval(-10))
             return scene
-        case .bodyweight: return Scene(workout: make([bench, incline(), overhead(), pushUp, rope], threeDone + [[Done(15), Done(16)]]))
+        case .bodyweight, .setsHeart, .setsHeartLost, .setsHeartAsking: return Scene(workout: make([bench, incline(), overhead(), pushUp, rope], threeDone + [[Done(15), Done(16)]]))
         case .firstTime: return Scene(workout: make([bench, floorPress, overhead(), lateral(), rope], [benchDone, [Done(10), Done(10)]]))
         case .firstTimeSum:
             return Scene(workout: make([bench, floorPress, overhead(), lateral(), rope], [benchDone, [Done(10), Done(10)]]), tap: .repetitions(10))
         case .lastOfExercise: return Scene(workout: make(push, [benchDone], rested: 0))
-        case .outOfOrder:
-            var workout = make(push, [benchDone, [Done(10)]])
+        case .outOfOrder, .doneListed:
+            var workout = make(push, [benchDone, [Done(10)]], rested: board == .outOfOrder ? 54 : nil)
             workout.bringForward(workout.blocks[2].id)
             return Scene(workout: workout)
         case .allDone, .padAllDone:
@@ -539,6 +547,31 @@ enum TrainBoards {
         // The rest boards are `restScene`'s.
         default: return nil
         }
+    }
+}
+
+extension TrainFixture.Board {
+    /// The Watch beside a lift, on the boards that have one.
+    @MainActor
+    func watchBeside(_ store: LiveWorkoutStore) -> WatchBeside? {
+        let heart: (beats: Double, isBack: Bool)? = switch self {
+        case .restStart, .padRestStart, .setsHeart: (142, false)
+        case .restMid, .restNoLine, .padRestTall, .padRestNarrow: (121, false)
+        case .restDumbbell, .restNoPicture: (119, false)
+        case .padRestMid: (114, true)
+        case .restCable, .restSprint: (113, true)
+        case .padRestEnd: (112, true)
+        case .restEnd, .padRestReady: (109, true)
+        default: nil
+        }
+        guard heart != nil || self == .setsHeartLost || self == .setsHeartAsking else { return nil }
+        let link = ScriptedBesideLink(self == .setsHeartLost ? .lost : self == .setsHeartAsking ? .asking : .helping)
+        // Asked again, as it is when the page opens, it stays as it is drawn.
+        link.answer = link.state
+        if let heart { link.say(heart.beats, at: TrainFixture.instant) }
+        let beside = WatchBeside(store: store, host: BesideHost(WorkoutInHand(store: store, run: nil), link: link))
+        beside.pose(beatsAtSet: heart.map { Int($0.beats) - ($0.isBack ? 0 : 1) })
+        return beside
     }
 }
 #endif

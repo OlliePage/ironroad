@@ -117,7 +117,7 @@ struct OwnRoutineRouteTests {
         }
     }
 
-    @Test("Nothing but a valid routine of the player's own is taken, and Hevy's cannot be touched")
+    @Test("Nothing but a valid routine of the player's own is taken")
     func refused() async throws {
         try await withServer { server in
             try await server.expect(.badRequest, "routine_invalid", server.ask(.put, "/train/routines/\(Self.id)", Data("{}".utf8)))
@@ -126,8 +126,9 @@ struct OwnRoutineRouteTests {
             for id in ["starter-push", "b459cba5-0c4b-4f1e-9f0c-1a2b3c4d5e6f"] {
                 try await server.expect(.badRequest, "routine_invalid", server.put(Self.routine(id: id), to: id))
             }
-            try await server.expect(.badRequest, "routine_invalid", server.ask(.delete, "/train/routines/b459cba5"))
-            try await server.expect(.badRequest, "routine_invalid", server.ask(.post, "/train/routines/b459cba5/restore"))
+            let long = String(repeating: "a", count: 129)
+            try await server.expect(.badRequest, "routine_invalid", server.ask(.delete, "/train/routines/\(long)"))
+            try await server.expect(.badRequest, "routine_invalid", server.ask(.post, "/train/routines/\(long)/restore"))
             let huge = Data(repeating: UInt8(ascii: " "), count: RoutineDocument.maximumBodyBytes + 1)
             try await server.expect(.contentTooLarge, "payload_too_large", server.ask(.put, "/train/routines/\(Self.id)", huge))
             #expect(try await server.stores.ownRoutines.live(for: .owner).isEmpty)

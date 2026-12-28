@@ -12,10 +12,21 @@ public struct WorkoutRecordingKind: Codable, Sendable, Hashable {
         self.activity = activity
         self.isIndoor = isIndoor
     }
+}
 
-    /// Which past ones it is raced against: a ride only its own sort, for a gym bike's metres are not
-    /// the road's, and a run every run, which is nil.
-    public var racesIndoor: Bool? { activity == .cycling ? isIndoor : nil }
+/// What a run is set to before START. It fills the line and never ends the run.
+public enum WorkoutTarget: Codable, Sendable, Equatable {
+    case metres(Double), seconds(Double), none
+
+    public var metres: Double? {
+        guard case .metres(let metres) = self else { return nil }
+        return metres
+    }
+
+    public var seconds: Double? {
+        guard case .seconds(let seconds) = self else { return nil }
+        return seconds
+    }
 }
 
 /// A workout as Apple Health now holds it.

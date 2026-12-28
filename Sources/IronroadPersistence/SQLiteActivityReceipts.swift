@@ -178,8 +178,11 @@ func readActivityReceipt(
             "user_id": .string(user.rawValue), "activity_id": .string(activityID)
         ])
     }
+    let title = original?.title ?? ActivityDisplayCopy.title(for: activityType)
     return ActivityReceiptPayload(
-        activityID: activityID, activity: activityType, title: original?.title ?? ActivityDisplayCopy.title(for: activityType),
+        activityID: activityID, activity: activityType,
+        // Without `stored` it is about to be kept, and is kept as it was named.
+        title: stored == nil ? title : try shownTitle(title, ofEntry: activityID, in: db, for: user),
         method: shownMethod, explanation: original?.explanation ?? explanationCopy.message,
         evidenceLabel: ActivityReceipts.evidenceLabel(for: shownMethod), speedFactor: speedFactor,
         credited: shownCredit, sources: sources, sourcesLine: ActivityReceipts.sourcesLine(for: sources, isLoggedHere: isLoggedHere),

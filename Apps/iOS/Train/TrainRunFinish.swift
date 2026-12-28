@@ -89,6 +89,8 @@ struct TrainRunFinish: View {
     @State private var isChestOpen = false
     @State private var isOnScreen = false
     @State private var isDiscarding = false
+    /// The distance that was set has been taken out of the field.
+    @State private var hasCleared = false
     @State private var totalFoot: CGFloat = 0
     @State private var skillsTop: CGFloat = 0
     @State private var typed: String?
@@ -321,7 +323,7 @@ struct TrainRunFinish: View {
 
     private func written(_ field: Field) -> String {
         switch field {
-        case .distance: reading.body.typedMetres.map { RunFinish.typed($0, reading.body.activity) } ?? page.suggested ?? ""
+        case .distance: reading.body.typedMetres.map { RunFinish.typed($0, reading.body.activity) } ?? (hasCleared ? "" : page.suggested ?? "")
         case .watts: reading.body.typedWatts.map { "\(Int($0.rounded()))" } ?? ""
         }
     }
@@ -329,7 +331,15 @@ struct TrainRunFinish: View {
     private func change(_ words: String, _ field: Field) {
         typed = words
         switch field {
-        case .distance: if let metres = RunFinish.metres(words, reading.body.activity) { actions.type(metres) }
+        case .distance:
+            if let metres = RunFinish.metres(words, reading.body.activity) {
+                hasCleared = false
+                actions.type(metres)
+            } else if words.allSatisfy({ "0., ".contains($0) }) {
+                // It can be saved without one.
+                hasCleared = true
+                actions.type(0)
+            }
         // Without them the ride is paid by its time, so taking them away again is an answer too.
         case .watts: actions.typeWatts(RunFinish.watts(words))
         }

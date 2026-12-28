@@ -112,6 +112,15 @@ final class XPForecastPhoneStore {
     @ObservationIgnored private var libraryDay: Date?
     @ObservationIgnored private var lastRefresh = 0
     private(set) var libraryLoad: Load = .idle
+    /// Hevy is being asked for its routines.
+    private(set) var isRefreshingLibrary = false
+    /// What the last refresh brought, or why it brought nothing, for six seconds.
+    private(set) var updateWords: String?
+    @ObservationIgnored private var fadingUpdate: Task<Void, Never>?
+    /// Hevy's IDs of the routines that came with the last update, here or in TRAIN.
+    private(set) var newRoutineIDs: Set<String> = []
+    /// TRAIN lists the same routines.
+    @ObservationIgnored var onUpdate: (XPForecastRoutineLibraryPayload) -> Void = { _ in }
     var pickedRoutineIDs: Set<String> = []
     /// Sessions done in the last 90 days that can be planned again; nil
     /// until read, or when the server predates past sessions.
@@ -171,6 +180,9 @@ final class XPForecastPhoneStore {
         plans = []
         holdingAnswer = nil
         library = nil
+        say(update: nil)
+        newRoutineIDs = []
+        isRefreshingLibrary = false
         pickedRoutineIDs = []
         pastSessions = nil
         pickedPastSessionIDs = []
@@ -555,11 +567,15 @@ final class XPForecastPhoneStore {
         return evening > soon ? evening : max(soon, start)
     }
 
-    func loadLibrary(for day: Date, refresh: Bool) async {
+    /// `isFirst` is a refresh the player did not ask for, whose routines are all new.
+    func loadLibrary(for day: Date, refresh: Bool, isFirst: Bool = false) async {
         guard let connection else { libraryLoad = .failed(Self.notConnected); return }
         libraryReads += 1
         libraryDay = day
-        if refresh { lastRefresh = libraryReads }
+        if refresh {
+            lastRefresh = libraryReads
+            isRefreshingLibrary = true
+        }
         let stamp = (generation, libraryReads)
         let week = calendar.week(containing: day)
         if library == nil || refresh { libraryLoad = .loading }
@@ -568,6 +584,14 @@ final class XPForecastPhoneStore {
                 plannedAt: plannedInstant(for: day), weekStart: week.first?.start,
                 weekEnd: week.last.map { calendar.end(of: $0) }, timeZone: timeZone.identifier,
                 energy: energy, refresh: refresh)
+            if refresh, stamp == (generation, lastRefresh) {
+                isRefreshingLibrary = false
+                if !isFirst {
+                    updated(payload)
+                    say(update: WorkoutLogCopy.update(payload))
+                    onUpdate(payload)
+                }
+            }
             guard stamp == (generation, libraryReads) else {
                 if refresh, stamp == (generation, lastRefresh) { await takeIn(payload) }
                 return
@@ -586,11 +610,29 @@ final class XPForecastPhoneStore {
             await loadPastSessions(for: day, stamp: stamp)
             // Never read: read it now, once.
             if payload.fetchedAt == nil, payload.problem == nil, !refresh {
-                await loadLibrary(for: day, refresh: true)
+                await loadLibrary(for: day, refresh: true, isFirst: true)
             }
         } catch {
+            if refresh, stamp == (generation, lastRefresh) { isRefreshingLibrary = false }
             guard stamp == (generation, libraryReads) else { return }
             libraryLoad = .failed(Self.message(error))
+            // With no list, its place says so.
+            if refresh, library != nil { say(update: Self.message(error)) }
+        }
+    }
+
+    /// TRAIN refreshes the same library, and the rows here say the same of it.
+    func updated(_ library: XPForecastRoutineLibraryPayload) {
+        if let update = library.update { newRoutineIDs = Set(update.added) }
+    }
+
+    private func say(update words: String?) {
+        fadingUpdate?.cancel()
+        updateWords = words
+        guard words != nil else { return }
+        fadingUpdate = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(6)) } catch { return }
+            self?.updateWords = nil
         }
     }
 

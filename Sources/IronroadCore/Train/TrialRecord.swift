@@ -27,6 +27,8 @@ public enum TrialEvent: Sendable, Equatable {
     public enum Source: String, Sendable { case distance, heart }
     public enum Signal: String, Sendable { case looking, good, lost, refused }
     public enum Step: String, Sendable { case health, submission, track, diary }
+    /// Between an iPhone and the Watch that helps it.
+    public enum Link: String, Sendable { case asked, noAnswer, cannotAsk, helping, silent, ended }
     public enum Answer: String, Sendable { case ok, duplicate, asked, refused, noAnswer, noSignal, serverError, dropped }
 
     case session(Session)
@@ -37,6 +39,7 @@ public enum TrialEvent: Sendable, Equatable {
     /// Seconds since the last reading, at Finish.
     case age(Source, seconds: Int)
     case linkDropped
+    case link(Link)
     case save(Step, Answer)
 
     var words: String {
@@ -47,6 +50,7 @@ public enum TrialEvent: Sendable, Equatable {
         case .gap(let source, let seconds): "gap \(source.rawValue) \(seconds)"
         case .age(let source, let seconds): "age \(source.rawValue) \(seconds)"
         case .linkDropped: "link dropped"
+        case .link(let state): "link \(state.rawValue)"
         case .save(let step, let answer): "save \(step.rawValue) \(answer.rawValue)"
         }
     }
@@ -79,11 +83,22 @@ public struct TrialRecord: Sendable, Equatable {
         trim()
     }
 
-    /// `seconds` are since START.
-    public mutating func add(_ event: TrialEvent, seconds: Double) {
-        guard !lines.isEmpty else { return }
-        lines.append(String(format: "%.1f, ", seconds) + event.words)
+    /// Under the workout that began at `start`, which need not be the last: a run
+    /// can be sent long after the next has begun. With its header gone, nothing is written.
+    public mutating func add(_ event: TrialEvent, at now: Date, of start: Date) {
+        guard let header = place(of: start) else { return }
+        let next = lines[(header + 1)...].firstIndex { $0.hasPrefix("{") } ?? lines.endIndex
+        lines.insert(String(format: "%.1f, ", now.timeIntervalSince(start)) + event.words, at: next)
         trim()
+    }
+
+    public func has(workoutFrom start: Date) -> Bool { place(of: start) != nil }
+
+    /// A header has START to the second, and no two workouts begin within one.
+    private func place(of start: Date) -> Int? {
+        lines.lastIndex { line in
+            line.hasPrefix("{") && Self.header(line).map { abs($0.startedAt.timeIntervalSince(start)) < 1 } == true
+        }
     }
 
     /// The oldest event goes, and a header only with its last one.

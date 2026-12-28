@@ -45,11 +45,11 @@ struct SQLiteActivityTrackStoreTests {
         }
 
         func save(_ number: Int, hoursAgo: Double, later: Double = 0, metres: Double = 5_000, typed: Bool = false,
-                  machine: Bool = false, activity: ActivityType = .running, for user: UserID = .owner) async throws -> ActivityTrackSaving {
+                  machine: Bool = false, outdoors: Bool = false, activity: ActivityType = .running, for user: UserID = .owner) async throws -> ActivityTrackSaving {
             let start = now.addingTimeInterval(-hoursAgo * 3_600 + later)
             let track = ActivityTrackSubmission(
                 recordID: "health-\(uuid(number))", runID: uuid(number), activity: activity, startedAt: start,
-                endedAt: start.addingTimeInterval(1_800), activeSeconds: 1_800, distanceMetres: metres, isIndoor: typed || machine,
+                endedAt: start.addingTimeInterval(1_800), activeSeconds: 1_800, distanceMetres: metres, isIndoor: (typed || machine) && !outdoors,
                 distanceSource: typed ? .typed : machine ? .machine : .gps, metres: typed ? [] : (1...180).map { Double($0) * metres / 180 })
             #expect(track.validate() == nil)
             return try await store.save(track, body: APIJSONCoding.encode(track), receivedAt: now, for: user)
@@ -232,7 +232,7 @@ struct SQLiteActivityTrackStoreTests {
         #expect(try await log.workout(id: runs[1].id, for: .owner)?.badge == "ironroad")
         #expect(try await log.recentWorkouts(limit: 10, for: .owner).first { $0.id == runs[1].id }?.badge == "ironroad")
         #expect(try await log.recentWorkouts(limit: 10, for: .owner).first { $0.id == runs[1].id }?.pictureTemplateID
-                == ActivityType.running.pictureTemplateID, "a run is shown with the picture of running")
+                == WorkoutRecordingKind(activity: .running, isIndoor: false).pictureTemplateID, "a run outdoors is shown with the runner")
         #expect(try await log.removeWorkout(id: runs[1].id, for: .owner))
         #expect(try await world.history().items.map(\.id) == [1, 7, 3, 4, 5].map { "activity-health-\(Self.uuid($0))" })
         #expect(try await world.store.track(recordID: "health-\(Self.uuid(2))", for: .owner) == nil)
@@ -306,9 +306,11 @@ struct SQLiteActivityTrackStoreTests {
         #expect(rides.map(\.distanceMetres) == [13_900, 20_000] && rides.map(\.isIndoor) == [true, false])
         #expect(rides.map(\.hasTrack) == [true, false] && rides.map(\.source) == ["ironroad", "health"])
         #expect(try await world.store.track(recordID: "health-\(Self.uuid(1))", for: .owner)?.metres.last == 13_900)
-        // Nothing says where a run without a track was.
-        try await world.run(3, hoursAgo: 8)
-        #expect(try await world.history().items.map(\.isIndoor) == [nil])
+        // One whose distance was typed has no track, and is raced at an even pace.
+        try await world.run(3, hoursAgo: 8, metres: nil, .cycling)
+        #expect(try await world.save(3, hoursAgo: 8, metres: 8_000, typed: true, activity: .cycling) == .recorded)
+        let typed = try #require(try await world.history(.cycling).items.last)
+        #expect(typed.title == "Gym bike" && typed.distanceMetres == 8_000 && typed.isIndoor == true && !typed.hasTrack)
     }
 
     /// Until 22 December 2026 the app called every ride "cycling" in the diaries,
@@ -336,6 +338,35 @@ struct SQLiteActivityTrackStoreTests {
         #expect(rides.map(\.id) == ["outing-\(Self.uuid(1))", "outing-\(Self.uuid(3))", "set-gym-0-0"])
         #expect(rides.map(\.isIndoor) == [true, false, true] && rides.map(\.distanceMetres) == [20_000, 30_000, 10_000])
         #expect(rides.map(\.distance) == [20_000, 30_000, 10_000])
+    }
+
+    @Test("The Log and the runs there are to race say which kind of run it was, and nothing saved is written again")
+    func whichKindItWas() async throws {
+        let world = try World()
+        try await world.run(1, hoursAgo: 1)
+        try await world.run(2, hoursAgo: 2)
+        try await world.run(3, hoursAgo: 3)
+        let before = try await world.everything(except: ["activity_track"])
+        #expect(try await world.save(1, hoursAgo: 1, typed: true) == .recorded)
+        #expect(try await world.save(2, hoursAgo: 2) == .recorded)
+
+        let runs = try await world.history().items
+        #expect(runs.map(\.title) == ["Treadmill run", "Outdoor run", "Running"] && runs.map(\.isIndoor) == [true, false, false])
+        let log = SQLiteWorkoutHistoryStore(database: world.database, bodyMassResolver: { _, _, _ in 80 }, now: { Self.now })
+        #expect(try await log.recentWorkouts(limit: 10, for: .owner).map(\.title) == ["Treadmill run", "Outdoor run", "Running"])
+        let page = try #require(try await log.workout(id: runs[0].id, for: .owner))
+        #expect(page.title == "Treadmill run" && page.activity?.title == "Treadmill run")
+        #expect(try await world.everything(except: ["activity_track"]) == before)
+    }
+
+    @Test("A swim whose distance nobody knows is in the Log by its name, and is nothing to race")
+    func noDistanceAtAll() async throws {
+        let world = try World()
+        let id = try #require(try await world.run(1, hoursAgo: 1, metres: nil, .swimming)).activityID
+        #expect(try await world.save(1, hoursAgo: 1, metres: 0, typed: true, outdoors: true, activity: .swimming) == .recorded)
+        #expect(try await world.history(.swimming).items.isEmpty)
+        let log = SQLiteWorkoutHistoryStore(database: world.database, bodyMassResolver: { _, _, _ in 80 }, now: { Self.now })
+        #expect(try await log.workout(id: id, for: .owner)?.title == "Open water swim")
     }
 
     @Test("A run deleted from the Log does not come back as Apple Health's copy of it")
