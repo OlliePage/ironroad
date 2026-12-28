@@ -48,8 +48,9 @@ struct WorkoutPourScreenTests {
     func aWonPet() throws {
         let result = TrainLogBoards.pushAResult(hasChest: true, pets: [.chest])
         let model = WorkoutPourModel(outcome: result, summary: summary(), pours: true)
-        let last = stride(from: 0.0, to: 60, by: 0.1).last { model.plan.frame(at: $0).banner != nil }
-        let pet = stride(from: 0.0, to: 60, by: 0.1).first { model.plan.frame(at: $0).pet == .chest }
+        let times = Array(stride(from: 0.0, to: 60, by: 0.1))
+        let last = times.last { model.plan.frame(at: $0).banner != nil }
+        let pet = times.first { model.plan.frame(at: $0).pet == .chest }
         #expect(try #require(last) < #require(pet))
         #expect([model.celebratesPets(), model.celebratesPets()] == [true, false])
         // A tap to the end passes the banner over, and the page still gives its feel.
