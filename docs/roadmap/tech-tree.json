@@ -10325,7 +10325,7 @@
       "id": "nt-celebrations",
       "area": "outcomes",
       "title": "One celebration for every reward, and a welcome back",
-      "status": "paused",
+      "status": "active",
       "size": "L",
       "summary": "Every reward shares one celebration in three sizes: small for XP arriving, common drops and equipping; medium for level-ups, caskets, diary tiers and fight wins; large for level 99, pets and Radiant lamps. Each size has its own haptic pattern.",
       "depends": [
@@ -10344,9 +10344,9 @@
         "docs/superpowers/specs/2026-10-03-celebrations-design.md",
         "design/concepts/celebrations/2026-10-03/README.md"
       ],
-      "updated": "2026-12-22",
-      "branch": "codex/celebration-foundations-20261015",
-      "pauseReason": "The toast, the level-up banner, the framed casket and the Watch plate are built and merged (PRs 410, 415, 417, 419). Left: a moment for a won pet (nt-pet-won), then the level 99 stage, which Ollie approved on 19 October as a direction and which waits for the traveller's face. The wordless return was rejected on 19 October while the iron door stays shut."
+      "updated": "2026-12-28",
+      "branch": "claude/nt-celebrations-rest",
+      "session": "claude/nt-celebrations-rest — Level 99 with the large feel wherever it is reached, and the Watch's taps by the size of the reward"
     },
     {
       "id": "nt-pet-won",

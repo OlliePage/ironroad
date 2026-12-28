@@ -176,7 +176,7 @@ struct WorkoutPourScreen<List: View>: View {
             page(frame, elapsed)
                 .onChange(of: frame.isFinished, initial: true) { _, isFinished in if isFinished { model.finishNow() } }
                 .onChange(of: frame.banner, initial: true) { _, banner in
-                    if let banner, model.celebrates(banner) { feedback.celebrate(.medium) }
+                    if let banner, model.celebrates(banner) { feedback.celebrate(.forLevel(banner.finalLevel)) }
                 }
         }
     }
