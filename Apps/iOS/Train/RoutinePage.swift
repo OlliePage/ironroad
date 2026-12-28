@@ -251,7 +251,7 @@ struct RoutineCards<Card: View>: View {
 
 /// What a routine's page is for: START, or a day of the week to add it to.
 struct RoutineButton {
-    let words: String
+    let title: String
     let press: () -> Void
 }
 
@@ -319,7 +319,7 @@ struct RoutinePage: View {
         }
         .overlay(alignment: .bottom) {
             if !isOpen, !page.document.exercises.isEmpty {
-                Button(button.words, action: button.press)
+                Button(button.title, action: button.press)
                     .buttonStyle(TrainStartButtonStyle(height: 60, text: 24))
                     .accessibilityIdentifier("train.start")
                     .padding(EdgeInsets(top: 20, leading: margin, bottom: 8, trailing: margin))
@@ -623,7 +623,7 @@ struct RoutineHost: ViewModifier {
     private var page: some View {
         let close = { place.closeRoutine(store, forecast) }
         if let past = place.pastPage {
-            PastWorkoutPage(store: store, page: past, button: place.button(store, forecast).words, margin: 16,
+            PastWorkoutPage(store: store, page: past, button: place.button(store, forecast).title, margin: 16,
                             press: { place.pressPast($0, store, forecast) }, close: close)
         } else if let page = store.routines.page {
             RoutinePage(store: store.routines, own: store.exerciseList, place: place, page: page, shelf: RoutineShelf(store.home, page.document),
@@ -691,9 +691,9 @@ extension TrainPlace {
     /// What the page's button says and does.
     func button(_ store: LiveWorkoutStore, _ forecast: XPForecastPhoneStore?) -> RoutineButton {
         guard let planningDay, let forecast else {
-            return RoutineButton(words: WorkoutLogCopy.start) { self.startRoutine(store) }
+            return RoutineButton(title: WorkoutLogCopy.start) { self.startRoutine(store) }
         }
-        return RoutineButton(words: ChooserCopy.add(to: planningDay, in: forecast.calendar)) {
+        return RoutineButton(title: ChooserCopy.add(to: planningDay, in: forecast.calendar)) {
             // It is ticked in the list, where the day is pressed for all of them.
             if let id = store.routines.page?.document.id { forecast.pickedRoutineIDs.insert(id) }
             self.closeRoutine(store, forecast)
