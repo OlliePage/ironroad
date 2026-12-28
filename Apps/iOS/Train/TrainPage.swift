@@ -63,7 +63,8 @@ struct TrainPage: View {
     private var openExercises: (() -> Void)? {
         let records = store.home?.parts[.run] == true && place.run.source != nil
         let lifts = store.home?.parts[.lift] == true && canMake
-        guard records || lifts, store.workout == nil else { return nil }
+        let stretches = store.home?.parts[.stretch] == true && place.run.source != nil
+        guard records || lifts || stretches, store.workout == nil else { return nil }
         return { place.exercises = .ten }
     }
 

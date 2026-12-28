@@ -11,6 +11,8 @@ struct ExercisesPage: View {
 
     private var desk: RunDesk { place.run }
     private var records: Bool { store.home?.parts[.run] == true && desk.source != nil }
+    /// Switched on for each player by the server, whether they may run or not.
+    private var stretches: Bool { store.home?.parts[.stretch] == true && desk.source != nil }
     private var openAll: (() -> Void)? { store.exerciseList.exercises.isEmpty ? nil : { place.exercises = .every } }
 
     var body: some View {
@@ -40,7 +42,7 @@ struct ExercisesPage: View {
     private var column: some View {
         VStack(spacing: 10) {
             title
-            ScrollView { ExercisesList(records: records, open: desk.setUp, openAll: openAll).padding(.bottom, 20) }
+            ScrollView { ExercisesList(records: records, open: desk.setUp, stretch: stretches ? desk.setUpStretches : nil, openAll: openAll).padding(.bottom, 20) }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
         }
@@ -53,14 +55,23 @@ struct ExercisesPage: View {
     private var columns: some View {
         HStack(alignment: .top, spacing: 18) {
             Group {
-                if let source = desk.source { ExercisePage(desk: desk, source: source, isPad: true, isBeside: true) }
+                if let source = desk.source {
+                    if stretches, desk.isStretching {
+                        StretchPage(refusals: source.refusals(for: .stretching), isPad: true, isBeside: true, start: desk.start, back: desk.close)
+                    } else {
+                        ExercisePage(desk: desk, source: source, isPad: true, isBeside: true)
+                    }
+                }
             }
                 .background { TrainPalette.card.opacity(0.93) }
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(TrainPalette.edge) }
             VStack(spacing: 10) {
                 title
-                ScrollView { ExercisesList(chosen: desk.aim.kind, open: desk.choose, openAll: openAll) }
+                ScrollView {
+                    ExercisesList(chosen: desk.isStretching ? nil : desk.aim.kind, isStretching: desk.isStretching, open: desk.choose,
+                                  stretch: stretches ? desk.chooseStretches : nil, openAll: openAll)
+                }
                     .scrollIndicators(.hidden)
                     .scrollBounceBehavior(.basedOnSize)
                 Button(WorkoutLogCopy.start, action: desk.start)

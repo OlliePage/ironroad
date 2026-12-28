@@ -74,7 +74,7 @@ struct StretchNumbers: Equatable {
     /// "4 of 8".
     let place: String
     /// The seconds to get into place, and then the time left.
-    let figure: String
+    let timeLeft: String
     let under: Under
     /// HOLD LONGER is there.
     let isCounting: Bool
@@ -85,7 +85,7 @@ struct StretchNumbers: Equatable {
     let rows: [StretchListRow]
 
     static func == (one: StretchNumbers, other: StretchNumbers) -> Bool {
-        one.hold == other.hold && one.place == other.place && one.figure == other.figure && one.under == other.under && one.isCounting == other.isCounting
+        one.hold == other.hold && one.place == other.place && one.timeLeft == other.timeLeft && one.under == other.under && one.isCounting == other.isCounting
             && one.level == other.level && one.next == other.next && one.rows == other.rows
     }
 
@@ -100,11 +100,11 @@ struct StretchNumbers: Equatable {
         let before = session.holds.compactMap(\.held).reduce(0, +), elapsed: Int
         switch session.phase(at: active) {
         case .gettingReady(let seconds):
-            (figure, elapsed, isCounting) = (String(seconds), 0, false)
+            (timeLeft, elapsed, isCounting) = (String(seconds), 0, false)
         case .holding(let held, let left, _):
-            (figure, elapsed, isCounting) = (WorkoutLogCopy.clock(Double(left)), held, true)
+            (timeLeft, elapsed, isCounting) = (WorkoutLogCopy.clock(Double(left)), held, true)
         case .done:
-            (figure, elapsed, isCounting) = (WorkoutLogCopy.clock(0), 0, false)
+            (timeLeft, elapsed, isCounting) = (WorkoutLogCopy.clock(0), 0, false)
         }
         let paid = RunPreview.held(body, seconds: before + Double(elapsed))
         under = if let paused = body.clock.pausedFor(at: reading.now) {

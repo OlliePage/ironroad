@@ -29,7 +29,7 @@ struct StretchPresentationTests {
     func hold() throws {
         // Three holds of 45 and four times five to get into place, and 28 of the fourth.
         let page = try #require(StretchNumbers(reading(3 * 50 + 5 + 28)))
-        #expect(page.hold.stretch == .hamstring && page.side == "Left side" && page.place == "4 of 8" && page.figure == "0:17")
+        #expect(page.hold.stretch == .hamstring && page.side == "Left side" && page.place == "4 of 8" && page.timeLeft == "0:17")
         #expect(page.under == .earned("+81") && page.isCounting && !page.isPaused)
         #expect(page.next.title == "Right side" && page.next.detail == "0:45")
         #expect(page.level?.level == 41 && page.level?.skill == .flexibility)
@@ -41,10 +41,10 @@ struct StretchPresentationTests {
     func gettingReady() throws {
         let body = reading(0).body, over = Self.start.addingTimeInterval(200)
         let page = try #require(StretchNumbers(reading(202)))
-        #expect(page.figure == "3" && page.under == .getIntoPlace && !page.isCounting && page.side == "Right side")
+        #expect(page.timeLeft == "3" && page.under == .getIntoPlace && !page.isCounting && page.side == "Right side")
         #expect(page.next.title == "Downward dog")
         let later = try #require(StretchNumbers(reading(204)))
-        #expect(later.level == page.level && later.figure == "1")
+        #expect(later.level == page.level && later.timeLeft == "1")
         #expect(StretchNumbers.justPaid(body, at: over.addingTimeInterval(0.5))?.words == "+130 XP")
         #expect(StretchNumbers.justPaid(body, at: over.addingTimeInterval(1.6)) == nil)
         #expect(StretchNumbers.justPaid(body, at: Self.start.addingTimeInterval(1)) == nil)
@@ -53,7 +53,7 @@ struct StretchPresentationTests {
     @Test("Paused it stands as it was, and after the last hold comes Finish")
     func pausedAndLast() throws {
         let paused = try #require(StretchNumbers(reading(248) { $0.clock.pause(at: Self.start.addingTimeInterval(183)) }))
-        #expect(paused.figure == "0:17" && paused.under == .paused("Paused 1:05") && paused.isPaused)
+        #expect(paused.timeLeft == "0:17" && paused.under == .paused("Paused 1:05") && paused.isPaused)
         let last = try #require(StretchNumbers(reading(399)))
         #expect(last.place == "8 of 8" && last.next.title == "Finish" && last.next.detail == nil)
     }
