@@ -15,6 +15,13 @@ struct WatchPulse: Equatable, Sendable {
     static let goodFor: TimeInterval = 10
 }
 
+/// A workout whose session is over, for Health to save or to forget. The next one can have begun before Health answers.
+@MainActor struct WatchEndedWorkout {
+    /// `route` is the file of a run's route, for Apple's map.
+    let save: @MainActor (_ end: Date, _ route: URL?) async -> WatchHealthSave
+    let discard: @MainActor () -> Void
+}
+
 /// Apple's workout session, which keeps the app awake on the wrist, reads the
 /// heart, measures a run and saves the workout to Apple Health. A lift never
 /// waits for it: with Health refused, or the session lost, every set is logged
@@ -42,8 +49,8 @@ struct WatchPulse: Equatable, Sendable {
     func pulses() -> AsyncStream<HeartRateReading>
     /// The workout Health already has under this ID. Throws when Health cannot say.
     func find(workoutID: String) async throws -> SavedWorkout?
-    /// `route` is the file of a run's route, for Apple's map.
-    func finish(at end: Date, route: URL?) async -> WatchHealthSave
+    /// Ends the session and lets go of it at once, so that the next workout has one whatever Health does with this. Nil when there is none.
+    func letGo() -> WatchEndedWorkout?
     func discard() async
     /// Takes up the session of this workout that was going when the app closed.
     func recover(workoutID: String) async -> Bool
@@ -61,7 +68,13 @@ struct WatchPulse: Equatable, Sendable {
 
 extension WatchWorkoutKeeping {
     func start(workoutID: String, at start: Date) async { await self.start(workoutID: workoutID, run: nil, at: start) }
-    func finish(at end: Date) async -> WatchHealthSave { await finish(at: end, route: nil) }
+
+    /// The end of a lift. It has been sent already, so Health is waited for this long and no longer. What it does later it does
+    /// unheard, under the lift's own ID.
+    func finish(at end: Date, within wait: Duration = .seconds(10)) async -> WatchHealthSave {
+        guard let ended = letGo() else { return .refused }
+        return await RunSender.first(within: wait) { await ended.save(end, nil) } ?? .noAnswer
+    }
 
     func pulse(at now: Date) -> Int? {
         latest.flatMap { (0...WatchPulse.goodFor).contains(now.timeIntervalSince($0.at)) ? $0.beatsPerMinute : nil }
@@ -146,8 +159,8 @@ final class WatchWorkoutSession: NSObject, WatchWorkoutKeeping {
 
     func recover(workoutID: String) async -> Bool {
         let isHere = await takeUp(workoutID)
-        // Nothing measures the rest of this run.
-        if !isHere { distanceVoice?.yield(.init(metres: 0, at: Date(), signal: .refused)) }
+        // Nothing measures the rest of this run. With a session in hand it is another's that is measured.
+        if !isHere, session == nil { distanceVoice?.yield(.init(metres: 0, at: Date(), signal: .refused)) }
         return isHere
     }
 
@@ -200,28 +213,22 @@ final class WatchWorkoutSession: NSObject, WatchWorkoutKeeping {
         SavedWorkout(id: workout.uuid.uuidString.lowercased(), start: workout.startDate, end: workout.endDate)
     }
 
-    /// Ten seconds at most: the workout has been sent already, and the player is waiting for the next page.
-    func finish(at end: Date, route: URL?) async -> WatchHealthSave {
-        guard let session, let builder else { return .refused }
+    func letGo() -> WatchEndedWorkout? {
+        guard let session, let builder else { return nil }
         let health = health
+        // A start that Health answers only now is for nothing.
+        turn += 1
         forget(.idle)
         session.end()
-        return await withTaskGroup(of: WatchHealthSave.self) { group in
-            group.addTask {
-                do {
-                    if let route { await WatchRouteReader.add(route, to: builder, of: health, until: end) }
-                    try await builder.endCollection(at: max(end, builder.startDate ?? end))
-                    // Nil on a locked Watch, where it is saved and cannot be read back.
-                    return try await builder.finishWorkout().map { .saved(Self.saved($0)) } ?? .noAnswer
-                } catch { return .refused }
-            }
-            group.addTask {
-                try? await Task.sleep(for: .seconds(10))
-                return .noAnswer
-            }
-            defer { group.cancelAll() }
-            return await group.next() ?? .noAnswer
-        }
+        return WatchEndedWorkout(save: { end, route in
+            do {
+                if let route { await WatchRouteReader.add(route, to: builder, of: health, until: end) }
+                try await builder.endCollection(at: max(end, builder.startDate ?? end))
+                // Nil on a locked Watch, where it is saved and cannot be read back.
+                guard let workout = try await builder.finishWorkout() else { return .noAnswer }
+                return .saved(Self.saved(workout))
+            } catch { return .refused }
+        }, discard: { builder.discardWorkout() })
     }
 
     func discard() async {
@@ -369,6 +376,8 @@ final class ScriptedWatchSession: WatchWorkoutKeeping {
     /// What Health has already, and whether it can say so.
     var held: SavedWorkout?
     var cannotSay = false
+    /// It answers nothing about a finished workout while this is so.
+    var hangs = false
     static let healthID = "5c0e7a52-0000-4000-8000-00000000a001"
     private(set) var workoutID: String?
     private(set) var run: WorkoutRecordingKind?
@@ -406,16 +415,22 @@ final class ScriptedWatchSession: WatchWorkoutKeeping {
         distanceVoice?.yield(.init(metres: metres, at: at, signal: signal))
     }
     func find(workoutID: String) async throws -> SavedWorkout? {
+        await answered()
         if cannotSay { throw CancellationError() }
         return held
     }
-    func finish(at end: Date, route: URL?) async -> WatchHealthSave {
-        guard state == .running, workoutID != nil else { return .refused }
-        finished += 1
-        if let route { routes.append(route) }
+    func letGo() -> WatchEndedWorkout? {
+        guard state == .running, workoutID != nil else { return nil }
+        let start = startedAt
         (state, workoutID) = (.idle, nil)
-        return answer ?? .saved(.init(id: Self.healthID, start: startedAt, end: end))
+        return WatchEndedWorkout(save: { [self] end, route in
+            finished += 1
+            if let route { routes.append(route) }
+            await answered()
+            return answer ?? .saved(.init(id: Self.healthID, start: start, end: end))
+        }, discard: { [self] in discarded += 1 })
     }
+    private func answered() async { while hangs { try? await Task.sleep(for: .milliseconds(5)) } }
     func discard() async { discarded += 1; (state, workoutID) = (.idle, nil) }
     /// The app has closed. What Apple still has is what `recover` finds.
     func appClosed() { (state, workoutID) = (.idle, nil) }

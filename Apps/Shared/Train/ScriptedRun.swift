@@ -107,7 +107,7 @@ final class ScriptedRecorder: WorkoutRecorder {
     var answer: WorkoutRecorderSave?
     var loss: WorkoutRecorderState.Loss?
     var canRecover = false
-    /// Never answers Finish.
+    /// Does not answer Finish while this is so.
     var hangs = false
     private var startedAt = Date.distantPast
     private(set) var workoutID = ""
@@ -132,8 +132,8 @@ final class ScriptedRecorder: WorkoutRecorder {
     func finish(_ figures: RecordedFigures, at: Date) async -> WorkoutRecorderSave {
         asked.append("finish")
         finished = figures
-        while hangs { try? await Task.sleep(for: .milliseconds(20)) }
         state = .idle
+        while hangs { try? await Task.sleep(for: .milliseconds(20)) }
         return answer ?? .saved(.init(id: Self.healthID, start: figures.clock.startedAt, end: at))
     }
 
