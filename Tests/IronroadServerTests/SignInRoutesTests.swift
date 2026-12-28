@@ -44,9 +44,11 @@ struct SignInRoutesTests {
                          isStored: response.headers[.cacheControl] != "no-store")
         }
 
-        func send(_ attempt: SignInAttempt) async throws -> Reply {
-            try await post("/auth/apple/sign-in",
-                           #"{"schemaVersion":1,"ticket":"\#(attempt.ticket)","identityToken":"\#(attempt.note)"}"#)
+        /// With no device, as apps before 28 December 2026 ask.
+        func send(_ attempt: SignInAttempt, from device: String? = nil) async throws -> Reply {
+            let device = device.map { #","device":"\#($0)""# } ?? ""
+            return try await post("/auth/apple/sign-in",
+                                  #"{"schemaVersion":1,"ticket":"\#(attempt.ticket)","identityToken":"\#(attempt.note)"\#(device)}"#)
         }
 
         func signIn(_ subject: String = SignInDesk.subject) async throws -> Reply { try await send(desk.attempt(subject: subject)) }
@@ -71,7 +73,7 @@ struct SignInRoutesTests {
         let shared = AppAuthenticator(readAPIKey: "read-key-8f2b41c07e9d4a6583ba1e7c9d05f3a2", appWriteAPIKey: Self.sharedWriteKey,
                                       notificationWriteAPIKey: "notify-key-5a7d82c4f19e46b308d7c2a91e64f8b3")
         let callers = ServerCallers(shared: sharedKeys ? SharedKeyCallers(authenticator: shared) : nil, signIn: mode, store: store,
-                                    runner: ImmediateBackgroundRunner(), now: { desk.ticketClock.now }, logger: desk.log.logger)
+                                    watchKeys: SQLiteWatchKeyStore(database: database), runner: ImmediateBackgroundRunner(), now: { desk.ticketClock.now }, logger: desk.log.logger)
         let routes = SignInRoutes(mode: mode, apple: .init(tickets: desk.tickets, keys: desk.keys, noteCheck: desk.noteCheck),
                                   store: store, now: { desk.ticketClock.now }, logger: desk.log.logger)
         let ingest = WebhookIngestService(authenticator: WebhookAuthenticator(expectedHeader: "Bearer webhook"),
@@ -131,6 +133,32 @@ struct SignInRoutesTests {
             #expect(lines.filter { $0.contains("Signed in") && $0.contains("account") }.count == 1)
             #expect(lines.filter { $0.contains("Signed out") }.count == 1)
             #expect(lines.count == 4)
+        }
+    }
+
+    @Test("An iPhone, an iPad and a Watch are signed in together, and a Watch signs out only itself")
+    func everyDevice() async throws {
+        try await withServer(.owner) { server in
+            try await server.becomeOwner()
+            let old = try await server.signIn()
+            let iPad = try await server.send(server.desk.attempt(), from: "ipad")
+            var asWatch = server.desk.attempt()
+            #expect(try await server.send(asWatch, from: "watch").status == 401, "an iPhone's note signed a Watch in")
+            asWatch = server.desk.attempt()
+            asWatch.claims["aud"] = #""uk.co.ollie.ironroad.watch""#
+            let watch = try await server.send(asWatch, from: "watch")
+            #expect(watch.status == 200)
+            #expect(watch.names == ["schemaVersion", "status", "accountTag", "readKey", "notificationWriteKey", "watchKey"])
+            #expect(Set([old, iPad, watch].map { $0["accountTag"] }).count == 1)
+            for reply in [old, iPad, watch] { #expect(try await server.opens(reply["readKey"])) }
+
+            let iPhone = try await server.send(server.desk.attempt(), from: "iphone")
+            #expect(try await !server.opens(old["readKey"]), "an app that does not say is taken for an iPhone")
+            let goodbye = #"{"schemaVersion":1,"reason":"player"}"#
+            #expect(try await server.post("/auth/sign-out", goodbye, key: watch["watchKey"]).status == 204)
+            #expect(try await !server.opens(watch["readKey"]))
+            for reply in [iPhone, iPad] { #expect(try await server.opens(reply["readKey"])) }
+            #expect(try await server.send(server.desk.attempt(), from: "toaster").status == 400)
         }
     }
 

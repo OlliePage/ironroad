@@ -206,7 +206,7 @@ struct ChooserModelTests {
     func aPlannedRunIsTicked() {
         let run = Self.run(hours: 2)
         let first = Self.model(home: Self.home([run, Self.plan("p", "push", "Push")]))
-        #expect(first.opensExercise == run && first.planned(.init(activity: .running, isIndoor: true)) == .seconds(900))
+        #expect(first.opensExercise == run && first.planned(.init(activity: .running, isIndoor: true)) == run)
         #expect(first.planned(.init(activity: .running, isIndoor: false)) == nil, "outdoors is another exercise")
         #expect(first.ticked == [.routine("push")] && first.startsPlan == "p" && first.canPress)
         #expect(!first.groups.contains { $0.id == ChooserModel.plansGroup }, "it has its place in Exercises")

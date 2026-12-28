@@ -18,7 +18,7 @@ struct WatchRunFinish: View {
             }
         } else if let outcome = run.result?.workoutOutcome {
             if run.hasPoured, let card = run.kinetics {
-                WatchKineticScreen(card: card) { leave(outcome) }
+                WatchKineticScreen(card: card, heldAt: run.isPosed ? WatchMedalScreen.boardMoment : nil) { leave(outcome) }
             } else {
                 WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: Self.skills, pets: outcome.petWins), since: run.resultAt ?? .now, time: run.time) {
                     if !run.poured() { leave(outcome) }
@@ -32,7 +32,7 @@ struct WatchRunFinish: View {
             WatchTrainPage { scale in
                 if run.live.ending != nil { saved(finish, scale) } else { ask(finish, scale) }
             }
-            .modifier(WatchCrown(isOn: run.live.asksHowFar) { run.turnTyped(by: $0) })
+            .modifier(WatchCrown(isOn: run.live.asksHowFar || run.live.asksHowLong) { run.turnTyped(by: $0) })
             .containerIdentifier("watch.run.finish.page")
         }
     }
@@ -48,7 +48,26 @@ struct WatchRunFinish: View {
 
     @ViewBuilder
     private func ask(_ finish: RunFinish, _ scale: WatchBoardScale) -> some View {
-        if run.live.asksHowFar {
+        if run.turnsTime {
+            // It was left going. What it says ended it can be put right.
+            Text(finish.leftGoingOnWatch ?? RunCopy.howLongWasIt).font(IronroadStyle.gameFont(size: scale(16))).foregroundStyle(WatchTrainColour.cream)
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .placed(scale, 12, 28, 184, 18, alignment: .leading)
+                .accessibilityIdentifier("watch.run.left-going")
+            WatchDrum(drum: run.minutesDrum, isLit: true, scale: scale) { value, isChosen in
+                "\(Int(value))" + (isChosen ? " \(RunCopy.minutesHead)" : "")
+            }
+            .placed(scale, 12, 48, 118, 82)
+            .accessibilityIdentifier("watch.run.typed-minutes")
+            VStack(alignment: .leading, spacing: scale(4)) {
+                if run.live.asksHowFar {
+                    cell(.distance(RunCopy.distance(run.live.body?.distance ?? 0)), scale).contentShape(Rectangle()).onTapGesture { run.choose(time: false) }
+                } else {
+                    ForEach(Array(finish.figures.filter { if case .time = $0 { false } else { true } }.prefix(2).enumerated()), id: \.offset) { cell($1, scale) }
+                }
+            }
+            .placed(scale, 138, 50, 62, 80, alignment: .topLeading)
+        } else if run.live.asksHowFar {
             Text(RunCopy.howFarDidYouGo).font(IronroadStyle.gameFont(size: scale(16))).foregroundStyle(WatchTrainColour.cream)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .placed(scale, 12, 28, 184, 18, alignment: .leading)
@@ -58,7 +77,10 @@ struct WatchRunFinish: View {
             .placed(scale, 12, 48, 118, 82)
             .accessibilityIdentifier("watch.run.typed")
             VStack(alignment: .leading, spacing: scale(4)) {
-                ForEach(Array(finish.figures.filter { if case .distance = $0 { false } else { true } }.prefix(2).enumerated()), id: \.offset) { cell($1, scale) }
+                ForEach(Array(finish.figures.filter { if case .distance = $0 { false } else { true } }.prefix(2).enumerated()), id: \.offset) { _, figure in
+                    let isTime = if case .time = figure { run.live.asksHowLong } else { false }
+                    cell(figure, scale).contentShape(Rectangle()).onTapGesture { if isTime { run.choose(time: true) } }
+                }
             }
             .placed(scale, 138, 50, 62, 80, alignment: .topLeading)
         } else {
@@ -165,12 +187,14 @@ struct WatchRunFinish: View {
     }
 }
 
-/// The Kinetics it forged and how far the next one is. It leaves by itself as
-/// the ring closes, or at a touch.
+/// The Kinetics it forged and how far the next one is. A record's light goes
+/// once round the edge, and the page leaves by itself or at a touch.
 struct WatchKineticScreen: View {
     let card: KineticCard
+    /// A board's photograph is of one moment.
+    let heldAt: TimeInterval?
     let done: () -> Void
-    @State private var ring = 0.0
+    @State private var since = Date.now
 
     static let seconds = 4.0
 
@@ -179,7 +203,6 @@ struct WatchKineticScreen: View {
             RadialGradient(stops: [.init(color: Color(hex: 0xC8853A).opacity(0.53), location: 0), .init(color: Color(hex: 0xC8853A).opacity(0.13), location: 0.38),
                                    .init(color: .clear, location: 0.62)],
                            center: .init(x: 0.5, y: 0.38), startRadius: 0, endRadius: scale(186))
-            WatchEdgeRing(share: ring, colour: WatchTrainColour.amber, scale: scale)
             Image("KineticCoin").resizable().scaledToFit()
                 // Cold metal until there is one.
                 .grayscale(card.hasForged ? 0 : 1).brightness(card.hasForged ? 0 : -0.25)
@@ -196,12 +219,14 @@ struct WatchKineticScreen: View {
             IronroadStyle.numberText(card.words, size: scale(21)).font(IronroadStyle.gameFont(size: scale(21))).foregroundStyle(WatchTrainColour.cream)
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .placed(scale, 8, 196, 192, 24)
+            TimelineView(.animation(paused: heldAt != nil)) { moment in
+                WatchEdgeLight(time: heldAt ?? moment.date.timeIntervalSince(since), spark: nil, scale: scale)
+            }
         }
         .contentShape(Rectangle())
         .onTapGesture(perform: done)
         .task {
-            withAnimation(.easeInOut(duration: Self.seconds)) { ring = 1 }
-            guard (try? await Task.sleep(for: .seconds(Self.seconds))) != nil else { return }
+            guard heldAt == nil, (try? await Task.sleep(for: .seconds(Self.seconds))) != nil else { return }
             done()
         }
         .containerIdentifier("watch.run.kinetics.page")

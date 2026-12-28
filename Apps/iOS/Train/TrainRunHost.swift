@@ -39,7 +39,7 @@ protocol RunSource: AnyObject, Observable {
     /// Metres on the machine that may be somebody else's, which only the player can say (`LiveRun.unclaimed`).
     var unclaimed: Double? { get }
     func say(isOurs: Bool)
-    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async
+    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], planID: String?) async
     func answer(_ answer: ActivityAnswer)
     /// Reads the run before this one.
     func readBefore() async
@@ -112,16 +112,18 @@ final class RunDesk {
     /// What was set before has been read. Until then `aim` is nobody's choice, and may not be kept.
     @ObservationIgnored private var hasRead = false
     @ObservationIgnored private let defaults = UserDefaults.standard
+    /// Today's plan that `aim` was set from. It is that one's for as long as it is the same exercise.
+    @ObservationIgnored private var plan: TrainPlannedToday?
     /// Whether the server lets this player join a machine.
     var offersMachines = false
 
     var isOpen: Bool { isSettingUp || source?.stage != nil }
 
     /// The page of one exercise, over everything.
-    func setUp(_ kind: WorkoutRecordingKind, target: WorkoutTarget? = nil) {
+    func setUp(_ kind: WorkoutRecordingKind, plan: TrainPlannedToday? = nil) {
         guard source != nil else { return }
         toRace = [:]
-        choose(kind, target: target)
+        choose(kind, plan: plan)
         isSettingUp = true
     }
 
@@ -133,10 +135,11 @@ final class RunDesk {
 
     /// The same exercise beside the list. Each opens at what was set for it last,
     /// or at what is planned for today.
-    func choose(_ kind: WorkoutRecordingKind, target: WorkoutTarget? = nil) {
+    func choose(_ kind: WorkoutRecordingKind, plan: TrainPlannedToday? = nil) {
         openLast()
         aim.kind = kind
-        if let target { aim.target = target }
+        self.plan = plan
+        if let planned = plan?.exercise { aim.target = planned.target }
     }
 
     /// The exercise that was done last, until another is chosen.
@@ -198,7 +201,8 @@ final class RunDesk {
         isStarting = true
         aim.keep(in: defaults)
         Task {
-            await source.start(aim, against: hasGhosts ? runs?.ghost : nil, medals: hasGhosts ? runs?.medalGhosts ?? [] : [])
+            await source.start(aim, against: hasGhosts ? runs?.ghost : nil, medals: hasGhosts ? runs?.medalGhosts ?? [] : [],
+                               planID: plan?.exercise?.kind == aim.kind ? plan?.planID : nil)
             isStarting = false
             // Where it could not start, the page stays and says why.
             if source.stage != nil { isSettingUp = false }

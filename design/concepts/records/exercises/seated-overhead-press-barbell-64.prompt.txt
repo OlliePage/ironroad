@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-28
+subject: Seated Overhead Press (Barbell), Hevy template 91AF29E0
+status: in the app (AD-056)
+prompt: The man and seat of the seated dumbbell press, holding the bar of the barbell overhead press.

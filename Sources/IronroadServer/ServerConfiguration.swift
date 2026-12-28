@@ -197,6 +197,12 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// app has it (`ServerWorld`). Never nil when sign-in is on.
     public let publicURL: String?
 
+    /// `APPLE_SIGN_IN_KEY_ID` and `APPLE_SIGN_IN_PRIVATE_KEY_BASE64`, with the
+    /// team id the notifications use. Optional: without them an account can be
+    /// deleted all the same, and the app then says how to take Ironroad off the
+    /// list at Apple by hand (`AppleRemoval`).
+    public let appleRemovalKey: AppleRemoval.Key?
+
     /// `POST /content` (Task 7). Optional and off by default: publishing
     /// stays unavailable until Ollie sets it, unlike every other credential
     /// above, which boot refuses to start without.
@@ -315,6 +321,10 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// `ShopRules.validate()` was unreachable in production and every
     /// deployment ran `.default` regardless of what an operator set.
     public let shopRules: ShopRules
+    /// `IRONROAD_SHOP_OPEN` (`wd-move-point-economy`): whether the shop trades.
+    /// Unset means **off**. The stall shows its door whenever this is on, so it
+    /// waits until its gear has pictures and the world has opened.
+    public let shopOpen: Bool
 
     /// The event node's one configurable rule, read from
     /// `IRONROAD_JOURNEY_EVENT_LAMP_PER_MILLE` — without this,
@@ -339,6 +349,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         signIn: SignInMode,
         watchKeysEnabled: Bool = true,
         publicURL: String?,
+        appleRemovalKey: AppleRemoval.Key? = nil,
         contentPublishAPIKey: String? = nil,
         operatorAPIKey: String? = nil,
         pushEnabled: Bool,
@@ -377,6 +388,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         workoutImportIntervalSeconds: Int = Int(WorkoutImportConstants.default.intervalSeconds),
         activitySettlementIntervalSeconds: Int = Constants.default.defaultActivitySettlementIntervalSeconds,
         shopRules: ShopRules = .default,
+        shopOpen: Bool = false,
         journeyNodeRules: JourneyNodeRules = .default,
         host: String,
         port: Int,
@@ -393,6 +405,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.signIn = signIn
         self.watchKeysEnabled = watchKeysEnabled
         self.publicURL = publicURL
+        self.appleRemovalKey = appleRemovalKey
         self.contentPublishAPIKey = contentPublishAPIKey
         self.operatorAPIKey = operatorAPIKey
         self.pushEnabled = pushEnabled
@@ -431,6 +444,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.workoutImportIntervalSeconds = workoutImportIntervalSeconds
         self.activitySettlementIntervalSeconds = activitySettlementIntervalSeconds
         self.shopRules = shopRules
+        self.shopOpen = shopOpen
         self.journeyNodeRules = journeyNodeRules
         self.host = host
         self.port = port
@@ -641,6 +655,25 @@ public struct ServerConfiguration: Sendable, Equatable {
                     reason: "must not begin with \(prefix), which marks \(whose)"
                 )
             }
+        }
+
+        func isSet(_ variable: String) -> Bool {
+            !(environment[variable] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        var appleRemovalKey: AppleRemoval.Key?
+        if isSet("APPLE_SIGN_IN_KEY_ID") || isSet("APPLE_SIGN_IN_PRIVATE_KEY_BASE64") {
+            let purpose = "Deleting an account needs it, APPLE_SIGN_IN_PRIVATE_KEY_BASE64 and APNS_TEAM_ID, or none of the first two."
+            let keyID = try required("APPLE_SIGN_IN_KEY_ID", purpose)
+            let teamID = try required("APNS_TEAM_ID", purpose)
+            let encoded = try required("APPLE_SIGN_IN_PRIVATE_KEY_BASE64", purpose)
+            guard let pem = Data(base64Encoded: encoded).flatMap({ String(data: $0, encoding: .utf8) }),
+                  let key = try? AppleRemoval.Key(teamID: teamID, keyID: keyID, privateKeyPEM: pem) else {
+                throw ConfigurationError.invalid(
+                    variable: "APPLE_SIGN_IN_PRIVATE_KEY_BASE64",
+                    reason: "must be the .p8 file from Apple, base64-encoded"
+                )
+            }
+            appleRemovalKey = key
         }
 
         let watchKeysEnabled: Bool
@@ -993,6 +1026,12 @@ public struct ServerConfiguration: Sendable, Equatable {
             rotationSeconds: shopRotationSeconds,
             buyPriceMultiplier: shopBuyPriceMultiplier
         )
+        let shopOpen: Bool
+        switch environment["IRONROAD_SHOP_OPEN"]?.lowercased() ?? "false" {
+        case "true", "1": shopOpen = true
+        case "false", "0": shopOpen = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_SHOP_OPEN", reason: "Use true, false, 1 or 0.")
+        }
 
         // The event node's one configurable rule (`docs/superpowers/plans/
         // 2026-09-06-node-behaviours.md` fixer pass, item M5): read here so
@@ -1034,6 +1073,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             signIn: signIn,
             watchKeysEnabled: watchKeysEnabled,
             publicURL: publicURL,
+            appleRemovalKey: appleRemovalKey,
             contentPublishAPIKey: contentPublishKey,
             operatorAPIKey: operatorKey,
             pushEnabled: pushEnabled,
@@ -1072,6 +1112,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             workoutImportIntervalSeconds: importInterval,
             activitySettlementIntervalSeconds: activitySettlementInterval,
             shopRules: shopRules,
+            shopOpen: shopOpen,
             journeyNodeRules: journeyNodeRules,
             // 0.0.0.0 rather than localhost: inside a container, binding the
             // loopback makes the server unreachable from outside it.
@@ -1127,18 +1168,23 @@ extension ServerConfiguration {
     ) -> URL? {
         let value = environment["HEALTH_HEARTBEAT_URL"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !value.isEmpty else { return nil }
-        // `URL` would quietly encode a space inside a mangled paste, and takes
-        // two addresses that crash the client: a host that is nothing but
-        // brackets, and a numeric host with a port no machine has.
+        guard let url = httpsAddress(value) else {
+            logger.error("HEALTH_HEARTBEAT_URL is not a complete https address, so no heartbeat will be sent")
+            return nil
+        }
+        return url
+    }
+
+    /// `URL` would quietly encode a space inside a mangled paste, and takes
+    /// two addresses that crash the client: a host that is nothing but
+    /// brackets, and a numeric host with a port no machine has.
+    static func httpsAddress(_ value: String) -> URL? {
         guard !value.contains(where: \.isWhitespace),
               let url = URL(string: value),
               url.scheme?.lowercased() == "https",
               url.host?.contains(where: { $0 != "[" && $0 != "]" }) == true,
               (1...65_535).contains(url.port ?? 443)
-        else {
-            logger.error("HEALTH_HEARTBEAT_URL is not a complete https address, so no heartbeat will be sent")
-            return nil
-        }
+        else { return nil }
         return url
     }
 }

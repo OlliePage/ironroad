@@ -483,6 +483,9 @@ public struct XPForecastService: Sendable {
             throw XPForecastServiceError.invalidRequest("templateID")
         }
         let title = template.title ?? templateID, last = try await workouts?.lastSets(templateIDs: [templateID], for: user)[templateID]
+        // One that somebody made up in Hevy is theirs alone, as in the list of
+        // exercises (`SQLiteLiftRecordsStore.isVisibleTemplate`).
+        guard user == .owner || template.isCustom == false || last != nil else { throw XPForecastServiceError.invalidRequest("templateID") }
         let sets = LiveWorkout.usualSets(last: last?.sets ?? [], kind: OfferedSets.kind(template)).enumerated().map { index, set in
             HevyRoutineSet(index: Double(index), type: HevySetType(rawValue: set.kind), weightKg: set.weightKilograms, reps: set.repetitions.map(Double.init),
                            distanceMeters: set.distanceMetres, durationSeconds: set.durationSeconds)
@@ -888,7 +891,10 @@ public struct XPForecastService: Sendable {
         let tomorrow = calendar.end(of: today)
         let plans = try await store.plans(for: user)
         let todays = plans.filter { $0.plannedAt >= today.start && $0.plannedAt < tomorrow }
+        // Begun from last night's plan and finished after midnight, it was that plan and none of today's.
+        let earlier = Set(plans.filter { $0.plannedAt < today.start }.map(\.id))
         let finished = todays.isEmpty ? [] : try await store.pastSessions(from: today.start, to: asOf, for: user)
+            .filter { !earlier.contains($0.planID ?? "") }
         // Which routine it was matters only where there is more than one plan to choose from.
         let standing = todays.count > 1 && finished.contains { $0.routineID != nil } ? try await currentLibrary(for: user)?.standing ?? [:] : [:]
         let waiting = Set(Self.waiting(todays, after: finished, standing: standing).map(\.id))

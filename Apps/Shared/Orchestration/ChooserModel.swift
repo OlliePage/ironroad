@@ -80,7 +80,7 @@ public struct ChooserModel: Equatable, Sendable {
     /// So can one lift, from All exercises.
     public let takesLifts: Bool
     /// What is planned by itself for today, wherever in the day it stands.
-    private let exercises: [PlannedExercisePayload]
+    private let exercises: [TrainPlannedToday]
     /// What is ticked, and the week with it. Nil without a reading.
     public let xp, week, weekKinetics: String?
     /// "THIS WEEK", or "THAT WEEK" for a day in a later one.
@@ -108,7 +108,7 @@ public struct ChooserModel: Equatable, Sendable {
         let everyPlan = isTraining ? (home?.planned ?? []).filter { calendar.day(containing: $0.plannedAt) == today } : []
         // A run by itself is in Exercises, and has no row among the routines.
         let plans = everyPlan.filter { $0.exercise == nil }
-        exercises = everyPlan.compactMap(\.exercise)
+        exercises = everyPlan.filter { $0.exercise != nil }
         opensExercise = everyPlan.first?.exercise == nil ? nil : everyPlan.first
         takesExercises = library?.takesExercises == true
         takesLifts = library?.takesLifts == true
@@ -249,8 +249,8 @@ public struct ChooserModel: Equatable, Sendable {
         }
     }
 
-    /// What `kind` is set to in today's plan. Nil where it is not planned.
-    public func planned(_ kind: WorkoutRecordingKind) -> WorkoutTarget? { exercises.first { $0.kind == kind }?.target }
+    /// Today's plan of `kind` by itself. Nil where it is not planned.
+    public func planned(_ kind: WorkoutRecordingKind) -> TrainPlannedToday? { exercises.first { $0.exercise?.kind == kind } }
 
     /// Planning adds to what is ticked, or takes it out; training puts it in place.
     public static func tick(_ pick: ChooserPick, in ticked: Set<ChooserPick>, way: ChooserWay) -> Set<ChooserPick> {

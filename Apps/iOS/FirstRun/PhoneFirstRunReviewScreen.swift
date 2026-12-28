@@ -48,7 +48,7 @@ struct PhoneFirstRunReviewScreen: View {
                 .background(IronroadStyle.background)
                 .accessibilityIdentifier("phone.firstRun.finished")
         } else {
-            PhoneFirstRunScreen(startingAt: Self.start, progress: Self.progress, services: model.services) {
+            PhoneFirstRunScreen(startingAt: Self.start, progress: Self.progress, services: model.services) { _, _ in
                 isFinished = true
             }
         }

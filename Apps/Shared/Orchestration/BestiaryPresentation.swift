@@ -11,6 +11,8 @@ public struct BestiaryPresentation: Sendable, Equatable {
     public struct InvalidPayload: Error, Equatable {}
 
     public static let title = "Bestiary"
+    /// Over the lines for the former selves beaten.
+    public static let formerSelvesTitle = "Your former selves"
     private static let unknown = "?"
 
     public struct Slot: Sendable, Equatable, Identifiable {
@@ -193,6 +195,10 @@ public struct BestiaryPresentation: Sendable, Equatable {
 
     /// One for each creature, in the book's own order: see `place(of:)`.
     public let slots: [Slot]
+    /// One line for each former self beaten, the latest first. Empty until the
+    /// first, and the book then says nothing of them: they are not a slot to
+    /// fill, and meeting one is not announced.
+    public let formerSelves: [String]
 
     public var metCount: Int { slots.filter { $0.card != nil }.count }
     public var metText: String { "\(metCount) / \(slots.count) MET" }
@@ -229,6 +235,9 @@ public struct BestiaryPresentation: Sendable, Equatable {
         slots = payload.records
             .sorted { Self.place(of: $0) < Self.place(of: $1) }
             .map { Slot($0, winsNeeded: payload.killedRepeatedlyThreshold) }
+        formerSelves = (payload.formerSelves ?? []).sorted { $0.beatenAt > $1.beatenAt }.map {
+            FightCopy.formerSelfMargin(totalLevel: $0.totalLevel, totalLevelNow: $0.totalLevelNow)
+        }
     }
 
     /// Where a creature stands in the book: a hash of its id, so it keeps one
@@ -260,7 +269,7 @@ public struct BestiaryPresentation: Sendable, Equatable {
                 })
             }
             let words = books.flatMap { [$0.metText] + $0.slots.flatMap(\.visibleText) }
-            return [title] + Set(words).sorted()
+            return [title, formerSelvesTitle] + Set(words).sorted()
         }
     }
 

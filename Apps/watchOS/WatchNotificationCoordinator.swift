@@ -473,6 +473,9 @@ final class WatchNotificationCoordinator: ObservableObject {
     private var configurationObservation: AnyCancellable?
     /// Nobody plays on the paired iPhone, so nothing should be delivered here.
     private var isSignedOut: @MainActor () -> Bool = { false }
+    /// Says when a different person has signed in, and is told once the server
+    /// may know this device by a new name.
+    private weak var settings: ConnectionSettings?
     private var connection = WatchOutcomeConnectionIdentity.isolated
     private var generation = 0
     private var fetch: (id: UUID, eventID: String, task: Task<Void, Never>, cancellation: WatchOutcomeRequestCancellation)?
@@ -537,6 +540,7 @@ final class WatchNotificationCoordinator: ObservableObject {
             return clientFactory(read.url, read.key, settings.notificationWriteConfiguration?.key)
         }, retryImmediately: retryImmediately, connection: .current(settings))
         isSignedOut = { [weak settings] in settings?.isSignedOut ?? false }
+        self.settings = settings
         configurationObservation = settings.$configurationVersion.dropFirst().sink {
             [weak self, weak settings] version in
             guard let self, let settings else { return }
@@ -580,11 +584,8 @@ final class WatchNotificationCoordinator: ObservableObject {
     /// and all of them when they sign out.
     private func followSignIn(_ settings: ConnectionSettings) {
         if settings.isSignedOut { application.unregisterForRemoteNotifications() }
-        if settings.isSignedOut || settings.signInHasEnded {
-            center.removeDelivered()
-        } else if settings.isSignedIn {
-            Task { await retryRegistration() }
-        }
+        if settings.isSignedOut || settings.signInHasEnded || settings.newPlayerNeedsInstallation { center.removeDelivered() }
+        if settings.isSignedIn, !settings.signInHasEnded { Task { await retryRegistration() } }
     }
 
     private func retireConnection(_ next: WatchOutcomeConnectionIdentity) {
@@ -1049,6 +1050,10 @@ final class WatchNotificationCoordinator: ObservableObject {
 
     private func synchronizeInstallationPass(conflictRetries: Int) async {
         do {
+            if let settings, settings.newPlayerNeedsInstallation {
+                _ = try await installation.renew()
+                settings.newPlayerNeedsInstallation = false
+            }
             let snapshot = try await installation.snapshot()
             switch snapshot.pendingAction {
             case .none:

@@ -248,7 +248,7 @@ final class WrittenRace: RunSource {
     func runsToRace(_ activity: ActivityType) -> RunsToRace? { activity == runs.activity ? runs : nil }
     func answer(_ answer: ActivityAnswer) {}
 
-    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {
+    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], planID: String?) async {
         begin(at: .now, against: ghost, medals: medals)
         Task { await play() }
     }

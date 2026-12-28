@@ -27,8 +27,24 @@ public enum FightCopy {
         let name = weapon.flatMap { ItemCatalog.item($0)?.name } ?? "Bare hands"
         let types = Set(moves.map { $0.type.cardLabel.lowercased() }).sorted().joined(separator: " and ")
         guard sight.showsWeakness else { return "\(name): \(types). Its weakness is unknown." }
+        guard species.weakness != nil else { return "\(name): \(types). It has no weakness." }
         let hitsWeakness = moves.contains { $0.type == species.weakness }
         return "\(name): \(types). " + (hitsWeakness ? "It hits the weakness." : "It does not hit the weakness.")
+    }
+
+    /// Under a former self's name on its card, where a creature's kind and tier
+    /// stand.
+    public static let formerSelfLine = "As you were \(FormerSelf.daysBack) days ago"
+
+    /// The card's two totals, which are what a win will be measured by.
+    public static func formerSelfTotals(_ former: FormerSelf) -> String {
+        "Total level \(CountFormat.whole(former.totalLevel)) then, \(CountFormat.whole(former.totalLevelNow)) now."
+    }
+
+    /// The whole reward for beating one, on the ending and in the bestiary.
+    public static func formerSelfMargin(totalLevel: Int, totalLevelNow: Int) -> String {
+        let margin = totalLevelNow - totalLevel
+        return "Beaten by \(CountFormat.whole(margin)) total level\(margin == 1 ? "" : "s")."
     }
 
     /// Shown when the server will not hand back the open fight, because it was
@@ -232,8 +248,15 @@ public enum FightCopy {
     /// and once, every gloss, every intent the panel can show and the line for
     /// a fight that needs a newer app.
     private static func allSampleLines() -> [String] {
-        var samples: [String] = []
-        for species in SpeciesRegistry.all {
+        let former = FormerSelf(
+            character: CombatStatistics.project(levelsBySkill: [:], weapon: nil), weapon: nil, armourDefence: 0,
+            totalLevel: 512, totalLevelNow: 553
+        )
+        var samples = [
+            formerSelfLine, formerSelfTotals(former), formerSelfMargin(totalLevel: 512, totalLevelNow: 513),
+            formerSelfMargin(totalLevel: 512, totalLevelNow: 553)
+        ]
+        for species in SpeciesRegistry.all + [former.species(rules: .default)] {
             let events: [FightEvent] = [
                 .attacked(
                     actor: .character, move: "Punch", hit: true, damage: 3,
