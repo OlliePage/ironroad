@@ -155,7 +155,7 @@ struct PhoneDiaryCelebrationReviewScreen: View {
         case "diary": return diaryCompleteBook()
         case "catchUp": return catchUpBook()
         case "rank":
-            return singleTaskBook().scoring(AchievementScore.payload(points: 610, kept: 3, reachedWith: ["road-run5"]))
+            return singleTaskBook().scoring(AchievementScore.payload(points: 610, kept: 3, isNew: true))
         default: return singleTaskBook()
         }
     }

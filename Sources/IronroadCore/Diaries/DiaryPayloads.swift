@@ -34,10 +34,13 @@ public struct DiariesPayload: Codable, Sendable, Equatable {
                        wantsOlderOutings: wantsOlderOutings, score: score)
     }
 
-    public func removingNotices(_ taskIDs: Set<String>) -> DiariesPayload {
+    /// Everything that waits to be celebrated: the notices' tasks, then a new rank.
+    public var unseenIDs: [String] { notices.map(\.taskID) + [score?.newRankID].compactMap { $0 } }
+
+    public func removingNotices(_ unseenIDs: Set<String>) -> DiariesPayload {
         DiariesPayload(catalogueVersion: catalogueVersion, evidenceSince: evidenceSince, diaries: diaries,
-                       notices: notices.filter { !taskIDs.contains($0.taskID) }, wantsOlderOutings: wantsOlderOutings,
-                       score: score)
+                       notices: notices.filter { !unseenIDs.contains($0.taskID) }, wantsOlderOutings: wantsOlderOutings,
+                       score: score?.removingNewRank(ifIn: unseenIDs))
     }
 }
 
@@ -275,7 +278,8 @@ public struct DiaryOutingReceipt: Codable, Sendable, Equatable {
     }
 }
 
-/// `POST /diaries/seen`: the notices the phone has shown.
+/// `POST /diaries/seen`: the notices the phone has shown, by task, and a new
+/// rank by its `AchievementScorePayload.newRankID`.
 public struct DiaryAcknowledgement: Codable, Sendable, Equatable {
     public let taskIDs: [String]
 
