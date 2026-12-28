@@ -855,6 +855,9 @@ final class LiveWorkoutStore {
         Task { await read(routineID: id) }
     }
 
+    /// There is a list of exercises to make one from.
+    var canMakeRoutines: Bool { home?.parts[.lift] == true && !exerciseList.exercises.isEmpty }
+
     /// A new routine, with nothing in it. False when nothing says what a set
     /// would pay this player: the first time, with no signal.
     func newRoutine() async -> Bool {

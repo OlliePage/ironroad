@@ -51,7 +51,7 @@ struct TrainChooser: View {
                                 make: make, back: nil)) { exercises }
             }
         } else if hasExercises {
-            exercises.containerIdentifier("chooser")
+            exercises.contentMargins(.bottom, 0, for: .scrollContent).containerIdentifier("chooser")
         }
     }
 

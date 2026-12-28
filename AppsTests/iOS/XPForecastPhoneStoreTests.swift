@@ -280,13 +280,13 @@ struct XPForecastPhoneStorePastSessionTests {
         subject.configure(connection("player-a"))
         await subject.loadLibrary(for: fixedNow, refresh: false)
         #expect(subject.pastSessions?.sessions.map(\.id) == [PlanningServer.swim.id])
-        #expect(subject.pickedEstimate(for: fixedNow).weekKinetics == 2)
+        #expect(subject.chooser(for: fixedNow).weekKinetics == "+2")
         subject.pickedRoutineIDs = ["push"]
-        subject.togglePastSession(PlanningServer.swim.id)
+        subject.tick(.pastSession(PlanningServer.swim.id))
         #expect(subject.hasPicked)
-        #expect(subject.pickedEstimate(for: fixedNow).xp == 540)
-        #expect(subject.pickedEstimate(for: fixedNow).weekXP == 1_540)
-        #expect(subject.pickedEstimate(for: fixedNow).weekKinetics == 3)
+        #expect(subject.chooser(for: fixedNow).xp == XPForecastText.estimate(540))
+        #expect(subject.chooser(for: fixedNow).week == XPForecastText.estimate(1_540))
+        #expect(subject.chooser(for: fixedNow).weekKinetics == "+3")
         #expect(await subject.addPicked(to: fixedNow) == nil)
         let created = await server.created
         #expect(created.count == 2)
@@ -307,12 +307,12 @@ struct XPForecastPhoneStorePastSessionTests {
         subject.configure(connection("player-a"))
         await server.refuse(PlanningServer.swim.id, with: status)
         subject.pickedRoutineIDs = ["push"]
-        subject.togglePastSession(PlanningServer.swim.id)
+        subject.tick(.pastSession(PlanningServer.swim.id))
         #expect(await subject.addPicked(to: fixedNow) == besideARoutine)
         #expect(await server.created.count == 1)
-        subject.togglePastSession(PlanningServer.swim.id)
+        subject.tick(.pastSession(PlanningServer.swim.id))
         #expect(await subject.addPicked(to: fixedNow) == alone)
-        // The picker's sheet is still up, and would hide an alert.
+        // The screen says it, once the list has gone.
         #expect(subject.actionMessage == nil)
     }
 
@@ -322,12 +322,12 @@ struct XPForecastPhoneStorePastSessionTests {
         subject.configure(connection("player-a"))
         await subject.loadLibrary(for: fixedNow, refresh: false)
         let friday = date("2026-10-09T12:00:00Z"), nextWednesday = date("2026-10-14T12:00:00Z")
-        #expect(subject.pickedEstimate(for: friday).weekXP == 1_000)
-        #expect(subject.pickedEstimate(for: nextWednesday).weekXP == nil)
-        #expect(subject.pickedEstimate(for: nextWednesday).weekKinetics == nil)
+        #expect(subject.chooser(for: friday).week == XPForecastText.estimate(1_000))
+        #expect(subject.chooser(for: nextWednesday).week == nil)
+        #expect(subject.chooser(for: nextWednesday).weekKinetics == nil)
         await subject.loadLibrary(for: nextWednesday, refresh: false)
-        #expect(subject.pickedEstimate(for: nextWednesday).weekXP == 0)
-        #expect(subject.pickedEstimate(for: friday).weekXP == nil)
+        #expect(subject.chooser(for: nextWednesday).week == XPForecastText.estimate(0))
+        #expect(subject.chooser(for: friday).week == nil)
     }
 
     @Test("A slow refresh for one day never replaces what was read since for another")
@@ -343,7 +343,7 @@ struct XPForecastPhoneStorePastSessionTests {
         await subject.loadLibrary(for: nextWednesday, refresh: false)
         await server.releaseLibrary()
         await slow.value
-        #expect(subject.pickedEstimate(for: nextWednesday).weekXP == 0)
+        #expect(subject.chooser(for: nextWednesday).week == XPForecastText.estimate(0))
     }
 
     /// On iPad the days stay in reach while the routines are read again.
@@ -366,7 +366,7 @@ struct XPForecastPhoneStorePastSessionTests {
         await slow.value
         #expect(subject.library?.folders.first?.routines.map(\.id) == (fails ? ["push"] : ["push", "legs"]))
         #expect(subject.library?.problem == (fails ? .unavailable : nil))
-        #expect(subject.pickedEstimate(for: nextWednesday).weekXP == 0)
+        #expect(subject.chooser(for: nextWednesday).week == XPForecastText.estimate(0))
         // A plan says whether its routine has changed since.
         #expect(await server.planReads == 1)
     }
@@ -1116,7 +1116,7 @@ struct XPForecastPadPlanTests {
         #expect(plan.canSave(in: subject))
     }
 
-    @Test("What the iPhone's list could not add is told though the window was made wide meanwhile, and no search goes with it")
+    @Test("What the iPhone's list could not add is told though the window was made wide meanwhile, and a search on iPad stays")
     func refusedOnceWide() {
         let subject = store(DrivenServer()), plan = PlanPlace()
         _ = plan.arriveOnPhone(on: nil, hasPicked: false)
@@ -1124,13 +1124,10 @@ struct XPForecastPadPlanTests {
         plan.search = "legs"
         _ = plan.arriveOnPad(scope: nil)
         plan.closePicker(notAdded: "Nothing was added.", in: subject)
-        #expect(subject.actionMessage == "Nothing was added." && plan.notAdded == nil)
-        _ = plan.arriveOnPhone(on: fixedNow, hasPicked: false)
-        _ = plan.arriveOnPad(scope: nil)
-        #expect(plan.search == "legs")
+        #expect(subject.actionMessage == "Nothing was added." && plan.search == "legs")
     }
 
-    @Test("What the iPad's page could not add is told though the window was made narrow meanwhile, with the list over it")
+    @Test("What the iPad's page could not add is told though the window was made narrow meanwhile, and the ticks stay")
     func refusedOnceNarrow() async throws {
         let server = DrivenServer(), subject = store(server), plan = PlanPlace()
         await server.refuseChanges(with: 404)
@@ -1140,31 +1137,12 @@ struct XPForecastPadPlanTests {
         let adding = Task { await plan.save(.adding(routineIDs: ["push"], pastSessionIDs: []), to: fixedNow, in: subject) }
         try await server.waitUntilHeld(.save)
         _ = plan.arriveOnPhone(on: fixedNow, hasPicked: subject.hasPicked)
-        #expect(plan.pickerDay != nil)
-        plan.isListUp = true
+        // The list stands in the week's place, with what was ticked.
+        #expect(plan.pickerDay == fixedNow)
         await server.letGo(.save)
         #expect(await adding.value == false)
-        // An alert does not show behind the list, so that goes first.
-        #expect(plan.pickerDay == nil && subject.actionMessage == nil)
-        #expect(plan.notAdded == "Nothing was added. That routine is no longer in your list.")
-        #expect(subject.pickedRoutineIDs == ["push"])
-    }
-
-    @Test("It is told at once when another tab is in front, where the list has not come up")
-    func refusedOnceNarrowBehindATab() async throws {
-        let server = DrivenServer(), subject = store(server), plan = PlanPlace()
-        await server.refuseChanges(with: 404)
-        await server.hold(.save)
-        subject.pickedRoutineIDs = ["push"]
-        _ = plan.arriveOnPad(scope: nil)
-        let adding = Task { await plan.save(.adding(routineIDs: ["push"], pastSessionIDs: []), to: fixedNow, in: subject) }
-        try await server.waitUntilHeld(.save)
-        _ = plan.arriveOnPhone(on: fixedNow, hasPicked: subject.hasPicked)
-        await server.letGo(.save)
-        #expect(await adding.value == false)
+        #expect(plan.pickerDay == nil && subject.pickedRoutineIDs == ["push"])
         #expect(subject.actionMessage == "Nothing was added. That routine is no longer in your list.")
-        // The list is there on the way back, with its ticks.
-        #expect(plan.notAdded == nil && plan.pickerDay != nil && subject.pickedRoutineIDs == ["push"])
     }
 
     @Test("A day shows a routine it is given once: dimmed until the week has it, and then the real thing")
@@ -2116,7 +2094,8 @@ final class XPForecastOtherPeriodTests: XCTestCase {
         for (day, heading) in [(fixedNow, "this week"), (nextWednesday, "that week")] {
             let subject = planningStore(PlanningServer(knowsPastSessions: true))
             subject.configure(connection("player-a"))
-            let host = try WorkoutViewHost(XPForecastRoutinePicker(store: subject, plan: PlanPlace(), day: day) { _ in })
+            let host = try WorkoutViewHost(PlanChooser(store: subject, plan: PlanPlace(), day: day, make: nil, open: { _ in }, close: { _ in })
+                .environment(\.pageIsInFront, true))
             defer { host.close() }
             let text = try await host.renderedText(test: self, name: "forecast-picker-\(heading)", until: { $0.contains(heading) })
             XCTAssertTrue(text.contains(heading), text)

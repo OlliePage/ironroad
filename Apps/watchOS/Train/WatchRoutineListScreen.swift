@@ -76,7 +76,10 @@ struct WatchRoutineListScreen: View {
                 Text(WorkoutLogCopy.exercises(card.exerciseCount))
                     .font(IronroadStyle.gameFont(size: scale(14)))
                     .foregroundStyle(WatchTrainColour.quiet)
-                if train.newRoutines.contains(card.routineID) {
+                if train.isPlannedToday(card.routineID) {
+                    Text(WorkoutLogCopy.plannedForToday).font(IronroadStyle.gameFont(size: scale(14))).foregroundStyle(WatchTrainColour.figure)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if train.newRoutines.contains(card.routineID) {
                     Text(WorkoutLogCopy.newOnWatch).font(IronroadStyle.gameFont(size: scale(16))).foregroundStyle(WatchTrainColour.figure)
                 } else if let xp = card.lastXP {
                     IronroadStyle.numberText("\(XPFormat.whole(xp)) XP", size: scale(16)).foregroundStyle(WatchTrainColour.figure)

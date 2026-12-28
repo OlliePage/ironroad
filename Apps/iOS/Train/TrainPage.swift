@@ -76,7 +76,6 @@ struct TrainPage: View {
 
     private var waitsForSignal: Bool { isInFront && store.homeProblem == .noSignal }
     private var records: Bool { store.home?.parts[.run] == true && place.run.source != nil }
-    private var canMake: Bool { !store.exerciseList.exercises.isEmpty }
 
     /// The routines from Hevy again, and then what each would pay.
     private func refresh() async {
@@ -105,7 +104,10 @@ struct TrainPage: View {
         let model = model
         if isPad, size.width >= Self.twoColumns {
             PadTrainPage(place: place, home: home, model: model, begun: begun, snapshots: skills.snapshots, listWidth: min(392, (size.width * 0.46).rounded(.down)),
-                         showsExercise: records && place.list == .exercises && store.workout == nil, open: { place.open($0, store) }) {
+                         showsExercise: records && place.list == .exercises && store.workout == nil, open: { place.open($0, store) }, look: { row in
+                             place.open(row, store)
+                             place.showOver(.hevysVersion)
+                         }) {
                 chooser(home, model, isTight: true)
             }
         } else {
@@ -116,7 +118,7 @@ struct TrainPage: View {
     private func chooser(_ home: TrainHomePayload, _ model: ChooserModel?, isTight: Bool) -> some View {
         TrainChooser(store: store, place: place, forecast: forecast, model: model, isTight: isTight, hasHeader: isPad, records: records,
                      // Beside the page's own title where that has the room.
-                     make: canMake && !shellLayout.titleHoldsSwitch ? { place.makeRoutine(store) } : nil,
+                     make: store.canMakeRoutines && !shellLayout.titleHoldsSwitch ? { place.makeRoutine(store) } : nil,
                      startEmpty: startEmpty(home), refresh: { Task { await refresh() } }, press: press)
     }
 
@@ -142,7 +144,7 @@ struct TrainPage: View {
     }
 
     private func startEmpty(_ home: TrainHomePayload) -> (() -> Void)? {
-        guard home.routines.isEmpty, home.suggested == nil, canMake else { return nil }
+        guard home.routines.isEmpty, home.suggested == nil, store.canMakeRoutines else { return nil }
         return {
             begin {
                 let isNew = store.workout == nil

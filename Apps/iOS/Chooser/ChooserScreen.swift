@@ -30,6 +30,8 @@ struct ChooserScreen<Exercises: View>: View {
                 ChooserButton(model: model, isBusy: look.isBusy, press: actions.press)
             }
         }
+        // Its button stands under the rows, so they end at it.
+        .contentMargins(.bottom, 0, for: .scrollContent)
         .containerIdentifier("chooser")
     }
 
@@ -241,11 +243,16 @@ struct ChooserTally: View {
                         .animation(.easeOut(duration: 0.4), value: model.xp)
                     if model.xp != nil { Text("XP").font(IronroadStyle.font(.label, size: 15)).tracking(1.2).foregroundStyle(IronroadStyle.muted) }
                 }
-                if model.notEstimated > 0 {
-                    Text(ChooserCopy.notEstimated(model.notEstimated)).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.lagging)
-                        .fixedSize(horizontal: false, vertical: true)
+                // Its line is kept when there is nothing to say, or a tick would move the rows under the finger.
+                Group {
+                    if !model.inReach.isEmpty {
+                        reach
+                    } else if model.notEstimated > 0 {
+                        Text(ChooserCopy.notEstimated(model.notEstimated)).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.lagging)
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                    }
                 }
-                if !model.inReach.isEmpty { reach }
+                .frame(height: 24, alignment: .leading)
             }
             Spacer(minLength: 4)
             if let week = model.week {

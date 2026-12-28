@@ -203,8 +203,8 @@ enum TrainFixture {
         switch board {
         case .exercises, .padExercises:
             place.run.source = RunProof(speed: 3)
-            place.exercises = .ten
-        case .padPick: place.chosenRoutineID = "pull-b"
+            place.list = .exercises
+        case .padPick: place.ticked = [.routine("pull-b")]
         case .padPlan, .routine, .routineEdit, .routineLoad, .routineStart, .padRoutine, .padRoutineSets:
             place.isRoutineOpen = true
             guard let routine, [.routineEdit, .routineLoad, .padRoutineSets].contains(board) else { return }
@@ -217,12 +217,12 @@ enum TrainFixture {
         case .hevysVersion, .padHevysVersion, .folders, .padFolders:
             place.isRoutineOpen = true
             place.panel = [.folders, .padFolders].contains(board) ? .folders : .hevysVersion
-        case .update: break
+        // The list itself, which TRAIN is.
+        case .update, .routines, .firstRoutines, .padRoutines: break
         case .some(let board) where board.isOwnInRoutine || board == .pick:
             place.isRoutineOpen = true
             if board != .padOwn { place.panel = .addExercises }
             place.ownExercise = TrainBoards.form(for: board)
-        case .routines, .firstRoutines, .padRoutines: place.isRoutineListOpen = true
         case .shrunkOnHome, .shrunkOnLog: break
         default:
             place.isWorkoutOpen = scene != nil
@@ -392,7 +392,7 @@ enum TrainFixture {
             }
             return TrainHomePayload(schemaVersion: 1, parts: home.parts, suggested: home.suggested.flatMap(card), routines: home.routines.compactMap(card),
                                     problem: nil, fetchedAt: home.fetchedAt,
-                                    folders: folders.map { RoutineFolder(folderID: $0.id, title: $0.title, count: count($0.id)) }.filter { $0.count > 0 })
+                                    folders: folders.map { RoutineFolder(folderID: $0.id, title: $0.title, count: count($0.id)) }.filter { $0.count > 0 }, planned: home.planned)
         }
     }
 

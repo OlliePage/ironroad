@@ -14,6 +14,8 @@ struct PadTrainPage<List: View>: View {
     /// The exercise that is open, in the place of a routine.
     let showsExercise: Bool
     let open: (ChooserModel.Row) -> Void
+    /// Hevy's newer version of it, beside the player's own.
+    let look: (ChooserModel.Row) -> Void
     @ViewBuilder let list: List
 
     private let sizes = TrainSizes.pad
@@ -29,7 +31,7 @@ struct PadTrainPage<List: View>: View {
                         .overlay { shape.strokeBorder(TrainPalette.edge) }
                         .onAppear { place.run.openLast() }
                 } else {
-                    ScrollView { ticked }.scrollIndicators(.hidden)
+                    ScrollView { ticked }.scrollIndicators(.hidden).contentMargins(.bottom, 0, for: .scrollContent)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -47,7 +49,7 @@ struct PadTrainPage<List: View>: View {
         if let row = model?.tickedRow {
             let card: TrainRoutineCard? = if case .routine(let id) = row.id { home.routines.first { $0.routineID == id } } else { nil }
             VStack(alignment: .leading, spacing: 0) {
-                PadTickedCard(row: row, card: card, payload: begun?.start == model?.start ? begun?.payload : nil, sizes: sizes)
+                PadTickedCard(row: row, card: card, payload: begun?.start == model?.start ? begun?.payload : nil, sizes: sizes, look: row.isNewer ? { look(row) } : nil)
                     .contentShape(Rectangle())
                     .onTapGesture { if row.hasPage { open(row) } }
                 if let card { TrainInReach(levels: card.inReach, record: card.recordInReach, snapshots: snapshots, sizes: sizes) }
@@ -64,6 +66,7 @@ private struct PadTickedCard: View {
     /// All of it, once it has been read.
     let payload: TrainStartPayload?
     let sizes: TrainSizes
+    let look: (() -> Void)?
 
     private struct Item: Identifiable { let id: Int, templateID: String, name: String?, sets: Int? }
 
@@ -107,6 +110,7 @@ private struct PadTickedCard: View {
                     ForEach(skills, id: \.self) { SkillIcon(skill: $0).frame(width: sizes.skill, height: sizes.skill) }
                 }
             }
+            if let look { NewerInHevyBand(look: look) }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 2), spacing: 10) {
                 ForEach(items, content: exercise)
             }

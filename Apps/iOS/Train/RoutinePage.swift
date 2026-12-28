@@ -583,9 +583,14 @@ struct RoutineHost: ViewModifier {
     let place: TrainPlace
     let forecast: XPForecastPhoneStore
     let isPhone: Bool
+    /// The week is being planned, on iPad.
+    let isPlanOpen: Bool
 
     func body(content: Content) -> some View {
         content
+            .onChange(of: isPlanOpen) { _, isOpen in
+                if !isOpen, !isPhone, place.isPageOpenInPlan { place.closeRoutine(store, forecast) }
+            }
             .overlay {
                 ZStack {
                     if isPhone, place.isPageOpen {
@@ -643,12 +648,16 @@ extension TrainPlace {
         closeExercise()
         planningDay = day
         if case .routine(let id) = row.id {
-            openedRoutineID = id
-            isRoutineOpen = true
-            store.openRoutine(id)
+            openRoutine(id, store)
         } else {
             pastPage = PastPage(start: .init(row.id), title: row.title)
         }
+    }
+
+    func openRoutine(_ id: String, _ store: LiveWorkoutStore) {
+        openedRoutineID = id
+        isRoutineOpen = true
+        store.openRoutine(id)
     }
 
     /// By its card until it has been read.

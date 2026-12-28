@@ -334,3 +334,27 @@ public struct TrainHomePayload: Codable, Sendable, Equatable {
         self.fetchedAt = fetchedAt
     }
 }
+
+extension TrainHomePayload {
+    /// Today's plans that are still to be done. A list kept since yesterday may name others.
+    public func plannedToday(now: Date, calendar: Calendar) -> [TrainPlannedToday] {
+        (planned ?? []).filter { calendar.isDate($0.plannedAt, inSameDayAs: now) }
+    }
+
+    /// The first of today's plans that is of this routine.
+    public func plan(of routineID: String, now: Date, calendar: Calendar) -> TrainPlannedToday? {
+        plannedToday(now: now, calendar: calendar).first { $0.routineID == routineID }
+    }
+
+    /// The routines for a list with nothing above it: today's plans or else the
+    /// suggested one, then what is `new`, then the others as they come.
+    public func listed(new: Set<String>, now: Date, calendar: Calendar) -> [TrainRoutineCard] {
+        var first: [TrainRoutineCard] = []
+        for plan in plannedToday(now: now, calendar: calendar) where !first.contains(where: { $0.routineID == plan.routineID }) {
+            if let card = routines.first(where: { $0.routineID == plan.routineID }) { first.append(card) }
+        }
+        if first.isEmpty, let card = suggested ?? routines.first { first = [card] }
+        let ahead = Set(first.map(\.routineID)), others = routines.filter { !ahead.contains($0.routineID) }
+        return first + others.filter { new.contains($0.routineID) } + others.filter { !new.contains($0.routineID) }
+    }
+}

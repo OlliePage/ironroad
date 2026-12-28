@@ -46,7 +46,7 @@ final class TrainRunTests: XCTestCase {
         app.launch()
         if !element("train.page").waitForExistence(timeout: 20) { tap("phone.navigation.train") }
         photograph("01 Train")
-        tap("train.exercises.open")
+        tap("chooser.exercises")
         photograph("01b Exercises")
         tap("train.exercises.\(exercise)")
         see("train.run.setup")
@@ -229,7 +229,7 @@ final class TrainRunTests: XCTestCase {
         app.launch()
         try server.connect(app)
         tap("phone.navigation.train")
-        tap("train.exercises.open")
+        tap("chooser.exercises")
         tap("train.exercises.running.outdoor")
         tap("train.run.start")
         allow()
