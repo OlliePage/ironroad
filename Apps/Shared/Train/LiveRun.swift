@@ -375,11 +375,12 @@ final class LiveRun {
     private static let goesOnAfter = 10.0
 
     /// Nothing measures it after all, so there is nobody to race, and the player
-    /// says how far at the end.
+    /// says how far at the end. The road still goes by at a pace that was set.
     private func goWithout() {
         guard let old = body, old.metres == nil, old.distanceSource != .typed else { return }
+        let pace = old.race?.race.ghost.flatMap { $0.kind == .setPace ? $0 : nil }
         body?.distanceSource = .typed
-        body?.race = RaceState(activity: old.activity, plannedMetres: old.plannedMetres, ghost: nil)
+        body?.race = RaceState(activity: old.activity, plannedMetres: old.plannedMetres, ghost: pace)
         write()
         moved?(.turned)
     }

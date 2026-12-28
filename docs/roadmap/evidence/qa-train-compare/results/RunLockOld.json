@@ -1,0 +1,10 @@
+{
+ "asks": {
+  "verdict": "match",
+  "note": "\"Open Ironroad to carry on\" in white at the right beneath the strip."
+ },
+ "when": {
+  "verdict": "match",
+  "note": "The panel is old two minutes after it was last written. RunPanelPacingTests has it."
+ }
+}

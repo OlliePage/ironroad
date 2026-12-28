@@ -94,18 +94,18 @@ extension WebhookRouter {
             } catch { return failure(error, "start") }
         }
 
-        // A run is paid by the player's own figures, so this needs no exercise
-        // and is there when only running is.
+        // A run is paid by the player's own figures, so with no exercise named
+        // these are for whoever may record one. An exercise is part of a lift.
         players.get("/train/figures", .read) { request, _, caller -> Response in
-            let (service, refusal) = open([.lift, .run, .watchRun], to: caller)
-            guard let service else { return refusal }
             let query = ForecastQuery(request)
+            let ids = (query.string("ids") ?? "").split(separator: ",").map(String.init)
+            let (service, refusal) = open(ids.isEmpty ? [.lift, .run, .watchRun, .machines] : [.lift], to: caller)
+            guard let service else { return refusal }
             guard let energy = query.energy else { return invalid("energy") }
             for field in ["startedAt", "at"] where query.string(field) != nil && query.date(field) == nil { return invalid(field) }
             do {
                 return try apiJSONResponse(.ok, try await service.figures(
-                    ids: (query.string("ids") ?? "").split(separator: ",").map(String.init),
-                    startedAt: query.date("startedAt"), at: query.date("at"), energy: energy.value, for: caller.user))
+                    ids: ids, startedAt: query.date("startedAt"), at: query.date("at"), energy: energy.value, for: caller.user))
             } catch { return failure(error, "figures") }
         }
 

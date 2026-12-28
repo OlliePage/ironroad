@@ -10,5 +10,21 @@
   "tap-opens": {
     "verdict": "match",
     "note": "Read. A tap opens its page and starts nothing."
+  },
+  "cards": {
+    "verdict": "match",
+    "note": "Seen and measured: 123 high at the least, with the name in gold, the length and the pictures."
+  },
+  "hevy-badge": {
+    "verdict": "match",
+    "note": "Seen. On Pull B and Legs only, 34 across, at the top right."
+  },
+  "pictures": {
+    "verdict": "match",
+    "note": "Seen. Each card has its own exercises' pictures inside its edges. The example has three exercises in Legs and in Shoulders, where the board has five and four."
+  },
+  "new-routine": {
+    "verdict": "match",
+    "note": "Seen. 60 high at the foot. The fade is read."
   }
 }

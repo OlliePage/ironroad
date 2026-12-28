@@ -1,0 +1,26 @@
+{
+ "board": "71de53a4ca0d71cd5710d0e0c2e8b5efce84a41e5fd838d561f706156d466e92",
+ "source": "76a4d3ba60601b2c6fd56b260057364a6d6632eb2ae44320a6f9458bda5cc599",
+ "photo": "27cc45d9738bc0b7f6ca483a9f3e83b44e4ff25cd0f8bcebc685e78b337633b0",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 11b",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "whose": {
+   "verdict": "match",
+   "note": "The record carries the name of the lift it was on, whatever comes next. TrainPanelStateTests has it.",
+   "asked": "The line names Bench Press, the lift the record was on, and not the one that comes next."
+  },
+  "panel-same": {
+   "verdict": "match",
+   "note": "Dark, rounded and 160 points high, with the figure 64 across at the left. Apple's own question about Live Activities stands under it in this photograph.",
+   "asked": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+  },
+  "fits": {
+   "verdict": "match",
+   "note": "The whole name on two lines, the set, its XP, the reps, the record and four buttons, none of them cut and none at the edge.",
+   "asked": "The next lift's whole name is there on two lines, and nothing is cut off or touches the edge."
+  }
+ }
+}
