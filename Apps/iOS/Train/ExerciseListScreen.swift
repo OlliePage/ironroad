@@ -38,6 +38,8 @@ struct ExerciseListScreen: View {
                             isPad: isPad, cancel: { place.ownExercise = nil }, kept: kept, removed: removed)
                 // Another exercise is another page.
                 .id(form.id)
+                // Beside a routine its ADD stands level with START.
+                .padding(.bottom, toggle == nil ? 0 : -8)
         } else {
             everyExercise
         }
