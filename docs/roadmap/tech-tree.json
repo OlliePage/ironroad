@@ -14305,6 +14305,21 @@
       "branch": "claude/train-all"
     },
     {
+      "id": "sh-train-history-lines",
+      "area": "shell",
+      "title": "The rest tells you how you have done before",
+      "status": "active",
+      "size": "M",
+      "summary": "While you rest, a line from your own record of the exercise that comes next: how often you have done it, how you did a year ago, your best days rising, a long gap, your best set, what you have added since the first time. Every line is worked out from stored sets, and none comes twice in one workout.",
+      "session": "claude/sh-train-history-lines — the facts on the server, the marks that carry them and the line on the rest strip",
+      "depends": [
+        "sh-train-records"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-hold-cards",
       "area": "shell",
       "title": "The level and what comes next, under a hold's ring",

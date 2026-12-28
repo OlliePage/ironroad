@@ -82,15 +82,34 @@ public enum WorkoutLogCopy {
 
     /// At the head of the line on the rest road.
     public static func heading(_ kind: RestLine.Kind) -> String { kind == .note ? "Your note" : "Did you know?" }
-    /// The player's own past of the exercise that comes next. Never its name.
-    public static func history(_ past: RestHistory) -> String? {
-        func best(_ when: String, _ set: LoggedSet) -> String? {
-            aim(load: load(set, kind: .weighted), repetitions: set.repetitions).map { "\(when) your best here was \($0)." }
+    /// The player's own past of the exercise that comes next. Never its name. In
+    /// 70 characters, which is what two lines hold, and only what the record can
+    /// show: it knows when a lift was first logged, not first done, and a set
+    /// logged a minute ago may have passed a best or a total. Nil for a fact this
+    /// app does not know.
+    public static func history(_ fact: LiftHistoryFact, now: Date) -> String? {
+        let set = fact.weightKilograms.flatMap { kilograms in
+            fact.repetitions.map { "\(KilogramCopy.liftedKilograms(kilograms)) × \(number($0))" }
         }
-        return switch past {
-        case .yearAgo(let set, let isToday): best(isToday ? "A year ago today" : "A year ago this week", set)
-        case .longGap(let days): "It is \(days) days since you last did this."
-        case .lastTime(let set): best("Last time", set)
+        let day = fact.date.map { RaceWords.day($0, now: now, calendar: FadingNoticeCopy.london) }
+        switch fact.knownKind {
+        case .timesDone: return fact.count.map { "Today is the \($0)th day you have logged this." }
+        case .yearAgo: return set.map { "A year ago \(fact.count == 0 ? "today" : "this week") your best here was \($0)." }
+        case .longGap: return fact.count.map { "It is \($0) days since you last logged this." }
+        case .risingRun: return fact.count.map { "Before today, your best here had gone up \($0) times running." }
+        case .lastTime: return set.map { "Last time your best here was \($0)." }
+        case .bestSet:
+            guard let set, let day else { return nil }
+            return "Before today, your best here was \(set), on \(day)."
+        case .addedSinceFirst:
+            return fact.weightKilograms.map { "Before today, you had added \(KilogramCopy.liftedKilograms($0)) since you first logged this." }
+        case .firstTime:
+            guard let set, let day else { return nil }
+            return "You first logged this on \(day), with \(set)."
+        case .lifetimeWeight:
+            // Never more than was lifted.
+            return fact.weightKilograms.map { "Before today, you had lifted \(KilogramCopy.trimmedDecimal(($0 / 1_000).rounded(.down))) tonnes here." }
+        case nil: return nil
         }
     }
     /// Beside the weight on the rest road: what to do before the next set.
@@ -463,10 +482,14 @@ public enum WorkoutLogCopy {
         }
     }
 
+    /// Each at about its longest.
     private static var ownPast: [String] {
-        func set(_ kilograms: Double, _ count: Int) -> LoggedSet { LoggedSet(kind: "normal", weightKilograms: kilograms, repetitions: count) }
-        let past: [RestHistory] = [.yearAgo(set(62.5, 8), isToday: true), .yearAgo(set(102.25, 12), isToday: false), .longGap(days: 43), .lastTime(set(80, 8))]
-        return past.compactMap { history($0) }
+        let now = Date(timeIntervalSince1970: 1_798_394_400), day = now.addingTimeInterval(-460 * 86_400)
+        return LiftHistoryFact.Kind.allCases.flatMap { kind in
+            (kind == .yearAgo ? [0, 3] : [150]).compactMap { count in
+                history(LiftHistoryFact(kind, date: day, weightKilograms: kind == .lifetimeWeight ? 1_204_000 : 102.25, repetitions: 12, count: count), now: now)
+            }
+        }
     }
 
     /// Registers this table under `workoutLog`, the same way

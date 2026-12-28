@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-12-29",
+      "notes": [
+        "While you rest, Train now looks back further: your best set, your first time, your 50th day."
+      ]
+    },
+    {
       "date": "2026-12-28",
       "label": "Server v54",
       "notes": [

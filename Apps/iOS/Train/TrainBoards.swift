@@ -326,7 +326,7 @@ enum TrainBoards {
             // `-ironroad-train-fact <id>` puts one of the app's own facts on the strip, for its photograph.
             let fact = RestFacts.builtIn.first { $0.id == UserDefaults.standard.string(forKey: "ironroad-train-fact") }
             workout.chooseRestLine(facts: (fact?.text ?? line).map { [RestFact(id: "board", muscle: nil, text: $0)] } ?? [], timeZone: .gmt,
-                                   history: { fact == nil ? WorkoutLogCopy.history($0) : nil })
+                                   history: { fact == nil ? WorkoutLogCopy.history($0, now: TrainFixture.instant) : nil })
             return Scene(workout: workout)
         }
         /// `rested` is how much of the 2:30 has gone.

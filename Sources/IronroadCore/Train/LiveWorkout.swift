@@ -159,6 +159,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     /// The line for the rest that is running (`chooseRestLine`).
     public internal(set) var restLine: RestLine?
     /// Every line this workout has shown, by its ID, so that none comes twice.
+    /// One of the player's past is here by its words too.
     public internal(set) var linesShown: [String]?
     /// The records already said, by set and kind, with their figures. Optional,
     /// as a draft of an earlier version has none.
