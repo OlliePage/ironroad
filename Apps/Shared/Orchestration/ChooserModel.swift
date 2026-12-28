@@ -202,10 +202,9 @@ public struct ChooserModel: Equatable, Sendable {
             // Of what only Health recorded, START begins what Ironroad records too.
             canPress = !chosen.isEmpty && (activity == nil || startsExercise != nil)
         case .planning(let day):
-            let title = calendar.dayTitle(calendar.day(containing: day))
-            topLine = "ADD TO \(title.uppercased())"
+            topLine = ChooserCopy.addTo(day, in: calendar)
             weekHead = calendar.weekOffset(of: day, from: now) == 0 ? ChooserText.thisWeek : "THAT WEEK"
-            button = "Add to \(title.split(separator: " ").first.map(String.init) ?? title)"
+            button = ChooserCopy.add(to: day, in: calendar)
             canPress = !chosen.isEmpty
         }
     }
@@ -213,6 +212,30 @@ public struct ChooserModel: Equatable, Sendable {
     /// Planning adds to what is ticked, or takes it out; training puts it in place.
     public static func tick(_ pick: ChooserPick, in ticked: Set<ChooserPick>, way: ChooserWay) -> Set<ChooserPick> {
         way == .training ? [pick] : ticked.symmetricDifference([pick])
+    }
+}
+
+/// The words round the list, which are the same for both ways in.
+public enum ChooserCopy {
+    public static let selected = "SELECTED", inReach = "In reach"
+    /// Under a START that does nothing.
+    public static let cannotRecord = "Ironroad can't record this one yet"
+
+    public static func search(withPast: Bool) -> String { withPast ? "Search routines and past sessions" : "Search routines" }
+    public static func nothingFound(_ search: String, withPast: Bool) -> String {
+        "No routine\(withPast ? " or past session" : "") has \u{201C}\(search)\u{201D} in its name"
+    }
+    public static func notEstimated(_ count: Int) -> String { "+ \(count) not estimated" }
+
+    /// "ADD TO WEDNESDAY 7".
+    public static func addTo(_ day: Date, in calendar: XPForecastCalendar) -> String {
+        "ADD TO \(calendar.dayTitle(calendar.day(containing: day)).uppercased())"
+    }
+
+    /// "Add to Wednesday".
+    public static func add(to day: Date, in calendar: XPForecastCalendar) -> String {
+        let title = calendar.dayTitle(calendar.day(containing: day))
+        return "Add to \(title.split(separator: " ").first.map(String.init) ?? title)"
     }
 }
 

@@ -88,6 +88,12 @@ final class RunDesk {
         isSettingUp = true
     }
 
+    /// The run done at `date` is the one to race, where it can be.
+    func race(from date: Date) {
+        guard hasGhosts, let runs, let run = runs.runs.first(where: { abs($0.startedAt.timeIntervalSince(date)) < 1 }) else { return }
+        runs.pick(run)
+    }
+
     /// The same exercise beside the list. Each opens at what was set for it last.
     func choose(_ kind: WorkoutRecordingKind) {
         openLast()

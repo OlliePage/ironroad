@@ -682,7 +682,7 @@ struct XPForecastUpdateLine: View {
 }
 
 /// The refresh arrow, which goes round until the answer is in.
-private struct TurningArrow: View {
+struct TurningArrow: View {
     let isTurning: Bool
     @State private var turn = 0.0
 

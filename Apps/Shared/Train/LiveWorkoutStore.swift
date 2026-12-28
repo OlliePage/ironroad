@@ -700,6 +700,8 @@ final class LiveWorkoutStore {
     @ObservationIgnored private var fadingUpdate: Task<Void, Never>?
     /// Planning lists the same routines.
     @ObservationIgnored var onUpdate: (XPForecastRoutineLibraryPayload) -> Void = { _ in }
+    /// It reads what they pay again once a change made here is on the server.
+    @ObservationIgnored var onRoutinesSaved: () -> Void = {}
 
     /// Planning refreshes the same library, and TRAIN's rows say the same of it.
     func updated(_ library: XPForecastRoutineLibraryPayload) {
@@ -765,9 +767,8 @@ final class LiveWorkoutStore {
     func read(routineID: String) async { await read(.routine(routineID)) }
 
     /// Reads what START would begin, so that it does with no signal.
-    func read(_ start: Start) async {
-        _ = try? await payload(start)
-    }
+    @discardableResult
+    func read(_ start: Start) async -> TrainStartPayload? { try? await payload(start) }
 
     private func ask(_ client: SkillsAPIClient, for start: Start, patience: TimeInterval?) async throws -> TrainStartPayload {
         let energy = services.energy()
@@ -873,7 +874,9 @@ final class LiveWorkoutStore {
 
     private func routinesChanged(isSaved: Bool) {
         home = home.map(routines.applied)
-        if isSaved { Task { await refreshHome() } }
+        guard isSaved else { return }
+        onRoutinesSaved()
+        Task { await refreshHome() }
     }
 
     /// Whether another workout may begin. Throws when there is one on the disk

@@ -101,27 +101,3 @@ private struct ExerciseKindButtonStyle: ButtonStyle {
             .contentShape(shape)
     }
 }
-
-/// The way in, on TRAIN.
-struct TrainExercisesTile: View {
-    let isPad: Bool
-    let open: () -> Void
-
-    var body: some View {
-        Button(action: open) {
-            VStack(spacing: 4) {
-                ExercisePictureImage(assetName: "ExerciseRunner").frame(width: isPad ? 76 : 58, height: isPad ? 76 : 58)
-                Text(WorkoutLogCopy.exercisesHead).font(IronroadStyle.gameFont(size: isPad ? 24 : 20)).foregroundStyle(IronroadStyle.cream)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: isPad ? 140 : 112)
-            .background {
-                let shape = RoundedRectangle(cornerRadius: 8)
-                shape.fill(TrainPalette.card.opacity(0.93)).overlay { shape.strokeBorder(TrainPalette.edge) }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("train.exercises.open")
-    }
-}

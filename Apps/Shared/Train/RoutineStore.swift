@@ -144,6 +144,9 @@ final class RoutineStore {
     /// Hevy's newer version, as a page that only shows it.
     func page(of version: HevyVersionPayload) -> Page { make(version.start.routine, version.start, unpriced: []) }
 
+    /// What START would begin, to be read and not changed.
+    func page(of start: TrainStartPayload) -> Page { make(start.asBegun, start, unpriced: []) }
+
     // MARK: - The page
 
     /// The page has been asked for and shows what is read of `id` from now on.
