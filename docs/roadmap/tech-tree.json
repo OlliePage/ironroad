@@ -13288,6 +13288,23 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-first-run-on",
+      "area": "shell",
+      "title": "The welcome opens on a new install",
+      "status": "active",
+      "size": "S",
+      "summary": "A new iPhone or iPad opens on the welcome and signs in with Apple in it. One that has ever been connected never sees it, not even when its saved connection cannot be read. Somebody the server will not let in is told so and taken to Settings, Connection, with the setup code open.",
+      "session": "claude/sh-first-run-on — Switching the welcome on for a new install, with Sign in with Apple in it",
+      "depends": [
+        "sh-welcome-frames",
+        "sh-first-run-policy",
+        "pl-sign-in-every-device"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "Follows Ollie's ruling of 28 December 2026 that whatever is merged is switched on; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-fading-home",
       "area": "shell",
       "title": "Home shows what is fading",

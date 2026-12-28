@@ -129,6 +129,12 @@ struct FirstRunFlowTests {
         #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 0, isConnected: true, arguments: ["Ironroad"], isOpen: isOpen) == .markCompletedAndSkip)
     }
 
+    @Test("A connection that cannot be read is not a new install, and nothing is recorded")
+    func unreadableConnection() {
+        #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 0, isConnected: false, isUnreadable: true,
+                                                   arguments: ["Ironroad"], isOpen: true) == .skip)
+    }
+
     @Test("A completed welcome is not shown again on launch")
     func completed() {
         #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 1, isConnected: false, arguments: ["Ironroad"], isOpen: true) == .skip)

@@ -140,14 +140,17 @@ public enum FirstRunLaunchPolicy {
 
     public enum Decision: Equatable { case present, skip, markCompletedAndSkip }
 
-    public static func shouldPresent(completedVersion: Int, isConnected: Bool, arguments: [String],
-                                     isOpen: Bool = FirstRunLaunchPolicy.isOpen) -> Decision {
+    /// - Parameter isUnreadable: A connection was saved on this device and cannot be read just now.
+    public static func shouldPresent(completedVersion: Int, isConnected: Bool, isUnreadable: Bool = false,
+                                     arguments: [String], isOpen: Bool = FirstRunLaunchPolicy.isOpen) -> Decision {
         if arguments.contains(forceArgument) { return .present }
         if arguments.contains(where: { argument in developmentPrefixes.contains { argument.hasPrefix($0) } }) { return .skip }
         if completedVersion >= currentVersion { return .skip }
         // Someone already playing when this version arrives never needed a
         // welcome; recording it keeps a later disconnect from springing one.
         if isConnected { return .markCompletedAndSkip }
+        // Nothing is recorded: a later launch that can read it decides.
+        if isUnreadable { return .skip }
         return isOpen ? .present : .skip
     }
 }

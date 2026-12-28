@@ -18,6 +18,7 @@ struct PhoneSignInTests {
             var profile: Data?
             var items: [String: Data] = [:]
             var refuses = false
+            var isLocked = false
         }
 
         let keychain = Keychain()
@@ -30,7 +31,9 @@ struct PhoneSignInTests {
             let keychain = keychain
             return ConnectionSettings(defaults: defaults, activatesConnectivity: false, loadsStoredValues: true,
                 bundledCredentials: { $0 == .production ? bundled : nil },
-                phoneProfileLoader: { keychain.profile.map { .found($0) } ?? .missing },
+                phoneProfileLoader: {
+                    keychain.isLocked ? .unavailable(errSecInteractionNotAllowed) : keychain.profile.map { .found($0) } ?? .missing
+                },
                 phoneProfileWriter: { if keychain.refuses { return errSecDecode }; keychain.profile = $0; return errSecSuccess },
                 keychainItems: .init(load: { keychain.items[$0] }, store: { keychain.items[$1] = $0; return errSecSuccess }))
         }
@@ -135,6 +138,60 @@ struct PhoneSignInTests {
             #expect(await signIn.signIn(to: .production) == .signedIn)
             #expect(FirstRunJoining(world: .production, settings: settings, signIn: signIn).isIn)
             #expect(!FirstRunJoining(world: .dev, settings: settings, signIn: signIn).isIn)
+        }
+
+        /// Whether an ordinary launch would open on the welcome, were it switched on.
+        private func opensOnWelcome(_ phone: Phone) -> Bool {
+            PhoneFirstRunHost.opensOnLaunch(on: phone.launch(), defaults: phone.defaults, arguments: ["Ironroad"], isOpen: true)
+        }
+
+        @Test("A new install opens on the welcome")
+        func welcomesNewInstall() {
+            #expect(opensOnWelcome(Phone()))
+        }
+
+        @Test("A device connected with a setup code never opens on the welcome, nor once it has left")
+        func neverWelcomesConnected() {
+            let phone = Phone()
+            let settings = phone.launch()
+            save(shared, in: settings)
+            #expect(!opensOnWelcome(phone))
+            phone.keychain.profile = nil
+            #expect(!opensOnWelcome(phone))
+        }
+
+        @Test("A device signed in with Apple never opens on the welcome, nor after signing out")
+        func neverWelcomesSignedIn() async {
+            let phone = Phone()
+            let settings = phone.launch()
+            let signIn = signIn(settings, Server([.tag(Self.tag)]), on: phone)
+            #expect(await signIn.signIn(to: .production) == .signedIn)
+            #expect(!opensOnWelcome(phone))
+            #expect(await signIn.signOut())
+            #expect(!opensOnWelcome(phone))
+        }
+
+        @Test("A connected device whose Keychain is still locked does not open on the welcome, at its first launch or later")
+        func neverWelcomesLocked() {
+            let phone = Phone()
+            save(shared, in: phone.launch())
+            phone.keychain.isLocked = true
+            #expect(phone.launch().configuration == nil)
+            #expect(!opensOnWelcome(phone))
+            #expect(phone.defaults.integer(forKey: FirstRunLaunchPolicy.completedKey) == 0)
+            phone.keychain.isLocked = false
+            #expect(!opensOnWelcome(phone))
+            #expect(phone.defaults.integer(forKey: FirstRunLaunchPolicy.completedKey) == FirstRunLaunchPolicy.currentVersion)
+        }
+
+        @Test("A connected device whose saved connection is missing or damaged does not open on the welcome",
+              arguments: [nil, Data("{}".utf8)] as [Data?])
+        func neverWelcomesDamaged(profile: Data?) {
+            let phone = Phone()
+            save(shared, in: phone.launch())
+            phone.keychain.profile = profile
+            #expect(phone.launch().isUnconnected)
+            #expect(!opensOnWelcome(phone))
         }
 
         @Test("Closing Apple's sheet leaves the first run where it was")

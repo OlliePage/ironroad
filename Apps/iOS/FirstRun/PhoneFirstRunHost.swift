@@ -65,8 +65,7 @@ struct PhoneFirstRunHost: ViewModifier {
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("--ironroad-open=welcome") { show(.tour) }
                 #endif
-                if Self.opensOnLaunch(defaults: .standard, isConnected: settings.configuration != nil,
-                                      arguments: ProcessInfo.processInfo.arguments) {
+                if Self.opensOnLaunch(on: settings, defaults: .standard, arguments: ProcessInfo.processInfo.arguments) {
                     show(.firstRun)
                 }
             }
@@ -75,11 +74,19 @@ struct PhoneFirstRunHost: ViewModifier {
     /// Somebody already waiting to be let in has seen the opening screens.
     static func start(waitingWords: [String]?) -> FirstRunStep { waitingWords == nil ? .gate : .waiting }
 
-    static func opensOnLaunch(defaults: UserDefaults, isConnected: Bool, arguments: [String],
+    /// Asks what is saved, not whether it works: keys the server has refused,
+    /// or that have lost their player's name, still belong to somebody playing.
+    static func opensOnLaunch(on settings: ConnectionSettings, defaults: UserDefaults, arguments: [String],
                               isOpen: Bool = FirstRunLaunchPolicy.isOpen) -> Bool {
+        opensOnLaunch(defaults: defaults, isConnected: !settings.isUnconnected,
+                      isUnreadable: settings.isConnectionUnreadable, arguments: arguments, isOpen: isOpen)
+    }
+
+    static func opensOnLaunch(defaults: UserDefaults, isConnected: Bool, isUnreadable: Bool = false,
+                              arguments: [String], isOpen: Bool = FirstRunLaunchPolicy.isOpen) -> Bool {
         switch FirstRunLaunchPolicy.shouldPresent(
             completedVersion: defaults.integer(forKey: FirstRunLaunchPolicy.completedKey),
-            isConnected: isConnected, arguments: arguments, isOpen: isOpen) {
+            isConnected: isConnected, isUnreadable: isUnreadable, arguments: arguments, isOpen: isOpen) {
         case .present: return true
         case .skip: return false
         case .markCompletedAndSkip:
