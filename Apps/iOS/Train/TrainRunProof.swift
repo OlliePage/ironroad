@@ -106,7 +106,7 @@ final class RunProof: RunSource {
         guard !board.setsUpRun else { return }
 
         let isWalk = [B.runDoneWalk, .runSavedWalk].contains(board), activity: ActivityType = isWalk ? .walking : .running
-        let isTyped = board.isPad || [B.runClock, .runDoneAsk].contains(board)
+        let isTyped = [B.runClock, .runDoneAsk, .padRunPlain, .padRunHeart, .padRunTall, .padRunNarrow, .padRunHeld, .padRunDoneAsk].contains(board)
         let isDone = board.endsRun, seconds: Double = isWalk ? 3_010 : isDone ? 2_008 : 1_408
         let hold: Double = [B.runHeld, .padRunHeld].contains(board) ? 48 : 0
         let start = now.addingTimeInterval(-seconds - hold)
@@ -117,7 +117,7 @@ final class RunProof: RunSource {
             made = RunBody(runID: made.runID, activity: activity, isIndoor: false, plannedMetres: 6_000, startedAt: now.addingTimeInterval(-9),
                            distanceSource: .gps, figures: made.figures)
         } else if isTyped {
-            if isDone, board != .runDoneAsk, board != .padRunDoneAsk { made.typedMetres = 6_000 }
+            // The finish types the distance that was set.
         } else {
             for (metres, second) in isWalk ? [(4_400, 3_010)] : isDone ? [(6_000, 2_008)] : RunBoards.track {
                 made.reach(Double(metres), at: start.addingTimeInterval(Double(second)))

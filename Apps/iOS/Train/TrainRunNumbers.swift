@@ -42,6 +42,7 @@ struct TrainRunNumbers: View {
     let read: (Date) -> RunReading
     let isPad: Bool
     let actions: RunActions
+    @State private var width: CGFloat = 358
 
     var body: some View {
         RunTimeline(read: read) { reading in
@@ -54,10 +55,19 @@ struct TrainRunNumbers: View {
                 }
                 .frame(height: 44)
                 if page.xp != nil { RunXPLine(page: page).padding(.top, 14) }
-                RunBackdrop(page: page).padding(.top, page.xp == nil ? 30 : 44)
+                if page.distance == nil, !page.isLooking {
+                    // The clock is all there is, so it has the middle of the page.
+                    Spacer(minLength: 0)
+                    RunBackdrop(page: page, clock: width / 2)
+                    Spacer(minLength: 0)
+                } else {
+                    RunBackdrop(page: page).padding(.top, page.xp == nil ? 30 : 44)
+                }
                 if page.distance != nil || page.isLooking { RunFigures(page: page).padding(.top, 16) }
-                RunSplitBars(splits: page.splits, row: 47).padding(.top, 22)
+                if page.distance != nil || page.isLooking { RunSplitBars(splits: page.splits, row: 47).padding(.top, 22) }
             }
+            .frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
             .padding(.horizontal, isPad ? 28 : 22)
         }
         .safeAreaInset(edge: .bottom, spacing: 8) {
@@ -99,6 +109,7 @@ struct RunXPLine: View {
 /// takes the distance's place where nothing measures one.
 struct RunBackdrop: View {
     let page: RunNumbers
+    var clock: CGFloat = 148
     private var hasHeart: Bool { page.beats != nil }
 
     var body: some View {
@@ -116,13 +127,13 @@ struct RunBackdrop: View {
                         }
                     } else {
                         VStack(alignment: .leading, spacing: 4) {
-                            RunBigFigure(words: page.clock, size: 148, id: "train.run.clock").foregroundStyle(IronroadStyle.figure)
-                            if !hasHeart { Text(RunCopy.time).font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.muted) }
+                            RunBigFigure(words: page.clock, size: hasHeart ? 148 : clock, id: "train.run.clock").foregroundStyle(IronroadStyle.figure)
+                            if !hasHeart { Text(RunCopy.time).font(IronroadStyle.gameFont(size: clock / 6)).foregroundStyle(IronroadStyle.muted) }
                         }
                     }
                 }
                 .darkEdge(2)
-                .frame(height: page.distance == nil && !page.isLooking && !hasHeart ? 150 : 116)
+                .frame(height: page.distance == nil && !page.isLooking && !hasHeart ? clock * 1.05 : 116)
                 if let heart = page.beats {
                     HStack(spacing: 12) {
                         SkillIcon(skill: .conditioning).frame(width: 66, height: 66)
