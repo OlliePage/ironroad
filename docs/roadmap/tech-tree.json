@@ -12637,7 +12637,7 @@
       "id": "in-train-true-ghost",
       "area": "ingest",
       "title": "A ghost runs the run as it was run",
-      "status": "branch",
+      "status": "dark",
       "size": "S",
       "summary": "A past run is replayed with its sprints, slow stretches and stops, not at one even pace.",
       "depends": [
@@ -12648,7 +12648,7 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/distracted-diffie-9bfb1c"
+      "switchedOffBy": "nothing races a past run until the ghost on the road is built"
     },
     {
       "id": "in-train-run-history",
