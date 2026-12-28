@@ -36,7 +36,7 @@ struct IronroadApp: App {
                 : (PhonePauseCurtainShellProof.isRequested
                     ? PhonePauseCurtainShellProof.makeSettings()
                     // `--ironroad-energy-debt-review`: Energy in rules-v2 debt
-                    // (-12), for review and `IronroadEnergyDebtCaptureTests`.
+                    // (-12), for review and the Energy pages.
                     : (isUISmokeTest
                         ? ConnectionSettings.preview(snapshot: ProcessInfo.processInfo.arguments
                             .contains("--ironroad-energy-debt-review") ? RecoveryEnergyPreviewFixtures.debt
@@ -310,7 +310,7 @@ struct IronroadApp: App {
                     // Adventure Log, with the workout list, detail and
                     // "Same activity?" answer all served by the fixture
                     // instead of a network read — for manual review and
-                    // `IronroadActivityReceiptAcceptanceTests`.
+                    // `IronroadJourneyTests`.
                     let fixture = activityReceiptFixture
                     PhoneRootScreen(
                         viewModel: viewModel, settings: settings, energyStore: energyStore,

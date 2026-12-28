@@ -234,7 +234,7 @@ def control_status(world: PracticeWorld, lifts: Lifts, key: str, offered: str | 
     """What a screen test may do to the server from inside the Simulator."""
     if not hmac.compare_digest((offered or '').encode(), key.encode()):
         return 401
-    action = {'/server/stop': world.stop, '/server/start': world.start, '/hevy/down': world.take_hevy_down,
+    action = {'/server/stop': world.stop, '/server/start': world.start,
               '/hevy/copy': lifts.send_hevys_copy, '/check': lambda: lifts.check(**asked)}.get(path)
     if action is None:
         return 404
