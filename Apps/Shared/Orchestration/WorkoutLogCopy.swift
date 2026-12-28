@@ -16,6 +16,9 @@ public enum WorkoutLogCopy {
     public static let tryAgain = "Try again"
     public static let warmUp = "Warm-up set"
     public static let sessionPays = "This session pays"
+    /// Until a set can be logged (`TrainBuild.canLog`), and the way out where Finish will stand.
+    public static let firstLook = "You can log your sets here in the next update. Nothing is saved yet."
+    public static let leave = "Leave"
 
     public static func sets(_ count: Int) -> String { count == 1 ? "1 set" : "\(count) sets" }
 
@@ -67,7 +70,7 @@ public enum WorkoutLogCopy {
     }
 
     static var all: [String] {
-        [title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp, sessionPays,
+        [title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp, sessionPays, firstLook, leave,
          size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4),
          plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)]
     }

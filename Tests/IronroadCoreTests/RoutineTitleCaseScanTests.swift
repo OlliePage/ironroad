@@ -70,7 +70,7 @@ struct RoutineTitleCaseScanTests {
             line: "Text(block?.title ?? workout.title)",
             reason: "names wrap and are never cut in Train, and the bar grows with them (design/contract/train)"),
         Allowed(
-            path: "Apps/iOS/Train/LiveWorkoutHost.swift",
+            path: "Apps/iOS/Train/WorkoutFirstLook.swift",
             line: "Text(workout.title)",
             reason: "names wrap and are never cut in Train (design/contract/train)"),
         Allowed(

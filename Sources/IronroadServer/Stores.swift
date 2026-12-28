@@ -124,6 +124,16 @@ public protocol SkillXPStore: Sendable {
 
 public protocol ExerciseTemplateProviding: Sendable {
     func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate]
+    /// For a page that is only read: those that are known, without failing or
+    /// waiting long for the others when Hevy is down or silent. Scoring never
+    /// asks this, because it would pay too little for an exercise left out.
+    func knownTemplates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate]
+}
+
+extension ExerciseTemplateProviding {
+    public func knownTemplates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
+        try await templates(forIDs: ids)
+    }
 }
 
 /// Read-only workout history exposed to the app. This is intentionally

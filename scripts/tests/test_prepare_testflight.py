@@ -22,13 +22,13 @@ class PreparationTests(unittest.TestCase):
         patcher = patch.object(tf, 'PACKAGE_CACHE', self.cache)
         patcher.start(); self.addCleanup(patcher.stop)
 
-    def package(self):
+    def package(self, version='0.1.0'):
         app = self.run / 'Ironroad.app'
         for relative, identifier in tf.BUNDLES.items():
             bundle = app / relative
             bundle.mkdir(parents=True, exist_ok=True)
             info = dict(CFBundleIdentifier=identifier, CFBundleVersion='3000',
-                        CFBundleShortVersionString='0.1.0')
+                        CFBundleShortVersionString=version)
             if relative in ('', 'Watch/Ironroad.app'):
                 info.update(IronroadSourceRevision=SHA, IronroadAPSEnvironment='production', ITSAppUsesNonExemptEncryption=False)
             if not relative.startswith('Watch/'):
@@ -80,6 +80,19 @@ class PreparationTests(unittest.TestCase):
         app = self.package()
         result = tf.audit(app, SHA, '3000', distribution=True, signed=self.entitlements)
         self.assertEqual(len(result['bundles']), 6)
+
+    def test_a_new_version_is_taken_in_all_six_bundles_and_refused_in_five(self):
+        version = re.search(r'MARKETING_VERSION: (\S+)', (tf.ROOT / 'project.yml').read_text()).group(1)
+        app = self.package(version)
+        audit = lambda: tf.audit(app, SHA, '3000', distribution=True, signed=self.entitlements)
+        self.assertEqual(audit()['version'], version)
+        for relative in tf.BUNDLES:
+            path = app / relative / 'Info.plist'
+            original = path.read_bytes()
+            path.write_bytes(plistlib.dumps(plistlib.loads(original) | {'CFBundleShortVersionString': '0.0.1'}))
+            with self.subTest(bundle=relative), self.assertRaisesRegex(tf.UpdateError, 'Marketing versions differ'):
+                audit()
+            path.write_bytes(original)
 
     def test_missing_encryption_metadata_fails_archive_audit(self):
         app = self.package()

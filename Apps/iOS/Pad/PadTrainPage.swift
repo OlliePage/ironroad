@@ -8,6 +8,7 @@ struct PadTrainPage: View {
     let chosen: TrainRoutineCard?
     let opened: TrainStartPayload?
     let isRoutineOpen: Bool
+    let canLog: Bool
     let snapshots: [SkillSnapshot]
     let layout: TrainPageLayout
     let start: (String) -> Void
@@ -20,7 +21,7 @@ struct PadTrainPage: View {
         HStack(alignment: .top, spacing: layout.work.minX - (layout.exercises?.maxX ?? 0)) {
             Group {
                 if isRoutineOpen, let chosen {
-                    PadRoutineExercises(routine: opened?.routineID == chosen.routineID ? opened : nil,
+                    PadRoutineExercises(routine: opened?.routineID == chosen.routineID ? opened : nil, canLog: canLog,
                                         start: { start(chosen.routineID) })
                 } else {
                     ScrollView {
@@ -53,14 +54,21 @@ struct PadTrainPage: View {
 /// A routine's exercises down the left of its page, with START at the foot.
 private struct PadRoutineExercises: View {
     let routine: TrainStartPayload?
+    let canLog: Bool
     let start: () -> Void
 
     var body: some View {
         VStack(spacing: 12) {
             ScrollView {
-                VStack(spacing: 8) {
+                VStack(spacing: canLog ? 8 : 0) {
                     ForEach(Array((routine?.exercises ?? []).enumerated()), id: \.offset) { index, exercise in
-                        row(exercise, isFirst: index == 0)
+                        let kind = routine?.figures.exercises.first { $0.templateID == exercise.templateID }?.entryKind
+                        let plan = WorkoutLogCopy.plan(exercise.targets, kind: kind)
+                        if canLog {
+                            row(exercise, plan: plan, isFirst: index == 0)
+                        } else {
+                            TrainPlainExercise(templateID: exercise.templateID, title: exercise.title, plan: plan, isFirst: index == 0)
+                        }
                     }
                 }
             }
@@ -72,15 +80,14 @@ private struct PadRoutineExercises: View {
         .containerIdentifier("train.routine-page")
     }
 
-    private func row(_ exercise: TrainStartPayload.Exercise, isFirst: Bool) -> some View {
-        let kind = routine?.figures.exercises.first { $0.templateID == exercise.templateID }?.entryKind
-        return HStack(spacing: 10) {
+    private func row(_ exercise: TrainStartPayload.Exercise, plan: String, isFirst: Bool) -> some View {
+        HStack(spacing: 10) {
             TrainExerciseArt(templateID: exercise.templateID).frame(width: 60, height: 60)
             VStack(alignment: .leading, spacing: 2) {
                 Text(exercise.title)
                     .font(IronroadStyle.gameFont(size: 21))
                     .foregroundStyle(isFirst ? IronroadStyle.figure : IronroadStyle.cream)
-                Text(WorkoutLogCopy.plan(exercise.targets, kind: kind))
+                Text(plan)
                     .font(IronroadStyle.gameFont(size: 17))
                     .foregroundStyle(IronroadStyle.muted)
             }
