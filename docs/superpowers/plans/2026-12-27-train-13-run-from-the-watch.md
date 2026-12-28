@@ -27,6 +27,29 @@ claim a node again once it is merged:
 **Slice 14a may be built beside this slice; 14b and 14c start once this one has merged,** because they change `JourneyFrame`,
 `JourneyScene` and `ActivityTrackRoutes.swift`.
 
+## As the code was on 28 December 2026
+Read against master at `853bd0eba`, before the first edit. Where a task below says otherwise, this is what is built.
+- **One branch, one pull request:** `claude/sh-train-watch-run`, the two cards in turn. The lead joins and releases it.
+- Everything a run is made of already sits in `Apps/Shared/Train/` or the package, but for the road's drawing: `JourneyScene.swift`,
+  `MedalArt.swift` (the ghosts' colours) and `TrainRunAssets.xcassets` move to `Apps/Shared/`. So no picture is copied into
+  `WatchArt.xcassets`, which the iPhone and its widget also carry and where every name would stand twice.
+- `JourneyScene` needs no `framesPerSecond`: it draws one moment, and whoever shows it says how often. On the wrist it leaves the
+  badge to the page, because its own is of the iPhone's size.
+- The road is drawn on whole pixels. The board's hills are two thirds of their size and its stone nine tenths; the app has the hills
+  at half and the stone at one. You stay in the middle when you pause, where the board moves you 20 points aside.
+- Lifting sends with `WatchTrainKeys.client`, a `SkillsAPIClient` with this Watch's own key, and not with `WatchActions.send`. A run
+  does the same. `RunSender` already has the claims, `.pending`, a track refused and the waits; nothing of it is written again.
+- There is no `RunHistoryCache`: slice 7's is `RunsToRace`, up to 1,000 runs, with the tracks on the disk. The Watch asks it for 200.
+- `GhostChoices.offers` names the best by its distance ("Your best 6 km"), and lists any past run (`history`), which the Watch leaves out.
+- `FrontWords` last 1.5 s on the iPhone. The Watch keeps its own 3 s from the moment of the pass.
+- There is no `WatchTrainList.swift`, `WatchTrainProof.swift` or `WatchTrainArrivalTests.swift`: the list is `WatchTrain.listed`, the states
+  are in `WatchTrainPractice.swift` and the tests in `WatchTrainTests.swift`.
+- `openToAWatch` holds 16 routes. A server with `watchRun` and without `run` must still answer the history, a track and the figures.
+- Slice 12 is not built, so there is no helper to let go of.
+- Location with the wrist down: `CLBackgroundActivitySession.h` in the watchOS 27.3 SDK says that a session is active only for "an app
+  which includes Location in its UIBackgroundModes". The Watch bundle names it, and the release check asks for it.
+- `MedalWatch` and `MedalWatchWon` wait for the medals, which are being built beside this.
+
 ## Constraints
 - **The boards are a contract** (Ollie, 27 December 2026): `design/contract/train/README.md`. Take sizes, colours, words and timings
   from `source/`. Where this plan and a board differ, the board wins. A fresh agent who built none of it compares each screen; the
@@ -90,7 +113,7 @@ the decision texts in Task 9.
 
 ## Tasks
 ### Task 1: Read this plan again against the code of that day
-- [ ] Claim `sh-train-watch-run-adapters`, open the draft pull request, and correct this plan in its first commit. Check each:
+- [x] Claim `sh-train-watch-run-adapters`, open the draft pull request, and correct this plan in its first commit. Check each:
   - Slices 6 and 7 as built: `LiveRun`, `RunBody`, `RunSaveStep`, `RunSender` and how it is given a client, `WorkoutRecorder`,
     `WorkoutRecorderSave`, `RaceDistanceSource`, `HeartZones`, `HeartZoneClock`, `GhostChoices.offer`, `GhostGap`, `LevelStones`,
     `JourneyScene`. **All must compile for the Watch.** If one sits in `Apps/iOS/Train/`, move it to `Apps/Shared/Train/` in a
@@ -101,9 +124,7 @@ the decision texts in Task 9.
   - Whether slice 12 is in: `WatchBesideSession` must let go before a run starts here.
   - Whether Ollie's Watch needs location for a true outdoor distance. [ASSUMPTION] Apple uses GPS for an outdoor workout by
     itself, and location is wanted for the route alone. Slice 17 checks it on a measured course.
-  - Whether location goes on arriving with the wrist down on `workout-processing` alone, or the Watch bundle also needs `location`
-    in its background modes. [ASSUMPTION] It needs it: slice 6 adds it on the iPhone for the same call. Read Apple's page, then
-    try a simulated route with the Watch app in the background. The release check in Task 3 then asks for whichever is true.
+  - Location with the wrist down needs `location` in the Watch bundle's `UIBackgroundModes`, by Apple's own header (above).
 - [ ] `./scripts/test.sh` passes on the untouched branch. Draw the states, `python3 tools/art/validate_art.py`, send them to Ollie,
   go on. Commit.
 

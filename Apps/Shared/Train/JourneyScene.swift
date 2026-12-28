@@ -21,7 +21,13 @@ struct JourneyArt: Sendable {
         }.value
     }
 
-    private static func picture(_ name: String) -> UIImage { UIImage(named: name).flatMap { $0.preparingForDisplay() ?? $0 } ?? UIImage() }
+    private static func picture(_ name: String) -> UIImage {
+        #if os(watchOS)
+        UIImage(named: name) ?? UIImage()
+        #else
+        UIImage(named: name).flatMap { $0.preparingForDisplay() ?? $0 } ?? UIImage()
+        #endif
+    }
 
     private static func strip(_ name: String, of count: Int) -> [UIImage] {
         let row = picture(name), width = row.size.width / CGFloat(count)
@@ -69,7 +75,8 @@ struct JourneyScene: View {
                 context.fill(Path(whole(box)), with: .color(Color(hex: 0xD9C79C).opacity(grain.opacity)))
             }
             draw(frame.you, middle: frame.middle, top: 74, breath: second, frame, size, context)
-            words(frame, size, context)
+            // The wrist has a badge of its own size (`WatchRunBadge`).
+            if !frame.isOnWrist { words(frame, size, context) }
         }
         .accessibilityIdentifier("train.run.road")
     }
@@ -77,19 +84,18 @@ struct JourneyScene: View {
     // MARK: - The road
 
     private func scenery(_ frame: JourneyFrame, _ size: CGSize, _ context: GraphicsContext) {
-        let scale = frame.scale
         // A road taller than the hills has sky above them.
         context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0x2B2B45)))
-        func row(_ image: UIImage, _ length: Double, _ height: Double, top: Double, gone: Double) {
+        func row(_ image: UIImage, _ length: Double, _ height: Double, top: Double, gone: Double, scale: Double) {
             var left = -gone * scale + (size.width - length * scale) / 2
             while left > 0 { left -= length * scale }
             while left < size.width {
-                context.draw(pixels(image), in: whole(CGRect(x: left, y: size.height - top * scale, width: length * scale, height: height * scale)))
+                context.draw(pixels(image), in: whole(CGRect(x: left, y: size.height - top, width: length * scale, height: height * scale)))
                 left += length * scale
             }
         }
-        row(art.far, JourneyFrame.hillsLength, 180, top: 188, gone: frame.hills)
-        row(art.ground, JourneyFrame.groundLength, 66, top: 63, gone: frame.ground)
+        row(art.far, JourneyFrame.hillsLength, 180, top: frame.hillsTop, gone: frame.hills, scale: frame.hillsScale)
+        row(art.ground, JourneyFrame.groundLength, 66, top: 63 * frame.scale, gone: frame.ground, scale: frame.scale)
         let shade = CGRect(x: 0, y: 0, width: size.width, height: size.height * 0.35)
         context.fill(Path(shade), with: .linearGradient(
             Gradient(colors: [IronroadStyle.background.opacity(0.8), IronroadStyle.background.opacity(0)]),
@@ -197,6 +203,7 @@ extension ColorMatrix {
     static let ghost = lit(red: 1.755, green: 1.86, blue: 1.946)
 }
 
+#if os(iOS)
 /// The road as it is run, thirty pictures a second.
 struct TrainRunRoad: View {
     let race: RaceState
@@ -227,3 +234,4 @@ struct TrainRunRoad: View {
         .task { if art == nil { art = await JourneyArt.load() } }
     }
 }
+#endif
