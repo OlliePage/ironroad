@@ -10,9 +10,19 @@ struct WeightPanel: View {
     let mark: String?
     let place: TrainPlace
     let isCard: Bool
+    /// What goes on the bar, for a lift that has one.
+    var load: PlateRule.Load?
+    /// How large the bar is drawn over the figure. Nil where there is no room for it.
+    var barScale: CGFloat?
     let set: (Double) -> Void
 
-    static let cardSize = CGSize(width: 402, height: 108)
+    /// The panel grows upwards by the bar, so the figure and its buttons stay where they were.
+    static func barHeight(_ scale: CGFloat?, isCard: Bool) -> CGFloat {
+        scale.map { LoadedBarLayout.size.height * $0 - (isCard ? 0 : 14) } ?? 0
+    }
+    /// The number keys come up to its foot, so while they are there it is tall enough for the lowest words.
+    static func footHeight(_ scale: CGFloat?, isTyping: Bool) -> CGFloat { (isTyping ? 114 : 88) + barHeight(scale, isCard: false) }
+    static func cardSize(_ scale: CGFloat?) -> CGSize { CGSize(width: 402, height: 108 + barHeight(scale, isCard: true)) }
 
     var body: some View {
         let step = LoadEntry.step(mark: mark)
@@ -36,16 +46,21 @@ struct WeightPanel: View {
                 Text(caption)
                     .font(IronroadStyle.gameFont(size: 20))
                     .foregroundStyle(IronroadStyle.muted)
-                    .padding(.top, isCard ? 50 : 48)
+                    .multilineTextAlignment(.center)
+                    // A long row of plates does not fit between the buttons, so it stands under them.
+                    .padding(.top, (isCard ? 50 : 48) + (caption.count > 26 ? 12 : 0))
             }
         }
         .padding(.horizontal, isCard ? 14 : 16)
-        .padding(.top, isCard ? 21 : 25)
+        .padding(.top, (isCard ? 21 : 25) + Self.barHeight(barScale, isCard: isCard))
+        .overlay(alignment: .top) {
+            if let load, !load.isLighterThanBar, let barScale { LoadedBar(eachSide: load.eachSide, scale: barScale).padding(.top, isCard ? 12 : 8) }
+        }
         .frame(maxWidth: .infinity, alignment: .top)
         .containerIdentifier("train.panel.weight")
     }
 
-    private var caption: String? { LoadEntry.caption(kind: kind, mark: mark) }
+    private var caption: String? { load.map(WorkoutLogCopy.onTheBar) ?? LoadEntry.caption(kind: kind, mark: mark) }
 
     private func button(_ words: String, id: String, action: @escaping () -> Void) -> some View {
         Button(words) {
