@@ -160,8 +160,8 @@ struct TrainRunHistoryPanel: View {
                     Section {
                         ForEach(section.rows) { row($0) }
                     } header: {
-                        if let title = section.title {
-                            Text(verbatim: title).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.figure)
+                        if let heading = section.heading {
+                            Text(verbatim: heading).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.figure)
                                 .padding(.horizontal, 4).padding(.top, 10).padding(.bottom, 6)
                                 .frame(maxWidth: .infinity, alignment: .leading).background(Color(hex: 0x1C170F))
                         }

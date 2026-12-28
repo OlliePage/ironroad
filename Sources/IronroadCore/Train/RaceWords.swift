@@ -65,7 +65,7 @@ public enum RaceWords {
 
     /// "9 December", with its year when that is not this one.
     public static func day(_ date: Date, now: Date, calendar: Calendar) -> String {
-        let plain = "\(calendar.component(.day, from: date)) \(date.formatted(style(calendar).month(.wide)))"
+        let plain = "\(calendar.component(.day, from: date)) \(style(calendar).month(.wide).format(date))"
         let year = calendar.component(.year, from: date)
         return year == calendar.component(.year, from: now) ? plain : "\(plain) \(year)"
     }
@@ -76,11 +76,11 @@ public enum RaceWords {
         return (0..<7).contains(days) ? weekday(date, calendar: calendar) : day(date, now: now, calendar: calendar)
     }
 
-    public static func weekday(_ date: Date, calendar: Calendar) -> String { date.formatted(style(calendar).weekday(.wide)) }
+    public static func weekday(_ date: Date, calendar: Calendar) -> String { style(calendar).weekday(.wide).format(date) }
 
     /// "December", with its year when that is not this one.
     public static func month(_ date: Date, now: Date, calendar: Calendar) -> String {
-        let name = date.formatted(style(calendar).month(.wide)), year = calendar.component(.year, from: date)
+        let name = style(calendar).month(.wide).format(date), year = calendar.component(.year, from: date)
         return year == calendar.component(.year, from: now) ? name : "\(name) \(year)"
     }
 }

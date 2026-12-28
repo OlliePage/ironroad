@@ -76,12 +76,13 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
         #expect(race.metres(atRaceSeconds: 500, you: 1_400) == 1_500)
     }
 
-    @Test func aRecordedOneJoinsAtItsAverage() {
+    @Test func aRecordedOneRunsOnFromThatMomentOfItsOwnRun() {
         var race = GhostRace(ghost: nil)
         #expect(race.ghost == nil && race.metres(atRaceSeconds: 100, you: 300) == nil)
         race.choose(recorded(.best))
         race.resume(atRaceSeconds: 100, you: 300)
-        #expect(near(race.metres(atRaceSeconds: 700, you: 0), 309 + 600 * 6_000 / 2_060))
+        // With the minute it stood still in, so 540 seconds of running.
+        #expect(near(race.metres(atRaceSeconds: 700, you: 0), 309 + 540 * 3))
         #expect(race.metres(atRaceSeconds: 50, you: 150) == nil)
     }
 
@@ -253,16 +254,16 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
 
     @Test func theThreeOrders() {
         let newest = list(.newest)
-        #expect(newest.map(\.title) == ["December", "November", "July", "September 2025"])
+        #expect(newest.map(\.heading) == ["December", "November", "July", "September 2025"])
         #expect(newest[0].rows.map(\.day) == ["Tuesday 22", "Saturday 19", "Wednesday 9"])
 
         let fastest = list(.fastest)
-        #expect(fastest.map(\.title) == ["6 km", "4 km", "5 km", "Under 1 km"])
+        #expect(fastest.map(\.heading) == ["6 km", "4 km", "5 km", "Under 1 km"])
         #expect(fastest[0].rows.map(\.day) == ["23 July", "22 December", "30 November"])
-        #expect(list(.fastest, planned: 5_000).first?.title == "5 km")
+        #expect(list(.fastest, planned: 5_000).first?.heading == "5 km")
 
         let nearest = list(.nearest)
-        #expect(nearest.count == 1 && nearest[0].title == nil)
+        #expect(nearest.count == 1 && nearest[0].heading == nil)
         // Three are 6 km, and the newest of them is first.
         #expect(nearest[0].rows.map(\.day) == ["22 December", "30 November", "23 July", "19 December", "9 December", "2 September 2025"])
     }

@@ -35,7 +35,8 @@ public enum GhostChoices {
             offers.append(.init(row: .usual, name: RaceWords.usual, detail: RaceWords.last(min(history.count, usualRuns), activity: activity),
                                 secondsPerKilometre: usual, item: nil))
         }
-        if let kind = MedalKind(activity, isIndoor: false), let best = best(history, plannedMetres: plannedMetres, kind: kind) {
+        // The only run there is would be both the last and the best.
+        if history.count > 1, let kind = MedalKind(activity, isIndoor: false), let best = best(history, plannedMetres: plannedMetres, kind: kind) {
             offers.append(.init(row: .best, name: RaceWords.best(best.distance, kind: kind),
                                 detail: RaceWords.day(best.item.startedAt, now: now, calendar: calendar),
                                 secondsPerKilometre: best.item.secondsPerKilometre, item: best.item))
@@ -132,9 +133,9 @@ public struct RunHistoryList: Sendable, Equatable {
 
     public struct Section: Sendable, Equatable, Identifiable {
         /// Nil for a list with no headings.
-        public let title: String?
+        public let heading: String?
         public let rows: [Row]
-        public var id: String { title ?? "" }
+        public var id: String { heading ?? "" }
     }
 
     public let sections: [Section]
@@ -144,14 +145,14 @@ public struct RunHistoryList: Sendable, Equatable {
         func dated(_ items: [RunHistoryItem]) -> [Row] { items.map { Row(item: $0, day: RaceWords.day($0.startedAt, now: now, calendar: calendar)) } }
         switch order {
         case .newest:
-            var months: [(title: String, rows: [Row])] = []
+            var months: [(heading: String, rows: [Row])] = []
             for item in history {
-                let title = RaceWords.month(item.startedAt, now: now, calendar: calendar)
+                let heading = RaceWords.month(item.startedAt, now: now, calendar: calendar)
                 let day = "\(RaceWords.weekday(item.startedAt, calendar: calendar)) \(calendar.component(.day, from: item.startedAt))"
-                if months.last?.title != title { months.append((title, [])) }
+                if months.last?.heading != heading { months.append((heading, [])) }
                 months[months.count - 1].rows.append(Row(item: item, day: day))
             }
-            sections = months.map { Section(title: $0.title, rows: $0.rows) }
+            sections = months.map { Section(heading: $0.heading, rows: $0.rows) }
         case .fastest:
             let kind = MedalKind(activity, isIndoor: false) ?? .running
             let set = plannedMetres.flatMap(kind.distance(of:))
@@ -167,7 +168,7 @@ public struct RunHistoryList: Sendable, Equatable {
             sections = distances.map { distance in
                 let runs = (groups[distance] ?? []).enumerated()
                     .sorted { ($0.element.secondsPerKilometre.rounded(), $0.offset) < ($1.element.secondsPerKilometre.rounded(), $1.offset) }
-                return Section(title: distance.map { MedalWords.distance($0, kind: kind) } ?? "Under 1 km", rows: dated(runs.map(\.element)))
+                return Section(heading: distance.map { MedalWords.distance($0, kind: kind) } ?? "Under 1 km", rows: dated(runs.map(\.element)))
             }
         case .nearest:
             let metres = plannedMetres ?? 0
@@ -176,7 +177,7 @@ public struct RunHistoryList: Sendable, Equatable {
                 func away(_ run: RunHistoryItem) -> Double { abs((run.distanceMetres / 100).rounded() - (metres / 100).rounded()) }
                 return (away($0.element), $0.offset) < (away($1.element), $1.offset)
             }
-            sections = runs.isEmpty ? [] : [Section(title: nil, rows: dated(runs.map(\.element)))]
+            sections = runs.isEmpty ? [] : [Section(heading: nil, rows: dated(runs.map(\.element)))]
         }
     }
 }

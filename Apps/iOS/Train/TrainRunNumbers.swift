@@ -51,7 +51,7 @@ struct TrainRunNumbers: View {
             let page = RunNumbers(reading)
             VStack(spacing: 0) {
                 HStack {
-                    Text(page.title).font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
+                    IronroadStyle.wordsText(page.title, size: 26).font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
                         .accessibilityIdentifier("train.run.title")
                     Spacer(minLength: 0)
                     if let showsRoad { TrainRunViewSwitch(showsRoad: showsRoad).padding(.trailing, isPad ? 0 : -8) }

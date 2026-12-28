@@ -362,7 +362,7 @@ struct DiscardQuestion: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text(title)
+            IronroadStyle.wordsText(title, size: isCard ? 32 : 30)
                 .font(IronroadStyle.gameFont(size: isCard ? 32 : 30))
                 .foregroundStyle(IronroadStyle.cream)
                 .frame(height: isCard ? 32 : 34)
