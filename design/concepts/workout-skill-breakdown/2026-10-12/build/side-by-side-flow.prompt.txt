@@ -1,3 +1,4 @@
 origin: capture
-source: Tests/iOSUITests/IronroadNativeReviewTests.swift
+source: docs/superpowers/plans/2026-10-12-tf-skill-tile-breakdown.md
+captured by: IronroadNativeReviewTests, a screen test deleted on 28 December 2026 (in Git before pull request 489)
 Comparison sheet: each mock-up frame beside its simulator capture (12 Oct 2026). See ../README.md.
