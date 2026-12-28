@@ -132,7 +132,7 @@ struct SQLiteLoggedWorkoutStoreTests {
         #expect(try await found(0, 60) == nil)
         try await world.score("hevy", 0, 60, title: "Push")
         #expect(try await world.store.liftInLog(sharing: Self.between(15, 60), except: "x", for: .owner)
-            == LiftInLog(workoutID: "hevy", title: "Push", startedAt: Self.at(0)))
+            == LiftInLog(workoutID: "hevy", title: "Push", startedAt: Self.at(0), endedAt: Self.at(60)))
         #expect(try await found(0, 60, except: "hevy") == nil)
         #expect(try await found(40, 100) == nil)
         // One with no start was an hour long, for want of anything better.

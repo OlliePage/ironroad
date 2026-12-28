@@ -32,6 +32,15 @@ struct ActivityReceiptsTests {
         #expect(ActivityReceipts.sourcesLine(for: pending) == ActivityReceiptCopy.recordedInHevy.message)
     }
 
+    /// A run inside a workout logged here has the same sort of record as one
+    /// from Hevy, and Hevy never saw it.
+    @Test func aRunLoggedInIronroadIsNotSaidToBeHevys() {
+        let ours = [ActivitySourcePayload(source: .hevy, state: .founding, isPaying: true)]
+        let both = ours + [ActivitySourcePayload(source: .health, state: .linked, isPaying: false)]
+        #expect(ActivityReceipts.sourcesLine(for: ours, isLoggedHere: true) == "Recorded in Ironroad")
+        #expect(ActivityReceipts.sourcesLine(for: both, isLoggedHere: true) == "Recorded in Ironroad and Apple Health, and counted once")
+    }
+
     /// A list row carries an id and no sources, so the id has to name the app.
     @Test func anEntrysIDSaysWhichAppRecordedIt() {
         let health = ActivityAwards.healthRecordID(workoutUUID: "8F2B41C0-7E9D-4A65-83BA-1E7C9D05F3A2")

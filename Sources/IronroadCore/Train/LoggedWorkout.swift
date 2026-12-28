@@ -194,11 +194,15 @@ public struct AlreadyInLogPayload: Codable, Sendable, Equatable {
     public let workoutID: String
     public let title: String
     public let startedAt: Date
+    /// When its row in the Log says it ended. A server from before 28 December
+    /// 2026 does not send it, and a question kept on a phone from then lacks it.
+    public let endedAt: Date?
 
-    public init(error: Failure, workoutID: String, title: String, startedAt: Date) {
+    public init(error: Failure, workoutID: String, title: String, startedAt: Date, endedAt: Date? = nil) {
         self.error = error
         self.workoutID = workoutID
         self.title = title
         self.startedAt = startedAt
+        self.endedAt = endedAt
     }
 }
