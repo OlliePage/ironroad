@@ -142,6 +142,8 @@ rides); `scripts/prepare_testflight.py` if it checks those words; the two privac
     then moving, and note its badge. Of the bikes try a Wattbike first: they are at all three clubs, and send watts and turns but, as far as is known, no distance.
   - So a bike with no distance is **not** let go of. It is kept for its watts, by which the ride is paid, the road has nobody to race on it, and the distance is typed.
     A rower or a treadmill with none is let go of after 5 s of movement, as planned.
+  - Drawn for it, as they had no board: `MachineList`, `MachineNone`, `MachineJoined`, `MachineWho`, `PadMachineList` and `PadMachineWho`. Each opens
+    with `--ironroad-train-state`. They are not on the canvas yet, and nobody has compared the app with them.
   - The iPad's race needed no new page: `TrainRunRacePages` already draws it with `PadTrainRow` where there is a distance and the room.
   - The scripts are `treadmill`, `lfTreadmill`, `lfSilent`, `bike`, `wattsBike` and `concept2Bike`. A paused treadmill is a press in the test, not a script.
   - The screen test is `TrainRunTests/testATreadmillRunIsKeptAndPaid`. The 30 s without the link are in `MachineSessionTests`, where they cost nothing.
