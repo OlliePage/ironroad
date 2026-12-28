@@ -110,7 +110,7 @@ public struct JourneyFrame: Sendable, Equatable {
             let cycles = ghost.metres / kit.metresPerCycle + on, there = place(cycles, isStanding: ghost.isStanding)
             return Runner(ghost: ghost, pose: pose(cycles, isStanding: ghost.isStanding),
                           middle: width / 2 + GhostScale.offset(gap: gap / squeeze, width: width) + there.x,
-                          top: kit.figure.top.ghost + Self.further(ghost) + there.y)
+                          top: kit.figure.top.ghost + Self.further(ghost, onWrist: width < Self.widestWrist) + there.y)
         }
         var rows: [Side: Int] = [:]
         let away: [Edge] = ghosts.reversed().filter { !GhostScale.isOnScreen(gap: $0.gap / squeeze) }.map { ghost, gap in
@@ -148,12 +148,12 @@ public struct JourneyFrame: Sendable, Equatable {
         width < widestWrist ? 1 : [2, 2.5].first { 188 * $0 >= height } ?? 3
     }
 
-    /// The medals run a little further up the road than the one you run with.
-    private static func further(_ ghost: JourneyGhost) -> Double {
+    /// The medals run a little further up the road than the one you run with, and on the wrist's low road by a little less.
+    private static func further(_ ghost: JourneyGhost, onWrist: Bool) -> Double {
         guard !ghost.isMain else { return 0 }
         return switch ghost.medal {
-        case .bronze: 11
-        case .silver: 7.5
+        case .bronze: onWrist ? 8 : 11
+        case .silver: onWrist ? 6 : 7.5
         case .gold, nil: 4
         }
     }
