@@ -37,6 +37,9 @@ public enum JourneyWalkPlanner {
         region: WorldMapRegion,
         revealLegs: Int = WorldMapReveal.defaultRevealLegs
     ) -> JourneyTapDecision {
+        // The boss just beaten opened another region, and this is still the
+        // last one's road: its legs say nothing about the new one.
+        guard region.id == state.regionID else { return .notRevealed }
         guard node.legIndex > state.position else { return .notAhead }
         let revealed = WorldMapReveal.revealedNodes(in: region, atLegIndex: state.position, revealLegs: revealLegs)
         guard revealed.contains(where: { $0.id == node.id }) else { return .notRevealed }
@@ -285,7 +288,8 @@ public enum JourneySpender {
                 balance: response.balance, position: response.position, regionID: response.regionID,
                 spendable: response.spendable, respawnLeg: response.respawnLeg, nodeKind: response.nodeKind,
                 recentGathers: state.recentGathers, lastSpendOrdinal: request.ordinal,
-                movePointsPerLeg: state.movePointsPerLeg, bossDefeated: response.bossDefeated ?? state.bossDefeated
+                movePointsPerLeg: state.movePointsPerLeg, bossDefeated: response.bossDefeated ?? state.bossDefeated,
+                region: state.region
             )
             return .walked(after, JourneyArrivalSteps.steps(
                 for: response.arrivals, region: region, bossDefeated: after.bossDefeated

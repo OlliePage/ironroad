@@ -34,6 +34,13 @@ struct WorldGeneratorParityTests {
         return params
     }
 
+    /// So the sweep below is also the proof for the roads players walk.
+    @Test("The sweep's opened roads are the ones a beaten boss opens", arguments: [0, 1, 2, 3, 4, 9])
+    func sweptRoadsAreTheOpenedOnes(index: Int) throws {
+        let profile = try #require(Self.sweeps["1.1.0"]?["profiles"]?["opened_\(index)"])
+        #expect(try Self.params(profile, "1.1.0") == WorldRegionOpening.params(regionIndex: index))
+    }
+
     // MARK: Golden regions
 
     static let goldenSpecs = ["moor_seed_42", "quarry_seed_7", "causeway_seed_9"]

@@ -42,13 +42,17 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
     /// node then offers no fight, and `POST /fights` refuses one. Optional on
     /// the wire for the same reason; nil also for a region with no known boss.
     public let bossDefeated: Bool?
+    /// What `regionID` looks like, when it is a region a beaten boss opened
+    /// (`wd-region-tiers`). Absent in the Lowlands, which every phone can draw
+    /// already, and so optional on the wire.
+    public let region: JourneyRegionPayload?
 
     public init(
         balance: Int, position: Int, regionID: String, spendable: Int,
         respawnLeg: Int? = nil, nodeKind: String? = nil,
         recentGathers: [JourneyRecentGatherPayload]? = nil,
         lastSpendOrdinal: Int64? = nil, movePointsPerLeg: Int? = nil,
-        bossDefeated: Bool? = nil
+        bossDefeated: Bool? = nil, region: JourneyRegionPayload? = nil
     ) {
         self.balance = balance
         self.position = position
@@ -60,6 +64,52 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
         self.lastSpendOrdinal = lastSpendOrdinal
         self.movePointsPerLeg = movePointsPerLeg
         self.bossDefeated = bossDefeated
+        self.region = region
+    }
+}
+
+/// The road of a region a beaten boss opened, entrance first and boss last. A
+/// stop's place in `stops` is its leg.
+public struct JourneyRegionPayload: Codable, Sendable, Equatable {
+    public struct Stop: Codable, Sendable, Equatable {
+        public let id: String
+        public let name: String
+        /// `JourneyNodeKind`'s raw value.
+        public let kind: String
+        /// On a chart `width` by `height`, measured from its top left.
+        public let x: Int
+        public let y: Int
+        /// What lives in a den, or the boss itself.
+        public let speciesID: String?
+        public let gatherTableID: String?
+
+        public init(
+            id: String, name: String, kind: String, x: Int, y: Int,
+            speciesID: String? = nil, gatherTableID: String? = nil
+        ) {
+            self.id = id
+            self.name = name
+            self.kind = kind
+            self.x = x
+            self.y = y
+            self.speciesID = speciesID
+            self.gatherTableID = gatherTableID
+        }
+    }
+
+    /// How many regions the player has finished. The Lowlands were 0.
+    public let index: Int
+    public let name: String
+    public let width: Int
+    public let height: Int
+    public let stops: [Stop]
+
+    public init(index: Int, name: String, width: Int, height: Int, stops: [Stop]) {
+        self.index = index
+        self.name = name
+        self.width = width
+        self.height = height
+        self.stops = stops
     }
 }
 

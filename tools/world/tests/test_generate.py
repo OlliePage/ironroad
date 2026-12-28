@@ -249,7 +249,7 @@ def test_W_DET_02_golden_regions_of_1_1_0_reproduce(name):
     region = generate(int(spec["seed"], 16), spec["levels"], contract.GenParams110(**spec["params"]), "1.1.0")
     assert document.committed_json(region_to_dict(region)) == committed
     doc = json.loads(committed)
-    assert region_to_dict(region_from_dict(doc)) == doc
+    assert document.committed_json(region_to_dict(region_from_dict(doc))) == committed
     assert all_ok(run(doc))
 
 

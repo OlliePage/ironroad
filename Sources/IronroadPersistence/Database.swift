@@ -2749,6 +2749,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v101-routine-library") { db in
             try migrateRoutineLibrary(in: db)
         }
+        // `wd-region-tiers`: the regions beaten bosses have opened, and the
+        // region each fight is in (`SQLiteJourneyRegions.swift`).
+        migrator.registerMigration("v108-journey-region") { db in
+            try migrateJourneyRegions(in: db)
+        }
         return migrator
     }
 }

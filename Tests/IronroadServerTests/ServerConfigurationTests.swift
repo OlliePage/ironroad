@@ -110,6 +110,15 @@ struct ServerConfigurationTests {
         }
     }
 
+    /// The phone can draw only the Lowlands, so nobody may be sent past them by a server that was not told to.
+    @Test func regionTiersDefaultOffAndParseOnlyAnExplicitBoolean() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).regionTiersEnabled == false)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_REGION_TIERS": "true"])).regionTiersEnabled)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_REGION_TIERS": "yes"]))
+        }
+    }
+
     @Test func mixingDefaultsOffAndParsesOnlyAnExplicitBoolean() throws {
         #expect(try ServerConfiguration.fromEnvironment(environment()).mixingEnabled == false)
         #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_ITEM_MIXING": "true"])).mixingEnabled)

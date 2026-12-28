@@ -22,11 +22,14 @@ enum AccountDataFixture {
     static func token(_ user: UserID) -> Data { Data("push-token-of-\(user)".utf8) }
     static func hevyKeyFingerprint(_ user: UserID) -> String { "hevy-key-fingerprint-of-\(user)" }
 
-    /// The account tables `played` leaves empty (as of v79), so these tests
+    /// The account tables `played` leaves empty (as of v108), so these tests
     /// only ever see made-up rows in them. The first two are written by one-off
-    /// operator repairs of old mistakes, and the shop has refused every sale
-    /// since coins were retired.
-    static let notPlayed: Set<String> = ["activity_correction_operation", "recovery_energy_debit_revision", "shop_transaction"]
+    /// operator repairs of old mistakes, the shop has refused every sale since
+    /// coins were retired, and nobody here beats a boss with
+    /// `IRONROAD_REGION_TIERS` on.
+    static let notPlayed: Set<String> = [
+        "activity_correction_operation", "recovery_energy_debit_revision", "shop_transaction", "journey_region"
+    ]
 
     // MARK: Files
 

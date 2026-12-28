@@ -29,17 +29,21 @@ public struct SQLiteFightStore: FightStore, Sendable {
     let rules: CombatRules
     /// A lost fight never takes these pieces.
     let outfits: OutfitLadder?
+    let regions: SQLiteJourneyRegions
 
     public init(
         database: IronroadDatabase,
         equipment: any EquipmentStore,
         rules: CombatRules = .default,
-        outfits: OutfitLadder? = nil
+        outfits: OutfitLadder? = nil,
+        // `IRONROAD_REGION_TIERS`. Give `SQLiteJourneyStore` the same.
+        regionTiersEnabled: Bool = false
     ) {
         self.database = database
         self.equipment = equipment
         self.rules = rules
         self.outfits = outfits
+        self.regions = SQLiteJourneyRegions(enabled: regionTiersEnabled, constants: .default)
     }
 
     // MARK: FightStore
@@ -60,9 +64,14 @@ public struct SQLiteFightStore: FightStore, Sendable {
             if let open = try fightOpenEncounter(db, for: user) {
                 return .encounterOpen(open)
             }
-            if species.isBoss {
-                let regionID = try fightRegionID(db, at: date.timeIntervalSince1970, for: user)
-                if try fightBossDefeated(db, boss: speciesID, regionID: regionID, for: user) { return .bossDefeated }
+            let road = try regions.current(db, for: user)
+            // The boss at the end of this road is one of its own, even if the
+            // player has beaten its like elsewhere. Any other, once beaten,
+            // stays dead: a phone that has not read the journey since the win
+            // still offers the last region's.
+            if species.isBoss,
+               try fightWon(db, against: speciesID, in: speciesID == road.boss ? road.regionID : nil, for: user) != nil {
+                return .bossDefeated
             }
             let input = try snapshotInput(db, speciesID: speciesID, levelsBySkill: levelsBySkill,
                                           bodyMassKilograms: bodyMassKilograms, seed: seed, rules: rules, for: user)
@@ -71,13 +80,13 @@ public struct SQLiteFightStore: FightStore, Sendable {
             }
             try db.execute(
                 sql: """
-                    INSERT INTO fight (user_id, species_id, seed, rules_version, input_json, opened_at)
-                    VALUES (?, ?, ?, ?, ?, ?)
+                    INSERT INTO fight (user_id, species_id, seed, rules_version, input_json, opened_at, region_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
                     """,
                 arguments: [
                     user.rawValue, speciesID.rawValue, SeedHex.encode(seed), rules.schemaVersion,
                     String(decoding: try APIJSONCoding.encode(input), as: UTF8.self),
-                    date.timeIntervalSince1970
+                    date.timeIntervalSince1970, road.regionID
                 ]
             )
             return .opened(FightTicket(fightID: db.lastInsertedRowID, input: input, species: species))
@@ -337,6 +346,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
                     fightID, user.rawValue
                 ]
             )
+            if case .won = responseOutcome { try regions.openNextIfEarned(db, at: date, for: user) }
             return .accepted(result)
         }
     }
@@ -596,34 +606,6 @@ func bagAdjust(_ db: Database, item: ItemID, by delta: Int, at date: Date, for u
 /// encounter's board still counts on.
 func fightOpenEncounter(_ db: Database, for user: UserID) throws -> FightTicket? {
     try openFightRows(db, for: user).lazy.compactMap(resumableTicket).first
-}
-
-/// Whether the player has beaten `boss` in `regionID` (`fi-bosses`): a win in
-/// the fight log, opened in that region. A knock-out or a Flee is no win, so
-/// it leaves the boss standing. Shared with `SQLiteJourneyStore`, so what the
-/// journey says and what `open` refuses cannot disagree.
-func fightBossDefeated(_ db: Database, boss: SpeciesID, regionID: String, for user: UserID) throws -> Bool {
-    let wins = try Double.fetchAll(
-        db,
-        sql: "SELECT opened_at FROM fight WHERE user_id = ? AND species_id = ? AND outcome = 'won'",
-        arguments: [user.rawValue, boss.rawValue]
-    )
-    return try wins.contains { try fightRegionID(db, at: $0, for: user) == regionID }
-}
-
-/// The region a fight opened at `time` belongs to: the one the player's
-/// latest walk had taken them into by then, or the first region before any
-/// walk. `fight` keeps no region of its own; the walk log already tells it.
-func fightRegionID(_ db: Database, at time: Double, for user: UserID) throws -> String {
-    try String.fetchOne(
-        db,
-        sql: """
-            SELECT region_id FROM journey_spend
-            WHERE user_id = ? AND spent_at <= ?
-            ORDER BY ordinal DESC LIMIT 1
-            """,
-        arguments: [user.rawValue, time]
-    ) ?? SQLiteJourneyStore.currentRegionID
 }
 
 private func openFightRows(_ db: Database, for user: UserID) throws -> [Row] {
