@@ -8,9 +8,6 @@ import IronroadCore
 public struct PlayerExerciseTemplates: Sendable {
     public typealias Own = @Sendable (_ ids: [String], _ user: UserID) async throws -> [String: HevyExerciseTemplate]
 
-    /// What the ID of an exercise a player made in Ironroad starts with.
-    public static let ownPrefix = "own-"
-
     private let library: any ExerciseTemplateProviding
     private let own: Own
 
@@ -36,8 +33,8 @@ public struct PlayerExerciseTemplates: Sendable {
         -> [String: HevyExerciseTemplate] {
         // The shared list reads every exercise from Hevy again when it is asked
         // for one it lacks, and Hevy never has these.
-        let ownIDs = ids.filter { $0.hasPrefix(Self.ownPrefix) }
-        let sharedIDs = ids.filter { !$0.hasPrefix(Self.ownPrefix) }
+        let ownIDs = ids.filter(OwnExerciseID.isOwn)
+        let sharedIDs = ids.filter { !OwnExerciseID.isOwn($0) }
         let shared = sharedIDs.isEmpty ? [:] : try await library(sharedIDs)
         return ownIDs.isEmpty ? shared : try await own(ownIDs, user).merging(shared) { _, shared in shared }
     }
