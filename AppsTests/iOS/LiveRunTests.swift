@@ -795,13 +795,42 @@ struct LiveRunTests {
     }
 
     @Test("One the server will never take is kept, said, and not sent for ever")
-    func setAside() async {
+    func setAside() async throws {
         let device = Device(), run = await finished(device)
         device.server.answer = .conflict
         await run.save()
         #expect(run.saved == .setAside(RunSender.conflict))
         await run.sendUnsent()
         #expect(device.server.runs.count == 1 && run.unsent.count == 1)
+        // It does not stand in the Log for ever: the player may take it away.
+        run.removeUnsent(try #require(run.unsent.first?.runID))
+        #expect(run.unsent.isEmpty && device.kept("run-").isEmpty)
+    }
+
+    @Test("One that only waits cannot be taken away")
+    func waitingStays() async throws {
+        let device = Device(), run = await finished(device)
+        device.server.answer = .noSignal
+        await run.save()
+        run.removeUnsent(try #require(run.unsent.first?.runID))
+        #expect(run.unsent.count == 1 && device.kept("run-").count == 1)
+    }
+
+    @Test("A finished run that cannot be read is told of, as a lift is, and stays on the disk", arguments: [
+        (#"{"schemaVersion":1,"kind":"run""#, false), (#"{"schemaVersion":2,"kind":"run"}"#, true),
+    ])
+    func unreadableRun(text: String, isNewer: Bool) async throws {
+        let device = Device(), run = await finished(device)
+        device.server.answer = .noSignal
+        await run.save()
+        let files = FileManager.default.enumerator(at: device.folder, includingPropertiesForKeys: nil)?.allObjects as? [URL]
+        let file = try #require(files?.first { $0.lastPathComponent.hasPrefix("run-") })
+        try Data(text.utf8).write(to: file)
+        let lift = device.lift()
+        lift.load()
+        #expect(lift.unreadable == [.init(file: file.lastPathComponent, isFromANewerApp: isNewer)])
+        lift.removeUnreadable(try #require(lift.unreadable.first))
+        #expect(lift.unreadable.isEmpty == !isNewer && device.kept(isNewer ? "run-" : "damaged-run-").count == 1)
     }
 
     @Test("A phone's fast clock is waited for, for a day")
