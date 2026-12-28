@@ -332,7 +332,7 @@ struct TrainRunFinish: View {
         .padding(.horizontal, 12)
         .frame(maxWidth: isWide ? .infinity : nil)
         .frame(height: 54)
-        .background { shape.fill(TrainPalette.well).overlay { shape.strokeBorder(isOpen ? IronroadStyle.figure : TrainPalette.wellEdge) } }
+        .background { shape.fill(TrainPalette.well).overlay { shape.strokeBorder(isOpen ? IronroadStyle.figure : Color(hex: 0x6D5A38)) } }
         .contentShape(Rectangle())
         .onTapGesture { typing = field }
     }
