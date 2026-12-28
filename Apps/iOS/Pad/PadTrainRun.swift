@@ -7,17 +7,23 @@ struct PadTrainRun: View {
     let isPaused: Bool
     let read: (Date) -> RunReading
     let actions: RunActions
+    /// The switch to the road. Nil where there is none to show.
+    var showsRoad: Binding<Bool>?
 
     static let widest: CGFloat = 900
 
     var body: some View {
         GeometryReader { proxy in
             if proxy.size.width >= Self.widest {
-                if isPaused { PadRunPaused(read: read, actions: actions) } else { PadRunNumbers(read: read, actions: actions) }
+                if isPaused { PadRunPaused(read: read, actions: actions) } else {
+                    PadRunNumbers(read: read, actions: actions).overlay(alignment: .topTrailing) {
+                        if let showsRoad { TrainRunViewSwitch(showsRoad: showsRoad).padding(.top, 20).padding(.trailing, 76) }
+                    }
+                }
             } else if isPaused {
                 TrainRunPaused(read: read, isPad: true, actions: actions)
             } else {
-                TrainRunNumbers(read: read, isPad: true, actions: actions)
+                TrainRunNumbers(read: read, isPad: true, actions: actions, showsRoad: showsRoad)
             }
         }
     }

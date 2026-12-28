@@ -77,7 +77,7 @@ final class RunProof: RunSource {
         let isMeasured = !aim.kind.isIndoor && DeviceWords.kind == "iPhone"
         body = RunBody(runID: UUID(), activity: aim.kind.activity, isIndoor: aim.kind.isIndoor, plannedMetres: aim.plannedMetres, startedAt: .now,
                        distanceSource: isMeasured ? .gps : .typed, figures: RunBoards.figures(aim.kind.activity))
-        if isMeasured { body?.race = RaceState(activity: aim.kind.activity, plannedMetres: aim.plannedMetres, ghost: ghost) }
+        body?.race = RaceState(activity: aim.kind.activity, plannedMetres: aim.plannedMetres, ghost: isMeasured ? ghost : nil)
         signal = isMeasured ? .looking : nil
         stage = .going
         going = Task { [speed] in
@@ -86,6 +86,7 @@ final class RunProof: RunSource {
                 try? await Task.sleep(for: .seconds(1))
                 guard stage == .going else { continue }
                 seconds += 1
+                if !isMeasured { body?.reachRace(at: .now) }
                 if seconds > 4 { body?.zones.add(1, zone: seconds < 20 ? 2 : 3); heart = 128 + Double(seconds % 9) }
                 guard isMeasured, seconds > 3 else { continue }
                 signal = .good
@@ -136,6 +137,8 @@ final class RunProof: RunSource {
             }
         }
         for (zone, time) in [226.0, 384, 723, 75, 0].enumerated() { made.zones.add(time, zone: zone + 1) }
+        made.race = RaceState(activity: activity, plannedMetres: made.plannedMetres, ghost: nil)
+        made.reachRace(at: start.addingTimeInterval(seconds))
         if hold > 0 { made.clock.pause(at: start.addingTimeInterval(seconds)) }
         if isDone { made.finishPressedAt = now; made.clock.pause(at: now) }
         body = made

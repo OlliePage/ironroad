@@ -250,7 +250,9 @@ public struct RunFinish: Equatable, Sendable {
             figures.append(.pace(RunCopy.pace(active / metres * 1_000)))
             // Both by race time, which is what a ghost and a medal go by.
             if let before = reading.before, before.distanceMetres > 0, before.raceSeconds > 0 {
-                let ahead = Int((metres - before.distanceMetres / before.raceSeconds * all).rounded())
+                // Raced against it, the gap is the one the road showed, by how that run went and not by its average.
+                let race = body.race?.race.ghost.flatMap { $0.kind == .lastTime && $0.joined == nil ? body.race?.gap(at: all) : nil }
+                let ahead = Int((race ?? metres - before.distanceMetres / before.raceSeconds * all).rounded())
                 figures.append(.lastTime(RunCopy.ahead(ahead), isAhead: ahead >= 0))
             }
         }

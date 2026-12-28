@@ -19,7 +19,10 @@ struct TrainRunRacePages: View {
     let race: RaceActions
 
     var body: some View {
-        if showsRoad {
+        if isPad, read(.now).body.metres == nil, !showsRoad || read(.now).body.clock.isPaused {
+            // An iPad's own pages, which have a road of their own while it is held.
+            PadTrainRun(isPaused: read(.now).body.clock.isPaused, read: read, actions: actions, showsRoad: $showsRoad)
+        } else if showsRoad {
             TrainRunRace(read: read, isPad: isPad, offers: runs?.offers ?? [], ghost: { runs?.ghost(for: $0) }, showsRoad: $showsRoad,
                          actions: actions, race: race)
         } else if read(.now).body.clock.isPaused {

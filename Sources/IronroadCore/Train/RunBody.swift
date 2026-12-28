@@ -31,7 +31,7 @@ public struct RunBody: Codable, Sendable, Equatable {
     public private(set) var healthAnswer: WorkoutRecorderSave?
     /// Why the server will never take it. It is kept, and not sent again.
     public var setAsideReason: String?
-    /// The ghost, the gap and the milestones (`RunBody+Race`). Nil where nobody can be raced.
+    /// The ghost, the gap and the milestones (`RunBody+Race`). Nil in a run kept by an older build.
     public var race: RaceState?
     /// Read at START and again at Finish. Nil while neither got through.
     public var figures: TrainPlayerFigures?

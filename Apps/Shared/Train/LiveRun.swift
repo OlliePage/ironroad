@@ -198,10 +198,9 @@ final class LiveRun {
         var started = RunBody(runID: runID, activity: kind.activity, isIndoor: kind.isIndoor, plannedMetres: plannedMetres, startedAt: at,
                               distanceSource: .typed)
         listen(started)
-        if let distance {
-            started.distanceSource = distance.kind
-            started.race = RaceState(activity: kind.activity, plannedMetres: plannedMetres, ghost: ghost)
-        }
+        if let distance { started.distanceSource = distance.kind }
+        // With no distance the road still moves, and there is nobody on it.
+        started.race = RaceState(activity: kind.activity, plannedMetres: plannedMetres, ghost: distance == nil ? nil : ghost)
         body = started
         write()
         services.trial?.begin(kind: kind.activity.rawValue + (kind.isIndoor ? " indoor" : ""), startedAt: at)

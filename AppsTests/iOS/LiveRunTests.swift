@@ -198,12 +198,16 @@ struct LiveRunTests {
     }
 
     @Test("With no distance there is nobody to race")
-    func notRaced() async {
+    func notRaced() async throws {
         let device = Device()
         device.isMeasured = false
         let run = device.open()
         _ = await run.start(Self.outdoors, plannedMetres: nil, against: Ghost.justAhead(kit: .running))
-        #expect(run.body != nil && run.body?.race == nil)
+        await device.pass(run, through: 20)
+        let race = try #require(run.body?.race)
+        #expect(race.race.ghost == nil && race.gap(at: 20) == nil)
+        // The road goes by all the same, at an ordinary pace, and is no distance.
+        #expect(race.instant(atRaceSeconds: 20).you > 40 && run.body?.metres == nil)
         await run.discard()
     }
 
