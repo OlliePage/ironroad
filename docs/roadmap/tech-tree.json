@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v52, TestFlight build 3631",
-      "commit": "34ad1761d / 34d117c88",
+      "label": "Server v53, TestFlight build 3638",
+      "commit": "f5da28b69 / 9caa1934e",
       "date": "2026-12-28"
     }
   },
@@ -284,7 +284,7 @@
       "id": "in-routine-library",
       "area": "ingest",
       "title": "Ironroad keeps the routine library",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Every routine and folder is copied from Hevy once and kept in Ironroad. After that Hevy only adds to it: it never undoes a change or a deletion made here, and nothing is sent back to it.",
       "depends": [
@@ -295,7 +295,8 @@
         "docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/iron-road-routine-selection-f6f763 — building the library: server first, then the apps"
     },
     {
       "id": "in-read-api",
@@ -3074,7 +3075,7 @@
       "title": "One screen for choosing a routine",
       "status": "designed",
       "size": "L",
-      "summary": "Planning the week and TRAIN open the same Your routines screen, with the same folders, search, XP and past sessions. Only the line at the top, what is already ticked and the button differ.",
+      "summary": "Planning the week and TRAIN open the same Your routines screen, with the same folders, search, XP and past sessions. Only the line at the top, what is already ticked and the button differ. Proposed beside the routines: Just one thing, for a one-off run, walk, cycle, swim, row or single exercise that is never saved as a routine.",
       "depends": [
         "in-routine-library",
         "sh-train-routines-new"
@@ -3640,7 +3641,7 @@
       "id": "sh-drawer-quick-press",
       "area": "shell",
       "title": "Pages stay whole when tabs are pressed quickly",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "A tab pressed while another page is still sliding no longer parts the page's frame from its words, and no line crosses the wall to the pressed tab.",
       "depends": [
@@ -11873,6 +11874,20 @@
       "updated": "2026-12-23"
     },
     {
+      "id": "qa-train-compare",
+      "area": "quality",
+      "title": "Train's joined screens compared",
+      "status": "active",
+      "size": "M",
+      "summary": "Every screen of the joined release beside its drawing, by somebody who built none of it, and what differs mended.",
+      "session": "claude/qa-train-compare — photographing the built screens",
+      "depends": [
+        "pl-release-1228"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "tf-coin-pouch-size",
       "area": "items",
       "title": "Kinetics pouch back to full size beside its count",
@@ -12595,7 +12610,8 @@
         "sh-train-map",
         "sh-train-log-badge",
         "sh-train-lift-page",
-        "sh-train-medals-road"
+        "sh-train-medals-road",
+        "sh-train-boxed-pictures"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-17-tried-and-mended.md"
@@ -12811,7 +12827,7 @@
       "id": "in-train-watch-save",
       "area": "ingest",
       "title": "A Watch can save a workout by itself",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "The Watch sends its workout with its own key, with the iPhone at home.",
       "depends": [
@@ -13435,7 +13451,7 @@
       "id": "pl-release-1228",
       "area": "platform",
       "title": "Train's joined release of 28 December",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Mend the two checks that stopped the app release of 28 December, let a release from the M4 Mac mini find its own build folder, and put the joined Train parts on TestFlight.",
       "depends": [
@@ -13444,10 +13460,11 @@
       "evidence": [
         "AppsTests/iOS/LiveWorkoutPresentationTests.swift",
         "Tests/iOSUITests/IronroadJourneyTests.swift",
+        "docs/operations/2026-12-28-train-joined-note.md",
+        "docs/operations/2026-12-28-train-joined-release.md",
         "scripts/tests/test_app_check.py"
       ],
-      "updated": "2026-12-28",
-      "branch": "claude/pl-release-1228"
+      "updated": "2026-12-28"
     },
     {
       "id": "pl-train-capabilities",
@@ -14165,7 +14182,7 @@
       "id": "sh-train-routines-new",
       "area": "shell",
       "title": "Make a routine of your own from nothing",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "A list of all your routines, a new one made from nothing, and exercises added to one or swapped in it.",
       "depends": [
@@ -14462,7 +14479,7 @@
       "id": "sh-train-lifts-health",
       "area": "shell",
       "title": "Lifts in Apple Health",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "A lift logged in Ironroad is saved to Apple Health.",
       "depends": [
@@ -14497,7 +14514,7 @@
       "id": "sh-train-watch-lifting",
       "area": "shell",
       "title": "Sets, rest and finish on the Watch",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Log each set, rest, and save on the Watch. Hidden until TRAIN joins the launcher.",
       "depends": [
@@ -14529,10 +14546,25 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-boxed-pictures",
+      "area": "shell",
+      "title": "Characters stay inside their boxes",
+      "status": "active",
+      "size": "S",
+      "summary": "Exercise pictures in a bordered box on TRAIN are drawn a size down, so nobody breaks the edge, on iPhone and iPad.",
+      "session": "claude/iron-road-testflight-feedback-1ea6fc — drawing boxed pictures a size down",
+      "depends": [
+        "sh-train-log-iphone"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "Part of an addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-drawn-bar",
       "area": "shell",
       "title": "The bar, loaded for you",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Changing the weight of a barbell lift shows one end of the bar with the plates to put on it.",
       "depends": [
