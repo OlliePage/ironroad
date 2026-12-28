@@ -111,12 +111,30 @@ struct ContentFileTests {
         }
     }
 
+    @Test("Rest facts round-trip in the file's order, a blank muscle meaning any")
+    func restFactRowsRoundTrip() throws {
+        try withScratchFile { url in
+            try ContentFile.create(at: url)
+            let document = ContentDocument(
+                citations: [CitationRow(id: "c1", authors: "A", year: 2020, title: "T", url: "https://example.org")],
+                restFacts: [RestFactRow(id: "z-first", position: 10, muscle: "chest", text: "First.", citationID: "c1", evidence: "Table 1."),
+                            RestFactRow(id: "a-second", position: 20, muscle: nil, text: "Second.", citationID: "c1", evidence: "Table 2.")])
+            // Twice: the second write must clear the facts before their citations.
+            try ContentFile.write(document, to: url)
+            try ContentFile.write(document, to: url)
+            let result = try ContentFile.read(at: url)
+            #expect(result.problems.isEmpty, "\(result.problems)")
+            #expect(result.document == document)
+        }
+    }
+
     @Test("The publish encoding carries exactly the server's five keys, even for a document with attribution and items")
     func publishJSONHasOnlyPublishKeys() throws {
         var document = Self.itemSample()
         document.attribution = [ExerciseAttributionRow(
             templateID: "T1", title: "Bench", movementKey: "bench-press", basis: "direct", confidence: "high")]
         document.citations = [CitationRow(id: "c1", authors: "A", year: 2020, title: "T", url: "https://example.org")]
+        document.restFacts = [RestFactRow(id: "f", position: 1, text: "F.", citationID: "c1", evidence: "E.")]
         let object = try #require(JSONSerialization.jsonObject(with: document.publishJSON()) as? [String: Any])
         #expect(Set(object.keys) == Set(ContentDocument.publishKeys))
     }
@@ -126,7 +144,7 @@ struct ContentFileTests {
         let published = ContentDocument(diaries: Self.sampleDocument().diaries)
         var json = try #require(
             JSONSerialization.jsonObject(with: JSONEncoder().encode(published)) as? [String: Any])
-        for key in ["items", "itemMoves", "gearDrops"] { json[key] = nil }
+        for key in ["items", "itemMoves", "gearDrops", "restFacts"] { json[key] = nil }
         let decoded = try JSONDecoder().decode(
             ContentDocument.self, from: JSONSerialization.data(withJSONObject: json))
         #expect(decoded == published)
@@ -208,7 +226,7 @@ struct ContentFileTests {
         var document = Self.sampleDocument()
         try ContentFile.write(document, to: url)
         try DatabaseQueue(path: url.path).write { db in
-            for table in ["item_recipe_input", "item_recipe", "gear_drop", "item_move", "item"] {
+            for table in ["rest_fact", "item_recipe_input", "item_recipe", "gear_drop", "item_move", "item"] {
                 try db.execute(sql: "DROP TABLE \(table)")
             }
             if version >= 2 { try db.execute(sql: Self.versionTwoTables) }

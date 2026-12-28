@@ -26,12 +26,16 @@ public struct ContentDocument: Codable, Sendable, Equatable {
     public var itemMoves: [ItemMoveRow]
     public var recipes: [ItemRecipe]
     public var gearDrops: [GearDropRow]
+    /// Checked sentences for the rest road. Compiled into the app like the
+    /// items; a publish leaves them out.
+    public var restFacts: [RestFactRow]
 
     public init(schemaVersion: Int = ContentDocument.currentSchemaVersion, diaries: [DiaryRow] = [],
                 movements: [MovementRow] = [], tasks: [DiaryTaskRow] = [], rewards: [DiaryRewardRow] = [],
                 attribution: [ExerciseAttributionRow] = [], attributionSkills: [ExerciseAttributionSkillRow] = [],
                 citations: [CitationRow] = [], attributionCitations: [ExerciseAttributionCitationRow] = [],
-                items: [ItemRow] = [], itemMoves: [ItemMoveRow] = [], gearDrops: [GearDropRow] = [], recipes: [ItemRecipe] = []) {
+                items: [ItemRow] = [], itemMoves: [ItemMoveRow] = [], gearDrops: [GearDropRow] = [], recipes: [ItemRecipe] = [],
+                restFacts: [RestFactRow] = []) {
         self.schemaVersion = schemaVersion
         self.diaries = diaries
         self.movements = movements
@@ -45,6 +49,7 @@ public struct ContentDocument: Codable, Sendable, Equatable {
         self.itemMoves = itemMoves
         self.gearDrops = gearDrops
         self.recipes = recipes
+        self.restFacts = restFacts
     }
 
     public init(from decoder: Decoder) throws {
@@ -63,6 +68,7 @@ public struct ContentDocument: Codable, Sendable, Equatable {
         itemMoves = try container.decodeIfPresent([ItemMoveRow].self, forKey: .itemMoves) ?? []
         recipes = try container.decodeIfPresent([ItemRecipe].self, forKey: .recipes) ?? []
         gearDrops = try container.decodeIfPresent([GearDropRow].self, forKey: .gearDrops) ?? []
+        restFacts = try container.decodeIfPresent([RestFactRow].self, forKey: .restFacts) ?? []
     }
 
     /// The only top-level keys a live publish carries, and the exact set the
@@ -274,6 +280,26 @@ public struct ExerciseAttributionCitationRow: Codable, Sendable, Equatable {
     public init(templateID: String, citationID: String) {
         self.templateID = templateID
         self.citationID = citationID
+    }
+}
+
+public struct RestFactRow: Codable, Sendable, Equatable {
+    public var id: String
+    public var position: Int
+    /// A lifting skill, or nil for any.
+    public var muscle: String?
+    public var text: String
+    public var citationID: String
+    /// Where the source says it, the figure, and the day it was read.
+    public var evidence: String
+
+    public init(id: String, position: Int, muscle: String? = nil, text: String, citationID: String, evidence: String) {
+        self.id = id
+        self.position = position
+        self.muscle = muscle
+        self.text = text
+        self.citationID = citationID
+        self.evidence = evidence
     }
 }
 

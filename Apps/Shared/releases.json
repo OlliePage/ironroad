@@ -5,6 +5,7 @@
       "date": "2026-12-28",
       "label": "Server v51",
       "notes": [
+        "A rest in Train with no note of yours can now show a checked fact. It is being tried out.",
         "When two apps record the same run, Ironroad now asks before the second one counts.",
         "Your forge is new: every muscle lands its own hammer blow, and you feel each one in your hand.",
         "To see a workout's forge again, open its result, then Workout details.",

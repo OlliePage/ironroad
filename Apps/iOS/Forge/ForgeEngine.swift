@@ -26,8 +26,8 @@ enum ForgeSound: Hashable {
 /// Where the player's things stand around the anvil, measured from the middle
 /// of its face in the points of the iPhone picture the forge was drawn on.
 struct ForgePlaces: Equatable {
-    var skill = CGPoint(x: -95, y: -358)
-    var lastSkill = CGPoint(x: -79, y: -354)
+    var skillSpot = CGPoint(x: -95, y: -358)
+    var lastSkillSpot = CGPoint(x: -79, y: -354)
     var pouch = CGPoint(x: -109, y: 126)
 }
 
@@ -240,7 +240,7 @@ final class ForgeEngine: ObservableObject {
             forge.hurries = false
             forge.landed = false
             guard !isLast else { return }
-            forge.throwNugget(index, from: forge.places.skill, duration: duration)
+            forge.throwNugget(index, from: forge.places.skillSpot, duration: duration)
         }
     }
 
@@ -276,7 +276,7 @@ final class ForgeEngine: ObservableObject {
                 forge.camera.y = mix(10, 22, ease(p))
             } }]) },
             .wait(0.18),
-            .act { $0.throwNugget(index, from: $0.places.lastSkill, duration: 0.46) },
+            .act { $0.throwNugget(index, from: $0.places.lastSkillSpot, duration: 0.46) },
             raise(30, 0.34),
             .act { forge in
                 forge.asksToHold = true

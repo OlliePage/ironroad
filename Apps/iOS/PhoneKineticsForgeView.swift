@@ -237,7 +237,7 @@ struct PhoneKineticsForgeView: View {
         if let current = forge.current {
             let blow = forge.blows[current.blow], isLast = current.blow == forge.blows.count - 1
             let age = forge.time - current.began, struck = current.struck.map { forge.time - $0 }
-            let at = place(isLast ? forge.places.lastSkill : forge.places.skill)
+            let at = place(isLast ? forge.places.lastSkillSpot : forge.places.skillSpot)
             let size = struck.map { 1 + 0.22 * max(0, 1 - $0 * 5) } ?? mix(0.7, 1, overshoot(age / 0.2))
             VStack(spacing: isLast ? 5 : 3) {
                 skillIcon(blow).frame(width: isLast ? 80 : 68, height: isLast ? 80 : 68)
@@ -303,7 +303,7 @@ struct PhoneForgeLayout {
     var scale: CGFloat { size.width / 402 }
     var contact: CGPoint { CGPoint(x: size.width / 2, y: size.height - 270 * scale) }
     var places: ForgePlaces {
-        ForgePlaces(skill: CGPoint(x: -95, y: 132 - contact.y / scale), lastSkill: CGPoint(x: -79, y: 136 - contact.y / scale))
+        ForgePlaces(skillSpot: CGPoint(x: -95, y: 132 - contact.y / scale), lastSkillSpot: CGPoint(x: -79, y: 136 - contact.y / scale))
     }
     func place(_ point: CGPoint) -> CGPoint { CGPoint(x: contact.x + point.x * scale, y: contact.y + point.y * scale) }
 }
