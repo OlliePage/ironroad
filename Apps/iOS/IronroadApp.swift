@@ -18,6 +18,7 @@ struct IronroadApp: App {
     /// The workout in progress, which no screen owns.
     @State private var liveWorkout: LiveWorkoutStore
     @StateObject private var watchGrantKeeper: WatchGrantKeeper
+    private let lockScreenPanel: TrainPanelHost
     @State private var keyboard = ShellKeyboard()
     private let runsLiveRefreshes: Bool
     #if DEBUG
@@ -234,6 +235,7 @@ struct IronroadApp: App {
         // answers it stands before any window does, and as long as the app.
         let lockScreenHost = TrainPanelHost(store: liveWorkout, panel: lockScreen)
         TrainPanelBridge.handler = { action in await lockScreenHost.press(action) }
+        lockScreenPanel = lockScreenHost
 
         // The same for the Watch asking for its own key.
         let watchGrantKeeper = WatchGrantKeeper(settings: settings, permitsWork: { !isUISmokeTest })
@@ -421,6 +423,7 @@ struct IronroadApp: App {
             .environment(keyboard)
             .environmentObject(settings)
             .environment(\.watchGrantKeeper, watchGrantKeeper)
+            .environment(\.lockScreenPanel, lockScreenPanel)
             .modifier(PhoneSignInUpkeep(settings: settings, isOn: runsLiveRefreshes))
             .preferredColorScheme(.dark)
             #if DEBUG

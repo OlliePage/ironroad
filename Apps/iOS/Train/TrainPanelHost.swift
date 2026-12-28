@@ -1,5 +1,6 @@
 import Foundation
 import IronroadCore
+import SwiftUI
 
 /// Joins the live workout to its panel on the Lock Screen, both ways: what
 /// changes in the one is drawn on the other, and a press there changes the
@@ -30,8 +31,14 @@ final class TrainPanelHost {
         await synchronise()
     }
 
-    /// A press draws the panel itself, after the end of rest is settled.
-    private func follow() {
+    /// Whether the server has the panel switched on, and so Settings its row.
+    var isOffered: Bool { store.parts[.lockScreen] }
+    /// What iOS says of Ironroad's Live Activities.
+    var isAllowed: Bool { panel.isAllowed }
+
+    /// After a change to the workout, or to the switch in Settings. A press draws
+    /// the panel itself, once the end of rest is settled.
+    func follow() {
         Task { if !isPressing { await synchronise() } }
     }
 
@@ -49,4 +56,9 @@ final class TrainPanelHost {
             },
             partIsOn: store.parts[.lockScreen], appIsActive: store.isAway == false)
     }
+}
+
+extension EnvironmentValues {
+    /// Nil in the proofs and the tests of other screens, which have no Lock Screen.
+    @Entry var lockScreenPanel: TrainPanelHost?
 }

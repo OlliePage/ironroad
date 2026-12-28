@@ -17,6 +17,14 @@ struct SettingsPagesTests {
         #expect(list.sections[1].rows == [.page(.connection), .page(.diagnostics), .page(.whatsNew), .welcome])
     }
 
+    @Test("The Lock Screen's panel has its row after the sounds, and nothing else moves")
+    func lockScreenPanel() {
+        let plain = SettingsList(), list = SettingsList(missing: [.sleep], showsLockScreenPanel: true)
+        #expect(list.sections[0].rows.suffix(2) == [.sound, .lockScreenPanel])
+        #expect(list.sections[1] == plain.sections[1])
+        #expect(list.pages == SettingsList(missing: [.sleep]).pages)
+    }
+
     @Test("A row whose part of the app is not running is left out, and the others stay")
     func missing() {
         let list = SettingsList(missing: [.sleep, .decay])

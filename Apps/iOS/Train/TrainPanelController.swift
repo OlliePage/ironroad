@@ -38,6 +38,7 @@ final class TrainPanelController {
         self.now = now
     }
 
+    var isAllowed: Bool { panels.isAllowed }
     var isShown: Bool { current != nil }
 
     private var current: String? {

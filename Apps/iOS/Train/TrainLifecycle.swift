@@ -66,7 +66,8 @@ struct TrainLifecycle: ViewModifier {
                 // The bell and a result open over the page, so the workout would stand behind them.
                 inbox.isShowingInbox = false
                 inbox.presentedDetail = nil
-                if store.workout != nil { place.isWorkoutOpen = true }
+                // The Lock Screen may still show one that was saved or discarded a moment ago.
+                if store.workout != nil { place.isWorkoutOpen = true } else { openTrain() }
             }
             .onChange(of: isOnTrain) { _, isOn in
                 // On iPad the workout is on this page, so leaving the page leaves it.
