@@ -32,9 +32,9 @@ struct RunsToRaceTests {
     private let server = Server(), folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     private let defaults = UserDefaults(suiteName: "runs-to-race-\(UUID().uuidString)")!
 
-    private static func run(_ days: Int, tracked: Bool = false) -> RunHistoryItem {
+    private static func run(_ days: Int, tracked: Bool = false, isIndoor: Bool? = nil) -> RunHistoryItem {
         RunHistoryItem(id: "run-\(days)", recordID: tracked ? "health-\(days)" : nil, title: "Run", startedAt: now.addingTimeInterval(-86_400 * Double(days)),
-                       activeSeconds: 2_000, raceSeconds: 2_000 + Double(days), distanceMetres: 6_000, hasTrack: tracked, source: "health")
+                       activeSeconds: 2_000, raceSeconds: 2_000 + Double(days), distanceMetres: 6_000, hasTrack: tracked, source: "health", isIndoor: isIndoor)
     }
 
     private func open(as player: String = "me") -> RunsToRace {
@@ -74,6 +74,17 @@ struct RunsToRaceTests {
         server.runs.removeLast()
         await runs.refresh()
         #expect(runs.chosen == .lastTime && runs.ghost?.kind == .lastTime)
+    }
+
+    @Test("A run on a treadmill is nobody to race outdoors, and counts for the medals still")
+    func whereItWasDone() async {
+        server.runs = [Self.run(1, isIndoor: true), Self.run(4, isIndoor: false), Self.run(9)]
+        let runs = open()
+        await runs.refresh()
+        #expect(runs.alike.map(\.id) == ["run-4", "run-9"] && runs.offers.first?.item?.id == "run-4")
+        #expect(runs.medals?.holders.count == 3)
+        runs.isIndoor = true
+        #expect(runs.alike.map(\.id) == ["run-1"] && runs.offers.first?.item?.id == "run-1")
     }
 
     @Test("The pace that was set is there next time")

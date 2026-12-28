@@ -26,12 +26,14 @@ struct ExercisePage: View {
 
     private var ghosts: RunsToRace? { hasGhosts ? runs : nil }
     private var own: [RunHistoryItem] { runs.map { ExercisePageCopy.own(aim.kind, in: $0.runs) } ?? [] }
+    /// The last time is all there is to go by before there are two.
+    private var about: String? { aim.about(GhostChoices.usual(own) ?? own.first?.secondsPerKilometre) }
 
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: isPad ? 16 : 10) {
                 heading
-                TrainTargetPicker(aim: $aim, about: aim.about(GhostChoices.usual(own) ?? own.first?.secondsPerKilometre), isPad: isPad)
+                TrainTargetPicker(aim: $aim, about: about, isPad: isPad)
             }
             .modifier(ExerciseColumn(isPad: isPad))
             .padding(.top, isPad ? 20 : 2)
@@ -64,8 +66,7 @@ struct ExercisePage: View {
             if let ghosts, showsHistory { TrainRunHistoryPanel(runs: ghosts, order: history ?? .newest) { showsHistory = false } }
         }
         .onAppear { if history != nil { showsHistory = true } }
-        .onChange(of: aim.target, initial: true) { runs?.target = aim.target }
-        .onChange(of: runs?.activity) { runs?.target = aim.target }
+        .onChange(of: aim, initial: true) { if let runs { (runs.target, runs.isIndoor) = (aim.target, aim.kind.isIndoor) } }
         .task(id: runs?.activity) { await runs?.refresh() }
         .containerIdentifier("train.run.setup")
     }

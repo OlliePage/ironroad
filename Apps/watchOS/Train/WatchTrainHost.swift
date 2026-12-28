@@ -62,7 +62,7 @@ struct WatchKeptLifts: View {
         }
         ForEach((train.run?.live.unsent ?? []).filter { $0.runID != train.run?.live.ending?.runID }.reversed(), id: \.runID) { run in
             WatchMasterPanel {
-                Text(RunCopy.name(run.kind)).fixedSize(horizontal: false, vertical: true)
+                Text(run.kind.name).fixedSize(horizontal: false, vertical: true)
                 if let far = run.distance { Text("\(RunCopy.distance(far)) \(RunCopy.kilometresHead)").foregroundStyle(WatchMasterStyle.muted) }
                 Text(train.waitingWords(run)).foregroundStyle(WatchMasterStyle.muted).fixedSize(horizontal: false, vertical: true)
             }

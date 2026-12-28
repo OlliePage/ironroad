@@ -80,3 +80,8 @@ extension WorkoutRecordingKind {
         }
     }
 }
+
+extension ActivityType {
+    /// A row and a swim are told in metres, as the machine and the pool tell them.
+    public var isToldInMetres: Bool { self == .rowing || self == .swimming }
+}

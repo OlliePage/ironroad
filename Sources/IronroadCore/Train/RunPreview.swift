@@ -81,7 +81,7 @@ public enum RunPreview {
         guard let now = try score(metres, seconds) else { return nil }
         var base = now.skillShares
         // A run that is planned longer than ten minutes trains Endurance from its first step.
-        if body.finishPressedAt == nil, let planned = body.plannedMetres, planned > metres,
+        if body.finishPressedAt == nil, let planned = body.wholeMetres(metres: metres, seconds: seconds), planned > metres,
            let whole = try score(planned, seconds * planned / metres), whole.baseXP > 0 {
             base = whole.skillShares.mapValues { $0 * now.baseXP / whole.baseXP }
         }

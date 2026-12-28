@@ -238,7 +238,7 @@ enum RunBoards {
         let share = (body.distance ?? 0) / metres(body.activity), all = awards(body.activity)
         // The total is made before the rows are rounded, so the five do not add up to it.
         let rest = (total(body.activity) - all.reduce(0) { $0 + $1.xp }) / Double(all.count)
-        return TrainLogBoards.result(RunCopy.name(body.kind), hasChest: hasChest, all.map {
+        return TrainLogBoards.result(body.kind.name, hasChest: hasChest, all.map {
             let xp = ($0.xp + rest) * share
             return ($0.skill, xp, Double(LevelCurve.xp(forLevel: $0.level)) + $0.have + xp)
         }, carried: carried)

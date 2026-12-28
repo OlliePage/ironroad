@@ -10,7 +10,7 @@ public enum ExercisePageCopy {
 
     /// "Last time, 21 December: 1,200 m in 28 min".
     public static func lastTime(_ item: RunHistoryItem, kind: WorkoutRecordingKind, now: Date, calendar: Calendar) -> String {
-        let far = [.swimming, .rowing].contains(kind.activity) ? RunCopy.metres(item.distanceMetres) : RaceWords.kilometres(item.distanceMetres)
+        let far = kind.activity.isToldInMetres ? RunCopy.metres(item.distanceMetres) : RaceWords.kilometres(item.distanceMetres)
         return "Last time, \(RaceWords.day(item.startedAt, now: now, calendar: calendar)): \(far) in \(max(1, Int((item.activeSeconds / 60).rounded()))) min"
     }
 
