@@ -54,7 +54,8 @@ struct WatchRunPresentationTests {
         go(&body, 1, at: 90)
         var opened = OvertakeTap()
         #expect(!opened.isDue(body, at: at(150)) && tap.isDue(body, at: at(90)) && !tap.isDue(body, at: at(91)))
-        #expect(!tap.isDue(nil, at: at(91)))
+        let withNobody = tap.isDue(nil, at: at(91))
+        #expect(!withNobody)
     }
 
     @Test("The iPhone's heart figures are taken as sent, and nobody's are left out")
