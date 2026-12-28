@@ -1,0 +1,12 @@
+{
+  "contract": "1.1.0",
+  "kind": "region",
+  "id": "causeway_seed_9",
+  "seed": "0000000000000009",
+  "levels": [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 30, 90, 90, 40, 20],
+  "params": {"region_index": 4},
+  "outputs": {
+    "region": "assets/world/regions/1.1.0/causeway_seed_9.region.json",
+    "manifest": "assets/world/regions/1.1.0/causeway_seed_9.manifest.json"
+  }
+}

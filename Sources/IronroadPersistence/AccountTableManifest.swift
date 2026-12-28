@@ -126,6 +126,7 @@ enum AccountTableManifest {
             """, columns: ["words", "apple_subject", "requested_at"]),
         .account("journey_gather"),
         .account("journey_node_event"),
+        .account("journey_region"),
         .account("journey_spend"),
         .account("kinetics_forge"),
         .shared("kinetics_policy", "When Kinetics was switched on for the server.", columns: ["id", "enabled_at"]),

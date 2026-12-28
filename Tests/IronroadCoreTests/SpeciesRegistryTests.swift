@@ -41,6 +41,16 @@ struct SpeciesRegistryTests {
         }
     }
 
+    /// W-BOSS-04's other half. A den's species is drawn by its place in this
+    /// list (§4.10), so a species added or moved here needs a new generator
+    /// version: change `contract.py` and rerun `emit_swift_registry.py`.
+    @Test("The world contract's species are the registry's, in its order")
+    func worldSpeciesAreRegistrySpecies() {
+        #expect(SpeciesRegistry.all.map {
+            WorldSpecies(id: $0.id.rawValue, tier: $0.tier, biomes: $0.biomes, isBoss: $0.isBoss)
+        } == WorldRegistry.species)
+    }
+
     @Test("Every tier's bosses cover all three leans")
     func tiersCoverLeans() {
         for tier in 1...3 {

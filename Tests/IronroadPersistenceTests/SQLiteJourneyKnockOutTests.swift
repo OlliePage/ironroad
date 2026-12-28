@@ -364,7 +364,7 @@ struct SQLiteJourneyKnockOutTests {
         #expect(here.balance == 50 - 4 - 10)
         #expect(here.lastSpendOrdinal == 2)
 
-        // A fight's row names no region, so a knock-out is this region's.
+        // A fight is opened in the region the player is in, which is this one.
         try await knockOut(world, at: Self.minute(3))
         #expect(try await world.journey.state(for: .owner).position == 2)
         let onward = try await walk(world, to: 11, ordinal: 3, at: Self.minute(4), in: "other-region")

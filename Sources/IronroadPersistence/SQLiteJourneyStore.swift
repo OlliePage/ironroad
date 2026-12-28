@@ -31,13 +31,14 @@ public enum SQLiteJourneyStoreError: Error, Equatable {
 /// inside the same write transaction as the `journey_spend` insert, so a
 /// behaviour failure rolls back the spend that reached it along with it.
 public struct SQLiteJourneyStore: JourneyStore, Sendable {
-    /// The MVP's one authored region. A second region turns this into a
-    /// per-account "current region" lookup; there is nowhere else to read
-    /// one from yet.
-    static let currentRegionID = "lowlands"
+    /// Where every player starts, and the one region made by hand. Beating a
+    /// boss opens the next (`SQLiteJourneyRegions`).
+    static let firstRegionID = "lowlands"
 
     let database: IronroadDatabase
-    let constants: Journey.Constants
+    /// The first region's, until `on` puts a player's own road in their place.
+    private(set) var constants: Journey.Constants
+    let regions: SQLiteJourneyRegions
     let nodeRules: JourneyNodeRules
     /// The clue-scroll plan's granting seam (Decision 5): built in parallel
     /// on `v21-clue-scroll` and wired by the architect once both land — this
@@ -52,27 +53,48 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         database: IronroadDatabase,
         constants: Journey.Constants = .default,
         nodeRules: JourneyNodeRules = .default,
+        // `IRONROAD_REGION_TIERS`. Give `SQLiteFightStore` the same.
+        regionTiersEnabled: Bool = false,
         grantClueScroll: (@Sendable (_ db: Database, _ user: UserID, _ at: Date, _ sourceRef: String) throws -> String?)? = nil
     ) {
         self.database = database
         self.constants = constants
+        self.regions = SQLiteJourneyRegions(enabled: regionTiersEnabled, constants: constants)
         self.nodeRules = nodeRules
         self.grantClueScroll = grantClueScroll
     }
 
+    /// Opens what wins from before `IRONROAD_REGION_TIERS` went on have earned.
+    /// For start-up; does nothing while it is off. `failed` counts players
+    /// whose next region could not be made.
+    public func openEarnedRegions(at date: Date) async throws -> (opened: Int, failed: Int) {
+        guard date.timeIntervalSince1970.isFinite else { throw SQLiteJourneyStoreError.invalidDate }
+        return try await database.writer.write { db in try regions.openEarned(db, at: date) }
+    }
+
+    /// This store with `road`'s stops, boss and price.
+    private func on(_ road: JourneyRoad) -> SQLiteJourneyStore {
+        var store = self
+        store.constants = road.constants
+        return store
+    }
+
     public func state(for user: UserID) async throws -> JourneyStatePayload {
         try await database.writer.read { db in
-            let awards = try self.readAwards(db, for: user)
-            let spends = try self.readSpends(db, for: user)
+            let road = try self.regions.current(db, for: user)
+            let store = self.on(road)
+            let awards = try store.readAwards(db, for: user)
+            let spends = try store.readSpends(db, for: user)
             let standing = Journey.standing(
-                in: Self.currentRegionID, spends: spends,
-                rests: try self.readRests(db, for: user), knockOuts: try self.readKnockOuts(db, for: user)
+                in: road.regionID, spends: spends,
+                rests: try store.readRests(db, for: user), knockOuts: try store.readKnockOuts(db, for: user)
             )
-            let recentGathers = try self.readRecentGathers(db, regionID: Self.currentRegionID, for: user)
-            let bossDefeated = try self.readBossDefeated(db, regionID: Self.currentRegionID, for: user)
-            return self.state(
-                regionID: Self.currentRegionID, awards: awards, spends: spends,
-                standing: standing, bossDefeated: bossDefeated, recentGathers: recentGathers
+            let recentGathers = try store.readRecentGathers(db, regionID: road.regionID, for: user)
+            let bossDefeated = try store.readBossDefeated(db, regionID: road.regionID, for: user)
+            return store.state(
+                regionID: road.regionID, awards: awards, spends: spends,
+                standing: standing, bossDefeated: bossDefeated, recentGathers: recentGathers,
+                region: road.region
             )
         }
     }
@@ -88,15 +110,14 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         guard date.timeIntervalSince1970.isFinite else {
             throw SQLiteJourneyStoreError.invalidDate
         }
-        guard let legCount = constants.regionLegCount(for: regionID) else {
-            return .unknownRegion
-        }
         return try await database.writer.write { db in
-            let awards = try self.readAwards(db, for: user)
-            let spends = try self.readSpends(db, for: user)
-            let knockOuts = try self.readKnockOuts(db, for: user)
+            let store = self.on(try self.regions.current(db, for: user))
+            guard let legCount = store.constants.regionLegCount(for: regionID) else { return .unknownRegion }
+            let awards = try store.readAwards(db, for: user)
+            let spends = try store.readSpends(db, for: user)
+            let knockOuts = try store.readKnockOuts(db, for: user)
             let position = Journey.standing(
-                in: regionID, spends: spends, rests: try self.readRests(db, for: user), knockOuts: knockOuts
+                in: regionID, spends: spends, rests: try store.readRests(db, for: user), knockOuts: knockOuts
             ).position
             let balance = Journey.balance(awards: awards, spends: spends)
             let lastOrdinal = spends.map(\.ordinal).max() ?? 0
@@ -109,7 +130,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             // Legs are indexed from 0, so the furthest reachable leg is legCount - 1.
             guard toLeg > position, toLeg < legCount else { return .invalidLeg }
 
-            let cost = (toLeg - position) * constants.movePointsPerLeg
+            let cost = (toLeg - position) * store.constants.movePointsPerLeg
             guard cost <= balance else { return .insufficientMovePoints }
 
             // Only time orders a walk against a knock-out, and this walk was
@@ -133,7 +154,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             // one landed on, in order, inside this same write transaction —
             // a behaviour failure rolls back the spend that got here too.
             let legs = Journey.arrivals(from: position, to: toLeg)
-            let arrivals = try self.runArrivalBehaviours(
+            let arrivals = try store.runArrivalBehaviours(
                 db, regionID: regionID, legs: legs, ordinal: ordinal, at: date, for: user
             )
 
@@ -141,11 +162,11 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
                 Journey.Spend(ordinal: ordinal, regionID: regionID, toLeg: toLeg, cost: cost, spentAt: spentAt)
             ]
             let standing = Journey.standing(
-                in: regionID, spends: newSpends, rests: try self.readRests(db, for: user), knockOuts: knockOuts
+                in: regionID, spends: newSpends, rests: try store.readRests(db, for: user), knockOuts: knockOuts
             )
-            let state = self.state(
+            let state = store.state(
                 regionID: regionID, awards: awards, spends: newSpends, standing: standing,
-                bossDefeated: try self.readBossDefeated(db, regionID: regionID, for: user)
+                bossDefeated: try store.readBossDefeated(db, regionID: regionID, for: user)
             )
             return .spent(JourneySpendResponsePayload(state: state, arrivals: arrivals))
         }
@@ -157,7 +178,8 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         spends: [Journey.Spend],
         standing: Journey.Standing,
         bossDefeated: Bool?,
-        recentGathers: [JourneyRecentGatherPayload]? = nil
+        recentGathers: [JourneyRecentGatherPayload]? = nil,
+        region: JourneyRegionPayload? = nil
     ) -> JourneyStatePayload {
         let balance = Journey.balance(awards: awards, spends: spends)
         let spendable = constants.movePointsPerLeg > 0
@@ -171,7 +193,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             recentGathers: recentGathers,
             lastSpendOrdinal: spends.map(\.ordinal).max() ?? 0,
             movePointsPerLeg: constants.movePointsPerLeg,
-            bossDefeated: bossDefeated
+            bossDefeated: bossDefeated, region: region
         )
     }
 
@@ -396,25 +418,26 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         }
     }
 
-    /// Every knock-out, from the rows `SQLiteFightStore.submit` writes. A
-    /// `fight` row records neither the region nor the leg it was fought at, so
-    /// this is the one place that says which region it happened in: the current
-    /// one, true while there is only one. A second region must have fights
-    /// record theirs first.
+    /// Every knock-out, from the rows `SQLiteFightStore` writes, in the region
+    /// each fight was opened in. One from before fights kept theirs was in the
+    /// Lowlands.
     private func readKnockOuts(_ db: Database, for user: UserID) throws -> [Journey.KnockOut] {
-        try Double.fetchAll(
+        try Row.fetchAll(
             db,
-            sql: "SELECT submitted_at FROM fight WHERE user_id = ? AND outcome = 'knocked_out'",
+            sql: "SELECT region_id, submitted_at FROM fight WHERE user_id = ? AND outcome = 'knocked_out'",
             arguments: [user.rawValue]
-        ).map {
-            Journey.KnockOut(regionID: Self.currentRegionID, occurredAt: Date(timeIntervalSince1970: $0))
+        ).map { row in
+            let regionID: String? = row["region_id"]
+            return Journey.KnockOut(
+                regionID: regionID ?? Self.firstRegionID, occurredAt: Date(timeIntervalSince1970: row["submitted_at"])
+            )
         }
     }
 
     /// Nil for a region whose boss `constants` does not name.
     private func readBossDefeated(_ db: Database, regionID: String, for user: UserID) throws -> Bool? {
         guard let boss = constants.regionBoss(for: regionID) else { return nil }
-        return try fightBossDefeated(db, boss: boss, regionID: regionID, for: user)
+        return try fightWon(db, against: boss, in: regionID, for: user) != nil
     }
 
     /// The most recent gathers, newest first, bounded by

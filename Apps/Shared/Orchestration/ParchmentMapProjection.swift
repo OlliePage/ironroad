@@ -32,7 +32,7 @@ public struct ParchmentMapProjection: Sendable {
     }
 
     public func title(for node: WorldMapNode) -> String {
-        Self.lowlandsTitles[node.id] ?? node.id.replacingOccurrences(of: "_", with: " ").capitalized
+        node.name ?? Self.lowlandsTitles[node.id] ?? node.id.replacingOccurrences(of: "_", with: " ").capitalized
     }
 
     public func detail(for node: WorldMapNode) -> String {
