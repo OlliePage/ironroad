@@ -6,30 +6,18 @@ import SwiftUI
 struct XPForecastPlanScreen: View {
     @Bindable var store: XPForecastPhoneStore
     let initialDay: Date
-    /// Until then the list of routines, and the first forecast, wait.
+    /// Until then the list of routines waits.
     @State private var hasOpened = false
     @Environment(ShellPlace.self) private var place
     @Environment(LiveWorkoutStore.self) private var live: LiveWorkoutStore?
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.isPhoneShellOverlay) private var isOverlay
 
     private var plan: PlanPlace { place.plan }
-
-    /// What is added is saved at once, so the first way out of a week with something in it plays the
-    /// first forecast. That Back is this page's own.
-    private var playsForecast: Bool { isOverlay && store.showsFirstForecast && store.week != nil && plan.canPlayForecast(in: store) }
 
     var body: some View {
         Group {
             if hasOpened, let day = plan.pickerDay {
                 chooser(for: day).preference(key: PhonePanelOwnBackPreferenceKey.self, value: true)
-            } else {
-                VStack(spacing: 0) {
-                    if playsForecast { PhonePanelBackRow { plan.showReveal() } }
-                    week
-                }
-                .preference(key: PhonePanelOwnBackPreferenceKey.self, value: playsForecast)
-            }
+            } else { week }
         }
         .task {
             // Back from a page it opened, the strip stays where it was left.
@@ -39,7 +27,6 @@ struct XPForecastPlanScreen: View {
             hasOpened = true
             if isNew { await store.showPlan(on: initialDay) }
         }
-        .xpForecastReveal(store: store, plan: plan, isReady: hasOpened) { dismiss() }
     }
 
     /// The list, in the week's place until something is added or the player goes back.
@@ -246,7 +233,7 @@ extension XPForecastPhoneStore {
         }
     }
 
-    /// The first time a week with a plan is left, its forecast plays. On iPad that is by Save.
+    /// The first time a week with a plan is left, its forecast plays (`FirstForecast`).
     var showsFirstForecast: Bool { !hasSeenReveal && !plans.isEmpty }
 }
 
@@ -446,38 +433,35 @@ struct XPForecastPlanTotals: View {
     private var figureSize: CGFloat { isLarge ? 20 : 18 }
 }
 
-extension View {
-    /// The first forecast, played over everything on the way out of the first week planned.
-    func xpForecastReveal(store: XPForecastPhoneStore, plan: PlanPlace, isReady: Bool,
-                          finish: @escaping () -> Void) -> some View {
-        modifier(XPForecastRevealCover(store: store, plan: plan, showsReveal: Binding(
-            get: { isReady && plan.showsReveal }, set: { plan.showsReveal = $0 }), finish: finish))
-    }
-}
-
-private struct XPForecastRevealCover: ViewModifier {
+/// The first forecast, over everything, once the first week planned is left: by Back, a swipe or another
+/// tab. On iPad Save plays it over the week itself. It stands on Home, which is there whichever way was taken.
+struct FirstForecast: ViewModifier {
     let store: XPForecastPhoneStore
     @Bindable var plan: PlanPlace
-    @Binding var showsReveal: Bool
-    let finish: () -> Void
+    /// The week being planned is the page in front.
+    let isPlanning: Bool
+    @Environment(\.shellLayout) private var layout
 
     func body(content: Content) -> some View {
         content
-        .fullScreenCover(isPresented: $showsReveal) {
-            if let week = store.week {
-                XPForecastRevealScreen(payload: week, calendar: store.calendar, step: $plan.revealStep) {
-                    store.hasSeenReveal = true
-                    showsReveal = false
-                    finish()
-                }
-            } else {
-                XPForecastPrimaryButton(title: "Continue") {
-                    showsReveal = false
-                    finish()
-                }
-                .padding(20)
+            .onChange(of: isPlanning) { plan.weekIsInFront(isPlanning, in: store) }
+            .onChange(of: plan.isForecastDue(in: store)) { _, isDue in
+                guard isDue else { return }
+                var transaction = Transaction()
+                // An iPad's is a card over the dimmed page, so it does not slide up from the bottom.
+                transaction.disablesAnimations = layout.style == .pad
+                withTransaction(transaction) { plan.playForecast() }
             }
-        }
+            .fullScreenCover(isPresented: Binding(get: { plan.showsReveal && store.week != nil }, set: { plan.showsReveal = $0 })) {
+                if let week = store.week {
+                    XPForecastRevealScreen(payload: week, calendar: store.calendar, step: $plan.revealStep) {
+                        store.hasSeenReveal = true
+                        plan.showsReveal = false
+                        // Save leaves the week as well.
+                        if isPlanning { plan.close() }
+                    }
+                }
+            }
     }
 }
 

@@ -1489,7 +1489,7 @@ struct PhoneRootScreen: View {
     /// The iPhone's list for a day of the week has a button there too.
     private var planHasFoot: Bool { shell.openDestination == .home && place.plan.pickerDay != nil }
 
-    /// On iPad planning the week is a page of its own over Home, with its own name.
+    /// The week is being planned: on iPad a page of its own over Home, with its own name.
     private var plansWeek: Bool { shell.openDestination == .home && place.plan.isOpen }
 
     private func title(for destination: ShellDestination, in layout: ShellLayout) -> PhoneShellTitle? {
@@ -1674,6 +1674,7 @@ struct PhoneRootScreen: View {
             .alert(xpForecast.actionMessage ?? "", isPresented: Binding(
                 get: { xpForecast.actionMessage != nil }, set: { if !$0 { xpForecast.actionMessage = nil } }
             )) { Button("OK", role: .cancel) {} }
+            .modifier(FirstForecast(store: xpForecast, plan: place.plan, isPlanning: plansWeek))
             .id(settings.configurationVersion)
         case .skills:
             if shellLayout.style == .pad {

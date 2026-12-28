@@ -553,8 +553,12 @@ final class IronroadJourneyTests: XCTestCase {
         see("phone.forecast.compare")
         tap("phone.panel.back")
         see("phone.forecast.plan.day.12")
-        tap("phone.panel.back")
+        // Another tab is a way out too. The plan is still there after, and Back plays nothing a second time.
+        tap("phone.navigation.skills")
         tap("phone.forecast.reveal.continue", until: !element("phone.forecast.reveal.continue").exists)
+        tap("phone.navigation.home")
+        see("phone.forecast.plan.day.12")
+        tap("phone.panel.back")
         tapInView("phone.home.forecast.month")
         see("phone.forecast.month.day.10-31")
         tap("phone.forecast.month.period.next")

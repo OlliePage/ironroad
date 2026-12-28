@@ -59,7 +59,6 @@ struct PadPlanPage: View {
         .onChange(of: showsRoutine) { if showsRoutine { isSearching = false } }
         .padPageKeys(openDestination == .home && !plan.showsReveal) { keys }
         .containerIdentifier("pad.plan")
-        .xpForecastReveal(store: store, plan: plan, isReady: plan.isOnPad, finish: close)
         .task { await arrive() }
         .onChange(of: store.week?.asOf) { plan.forgetMissingSession(in: store.week) }
     }

@@ -1262,6 +1262,33 @@ struct XPForecastPadPlanTests {
         #expect(!second.plans.isEmpty && !second.showsFirstForecast)
     }
 
+    @Test("The first forecast is owed whichever way the week is left, once what was on its way is in it, and plays once")
+    func forecastAfterLeaving() async throws {
+        let server = DrivenServer(), subject = store(server, defaults: freshDefaults()), plan = PlanPlace()
+        await server.startWithNoPlan()
+        await subject.refreshWeek()
+        plan.open(on: fixedNow)
+        await server.hold(.save)
+        let adding = Task { await subject.add(routineIDs: ["push"], pastSessionIDs: [], to: fixedNow) }
+        try await server.waitUntilHeld(.save)
+        // By a swipe or by Back, which close it. Another tab leaves it open behind.
+        plan.close()
+        plan.weekIsInFront(false, in: subject)
+        #expect(!plan.isForecastDue(in: subject))
+        await server.letGo(.save)
+        #expect(await adding.value == nil)
+        #expect(plan.isForecastDue(in: subject))
+        plan.playForecast()
+        #expect(plan.showsReveal && !plan.isForecastDue(in: subject))
+        // Gone back to before it could play, it waits for the next way out.
+        plan.weekIsInFront(false, in: subject)
+        plan.weekIsInFront(true, in: subject)
+        #expect(!plan.isForecastDue(in: subject))
+        subject.hasSeenReveal = true
+        plan.weekIsInFront(false, in: subject)
+        #expect(!plan.isForecastDue(in: subject))
+    }
+
     @Test("A routine ticked while it is being saved from a drag stays ticked, and one ticked before does not", arguments: [false, true])
     func tickedMeanwhile(isTickedFirst: Bool) async throws {
         let server = DrivenServer(), subject = store(server)

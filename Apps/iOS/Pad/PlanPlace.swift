@@ -64,6 +64,8 @@ final class PlanPlace {
     /// The day the iPhone's list of routines stands in the week's place for.
     private(set) var pickerDay: Date?
     var showsReveal = false
+    /// The week was left before the first forecast had played.
+    private var owesForecast = false
     /// How far the first forecast has played.
     var revealStep = 0
 
@@ -96,6 +98,7 @@ final class PlanPlace {
 
     func clear() {
         close()
+        owesForecast = false
         (list, aim) = (.routines, nil)
         folded = XPForecastFolderFolding(defaults: .standard, storageKey: nil)
         openAtFirst = nil
@@ -238,8 +241,24 @@ final class PlanPlace {
         store.hasSeenReveal || (!store.isSaving && landings.isEmpty)
     }
 
+    /// The week has come in front, or was left with something in it, or on its way there.
+    func weekIsInFront(_ isInFront: Bool, in store: XPForecastPhoneStore) {
+        owesForecast = !isInFront && !store.hasSeenReveal && (store.isSaving || !store.plans.isEmpty || store.week?.sessions.isEmpty == false)
+    }
+
+    func isForecastDue(in store: XPForecastPhoneStore) -> Bool {
+        owesForecast && store.showsFirstForecast && store.week != nil && canPlayForecast(in: store)
+    }
+
+    /// For a week that was left. What was open on it is there to come back to.
+    func playForecast() {
+        owesForecast = false
+        revealStep = 0
+        showsReveal = true
+    }
+
+    /// Over the week itself.
     func showReveal() {
-        // The iPhone's plan plays it only while nothing covers it.
         dayPage = nil
         revealStep = 0
         showsReveal = true

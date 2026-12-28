@@ -376,6 +376,11 @@ final class TrainRunTests: XCTestCase {
         photograph("plan-3 its day")
 
         tap("phone.navigation.train")
+        // It is the first week planned, so its forecast plays on the way out.
+        let forecast = app.buttons["phone.forecast.reveal.continue"].firstMatch
+        XCTAssertTrue(forecast.waitForExistence(timeout: 20), "The first forecast did not play")
+        for _ in 0..<20 where !forecast.isEnabled { _ = forecast.waitForNonExistence(timeout: 1) }
+        forecast.tap()
         see("train.exercises.planned")
         photograph("plan-4 TRAIN")
         tap("train.exercises.running.indoor")
