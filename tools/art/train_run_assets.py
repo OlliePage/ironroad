@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ART, OUT = ROOT / "design/concepts/train/art", ROOT / "Apps/iOS/TrainRunAssets.xcassets"
 PICTURES = {
     "TrainRunFar": "far", "TrainRunGround": "ground", "TrainRunPaused": "run-paused", "TrainRunStride": "stride",
-    "TrainRunFireworks": "fireworks", "TrainMedalGold": "medal-gold", "TrainMedalSilver": "medal-silver",
+    "TrainRunFireworks": "fireworks", "TrainRunStone": "stone", "TrainMedalGold": "medal-gold", "TrainMedalSilver": "medal-silver",
     "TrainMedalBronze": "medal-bronze", "TrainCoinGold": "coin-gold", "TrainCoinSilver": "coin-silver",
     "TrainCoinBronze": "coin-bronze", "TrainMedalSteps": "steps", "TrainRunStone": "stone",
 }

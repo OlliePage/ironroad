@@ -122,6 +122,12 @@ public struct RunNumbers: Equatable, Sendable {
         public let isFast: Bool
     }
 
+    public struct Gap: Equatable, Sendable {
+        public let words: String
+        public let name: String
+        public let isInFront: Bool
+    }
+
     public let title: String
     /// Nil where nothing measures it, and until the first fix.
     public let distance: String?
@@ -132,6 +138,8 @@ public struct RunNumbers: Equatable, Sendable {
     public let pace: String?
     public let isFast: Bool
     public let average: String?
+    /// "+14 m" over "Last time". Nil with nobody to race.
+    public let gap: Gap?
     public let xp: String?
     public let next: String?
     public let beats: String?
@@ -151,7 +159,15 @@ public struct RunNumbers: Equatable, Sendable {
         let own: Double? = metres.flatMap { $0 >= 50 && active >= 15 ? active / $0 * 1_000 : nil }
         average = metres == nil ? nil : own.map(RunCopy.pace) ?? RunCopy.noPace
         pace = metres == nil ? nil : body.pace.pace.map(RunCopy.pace) ?? RunCopy.noPace
-        isFast = if let now = body.pace.pace, let own { now.rounded() <= own.rounded() } else { false }
+        // One pace to be quick by: the ghost's, whoever is in front, or your own with none.
+        let ghost = body.race?.race.ghost, usual = ghost.flatMap { $0.kind == .justAhead ? nil : $0.secondsPerKilometre } ?? own
+        gap = if let ghost, let race = body.race, race.isMeasured, metres != nil {
+            {
+                let metres = race.instant(atRaceSeconds: body.clock.raceSeconds(at: reading.now)).gap
+                return Gap(words: RaceWords.gap(metres), name: ghost.name, isInFront: metres.rounded() >= 0)
+            }()
+        } else { nil }
+        isFast = if let now = body.pace.pace, let own = usual { now.rounded() <= own.rounded() } else { false }
         xp = metres == nil ? nil : reading.worth.map { RunCopy.xp(XPFormat.whole($0.total)) } ?? RunCopy.xpWaiting
         next = metres == nil ? nil : reading.worth?.next.map { RunCopy.next(level: $0.level, metres: $0.metres) }
 
@@ -165,7 +181,7 @@ public struct RunNumbers: Equatable, Sendable {
             (beats, zones) = (nil, [])
         }
         splits = metres == nil ? [] : body.splits.map { split in
-            let reference = own ?? split.seconds
+            let reference = usual ?? split.seconds
             return Split(kilometre: split.kilometre, time: RunCopy.pace(split.seconds),
                          length: min(1, max(0.2, 0.62 + (reference - split.seconds) * 0.026)), isFast: split.seconds.rounded() <= reference.rounded())
         }
@@ -234,7 +250,9 @@ public struct RunFinish: Equatable, Sendable {
             figures.append(.pace(RunCopy.pace(active / metres * 1_000)))
             // Both by race time, which is what a ghost and a medal go by.
             if let before = reading.before, before.distanceMetres > 0, before.raceSeconds > 0 {
-                let ahead = Int((metres - before.distanceMetres / before.raceSeconds * all).rounded())
+                // Raced against it, the gap is the one the road showed, by how that run went and not by its average.
+                let race = body.race?.race.ghost.flatMap { $0.kind == .lastTime && $0.joined == nil ? body.race?.gap(at: all) : nil }
+                let ahead = Int((race ?? metres - before.distanceMetres / before.raceSeconds * all).rounded())
                 figures.append(.lastTime(RunCopy.ahead(ahead), isAhead: ahead >= 0))
             }
         }

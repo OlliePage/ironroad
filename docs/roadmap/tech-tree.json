@@ -12752,7 +12752,7 @@
       "id": "in-train-run-history",
       "area": "ingest",
       "title": "Past runs ready to race",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "The app can ask for any past run with its pace along the way.",
       "depends": [
@@ -12761,8 +12761,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-07-race-the-ghost.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-ghost — older runs from workouts and Apple Health join the history to race"
     },
     {
       "id": "in-train-watch-save",
@@ -14016,7 +14017,7 @@
       "id": "sh-train-ghost",
       "area": "shell",
       "title": "Race the ghost",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Run the road against last time, a best, any past run or a set pace, with the next level ahead and fireworks as it is passed.",
       "depends": [
@@ -14026,8 +14027,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-07-race-the-ghost.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-ghost — Joined to the real recorder; 89 of 93 rule tests passed, the four mended are not run again, the app build waits on the M4"
     },
     {
       "id": "sh-train-hold-cards",

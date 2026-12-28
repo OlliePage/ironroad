@@ -53,6 +53,24 @@ struct RunPresentationTests {
         #expect(again.words == "42 km")
     }
 
+    @Test("Beside a ghost the third figure is the gap, and its pace is the one to be quick by")
+    func againstAGhost() throws {
+        // 1,000 m in 330 s, and the ghost does a kilometre in 340.
+        var body = run(metres: 1_000, seconds: 330)
+        let alone = RunNumbers(RunReading(body: body, now: at(330), signal: .good))
+        #expect(alone.gap == nil && alone.average == "5:30")
+        body.race = RaceState(activity: .running, plannedMetres: 6_000, ghost: .init(kind: .lastTime, name: "Last time", raceSeconds: 340, distanceMetres: 1_000,
+                                                                                    headStartMetres: 0))
+        body.reachRace(at: at(330))
+        let raced = RunNumbers(RunReading(body: body, now: at(330), signal: .good))
+        #expect(raced.gap == .init(words: "+29 m", name: "Last time", isInFront: true) && raced.isFast)
+        // A pause is time you are not paid for and the ghost runs through.
+        body.clock.pause(at: at(330))
+        body.pauseRace(at: at(330))
+        let held = try #require(RunNumbers(RunReading(body: body, now: at(360), signal: .good)).gap)
+        #expect(!held.isInFront && held.words == "\u{2212}59 m")
+    }
+
     @Test("Location is only for outdoors")
     func location() {
         var aim = RunAim()

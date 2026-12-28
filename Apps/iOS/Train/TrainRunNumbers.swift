@@ -42,6 +42,8 @@ struct TrainRunNumbers: View {
     let read: (Date) -> RunReading
     let isPad: Bool
     let actions: RunActions
+    /// The switch to the road. Nil where there is no race to show.
+    var showsRoad: Binding<Bool>?
     @State private var width: CGFloat = 358
 
     var body: some View {
@@ -52,16 +54,20 @@ struct TrainRunNumbers: View {
                     IronroadStyle.wordsText(page.title, size: 26).font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
                         .accessibilityIdentifier("train.run.title")
                     Spacer(minLength: 0)
+                    if let showsRoad { TrainRunViewSwitch(showsRoad: showsRoad).padding(.trailing, isPad ? 0 : -8) }
                 }
                 .frame(height: 44)
                 if page.xp != nil { RunXPLine(page: page).padding(.top, 22) }
+                if page.distance != nil, let race = reading.body.race {
+                    TrainRunStrip(strip: race.strip(race.instant(atRaceSeconds: reading.body.clock.raceSeconds(at: reading.now)))).padding(.top, 8)
+                }
                 if page.distance == nil, !page.isLooking {
                     // The clock is all there is, so it has the middle of the page.
                     Spacer(minLength: 0)
                     RunBackdrop(page: page, clock: width / 2)
                     Spacer(minLength: 0)
                 } else {
-                    RunBackdrop(page: page).padding(.top, page.xp == nil ? 38 : 44)
+                    RunBackdrop(page: page).padding(.top, page.xp == nil ? 38 : showsRoad == nil ? 44 : 6)
                 }
                 if page.distance != nil || page.isLooking { RunFigures(page: page).padding(.top, 16) }
                 if page.distance != nil || page.isLooking { RunSplitBars(splits: page.splits, row: 47).padding(.top, 22) }
@@ -207,7 +213,9 @@ struct RunFigures: View {
         HStack(alignment: .top, spacing: 0) {
             figure(page.clock, page.paused == nil ? RunCopy.time : RunCopy.pausedHead, "train.run.clock")
             if let now = page.pace { figure(now, RunCopy.pace, "train.run.pace", colour: page.isFast ? TrainPalette.good : IronroadStyle.cream) }
-            if let own = page.average { figure(own, RunCopy.average, "train.run.average") }
+            if let gap = page.gap {
+                figure(gap.words, gap.name, "train.run.gap", colour: gap.isInFront ? IronroadStyle.progress : IronroadStyle.lagging)
+            } else if let own = page.average { figure(own, RunCopy.average, "train.run.average") }
         }
     }
 
