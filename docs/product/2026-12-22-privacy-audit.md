@@ -101,8 +101,10 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   presses "Send trial record".
 - **Location** is asked for at the first outdoor run, "while using the app", and read only from START to Finish. Two files may
   name it, and a test holds them to that (`LocationScanTests.swift`).
-- **A rowing machine** (added 28 December 2026, switched off on the server until one has been tried): the app looks over
-  Bluetooth while the list of machines is open, or after a dropped link, and joins the one that is tapped (`BluetoothMachineLink.swift`). Apple's
+- **A rowing machine, a treadmill or a bike** (added 28 December 2026, switched off on the server until one has been tried): the app looks over
+  Bluetooth while the list of machines is open, or after a dropped link, and joins the one that is tapped (`BluetoothMachineLink.swift`). While the
+  list is open the look has no filter, because some Life Fitness machines do not say what they are. What has none of the four services and no name
+  beginning "LF" is dropped at once (`NearbyMachines.belongs`), and not kept or listed. After a dropped link the look has its filter. Apple's
   question comes when the list first opens, never at launch. It reads distance, time, speed, strokes, power and heart rate, and
   writes one byte, which asks a Concept2 to send four readings a second. The server gets the same as of a run, with `machine` as
   what measured it. The heart rate is shown only when nothing worn gives one, and is not kept. On the device stay the last ten

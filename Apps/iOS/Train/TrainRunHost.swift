@@ -193,7 +193,7 @@ struct TrainRunHost: ViewModifier {
                     // It has no way past but an answer. RESUME on the Lock Screen and the Watch still goes on.
                     .overlay {
                         FinishSheet(isOpen: source.unclaimed != nil, width: isPad ? 520 : nil, putAway: {}) {
-                            MachineQuestion(metres: source.unclaimed ?? 0, answer: source.say)
+                            MachineQuestion(metres: source.unclaimed ?? 0, answer: { source.say(isOurs: $0) })
                         }
                     }
                     .overlay(alignment: .top) {
