@@ -1,0 +1,7 @@
+origin: generated
+tool: composed in code from the medal pictures; no image model
+date: 2026-12-28
+subject: sh-train-medal-climb
+status: proposed
+reference: tools/art/train_medals.py
+prompt: The gold, silver and bronze medals, their coins and the three stone steps on one sheet.

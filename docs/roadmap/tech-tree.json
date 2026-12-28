@@ -13729,6 +13729,23 @@
       "blocker": "Ollie: do the run maps look like maps somebody drew?"
     },
     {
+      "id": "sh-train-medal-climb",
+      "area": "shell",
+      "title": "Medal artwork and the climb up the steps",
+      "status": "branch",
+      "size": "M",
+      "summary": "The gold, silver and bronze drawings, the stone steps, and the climb played when a medal is newly won. Shown on a review screen until runs are recorded.",
+      "depends": [
+        "in-train-medal-rules"
+      ],
+      "evidence": [
+        "design/concepts/train/art/medals/sheet.png"
+      ],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/train-medal-climb"
+    },
+    {
       "id": "sh-train-medals",
       "area": "shell",
       "title": "Medals for your fastest",

@@ -167,7 +167,7 @@ protocol MedalReading { func medals(among entryIDs: [String], for user: UserID) 
 **Files:** create `tools/art/train_medals.py`, `design/concepts/train/art/medals/`; add to `Apps/iOS/TrainRunAssets.xcassets`: `TrainMedalGold`, `TrainMedalSilver`, `TrainMedalBronze` (overhead),
 `TrainCoinGold`, `TrainCoinSilver`, `TrainCoinBronze`, `TrainMedalSteps`.
 
-- [ ] Take the seven from the boards' own drawings, clean them to the art checklist, pass `python3 tools/art/validate_art.py`, look at each at its real size on the road's and the Log's
+- [x] (28 December 2026, card `sh-train-medal-climb`) Take the seven from the boards' own drawings, clean them to the art checklist, pass `python3 tools/art/validate_art.py`, look at each at its real size on the road's and the Log's
   background, and send Ollie one sheet. The dark "To win" coin and the ghosts' tints are made in code from these and slice 7's figure, so they need no picture.
 - [ ] Add every board named in the spec to `design/contract/train/`, with what each must show, under this plan's two cards. Commit.
 
@@ -186,13 +186,20 @@ protocol MedalReading { func medals(among entryIDs: [String], for user: UserID) 
 
 ### Task 6: The climb
 
+> **Built early, 28 December 2026** (Ollie: "yes" to starting on the artwork and the climb before the run's finish exists), card `sh-train-medal-climb`: `MedalClimb`, `MedalWords`
+> (in `Sources/IronroadCore/Train/`, not `Apps/Shared`), `MedalClimbView`, `MedalArt` with the metals' tints, and `TrainRunAssets.xcassets`, made by `tools/art/train_run_assets.py`. The catalogue
+> also has slices 6 and 7's `TrainRunFar`, `TrainRunGround`, `TrainRunPaused`, `TrainRunStride` and `TrainRunFireworks` under the names their plans give, so those slices add only `TrainRunStone`.
+> Look at it with `--ironroad-ui-smoke --ironroad-demo-medal-climb <bronze|silver|gold|first>`, and `--ironroad-train-moment <ms>` to hold it still. What is left here is its place in the
+> finish: `RunSaveStep`, `MedalDone`, iPad and the photographs beside the boards with the real finish round them.
+> Three things differ from the boards: the spinning medal never shows its number backwards, the steps have no gaps between their bricks, and the fireworks have no faint disc behind them.
+
 **Files:** create `Sources/IronroadCore/Train/MedalClimb.swift`, `Apps/iOS/Train/MedalClimbView.swift`; modify `Apps/iOS/Train/TrainRunFinish.swift`, slice 6's `RunSaveStep.swift`; tests
 `Tests/IronroadCoreTests/MedalClimbTests.swift`, `AppsTests/iOS/LiveRunTests.swift`.
 
 **Produces:** `MedalClimb(win:)` with `seconds: Double` (bronze 3.3, silver 4.0, gold 4.9) and `frame(at: Double) -> Frame`: where each figure stands, the glow, sparks, rays and the medal's
 flight, all from the time alone, so any moment can be photographed. Times and places come from the boards' own script.
 
-- [ ] Failing tests: at 0 the steps hold `before`; at the end they hold `after`, you among them; a step nobody holds is empty throughout; the frame at any second equals one built without those before it;
+- [x] Failing tests: at 0 the steps hold `before`; at the end they hold `after`, you among them; a step nobody holds is empty throughout; the frame at any second equals one built without those before it;
   a win with no `before` (first medal) works.
 - [ ] Order at the finish: Save, climb, XP, forge, chest. `RunSaveStep` keeps "climb owed" from the accepted answer until it has started, so it plays once: a second copy of the answer, a closed app or
   the result opened again from the Log never plays it twice. A tap skips to its last frame. With no signal it waits with "XP waiting".
