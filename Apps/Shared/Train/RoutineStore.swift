@@ -422,7 +422,8 @@ final class RoutineStore {
         }
     }
 
-    /// Nil with no signal, which it says, and when none waits any more.
+    /// Nil with no signal, which it says, and when none waits any more. Then it
+    /// has been answered: on another device, or here with the reply lost.
     func readHevysVersion() async -> HevyVersionPayload? {
         let asked = scope
         guard let id = page?.document.id, let client = services.client() else { return nil }
@@ -430,42 +431,56 @@ final class RoutineStore {
             let version = try await client.hevysVersion(id: id, energy: services.energy())
             return asked == scope ? version : nil
         } catch is XPForecastRoutineIsGone {
-            if asked == scope { changed(true) }
+            if asked == scope { await readAnswered(id, client) }
         } catch {
             if asked == scope { say(.notOpened) }
         }
         return nil
     }
 
-    /// Takes Hevy's version in place of the player's own, or keeps theirs. False
-    /// leaves the page as it was: with no signal, or when Hevy's has changed again
-    /// since `version` was read.
-    func answerHevy(takes: Bool, version: HevyVersionPayload) async -> Bool {
+    /// A page that kept the player's version after Hevy's was taken would lose the next change to it.
+    private func readAnswered(_ id: String, _ client: SkillsAPIClient) async {
+        let asked = scope
+        if saves[id]?.hasUnsent != true, let start = try? await client.trainStart(routineID: id, energy: services.energy()),
+           asked == scope, let page, page.document.id == id, start.routineID != id {
+            took(start, inPlaceOf: page.document)
+            say(.hevysNow)
+        }
+        if asked == scope { changed(true) }
+    }
+
+    /// Hevy's is the routine now, and Undo brings the player's own back.
+    private func took(_ start: TrainStartPayload, inPlaceOf mine: RoutineDocument) {
+        timers.removeValue(forKey: mine.id)?.cancel()
+        saves[mine.id] = nil
+        try? services.files.removeRoutine(id: mine.id, scope: scope)
+        removed = .routine(mine)
+        services.files.keep(start: start, scope: scope)
+        guard page?.document.id == mine.id else { return }
+        asked = start.routineID
+        page = make(start.routine, start, unpriced: [])
+    }
+
+    enum HevyAnswer { case done, changedAgain, notDone }
+
+    /// Takes Hevy's version in place of the player's own, or keeps theirs. With
+    /// no signal the page stays as it was, and the same answer may be sent again.
+    func answerHevy(takes: Bool, version: HevyVersionPayload) async -> HevyAnswer {
         let asked = scope
         guard let (id, client) = await settled(), let mine = page?.document else {
             if asked == scope { say(.notChanged) }
-            return false
+            return .notDone
         }
         do { try await client.answerHevy(id: id, takes: takes, revision: version.revision) } catch {
             if asked == scope { notDone(error, id, .notChanged) }
-            return false
+            return error is RoutineRefused ? .changedAgain : .notDone
         }
-        guard asked == scope else { return false }
-        if takes {
-            timers.removeValue(forKey: id)?.cancel()
-            saves[id] = nil
-            try? services.files.removeRoutine(id: id, scope: scope)
-            removed = .routine(mine)
-            services.files.keep(start: version.start, scope: scope)
-            if page?.document.id == id {
-                self.asked = version.start.routineID
-                page = make(version.start.routine, version.start, unpriced: [])
-            }
-        }
+        guard asked == scope else { return .notDone }
+        if takes { took(version.start, inPlaceOf: mine) }
         answeredID = id
         say(takes ? .hevysNow : .yoursStays)
         changed(true)
-        return true
+        return .done
     }
 
     private func failedToDelete(_ id: String) {

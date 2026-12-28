@@ -149,8 +149,11 @@ struct HevyVersionPage: View {
         guard let version, !isAnswering else { return }
         isAnswering = true
         Task {
-            // Hevy's may have changed again since it was read.
-            if await store.answerHevy(takes: takes, version: version) { close() } else { await read() }
+            switch await store.answerHevy(takes: takes, version: version) {
+            case .done: close()
+            case .changedAgain: await read()
+            case .notDone: break
+            }
             isAnswering = false
         }
     }

@@ -18,9 +18,10 @@ extension SkillsAPIClient {
         try await answer(["train", "routines", routine.id], "PUT", RoutineSaveRequest(baseRevision: baseRevision, routine: routine)).revision
     }
 
-    /// One already deleted is no error.
+    /// With the one of Hevy's that it stands over. One already deleted is no error.
     func deleteRoutine(id: String) async throws {
-        let request = try writeRequest(path: ["train", "routines", id], method: "DELETE", body: nil as RoutineSaveRequest?)
+        var request = try writeRequest(path: ["train", "routines", id], method: "DELETE", body: nil as RoutineSaveRequest?)
+        request.url = request.url?.appending(queryItems: [URLQueryItem(name: "hevys", value: "true")])
         let (status, data) = try await send(request)
         guard !(200..<300).contains(status) else { return }
         do { throw Self.failure(status, data) } catch is XPForecastRoutineIsGone {}

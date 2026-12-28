@@ -227,7 +227,7 @@ struct TrainShellTests {
             VStack(spacing: 0) { card(sizes); TrainInReach(levels: pushA.inReach, snapshots: skills, sizes: sizes) }
         }
         func row(_ id: String, _ sizes: TrainSizes, chosen: String? = nil) -> some View {
-            TrainRoutineList(routines: home.routines.filter { $0.routineID == id }, chosenID: chosen, isEmpty: false, sizes: sizes) { _ in }
+            TrainRoutineList(routines: home.routines.filter { $0.routineID == id }, newIDs: [], chosenID: chosen, isEmpty: false, sizes: sizes) { _ in }
         }
         for (name, measured, board) in [
             ("iPhone card", height(card(.phone), 348), 262), ("iPhone card and tiles", height(column(.phone), 348), 366),

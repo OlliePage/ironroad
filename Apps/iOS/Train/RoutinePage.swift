@@ -416,23 +416,32 @@ struct RoutineFoot: View {
     let close: () -> Void
 
     var body: some View {
-        let layout = isPad ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
-        layout {
-            if shelf.folders != nil, !StarterRoutines.isStarter(page.document.id), !page.document.exercises.isEmpty {
-                Button { place.showOver(.folders) } label: {
-                    Text(WorkoutLogCopy.moveToFolder)
-                        .font(IronroadStyle.gameFont(size: 20))
-                        .foregroundStyle(IronroadStyle.cream)
-                        .fixedSize()
-                        .padding(.horizontal, 16)
-                        .frame(height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("train.routine.move")
+        // Side by side on iPad, unless its column is too narrow for both.
+        if isPad {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 0) { actions }
+                VStack(spacing: 0) { actions }
             }
-            RoutineDelete(store: store, close: close)
+        } else {
+            VStack(spacing: 0) { actions }
         }
+    }
+
+    @ViewBuilder private var actions: some View {
+        if shelf.folders != nil, !StarterRoutines.isStarter(page.document.id), !page.document.exercises.isEmpty {
+            Button { place.showOver(.folders) } label: {
+                Text(WorkoutLogCopy.moveToFolder)
+                    .font(IronroadStyle.gameFont(size: 20))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .fixedSize()
+                    .padding(.horizontal, 16)
+                    .frame(height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("train.routine.move")
+        }
+        RoutineDelete(store: store, close: close)
     }
 }
 
@@ -454,6 +463,7 @@ struct RoutineDelete: View {
             Text(WorkoutLogCopy.deleteRoutine)
                 .font(IronroadStyle.gameFont(size: 20))
                 .foregroundStyle(TrainPalette.failure)
+                .fixedSize()
                 .padding(.horizontal, 16)
                 .frame(height: 44)
                 .contentShape(Rectangle())

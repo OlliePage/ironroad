@@ -45,7 +45,10 @@ struct TrainPage: View {
             if let id = routineRead.routineID { await store.read(routineID: id) }
         }
         .overlay(alignment: .bottom) {
-            if !place.isRoutineOpen || shellLayout.style == .pad { UndoStrip(store: store.routines, update: store.updateWords).padding(.bottom, 10) }
+            if !place.isRoutineOpen || shellLayout.style == .pad {
+                // On iPhone the bar with the player's Health lies over the foot of the page.
+                UndoStrip(store: store.routines, update: store.updateWords).padding(.bottom, shellLayout.style == .pad ? 10 : 34)
+            }
         }
         // Deleted here, or on another device while it was open.
         .onChange(of: store.routines.page == nil) { _, isGone in
