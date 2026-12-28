@@ -1,0 +1,31 @@
+{
+ "board": "3cb4d5a3f3ab1a5fff2a84006da64ec7dad43b76c061213384b8e4bcbfd1d6bc",
+ "source": "778d2315a5588a62c84cbfc7daf645ad11d838087bc2463dd64af37f6f283a91",
+ "photo": "599765189ab96500eb1a048148ac7a10d639c59180db4901330f1c542cb92e04",
+ "commit": "eea754530",
+ "builtBy": "the builder of Watch and iPhone together",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "the-road": {
+   "verdict": "match",
+   "note": "Picture: the same painting and light as WatchRest, the figure at the lower right, the amber line round the edge.",
+   "asked": "The road at rest of a workout on the Watch itself: the same painting and light, the figure at the lower right, and the time left round the screen's edge in amber."
+  },
+  "beside-back": {
+   "verdict": "match",
+   "note": "Picture: the back button with the heart and 121 beside it, clear of the clock.",
+   "asked": "The way back at the top left with the heart rate beside it, clear of the clock."
+  },
+  "green": {
+   "verdict": "match",
+   "note": "The picture has 121 in cream, over where the last set began. WatchBesideReady's has 109 in green, and WatchBesideScreenTests the rule.",
+   "asked": "The heart rate is green once it is back where it was as the last set began."
+  },
+  "one-tap": {
+   "verdict": "match",
+   "note": "One tap as the rest ends, by its date, so also with the iPhone out of reach. While the Watch is heard the iPhone says nothing. WatchBesideSessionTests and RestEndAnnouncerTests have both.",
+   "asked": "The wrist is tapped once at the end. The iPhone then makes no sound of its own."
+  }
+ }
+}
