@@ -380,6 +380,8 @@ targets:
       - path: AppsTests/watchOS
       # Both apps must turn one recorded outing into the same bytes.
       - path: AppsTests/Shared/HealthWorkoutMappingTests.swift
+      # The two apps share the drawn comma.
+      - path: AppsTests/Shared/HouseCommaTests.swift
     dependencies:
       - target: IronroadWatch
       - package: IronroadPackage

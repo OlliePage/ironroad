@@ -8322,6 +8322,21 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "sh-number-comma",
+      "area": "shell",
+      "title": "The comma in big numbers hangs where it should",
+      "status": "active",
+      "size": "S",
+      "summary": "The comma in figures such as 1,745 sits too high and reads like a raised mark; it should hang just below the line.",
+      "session": "claude/sh-number-comma — proving the comma's position in an app test, then fixing it",
+      "depends": [
+        "sh-train-hold-cards"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "A small fault in how figures are drawn; the iPhone game does not wait for it."
+    },
+    {
       "id": "it-coins-removed",
       "area": "items",
       "title": "Coins removed; Kinetics is the one currency",
