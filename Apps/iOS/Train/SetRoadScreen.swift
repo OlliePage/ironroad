@@ -23,17 +23,21 @@ struct SetRoadScreen<Foot: View>: View {
         let isLarge = !isPad && place.panel == nil
         VStack(spacing: 0) {
             SetRoadScene(road: road, startedAt: clock.startedAt)
-                .frame(height: isPad ? 380 : 318)
+                // On iPad it gives way to the figures, in a short window.
+                .frame(minHeight: isPad ? 200 : 318, maxHeight: isPad ? 440 : 318)
                 .clipShape(RoundedRectangle(cornerRadius: isPad ? 10 : 0))
                 .contentShape(Rectangle())
                 .onTapGesture { place.panel = nil }
                 .overlay(alignment: .topLeading) { shrink }
-                .overlay(alignment: .bottom) { IronroadStyle.phoneBronze.frame(height: 4) }
-            DistanceFigures(place: place, page: page, row: clock.row, sizes: sizes, name: isPad ? nil : name, isLarge: isLarge)
+                .overlay(alignment: .bottom) { IronroadStyle.phoneBronze.frame(height: isPad ? 0 : 4) }
+                .layoutPriority(1)
+            DistanceFigures(place: place, page: page, row: clock.row, sizes: sizes, name: isPad ? nil : name, isLarge: isLarge,
+                            clockSize: isPad && sizes.clock == SetTableSizes.pad.clock ? 148 : nil)
                 .padding(.horizontal, isPad ? 4 : 22)
                 .padding(.top, isPad ? 24 : 20)
             Spacer(minLength: 12).frame(maxHeight: isLarge ? 12 : .infinity)
-            if isPad || place.panel == nil {
+            // The iPad has it along the foot, as it has a hold's.
+            if !isPad, place.panel == nil {
                 Button(WorkoutLogCopy.done) {
                     place.panel = nil
                     store.logDistance(clock.row)
@@ -41,8 +45,8 @@ struct SetRoadScreen<Foot: View>: View {
                 .buttonStyle(TrainStartButtonStyle(height: sizes.button, text: sizes.buttonText))
                 .modifier(TapsOnceStill())
                 .accessibilityIdentifier("train.done")
-                .padding(.horizontal, isPad ? 0 : 16)
-                .padding(.bottom, isPad ? 14 : 18)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 18)
             }
             foot
         }
