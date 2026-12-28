@@ -127,6 +127,35 @@ struct WorkoutPourPlanTests {
         #expect(FinishExtraLine.lines(nil).isEmpty)
     }
 
+    /// Bench with a warm-up and three sets, a press that did no better, and an exercise never begun.
+    @Test func whatTheFinishKnowsOfAWorkout() throws {
+        func sets(_ counts: Int...) -> [LoggedSet] { counts.map { LoggedSet(kind: "normal", weightKilograms: 80, repetitions: $0) } }
+        let warmUp = LoggedSet(kind: "warmup", weightKilograms: 40, repetitions: 10)
+        let lifts: [(id: String, shares: [(Skill, Double)], planned: [LoggedSet], last: [LoggedSet], done: Int)] = [
+            ("bench", [(.triceps, 0.33), (.chest, 1)], [warmUp] + sets(9, 9, 7), [LoggedSet(kind: "warmup", weightKilograms: 40, repetitions: 8)] + sets(8, 9, 6), 4),
+            ("press", [(.chest, 0.2), (.shoulders, 1)], sets(8), sets(8), 1), ("curl", [(.biceps, 1)], sets(9), sets(8), 0),
+        ]
+        let start = Date(timeIntervalSince1970: 1_798_394_400)
+        let player = TrainPlayerFigures(schemaVersion: 1, scoringVersion: 9, instant: start, bodyMassKilograms: 80, energyMultiplier: 1,
+                                        trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: [])
+        var workout = LiveWorkout(TrainStartPayload(
+            schemaVersion: 1, routineID: "push-a", title: "Push A",
+            exercises: lifts.map { .init(templateID: $0.id, title: $0.id, notes: nil, supersetID: nil, restSeconds: 90, targets: $0.planned) },
+            figures: .init(player: player, exercises: lifts.map { lift in
+                TrainExerciseFigures(templateID: lift.id, title: lift.id, entryKind: .weighted, activity: nil,
+                                     shares: lift.shares.map { .init(skill: $0.0.rawValue, share: $0.1) }, rollingBest: nil, lastSets: lift.last)
+            }), lastXP: 900), id: UUID(), at: start)
+        for (lift, block) in zip(lifts, workout.blocks) {
+            for row in block.rows.prefix(lift.done) { try workout.log(.repetitions(try #require(row.set.repetitions)), at: start.addingTimeInterval(3_000)) }
+        }
+        let summary = WorkoutFinishSummary(workout, finishedAt: start.addingTimeInterval(3_100))
+        #expect(summary.minutes == 52 && summary.sets == 4 && summary.lastXP == 900 && !summary.hasDistance)
+        // The warm-up went up as well, and is not counted.
+        #expect(summary.setsBeaten == 2)
+        #expect(summary.skills == [.chest, .triceps, .shoulders])
+        #expect(summary.workoutID == LoggedWorkouts.workoutID(for: workout.id.uuidString.lowercased()))
+    }
+
     @Test func elevenSkillsStayShort() throws {
         let lifts = Skill.allCases.filter(\.isLifting)
         #expect(lifts.count == 11)

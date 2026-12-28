@@ -26,6 +26,36 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
         self.skills = skills
         self.hasDistance = hasDistance
     }
+
+    /// A row that says what went up beside last time's has beaten it. Warm-ups are not counted.
+    /// - Parameter figures: the ones the finish shows, where they are newer than the workout's own.
+    public init(_ workout: LiveWorkout, finishedAt: Date, figures: TrainFiguresPayload? = nil) {
+        let done = workout.blocks.filter { $0.loggedCount > 0 }
+        let known = done.map { block in workout.figures.exercises.first { $0.templateID == block.templateID } }
+        let seconds = workout.endedAt(finishedAt: finishedAt).timeIntervalSince(workout.startedAt(finishedAt: finishedAt))
+        self.init(
+            workoutID: LoggedWorkouts.workoutID(for: workout.id.uuidString.lowercased()), title: workout.title,
+            minutes: max(1, Int((seconds / 60).rounded())), sets: workout.setsDone, lastXP: workout.lastXP,
+            setsBeaten: zip(done, known).reduce(0) { count, exercise in
+                guard let figures = exercise.1 else { return count }
+                let rows = exercise.0.rows, sets = rows.map(\.set)
+                return count + rows.indices.count { index in
+                    rows[index].loggedAt != nil && !sets[index].isWarmUp && SetComparison.line(
+                        sets[index], last: LastTime.set(index, of: sets, in: figures.lastSets), kind: figures.entryKind) != nil
+                }
+            },
+            skills: Self.order(workout, figures ?? workout.figures), hasDistance: known.contains { $0?.entryKind == .distance })
+    }
+
+    /// The skills in the order the workout came to them: down its exercises, and
+    /// each one's largest share first. A run, ride or row has no share here.
+    public static func order(_ workout: LiveWorkout, _ figures: TrainFiguresPayload) -> [Skill] {
+        var seen: Set<Skill> = []
+        return workout.blocks.filter { $0.loggedCount > 0 }.flatMap { block in
+            (figures.exercises.first { $0.templateID == block.templateID }?.shares ?? [])
+                .sorted { $0.share > $1.share }.compactMap { Skill(rawValue: $0.skill) }
+        }.filter { seen.insert($0).inserted }
+    }
 }
 
 /// The small prizes under the skills. One that was not won is left out.
@@ -55,16 +85,20 @@ public enum FinishTile: Equatable, Sendable {
 public struct FinishExtraLine: Equatable, Sendable {
     public let title: String
     public let xp: Double
+    /// The exercise it was logged as, for its drawing.
+    public let templateID: String?
 
-    public init(title: String, xp: Double) {
+    public init(title: String, xp: Double, templateID: String? = nil) {
         self.title = title
         self.xp = xp
+        self.templateID = templateID
     }
 
     public static func lines(_ detail: WorkoutDetailPayload?) -> [FinishExtraLine] {
         (detail?.activities ?? []).compactMap { activity in
             let xp = activity.credited.reduce(0) { $0 + $1.xp }
-            return xp >= 1 ? FinishExtraLine(title: activity.title, xp: xp) : nil
+            let exercise = detail?.exercises.first { $0.index == activity.hevyExerciseIndex }
+            return xp >= 1 ? FinishExtraLine(title: activity.title, xp: xp, templateID: exercise?.templateID) : nil
         }
     }
 }

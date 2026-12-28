@@ -130,6 +130,73 @@ struct SaveWorkoutTests {
         return store
     }
 
+    // MARK: - Its result
+
+    /// An inbox whose server has the result of `store`'s workout ready.
+    private func paid(_ store: LiveWorkoutStore) throws -> (inbox: PhoneOutcomeInbox, result: WorkoutOutcomePayload, workoutID: String) {
+        let workoutID = LoggedWorkouts.workoutID(for: LiveWorkoutStore.sentID(try #require(store.workout)))
+        let result = try phoneOutcomeFixture(finalizedAt: Date(timeIntervalSince1970: (Date().timeIntervalSince1970 - 60).rounded()), workoutID: workoutID)
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([result], unseenCount: 1), outcomes: [result.id: result])
+        return (PhoneOutcomeInbox(clientProvider: { api }), result, workoutID)
+    }
+
+    @Test("A result that is here before the server has answered goes to the finish, and never to a banner")
+    func theClaimComesBeforeTheRequest() async throws {
+        let device = Device(), store = try await finished(device), (inbox, result, _) = try paid(store)
+        device.server.isHeld = true
+        let saving = Task { await FinishResult(store: store, inbox: inbox).save() }
+        while device.server.sent.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        await inbox.refresh()
+        #expect(inbox.claimedResult == PhoneClaimedResult(outcome: result, pours: true))
+        #expect(inbox.banner == nil && inbox.presentedDetail == nil)
+        device.server.isHeld = false
+        await saving.value
+        #expect(store.isSaved)
+    }
+
+    @Test("Keep both claims the result again, after the question gave it back")
+    func keepBothClaimsAgain() async throws {
+        let device = Device(), store = try await finished(device), (inbox, result, workoutID) = try paid(store)
+        device.server.answer = .there
+        let finish = FinishResult(store: store, inbox: inbox)
+        await finish.save()
+        await SavedResult(inbox: inbox, refresh: {}, isAwaited: { true }).find(try #require(store.saved), workoutID: workoutID)
+        await finish.answer(saveBoth: true)
+        await inbox.refresh()
+        #expect(inbox.claimedResult?.outcome == result && inbox.banner == nil)
+    }
+
+    @Test("A workout that could not be written claims nothing")
+    func notWrittenClaimsNothing() async throws {
+        let device = Device(), store = try await finished(device), (inbox, result, _) = try paid(store)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: device.folder.path)
+        for url in FileManager.default.enumerator(at: device.folder, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? [] where url.hasDirectoryPath {
+            try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: url.path)
+        }
+        await FinishResult(store: store, inbox: inbox).save()
+        #expect(!store.isSaved)
+        await inbox.refresh()
+        #expect(inbox.claimedResult == nil && inbox.banner?.id == result.id)
+    }
+
+    @Test("Closing hands on a result that was shown, once, and one still to come arrives as any other", arguments: [true, false])
+    func closing(itHadCome: Bool) async throws {
+        let device = Device(), store = try await finished(device), (inbox, result, _) = try paid(store)
+        let finish = FinishResult(store: store, inbox: inbox)
+        await finish.save()
+        if itHadCome {
+            await inbox.refresh()
+            await inbox.renderCanonicalForTest(result)
+            inbox.finishForge(result.id, identity: inbox.presentationIdentity)
+        }
+        var closed: [String] = []
+        for _ in 0..<2 { finish.close { closed.append($0.workoutTitle) } }
+        #expect(closed == (itHadCome ? ["Bench Day"] : []))
+        #expect(!store.hasPage && inbox.claimedResult == nil && inbox.pendingForgeIDs.isEmpty)
+        if !itHadCome { await inbox.refresh() }
+        #expect((inbox.banner?.id == result.id) == !itHadCome)
+    }
+
     // MARK: - The finish
 
     @Test("The finish shows what will be paid, a first-time lift's sum and all, by the figures of that instant")

@@ -80,7 +80,8 @@ Concept pieces used: none. The falling squares are drawn in code; `fireworks.png
 [How it works](../../../design/contract/train/README.md). The lists are in `design/contract/train/contract.json`; the pictures are
 in `boards/`.
 
-- **iPhone screens this slice builds:** `Finish`, `Rush`, `RushUp`.
+- **Screens this slice builds:** `Finish`, `Rush`, `RushUp`, `RushDone`, `RushDoneTwoBests`, `RushDonePlain`, `RushNine`, `PadRush`,
+  `PadRushUp`, `PadRushDone`, `PadRushNarrow`.
 - [ ] Each of these opens in the DEBUG app with `--ironroad-train-state <name>`, as the real screen with the board's figures.
 - [ ] `python3 tools/design/train_contract.py capture`, then `pair`, for slice 2. Mend until nothing differs. A fresh agent who
   built none of it then answers every line with `record`, and `gate` passes, which looks again at every screen built before.
@@ -93,10 +94,9 @@ New:
 - `Sources/IronroadCore/Train/WorkoutFinishSummary.swift`: what only the phone knows (minutes, sets, last time)
 - `Apps/iOS/Train/WorkoutPourScreen.swift`: the pour and the collected page, for any width
 - `Apps/iOS/Train/WorkoutPourPieces.swift`: a skill's row, the gold squares, the tiles
-- `Apps/iOS/Train/WorkoutPourProof.swift`: debug only, the figures behind each of this slice's state names for
-  `--ironroad-train-state`. It opens the real screen, held at that moment
+- Built into `TrainFixture`, `TrainBoards` and `TrainLogBoards` instead of a `WorkoutPourProof.swift`: the figures behind each state name
 - `Tests/IronroadCoreTests/WorkoutPourPlanTests.swift`, `AppsTests/iOS/PhoneClaimedResultTests.swift`,
-  `AppsTests/iOS/WorkoutPourScreenTests.swift`, `Tests/iOSUITests/IronroadTrainFinishTests.swift`
+  `AppsTests/iOS/WorkoutPourScreenTests.swift`. The practice-server tests are in `IronroadTrainTests`, with its helpers
 
 Changed:
 - `Apps/iOS/PhoneOutcomeInbox.swift`: the claim, and which results are owed a pour
@@ -292,6 +292,11 @@ public struct FinishExtraLine: Equatable, Sendable {                    // a run
 
 ### Task 5: One view, any width
 
+> **As built, 28 December.** `WorkoutPourModel.play(_:)` reads the workout and starts the clock. `WorkoutPourScreen` takes `services`
+> (`WorkoutPourServices`: the read, the chest's opener, the Log's drops), `isPad`, `ended` and `close`; whoever shows it tells the inbox.
+> On an iPad the exercises stay at the left and the prizes and chest go under the skills, as drawn. The chest opens in place on the
+> finish. `everyStateFits` is the contract's photographs, and has no test.
+
 **Files:** `WorkoutPourScreen.swift`, `WorkoutPourPieces.swift`, `WorkoutPourProof.swift`, `WorkoutPourScreenTests.swift`,
 `WorkoutLogCopy`. **Consumes:** Task 3; `PhoneLevelUpBannerArt(notice:frame:)`; `SealedRewardOpening` and
 `PhoneSealedRewardView(reveal:canOpen:open:newItemIDs:takeAll:opening:fitsHeight:)`; `PadDrop` in two columns;
@@ -351,6 +356,10 @@ struct WorkoutPourScreen: View {
   proof state with its picture at full size and mend what differs. Commit.
 
 ### Task 6: Save, and the way back in
+
+> **As built, 28 December.** The store already kept its finish, so there is no `finished` and no `closeFinish()`: `FinishResult` in
+> `SavedResult.swift` claims, saves, answers and closes, and `SavedResult.find` looks for the result, eight times at five seconds. The
+> host and its ways out are slice 1's, so its tests cover them and none is written again.
 
 **Files:** `FinishWorkoutScreen.swift`, `LiveWorkoutHost.swift`, `LiveWorkoutStore.swift`, `PhoneWorkoutOutcomeScreen.swift`,
 `PhoneRootScreen.swift`, `FinishWorkoutTests.swift`, `WorkoutPourScreenTests.swift`. **Produces:**

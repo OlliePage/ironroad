@@ -126,7 +126,7 @@ private struct PhoneSealedRewardPanel: ViewModifier {
 }
 
 /// Its own view, so that a change to the chest redraws the chest alone.
-private struct PhoneSealedRewardPage: View {
+struct PhoneSealedRewardPage: View {
     let title: String
     let chest: SealedRewardOpening
     let isActive: Bool

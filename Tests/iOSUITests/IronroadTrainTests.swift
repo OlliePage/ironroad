@@ -812,15 +812,27 @@ final class IronroadTrainTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label == 'Close' OR identifier == 'pad.outcome.close'")).firstMatch
     }
 
-    private func isOnTheResult(line: UInt = #line) {
-        XCTAssertTrue(closeResult.waitForExistence(timeout: 40), "The result did not open", line: line)
-        // Its XP counts up.
-        Thread.sleep(forTimeInterval: 3)
-        photograph("practice-result")
-        closeResult.tap()
-        XCTAssertTrue(element("train.page").waitForExistence(timeout: 10), "Closing the result did not return to TRAIN", line: line)
-        XCTAssertFalse(element("train.finish.page").exists, line: line)
-        XCTAssertFalse(app.buttons["train.bar"].exists, "The bar outlived its workout", line: line)
+    /// The XP pours where the finish stood, and a tap goes to its end. The chest,
+    /// if there is one, is opened, and then the page is left. What it said was paid.
+    @discardableResult
+    private func poursAndCloses(line: UInt = #line) throws -> Int {
+        let caption = app.staticTexts["train.finish.caption"]
+        let pours = expectation(for: NSPredicate(format: "exists == true AND (label == 'XP' OR label CONTAINS 'more than last time')"), evaluatedWith: caption)
+        XCTAssertEqual(XCTWaiter.wait(for: [pours], timeout: 40), .completed, "It did not pour", line: line)
+        XCTAssertFalse(closeResult.exists, "The result covered its own finish", line: line)
+        photograph("practice-pour")
+        app.staticTexts["train.finish.total"].tap()
+        let chest = app.buttons["train.finish.chest"], finished = app.buttons["train.finish.done"]
+        XCTAssertTrue(chest.waitForExistence(timeout: 5) || finished.exists, "The pour did not end", line: line)
+        let paid = try XCTUnwrap(Int(app.staticTexts["train.finish.total"].label.filter(\.isNumber)))
+        photograph("practice-collected")
+        if chest.exists {
+            tap("train.finish.chest", line: line)
+            tap("phone.outcome.reward-done", line: line)
+            photograph("practice-chest-opened")
+        }
+        done(line: line)
+        return paid
     }
 
     private var loggedHere: XCUIElementQuery {
@@ -837,7 +849,7 @@ final class IronroadTrainTests: XCTestCase {
         if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .portrait }
         photograph("practice-finish")
         tap("train.finish.save")
-        isOnTheResult()
+        XCTAssertEqual(try poursAndCloses(), shown)
         try await server.check(ironroad: 1, hevy: 0, shown: shown)
 
         // Hevy's own copy of it is paid nothing and is not in the Log.
@@ -876,6 +888,62 @@ final class IronroadTrainTests: XCTestCase {
             for over in [app.buttons["Continue"], closeResult] where over.exists { over.tap() }
         }
         XCTAssertTrue(log.exists, "The Log did not open", line: line)
+    }
+
+    /// Whether the Log's one workout logged here says it was paid `xp`.
+    private func theLogSays(_ xp: Int, line: UInt = #line) {
+        XCTAssertTrue(loggedHere.firstMatch.waitForExistence(timeout: 40), "It is not in the Log", line: line)
+        XCTAssertEqual(loggedHere.count, 1, line: line)
+        let row = loggedHere.firstMatch.label.filter { $0 != "," }
+        XCTAssertTrue(row.contains("+\(xp)"), "\(xp) was shown: \(row)", line: line)
+    }
+
+    private var resultNotice: XCUIElement { app.buttons["phone.outcome.banner.open"].firstMatch }
+
+    func testSavePoursOnce() async throws {
+        let server = try await startLegs()
+        logTheSquats()
+        logTheRest()
+        let shown = try finishedTotal()
+        tap("train.finish.save")
+        XCTAssertEqual(try poursAndCloses(), shown)
+        XCTAssertFalse(resultNotice.waitForExistence(timeout: 5), "A banner told of it again")
+        try await server.check(ironroad: 1, hevy: 0, shown: shown)
+        // Nothing of it is shown again, and the Log has the total that was poured.
+        try await openAgain()
+        XCTAssertFalse(resultNotice.waitForExistence(timeout: 8) || closeResult.exists, "It was shown again at the next opening")
+        openTheLog()
+        theLogSays(shown)
+        photograph("practice-log-after-pour")
+    }
+
+    func testTheAppClosedBeforeTheResult() async throws {
+        let server = try await startLegs()
+        logTheSquats()
+        let shown = try finishedTotal()
+        try await server.stop()
+        tap("train.finish.save")
+        words("train.finish.note", are: "Sends when there is signal")
+        try await openAgain { try await server.start() }
+        // The app sends it first, so its result comes as a notice, or opens by itself.
+        let total = app.staticTexts["train.finish.total"]
+        for _ in 1...20 where !total.exists {
+            if resultNotice.exists { resultNotice.tap() } else if app.buttons["Continue"].exists { app.buttons["Continue"].tap() }
+            _ = total.waitForExistence(timeout: 2)
+        }
+        XCTAssertTrue(total.exists, "The pour it was owed did not come")
+        photograph("practice-owed-pour")
+        total.tap()
+        XCTAssertTrue(app.buttons["train.finish.chest"].waitForExistence(timeout: 5) || app.buttons["train.finish.done"].exists)
+        XCTAssertEqual(Int(total.label.filter(\.isNumber)), shown)
+        closeResult.tap()
+        // From the Log it is the result's own page, with nothing left to pour.
+        openTheLog()
+        theLogSays(shown)
+        loggedHere.firstMatch.tap()
+        tap("phone.workout.view-result")
+        XCTAssertTrue(closeResult.waitForExistence(timeout: 10))
+        XCTAssertFalse(total.waitForExistence(timeout: 2), "It poured again")
     }
 
     func testAWorkoutOutlivesAClosedAppAndAStoppedServer() async throws {
@@ -928,7 +996,7 @@ final class IronroadTrainTests: XCTestCase {
         photograph("practice-second-finish")
         tap("train.finish.save")
         tap("train.there.keep-both")
-        isOnTheResult()
+        try poursAndCloses()
         try await server.check(ironroad: 1, hevy: 2)
         // Its own XP, as three workouts have been paid.
         tap("phone.navigation.adventure-log")

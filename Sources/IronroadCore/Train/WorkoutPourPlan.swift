@@ -42,6 +42,8 @@ public struct WorkoutPourPlan: Equatable, Sendable {
     private static let longest: TimeInterval = 7.7
 
     public let duration: TimeInterval
+    /// How long each banner stays, its way in and out included.
+    public let bannerTime: TimeInterval
     /// One for each raised skill and Power, in the order they drop.
     public let levelUps: [LevelUpNotificationPreview]
     private let awards: [WorkoutOutcomeSkillAward]
@@ -81,6 +83,7 @@ public struct WorkoutPourPlan: Equatable, Sendable {
         self.awards = awards
         self.levelUps = levelUps
         self.steps = steps
+        self.bannerTime = bannerTime
         duration = steps.isEmpty ? 0 : clock
         totalXP = outcome.totalXP
         self.extraXP = extraXP

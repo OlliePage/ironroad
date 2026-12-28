@@ -2351,47 +2351,47 @@ extension PhoneOutcomeInboxTests {
         #expect(offline.presentedDetail == nil && offline.banner == nil)
     }
 
-    @Test("The result of a workout just saved opens by itself, whenever the server has it")
-    func savedResultOpens() async throws {
+    @Test("The result of a workout just saved is found for its finish, whenever the server has it")
+    func savedResultIsFound() async throws {
         let outcome = try phoneOutcomeFixture(), workoutID = try #require(outcome.workoutID)
-        func saved(_ inbox: PhoneOutcomeInbox, refresh: @escaping () async -> Void = {}, isAwaited: @escaping () -> Bool = { true }) -> SavedResult {
-            SavedResult(inbox: inbox, connection: { .isolated }, refresh: refresh, isAwaited: isAwaited, pause: .milliseconds(1))
-        }
         // Paid at once, and the server said which result it is.
         let named = PhoneOutcomeInbox(clientProvider: { [api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
                                                                                   outcomes: [outcome.id: outcome])] in api })
-        await saved(named).open(.scored(workoutID: workoutID, resultID: outcome.id))
-        #expect(named.presentedDetail == .canonical(outcome))
+        named.claimResult(workoutID: workoutID)
+        await SavedResult(inbox: named, refresh: {}, isAwaited: { true }, pause: .milliseconds(1))
+            .find(.scored(workoutID: workoutID, resultID: outcome.id), workoutID: workoutID)
+        #expect(named.claimedResult?.outcome == outcome)
 
-        // Paid later: it is there on the third time of asking.
+        // Paid later: it is there on the sixth time of asking, 25 seconds on.
         for answer in [.pending(workoutID: workoutID), .scored(workoutID: workoutID, resultID: nil)] as [WorkoutOutbox.Saved] {
             let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0), outcomes: [outcome.id: outcome])
             let inbox = PhoneOutcomeInbox(clientProvider: { api }), late = try phoneOutcomeList([outcome], unseenCount: 1)
+            inbox.claimResult(workoutID: workoutID)
             var asked = 0
-            await saved(inbox, refresh: {
+            await SavedResult(inbox: inbox, refresh: {
                 asked += 1
-                if asked == 3 { await api.setUnseen(late) }
+                if asked == 6 { await api.setUnseen(late) }
                 await inbox.refresh()
-            }).open(answer)
-            #expect(asked == 3)
-            #expect(inbox.presentedDetail == .canonical(outcome))
+            }, isAwaited: { true }, pause: .milliseconds(1)).find(answer, workoutID: workoutID)
+            #expect(asked == 6 && inbox.claimedResult?.outcome == outcome)
+            #expect(inbox.presentedDetail == nil && inbox.banner == nil)
         }
     }
 
-    @Test("It opens nothing over a player who has gone on, nor for a workout that was not sent")
+    @Test("It stops asking once the player has gone on, and one that was not paid gives its claim back")
     func savedResultStaysAway() async throws {
-        let outcome = try phoneOutcomeFixture(), workoutID = try #require(outcome.workoutID), list = try phoneOutcomeList([outcome], unseenCount: 1)
-        let api = PhoneOutcomeAPIFake(unseen: list, outcomes: [outcome.id: outcome])
+        let outcome = try phoneOutcomeFixture(), workoutID = try #require(outcome.workoutID)
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0), outcomes: [outcome.id: outcome])
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
-        var isOpen = true
-        let saved = SavedResult(inbox: inbox, connection: { .isolated }, refresh: {
-            await inbox.refresh()
-            isOpen = false
-        }, isAwaited: { isOpen }, pause: .milliseconds(1))
-        await saved.open(.waitingForSignal)
-        await saved.open(.setAside(UnsentWorkout.invalid))
-        #expect(isOpen)
-        await saved.open(.pending(workoutID: workoutID))
-        #expect(!isOpen && inbox.presentedDetail == nil)
+        inbox.claimResult(workoutID: workoutID)
+        var asked = 0
+        let saved = SavedResult(inbox: inbox, refresh: { asked += 1 }, isAwaited: { asked == 0 }, pause: .milliseconds(1))
+        await saved.find(.waitingForSignal, workoutID: workoutID)
+        #expect(asked == 0)
+        await saved.find(.pending(workoutID: workoutID), workoutID: workoutID)
+        #expect(asked == 1)
+        await saved.find(.setAside(UnsentWorkout.invalid), workoutID: workoutID)
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        #expect(inbox.claimedResult == nil && inbox.banner?.id == outcome.id)
     }
 }

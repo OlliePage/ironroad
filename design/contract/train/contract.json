@@ -34,6 +34,10 @@
    "PadRoutine.dc.html": "d994cd671cda29d182c9ad8d542156d07805bfd576b1e4245f84fcce194b9217",
    "PadRow.dc.html": "f35b91706e7bccd780212365b52e85a62a2528215e65b449fe05993cf6731c48",
    "PadRun.dc.html": "88c5b2e7475297760fa780344962957579d080ba3f77105586a007bcd19b601e",
+   "PadRush.dc.html": "5cd3ee2a7610680dd41d9c4c235225c7c5963cf9cc49d7d62c3522066376f590",
+   "PadRushDone.dc.html": "65297a53993ff851463d56aea5b32dbbbe00d706980dd61e65e156a1e9f943f4",
+   "PadRushNarrow.dc.html": "7ec00b7c61671c177c963882e4b4af96e260c4bf205fed6978287c0a0ae661c0",
+   "PadRushUp.dc.html": "678baf85d5ee85352ca77fce21c900e1f492a802bc1475fe247f403ede8e30db",
    "PadSet.dc.html": "50e2ca81f8a675b22b4c0fe31f690e900a99fc7247d4060220be3709f14aed4c",
    "PadSetsAllDone.dc.html": "9ea7318494c6256b385ca623087e7449c0abb360fbe9e84ce0b325526c9388ac",
    "PadTrainHome.dc.html": "7abca28469f87778510caf6bcaf367fab78aba431c434d891b83b891c433a961",
@@ -58,6 +62,10 @@
    "RunPause.dc.html": "497bf0b082f0bda7f0ab7fc04813bf726585ca709e2b5f55a6d87907c2445a8b",
    "RunPick.dc.html": "1fd7473f4e8e711615c413aa8ad313e53d99f33bf7ead1151a94144770577b46",
    "RunPlain.dc.html": "03fcba2d1d7583fe22ecb14753d0ff7ea44a509fa2ccfd65a52b58c533eb76f7",
+   "RushDone.dc.html": "fda8540dd475570fdc040b11c245d97a9d476eb53d8a732c7aa36b1f31e14eb9",
+   "RushDonePlain.dc.html": "9f91dd251a18bdd1fd8a5f699acd703d17e19b74494ad1b336f92268e7391a0b",
+   "RushDoneTwoBests.dc.html": "2375f6c82685a02050a92d5220c2d976f2a08f089d61ed4471175dcc187bc60a",
+   "RushNine.dc.html": "e77fc3368321b55bcd7218954f33ed6b32d56349fc11b14af72a5b469158de25",
    "Save.dc.html": "c0d737319efdd4905d6b7db6ee3ed86c91c596e986a8616a532f175922d6f5ea",
    "SetsAllDone.dc.html": "ed259058dfcdb52073cfe7162544cbc35299c89ca9893a5066dc7ad52e8cee62",
    "SetsBody.dc.html": "29829b779ed56f0970534d03f564dd7772d542895c9ab79d9dd93622c8d34d89",
@@ -376,7 +384,8 @@
      "kind": "behaviour",
      "text": "After closing this page no banner or level notice for the same workout appears, now or at the next opening."
     }
-   ]
+   ],
+   "clock": "18:32"
   },
   "FinishDiscard": {
    "board": "FinishDiscard",
@@ -6260,7 +6269,8 @@
      "kind": "motion",
      "text": "Photograph from the press of Save at 0, 300, 600 and 900 ms: still page; buttons gone, squares falling and Chest's bar part way; the bar further on and the total lower; the bar at its end or its banner arriving. The bar grows smoothly from where it stood, and the total and the gain count rather than switch."
     }
-   ]
+   ],
+   "clock": "18:32"
   },
   "RushUp": {
    "board": "Save",
@@ -6316,7 +6326,8 @@
      "kind": "behaviour",
      "text": "A tap anywhere during the pour goes straight to the finished page with the right totals and levels."
     }
-   ]
+   ],
+   "clock": "18:32"
   },
   "Save": {
    "board": "Save",
@@ -8332,6 +8343,349 @@
      "text": "It leaves by itself after a second or two and rest begins. Nothing has to be tapped."
     }
    ]
+  },
+  "RushDone": {
+   "board": "RushDone",
+   "device": "iphone",
+   "slice": "2",
+   "picture": "2caa2dfa561c478a4451be12d6d5b29b6110222f8be95c990a98b93b23fc650d",
+   "title": "Collected on the iPhone, with a best whose lift name takes two lines",
+   "figures": "402 x 874, status bar 18:32. Push A, 52 min, 16 sets, 12,450 XP, 879 more than last time (11,571). Chest 56 +4,078 (bar 8.6%), Triceps 51 +5,155 (2.2%), Shoulders 54 +3,217 (50.4%); 4,078 + 5,155 + 3,217 = 12,450. 104 kg, best one-rep max, Bench Press (Barbell); 3 Kinetics struck; 4 sets beat last time.",
+   "must": [
+    {
+     "id": "rest-as-finish",
+     "kind": "layout",
+     "text": "Everything not named here is as on the board Finish, in the same places: heading at 70, skill rows from 230 and 74 high, prizes from 474, chest, and the button at 742, 370 x 60."
+    },
+    {
+     "id": "more-than-last",
+     "kind": "words",
+     "text": "Under 12,450 the caption reads 'XP, 879 more than last time' in yellow, 26 points, on one line."
+    },
+    {
+     "id": "levels-green",
+     "kind": "look",
+     "text": "Chest 56 and Triceps 51 have green level numbers (#4CE887). Shoulders 54, which did not rise, stays yellow. All three gains are yellow."
+    },
+    {
+     "id": "name-on-two-lines",
+     "kind": "words",
+     "text": "Under '104 kg' (20 points, yellow) and 'best one-rep max' (17, muted) the lift's name stands by itself in cream, 17 points: 'Bench Press' and beneath it '(Barbell)'. It is centred in its own third of the row, whole, and never joined to a figure."
+    },
+    {
+     "id": "name-clears-chest",
+     "kind": "layout",
+     "text": "The second line of the name ends about 20 points above the wood of the chest and touches nothing. Neither the chest nor the button moves to make room."
+    },
+    {
+     "id": "three-prizes",
+     "kind": "art",
+     "text": "The three prizes stand in one row in this order, each under its own 50 point drawing: the blue rosette, the three Kinetics coins and the log book. The words are '3 Kinetics' over 'struck' and '4 sets' over 'beat last time'."
+    },
+    {
+     "id": "one-button",
+     "kind": "words",
+     "text": "The drawn wooden chest, 132 wide, stands centred above the one button, 'OPEN THE CHEST'. There is no Done beside it and no other way out is drawn."
+    }
+   ],
+   "clock": "18:32"
+  },
+  "RushDoneTwoBests": {
+   "board": "RushDoneTwoBests",
+   "device": "iphone",
+   "slice": "2",
+   "picture": "22673238907618548425d127da7f450107441262882bbc67b7923557d82caeab",
+   "title": "Collected on the iPhone, with two bests",
+   "figures": "402 x 874, status bar 18:32. As RushDone: Push A, 12,450 XP, 879 more than last time, 3 Kinetics, 4 sets beat last time. Two bests.",
+   "must": [
+    {
+     "id": "two-new-bests",
+     "kind": "words",
+     "text": "Under the one rosette it says '2 new bests' in yellow, 20 points, on one line and nothing else: no weight, no kind of record and no lift's name."
+    },
+    {
+     "id": "one-rosette",
+     "kind": "art",
+     "text": "There is one rosette, 50 points, however many bests there are. The number says how many."
+    },
+    {
+     "id": "rest-as-rushdone",
+     "kind": "layout",
+     "text": "Everything else is as on RushDone and in the same places, the chest and OPEN THE CHEST included. The three gold lines of the prizes stand level."
+    }
+   ],
+   "clock": "18:32"
+  },
+  "RushDonePlain": {
+   "board": "RushDonePlain",
+   "device": "iphone",
+   "slice": "2",
+   "picture": "d7371fc6330178af7e0fdeade9b9e2aacbbe57ef4ff2d35e0f6eee0125188ca7",
+   "title": "Collected on the iPhone with no chest, no best and no last time",
+   "figures": "402 x 874, status bar 18:32. Push A, 52 min, 16 sets, 12,450 XP. Chest 56 +4,078, Triceps 51 +5,155, Shoulders 54 +3,217. 3 Kinetics.",
+   "must": [
+    {
+     "id": "caption-xp-alone",
+     "kind": "words",
+     "text": "The caption is just 'XP'. Nothing says that there was no last time, or that this one was less."
+    },
+    {
+     "id": "prize-in-the-middle",
+     "kind": "layout",
+     "text": "The Kinetics are the only prize and stand in the middle of the screen at the same height as on RushDone (from 474). No empty place is left for a best or for sets that beat last time."
+    },
+    {
+     "id": "no-chest",
+     "kind": "layout",
+     "text": "There is no chest and nothing drawn or written in its place. The space between the prize and the button stays empty."
+    },
+    {
+     "id": "done",
+     "kind": "words",
+     "text": "The one button says 'DONE' and has the same place, size and look as OPEN THE CHEST: at 742, 370 x 60, brown with a 2-point yellow edge."
+    },
+    {
+     "id": "rest-as-rushdone",
+     "kind": "layout",
+     "text": "Heading, total and skill rows are as on RushDone."
+    }
+   ],
+   "clock": "18:32"
+  },
+  "RushNine": {
+   "board": "RushNine",
+   "device": "iphone",
+   "slice": "2",
+   "picture": "0d489ff6eccfeb269509b8fab139533d9b548ad8948b6854bf19092b85249440",
+   "title": "Collected on the iPhone: nine skills, and a treadmill row paid by itself",
+   "figures": "402 x 874, status bar 18:32. Full Body, 52 min, 16 sets (squat 4, bench press 4, bent over row 4, plank 3, treadmill 1), done for the first time. Quads 55 +2,980 (37%), Glutes 53 +2,980 (7%), Chest 56 +2,752 (2%), Triceps 50 +2,488 (77%), Shoulders 54 +2,076 (43%), Back 56 +2,780 (98%), Biceps 48 +860 (71%), Forearms 46 +708 (36%), Core 44 +1,440 (60%): 19,064. Treadmill +6,071. Together 25,135 XP. 4 Kinetics.",
+   "must": [
+    {
+     "id": "nine-on-one-screen",
+     "kind": "layout",
+     "text": "All nine skills, the treadmill's line, the prize and the button fit without scrolling. Rows start at 220 and are 38 high. No row is cut and none is hidden behind the button."
+    },
+    {
+     "id": "compact-rows",
+     "kind": "look",
+     "text": "Each skill has the compact row of the run's finish (RunDoneRun): its drawing at 32, its name and level at 21, a green bar about 86 x 13 and its gain in yellow at the right. The bars start in one column and the gains end at one edge."
+    },
+    {
+     "id": "when-compact",
+     "kind": "behaviour",
+     "text": "More than three skills use the compact row, before Save, during the pour and after it, so that nothing changes size. Up to three keep the 74 point row of Save and Finish."
+    },
+    {
+     "id": "order-as-trained",
+     "kind": "behaviour",
+     "text": "The skills stand in the order they were first trained: Quads, Glutes, Chest, Triceps, Shoulders, Back, Biceps, Forearms, Core. They are not sorted by XP."
+    },
+    {
+     "id": "levels-green",
+     "kind": "look",
+     "text": "Glutes 53 and Chest 56, the two that rose, have green levels. The other seven are yellow."
+    },
+    {
+     "id": "treadmill-line",
+     "kind": "layout",
+     "text": "Under the skills, about 12 points clear of them, is one line for the treadmill: its own exercise drawing (40), 'Treadmill' in cream and '+6,071' in yellow under the other gains. It has no level and no bar."
+    },
+    {
+     "id": "long-title",
+     "kind": "behaviour",
+     "text": "A longer title for that line runs to a second line and is never cut."
+    },
+    {
+     "id": "sums-match",
+     "kind": "behaviour",
+     "text": "The nine gains and the treadmill's add up to the 25,135 at the top. While the skills pour the big figure counts down from 19,064, the lifts' part; only the finished page shows the whole."
+    },
+    {
+     "id": "caption-and-button",
+     "kind": "words",
+     "text": "The caption is just 'XP'. '4 Kinetics' over 'struck' stands in the middle beneath, and with no chest the button is 'DONE'."
+    },
+    {
+     "id": "more-to-show",
+     "kind": "behaviour",
+     "text": "If there is also a chest or a best with a long name, the page above the button scrolls. The button stays where it is, and no words or drawings show through or beneath it."
+    }
+   ],
+   "clock": "18:32"
+  },
+  "PadRush": {
+   "board": "PadRush",
+   "device": "ipad",
+   "slice": "2",
+   "picture": "272b2da229e4e7d36a5cea070fbfdc3fc7649db47e3964ce87589d824bf179e9",
+   "title": "Just after Save on the iPad: the total pours into the first skill",
+   "figures": "1194 x 834, status bar 18:32. Push A, 52 min, 16 sets. 10,921 XP left; Chest 55 +1,529 (bar 94.8%), Triceps 50 +0 (53.8%), Shoulders 54 +0 (30%); 10,921 + 1,529 = 12,450. Purse 12.",
+   "must": [
+    {
+     "id": "rest-as-padfinish",
+     "kind": "layout",
+     "text": "The rail, the title, the five exercises at the left, the total and the three skill rows stand exactly where they stood on PadFinish. Nothing jumps when SAVE WORKOUT is pressed."
+    },
+    {
+     "id": "buttons-gone",
+     "kind": "layout",
+     "text": "SAVE WORKOUT, Keep going and Discard have gone and nothing has taken their place yet."
+    },
+    {
+     "id": "caption-xp",
+     "kind": "words",
+     "text": "The caption under the total reads 'XP', 30 points and yellow, no longer 'XP waiting'."
+    },
+    {
+     "id": "squares",
+     "kind": "look",
+     "text": "Ten gold squares, 10 points across with a darker right and lower edge, fall from the total to the Chest row, faint as they start. They pass at both sides of 'XP' and do not cover it."
+    },
+    {
+     "id": "gains-gold",
+     "kind": "look",
+     "text": "The three gains are now yellow, 31 points. The figures in the list of exercises stay brown-grey and do not count."
+    },
+    {
+     "id": "same-pour",
+     "kind": "motion",
+     "text": "The order, the times and the counting are the iPhone's (Rush: one-at-a-time, sums-match, pour-motion). A tap anywhere on the page goes to the end."
+    }
+   ],
+   "clock": "18:32"
+  },
+  "PadRushUp": {
+   "board": "PadRushUp",
+   "device": "ipad",
+   "slice": "2",
+   "picture": "e8aac69ab847a9148a46a0776ffb81feee274cc59e805e64bb46ed614301ebc6",
+   "title": "A level lands on the iPad",
+   "figures": "1194 x 834, status bar 18:32. The Chest banner is up: Chest 56 +2,429 with its bar just begun (0.6%), Triceps 50 +0, Shoulders 54 +0; 10,021 XP left, behind the banner; 10,021 + 2,429 = 12,450. Purse 12.",
+   "must": [
+    {
+     "id": "banner-place",
+     "kind": "layout",
+     "text": "The banner is 600 x 104 at 526, 94: as wide as the skill rows, clear of the pill of figures above it by about 12 points. It hides the total completely and covers no skill row and none of the exercises."
+    },
+    {
+     "id": "banner-words",
+     "kind": "words",
+     "text": "It says 'Congratulations!' in blue (36 points) and beneath it 'Your Chest level is now 56.' in dark brown (27), with the drawn chest icon at the left (76)."
+    },
+    {
+     "id": "banner-look",
+     "kind": "art",
+     "text": "It is the game's own parchment with a dark brown edge and a thin bronze line round it, the same banner as on the iPhone."
+    },
+    {
+     "id": "level-at-the-end-of-bar",
+     "kind": "behaviour",
+     "text": "It drops as Chest's bar reaches its end. At that moment Chest turns to a green 56, its bar starts again at the left, and its gain reads +2,429."
+    },
+    {
+     "id": "pour-stands-still",
+     "kind": "motion",
+     "text": "While the banner is up, 2 seconds, no figure or bar moves and there are no gold squares. When it has gone Chest carries on from +2,429 to +4,078."
+    },
+    {
+     "id": "slides-in",
+     "kind": "motion",
+     "text": "The banner slides down into place in about 0.3 seconds and leaves the same way, as on the iPhone (RushUp: banner-motion)."
+    }
+   ],
+   "clock": "18:32"
+  },
+  "PadRushDone": {
+   "board": "PadRushDone",
+   "device": "ipad",
+   "slice": "2",
+   "picture": "4a4663b682c6477a9d439426821bc054f1847ff87bd46ddfe8999fa09dee76b6",
+   "title": "Collected on the iPad",
+   "figures": "1194 x 834, status bar 18:32. Push A, 52 min, 16 sets, 12,450 XP, 879 more than last time. Chest 56 +4,078 (8.6%), Triceps 51 +5,155 (2.2%), Shoulders 54 +3,217 (50.4%). 104 kg, best one-rep max, Bench Press; 3 Kinetics; 4 sets beat last time. Purse 12 + 3 = 15. Exercises 6,831 + 2,253 + 1,661 + 625 + 1,080 = 12,450.",
+   "must": [
+    {
+     "id": "nothing-moved",
+     "kind": "layout",
+     "text": "The exercises at the left, the title, the total and the skill rows stand where they stood on PadFinish and all through the pour."
+    },
+    {
+     "id": "same-as-iphone",
+     "kind": "words",
+     "text": "It says what the iPhone says and nothing more: 'XP, 879 more than last time', the same three prizes with the same words, and one button."
+    },
+    {
+     "id": "levels-green",
+     "kind": "look",
+     "text": "Chest 56 and Triceps 51 have green level numbers. Shoulders 54 stays yellow."
+    },
+    {
+     "id": "prizes-and-chest",
+     "kind": "layout",
+     "text": "Under the skills, in the right-hand part of the page, the three prizes and the chest share one row starting at 558. The prizes take 438 of its 600 points, each with a 58 point drawing, and the chest stands at the right end, its wood about 150 wide and level with the prizes."
+    },
+    {
+     "id": "chest-clear",
+     "kind": "layout",
+     "text": "The chest touches neither the prizes, the Shoulders bar nor the button."
+    },
+    {
+     "id": "name-wraps",
+     "kind": "behaviour",
+     "text": "A long lift name runs to a second line in its own column, whole and clear of the button. With still more to show, the part above the button scrolls."
+    },
+    {
+     "id": "one-button",
+     "kind": "layout",
+     "text": "'OPEN THE CHEST' is 600 x 76 at 526, 712, its foot level with the lowest buttons of PadFinish. With no chest it says 'DONE', and the prizes spread over the whole 600."
+    },
+    {
+     "id": "purse",
+     "kind": "behaviour",
+     "text": "The Kinetics in the pill at the top right read 15, three more than the 12 before the workout was paid."
+    }
+   ],
+   "clock": "18:32"
+  },
+  "PadRushNarrow": {
+   "board": "PadRushNarrow",
+   "device": "ipad-mini",
+   "slice": "2",
+   "picture": "f655044647c6c47eb93480d5ffd6e3e6924c1d79456042dc80f768379c3ca307",
+   "title": "Collected on a small upright iPad, in one column",
+   "figures": "744 x 1133, status bar 18:32 (its size has to be added to the drawing script's sizes.json, beside PadTrainNarrow, before that script redraws it). Push A, 52 min, 16 sets, 12,450 XP, 879 more than last time. Chest 56 +4,078, Triceps 51 +5,155, Shoulders 54 +3,217. 104 kg, best one-rep max, Bench Press; 3 Kinetics; 4 sets beat last time. Purse 15.",
+   "must": [
+    {
+     "id": "one-column-with-rail",
+     "kind": "layout",
+     "text": "The rail stays, 92 wide, as on PadTrainNarrow, and everything else is one column 600 wide. The list of exercises is not shown at this width."
+    },
+    {
+     "id": "order-down-the-page",
+     "kind": "layout",
+     "text": "From the top: title, total, caption, the skills, the prizes, the chest, the button."
+    },
+    {
+     "id": "skill-rows",
+     "kind": "look",
+     "text": "The rows are PadFinish's: 92 high, drawings at 66, words at 31 and bars 18 high. The bars run to the right-hand edge of the button."
+    },
+    {
+     "id": "prizes",
+     "kind": "layout",
+     "text": "The three prizes share the full width, one third each, with drawings at 66 and the figure at 26. The words are those of PadRushDone."
+    },
+    {
+     "id": "big-chest",
+     "kind": "art",
+     "text": "The game's drawn wooden chest stands alone in the middle, its wood about 230 wide, with clear space above and below it."
+    },
+    {
+     "id": "one-button",
+     "kind": "words",
+     "text": "'OPEN THE CHEST' is the one button, 600 x 76, about 30 above the foot of the framed page. With no chest it says 'DONE'."
+    }
+   ],
+   "clock": "18:32"
   }
  }
 }
