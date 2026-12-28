@@ -5477,7 +5477,7 @@
       "id": "qa-two-user-isolation",
       "area": "quality",
       "title": "Two-account isolation across the whole game",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Two independent users: ingest/history/XP, journey/spends, fights, bag/pile, drops, pets, outbox/tokens, export and deletion. Cross-user ids/credentials cannot read or mutate another account. Signing out clears what the phone and Watch hold, except unsent progress, which waits for the same person; the friends page is the one deliberate read across accounts, of levels only; dev fixtures/reset cannot expose or mutate production.",
       "depends": [
@@ -5493,7 +5493,8 @@
         "docs/superpowers/plans/2026-12-22-next-features/isolation.md"
       ],
       "updated": "2026-12-28",
-      "releaseRequired": true
+      "releaseRequired": true,
+      "session": "claude/qa-two-user-isolation — Proof that two players on one server never see or change each other's data: every route, every table, and the phone's kept data"
     },
     {
       "id": "pl-friend-build",

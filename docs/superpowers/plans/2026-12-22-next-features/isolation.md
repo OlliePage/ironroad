@@ -16,3 +16,13 @@ Use the account table manifest added by the `account` lane (`git log` for "accou
 
 If you find a real leak, write the failing test, make the smallest fix, and put it first in your report with its consequences today (one player) and later. Do not weaken the known exceptions: test that they are exactly what the handover says.
 Keep the suite quick: under 30 seconds in a debug build.
+
+## As it is being built (28 December 2026)
+
+Sign-in, the manifest and the two-player fixture exist now, so the parts above change shape:
+
+- **Parts 1 to 3 and 5 are one test, through the whole server.** `TwoPlayersEveryRouteTests` asks every player's route, taken from the router itself, with each player's own keys: with their own ids and with the other player's. A route with no line in its table fails the test. After every write, every row the other player has in every account table is as it was. Every read is answered the same by a server from which the other player has been taken out, so a sum or a count cannot give one away either. Only the routes can be reached by a player, and every store is behind one.
+- **Part 4 reads updates, deletes and reads as well as inserts** (`AccountScopeScanTests`): a statement that names an account table names `user_id`, or is on a list with its reason.
+- **Part 6** is a list in `AccountScopeScanTests`: each background service goes through `EveryPlayer` or says why not. That `EveryPlayer` serves each in turn is tested already (`SkillDecayServiceTests`, `TwoPlayersTests`). The comparison above is not made again after the timed work has run.
+- **The phone** is new here: two people can use one phone since sign-in. `PhoneKeepsPlayersApartTests` finds every saved name and every file that does not say whose it is, and wants a reason.
+- **Left for later, by card:** each player's own Hevy key (`pl-hevy-per-user`), deleting an account in the app (`pl-data-deletion`), lifting in Train for a friend (`sh-train-friends`, refused today; failed workouts are then to be tried again for each player), and the clean start for a different person on the same iPhone and Watch (step 21 of the sign-in design), which is not built.
