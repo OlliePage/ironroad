@@ -31,6 +31,17 @@ public struct LiftHistoryRow: Identifiable, Equatable, Sendable {
 /// Pure formatting and filtering for the skill lifts list and one lift's
 /// record page, over the payloads `LiftRecords` builds server-side. Plan
 /// 2026-09-27, Task 11.
+/// One of a lift's four records, in words.
+public struct LiftRecordTile: Equatable, Sendable, Identifiable {
+    public let kind: LiftRecordKind
+    public let name: String
+    public let figure: String
+    /// The set it came from. Nil where the name says it.
+    public let source: String?
+    public let reached: String
+    public var id: LiftRecordKind { kind }
+}
+
 public enum SkillLiftsPresentation {
     /// Only lifts already logged: the server still lists never-tried lifts
     /// for older builds, but browsing new exercises is Hevy's job.
@@ -93,6 +104,32 @@ public enum SkillLiftsPresentation {
             pictureTemplateIDs: pictureTemplateIDs,
             isTried: lift.sessions > 0
         )
+    }
+
+    /// The words and figures of a lift's records, in the order they stand. One
+    /// of a kind this app does not know, or that it cannot print, is left out.
+    /// Nil where the page has no records to speak of and keeps its one best.
+    public static func records(_ lift: LiftRecordPayload, today: Date = Date()) -> [LiftRecordTile]? {
+        guard let standing = lift.standingRecords else { return nil }
+        let year = date(today).suffix(4)
+        return standing.compactMap { record in
+            guard let kind = record.knownKind, record.figure.isFinite, record.figure > 0, record.weightKilograms > 0, record.repetitions > 0 else { return nil }
+            func figure(_ value: Double) -> String {
+                switch kind {
+                case .oneRepMax, .biggestSet: kilograms(value)
+                case .heaviestWeight: liftedKilograms(value)
+                case .mostReps: LiftRecordCopy.reps(trimmedDecimal(value))
+                }
+            }
+            let day = date(record.reachedAt), weight = liftedKilograms(record.weightKilograms)
+            return LiftRecordTile(
+                kind: kind, name: LiftRecordCopy.recordKind(kind, kilograms: weight),
+                figure: kind == .mostReps ? trimmedDecimal(record.figure) : figure(record.figure),
+                source: LiftRecordCopy.recordSource(kind, set: "\(weight) × \(trimmedDecimal(record.repetitions))"),
+                reached: LiftRecordCopy.recordReached(
+                    gain: record.previousFigure.flatMap { $0 < record.figure ? figure(record.figure - $0) : nil },
+                    date: day.hasSuffix(year) ? String(day.dropLast(5)) : day))
+        }
     }
 
     public static func kilograms(_ value: Double) -> String { KilogramCopy.kilograms(value) }

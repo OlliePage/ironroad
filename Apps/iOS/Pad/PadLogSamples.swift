@@ -290,7 +290,8 @@ final class PadLogSamples {
     // MARK: - Lifts
 
     private nonisolated static func lift(
-        _ name: String, _ skill: Skill, _ times: Int, best: Double, _ templateID: String, diary: String? = nil
+        _ name: String, _ skill: Skill, _ times: Int, best: Double, _ templateID: String, diary: String? = nil,
+        records: [LiftStandingRecordPayload]? = nil
     ) -> LiftRecordPayload {
         let sets = Int(Double(times) * 4.025), repetitions = Int(Double(times) * 19.918)
         var variants = [LiftVariantPayload(templateID: templateID, title: name, mark: nil, sessions: times)]
@@ -307,11 +308,20 @@ final class PadLogSamples {
                 .init(unit: .sessions, threshold: 100, reachedAt: at(10, 2, 19).addingTimeInterval(-4 * 365.25 * 86_400), workoutID: "sample-m2"),
                 .init(unit: .repetitions, threshold: 1_000, reachedAt: at(8, 7, 19).addingTimeInterval(-5 * 365.25 * 86_400), workoutID: "sample-m1")
             ].filter { $0.threshold <= ($0.unit == .sessions ? times : repetitions) },
-            nextMilestone: .init(unit: .sessions, threshold: next, remaining: next - times, progress: Double(times) / Double(next)))
+            nextMilestone: .init(unit: .sessions, threshold: next, remaining: next - times, progress: Double(times) / Double(next)),
+            standingRecords: records)
     }
 
+    /// The bench's own, as its newest entries have them.
+    private nonisolated static let benchRecords = [
+        LiftPageBoards.record(.oneRepMax, 92.5, (75, 7), at(5, 10, 19, 12), over: 91.8),
+        LiftPageBoards.record(.heaviestWeight, 85, (85, 1), at(3, 8, 19), over: 82.5),
+        LiftPageBoards.record(.mostReps, 7, (75, 7), at(5, 10, 19, 12), over: 6),
+        LiftPageBoards.record(.biggestSet, 700, (50, 14), at(14, 1, 12).addingTimeInterval(-5 * 365.25 * 86_400), over: nil),
+    ]
+
     private nonisolated static let lifts: [SkillLiftsPayload] = Dictionary(grouping: [
-        lift("Bench Press", .chest, 512, best: 92.5, "79D0BB3A", diary: "Bench Press (Barbell)"),
+        lift("Bench Press", .chest, 512, best: 92.5, "79D0BB3A", diary: "Bench Press (Barbell)", records: benchRecords),
         lift("Squat", .quads, 401, best: 117, "D04AC939", diary: "Squat (Barbell)"),
         lift("Bent Over Row", .back, 356, best: 92.5, "55E6546F", diary: "Bent Over Row (Barbell)"),
         lift("Lat Pulldown", .back, 318, best: 85, "6A6C31A5"),

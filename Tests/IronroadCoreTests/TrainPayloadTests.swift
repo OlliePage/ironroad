@@ -20,7 +20,8 @@ struct TrainPayloadTests {
         let card = TrainRoutineCard(
             routineID: "push", title: "Push", folderTitle: "Split", source: "hevy", exerciseCount: 1, setCount: 4, minutes: 50, lastXP: 900,
             lastDoneAt: instant, skills: ["chest"], templateIDs: ["press"],
-            inReach: XPForecastLevelUpPayload.rows(before: [.chest: 4], after: [.chest: 5]))
+            inReach: XPForecastLevelUpPayload.rows(before: [.chest: 4], after: [.chest: 5]),
+            recordInReach: .init(templateID: "press", title: "Press", weightKilograms: 80, repetitions: 9))
         #expect(!card.inReach.isEmpty)
         let home = TrainHomePayload(schemaVersion: 1, parts: TrainParts([.lift]), suggested: card, routines: [card], fetchedAt: instant)
         let set = LoggedSet(kind: "normal", weightKilograms: 80, repetitions: 8)

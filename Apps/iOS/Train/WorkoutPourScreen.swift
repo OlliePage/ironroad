@@ -74,6 +74,8 @@ final class WorkoutPourModel {
 
     var extraLines: [FinishExtraLine] { FinishExtraLine.lines(detail) }
     var tiles: [FinishTile] { FinishTile.tiles(outcome, detail: detail, summary: summary) }
+    /// Under the tiles, where there is more than one.
+    var records: [FinishRecordGroup] { FinishRecordGroup.list(detail) }
 
     /// Last time's figure is of the lifts alone, so it is only set beside a workout of lifts.
     var caption: String {
@@ -200,6 +202,7 @@ struct WorkoutPourScreen<List: View>: View {
     private func collected(_ frame: WorkoutPourPlan.Frame, isSmall: Bool, room: CGFloat) -> some View {
         let isBeside = isPad && !isTall
         let chest: CGFloat = isTall ? 276 : isPad ? 180 : 150
+        let prizes: FinishPrizes.Sizes = isTall ? .tall : isPad ? .pad : .phone, records = model.records
         return VStack(spacing: 0) {
             VStack(spacing: 0) {
                 ForEach(frame.rows, id: \.skill) { row in
@@ -218,10 +221,19 @@ struct WorkoutPourScreen<List: View>: View {
                     .padding(.horizontal, isPad ? 0 : 6)
                     .padding(.top, 12)
                 }
-                FinishPrizes(tiles: model.tiles, sizes: isTall ? .tall : isPad ? .pad : .phone)
+                FinishPrizes(tiles: model.tiles, sizes: prizes)
                     .padding(.trailing, isBeside && hasChest ? 162 : 0)
                     .padding(.top, isTall ? 32 : isSmall ? 12 : isPad ? 6 : 22)
-                if hasChest, !isBeside {
+                if !records.isEmpty {
+                    // The chest stands at its side, so that both are on the page at once.
+                    HStack(alignment: .top, spacing: 0) {
+                        FinishRecordList(groups: records, sizes: prizes)
+                        if hasChest, !isBeside { chestPicture(chest).padding(.top, -chest * 0.27) }
+                    }
+                    .padding(.trailing, isBeside && hasChest ? 176 : 0)
+                    .padding(.top, isTall ? 30 : isPad ? 10 : 18)
+                    .padding(.bottom, 8)
+                } else if hasChest, !isBeside {
                     Spacer(minLength: 8)
                     chestPicture(chest)
                         // The top quarter of the picture is empty.
