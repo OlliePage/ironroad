@@ -96,6 +96,8 @@ public struct ServerStores: Sendable {
     /// `GET /shop`, `POST /shop/sell` and `POST /shop/buy`. Same reason
     /// again: optional so a router built without it serves all three as 503.
     public let shop: (any ShopStore)?
+    /// `GET` and `POST /mending`. Nil serves both as 503, and nothing wears.
+    public let gearMending: (any GearMendStore)?
     /// `GET /reconciliation`. Same reason again: optional so a router built
     /// without it serves the route as 503, and so `ServerComposition` can
     /// skip building `WorkoutReconciliationService` when it is nil.
@@ -192,6 +194,7 @@ public struct ServerStores: Sendable {
         sessionDrops: (any SessionDropStore)? = nil,
         equipmentDiscoveries: (any EquipmentDiscoveryStore)? = nil,
         shop: (any ShopStore)? = nil,
+        gearMending: (any GearMendStore)? = nil,
         reconciliation: (any ReconciliationStore)? = nil,
         clueScrolls: (any ClueScrollStore)? = nil,
         randomEvents: (any RandomEventStore)? = nil,
@@ -247,6 +250,7 @@ public struct ServerStores: Sendable {
         self.sessionDrops = sessionDrops
         self.equipmentDiscoveries = equipmentDiscoveries
         self.shop = shop
+        self.gearMending = gearMending
         self.reconciliation = reconciliation
         self.randomEvents = randomEvents
         self.clueScrolls = clueScrolls

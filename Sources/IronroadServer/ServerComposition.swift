@@ -560,6 +560,7 @@ public struct ServerComposition {
             journey: stores.journey,
             reconciliation: stores.reconciliation,
             shop: stores.shop,
+            gearMending: stores.gearMending,
             clueScrolls: stores.clueScrolls,
             randomEvents: stores.randomEvents,
             diaries: stores.diaries,

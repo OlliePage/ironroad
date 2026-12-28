@@ -301,6 +301,7 @@ struct Entrypoint {
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             shopRules: configuration.shopRules,
             shopOpen: configuration.shopOpen,
+            gearWears: configuration.gearWears,
             diariesEnabled: configuration.diariesEnabled,
             mixingEnabled: configuration.mixingEnabled,
             outfits: configuration.outfits,
@@ -338,7 +339,7 @@ struct Entrypoint {
                 now: now,
                 xpForecast: XPForecastService(
                     store: SQLiteXPForecastStore(database: database, bodyMassResolver: storeSet.bodyMassProvider.resolver,
-                                                 mixingEnabled: configuration.mixingEnabled),
+                                                 mixingEnabled: configuration.mixingEnabled, gearWears: configuration.gearWears),
                     templates: storeSet.stores.exerciseTemplates,
                     fetchLibrary: stash.routineLibrary,
                     connection: "qa",

@@ -93,6 +93,7 @@ struct OperatorSummaryTests {
             lamps: wired("lamps", set.lamps),
             journey: wired("journey", set.journey),
             shop: wired("shop", set.shop),
+            gearMending: wired("gearMending", set.gearMending),
             randomEvents: wired("randomEvents", set.randomEvents),
             diaries: wired("diaries", set.diaries),
             content: wired("content", set.content),

@@ -70,9 +70,12 @@ private enum Run {
 /// One player on a fresh server.
 private struct Player {
     let database: IronroadDatabase
+    /// `IRONROAD_GEAR_WEAR`.
+    let gearWears: Bool
 
     /// The level is granted in Back, which none of these workouts train.
-    init(backLevel: Int = 1) async throws {
+    init(backLevel: Int = 1, gearWears: Bool = false) async throws {
+        self.gearWears = gearWears
         database = try IronroadDatabase.inMemory()
         // Live prices a workout's Energy by its XP; a bare database still uses the older rules, which ignore it.
         try await SQLiteRecoveryEnergyRules.record(
@@ -102,7 +105,7 @@ private struct Player {
             fetchWorkout: { _ in workout }, templates: EngineTemplates(),
             scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 },
                                                 workoutXPFinalizationPolicy: .immediateNeutral, now: { workout.endDate! },
-                                                user: .owner, pilotDropRoll: { 0.999 }),
+                                                user: .owner, gearWears: gearWears, pilotDropRoll: { 0.999 }),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80), dropRoll: { dropRoll }, gearRoll: { _ in 0.999 },
             outfits: ladder, drawOutfit: { $0.draw(findRoll: find, gradeRoll: 0, pickRoll: pick) })
     }
@@ -736,6 +739,199 @@ struct GearEngineTests {
                 // Level 79 allows the head and hands pieces only.
                 #expect(abs(try #require(bag.liftingXPMultiplier) - pow(7, 0.4)) < 1e-12)
             }
+        }
+    }
+
+    private struct Unprocessed: WorkoutProcessor { func process(workoutID: String) async throws {} }
+}
+
+/// How the outfits wear out in those workouts, and how a campfire mends them
+/// (`it-degradation`, `docs/product/2026-12-28-points-and-wear.md`).
+@Suite("Gear wear: real workouts")
+struct GearWearRecordTests {
+    /// Five Ironbound-strength pieces against the same five when good.
+    private static func share(_ left: Double) -> Double {
+        let full = pow(2.5, 0.2)
+        return pow((1 + (full - 1) * left) / full, 5)
+    }
+
+    private static func small(_ number: Int) -> HevyWorkout {
+        workout("w\(number)", [Lift(sets: 1, weight: 20)], at: today.addingTimeInterval(Double(number) * 3600))
+    }
+
+    /// Someone in all five pieces who does `workouts` small workouts, an hour apart.
+    private static func player(gearWears: Bool, rested: Bool, workouts: Int) async throws -> Player {
+        let player = try await Player(backLevel: 50, gearWears: gearWears)
+        try await player.wear(.mid)
+        if rested { try await rest(player) }
+        for number in 0..<workouts { try await player.finish(small(number)) }
+        return player
+    }
+
+    /// As `SQLiteJourneyStore` writes a campfire reached on the road.
+    private static func rest(_ player: Player, at date: Date = today.addingTimeInterval(-60)) async throws {
+        try await player.database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO journey_node_event (user_id, region_id, leg, kind, spend_ordinal, occurred_at) VALUES (?, 'lowlands', 2, 'rest', 1, ?)
+                """, arguments: [UserID.owner.rawValue, date.timeIntervalSince1970])
+        }
+    }
+
+    private static func store(_ player: Player) -> SQLiteGearMendStore {
+        SQLiteGearMendStore(database: player.database, ladder: outfits, isOpen: player.gearWears)
+    }
+
+    private static func wear(_ player: Player) async throws -> Set<Int>? {
+        try await store(player).wear(for: .owner).map { Set($0.values) }
+    }
+
+    private static func request(_ number: Int, _ item: ItemID, _ payWith: MendPayment) -> MendRequest {
+        MendRequest(transactionID: "mend-11111111-1111-4111-8111-00000000000\(number)", itemID: item, payWith: payWith)
+    }
+
+    @Test("Nothing wears for a player today, nor before a campfire can mend: every workout pays what it always did")
+    func nothingWearsYet() async throws {
+        let plain = try await Self.player(gearWears: false, rested: false, workouts: 21)
+        let today = try await Self.player(gearWears: false, rested: true, workouts: 21)
+        let noCampfire = try await Self.player(gearWears: true, rested: false, workouts: 21)
+        for player in [today, noCampfire] {
+            for id in ["w0", "w20"] {
+                #expect(try await player.xp(id) == plain.xp(id))
+                #expect(try await player.saved(id).json == plain.saved(id).json)
+                #expect(try await !player.saved(id).json.contains("wear"))
+            }
+            #expect(try await Self.wear(player) == nil)
+            let mending = try await Self.store(player).mending(for: .owner)
+            #expect(!mending.canMend && mending.pieces.isEmpty)
+        }
+        #expect(try await Self.store(today).mend(Self.request(1, "mid_head", .spare), at: .now, for: .owner) == .refused(.closed))
+        #expect(try await Self.store(noCampfire).mend(Self.request(1, "mid_head", .spare), at: .now, for: .owner) == .refused(.noCampfire))
+
+        // The first rest starts the count at nothing, whatever was done before it.
+        try await Self.rest(noCampfire, at: Self.small(20).endDate!.addingTimeInterval(60))
+        #expect(try await Self.wear(noCampfire) == [])
+        try await noCampfire.finish(Self.small(21))
+        #expect(try await Self.wear(noCampfire) == [1])
+    }
+
+    @Test("An outfit pays nine tenths of its bonus from the twenty-first workout, and earlier workouts keep their XP")
+    func wearsOut() async throws {
+        let plain = try await Self.player(gearWears: false, rested: true, workouts: 21)
+        let player = try await Self.player(gearWears: true, rested: true, workouts: 21)
+        expectRatio(1, try await player.xp("w19"), over: try await plain.xp("w19"))
+        expectRatio(Self.share(0.9), try await player.xp("w20"), over: try await plain.xp("w20"))
+        #expect(try await player.saved("w20").input.outfit?.worn.map(\.wear) == Array(repeating: 20, count: 5))
+
+        // Nothing that works history out again wears it further, or pays it again at today's strength.
+        let paid = [try await player.xp("w0"), try await player.xp("w20")]
+        try await player.edit(Self.small(3))
+        try await player.replay()
+        #expect(try await Self.wear(player) == [21])
+        expectRatio(1, try await player.xp("w0"), over: paid[0])
+        expectRatio(1, try await player.xp("w20"), over: paid[1])
+
+        // A run adds nothing to the outfit's work, and a deleted workout gives its wear back.
+        try await player.run(at: today.addingTimeInterval(40 * 3600))
+        try await player.finish(workout("treadmill", [Lift(template: "AC1BB830")], at: today.addingTimeInterval(41 * 3600)))
+        try await player.delete(Self.small(5))
+        try await player.delete(Self.small(6))
+        #expect(try await Self.wear(player) == [19])
+        // Level 50 or not, the next workout is good again.
+        try await player.finish(Self.small(60))
+        #expect(try await player.saved("w60").input.outfit?.worn.first == WornOutfitPiece(itemID: "mid_head", multiplier: pow(2.5, 0.2), wear: 19))
+    }
+
+    @Test("Kinetics or a spare copy make one piece as good as new, once, and nothing else changes")
+    func mending() async throws {
+        let player = try await Self.player(gearWears: true, rested: true, workouts: 19), store = Self.store(player)
+        let date = Self.small(22).endDate!.addingTimeInterval(60)
+        func mend(_ number: Int, _ item: ItemID, _ payWith: MendPayment) async throws -> MendResult {
+            try await store.mend(Self.request(number, item, payWith), at: date, for: .owner)
+        }
+        #expect(try await mend(1, "mid_head", .spare) == .refused(.stillGood))
+        for number in 19..<22 { try await player.finish(Self.small(number)) }
+        #expect(try await mend(1, "mid_head", .spare) == .refused(.noSpare))
+        #expect(try await mend(1, "mid_head", .kinetics) == .refused(.insufficientKinetics))
+        #expect(try await mend(1, "late_head", .kinetics) == .refused(.notHeld))
+        #expect(try await mend(1, "bread", .kinetics) == .refused(.notMendable))
+        #expect(try await player.rows("SELECT * FROM gear_mend").isEmpty)
+
+        try await player.database.writer.write { db in
+            try db.execute(sql: "UPDATE bag_item SET quantity = 2 WHERE item_id = 'mid_body'")
+            try db.execute(sql: """
+                INSERT INTO kinetics_forge
+                    (user_id, workout_id, current_units, eligible_units, forged, remainder_before, remainder_after, balance_after)
+                VALUES (?, 'seed', ?, ?, 10, 0, 0, 10)
+                """, arguments: [UserID.owner.rawValue, 10 * Kinetics.unitsPerCoin, 10 * Kinetics.unitsPerCoin])
+        }
+        let before = try await store.mending(for: .owner)
+        #expect(before.canMend && before.pieces.map(\.itemID) == ["mid_head", "mid_body", "mid_legs", "mid_hands", "mid_feet"])
+        #expect(before.pieces[1] == MendingPiecePayload(itemID: "mid_body", condition: .worn, workouts: 22, nextStepAt: 40,
+                                                        mendThousandths: 4_000, spares: 1))
+
+        guard case .mended(let paid) = try await mend(1, "mid_head", .kinetics), case .mended(let swapped) = try await mend(2, "mid_body", .spare)
+        else { Issue.record("both should be mended"); return }
+        #expect(!paid.duplicate && paid.mending.balanceThousandths == before.balanceThousandths - 4_000)
+        #expect(swapped.mending.balanceThousandths == paid.mending.balanceThousandths)
+        #expect(swapped.mending.pieces.map(\.workouts) == [0, 0, 22, 22, 22] && swapped.mending.pieces.map(\.spares) == [0, 0, 0, 0, 0])
+        #expect(try await player.rows("SELECT quantity, worn_slot FROM bag_item WHERE item_id = 'mid_body' AND quantity = 1 AND worn_slot = 'body'").count == 1)
+
+        // Asked again, it answers and takes nothing; under another piece or payment the id is refused.
+        guard case .mended(let again) = try await mend(1, "mid_head", .kinetics) else { Issue.record("a retry should be answered"); return }
+        #expect(again.duplicate && again.mending == swapped.mending)
+        #expect(try await mend(1, "mid_legs", .kinetics) == .conflict)
+        #expect(try await mend(1, "mid_head", .spare) == .conflict)
+        #expect(try await SQLiteGearMendStore(database: player.database, ladder: outfits).mend(
+            Self.request(2, "mid_body", .spare), at: date, for: .owner) != .refused(.closed), "A mending already made is still answered after closing")
+
+        try await player.finish(Self.small(30))
+        #expect(try await player.saved("w30").input.outfit?.worn.map(\.wear) == [0, 0, 22, 22, 22])
+    }
+
+    @Test("The app's boost, a plan and the mending page all read the gear as worn as it is")
+    func served() async throws {
+        let player = try await Self.player(gearWears: true, rested: true, workouts: 20)
+        let inputs = try await SQLiteXPForecastStore(database: player.database, bodyMassResolver: { _, _, _ in 80 }, gearWears: true)
+            .inputs(at: today.addingTimeInterval(86_400), for: .owner)
+        #expect(inputs.gearWear?.count == 5 && inputs.gearWear?["mid_head"] == 20)
+        #expect(try await SQLiteXPForecastStore(database: player.database, bodyMassResolver: { _, _, _ in 80 })
+            .inputs(at: today.addingTimeInterval(86_400), for: .owner).gearWear == nil)
+
+        func router(_ store: SQLiteGearMendStore?) -> some ApplicationProtocol {
+            Application(router: WebhookRouter.build(
+                ingest: WebhookIngestService(authenticator: WebhookAuthenticator(expectedHeader: "secret"), ledger: InMemoryIngestLedger(),
+                                             processor: Unprocessed(), archive: InMemoryRawBodyArchive(), runner: ImmediateBackgroundRunner()),
+                webhookPath: "/hook", xpStore: SQLiteSkillXPStore(database: player.database), readAPIKey: "read", appWriteAPIKey: "write",
+                bag: SQLiteFightStore(database: player.database, equipment: SQLiteEquipmentStore(database: player.database)),
+                outfits: outfits, gearMending: store))
+        }
+        func body(_ id: String, _ payWith: String) -> ByteBuffer {
+            ByteBuffer(string: #"{"transactionID":"\#(id)","itemID":"mid_head","payWith":"\#(payWith)"}"#)
+        }
+        let id = Self.request(1, "mid_head", .spare).transactionID
+        try await router(Self.store(player)).test(.router) { client in
+            func boost() async throws -> Double? {
+                let response = try await client.execute(uri: "/bag", method: .get, headers: [.authorization: "read"])
+                return try APIJSONCoding.decode(BagPayload.self, from: Data(response.body.readableBytesView)).liftingXPMultiplier
+            }
+            #expect(abs(try #require(try await boost()) - 2.5 * Self.share(0.9)) < 1e-12)
+            let page = try await client.execute(uri: "/mending", method: .get, headers: [.authorization: "read"])
+            let mending = try APIJSONCoding.decode(MendingPayload.self, from: Data(page.body.readableBytesView))
+            #expect(mending.canMend && mending.pieces.allSatisfy { $0.condition == .worn })
+
+            for (sent, key, status) in [(body(id, "spare"), "read", HTTPResponse.Status.unauthorized), (body("shop-1", "spare"), "write", .badRequest),
+                                        (body(id, "gold"), "write", .badRequest), (body(id, "spare"), "write", .conflict)] {
+                #expect(try await client.execute(uri: "/mending", method: .post, headers: [.authorization: key], body: sent).status == status)
+            }
+            try await player.database.writer.write { try $0.execute(sql: "UPDATE bag_item SET quantity = 2 WHERE item_id = 'mid_head'") }
+            let mended = try await client.execute(uri: "/mending", method: .post, headers: [.authorization: "write"], body: body(id, "spare"))
+            #expect(mended.status == .ok)
+            #expect(try APIJSONCoding.decode(MendReceipt.self, from: Data(mended.body.readableBytesView)).mending.pieces.first?.condition == .good)
+        }
+        try await router(nil).test(.router) { client in
+            #expect(try await client.execute(uri: "/mending", method: .get, headers: [.authorization: "read"]).status == .serviceUnavailable)
+            #expect(try await client.execute(uri: "/mending", method: .post, headers: [.authorization: "write"], body: body(id, "spare"))
+                .status == .serviceUnavailable)
         }
     }
 

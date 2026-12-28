@@ -178,6 +178,8 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     /// `IRONROAD_ITEM_MIXING`: whether an activity settled here rolls for the
     /// mixing ingredients, and a new workout uses a waiting drink.
     private let mixingEnabled: Bool
+    /// `IRONROAD_GEAR_WEAR`: whether an outfit wears out in the workouts it adds to.
+    private let gearWears: Bool
     /// Where a skipped visitor step is reported; the workout still scores.
     private let visitorLogger: Logger
     private let pilotDropRoll: @Sendable () -> Double
@@ -197,6 +199,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
         mixingEnabled: Bool = false,
+        gearWears: Bool = false,
         visitorLogger: Logger = Logger(label: "ironroad.random-events"),
         pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
     ) {
@@ -214,6 +217,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         self.randomEventsEnabled = randomEventsEnabled
         self.randomEventRules = randomEventRules
         self.mixingEnabled = mixingEnabled
+        self.gearWears = gearWears
         self.visitorLogger = visitorLogger
         self.pilotDropRoll = pilotDropRoll
         self.eventIDGenerator = {
@@ -247,6 +251,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
         mixingEnabled: Bool = false,
+        gearWears: Bool = false,
         visitorLogger: Logger = Logger(label: "ironroad.random-events"),
         pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
     ) {
@@ -256,6 +261,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         self.randomEventsEnabled = randomEventsEnabled
         self.randomEventRules = randomEventRules
         self.mixingEnabled = mixingEnabled
+        self.gearWears = gearWears
         self.visitorLogger = visitorLogger
         self.pilotDropRoll = pilotDropRoll
         self.database = database
@@ -309,7 +315,8 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     public func wornOutfit(from ladder: OutfitLadder) async throws -> [WornOutfitPiece] {
         try await database.writer.read { db in
             let levels = try readTotals(in: db, for: user).map { ($0.skill, $0.peakLevel) }
-            return ladder.wornPieces(try bagReadWorn(db, for: user), levelsBySkill: Dictionary(uniqueKeysWithValues: levels))
+            return ladder.wornPieces(try bagReadWorn(db, for: user), levelsBySkill: Dictionary(uniqueKeysWithValues: levels),
+                                     wear: try readGearWear(isOpen: gearWears, in: db, for: user))
         }
     }
 

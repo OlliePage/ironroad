@@ -319,6 +319,11 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// Unset means **off**. The stall shows its door whenever this is on, so it
     /// waits until its gear has pictures and the world has opened.
     public let shopOpen: Bool
+    /// `IRONROAD_GEAR_WEAR` (`it-degradation`): whether outfits wear out in the
+    /// workouts they add to, and campfires mend them. One switch for both, so
+    /// neither comes without the other. Unset means **off**, until the world
+    /// opens and its campfires can be reached.
+    public let gearWears: Bool
 
     /// The event node's one configurable rule, read from
     /// `IRONROAD_JOURNEY_EVENT_LAMP_PER_MILLE` — without this,
@@ -382,6 +387,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         activitySettlementIntervalSeconds: Int = Constants.default.defaultActivitySettlementIntervalSeconds,
         shopRules: ShopRules = .default,
         shopOpen: Bool = false,
+        gearWears: Bool = false,
         journeyNodeRules: JourneyNodeRules = .default,
         host: String,
         port: Int,
@@ -437,6 +443,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.activitySettlementIntervalSeconds = activitySettlementIntervalSeconds
         self.shopRules = shopRules
         self.shopOpen = shopOpen
+        self.gearWears = gearWears
         self.journeyNodeRules = journeyNodeRules
         self.host = host
         self.port = port
@@ -1005,6 +1012,12 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "false", "0": shopOpen = false
         default: throw ConfigurationError.invalid(variable: "IRONROAD_SHOP_OPEN", reason: "Use true, false, 1 or 0.")
         }
+        let gearWears: Bool
+        switch environment["IRONROAD_GEAR_WEAR"]?.lowercased() ?? "false" {
+        case "true", "1": gearWears = true
+        case "false", "0": gearWears = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_GEAR_WEAR", reason: "Use true, false, 1 or 0.")
+        }
 
         // The event node's one configurable rule (`docs/superpowers/plans/
         // 2026-09-06-node-behaviours.md` fixer pass, item M5): read here so
@@ -1085,6 +1098,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             activitySettlementIntervalSeconds: activitySettlementInterval,
             shopRules: shopRules,
             shopOpen: shopOpen,
+            gearWears: gearWears,
             journeyNodeRules: journeyNodeRules,
             // 0.0.0.0 rather than localhost: inside a container, binding the
             // loopback makes the server unreachable from outside it.

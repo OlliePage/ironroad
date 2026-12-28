@@ -15,19 +15,23 @@ public struct SQLiteXPForecastStore: XPForecastStore {
     private let database: IronroadDatabase
     private let bodyMassResolver: ProjectionBodyMassResolver
     private let mixingEnabled: Bool
+    private let gearWears: Bool
 
     /// `bodyMassResolver` is the projection's own dated resolver, so a
     /// replayed workout reads the same body mass it was scored with.
     /// `mixingEnabled` is the scorer's own switch: without it no workout
-    /// spends a waiting drink, so no plan may count one.
-    public init(database: IronroadDatabase, bodyMassResolver: @escaping ProjectionBodyMassResolver, mixingEnabled: Bool = false) {
+    /// spends a waiting drink, so no plan may count one. `gearWears` is the
+    /// scorer's too: a plan pays what gear as worn as it is now would pay.
+    public init(database: IronroadDatabase, bodyMassResolver: @escaping ProjectionBodyMassResolver, mixingEnabled: Bool = false,
+                gearWears: Bool = false) {
         self.database = database
         self.bodyMassResolver = bodyMassResolver
         self.mixingEnabled = mixingEnabled
+        self.gearWears = gearWears
     }
 
     public func inputs(at date: Date, for user: UserID) async throws -> XPForecastInputs {
-        let resolver = bodyMassResolver, mixing = mixingEnabled
+        let resolver = bodyMassResolver, mixing = mixingEnabled, gearWears = gearWears
         return try await database.writer.read { db in
             let (stream, _) = try readProjectionStream(from: db, for: user, bodyMassResolver: resolver)
             var titles: [String: String] = [:]
@@ -49,6 +53,7 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                 bodyMassKilograms: try resolver(db, date, user),
                 equippedItemIDs: Array(try readEquipmentState(from: db, includePending: true, for: user).equippedItemIDs),
                 wornItems: try bagReadWorn(db, for: user),
+                gearWear: try readGearWear(isOpen: gearWears, in: db, for: user),
                 titlesByEntryID: titles,
                 kineticsForgedByEntryID: forged,
                 comebackGapStartedAt: comebackGap?.startedAt,

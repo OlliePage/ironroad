@@ -97,6 +97,9 @@ public struct ShopStockEntry: Sendable, Equatable {
 public enum ShopTransactionKind: String, Codable, Sendable, Equatable {
     case sell
     case buy
+    /// Not the shop's: a piece mended at a campfire (`MendRequest`), which
+    /// spends from the same ledger. No shop reply carries it.
+    case mend
 }
 
 /// Why an item in the bag cannot be sold (Decision 3).

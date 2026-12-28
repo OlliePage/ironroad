@@ -126,6 +126,14 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test func gearLastsForEverUnlessToldOtherwise() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).gearWears == false)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_GEAR_WEAR": "true"])).gearWears)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_GEAR_WEAR": "yes"]))
+        }
+    }
+
     @Test func energyCheckCadence() throws {
         #expect(try ServerConfiguration.fromEnvironment(environment()).energyCheckIntervalSeconds == 300)
         for seconds in [0, 1, 47, 300] {

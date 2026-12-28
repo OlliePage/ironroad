@@ -140,6 +140,8 @@ public enum WebhookRouter {
         // built without it — every composition before `wd-coins-shop` —
         // serves all three routes as 503.
         shop: (any ShopStore)? = nil,
+        // `GET` and `POST /mending`. Without it both serve 503 and nothing wears.
+        gearMending: (any GearMendStore)? = nil,
         // `GET /quests`. Optional for the same reason every other read
         // projection here is: a router built without it — every composition
         // before `it-quests` — serves the route as 503.
@@ -1115,7 +1117,7 @@ public enum WebhookRouter {
         // 503, so one a release forgot to wire shows here before a player
         // meets it. `OperatorSummaryTests` holds this list to the routes.
         let writeStores: [Any?] = [
-            workoutHistory, equipment, equipmentDiscoveries, bodyMass, decayPause, decaySpeed, derivedAwards,
+            workoutHistory, equipment, gearMending, equipmentDiscoveries, bodyMass, decayPause, decaySpeed, derivedAwards,
             healthActivities, activityAnswers, sessionDrops, workoutEnergyXP, energySnapshots,
             workoutOutcomes, notificationPreferences, devicePushRegistrations, fights, bag, mixing,
             drinking, lamps, journey, shop, randomEvents, diaries, content, train, activityTracks,
@@ -2030,8 +2032,8 @@ public enum WebhookRouter {
         // XP, so the app repeats what this server pays instead of working it out.
         @Sendable func withWornBoost(_ bag: BagPayload, for user: UserID) async throws -> BagPayload {
             guard let outfits else { return bag }
-            let worn = bag.wornBySlot, levels = try await wearLevels(for: user)
-            return bag.withLiftingXPMultiplier(outfits.wornPieces(worn, levelsBySkill: levels).liftingXPMultiplier)
+            let worn = bag.wornBySlot, levels = try await wearLevels(for: user), wear = try await gearMending?.wear(for: user)
+            return bag.withLiftingXPMultiplier(outfits.wornPieces(worn, levelsBySkill: levels, wear: wear).liftingXPMultiplier)
                 .withSkillGear(ScoringVersion.v9.skillGear?.boosts(worn: worn, levelsBySkill: levels))
         }
         @Sendable func withPieceBoost(_ find: EquipmentDiscoveryPayload) -> EquipmentDiscoveryPayload {
@@ -2896,6 +2898,48 @@ public enum WebhookRouter {
             }
         }
 
+        // Mending outfit pieces at a campfire (`it-degradation`). The same id
+        // sent again gets its first answer, as in the shop.
+        @Sendable func mendingUnavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable", message: "Mending is temporarily unavailable.")
+        }
+
+        players.get("/mending", .read) { _, _, caller -> Response in
+            guard let gearMending else { return mendingUnavailable() }
+            do {
+                return try apiJSONResponse(.ok, try await gearMending.mending(for: caller.user))
+            } catch {
+                logger.error("Could not read what can be mended", metadata: ["error": .string(String(describing: error))])
+                return mendingUnavailable()
+            }
+        }
+
+        players.post("/mending", .appWrite) { request, _, caller -> Response in
+            guard let gearMending else { return mendingUnavailable() }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let mend = try decodeExactJSON(MendRequest.self, from: data, keys: ["transactionID", "itemID", "payWith"])
+                guard mend.isValid else {
+                    return apiError(.badRequest, code: "invalid_request", message: "The mending request is invalid.")
+                }
+                switch try await gearMending.mend(mend, at: now(), for: caller.user) {
+                case .mended(let receipt):
+                    return try apiJSONResponse(.ok, receipt)
+                case .conflict:
+                    return apiError(.conflict, code: "mend_request_conflict", message: "This mending request has already been used.")
+                case .refused(let refusal):
+                    return mendRefusalResponse(refusal)
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The request exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the mending contract.")
+            } catch {
+                logger.error("Could not mend a piece", metadata: ["error": .string(String(describing: error))])
+                return mendingUnavailable()
+            }
+        }
+
         @Sendable func shopUnavailable() -> Response {
             apiError(.serviceUnavailable, code: "service_unavailable",
                 message: "The shop is temporarily unavailable.")
@@ -3254,6 +3298,19 @@ private func sellRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response 
         // borrowing another case's meaning, which `"unknown_item"` would.
         return apiError(.conflict, code: "shop_refuses",
             message: "That item cannot be sold.", reason: "refused")
+    }
+}
+
+private func mendRefusalResponse(_ refusal: MendRefusal) -> Response {
+    func refused(_ code: String, _ message: String) -> Response { apiError(.conflict, code: code, message: message) }
+    return switch refusal {
+    case .closed: refused("mending_closed", "Nothing needs mending yet.")
+    case .noCampfire: refused("no_campfire", "Rest at a campfire first.")
+    case .notMendable: refused("not_mendable", "That does not wear out.")
+    case .notHeld: refused("item_not_owned", "That item is not in your inventory.")
+    case .stillGood: refused("still_good", "That is as good as new.")
+    case .noSpare: refused("no_spare", "There is no spare copy to use.")
+    case .insufficientKinetics: refused("insufficient_kinetics", "Not enough Kinetics to mend that.")
     }
 }
 
