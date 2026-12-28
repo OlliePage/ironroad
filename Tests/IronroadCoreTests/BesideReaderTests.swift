@@ -25,20 +25,19 @@ struct BesideReaderTests {
 
     @Test("A record taps once, and one already counted when the Watch joined taps nobody")
     func records() throws {
-        var reader = BesideReader()
-        #expect(reader.take(try message(1)).isEmpty)
-        #expect(reader.take(try message(2, records: 1)) == [.record])
-        #expect(reader.take(try message(3, records: 1)).isEmpty)
-        var joining = BesideReader()
-        #expect(joining.take(try message(9, records: 3)).isEmpty)
+        var reader = BesideReader(), joining = BesideReader()
+        let first = reader.take(try message(1)), second = reader.take(try message(2, records: 1)), third = reader.take(try message(3, records: 1))
+        #expect(first.isEmpty && second == [.record] && third.isEmpty)
+        let joined = joining.take(try message(9, records: 3))
+        #expect(joined.isEmpty)
     }
 
     @Test("Two overtakes in one message tap once, beside a record")
     func overtakes() throws {
         var reader = BesideReader()
         _ = reader.take(try message(1))
-        #expect(reader.take(try message(2, overtakes: 2)) == [.overtake])
-        #expect(reader.take(try message(3, records: 1, overtakes: 3)) == [.record, .overtake])
+        let two = reader.take(try message(2, overtakes: 2)), both = reader.take(try message(3, records: 1, overtakes: 3))
+        #expect(two == [.overtake] && both == [.record, .overtake])
     }
 
     @Test("A newer app's message and one that is no message change nothing")
@@ -47,8 +46,8 @@ struct BesideReaderTests {
         _ = reader.take(try message(1))
         let newer = String(decoding: try message(2, records: 1), as: UTF8.self).replacingOccurrences(of: "\"v\":1", with: "\"v\":2")
         #expect(newer.contains("\"v\":2"))
-        #expect(reader.take(Data(newer.utf8)).isEmpty && reader.take(Data("heart".utf8)).isEmpty)
-        #expect(reader.state?.revision == 1)
+        let taps = reader.take(Data(newer.utf8)) + reader.take(Data("heart".utf8))
+        #expect(taps.isEmpty && reader.state?.revision == 1)
     }
 
     @Test("An iPhone with no workout ends whichever one the Watch helps with")
@@ -102,6 +101,24 @@ struct BesideReaderTests {
         let after = BesideState(run)
         #expect(after.pausedAt == nil && after.activeSeconds(at: Self.six + 200) == 140)
         #expect(after.recording == WorkoutRecordingKind(activity: .running, isIndoor: false))
+    }
+
+    @Test("A run says for itself when a ghost has been passed, and the Watch taps for it once")
+    func passesGhost() throws {
+        var run = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: nil, startedAt: Self.six, distanceSource: .gps)
+        // It goes 200 m in a minute.
+        let ghost = Ghost(kind: .lastTime, name: "Last time", raceSeconds: 1_800, distanceMetres: 6_000, headStartMetres: 0)
+        run.race = RaceState(activity: .running, plannedMetres: nil, ghost: ghost)
+        var reader = BesideReader(), taps: [BesideReader.Tap] = []
+        for second in 1...300 {
+            // 40 m behind after two minutes, and 170 m in front after five.
+            let seconds = Double(second), metres = seconds <= 120 ? seconds * 3 : 360 + (seconds - 120) * 4.5
+            run.reach(metres, at: Self.six + seconds)
+            run.reachRace(at: Self.six + seconds, ahead: [], reached: [])
+            let data = try #require(BesideState(run).numbered(second).data)
+            taps += reader.take(data)
+        }
+        #expect(run.race?.passedAt != nil && taps == [.overtake])
     }
 
     @Test("A pulse comes back as it was, and a newer app's does not")
