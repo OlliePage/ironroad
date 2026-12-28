@@ -79,7 +79,8 @@ public struct BesideState: Codable, Equatable, Sendable {
     /// The exercise of the next set.
     public let next: String?
     public let metres: Double?
-    /// Counts, and not events, so that one that is missed is not told late.
+    /// Counts, and not events, so that one that is missed is not told late. They
+    /// are to be compared and not shown: all they do is go up.
     public let records: Int
     public let overtakes: Int
     public let race: Race?
@@ -164,8 +165,11 @@ extension BesideState {
                   records: lift.recordsSaid)
     }
 
-    /// A run, a walk, a row or a ride in hand. `overtakes` is how often a ghost has been passed.
-    public init(_ run: RunBody, overtakes: Int = 0, race: Race? = nil) {
+    /// A run, a walk, a row or a ride in hand. With no `overtakes` given it goes by
+    /// the second of the race at which the ghost was last passed. That goes up
+    /// with every pass, and is still right after the app was closed.
+    public init(_ run: RunBody, overtakes: Int? = nil, race: Race? = nil) {
+        let overtakes = overtakes ?? run.race?.passedAt.map { Int($0) + 1 } ?? 0
         let kind: Kind = switch run.activity {
         case .walking: .walk
         case .rowing: .row
