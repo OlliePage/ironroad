@@ -12,6 +12,10 @@ playable boards are at <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 | `02c-pick-any-past-run` | Choosing who to race: the quick choices, then every past run, sorted three ways | Asked for by Ollie; look proposed |
 | `02b-run-paused-and-finished` | A paused run, changing the ghost, then one finish screen filled in for a run, a row and a walk, before and after saving | Asked for by Ollie, who wanted one template with nothing hard-coded; look proposed |
 | `07-row-and-ride` | A rowing machine drawn as a boat on a river and a stationary bike as a bicycle on the road, with a ghost, on iPhone, Watch and iPad | Asked for by Ollie, who did not want the machines drawn; look proposed. The fireworks at a level are Ollie's idea |
+| `09-race-your-medals`, `09b-medals-paused-finished-rowing`, `09c-medals-watch-and-ipad` | Gold, silver and bronze for the three fastest at each distance, and each as an extra ghost, on iPhone, Watch and iPad | Asked for by Ollie and approved on 28 December 2026. [Scope](../../../docs/superpowers/specs/2026-12-28-medal-ghosts-design.md) |
+| `09d-winning-a-medal` | Climbing the steps at the finish: a new bronze, bronze to silver, and gold | Asked for by Ollie and approved on 28 December 2026 |
+| `09e-medals-missing` | Choosing a ghost with two medals, one, none at this distance, none at all, and on a first ever run | Asked for by Ollie and approved on 28 December 2026 |
+| `09f-kinetics-at-the-finish` | The approved "blow for every muscle" forge between a run's XP and its chest, and a run too short to forge a Kinetic | The forge is approved (card `sh-forge-muscle-blows`); its place in a run's finish was approved on 28 December 2026 |
 | `03-before-and-after` | One log for every app, Home, Train tab, swap, Lock Screen | Proposed |
 | `03b-finish-and-level-up` | Save, XP pouring in, level landing, everything collected | Asked for by Ollie; look proposed |
 | `RushDone`, `RushDoneTwoBests`, `RushDonePlain`, `RushNine` (in [the contract](../../contract/train/README.md)) | The collected page with a long lift name, with two bests, with nothing but Kinetics, and with nine skills and a treadmill | Drawn on 28 December 2026 for what the first sheet left out; proposed |
@@ -37,6 +41,6 @@ were made in code: `rest-*` (the road relit from night to day, with the figure
 and kit as separate layers), `run-paused`, `watch-stone`, `pl-*` (bar and plates),
 `nav-train` (the TRAIN tab's dumbbell; a first version of flat, thin discs was rejected),
 `stride` (the running animation, twelve drawings), `fireworks` (34 frames of 120 by 120, for passing a level), `runner` (the ghost's small portrait only),
-`stone`, `far` and `ground` (the run scene), `rower`, `river` and `cyclist` (the boat, water and bicycle,
+`medal-*` and `coin-*` and `steps` (the three medals and the steps you climb to win one, made by `tools/art/train_medals.py`), `stone`, `far` and `ground` (the run scene), `rower`, `river` and `cyclist` (the boat, water and bicycle,
 with figures cut from the app's own exercise pictures), and `runmap` (the run map, cut from the
 app's painted world map and faded to ink, without its castle or road). Final painted art should replace them.
