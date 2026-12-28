@@ -11628,6 +11628,20 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-journeys-ipad-watch",
+      "area": "quality",
+      "title": "Four journeys check the iPad and the Watch",
+      "status": "active",
+      "size": "M",
+      "summary": "Four screen journeys, two on iPad and two on the Watch, replace the fifty-two slow screen tests for those screens. What a journey cannot hold and matters moves to a fast test.",
+      "session": "claude/qa-journeys-ipad-watch — Writing the four journeys and removing the tests they replace",
+      "depends": [
+        "qa-short-checks"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "qa-journeys-iphone",
       "area": "quality",
       "title": "Eight iPhone journeys replace the old screen tests",
