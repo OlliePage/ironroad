@@ -13732,7 +13732,7 @@
       "id": "sh-train-medal-climb",
       "area": "shell",
       "title": "Medal artwork and the climb up the steps",
-      "status": "branch",
+      "status": "dark",
       "size": "M",
       "summary": "The gold, silver and bronze drawings, the stone steps, and the climb played when a medal is newly won. Shown on a review screen until runs are recorded.",
       "depends": [
@@ -13740,11 +13740,12 @@
       ],
       "evidence": [
         "Tests/IronroadCoreTests/MedalClimbTests.swift",
-        "design/concepts/train/art/medals/sheet.png"
+        "design/concepts/train/art/medals/sheet.png",
+        "teardown 2026-12-28: freed 5.3 GB; worktree kept (no worktree at that path); simulators: 1 removed, 0 kept"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/train-medal-title"
+      "switchedOffBy": "Runs are not recorded yet, so nothing plays it"
     },
     {
       "id": "sh-train-medals",
