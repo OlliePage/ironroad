@@ -496,7 +496,7 @@ public struct RunFinish: Equatable, Sendable {
             figures.append(.distance(RunCopy.distance(metres, body.activity), per: JourneyKit.kit(for: body.activity).pace))
         }
         figures.append(.time(WorkoutLogCopy.clock(active)))
-        if let metres, body.hasDistance {
+        if let metres, metres > 0, body.hasDistance {
             let unit = JourneyKit.kit(for: body.activity).pace
             figures.append(.pace(unit.figure(active / metres * 1_000), per: unit))
             // Both by race time, which is what a ghost and a medal go by.
