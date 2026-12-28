@@ -420,6 +420,20 @@ struct ServerConfigurationTests {
         #expect(variable == "HEVY_WEBHOOK_SECRET")
     }
 
+    @Test("Without Hevy no key is needed, and nobody knows the secret of its webhook")
+    func withoutHevy() throws {
+        let bare = environment(key: nil, secret: nil, extra: ["IRONROAD_HEVY": "false"])
+        let configuration = try ServerConfiguration.fromEnvironment(bare)
+        #expect(configuration.hevyAPIKey == nil)
+        #expect(try configuration.webhookSecret != ServerConfiguration.fromEnvironment(bare).webhookSecret)
+        #expect(WebhookAuthenticator.validateSecretStrength(configuration.webhookSecret) == [])
+        // Nor is a key that is there used.
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_HEVY": "0"])).hevyAPIKey == nil)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_HEVY": "maybe"]))
+        }
+    }
+
     @Test("A blank value counts as missing")
     func blankIsMissing() {
         #expect(throws: ServerConfiguration.ConfigurationError.self) {

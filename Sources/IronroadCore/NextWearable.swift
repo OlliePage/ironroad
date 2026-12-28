@@ -14,7 +14,9 @@ public struct NextWearable: Sendable, Equatable {
     /// Gear a player can come by today. The catalogue marks nothing as
     /// unreleased, so a piece counts only when a source that pays today names
     /// it, and today every such source is a workout: the Barbell's own table,
-    /// the equipment pilot, the `gear_drop` rows and the lifting outfits.
+    /// the equipment pilot, the `gear_drop` rows and the lifting outfits. The
+    /// Prayer and Endurance gear has rows too, which only its own kind of
+    /// session rolls for.
     ///
     /// The rest is left out so the answer never advertises gear nobody can
     /// have. Add a source here the day it starts to pay:
@@ -24,7 +26,8 @@ public struct NextWearable: Sendable, Equatable {
     ///   (`IRONROAD_SHOP_OPEN`).
     /// - Visitors and diaries: they award cosmetics, which ask for no level.
     /// - Mixing (`ItemRecipeBook`): nothing it makes can be worn.
-    static let obtainable: Set<ItemID> = obtainable(gearDrops: GearDropTable.builtIn.entries.map(\.itemID))
+    static let obtainable: Set<ItemID> = obtainable(
+        gearDrops: (GearDropTable.builtIn.entries + GearDropTable.builtInSkillGear.entries).map(\.itemID))
 
     /// The same list for a content file that is still being edited, so that
     /// `ContentChecker` can hold new rows to it before they are compiled.

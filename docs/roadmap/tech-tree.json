@@ -6184,7 +6184,7 @@
       "id": "in-equipment-xp-loot",
       "area": "ingest",
       "title": "Versioned equipment XP and workout loot",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "E2: what the gear engine does not cover yet. The lifting half (gear counts for the next workout, one saved roll per workout, history kept) is built in it-progression-contracts and on by default since it-lifting-outfits, which also settled what runs, rides and rows pay leg, back and core skills. Left here: gear and finds for Endurance, Conditioning, Flexibility and Prayer, and the new pet rule (EP2: level 99 never guarantees a pet).",
       "depends": [
@@ -6194,7 +6194,23 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
-      "updated": "2026-09-10"
+      "updated": "2026-12-28",
+      "session": "claude/in-equipment-xp-loot — Pets are never certain at 99, and Prayer and Endurance get the approved gear and finds"
+    },
+    {
+      "id": "in-exercise-library",
+      "area": "ingest",
+      "title": "Ironroad's own list of exercises",
+      "status": "active",
+      "size": "M",
+      "summary": "The 452 standard exercises are kept in Ironroad itself, so a new database, a player without Hevy or Ironroad after Hevy has the whole list to build routines from. Hevy only adds to it.",
+      "session": "claude/in-exercise-library — keeping the exercise list inside the server, so that no Hevy is needed",
+      "depends": [
+        "in-routine-library"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "it-progression-contracts",

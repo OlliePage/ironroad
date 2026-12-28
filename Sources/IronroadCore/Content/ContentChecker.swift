@@ -526,7 +526,8 @@ public enum ContentChecker {
                                     ("potion_percent", row.potionPercent), ("sell_price", row.sellPrice)] where value < 0 {
                 problems.append(problem("item", id, "\(column) must be 0 or more"))
             }
-            if kind == .armour, row.defence == 0 {
+            // Rope Sandals are worn for the Prayer XP alone.
+            if kind == .armour, row.defence == 0, SkillGearRules.live.piece(ItemID(rawValue: id)) == nil {
                 problems.append(problem("item", id, "defence is 0; armour must block something"))
             }
             // "Found, not bought", in the item design of 14 October 2026: a

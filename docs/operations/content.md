@@ -151,6 +151,7 @@ you edit them the same way.
   `damage_type` (the same for both), a `stamina_cost` (1 for the first, 2 for the second) and a
   `stagger_percent` from 0 to 100.
 - **`gear_drop`** — one row per weapon, armour piece or mixing ingredient that can drop from a workout.
+  Prayer and Endurance gear has rows here too, and each piece rolls only in a session of its own kind.
   `one_in` is "1 in N per full-size workout of 1,250 base XP": 150 means a full-size workout has a 1 in 150
   chance, and smaller workouts scale the chance down in proportion. It must be at least 1. The only
   ledger-side items allowed here are mixing ingredients: a recipe must need the item, no recipe may make it,
@@ -169,12 +170,15 @@ you edit them the same way.
    list.
 2. Add its `item` row. A weapon goes in slot `weapon` and needs a lifting skill in `requirement_skill`, a
    `requirement_level` (1 lets anybody use it), its `damage_skills` and its two `item_move` rows. Armour goes in
-   any other slot, needs some `defence`, and may ask for a level in `endurance`, `flexibility` or `prayer`, or
+   any other slot, needs some `defence` (Prayer and Endurance gear may have none), and may ask for a level in `endurance`, `flexibility` or `prayer`, or
    in `any_lifting`, which means whichever lifting skill gets there first.
 3. Say how a player gets one. Workouts drop weapons and armour: add a `gear_drop` row and set `sold_in_shop`
    to 0. Diaries give cosmetics, which ask for no level: add a `diary_reward` row. Set `log_group` to
    `workouts` either way.
 4. Fill in `examine` and `rarity`, or leave them blank.
+   What a piece of Prayer or Endurance gear adds, and a second skill it asks for, are not in the table. They are
+   scoring rules, so they sit in `SkillGearRules` (`Sources/IronroadCore/SkillGear.swift`) with a version. Never
+   change a number there that has already paid somebody: add a new version.
 5. Run `python3 tools/content/content.py check`, and commit the file, the compiled copy and the picture
    together. If the picture was waiting in `Tests/Allowlists/armoury-v1-deferred.txt`, delete its line there:
    a test fails until you do.
@@ -200,7 +204,7 @@ table, row and column named:
   coins or to a `ledger_side` item other than a weapon;
 - a weapon outside the weapon slot, without damage skills, without a lifting skill and level to ask for, or
   without exactly two attacks of one damage type that cost 1 stamina and then 2;
-- armour without a slot or any defence, or that asks for a skill other than Endurance, Flexibility or Prayer
+- armour without a slot, or without any defence unless it is Prayer or Endurance gear, or that asks for a skill other than Endurance, Flexibility or Prayer
   (or `any_lifting`), and anything but a weapon in the weapon slot;
 - a lifting outfit with a piece missing, a piece that asks for one named skill, or no piece at the level where
   workouts start finding it. Workouts find outfit pieces by a roll of their own, so these have no `gear_drop`
