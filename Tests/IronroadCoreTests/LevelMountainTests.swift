@@ -12,8 +12,11 @@ struct LevelMountainTests {
         #expect(LevelMountain.all(start: [.calves: 47], passed: []).isEmpty)
         #expect(LevelMountain.all(start: [.calves: 47], passed: Self.passed(.calves, 48...50, from: 800)).count == 1)
 
-        let first = Self.passed(.endurance, 2...11, from: 900) + Self.passed(.calves, 2...6, from: 700) + Self.passed(.quads, 2...5, from: 2_000)
-            + Self.passed(.conditioning, 2...4, from: 1_500) + Self.passed(.hamstrings, 2...4, from: 3_000)
+        var first = Self.passed(.endurance, 2...11, from: 900)
+        first += Self.passed(.calves, 2...6, from: 700)
+        first += Self.passed(.quads, 2...5, from: 2_000)
+        first += Self.passed(.conditioning, 2...4, from: 1_500)
+        first += Self.passed(.hamstrings, 2...4, from: 3_000)
         let start: [Skill: Int] = [.endurance: 1, .calves: 1, .quads: 1, .conditioning: 1, .hamstrings: 1]
         let mountains = LevelMountain.all(start: start, passed: first)
         #expect(mountains.map(\.skill) == [.endurance, .calves, .quads, .conditioning, .hamstrings])

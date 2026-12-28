@@ -17,17 +17,19 @@ public struct LevelMountain: Equatable, Sendable {
     /// The skill with most levels first, because it is given its place first. `start` is each skill's level at START. A jump over
     /// two levels is told only by its last, so the levels are not counted but measured from there.
     public static func all(start: [Skill: Int], passed: [LevelPassed], ahead: [LevelAhead] = []) -> [LevelMountain] {
-        let levels = passed.map { ($0.skill, $0.level, $0.atMetres) } + ahead.map { ($0.skill, $0.level, $0.atMetres) }
+        let coming = ahead.map { LevelPassed(skill: $0.skill, level: $0.level, atMetres: $0.atMetres) }
+        let levels = passed + coming
         let mountains = Skill.allCases.compactMap { skill -> LevelMountain? in
-            let own = levels.filter { $0.0 == skill }
-            guard let lowest = own.map(\.1).min(), let top = own.map(\.1).max() else { return nil }
+            let own = levels.filter { $0.skill == skill }
+            guard let lowest = own.map(\.level).min(), let top = own.map(\.level).max() else { return nil }
             let from = start[skill] ?? lowest - 1
             guard top > from else { return nil }
-            return LevelMountain(skill: skill, from: from, to: top, atMetres: own.map(\.2).min() ?? 0)
+            return LevelMountain(skill: skill, from: from, to: top, atMetres: own.map(\.atMetres).min() ?? 0)
         }
-        let order = Dictionary(uniqueKeysWithValues: Skill.allCases.enumerated().map { ($0.element, $0.offset) })
-        return mountains.sorted {
-            (-$0.gained, $0.atMetres, order[$0.skill] ?? 0) < (-$1.gained, $1.atMetres, order[$1.skill] ?? 0)
+        return mountains.sorted { one, other in
+            if one.gained != other.gained { return one.gained > other.gained }
+            if one.atMetres != other.atMetres { return one.atMetres < other.atMetres }
+            return one.skill.rawValue < other.skill.rawValue
         }
     }
 

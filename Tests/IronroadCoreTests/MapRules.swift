@@ -46,7 +46,7 @@ struct MapRules {
 
     static func breaches(_ map: InkedMapLayout) -> [String] {
         let rules = MapRules(map)
-        return rules.mountains + rules.trees + rules.lowThings + rules.water + rules.levels
+        return [rules.mountains, rules.trees, rules.lowThings, rules.water, rules.levels].flatMap { $0 }
     }
 
     /// The corners of squares with nothing in them.

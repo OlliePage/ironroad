@@ -58,10 +58,19 @@ public struct StandingPeak: Equatable, Sendable {
     public let rock: SceneryPiece
     /// Room for its name.
     public let name: PageBox
+    /// The rock's, kept because every piece of the country asks after them.
+    let box: PageBox
+    let summit: PagePoint
     /// Its flag's height above the summit.
     public static let flag = 40.0
     static let nameHeight = 62.0
     var tall: Double { rock.width * MapDrawing.all[rock.drawing].tall }
+
+    init(id: String, rock: SceneryPiece, name: PageBox) {
+        (self.id, self.rock, self.name) = (id, rock, name)
+        box = rock.box
+        summit = rock.summit
+    }
     /// A rock no higher than this would be hidden by its name, so the name goes under its foot.
     static let tooLow = 90.0
 }
@@ -190,9 +199,9 @@ struct MapLand {
     /// Whether it would cover a level's mountain, its name or its flag.
     func isOnPeak(_ box: PageBox, gap: Double = 0) -> Bool {
         country.peaks.contains { peak in
-            let top = peak.rock.summit
+            let top = peak.summit
             let flag = PageBox(left: top.x - 12, top: top.y - StandingPeak.flag, right: top.x + 36, bottom: top.y)
-            return !box.isApart(from: peak.name, by: gap) || !box.isApart(from: peak.rock.box, by: gap) || !box.isApart(from: flag, by: gap)
+            return [peak.name, peak.box, flag].contains { !box.isApart(from: $0, by: gap) }
         }
     }
 
@@ -339,7 +348,9 @@ struct MapLand {
 
     // MARK: trees
 
-    private static let pineTrees = MapDrawing.places(named: ["spires", "firs", "pair", "scots", "young", "sentinel", "giant", "spruce", "lone", "guard", "trio"])
+    private static let pineTrees = MapDrawing.places(named: [
+        "spires", "firs", "pair", "scots", "young", "sentinel", "giant", "spruce", "lone", "guard", "trio"
+    ])
     private static let broadTrees = MapDrawing.places(named: ["round", "oak", "elm", "tall", "cedar", "larch", "thicket", "grove", "scots"])
     private static let anyTrees = MapDrawing.places(named: ["pair", "oak", "firs", "spires", "scots", "round", "young"])
 

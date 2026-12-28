@@ -44,7 +44,11 @@ struct InkedMapLayoutTests {
         let course = try #require(MapRoutes.course(MapRoutes.fixes(line + line.dropLast().reversed())))
         let map = InkedMapLayout.make(course: course, height: Self.height, seed: 1)
         let pieces = map.way.pieces(upTo: 2_000)
-        let first = pieces.filter { $0.pass == 1 }.reduce(0) { $0 + ($1.metres.last ?? 0) - ($1.metres.first ?? 0) }
+        var first = 0.0
+        for piece in pieces where piece.pass == 1 {
+            let from = piece.metres.first ?? 0, to = piece.metres.last ?? 0
+            first += to - from
+        }
         #expect(abs(first - 1_000) < 50)
         #expect(pieces.last?.pass == 2)
         #expect(abs(Self.metresDrawn(map) - 1_000) < 50)
@@ -52,7 +56,7 @@ struct InkedMapLayoutTests {
 
     @Test(arguments: [1.0, 2, 3]) func aNoisyTrackIsOneRoad(luck: Double) throws {
         let round = (0..<(12 * 40)).map { step -> (Double, Double) in
-            let angle = Double(step) / 40 * 2 * .pi, radius = 400 / (2 * .pi)
+            let angle = Double(step) / 20 * Double.pi, radius = 200 / Double.pi
             let out = radius + 8 * sin(Double(step) * 12.9898 + luck)
             return (out * cos(angle), out * sin(angle))
         }
@@ -74,7 +78,8 @@ struct InkedMapLayoutTests {
             if let last, last.page == map.page {
                 #expect(Set(map.country.standing).isSubset(of: Set(last.country.standing)))
                 #expect(Set(map.country.heather).isSubset(of: Set(last.country.heather)))
-                #expect(map.country.water.allSatisfy(last.country.water.contains))
+                let newWater = map.country.water.filter { !last.country.water.contains($0) }
+                #expect(newWater.isEmpty)
             } else {
                 pages += 1
             }
