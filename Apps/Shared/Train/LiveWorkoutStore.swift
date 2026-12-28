@@ -283,16 +283,19 @@ final class LiveWorkoutStore {
     /// started for it. Nobody would see a warning, so a change that will not go
     /// on the disk is taken back: the panel stays as it was and can be pressed again.
     @discardableResult
-    func perform(_ action: TrainPanelAction) -> TrainPanelRule.Decision {
+    func perform(_ action: TrainPanelAction, pressedAt: Date? = nil, lastLog: TrainPanelRule.LastLog? = nil) -> TrainPanelRule.Decision {
         load()
-        let decision = TrainPanelRule.decide(action, workout: workout, now: now)
+        let decision = TrainPanelRule.decide(action, workout: workout, pressedAt: pressedAt ?? now, lastLog: lastLog)
         guard decision == .go, let before = workout else { return decision }
         let problemBefore = problem
         switch action {
-        case .logSet(_, let count): log(.repetitions(count))
+        case .logSet(_, let drawn):
+            // The set's own count is the last one chosen. The panel may not have shown it yet.
+            let chosen = before.current.flatMap { before.row($0)?.set.repetitions == nil ? nil : drawnCount(before, $0) }
+            log(.repetitions(chosen ?? drawn))
         case .changeRepetitions(_, let step):
             guard let row = before.current else { return decision }
-            let count = LiveWorkoutPresentation(workout: before, reading: nil, road: nil).aim(row) + step
+            let count = drawnCount(before, row) + step
             change { $0.setRepetitions(min(max(1, count), LiveWorkoutScorer.stripLength(before, row: row)), row) }
         case .addRest(let seconds): change { $0.moveRest(by: TimeInterval(seconds), now: now) }
         }
@@ -302,8 +305,14 @@ final class LiveWorkoutStore {
             hit = nil
             showFigures(before)
             followRest()
+            return .notKept
         }
         return decision
+    }
+
+    /// As the panel draws it.
+    private func drawnCount(_ workout: LiveWorkout, _ row: LiveWorkout.RowReference) -> Int {
+        LiveWorkoutPresentation(workout: workout, reading: nil, road: nil).aim(row)
     }
 
     /// The alert of a rest that a press has begun or moved. An app started for
