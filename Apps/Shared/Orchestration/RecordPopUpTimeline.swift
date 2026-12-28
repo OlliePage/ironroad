@@ -45,12 +45,12 @@ enum RecordPopUpTimeline {
         return (part <= 0 ? 0 : part >= 1 ? 1 : SetHitMotion.bezier(part, 0.1, 0.7, 0.4, 1), frames(part, [(0, 0), (0.12, 1), (0.65, 1), (1, 0)]))
     }
 
-    private static func part(_ time: TimeInterval, from start: TimeInterval, for length: TimeInterval) -> Double {
+    static func part(_ time: TimeInterval, from start: TimeInterval, for length: TimeInterval) -> Double {
         min(1, max(0, (time - start) / length))
     }
 
     /// The board's keyframes. Each step begins fast and ends slowly, as they do there.
-    private static func frames(_ part: Double, _ frames: [(at: Double, value: Double)]) -> Double {
+    static func frames(_ part: Double, _ frames: [(at: Double, value: Double)]) -> Double {
         guard let next = frames.firstIndex(where: { $0.at > part }), next > 0 else { return part <= 0 ? frames[0].value : frames[frames.count - 1].value }
         let from = frames[next - 1], to = frames[next], left = 1 - (part - from.at) / (to.at - from.at)
         return to.value + (from.value - to.value) * left * left
