@@ -6197,6 +6197,21 @@
       "session": "claude/in-equipment-xp-loot — Pets are never certain at 99, and Prayer and Endurance get the approved gear and finds"
     },
     {
+      "id": "in-exercise-find",
+      "area": "ingest",
+      "title": "Find an exercise by equipment and by muscle",
+      "status": "active",
+      "size": "S",
+      "summary": "The exercise search also finds by equipment and by muscle, so that \"barbell\" finds Front Squat. A row of equipment buttons stands under the muscle buttons and the two work together, on iPhone and iPad.",
+      "session": "claude/in-exercise-find — search words for equipment and muscles, and the row of equipment buttons",
+      "depends": [
+        "in-exercise-library"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "in-exercise-library",
       "area": "ingest",
       "title": "Ironroad's own list of exercises",
