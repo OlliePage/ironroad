@@ -1076,7 +1076,9 @@ paid once it is back.
 
 A row on a machine has two, `TrainRunTests/testARowOnAMachineIsKeptAndPaid` and `…/testTheLastPersonsMetresAreNotMine`. No
 machine and no Bluetooth are needed: `--ironroad-machine=drop30` or `=leftover` plays one that rows itself. The other scripts, to
-look at the list by hand, are `good`, `noDistance`, `off`, `refused`, `nothing` and `ski`.
+look at the list by hand, are `good`, `noDistance`, `off`, `refused`, `nothing` and `ski`. A treadmill has one test,
+`TrainRunTests/testATreadmillRunIsKeptAndPaid`, and the scripts `treadmill`, `lfTreadmill` (known by its name alone) and `lfSilent` (shares nothing).
+A bike's are `bike`, `wattsBike` (no distance) and `concept2Bike`. Each answers only in the list of its own sort of exercise.
 
 Success means exactly that one test ran and passed. `--no-routines` leaves the routines
 out, to see a test fail for want of them; `--packages <folder>` reuses the packages

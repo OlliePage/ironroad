@@ -48,12 +48,13 @@ set -euo pipefail
 # Every invocation rejects retired branding before the compiler starts.
 python3 "$(dirname "${BASH_SOURCE[0]}")/check_brand.py"
 
-# The Train in Ironroad boards are a contract: a slice the roadmap calls built must have been
-# compared with them by somebody other than its builder (design/contract/train/README.md).
+# The Train in Ironroad boards are a contract (design/contract/train/README.md). A broken one stops
+# the tests. Screens not yet compared are counted, and stop nothing: the comparing goes on beside a
+# release, and what it finds goes in the next (Ollie, 28 December 2026).
 # A friend's copy of the repository has no design folder, and nothing to check.
 repo_root="$(dirname "${BASH_SOURCE[0]}")/.."
 if [ -d "$repo_root/design/contract/train" ]; then
-    python3 "$repo_root/tools/design/train_contract.py" check
+    python3 "$repo_root/tools/design/train_contract.py" whole
 fi
 
 run_python=0

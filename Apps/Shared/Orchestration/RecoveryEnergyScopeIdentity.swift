@@ -79,4 +79,9 @@ public enum RecoveryEnergyScopeIdentity {
 
         return "\(scheme)://\(host)\(port)\(path)#credential-\(name)"
     }
+
+    /// The server's address in an account's name, which its other players share.
+    public static func server(of scope: String) -> String {
+        String(scope.prefix(while: { $0 != "#" }))
+    }
 }

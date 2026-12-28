@@ -773,10 +773,53 @@ public enum XPForecastPlanKind: String, Codable, Sendable, Equatable {
     case pastSession
 }
 
+/// One exercise planned by itself: a run, a walk, a cycle, a swim or a row, and
+/// what it is set to.
+public struct PlannedExercisePayload: Codable, Sendable, Equatable {
+    public let kind: WorkoutRecordingKind
+    public let target: WorkoutTarget
+    /// "Treadmill run", whatever the target.
+    public let name: String
+
+    public init(kind: WorkoutRecordingKind, target: WorkoutTarget) {
+        self.kind = kind
+        self.target = target
+        name = kind.name
+    }
+
+    /// "Treadmill run, 15 min", as its day and TRAIN name it.
+    public var title: String {
+        switch target {
+        case .metres(let metres):
+            let isToldInMetres = kind.activity == .rowing || kind.activity == .swimming
+            return name + ", " + DiaryFormat.trimmed(isToldInMetres ? metres : metres / 1_000, maximumDecimals: 2) + (isToldInMetres ? " m" : " km")
+        case .seconds(let seconds): return name + ", " + DiaryFormat.trimmed(seconds / 60, maximumDecimals: 2) + " min"
+        case .none: return name
+        }
+    }
+
+    /// One of the ten there are to record, set to what the app lets be typed.
+    public var isPlannable: Bool {
+        guard WorkoutRecordingKind.exercises.joined().contains(kind) else { return false }
+        switch target {
+        case .metres(let metres):
+            let furthest: Double = switch kind.activity {
+            case .cycling: 300_000
+            case .swimming: 20_000
+            default: 100_000
+            }
+            return (100...furthest).contains(metres)
+        case .seconds(let seconds): return (60...720 * 60).contains(seconds)
+        case .none: return true
+        }
+    }
+}
+
 public struct XPForecastPlanPayload: Codable, Sendable, Equatable, Identifiable {
     public let id: String
     /// The routine's id; for a past-session plan, the past session's id, so
-    /// clients that predate past sessions still decode every plan.
+    /// clients that predate past sessions still decode every plan. An exercise
+    /// has one of its own, which is no session's.
     public let routineID: String
     public let routineTitle: String
     public let folderTitle: String?
@@ -790,13 +833,18 @@ public struct XPForecastPlanPayload: Codable, Sendable, Equatable, Identifiable 
     public let updatedAt: Date
     /// Absent from servers that predate past sessions: a routine plan.
     public let kind: XPForecastPlanKind
-    /// When the repeated session was done; nil for a routine plan.
+    /// When the repeated session was done; nil for a routine plan and for an
+    /// exercise, which repeats none.
     public let sourceDate: Date?
+    /// Set for an exercise planned by itself. Its `kind` is `pastSession`, for
+    /// an older app refuses the whole list over a word it does not know.
+    public let exercise: PlannedExercisePayload?
 
     public init(id: String, routineID: String, routineTitle: String, folderTitle: String?, sourceRevision: String?,
                 plannedAt: Date, timeZone: String, day: String, overrides: [XPForecastOverridePayload],
                 source: XPForecastPlanSource, createdAt: Date, updatedAt: Date,
-                kind: XPForecastPlanKind = .routine, sourceDate: Date? = nil) {
+                kind: XPForecastPlanKind = .routine, sourceDate: Date? = nil, exercise: PlannedExercisePayload? = nil) {
+        self.exercise = exercise
         self.id = id
         self.routineID = routineID
         self.routineTitle = routineTitle
@@ -815,7 +863,7 @@ public struct XPForecastPlanPayload: Codable, Sendable, Equatable, Identifiable 
 
     private enum CodingKeys: String, CodingKey {
         case id, routineID, routineTitle, folderTitle, sourceRevision, plannedAt, timeZone, day, overrides, source,
-             createdAt, updatedAt, kind, sourceDate
+             createdAt, updatedAt, kind, sourceDate, exercise
     }
 
     public init(from decoder: any Decoder) throws {
@@ -834,6 +882,7 @@ public struct XPForecastPlanPayload: Codable, Sendable, Equatable, Identifiable 
         updatedAt = try container.decode(Date.self, forKey: .updatedAt)
         kind = try container.decodeIfPresent(XPForecastPlanKind.self, forKey: .kind) ?? .routine
         sourceDate = try container.decodeIfPresent(Date.self, forKey: .sourceDate)
+        exercise = try container.decodeIfPresent(PlannedExercisePayload.self, forKey: .exercise)
     }
 }
 
@@ -845,18 +894,26 @@ public struct XPForecastPlanListPayload: Codable, Sendable, Equatable {
     }
 }
 
-/// Exactly one of `routineID` and `pastSessionID`. The routine-only shape
-/// older clients send decodes unchanged; a past session is sent without a
-/// `routineID` key, which servers that predate past sessions refuse.
+/// Exactly one of `routineID`, `pastSessionID`, `exercise` and `templateID`. The
+/// routine-only shape older clients send decodes unchanged; a past session is
+/// sent without a `routineID` key, which servers that predate past sessions
+/// refuse, an exercise only to a server that says `takesExercises`, and a
+/// lift only to one that says `takesLifts`.
 public struct XPForecastPlanCreateRequest: Codable, Sendable, Equatable {
     public let routineID: String?
     public let pastSessionID: String?
+    public let exercise: PlannedExercisePayload?
+    /// One lift by itself, as `TrainExerciseListing` names it. The server gives
+    /// it last time's sets.
+    public let templateID: String?
     public let plannedAt: Date
     public let timeZone: String
 
     public init(routineID: String, plannedAt: Date, timeZone: String) {
         self.routineID = routineID
         self.pastSessionID = nil
+        exercise = nil
+        templateID = nil
         self.plannedAt = plannedAt
         self.timeZone = timeZone
     }
@@ -864,6 +921,26 @@ public struct XPForecastPlanCreateRequest: Codable, Sendable, Equatable {
     public init(pastSessionID: String, plannedAt: Date, timeZone: String) {
         self.routineID = nil
         self.pastSessionID = pastSessionID
+        exercise = nil
+        templateID = nil
+        self.plannedAt = plannedAt
+        self.timeZone = timeZone
+    }
+
+    public init(exercise: PlannedExercisePayload, plannedAt: Date, timeZone: String) {
+        routineID = nil
+        pastSessionID = nil
+        self.exercise = exercise
+        templateID = nil
+        self.plannedAt = plannedAt
+        self.timeZone = timeZone
+    }
+
+    public init(templateID: String, plannedAt: Date, timeZone: String) {
+        routineID = nil
+        pastSessionID = nil
+        exercise = nil
+        self.templateID = templateID
         self.plannedAt = plannedAt
         self.timeZone = timeZone
     }
@@ -962,9 +1039,17 @@ public struct XPForecastRoutineLibraryPayload: Codable, Sendable, Equatable {
     /// What a refresh brought. Nil for a plain reading, and when Hevy did not
     /// answer.
     public let update: RoutineUpdate?
+    /// True where an exercise may be planned by itself. Nil from an older server,
+    /// and for a player who may not lift in TRAIN.
+    public let takesExercises: Bool?
+    /// The same of a lift.
+    public let takesLifts: Bool?
 
     public init(fetchedAt: Date?, problem: XPForecastLibraryProblem?, folders: [XPForecastRoutineFolderPayload],
-                weekXP: Double?, weekKinetics: Int64?, weekKineticsRemainderXP: Double? = nil, update: RoutineUpdate? = nil) {
+                weekXP: Double?, weekKinetics: Int64?, weekKineticsRemainderXP: Double? = nil, update: RoutineUpdate? = nil,
+                takesExercises: Bool? = nil, takesLifts: Bool? = nil) {
+        self.takesExercises = takesExercises
+        self.takesLifts = takesLifts
         self.update = update
         self.fetchedAt = fetchedAt
         self.problem = problem
@@ -976,10 +1061,17 @@ public struct XPForecastRoutineLibraryPayload: Codable, Sendable, Equatable {
 
     public var isEmpty: Bool { folders.allSatisfy { $0.routines.isEmpty } }
 
-    /// The week's Kinetics with `xp` more in it. Nil when an older server does
-    /// not say how far off the next one is.
+    /// The week's Kinetics with `xp` more in it, or less. Nil when an older
+    /// server does not say how far off the next one is.
     public func weekKinetics(adding xp: Double) -> Int64? {
-        guard xp > 0 else { return weekKinetics }
+        guard xp != 0 else { return weekKinetics }
+        if xp < 0 {
+            guard let weekKinetics, let weekKineticsRemainderXP,
+                  let banked = try? Kinetics.units(forXP: weekKineticsRemainderXP),
+                  let lost = try? Kinetics.units(forXP: -xp) else { return nil }
+            let short = max(0, lost - banked), coin = Kinetics.unitsPerCoin
+            return max(0, weekKinetics - (short + coin - 1) / coin)
+        }
         guard let weekKinetics, let weekKineticsRemainderXP,
               let banked = try? Kinetics.units(forXP: weekKineticsRemainderXP),
               let added = try? Kinetics.forge(xp: xp, bankedUnits: banked) else { return nil }

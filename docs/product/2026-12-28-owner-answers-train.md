@@ -1,0 +1,20 @@
+# Ollie's answers about Train, 28 December 2026, evening
+
+The questions were put to Ollie as below, each with two answers to choose from.
+
+1. **Should you be able to delete a routine in Ironroad that came from Hevy?** "Yes, keep Delete": any routine can be deleted,
+   wherever it came from, with a few seconds to undo. It goes from Ironroad, stays in Hevy and does not come back.
+   The boards `RoutinePage` and `PadRoutine` say otherwise and are out of date on this.
+2. **How should the stone that marks your next level come towards you on a run?** "Slower, further back": it stands behind the
+   runners, on the ghosts' own scale. The line of `RunPass` that says "at the speed of the road" is out of date.
+3. **If you finish a run on your Watch and no distance was measured, what should Save do?** "Ask for a distance first": Save stays
+   grey until the crown has been turned to say how far. The board `WatchRunDoneAsk` stands. The plan
+   `2026-12-28-exercises.md`, which saves such a workout and pays it by its time, does not. The iPhone's and iPad's boards
+   (`RunDoneAsk`, `RowDoneAsk`, `PadRowDone`) ask in the same way, so the answer is taken for them too.
+4. **Can releases go out before every built screen has been compared with its drawing?** "Yes, release now": comparing goes on
+   beside a release, and faults are fixed in the next one.
+
+**Switched on by default.** In Ollie's words: "I really dislike doing all the work to merge and release things and have it switched
+off and it be forgotten. So if it's merged and deployed, it should be switched on by default, and that applies to every feature.
+Otherwise it's just going to get forgotten." So a part goes out on. What is not ready to be used is not merged yet. The world, fights
+and shop stay closed until the 3D world is finished, which Ollie decided earlier.

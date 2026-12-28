@@ -162,12 +162,17 @@ def built_slices(home: Path, graph: Path) -> set[str]:
     return {k for k, statuses in kept.items() if statuses and all(s in BUILT for s in statuses)}
 
 
-def check_problems(home: Path, graph: Path) -> list[str]:
+def whole_problems(home: Path, graph: Path) -> list[str]:
+    """What stops a release: a contract that is itself broken."""
     out = shape_problems(home)
     known = {n["id"] for n in json.loads(graph.read_text())["nodes"]}
     for number, nodes in load(home)["slices"].items():
         out += [f"slice {number}: {n} is not on the roadmap" for n in nodes if n not in known]
-    return out + [f"called built, but {p}" for p in gate_problems(home, built_slices(home, graph))]
+    return out
+
+
+def check_problems(home: Path, graph: Path) -> list[str]:
+    return whole_problems(home, graph) + [f"called built, but {p}" for p in gate_problems(home, built_slices(home, graph))]
 
 
 def live_problems(home: Path, listing: dict) -> list[str]:
@@ -330,6 +335,7 @@ def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="do", required=True)
     sub.add_parser("check")
+    sub.add_parser("whole")
     sub.add_parser("live").add_argument("listing", type=Path)
     for name in ("capture", "pair", "gate"):
         c = sub.add_parser(name)
@@ -354,6 +360,10 @@ def main(argv: list[str]) -> int:
         if a.slice not in load(HOME)["slices"]:
             raise SystemExit(f"no slice {a.slice}; the contract has {', '.join(load(HOME)['slices'])}")
         built = built_slices(HOME, GRAPH) | {a.slice}
+    if a.do == "whole":
+        # Comparing goes on beside a release, and what it finds goes in the next (Ollie, 28 December 2026).
+        waiting = len(gate_problems(HOME, built_slices(HOME, GRAPH)))
+        return report(whole_problems(HOME, GRAPH), f"the contract is whole; {waiting} built screens still wait to be compared")
     if a.do == "check":
         return report(check_problems(HOME, GRAPH), "the contract is whole, and every built slice is signed off")
     if a.do == "live":

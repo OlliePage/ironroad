@@ -17,6 +17,7 @@ final class WatchTrainPractice {
     var parts: TrainParts = .init([.lift, .watch])
     var titles = ["push-a": "Push A", "pull-a": "Pull A", "day-1": "Day 1: Upper (Strength)", "shoulders": "Shoulders"]
     var order = ["push-a", "pull-a", "day-1", "shoulders"]
+    var planned: [TrainPlannedToday]?
     var obstacle: WatchNotSent?
     var result: ProgressionInboxItem?
     var scope = "practice"
@@ -177,7 +178,7 @@ final class WatchTrainPractice {
                              setCount: 16, minutes: 52, lastXP: xp[id], lastDoneAt: nil, skills: [Skill.chest.rawValue],
                              templateIDs: templates[id] ?? [], inReach: [])
         }
-        return TrainHomePayload(schemaVersion: 1, parts: parts, suggested: cards.first, routines: cards, problem: nil, fetchedAt: now)
+        return TrainHomePayload(schemaVersion: 1, parts: parts, suggested: cards.first, routines: cards, problem: nil, fetchedAt: now, planned: planned)
     }
 
     /// What a workout may take besides its own.

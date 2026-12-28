@@ -115,7 +115,8 @@ final class WatchRun {
             worth = RunWorth(total: figures.total, bySkill: figures.bySkill, next: figures.nextLevel.map { .init(level: $0.level, metres: $0.metresAway) })
         }
         return RunReading(body: body, now: now, signal: live.signal, heart: live.heart, heartZone: live.heartZone, worth: worth,
-                          before: runsToRace(body.activity).runs.first { $0.startedAt < body.clock.startedAt }, isTooFast: answer == .checkDistance)
+                          before: ExercisePageCopy.own(body.kind, in: runsToRace(body.activity).runs).first { $0.startedAt < body.clock.startedAt },
+                          isTooFast: answer == .checkDistance)
     }
 
     // MARK: - Who there is to race
@@ -142,13 +143,15 @@ final class WatchRun {
 
     private func place(_ what: String, _ activity: ActivityType) -> String { "ironroad.watch.run.\(what).\(activity.rawValue)" }
 
-    func open(_ activity: ActivityType) {
+    /// As it was last time, or as it is `planned` for today.
+    func open(_ activity: ActivityType, planned: PlannedExercisePayload? = nil) {
         var aim = RunAim.kept(in: services.defaults)
-        aim.kind = .init(activity: activity, isIndoor: services.defaults.bool(forKey: place("indoors", activity)))
+        aim.kind = planned?.kind ?? .init(activity: activity, isIndoor: services.defaults.bool(forKey: place("indoors", activity)))
+        if let planned { aim.target = planned.target }
         self.aim = aim
         (isChoosing, startProblem) = (false, nil)
         let races = runsToRace(activity)
-        races.target = aim.target
+        (races.target, races.isIndoor) = (aim.target, aim.kind.isIndoor)
         if let kept = services.defaults.string(forKey: place("with", activity)), let offer = offers(activity).first(where: { "\($0.row)" == kept }) {
             races.choose(offer.row)
         }
@@ -212,7 +215,8 @@ final class WatchRun {
         guard let aim else { return }
         aim.keep(in: services.defaults)
         services.defaults.set(aim.kind.isIndoor, forKey: place("indoors", aim.kind.activity))
-        runsToRace(aim.kind.activity).target = aim.target
+        let races = runsToRace(aim.kind.activity)
+        (races.target, races.isIndoor) = (aim.target, aim.kind.isIndoor)
     }
 
     var healthIsOff: Bool { services.healthIsOff() }
