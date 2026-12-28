@@ -109,9 +109,10 @@ public struct LiftNextMilestonePayload: Codable, Sendable, Equatable {
 /// does not know a later one leaves it out rather than losing the page.
 public struct LiftStandingRecordPayload: Codable, Sendable, Equatable {
     public let kind: String
-    /// Kilograms, or repetitions for `mostReps`.
+    /// Kilograms, or repetitions for `mostReps`. Of a lift done with the body,
+    /// what was added to it, or below nothing what helped.
     public let figure: Double
-    /// The set it came from.
+    /// The set it came from, as it was typed.
     public let weightKilograms: Double
     public let repetitions: Double
     /// The end of the workout that first reached it.
@@ -119,9 +120,13 @@ public struct LiftStandingRecordPayload: Codable, Sendable, Equatable {
     public let workoutID: String
     /// What stood before that workout. Nil when it has stood since the first time.
     public let previousFigure: Double?
+    /// Nil for a plain weight, and from a server that had records for no other.
+    public let loadKind: LiftLoadKind?
+    public var load: LiftLoadKind { loadKind ?? .load }
 
     public init(kind: String, figure: Double, weightKilograms: Double, repetitions: Double, reachedAt: Date, workoutID: String,
-                previousFigure: Double?) {
+                previousFigure: Double?, load: LiftLoadKind = .load) {
+        loadKind = load == .load ? nil : load
         self.kind = kind
         self.figure = figure
         self.weightKilograms = weightKilograms

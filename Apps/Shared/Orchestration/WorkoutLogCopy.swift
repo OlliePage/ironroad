@@ -76,18 +76,19 @@ public enum WorkoutLogCopy {
     /// On the pill as a record falls: which it is, and by itself at the right its figure.
     public static func recordName(_ line: RecordLine) -> String {
         switch line {
-        case .record(.oneRepMax, _): "Best one-rep max"
-        case .record(.heaviestWeight, _): "Best weight"
-        case .record(.mostReps, _): "Most reps"
-        case .record(.biggestSet, _): "Biggest set"
+        case .record(.oneRepMax, _, _): "Best one-rep max"
+        case .record(.heaviestWeight, _, let load): LiftRecordCopy.heaviest(load)
+        case .record(.mostReps, _, _): "Most reps"
+        case .record(.biggestSet, _, _): "Biggest set"
         case .moreThanYouWeigh: "More than you weigh"
         }
     }
     public static func recordFigure(_ line: RecordLine) -> String {
         switch line {
-        case .record(.mostReps, let count): number(count)
-        case .record(.heaviestWeight, let kilograms), .moreThanYouWeigh(let kilograms): KilogramCopy.liftedKilograms(kilograms)
-        case .record(_, let kilograms): KilogramCopy.kilograms(kilograms)
+        case .record(.mostReps, let count, _): number(count)
+        case .record(.heaviestWeight, let kilograms, let load): KilogramCopy.liftedKilograms(kilograms, load: load)
+        case .record(_, let kilograms, let load): KilogramCopy.kilograms(kilograms, load: load)
+        case .moreThanYouWeigh(let kilograms): KilogramCopy.liftedKilograms(kilograms)
         }
     }
 
@@ -161,21 +162,23 @@ public enum WorkoutLogCopy {
     public static func newBests(_ count: Int) -> String { "\(count) new bests" }
     public static func records(_ count: Int) -> String { count == 1 ? "1 record" : "\(count) records" }
     /// A record at the finish, in the list by its lift: "Most reps at 82.5 kg".
-    public static func finishRecord(_ kind: LiftRecordKind, weightKilograms: Double) -> String {
-        LiftRecordCopy.recordKind(kind, kilograms: KilogramCopy.liftedKilograms(weightKilograms))
+    /// The weight is as it was typed.
+    public static func finishRecord(_ kind: LiftRecordKind, weightKilograms: Double, load: LiftLoadKind = .load) -> String {
+        LiftRecordCopy.recordKind(kind, kilograms: KilogramCopy.liftedKilograms(load.signed(weightKilograms), load: load), load: load)
     }
     /// The same under a figure on a prize, where every note is lower case.
-    public static func finishRecordNote(_ kind: LiftRecordKind, weightKilograms: Double) -> String {
-        let words = finishRecord(kind, weightKilograms: weightKilograms)
+    public static func finishRecordNote(_ kind: LiftRecordKind, weightKilograms: Double, load: LiftLoadKind = .load) -> String {
+        let words = finishRecord(kind, weightKilograms: weightKilograms, load: load)
         return words.prefix(1).lowercased() + words.dropFirst()
     }
-    public static func finishRecordFigure(_ kind: LiftRecordKind, _ figure: Double) -> String {
-        let words = recordFigure(.record(kind, figure: figure))
+    public static func finishRecordFigure(_ kind: LiftRecordKind, _ figure: Double, load: LiftLoadKind = .load) -> String {
+        let words = recordFigure(.record(kind, figure: figure, load: load))
         return kind == .mostReps ? LiftRecordCopy.reps(words) : words
     }
-    /// The set that would be a record today: "80 × 9".
+    /// The set that would be a record today: "80 × 9", or "+12.5 × 7" beside the body.
     public static func recordInReach(_ record: TrainRecordInReach) -> String {
-        "\(number(record.weightKilograms)) × \(record.repetitions)"
+        let sign = record.loadKind == .added ? "+" : record.loadKind == .assisted ? "\u{2212}" : ""
+        return "\(sign)\(number(record.weightKilograms)) × \(record.repetitions)"
     }
     public static func kinetics(_ count: Int64) -> String { "\(CountFormat.whole(count)) Kinetics" }
     public static let openTheChest = "OPEN THE CHEST"

@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 
 /// A weight in words. By itself, because the Lock Screen panel needs it without the lifts page.
 public enum KilogramCopy {
@@ -12,6 +13,15 @@ public enum KilogramCopy {
     public static func liftedKilograms(_ value: Double) -> String {
         let rounded = (value * 100).rounded() / 100
         return "\(twoDecimalFormatter.string(from: NSNumber(value: rounded)) ?? String(rounded)) kg"
+    }
+
+    /// The same two for a weight beside the body, where below nothing is help:
+    /// "+12.5 kg", "−17.5 kg", and "0 kg" for the body alone.
+    public static func kilograms(_ value: Double, load: LiftLoadKind) -> String { sign(value, load) + kilograms(abs(value)) }
+    public static func liftedKilograms(_ value: Double, load: LiftLoadKind) -> String { sign(value, load) + liftedKilograms(abs(value)) }
+
+    private static func sign(_ value: Double, _ load: LiftLoadKind) -> String {
+        load == .load || value == 0 ? "" : value < 0 ? "\u{2212}" : "+"
     }
 
     /// At most one decimal place, trailing zero dropped, en_GB grouping.
