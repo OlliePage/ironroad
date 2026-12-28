@@ -39,7 +39,7 @@ public struct MapBridge: Equatable, Sendable {
 }
 
 /// A mountain that a run's levels ask for, as the land needs to know it: where along the way it belongs, how tall it is and how
-/// much room its name takes. Which levels have one, how tall and in what words is decided elsewhere, and in one place.
+/// much room its name takes. `LevelMountain` alone decides which there are, how tall and in what words.
 public struct MapPeak: Equatable, Sendable {
     public let id: String
     public let atMetres: Double
@@ -61,6 +61,9 @@ public struct StandingPeak: Equatable, Sendable {
     /// Its flag's height above the summit.
     public static let flag = 40.0
     static let nameHeight = 62.0
+    var tall: Double { rock.width * MapDrawing.all[rock.drawing].tall }
+    /// A rock no higher than this would be hidden by its name, so the name goes under its foot.
+    static let tooLow = 90.0
 }
 
 /// Everything on a page but the way: once laid it stays where it is.
@@ -139,13 +142,18 @@ struct MapLand {
         pines = MapHills(&dice, size: 260)
     }
 
-    /// All of it, from nothing.
+    /// All of it, from nothing. The peaks come tallest first.
     mutating func lay(_ peaks: [MapPeak]) {
         if let paintedLake {
             let lean = [0.6, 3.9, 1.2, 2.0]
             country.water = [.lake(shoreline(round: paintedLake.middle, wide: paintedLake.wide, tall: paintedLake.tall, lean: lean))]
         }
-        for peak in peaks { place(peak) }
+        // One that had to be smaller to find room still stands above those that ask for less.
+        var highest = Double.infinity
+        for peak in peaks {
+            place(peak, noTallerThan: highest)
+            highest = country.peaks.map(\.tall).min() ?? highest
+        }
         placeWater()
         placeIslands()
         placeMountains()
@@ -196,8 +204,8 @@ struct MapLand {
     private static let lone = MapDrawing.places(named: ["pyramid", "fan", "scar", "crown", "headland", "bluff"])
 
     /// Stands a level's mountain as near its place on the way as there is room for it, and smaller only where there is none.
-    /// With no room at all it is left to the strip.
-    mutating func place(_ peak: MapPeak) {
+    /// With no room at all it is left out, and the strip and the finish page still tell its levels.
+    mutating func place(_ peak: MapPeak, noTallerThan highest: Double = .infinity) {
         var dice = MapDice(seed: seed, for: "peak" + peak.id)
         var drawings = Self.lone
         dice.shuffle(&drawings)
@@ -205,7 +213,7 @@ struct MapLand {
         drawings.removeAll { taken.contains($0) }
         for reach in [180.0, 230, 330, 430] {
             for share in [1, 0.92, 0.84, 0.76, 0.68, 0.6] {
-                if let found = nearest(peak, tall: peak.tall * share, to: here, reach: reach, drawings) {
+                if let found = nearest(peak, tall: min(highest, peak.tall * share), to: here, reach: reach, drawings) {
                     country.peaks.append(found)
                     return
                 }
@@ -241,7 +249,8 @@ struct MapLand {
     private func standing(_ peak: MapPeak, on rock: SceneryPiece, near here: PagePoint, reach: Double) -> StandingPeak? {
         let shape = rock.outline, box = PageBox(shape), top = rock.summit, flag = StandingPeak.flag
         let middle = min(max(top.x, box.left + 40), box.right - 40), half = peak.nameWidth / 2
-        let name = PageBox(left: middle - half, top: top.y + 22, right: middle + half, bottom: top.y + 22 + StandingPeak.nameHeight)
+        let under = rock.foot.y - top.y > StandingPeak.tooLow ? top.y + 22 : box.bottom + 4
+        let name = PageBox(left: middle - half, top: under, right: middle + half, bottom: under + StandingPeak.nameHeight)
         let whole = PageBox(left: min(box.left, name.left), top: top.y - flag, right: max(box.right, name.right), bottom: max(box.bottom, name.bottom))
         let page = PageBox(left: 6, top: 6, right: MapPage.width - 6, bottom: height - 6)
         guard page.holds(PagePoint(x: whole.left, y: whole.top)), page.holds(PagePoint(x: whole.right, y: whole.bottom)) else { return nil }

@@ -15,7 +15,7 @@ public struct InkedMapLayout: Equatable, Sendable {
     public let country: MapCountry
     private let seed: UInt64
     /// The peaks asked for, with those there was no room for.
-    private let asked: [String]
+    private let asked: Set<String>
 
     public static func make(course: MapCourse, height: Double, peaks: [MapPeak] = [], seed: UInt64, previous: InkedMapLayout? = nil) -> InkedMapLayout {
         let height = min(4_000, max(300, height.isFinite ? height : 300))
@@ -27,7 +27,7 @@ public struct InkedMapLayout: Equatable, Sendable {
         }
         let isGrowing = !course.isWhole
         // On a new route only the strip shows the levels: nobody knows yet where the road will be.
-        let peaks = isGrowing ? [] : peaks, asked = peaks.map(\.id)
+        let peaks = isGrowing ? [] : peaks, asked = Set(peaks.map(\.id))
         if let before, before.way == laid.way, before.asked == asked { return before }
 
         var land = MapLand(way: laid.way, roads: laid.roads, height: height, seed: seed, tip: isGrowing ? laid.way.points.last : nil,

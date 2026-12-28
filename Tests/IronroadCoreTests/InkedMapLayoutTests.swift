@@ -16,14 +16,24 @@ struct InkedMapLayoutTests {
         map.way.lines.reduce(0) { $0 + MapGeometry.length($1) } / map.page.scale
     }
 
-    /// The twenty routes of the approved sheet, with two levels beside each.
+    /// A first ever run, as Ollie was shown it: 25 levels in five skills.
+    private static func firstRun(_ end: Double) -> [MapPeak] {
+        let gains: [(Skill, Int, Double)] = [(.endurance, 11, 0.62), (.calves, 6, 0.2), (.quads, 5, 0.8), (.conditioning, 4, 0.42), (.hamstrings, 4, 0.95)]
+        let passed = gains.map { LevelPassed(skill: $0.0, level: $0.1, atMetres: end * $0.2) }
+        return LevelMountain.all(start: Dictionary(uniqueKeysWithValues: gains.map { ($0.0, 1) }), passed: passed).map(\.peak)
+    }
+
+    /// The twenty routes of the approved sheet, with a mountain for each of five skills.
     @Test(arguments: MapRoutes.names) func theRoadIsNeverCovered(name: String) throws {
         let course = try Self.whole(name)
         let end = try #require(course.metres.last)
         let seed = UInt64(MapRoutes.names.firstIndex(of: name) ?? 0) + 1
-        let map = InkedMapLayout.make(course: course, height: Self.height, peaks: Self.peaks(at: end * 0.35, end * 0.75), seed: seed)
+        let map = InkedMapLayout.make(course: course, height: Self.height, peaks: Self.firstRun(end), seed: seed)
         #expect(MapRules.breaches(map) == [])
         #expect(MapRules.blanks(map) == [])
+        #expect(map.country.peaks.count == 5)
+        let tall = map.country.peaks.map(\.tall)
+        #expect(zip(tall, tall.dropFirst()).allSatisfy { $0 + 0.5 >= $1 })
         // Nothing jumps: the mark can glide along all of it.
         let steps = zip(map.way.points, map.way.points.dropFirst()).map { $0.distance(to: $1) }
         #expect((steps.max() ?? 0) < 12)
