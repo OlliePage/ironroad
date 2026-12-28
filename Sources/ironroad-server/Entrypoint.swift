@@ -496,7 +496,7 @@ struct Entrypoint {
                 makeCalls: { key in
                     HevyCalls(client: HevyClient(apiKey: key.text, httpClient: client, configuration: .init(waitsWhenBusy: false)))
                 },
-                makeTemplates: storeSet.exerciseTemplates(for:refresh:), logger: logger)
+                makeTemplates: { storeSet.exerciseTemplates(for: $0, refresh: $1) }, logger: logger)
         } else {
             hevyConnections = nil
         }

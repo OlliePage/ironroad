@@ -230,7 +230,7 @@ private func readTemplates(
                 FROM exercise_template
                 WHERE id IN (\(placeholders))
                 """,
-            arguments: [player.rawValue, player.rawValue] + StatementArguments(ids)
+            arguments: StatementArguments([player.rawValue, player.rawValue] + ids)
         )
 
         return try rows.reduce(into: [:]) { result, row in
@@ -305,15 +305,14 @@ private func writeTemplates(
         // A key taken back while Hevy was answering leaves nothing behind it.
         try db.execute(sql: "UPDATE hevy_connection SET exercises_read_at = ? WHERE user_id = ?", arguments: [fetchedAt, player.rawValue])
         guard db.changesCount == 1 else { throw CancellationError() }
-        let theirs = try String.fetchSet(db, sql: "SELECT template_id FROM hevy_custom_exercise WHERE user_id = ?",
-                                         arguments: [player.rawValue])
         let kept = try String.fetchSet(db, sql: "SELECT id FROM exercise_template")
+        let notTheOwners = try String.fetchSet(db, sql: "SELECT DISTINCT template_id FROM hevy_custom_exercise")
         for template in templates {
-            guard let id = template.id, theirs.contains(id) || !kept.contains(id) else { continue }
+            guard let id = template.id, !kept.contains(id) || notTheOwners.contains(id) else { continue }
             try write(template, fetchedAt: fetchedAt, in: db)
             // One that does not say counts as made up, as everywhere else.
-            guard template.isCustom != false, !theirs.contains(id) else { continue }
-            try db.execute(sql: "INSERT INTO hevy_custom_exercise (user_id, template_id, first_read_at) VALUES (?, ?, ?)",
+            guard template.isCustom != false else { continue }
+            try db.execute(sql: "INSERT OR IGNORE INTO hevy_custom_exercise (user_id, template_id, first_read_at) VALUES (?, ?, ?)",
                            arguments: [player.rawValue, id, fetchedAt])
         }
     }

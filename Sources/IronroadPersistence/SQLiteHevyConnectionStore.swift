@@ -38,13 +38,15 @@ public struct SQLiteHevyConnectionStore: HevyConnectionStore {
             let kept = try Self.connection(for: user, in: db)
             if let kept, kept.fingerprint == fingerprint, kept.state == .connected { return kept }
             let now = date.timeIntervalSince1970
+            // The same key, taken again after it had been refused.
+            let since = kept?.fingerprint == fingerprint ? kept?.connectedAt.timeIntervalSince1970 ?? now : now
             try db.execute(sql: """
                 INSERT INTO hevy_connection (user_id, sealed_key, fingerprint, state, connected_at, checked_at) VALUES (?, ?, ?, ?, ?, ?)
                 ON CONFLICT(user_id) DO UPDATE SET
                     sealed_key = excluded.sealed_key, fingerprint = excluded.fingerprint, state = excluded.state,
                     connected_at = excluded.connected_at, checked_at = excluded.checked_at, exercises_read_at = NULL
                 """, arguments: [user.rawValue, sealedKey, fingerprint, HevyConnection.State.connected.rawValue,
-                                 (kept?.fingerprint == fingerprint ? kept?.connectedAt : nil)?.timeIntervalSince1970 ?? now, now])
+                                 since, now])
             guard let saved = try Self.connection(for: user, in: db) else { throw DatabaseError(resultCode: .SQLITE_NOTFOUND) }
             return saved
         }

@@ -46,7 +46,7 @@ actor HevyPlayersService: Service {
     /// Never returns or throws before the server stops, because either would
     /// stop it. By then every set has finished what it was scoring.
     func run() async throws {
-        let (connections, sleep) = (connections, sleep)
+        let (connections, sleep) = (self.connections, self.sleep)
         do {
             try await cancelWhenGracefulShutdown {
                 try await withThrowingTaskGroup(of: Void.self) { group in
@@ -60,7 +60,7 @@ actor HevyPlayersService: Service {
                         for await _ in connections.changes { await self.look() }
                         throw CancellationError()
                     }
-                    try await group.waitForAll()
+                    for try await _ in group {}
                 }
             }
         } catch is CancellationError {
@@ -158,7 +158,8 @@ struct PlayerHevyWork: Sendable {
             try await connect()
             try await withThrowingTaskGroup(of: Void.self) { group in
                 for service in services { group.addTask { try await service.run() } }
-                try await group.waitForAll()
+                // The first to break stops the others with it.
+                for try await _ in group {}
             }
         } catch {
             await runner.drain()

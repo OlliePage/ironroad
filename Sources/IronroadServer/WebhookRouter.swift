@@ -257,8 +257,9 @@ public enum WebhookRouter {
             if let workoutImport {
                 // The server's own Hevy is the owner's. Anybody else has the one
                 // they connected, or none.
-                let hevy: HevyConnectionPayload.State = user == .owner ? .server : try await hevyConnections?.status(for: user).known ?? .none
-                let status = try await workoutImport.status(configured: workoutImportConfigured && hevy != HevyConnectionPayload.State.none, for: user)
+                var hevy = HevyConnectionPayload.State.server
+                if user != .owner { hevy = try await hevyConnections?.status(for: user).known ?? .notConnected }
+                let status = try await workoutImport.status(configured: workoutImportConfigured && hevy != .notConnected, for: user)
                 payload = hevy == .refused ? status.failing(with: .sourceUnavailable) : status
             } else {
                 payload = WorkoutSyncPayload(configured: false)

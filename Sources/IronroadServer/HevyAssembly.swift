@@ -41,7 +41,7 @@ struct HevyAssembly: Sendable {
         for player: UserID, with own: PlayerHevyStores, templates: any ExerciseTemplateProviding, runner: any BackgroundRunner,
         fetchWorkout: @escaping WorkoutImportService.FetchWorkout
     ) -> HevyScoring {
-        let (stores, settings, ownPlayer, now) = (stores, settings, ownPlayer, now)
+        let (stores, settings, ownPlayer, now) = (self.stores, self.settings, self.ownPlayer, self.now)
         // Scoring alone reads both. The importers below ask Hevy what Hevy has.
         let fetchToScore: @Sendable (String) async throws -> HevyWorkout = { workoutID in
             guard LoggedWorkouts.isLoggedHere(workoutID: workoutID) else { return try await fetchWorkout(workoutID) }
@@ -167,10 +167,11 @@ struct HevyAssembly: Sendable {
     /// Everything for a player who gave their own key. The three settings that
     /// switch the owner's importers off switch theirs off too.
     func work(for reader: HevyConnections.Reader, with own: PlayerHevyStores) -> PlayerHevyWork {
-        let (player, calls, stores, now) = (reader.user, reader.calls, stores, now)
+        let (player, calls, stores, now) = (reader.user, reader.calls, self.stores, self.now)
         let runner = DetachedBackgroundRunner()
-        let scoring = scoring(for: player, with: own, templates: stores.playerTemplates.reading { _ in reader.templates }.provider(for: player),
-                              runner: runner, fetchWorkout: calls.workout)
+        let templates = stores.playerTemplates.reading { _ in reader.templates }
+        let scoring = self.scoring(for: player, with: own, templates: templates.provider(for: player), runner: runner,
+                                   fetchWorkout: calls.workout)
         var services: [any Service] = [retry(scoring)]
         var connect: @Sendable () async throws -> Void = {}
         if let store = stores.workoutImport, settings.workoutImportIntervalSeconds > 0 {

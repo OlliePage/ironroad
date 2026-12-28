@@ -32,7 +32,7 @@ extension WebhookRouter {
         @Sendable func hasHevy(_ caller: Caller) async throws -> Bool {
             if caller.user == .owner { return true }
             guard let connections else { return false }
-            return try await connections.status(for: caller.user).known != HevyConnectionPayload.State.none
+            return try await connections.status(for: caller.user).known != .notConnected
         }
 
         players.get("/workout-sources", .read) { _, _, caller -> Response in
