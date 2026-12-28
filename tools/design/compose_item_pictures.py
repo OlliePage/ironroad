@@ -349,14 +349,15 @@ def sizes(lab, alpha):
     return {"": largest.resize((256, 256), Image.LANCZOS), "@2x": largest.resize((512, 512), Image.LANCZOS), "@3x": largest}
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+def main(pictures=PICTURES, summary=__doc__):
+    """Write or check a table of pictures. `draw_item_pictures` shares it."""
+    parser = argparse.ArgumentParser(description=summary.split("\n")[0])
     parser.add_argument("--check", action="store_true", help="compare with the committed pictures instead of writing them")
-    parser.add_argument("item", nargs="*", choices=[[], *PICTURES], help="only these; every one if none is named")
+    parser.add_argument("item", nargs="*", choices=[[], *pictures], help="only these; every one if none is named")
     given = parser.parse_args()
-    check, wrong, items = given.check, [], given.item or list(PICTURES)
+    check, wrong, items = given.check, [], given.item or list(pictures)
     for item in items:
-        for scale, picture in sizes(*PICTURES[item]()).items():
+        for scale, picture in sizes(*pictures[item]()).items():
             path = image_path(SHIPPED, item, scale)
             listing = path.parent / "Contents.json"
             if not check:

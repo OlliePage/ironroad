@@ -5,7 +5,7 @@
 # fail. Each of these needs commissioned art, approval and a native export
 # first; the app draws the bronze box for them meanwhile.
 
-# Weapons, armour, food and potions from the fight drop table.
+# Weapons and armour from the fight drop table.
 moor_cudgel
 rusted_dirk
 pitch_torch
@@ -20,12 +20,8 @@ ash_king_brand
 chain_hauberk
 chain_coif
 chain_leggings
-bread
-stew
-pie
 
-# Capes, scarves and rewards from the diaries and visitors.
-lotus_band
+# Two visitors' rewards.
 llama_wool_scarf
 willow_wreath
 

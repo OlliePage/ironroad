@@ -1,11 +1,11 @@
-# Diary and visitor rewards, and the three draughts · v1
+# Diary and visitor rewards, the food and the draughts · v1
 
 29 December 2026 · in the app (AD-057) · **Ollie has not looked at these yet**
 
-These eleven items were a plain box in the bag. Each picture is made from an approved one:
-the drawing is the source's own, the colours change, and most gain one detail. Only the
-sea glass is drawn from nothing. Each was judged beside the bag's own pictures, on the bag's
-tiles, at the size the bag shows it.
+These fifteen items were a plain box in the bag. Eleven are made from an approved picture: the
+drawing is the source's own, the colours change, and most gain one detail (only the necklace's
+sea glass is new). Four are drawn from nothing, because no approved picture is near enough. Each
+was judged beside the bag's own pictures, on the bag's tiles, at the size the bag shows it.
 
 They went in under Ollie's words of 28 December, 23:16: "you can decide and ship". To take one
 out, delete its image set and put its id back in `Tests/Allowlists/catalogue-art-gaps.txt`; the
@@ -25,12 +25,20 @@ bag then shows the box again.
 | `hawkeye_tonic` | Hawkeye Tonic | Bonus XP Potion (shipped) | Teal glass |
 | `stoneskin_draught` | Stoneskin Draught | Red Mist Draught | Grey liquid |
 
+| Item id | Picture | Drawn from nothing |
+|---|---|---|
+| `lotus_band` | Lotus Ring | A gold band and a pink lotus |
+| `bread` | Bread | A cut loaf, on the approved whey paper turned to striped linen |
+| `stew` | Stew | A wooden bowl of meat, potato, carrot and peas, with a spoon |
+| `pie` | Pie | A berry pie in a tin dish |
+
 Sources marked shipped are in `Apps/Shared/SkillAssets.xcassets/Items`; the rest are in
 `design/items/approved/armoury-runtime-v1`. No image model was used, so there is no prompt.
 
 The 256, 512 and 768 px pictures live in `Apps/Shared/SkillAssets.xcassets/Items/Item_<id>.imageset/`.
-Make them again with `python3 tools/design/compose_item_pictures.py`; add `--check` to prove the
-committed files still match their sources, or name an item to do only that one.
+Make them again with `python3 tools/design/compose_item_pictures.py` and, for the four,
+`python3 tools/design/draw_item_pictures.py`; add `--check` to prove the committed files still match
+their sources, or name an item to do only that one.
 
 Waller's Ring (`quarryman_ring`) and the Gatepost Sash (`ironbelly_sash`) are not made here. They
 come from `design/concepts/random-events/2026-12-28-visitor-choices` (AD-056).
@@ -50,3 +58,7 @@ The pictures as they went in, by the hash of the 768 px file:
 | Strength Draught | `09a06d3e2b88a4105cc9cebc3ef8b2af835abc5cbd039399ea378a665c587cf8` |
 | Hawkeye Tonic | `c132dc789a408915d0678756e7a2a93741ba660f8de5ff7e9244cde0a7bfac29` |
 | Stoneskin Draught | `80eab357d2786adf22da995431c1604f4e7170bff428b74118b0b2c866c1a5bb` |
+| Lotus Ring | `44e063e7c184fc39223851d321a6f1c75f453f0f05b3a65f43c696382363dba9` |
+| Bread | `a5c34d9c1ba4bce65686c59986086e616d63feba5aa12e5a4b111f6f5c68468e` |
+| Stew | `02d0b7a424c959bab9754ae3e667ae0e8472e576e5c72cee6fd11841b45bc11e` |
+| Pie | `122f590e842f729a643c60b1861419103eda7ad6780dfa9b31fdf545055c1754` |
