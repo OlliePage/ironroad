@@ -26,6 +26,24 @@ claim a node again once it is merged:
 2. `sh-train-pad-beside` (M; depends on the first): the iPad's end, through the iPhone nearby, Task 4b. Released `dark` in the same way.
 3. `sh-train-watch-beside` (M; depends on the second): the screens and the release, Tasks 5 to 7.
 
+## Corrected against the code of 28 December 2026
+
+Where this section and a task below differ, this section wins.
+
+- **Dates in place of a count.** `BesideState.activeSeconds` said nothing of when it was counted, and changed every second. `countsFrom`
+  takes its place: the time shown is the time since that instant, and `activeSeconds(at:)` works it out. `ActiveClock` gives it and `pausedAt`.
+- **Who numbers the messages.** The link does, as each one goes out (`numbered`), so the numbers go up after the app has been closed too.
+  A screen makes a `BesideState` from the `LiveWorkout` or the `RunBody` and leaves `revision` alone.
+- **`BesideState.nothing`** (no workout ID, `ended`) is what an iPhone with no workout answers. A mirrored session does not say whose it is.
+- **`BesideLinkState`** stands outside the protocol, because Swift has no types inside protocols. The protocol gains `latest`, and `heart(at:)`
+  gives the reading while it is ten seconds old at most.
+- **`WatchWorkoutKind` was never built.** The code says `WorkoutRecordingKind?`, where nil is a lift, and so do `asked` and `BesideState.recording`.
+- **Health refused on the Watch.** Without leave to save workouts Apple gives no session, so there is no link and no page: the Watch does not help,
+  and the iPhone hears nothing. Leave to read the heart is another question, whose answer Apple keeps from the app. With that refused the
+  helper goes on, and its page says "No heart rate. Allow it in the Health app." when none has come for 30 seconds.
+- **The trial** on paired simulators had not been held when this was written. What it must settle is in the pull request of
+  `sh-train-beside-link`. Apple's part stands behind `WatchCalling` on the iPhone and `WatchWorkoutKeeping` on the Watch.
+
 ## Constraints
 - **The boards are a contract** (Ollie, 27 December 2026): `design/contract/train/README.md`. Take sizes, colours, words and timings
   from `source/`. Where this plan and a board differ, the board wins. A fresh agent who built none of it compares each screen; the
