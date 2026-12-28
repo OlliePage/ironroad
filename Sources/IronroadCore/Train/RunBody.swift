@@ -116,6 +116,9 @@ public struct RunBody: Codable, Sendable, Equatable {
     /// asked for and not needed, because it earns nothing (Ollie, 28 December 2026). A stretch goes nowhere.
     public var needsDistance: Bool { !hasDistance && !isPaidByPower && stretches == nil }
 
+    /// Finish was pressed, and there is something to pay: a second at least, or of a stretch a second held.
+    public var canBeSaved: Bool { finishPressedAt.map { paidSeconds(at: $0) >= 1 } == true && !needsDistance }
+
     /// When it ended, if Finish has been pressed, or now.
     public func end(at now: Date) -> Date { finishPressedAt ?? now }
 

@@ -1024,6 +1024,59 @@ struct LiveRunTests {
         await late.discard()
     }
 
+    @Test("Left in a pause all night it ended half an hour into it, for what was held, and can still go on to its end")
+    func stretchLeftInAPause() async throws {
+        let device = Device(), run = await stretching(device)
+        pass(device, run, to: 25)
+        run.pause()
+        device.now += 10 * 3_600
+        let again = device.open()
+        await again.load()
+        await again.finish()
+        #expect(again.body?.finishPressedAt == Self.start + 1_825 && !again.asksHowLong && again.body?.paidSeconds(at: device.now) == 20)
+        again.keepGoing()
+        #expect(again.body?.stretches?.index == 0 && device.notice.endsAt == device.now + 30)
+        // 25 seconds of this hold are left, and the seven after it.
+        device.now += 380
+        again.tick()
+        #expect(again.isFinishing && again.body?.finishPressedAt == device.now)
+        await again.save()
+        #expect(try device.server.submissions().map(\.activeSeconds) == [360])
+    }
+
+    @Test("Finished while still getting into the first pose, there is nothing to save, and it can go on")
+    func nothingHeldYet() async throws {
+        let device = Device(), run = await stretching(device)
+        pass(device, run, to: 4)
+        await run.finish()
+        await run.save()
+        #expect(run.isFinishing && run.unsent.isEmpty && device.server.runs.isEmpty && device.kept("run-").isEmpty)
+        run.keepGoing()
+        #expect(run.body?.stretches?.index == 0 && !run.isFinishing)
+        await run.discard()
+        #expect(device.kept("draft").isEmpty)
+    }
+
+    @Test("With no signal from START on, and closed before Save and after it, a stretch is sent once when there is one")
+    func stretchWithNoSignal() async throws {
+        let device = Device()
+        device.server.answer = .noSignal
+        let run = await stretching(device)
+        pass(device, run, to: 400)
+        let again = device.open()
+        await again.load()
+        #expect(again.isFinishing && again.body?.figures == nil)
+        await again.save()
+        #expect(again.saved == .waitingForSignal && again.unsent.count == 1)
+        let last = device.open()
+        await last.load()
+        device.server.answer = .ok
+        await last.sendUnsent()
+        await last.sendUnsent()
+        #expect(last.unsent.isEmpty && device.server.tracks.isEmpty)
+        #expect(try device.server.submissions().map(\.activeSeconds) == [360])
+    }
+
     @Test("Pause gives the hold back after five seconds, Skip keeps what was held, and Finish pays that")
     func stretchPausedAndSkipped() async throws {
         let device = Device(), run = await stretching(device)
