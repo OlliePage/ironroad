@@ -85,8 +85,8 @@ struct WatchRoutineListScreen: View {
 
     private func refreshButton(_ scale: WatchBoardScale) -> some View {
         Button { Task { await train.refreshFromHevy() } } label: {
-            Image(systemName: "arrow.triangle.2.circlepath")
-                .font(.system(size: scale(17), weight: .bold))
+            WatchTrainTurning().stroke(Color(hex: 0xFFE7B0), style: .init(lineWidth: scale(2.4), lineJoin: .miter))
+                .frame(width: scale(17), height: scale(17))
                 .rotationEffect(.degrees(turn))
         }
         .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 38, height: 38, corner: 19))

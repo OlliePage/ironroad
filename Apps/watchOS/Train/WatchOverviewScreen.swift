@@ -8,7 +8,7 @@ struct WatchOverviewScreen: View {
 
     var body: some View {
         if train.isAskingToDiscard, let workout = train.workout {
-            WatchDiscardScreen(sets: workout.setsDone, xp: train.store.reading.map { XPFormat.whole($0.total) },
+            WatchDiscardScreen(sets: workout.setsDone, xp: train.store.reading?.total,
                                discard: { Task { await train.discard() } }, keep: { train.isAskingToDiscard = false })
         } else if let page = train.presentation() {
             WatchTrainPage { scale in
@@ -44,6 +44,7 @@ struct WatchOverviewScreen: View {
             Text(page.workout.title)
                 .font(IronroadStyle.gameFont(size: scale(20)))
                 .foregroundStyle(WatchTrainColour.heading)
+                .lineLimit(2).minimumScaleFactor(0.6)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(alignment: .firstTextBaseline) {
                 IronroadStyle.numberText(page.reading == nil ? WorkoutLogCopy.xpWaiting : "\(XPFormat.whole(page.workout.shownXP)) XP",
@@ -113,7 +114,7 @@ struct WatchTrainActions: View {
 
 struct WatchDiscardScreen: View {
     let sets: Int
-    let xp: String?
+    let xp: Double?
     let discard: () -> Void
     let keep: () -> Void
 
@@ -123,7 +124,7 @@ struct WatchDiscardScreen: View {
                 .font(IronroadStyle.gameFont(size: scale(22)))
                 .foregroundStyle(WatchTrainColour.cream)
                 .placed(scale, 4, 58, 200, 26)
-            IronroadStyle.wordsText(WorkoutLogCopy.willGo(sets: sets, xp: xp), size: scale(16))
+            IronroadStyle.wordsText(WorkoutLogCopy.willGo(sets: sets, xp: xp.map(XPFormat.whole)), size: scale(16))
                 .foregroundStyle(WatchTrainColour.quiet)
                 .placed(scale, 4, 88, 200, 20)
             Button(WorkoutLogCopy.discard, action: discard)

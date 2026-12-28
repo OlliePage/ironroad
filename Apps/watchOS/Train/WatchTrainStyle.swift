@@ -182,6 +182,25 @@ struct WatchTrainTick: Shape {
     }
 }
 
+/// Two curved arrows, each after the other: the routines are being read again.
+struct WatchTrainTurning: Shape {
+    func path(in rect: CGRect) -> Path {
+        let centre = CGPoint(x: rect.midX, y: rect.midY), radius = min(rect.width, rect.height) / 2
+        func point(_ degrees: Double, _ reach: Double) -> CGPoint {
+            CGPoint(x: centre.x + radius * reach * cos(degrees * .pi / 180), y: centre.y + radius * reach * sin(degrees * .pi / 180))
+        }
+        return Path { path in
+            for start in [200.0, 20] {
+                path.move(to: point(start, 1))
+                path.addArc(center: centre, radius: radius, startAngle: .degrees(start), endAngle: .degrees(start + 130), clockwise: false)
+                path.move(to: point(start + 100, 1.4))
+                path.addLine(to: point(start + 134, 1))
+                path.addLine(to: point(start + 92, 0.56))
+            }
+        }
+    }
+}
+
 struct WatchTrainArrow: Shape {
     let isForward: Bool
 

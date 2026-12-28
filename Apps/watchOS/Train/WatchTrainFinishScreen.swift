@@ -18,7 +18,7 @@ struct WatchTrainFinishScreen: View {
             WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: WorkoutFinishSummary.order(finish.workout, finish.figures)),
                              since: train.resultAt ?? .now, time: train.time) { leave(outcome) }
         } else if train.isAskingToDiscard {
-            WatchDiscardScreen(sets: finish.workout.setsDone, xp: finish.reading.map { XPFormat.whole($0.total) },
+            WatchDiscardScreen(sets: finish.workout.setsDone, xp: finish.reading?.total,
                                discard: { Task { await train.discard() } }, keep: { train.isAskingToDiscard = false })
         } else {
             WatchTrainPage { scale in
