@@ -11,7 +11,8 @@ extension RunBody {
         guard metres != nil || !isLooking else { return [] }
         let metres = metres, seconds = clock.raceSeconds(at: now), active = clock.activeSeconds(at: now)
         let speed = pace.pace.map { 1_000 / $0 } ?? JourneyKit.kit(for: activity).usualSpeed
-        return race?.read(metres: metres, raceSeconds: seconds, activeSeconds: active, speed: speed, ahead: ahead, reached: reached) ?? []
+        return race?.read(metres: metres, raceSeconds: seconds, activeSeconds: active, speed: speed, measuredAt: measuredAt, ahead: ahead,
+                          reached: reached) ?? []
     }
 
     /// The same, with the levels by the XP on screen.
@@ -34,6 +35,8 @@ extension RunBody {
 
     public mutating func resumeRace(at now: Date) {
         let seconds = clock.raceSeconds(at: now)
+        // You stood still, so the last figure is true until now.
+        if measuredAt != nil { measuredAt = seconds }
         race?.resume(atRaceSeconds: seconds)
     }
 

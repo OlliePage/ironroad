@@ -19,6 +19,8 @@ final class RunsToRace {
             .appendingPathComponent("Ironroad/RunsToRace", isDirectory: true)
         var defaults = UserDefaults.standard
         var now: () -> Date = Date.init
+        /// The Watch keeps fewer.
+        var mostRuns = 1_000
     }
 
     private struct Kept: Codable {
@@ -26,8 +28,6 @@ final class RunsToRace {
         var runs: [RunHistoryItem] = []
         var tracks: [String: ActivityTrackPayload] = [:]
     }
-
-    static let mostRuns = 1_000
 
     let activity: ActivityType
     /// Nil for "No distance".
@@ -100,7 +100,7 @@ final class RunsToRace {
             guard let page = try? await client.activityHistory(kind: activity, limit: RunHistoryPayload.limits.upperBound, before: next) else { return }
             runs += page.items
             next = page.next
-        } while next != nil && runs.count < Self.mostRuns
+        } while next != nil && runs.count < services.mostRuns
         kept.runs = runs
         let known = Set(runs.map(\.id))
         kept.tracks = kept.tracks.filter { known.contains($0.key) }

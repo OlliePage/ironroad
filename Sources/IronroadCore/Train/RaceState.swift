@@ -81,6 +81,10 @@ public struct RaceState: Codable, Sendable, Equatable {
     public static let duskSeconds = 0.3
     /// Fireworks last this long, one level's after another's.
     public static let burstSeconds = 2.35
+    /// The Watch hears how far it has gone every few seconds, and between two
+    /// figures the ghost must not seem to get away. After this long without
+    /// one you may have stopped.
+    public static let runsOn = 6.0
 
     public let activity: ActivityType
     public let plannedMetres: Double?
@@ -92,7 +96,10 @@ public struct RaceState: Codable, Sendable, Equatable {
     public private(set) var isPaused = false
     private var metres = 0.0
     private var glide = RoadGlide()
-    private var passedAt: Double?
+    /// Race time at the moment you last went past. Nil once the ghost has been changed.
+    public private(set) var passedAt: Double?
+    /// Race time of the last reading the gap was told by, where they are seconds apart.
+    private var toldAt: Double?
     private var bursts: [Burst] = []
     private var slide: Slide?
     /// When you last stopped or went on.
@@ -111,9 +118,10 @@ public struct RaceState: Codable, Sendable, Equatable {
 
     /// A reading, about once a second. `speed` is metres a second just now.
     /// `metres` is nil while nothing measures it, and the road then goes by the
-    /// pace that was set, or an ordinary one.
+    /// pace that was set, or an ordinary one. `measuredAt` is the race time at
+    /// which `metres` was true, where that is not now.
     @discardableResult
-    public mutating func read(metres: Double?, raceSeconds: Double, activeSeconds: Double, speed: Double,
+    public mutating func read(metres: Double?, raceSeconds: Double, activeSeconds: Double, speed: Double, measuredAt: Double? = nil,
                               ahead: [LevelAhead] = [], reached: [(skill: Skill, level: Int)] = []) -> [LevelPassed] {
         guard let metres else {
             guard !isMeasured else { return [] }
@@ -127,8 +135,11 @@ public struct RaceState: Codable, Sendable, Equatable {
             isMeasured = true
         }
         self.metres = max(self.metres, metres)
-        glide.read(metres: self.metres, at: raceSeconds, speed: isPaused ? 0 : speed)
-        if let gap = gap(at: raceSeconds), lead.update(gap: gap, raceSeconds: raceSeconds) == .passed { passedAt = raceSeconds }
+        let old = measuredAt.map { max(0, raceSeconds - $0) } ?? 0, isQuiet = old >= Self.runsOn
+        if !isQuiet { glide.read(metres: self.metres + (isPaused ? 0 : speed * old), at: raceSeconds, speed: isPaused ? 0 : speed) }
+        let isNews = measuredAt == nil || measuredAt != toldAt || isQuiet
+        toldAt = measuredAt
+        if isNews, let gap = gap(at: isQuiet ? raceSeconds : raceSeconds - old), lead.update(gap: gap, raceSeconds: raceSeconds) == .passed { passedAt = raceSeconds }
         let passed = stones.update(metres: self.metres, ahead: ahead, reached: reached)
         for level in passed {
             // Two at once go up one after the other.

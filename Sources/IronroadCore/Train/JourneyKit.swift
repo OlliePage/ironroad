@@ -14,6 +14,13 @@ public enum PaceUnit: Sendable, Equatable {
         return min(max(next, Self.limits.lowerBound), Self.limits.upperBound)
     }
 
+    /// The same, stopping on the way at `own`: the pace of the ghost you were running with, which the Watch's crown must be able to go back to.
+    public func stepped(_ seconds: Double, isFaster: Bool, stoppingAt own: Double?) -> Double {
+        let next = stepped(seconds, isFaster: isFaster)
+        guard let own = own?.rounded(), Self.limits.contains(own), min(seconds.rounded(), next) < own, own < max(seconds.rounded(), next) else { return next }
+        return own
+    }
+
     public func metresPerSecond(_ seconds: Double) -> Double { 1_000 / seconds }
 
     /// "5:30".
