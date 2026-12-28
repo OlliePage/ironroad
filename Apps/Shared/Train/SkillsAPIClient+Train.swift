@@ -38,6 +38,9 @@ extension SkillsAPIClient {
         ], energy: energy)
     }
 
+    /// Every exercise a workout may take.
+    func trainExercises() async throws -> TrainExerciseListPayload { try await read(["train", "exercises"], [], energy: nil) }
+
     /// Sends a finished workout as the exact bytes it was kept as, so that a
     /// second try is the same workout to the server.
     func saveLoggedWorkout(body: Data) async throws -> LoggedWorkoutReceipt {

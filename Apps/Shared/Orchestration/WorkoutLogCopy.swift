@@ -194,7 +194,7 @@ public enum WorkoutLogCopy {
                          distanceMetres: set.distanceMetres), kind: kind)
     }
 
-    private static func reps(_ count: Int) -> String { count == 1 ? "1 rep" : "\(count) reps" }
+    static func reps(_ count: Int) -> String { count == 1 ? "1 rep" : "\(count) reps" }
 
     /// As the set table writes them: weight added has a plus, help a minus, and
     /// nothing added or taken off is a plain body-weight set.
@@ -225,7 +225,7 @@ public enum WorkoutLogCopy {
          advice(.takeOff(10)), advice(.justTheBar), advice(.inEachHand(28)),
          xp, moreThanLastTime("879"), bestOneRepMax, struck, beatLastTime, best(104), newBests(2),
          kinetics(3), openTheChest,
-         plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)]
+         plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)] + exerciseList
     }
 
     /// Registers this table under `workoutLog`, the same way

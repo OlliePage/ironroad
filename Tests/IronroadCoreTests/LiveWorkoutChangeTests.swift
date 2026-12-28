@@ -21,7 +21,7 @@ struct LiveWorkoutChangeTests {
 
     @Test("Nothing logged: as many sets as were left, with its own last weights, in the same place")
     func swapWhole() throws {
-        var workout = TrainSample.workout([.init("a", sets: 2), .init("bench", sets: 4, kilograms: 60), .init("c", sets: 1)])
+        var workout = TrainSample.workout([.init("a", sets: 2), .init("bench", sets: 4, rest: 150, kilograms: 60), .init("c", sets: 1)])
         workout.setKind("warmup", .init(block: workout.blocks[1].id, row: workout.blocks[1].rows[0].id))
         let press = Self.listing("press", last: [Self.set(20, 12, "warmup"), Self.set(40, 12), Self.set(38, 11)])
         try workout.log(.repetitions(10), at: at(0))
@@ -30,6 +30,8 @@ struct LiveWorkoutChangeTests {
         #expect(outcome == .replaced(block: workout.blocks[1].id) && workout.blocks.map(\.templateID) == ["a", "press", "c"])
         #expect(workout.blocks[1].rows.map(\.set) == [Self.set(40, 12), Self.set(38, 11), Self.set(38, 11)])
         #expect(workout.current?.block == workout.blocks[1].id && workout.rest == rest)
+        workout.price(figures("press", rest: 60))
+        #expect(workout.blocks[1].restSeconds == 150 && workout.unpriced == nil)
         #expect(throws: LiveWorkoutError.cannotChange) { try workout.swap(block: UUID(), for: press) }
     }
 

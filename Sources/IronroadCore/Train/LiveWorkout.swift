@@ -59,6 +59,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         /// Sets done in this place before it took over from another exercise,
         /// so that a superset's turns go on. Optional, as older drafts have none.
         var doneBefore: Int?
+        /// It joined with no figures, so its rest may still come with them.
+        var awaitsRest: Bool?
 
         public init(id: UUID, templateID: String, title: String, notes: String?, supersetID: Int?, restSeconds: Int,
                     rows: [SetRow]) {

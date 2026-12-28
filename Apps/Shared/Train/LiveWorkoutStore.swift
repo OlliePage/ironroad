@@ -133,11 +133,14 @@ final class LiveWorkoutStore {
     @ObservationIgnored private var scope: String
     /// How many times this workout has been written.
     @ObservationIgnored private var revision = 0
-    @ObservationIgnored private let services: Services
+    @ObservationIgnored let services: Services
+    /// Every exercise there is, to change one for or to add.
+    let exerciseList: TrainExerciseListStore
 
     init(_ services: Services) {
         self.services = services
         outbox = WorkoutOutbox(services)
+        exerciseList = TrainExerciseListStore(services)
         scope = services.scope()
         parts = Self.keptParts(scope, in: services.defaults)
         load()
@@ -164,6 +167,7 @@ final class LiveWorkoutStore {
     /// is written.
     func load() {
         guard services.isReady, canLog else { return }
+        exerciseList.load()
         if home == nil { home = services.files.keptHome(scope: scope) }
         outbox.load(scope: scope)
         if let workout {
@@ -647,7 +651,10 @@ final class LiveWorkoutStore {
         guard try mayStart() else { return }
         let payload = try await payload(routineID: routineID)
         guard try mayStart() else { return }
-        let started = LiveWorkout(payload, id: UUID(), at: now)
+        begin(LiveWorkout(payload, id: UUID(), at: now))
+    }
+
+    func begin(_ started: LiveWorkout) {
         write(started)
         showFigures(started)
         workout = started
@@ -655,7 +662,7 @@ final class LiveWorkoutStore {
 
     /// Whether another workout may begin. Throws when there is one on the disk
     /// that this app cannot open.
-    private func mayStart() throws -> Bool {
+    func mayStart() throws -> Bool {
         load()
         if let problem, problem == .fromANewerApp || problem == .couldNotOpen { throw problem }
         return workout == nil

@@ -17,12 +17,14 @@ final class TrainPlace {
         case typedHold(LiveWorkout.RowReference)
         /// The question on the finish.
         case discard
+        /// The list of exercises, for one in place of this, or for more.
+        case swap(UUID), addExercises
 
         /// The set it is about.
         var row: LiveWorkout.RowReference? {
             switch self {
             case .weight(let row), .kind(let row), .entry(let row, _), .typedHold(let row): row
-            case .discard: nil
+            case .discard, .swap, .addExercises: nil
             }
         }
     }

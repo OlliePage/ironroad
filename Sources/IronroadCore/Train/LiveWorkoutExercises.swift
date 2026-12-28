@@ -45,7 +45,8 @@ extension LiveWorkout {
             }
             return same.with { $0.kind = set.kind }
         }
-        var new = join(listing, sets: sets, supersetID: old.supersetID, makeID: makeID)
+        // The rest was planned for this place, whatever is done in it.
+        var new = join(listing, sets: sets, supersetID: old.supersetID, makeID: makeID).with(supersetID: old.supersetID, restSeconds: old.restSeconds)
         if old.loggedCount == 0 {
             blocks[index] = new
         } else {
@@ -65,8 +66,10 @@ extension LiveWorkout {
         let added = listings.map { listing in
             let new = LoggedSet(kind: "normal", repetitions: listing.entryKind.countsRepetitions ? Self.usualRepetitions : nil)
             let last = listing.last?.sets ?? []
-            return join(listing, sets: last.isEmpty ? Array(repeating: new, count: listing.entryKind == .distance ? 1 : 3) : last,
-                        supersetID: nil, makeID: makeID)
+            var block = join(listing, sets: last.isEmpty ? Array(repeating: new, count: listing.entryKind == .distance ? 1 : 3) : last,
+                             supersetID: nil, makeID: makeID)
+            if unpriced?.contains(listing.id) == true { block.awaitsRest = true }
+            return block
         }
         blocks += added
         // With nothing else left to do, the first of them is next.
@@ -100,7 +103,7 @@ extension LiveWorkout {
         exercises[place] = figures.lastSets.isEmpty ? figures.with(last: exercises[place]) : figures
         self.figures = TrainFiguresPayload(player: self.figures.player, exercises: exercises)
         guard let rest = figures.restSeconds else { return }
-        for index in blocks.indices where blocks[index].templateID == figures.templateID && blocks[index].loggedCount == 0 {
+        for index in blocks.indices where blocks[index].templateID == figures.templateID && blocks[index].awaitsRest == true {
             blocks[index] = blocks[index].with(supersetID: blocks[index].supersetID, restSeconds: rest)
         }
     }
