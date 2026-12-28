@@ -1,0 +1,160 @@
+# One routine library, and one screen to choose from it
+
+**Date:** 2026-12-28. **Status:** waiting for Ollie's approval; nothing is built.
+**Roadmap:** `in-routine-library`, then `sh-one-routine-screen`.
+**Pictures:** `design/concepts/2026-12-28-one-routine-screen/`.
+
+## What Ollie asked for
+
+Choosing a routine to plan the week and choosing one in TRAIN look like two different things. Ollie, 28 December 2026:
+
+- "They should ultimately be two routes into the same interface and they just surface in different ways."
+- "Actually the core of it sits on Iron Road such that the user can select any routine in that library and actually start
+  doing it natively on the app (rather than it just being a representation of what's on the third-party app)."
+- Shown three ways to keep the library, Ollie chose **"Iron Road owns it"**: a one-off copy, then updates from Hevy
+  that never undo a change made here.
+
+## Why
+
+The two moments ask one question: which routine?
+
+- **Planning the week** asks it early: what should my week look like, and what would it earn me? It ends with a plan.
+- **Training** asks it in the gym. If the plan has answered it, TRAIN should not ask again. It ends with a workout started.
+
+## How it is today
+
+Planning and TRAIN already read one list on the server: Hevy's routines as last read, with the player's own in it. Any
+of them can be started in Ironroad. But every read of Hevy replaces that copy, so a routine deleted there is lost here,
+a changed connection empties the list, and only Hevy can make a folder. A routine changed here is already the player's
+own and safe. Deleting that version brings Hevy's back.
+
+# Part 1: the library
+
+1. **One copy, once.** Every routine and folder from Hevy becomes Ironroad's own. It happens by itself after the
+   release. Names, folders, order, last times and saved plans stay the same. Routines already changed here stay as they
+   are.
+2. **After that, Hevy only adds.** The round-arrow button beside the search box updates from Hevy, in planning, in TRAIN
+   and on the Watch. It never runs by itself.
+
+| What happened | In Ironroad |
+|---|---|
+| New in Hevy | Added, in its folder |
+| Changed in Hevy, not here | Updated |
+| Changed here, not in Hevy | Yours stays |
+| Changed in both | Yours stays, and Hevy's is offered |
+| Deleted in Hevy | Stays |
+| Deleted here | Does not come back, even if Hevy's changes later |
+| Moved to another folder in Hevy, not moved here | Moves |
+| Moved here | Stays where you put it |
+
+3. **It says what it did:** "2 added, 1 updated", or "Nothing new in Hevy". If Hevy does not answer, the list stays and
+   a line says so. A half-finished read changes nothing.
+4. **Changed in both.** The row says "Newer in Hevy". The routine's page offers a look at Hevy's version, with two
+   buttons: **Keep mine** and **Use Hevy's**. Keep mine is not asked again until Hevy's changes again. Use Hevy's has
+   Undo for six seconds, and from then on the routine follows Hevy again.
+5. **Any routine can be changed, moved or deleted,** wherever it came from. Moving offers the folders there are, no
+   folder, or a new one. Deleting has Undo for six seconds, as now. A folder with nothing in it goes.
+6. **The Hevy badge means "came from Hevy".** It stays after a change.
+7. **Nothing is ever sent to Hevy.** Without Hevy, everything here still works.
+8. **One XP figure for a routine, everywhere.** Today planning works it out from the weights saved in Hevy, and TRAIN from
+   the weights last lifted. Both will use the weights START offers, which are the ones last lifted. So some of planning's
+   figures change on the day of the release, and some that say "?" may gain one. A plan already saved keeps its figure.
+9. **A weight alone is not a newer version.** START offers the weight last lifted, so a routine that differs from Hevy's
+   only in its weights never says "Newer in Hevy".
+
+This replaces three rules of `2026-12-27-train-in-ironroad-design.md`, "Making a routine": that Hevy's version comes back
+when yours is deleted, that a routine still Hevy's cannot be deleted, and that a changed one loses its badge. It also
+brings folders forward from its version 2.
+
+# Part 2: the screen
+
+"Your routines" is one screen, opened from a day in the week and from the TRAIN tab. It opens in place, inside the
+app's frame; planning's pop-up goes. The folders, search, past sessions, XP, levels in reach and New routine are the
+same in both. These differ:
+
+| | Planning | Training |
+|---|---|---|
+| Line at the top | ADD TO MONDAY 28 | TRAIN NOW |
+| Already ticked | Nothing | Today's planned workout |
+| How many | Several | One |
+| Main button | Add to Monday | START |
+| Also there | Back to the week | Run |
+
+1. **What TRAIN ticks.** The first workout planned for today that is not done. With none, the routine done longest ago,
+   as now. The row says why: "Planned for today" or "Longest since you did it". The list opens with it in view.
+2. **Two workouts in one day.** Each workout you finish settles one planned workout: the one it was started from, or else
+   the first still waiting. The other stays planned until the day ends. **This changes a rule:** today one finished gym
+   workout settles everything planned that day, so the second disappears from the week, Home and the reminders.
+3. **START does what was planned.** It begins the routine as it is now, with any sets, reps or weights changed for that day
+   on top, and the row's XP counts them. Those changes follow the routine by the rule planning's "Update" already has. If
+   the routine has been deleted since, it still shows on its day, from the plan's own copy.
+4. **THIS WEEK in TRAIN** is the week if the ticked workout is done now. A different one counts in place of today's plan.
+5. **The arrow** opens the same routine page from both. Its button says Add to Monday or START.
+6. **What goes from TRAIN.** The big card, the Routines tile and the separate Routines page. The card's exercises, sets,
+   minutes and "Last time 42,646 XP" are on the routine's page. On iPad they stay in view beside the list.
+7. **Past sessions** are in both. In TRAIN, a past lifting workout starts with the same exercises, sets and reps, and the
+   weights last lifted. If it was done from a routine still in the library, it counts as doing that routine again. A past
+   run opens the run screen with that run to race. One that Ironroad cannot record, such as a swim, can be planned; in
+   TRAIN its START is dimmed and a line says why.
+8. **A player with no routines** sees Push, Pull and Legs in both. Today planning does not show them.
+9. **No signal.** TRAIN still opens with the last list and starts a workout, as now. That includes changes made for the day.
+10. **iPad.** The list is on the right in both. On the left is the week, or the ticked routine with the levels in reach.
+11. **Watch.** Its list keeps its look. It reads the same library, and ticks and starts by rules 1 to 3.
+
+# For whoever builds it
+
+## Approaches
+
+| | What it means | Trade-off |
+|---|---|---|
+| **Ironroad owns it, Hevy adds** (chosen) | A copy, then a merge by the table above | Most work: it must know what changed on each side |
+| Copy once, then stop | The same copy and no merge | Simple, but nothing later in Hevy ever arrives |
+| Leave it as it is | Hevy's copy with changed ones laid over it | No work, but Hevy still decides what is there |
+
+For the screen, one shared screen was chosen over keeping TRAIN's big card above a shared list. Ollie found the two
+versions side by side confusing, and wants one interface.
+
+## What must hold
+
+- **Build on what is there.** `RoutineDocument` with `sourceRoutineID`, `train_routine` and `OwnRoutineAdapter` already
+  keep a routine that stands in for Hevy's, and find it by either ID. The copy is that, for every routine.
+- **"Changed" needs a third copy.** Keep what Hevy last sent for each routine, so a change here and a change there can be
+  told apart. A folder move counts separately from a change to the routine.
+- **History stays joined.** Last done, last XP, offered weights and plans are found under Hevy's ID and title today, and
+  must still be found.
+- **Plans stay quiet.** After the first copy, no plan may say its routine has a newer version when nothing changed.
+- **The limit of 100 routines** applies to making one, never to the copy or an update.
+- **Older apps keep working,** on the iPhone and the Watch, until they are updated. Their folder IDs are numbers.
+- **One player's library is theirs alone.** Only the owner's Hevy is read until friends can connect their own
+  (`pl-hevy-per-user`).
+- **The new controls follow TRAIN's switch.** Until a player may lift in TRAIN, which today is only the owner, planning
+  shows them no New routine, move, delete or ready-made routines.
+- **A way back.** Hevy's own saved copy is left as it was, so the previous server can go back in. The release is
+  rehearsed on a copy of the live data: the list, last times, saved plans and the forecast made from them are the same
+  before and after. Only the figures of routines not yet planned may move (Part 1, rule 8).
+- **What a saved workout earns does not change,** and no saved workout is touched.
+
+## Order
+
+Part 1 first, then Part 2, each with its own release. They can be built side by side. Before they are built, the
+states not drawn yet are drawn from the app's own pieces and shown to Ollie: what an update says, "Newer in Hevy" and
+its two versions, choosing a folder, and a past swim in TRAIN.
+
+## Not in this
+
+Sending anything to Hevy, updating by a timer, renaming a folder here, a list of deleted routines, supersets, and
+changing routines on the Watch.
+
+## Calls made without asking
+
+- Updates run only when the button is pressed, so the list never moves by itself.
+- A deleted routine is kept on the server, but there is no screen to bring it back after the six seconds.
+- Run is on TRAIN only, because it starts a run there and then.
+- A past lifting workout can be started from TRAIN. Until now only a routine could.
+- Finishing one of two planned workouts leaves the other planned (Part 2, rule 2).
+- Planning's XP uses the weights last lifted (Part 1, rule 8).
+- A planned routine starts with the changes made for that day (Part 2, rule 3).
+
+## Left to the builder
+
+How the changes are stored and sent, whether one request serves both ways in, and how the screen is divided in code.
