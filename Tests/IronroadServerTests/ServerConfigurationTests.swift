@@ -943,6 +943,20 @@ struct ServerConfigurationTests {
         #expect(try productionEnvironment()["WATCH_KEYS_ENABLED"] == "true")
     }
 
+    /// Turned on only when the privacy policy says that friends see levels, and
+    /// every player has agreed to it.
+    @Test("Friends are off unless they are switched on, in production too, and anything but a yes or a no is refused")
+    func friends() throws {
+        #expect(try !ServerConfiguration.fromEnvironment(environment()).friendsEnabled)
+        for (value, expected) in [("true", true), ("TRUE", true), ("1", true), ("false", false), ("False", false), ("0", false)] {
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_FRIENDS": value])).friendsEnabled == expected)
+        }
+        for value in ["", "on", "yes", "true "] {
+            #expect(refused(environment(extra: ["IRONROAD_FRIENDS": value]), "\(value)") == "IRONROAD_FRIENDS")
+        }
+        #expect(try productionEnvironment()["IRONROAD_FRIENDS"] == nil)
+    }
+
     @Test("Push startup obeys the disabled and enabled credential truth table")
     func pushTruthTable() throws {
         let disabled = try ServerConfiguration.fromEnvironment(environment(extra: [

@@ -182,6 +182,9 @@ public enum WebhookRouter {
         train: TrainService? = nil,
         activityTracks: (any ActivityTrackStore)? = nil,
         workoutSources: (any WorkoutSourceStore)? = nil,
+        // `/friends`: 503 without the store, and while `IRONROAD_FRIENDS` is off.
+        friends: (any FriendStore)? = nil,
+        friendsEnabled: Bool = false,
         // The seed is issued here, never chosen by the phone, so luck cannot
         // be rerolled. Injected so tests and the QA server are deterministic.
         seedGenerator: @escaping @Sendable () -> UInt64 = { UInt64.random(in: .min ... .max) },
@@ -247,6 +250,7 @@ public enum WebhookRouter {
         registerRoutineLibraryRoutes(on: players, service: train, now: now, logger: logger)
         registerOwnExerciseRoutes(on: players, service: train, now: now, logger: logger)
         registerWorkoutSourceRoutes(on: players, sources: workoutSources, now: now, logger: logger)
+        registerFriendRoutes(on: players, store: friends, enabled: friendsEnabled, now: now, logger: logger)
 
         // What `GET /sync` says, which the operator's summary repeats.
         @Sendable func syncStatus(for user: UserID) async throws -> WorkoutSyncPayload {
@@ -1119,7 +1123,7 @@ public enum WebhookRouter {
             healthActivities, activityAnswers, sessionDrops, workoutEnergyXP, energySnapshots,
             workoutOutcomes, notificationPreferences, devicePushRegistrations, fights, bag, mixing,
             drinking, lamps, journey, shop, randomEvents, diaries, content, train, activityTracks,
-            workoutSources, train?.ownRoutines, train?.ownExercises
+            workoutSources, train?.ownRoutines, train?.ownExercises, friends
         ]
         let writeStoresReady = writeStores.allSatisfy { $0 != nil } && (xpForecast != nil || !xpForecastEnabled)
 
@@ -1852,7 +1856,8 @@ public enum WebhookRouter {
                     expectedRevision: update.expectedRevision,
                     appVersion: update.appVersion,
                     at: now(),
-                    for: caller.user
+                    for: caller.user,
+                    signInID: caller.signInID
                 )
                 switch result {
                 case .updated(let registration):

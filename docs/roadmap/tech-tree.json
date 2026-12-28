@@ -3209,7 +3209,7 @@
       "id": "sh-friends",
       "area": "shell",
       "title": "Friends see the grid",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "A friend graph (invite, accept, remove) and a read of a friend's total level and fifteen-tile grid, nothing else. Decision 26.",
       "depends": [
@@ -3219,13 +3219,14 @@
         "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level",
         "docs/superpowers/plans/2026-12-22-next-features/friends.md"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-28",
+      "session": "claude/sh-friends — inviting, accepting and removing a friend, and reading their levels"
     },
     {
       "id": "sh-leaderboard",
       "area": "shell",
       "title": "Ranked on total level",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "Leaderboards among friends ranked on current total level, the number each player sees on their own Skills page. It can fall when a skill fades or a workout is corrected. Accepted risk, carried forward. Decision 26.",
       "depends": [
@@ -3235,7 +3236,8 @@
         "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level",
         "docs/superpowers/plans/2026-12-22-next-features/friends.md"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-28",
+      "session": "claude/sh-friends — friends ranked on their current total level"
     },
     {
       "id": "sh-connection-ux",
@@ -3285,6 +3287,25 @@
         "README.md#running-the-webhook-receiver"
       ],
       "updated": "2026-12-22"
+    },
+    {
+      "id": "pl-sign-in-every-device",
+      "area": "platform",
+      "title": "Sign in with Apple on every device",
+      "status": "branch",
+      "size": "M",
+      "summary": "Ollie, 28 December 2026: signing in with Apple on the iPad should just work, with no codes or server names. An iPhone and an iPad stay signed in side by side, Apple's button stands first in Settings, Connection, and setup codes go under Developer settings. A Watch signs in by itself too. Sign-in is switched on for the owner alone.",
+      "releaseExemption": "Asked for by Ollie on 28 December 2026 for his own devices; the game's release does not wait for it.",
+      "depends": [
+        "pl-two-devices"
+      ],
+      "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteSignInStoreTests.swift",
+        "Tests/IronroadServerTests/SignInRoutesTests.swift",
+        "docs/superpowers/specs/2026-12-22-sign-in-design.md"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/sign-in-every-device"
     },
     {
       "id": "pl-runbook",

@@ -2749,6 +2749,16 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v101-routine-library") { db in
             try migrateRoutineLibrary(in: db)
         }
+        // `pl-sign-in-every-device`: an iPhone and an iPad signed in side by side
+        // (`SQLiteSignInStore`).
+        migrator.registerMigration("v102-sign-in-devices") { db in
+            try migrateSignInDevices(in: db)
+        }
+        // `sh-friends`: who is friends with whom, and the codes that make it so
+        // (`SQLiteFriendStore`).
+        migrator.registerMigration("v103-friends") { db in
+            try migrateFriends(in: db)
+        }
         return migrator
     }
 }

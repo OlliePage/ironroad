@@ -197,6 +197,7 @@ struct IronroadWatchApp: App {
                     .toolbar(destination == .tab(.train) ? .hidden : .visible, for: .navigationBar)
                 }
             }
+            .modifier(WatchSignInUpkeep(settings: settings))
             .overlay {
                 WatchMorningEnergyOverlay(settings: settings, mayShow: outcomePath.isEmpty && scenePhase == .active
                     && notifications.presentedOutcome == nil && !train.isBusy)

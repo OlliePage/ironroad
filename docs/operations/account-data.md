@@ -200,6 +200,13 @@ erase therefore deletes those records too. The dry run and the result say how
 many there are, and whose. The other account loses nothing else: the final check
 allows for exactly those records.
 
+### A player who has friends
+
+Being friends is two rows, one for each of them, and each names the other. An
+erase deletes both, with what the other player called this one. The dry run and
+the result say how many friends there were, and not who. They lose nothing else,
+and nobody is told.
+
 ### Custom exercises
 
 The server's copy of Hevy's exercise list includes custom exercises, whose names
