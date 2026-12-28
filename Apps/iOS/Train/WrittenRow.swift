@@ -13,7 +13,8 @@ final class WrittenRow: RunSource {
                                                                       (953, 3_483.4), (1_323, 5_000)]
 
     /// `MedalRow` is six seconds before them, at 2:03.
-    private static let medalPoints: [(seconds: Double, metres: Double)] = Array(points.prefix(6)) + [(923, 3_361), (947, 3_458.4), (1_323, 5_000)]
+    private static let medalPoints: [(seconds: Double, metres: Double)] = [(0, 0), (276, 1_000), (552, 2_000), (731, 2_638), (761, 2_750.2), (828, 3_000),
+                                                                           (923, 3_361), (947, 3_458.4), (1_323, 5_000)]
 
     let runs: RunsToRace
     private let points: [(seconds: Double, metres: Double)]
@@ -63,7 +64,7 @@ final class WrittenRow: RunSource {
         guard var body, !body.clock.isPaused, now > last else { return }
         let seconds = now.timeIntervalSince(began) - stood
         body.reach(metres(at: seconds), at: now)
-        // 2:34, 4:20, 8:24 and 0:35 of the board.
+        // 2:34, 4:20, 8:24 and 0:35 of the board, or 0:29 of the one with medals.
         body.zones.add(now.timeIntervalSince(last), zone: ([154.0, 414, 918].firstIndex { seconds <= $0 } ?? 3) + 1)
         let metres = body.metres ?? 0
         body.reachRace(at: now, ahead: [LevelAhead(skill: .back, level: 57, atMetres: 3_983)], reached: [(.back, metres >= 3_983 ? 57 : 56)])

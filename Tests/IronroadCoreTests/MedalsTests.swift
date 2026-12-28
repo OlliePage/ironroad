@@ -252,6 +252,7 @@ private func names(_ holders: [MedalHolder]) -> [String] { holders.map { "\($0.m
     /// The road runs every way, down the page too, where a step up is a step back to you.
     @Test func onNoRoadIsACoinHidden() {
         let you = PagePoint(x: 0, y: 0)
+        var toYou = Double.infinity, apart = Double.infinity
         for turn in stride(from: 0.0, to: 360, by: 30) {
             let across = cos(turn / 180 * .pi), down = sin(turn / 180 * .pi)
             for near in stride(from: 0.0, to: 60, by: 1) {
@@ -259,11 +260,13 @@ private func names(_ holders: [MedalHolder]) -> [String] { holders.map { "\($0.m
                     for side in [-1.0, 1] {
                         let roads = [near, near + further].map { PagePoint(x: across * $0, y: down * $0) }
                         let placed = MarkerStack.place(roads, gaps: [side * (near + 1), side * (near + further + 2)], you: you, by: page)
-                        #expect(placed.allSatisfy { $0.distance(to: you) > 11 } && placed[0].distance(to: placed[1]) > 3.6,
-                                "\(turn)°, at \(near) and \(near + further)")
+                        toYou = min(toYou, placed[0].distance(to: you), placed[1].distance(to: you))
+                        apart = min(apart, placed[0].distance(to: placed[1]))
                     }
                 }
             }
         }
+        // More than half your square, and enough of a coin's edge to see that there are two.
+        #expect(toYou > 11 && apart > 3.6, "\(toYou) from you, \(apart) from each other")
     }
 }

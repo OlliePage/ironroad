@@ -174,6 +174,9 @@
    "MedalRun.dc.html": "221f08ab8b3800589d498199d756c30b4a5002392f22341f65a213127c06b48d",
    "MedalNumbers.dc.html": "b96d3891cc3913ed529806507883aba0e646293ee2888658f1fd892183a2ebfb",
    "MedalPause.dc.html": "6a1ee38485e592cb5eb1b828cf3021e643beea74f145b3fe44b3956cdf51655f",
+   "MedalRow.dc.html": "2d2988d0239a6539a81745794a4193d77a4012384ea5892f6329e5fd268c9bc8",
+   "MedalPad.dc.html": "5c79720e8d2163afe29ba1fb3761cb259282054f7e24b52764ccb37f2e6e9378",
+   "MedalMap.dc.html": "5f5104d6cd114b397f3ee200a548f734cf7ba5252c964dc5bb2b54c99908d685",
    "OwnBlank.dc.html": "21f31e0a55c29accb14727c1198c55b6d014ce269291cf6c02ba8cb624535111",
    "OwnTyping.dc.html": "6c603d110b4805a69c81d582f0ed911fd7c84712d0935418ef2ebea32fded8d7",
    "OwnFull.dc.html": "77a717133d151d8e8feba2e6308f3e6ce2b1c9f0b223133f1fbd1f8a26f5f927",
@@ -324,6 +327,9 @@
   ],
   "21": [
    "sh-train-pad-finished"
+  ],
+  "22": [
+   "sh-train-medals-everywhere"
   ]
  },
  "states": {
@@ -12319,6 +12325,149 @@
      "id": "empty",
      "kind": "behaviour",
      "text": "A place with no medal is a dark coin, \"To win\". With no medals at all there is no row."
+    }
+   ]
+  },
+  "MedalRow": {
+   "board": "MedalRow",
+   "device": "iphone",
+   "slice": "22",
+   "picture": "5563c66e77e5f4db1297584d0ecf253e054987b2ba7763951dc150a4bbe799a1",
+   "title": "A row with three medals on the river",
+   "figures": "3,458 m, 15:47, 2:03 /500 m, 27 strokes a minute, 158 in zone 4, 16,744 XP, 57 in 530 m. Last time, 7 m behind, holds bronze. Silver 23 m in front, gold 75 m in front.",
+   "clock": "07:21",
+   "must": [
+    {
+     "id": "tinted",
+     "kind": "art",
+     "text": "Each medal is the same boat and rower, faint, in its own metal, with its coin over the rower's head and no name. The quickest lies furthest up the river: gold 16 art pixels above the ghost's boat, silver 9, bronze 5."
+    },
+    {
+     "id": "ghost-wears-bronze",
+     "kind": "behaviour",
+     "text": "Last time is also bronze, so it is one grey boat and not two, and its name wears the coin: the coin, \"Last time\" and \"+7 m\" in green. The coin is not shown over the rower a second time."
+    },
+    {
+     "id": "badge-over-rower",
+     "kind": "layout",
+     "text": "The name stands over the middle of its rower's head, not over the middle of the boat, and touches neither the switch nor a coin."
+    },
+    {
+     "id": "tab",
+     "kind": "layout",
+     "text": "Gold, more than 48 m away, is a small tab low at the right edge: \"−75 m\" in amber, its coin and an arrow."
+    },
+    {
+     "id": "strip",
+     "kind": "layout",
+     "text": "On the strip silver stands over the line and gold a step above it, both in front of you. Bronze stands under the line. Each is at its true distance and none is moved sideways."
+    },
+    {
+     "id": "chart",
+     "kind": "layout",
+     "text": "The chart is the gap to Last time, with a thin line in gold and one in silver, each with its coin at the end. Gold is beyond the scale and waits along the edge. Bronze has no line, for it is the dotted one."
+    },
+    {
+     "id": "out-of-step",
+     "kind": "motion",
+     "text": "Photograph at 0, 500 and 1,000 ms. The boats row out of step with each other, and each coin moves with its rower."
+    },
+    {
+     "id": "one-list",
+     "kind": "behaviour",
+     "text": "The river, the strip, the numbers and the chart give the same metres at the same moment."
+    }
+   ]
+  },
+  "MedalPad": {
+   "board": "MedalPad",
+   "device": "ipad",
+   "slice": "22",
+   "picture": "078d9773c798f45350ad58e892956a6029186710b45572a41bb36c44a45d40d3",
+   "title": "A run on the iPad with three medals",
+   "figures": "4.30 km, 24:03, 4:53 /km, Km 4 5:26, 160 in zone 4, 26,105 XP, 62 in 700 m. The ghost, 5:35 /km, 8 m in front. Gold 34 m in front, silver 30 m behind, bronze 67 m behind. Zones 3:46, 6:24, 12:03, 1:50, 0:00.",
+   "clock": "07:21",
+   "must": [
+    {
+     "id": "tinted",
+     "kind": "art",
+     "text": "Each medal is the same runner, faint, in its own metal, a little further up the road than the ghost, with its coin over its head (34 across) and no name."
+    },
+    {
+     "id": "larger",
+     "kind": "look",
+     "text": "What is written on the road is larger than on an iPhone: the ghost's name and gap in 28-point letters on a dark label, and \"+67 m\" of the tab in 28 beside a coin 25.5 across."
+    },
+    {
+     "id": "tab",
+     "kind": "layout",
+     "text": "Bronze, more than 48 m away, is a tab 46 high and low at the left edge: an arrow, its coin and \"+67 m\" in green."
+    },
+    {
+     "id": "corner-map",
+     "kind": "layout",
+     "text": "The square map has the medals as well, as coins 24 across at their true place on the route: gold a step above you, silver a step below you and bronze below silver. You are drawn over them, and no coin is wholly hidden."
+    },
+    {
+     "id": "clear-of-corner",
+     "kind": "layout",
+     "text": "No runner's coin, name or tab goes under the square map or the switch."
+    },
+    {
+     "id": "strip",
+     "kind": "layout",
+     "text": "On the strip the coins are 25.5 across, at their true distances: gold over the line, silver under it and bronze a step further down."
+    },
+    {
+     "id": "chart",
+     "kind": "layout",
+     "text": "The chart has a thin line in gold, one in silver and one in bronze, each with its coin at the end."
+    },
+    {
+     "id": "one-list",
+     "kind": "behaviour",
+     "text": "The road, the corner map, the strip and the chart give the same metres at the same moment."
+    }
+   ]
+  },
+  "MedalMap": {
+   "board": "MedalMap",
+   "device": "iphone",
+   "slice": "22",
+   "picture": "c5e0807e8b2f097d7caa3e0df148a552bcd2c948b9f1763a3451890fabbbb71c",
+   "title": "A run with three medals, on the map",
+   "figures": "4.35 km, 24:18, 4:59 /km, Km 4 5:26, 159 in zone 4, 26,409 XP, 62 in 650 m. The ghost, 5:35 /km, 3 m in front. Gold 29 m in front, silver 36 m behind, bronze 74 m behind.",
+   "clock": "07:21",
+   "must": [
+    {
+     "id": "coins-on-the-route",
+     "kind": "layout",
+     "text": "Each medal is its coin, 22 to 23 across, at its true place on the route. One that would touch you steps straight up when it is in front of you and straight down when it is behind: here gold above you, silver below and bronze below silver."
+    },
+    {
+     "id": "none-hidden",
+     "kind": "behaviour",
+     "text": "Whichever way the road runs, no coin is wholly behind you or right over another. One that is clear of you and of the others stands exactly on the road."
+    },
+    {
+     "id": "you-on-top",
+     "kind": "layout",
+     "text": "You are the gold square, on top of the coins, and the nearest coin lies on top of those further off. The badge \"5:35 /km −3 m\" is beside you, whole, with the gap in amber."
+    },
+    {
+     "id": "ghost-is-a-medal",
+     "kind": "behaviour",
+     "text": "A ghost that is also a medal is its coin and has no pale dot of its own."
+    },
+    {
+     "id": "held",
+     "kind": "behaviour",
+     "text": "Held, the map slides up by 76 in 0.3 seconds, and the strip, the figures, the ghost's controls, the three switches and the two buttons are all in sight without scrolling. Without medals the map stays where it is."
+    },
+    {
+     "id": "strip-agrees",
+     "kind": "behaviour",
+     "text": "The map, the strip, the numbers and the chart give the same metres at the same moment."
     }
    ]
   },

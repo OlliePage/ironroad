@@ -46,7 +46,8 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
     @Test func onTheRiverTheQuickestBoatIsTheFurthestOff() {
         func further(_ kit: JourneyKit) -> [Medal: Double] {
             var instant = RaceInstant(you: 1_000)
-            instant.ghosts = [.init(metres: 1_000, isMain: true, isStanding: true)] + Medal.allCases.map { .init(metres: 1_000, isMain: false, medal: $0, isStanding: true) }
+            instant.ghosts = Medal.allCases.map { JourneyGhost(metres: 1_000, isMain: false, medal: $0, isStanding: true) }
+            instant.ghosts.append(JourneyGhost(metres: 1_000, isMain: true, isStanding: true))
             let ghosts = JourneyFrame(instant, kit: kit, width: 402, height: 318).ghosts, main = ghosts.last?.top ?? 0
             return Dictionary(uniqueKeysWithValues: ghosts.compactMap { ghost in ghost.ghost.medal.map { ($0, ghost.top - main) } })
         }
