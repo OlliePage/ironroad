@@ -26,7 +26,7 @@ struct TravellerBuild: Sendable, Hashable {
         func mass(_ key: String, _ part: Double) -> [String: Double] {
             keys.contains(key + "_h") ? [key + "_h": 1 - abs(2 * part - 1), key: max(0, 2 * part - 1)] : [key: part]
         }
-        let all = [
+        let all: [[String: Double]] = [
             mass("ir_mass_upper", upper), mass("ir_mass_lower", lower),
             ["ir_lean": lean, "ir_mass_upper_x_lean": upper * lean, "ir_mass_lower_x_lean": lower * lean],
         ]
