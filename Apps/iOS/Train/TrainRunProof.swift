@@ -17,6 +17,8 @@ final class RunProof: RunSource {
     private var signal: DistanceReading.Signal?
     private var heart: Double?
     private var before: RunHistoryItem?
+    /// The app's own list, with a machine that is not there.
+    private(set) var machine: MachineSession?
     @ObservationIgnored private var refused: [String] = []
     @ObservationIgnored private var going: Task<Void, Never>?
     @ObservationIgnored private let speed: Double
@@ -75,7 +77,7 @@ final class RunProof: RunSource {
         let swim = RunHistoryItem(id: "swim", recordID: nil, title: "Swimming", startedAt: TrainFixture.instant.addingTimeInterval(-86_400 * 7),
                                   activeSeconds: 1_680, raceSeconds: 1_740, distanceMetres: 1_200, hasTrack: false, source: "ironroad", isIndoor: true)
         return RunsToRace(activity: activity, target: .none,
-                          written: activity == .running ? WrittenRace.pastRuns(TrainFixture.instant) : activity == .swimming ? [swim] : [], now: TrainFixture.instant)
+                          written: activity == .running ? WrittenRace.pastRuns(TrainFixture.instant, isIndoor: machine != nil) : activity == .swimming ? [swim] : [], now: TrainFixture.instant)
     }
 
     private func end() {
@@ -122,17 +124,31 @@ final class RunProof: RunSource {
                         next: .init(level: 62, metres: max(10, 5_000 - metres)))
     }
 
+    private static func machine(_ script: ScriptedMachineLink.Script, isPicked: Bool) -> MachineSession {
+        let name = "ironroad-train-fixture-machines", defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        let session = MachineSession(link: ScriptedMachineLink(script), known: KnownMachines(defaults: defaults))
+        if isPicked {
+            Task {
+                while session.rows.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+                session.pick(ScriptedMachineLink.machine)
+            }
+        }
+        return session
+    }
+
     // MARK: - A board's
 
     init(_ board: TrainFixture.Board, at now: Date) {
         speed = 0
         typealias B = TrainFixture.Board
         if [B.runPickRefused].contains(board) { refused = [RunCopy.locationIsOff(on: DeviceWords.kind), RunCopy.healthIsOff] }
+        if let script = board.machineScript { machine = Self.machine(script, isPicked: [.machineNone, .machineJoined].contains(board)) }
         guard !board.setsUpRun else { return }
 
         let isWalk = [B.runDoneWalk, .runSavedWalk].contains(board), isRow = board.isRow, isRide = board.isRide
         let activity: ActivityType = isRide ? .cycling : isRow ? .rowing : isWalk ? .walking : .running
-        let isTyped = board.isTypedRow || [B.runClock, .runDoneAsk, .padRunPlain, .padRunHeart, .padRunTall, .padRunNarrow, .padRunTallHeart,
+        let isTyped = board.isTypedRow || [B.runClock, .runDoneAsk, .padRunHeart, .padRunTall, .padRunNarrow, .padRunTallHeart,
                                            .padRunNarrowHeart, .padRunHeld, .padRunDoneAsk, .rideClock, .rideDoneAsk].contains(board)
         let isDone = board.endsRun
         // To the end where it is one, and how far that is.
@@ -201,21 +217,39 @@ final class RunProof: RunSource {
 extension TrainFixture.Board {
     var isPad: Bool { rawValue.hasPrefix("Pad") }
     /// The page before START.
-    var setsUpRun: Bool { [.runPick, .runPickNone, .runPickRefused, .padRunPick, .exerciseSwim, .ridePick].contains(self) || picksGhost }
+    var setsUpRun: Bool { [.runPick, .runPickNone, .runPickRefused, .padRunPick, .exerciseSwim, .ridePick].contains(self) || picksGhost || machineScript != nil }
+    /// What stands beside a page that has its machine, or its list, open.
+    var machineScript: ScriptedMachineLink.Script? {
+        switch self {
+        case .machineList, .padMachineList: .treadmill
+        case .machineNone: .lfSilent
+        case .machineJoined: .heldTreadmill
+        default: nil
+        }
+    }
     /// A row by itself.
     var isRow: Bool { isTypedRow || isRowOnItsWay || isRowOfAMachine }
     /// Its distance is typed.
     var isTypedRow: Bool { [.rowClock, .rowDoneAsk, .padRowClock].contains(self) }
     /// On a machine, and not at its end.
-    var isRowOnItsWay: Bool { [.row, .rowBehind, .rowPause, .rowGhost, .rowPlain, .padRow, .padRowPause, .padRowPlain].contains(self) }
+    var isRowOnItsWay: Bool { [.row, .rowBehind, .rowPause, .rowGhost, .rowPlain, .rowMap, .padRow, .padRowPause, .padRowPlain, .padRowMap,
+                                       .machineWho, .padMachineWho].contains(self) }
     /// On a bicycle: a gym's, but for `ridePick`.
     var isRide: Bool { rawValue.hasPrefix("Ride") || rawValue.hasPrefix("PadRide") }
     /// The finish of one that a machine measured.
     private var isRowOfAMachine: Bool { [.rowDone, .runDoneRow, .runSavedRow, .padRowDone].contains(self) }
     var picksGhost: Bool { [.pickDone, .pickFast, .pickHistory, .pickNear, .pickPace, .medalHistory, .medalPick, .medalTwo, .medalOne, .medalNear, .medalNone, .medalNew].contains(self) }
     /// Somebody can be raced on it.
-    var isRace: Bool { [.runPick, .runPlain, .run, .runBehind, .runFar, .runPass, .runPause, .runGhost, .pickNobody, .pickRun, .medalRun, .medalNumbers, .medalPause,
-                               .ridePick, .ride, .rideBehind, .rideLevel, .ridePause, .rideGhost, .ridePlain].contains(self) || picksGhost }
+    var isRace: Bool {
+        let raced: [Self] = [
+            .runPick, .runPlain, .run, .runMap, .runNear, .runBehind, .runFar, .runPass, .runPause, .runGhost, .pickNobody, .pickRun, .padRunMap, .padRunGhost,
+            .medalRun, .medalNumbers, .medalPause,
+            .ridePick, .ride, .rideMap, .rideBehind, .rideLevel, .ridePause, .rideGhost, .ridePlain, .padRide, .padRidePause, .padRidePlain, .padRideMap,
+        ]
+        return raced.contains(self) || picksGhost || isOnTreadmill
+    }
+    /// On an iPad, beside a treadmill that says how far.
+    var isOnTreadmill: Bool { [.padRun, .padRunPause, .padRunPlain].contains(self) }
     var isPaidRun: Bool { [.runSavedRun, .runSavedWalk, .runSavedRow, .runDonePlain, .padRunSaved, .medalDone, .padMedalDone].contains(self) }
     /// What it wins, in `MedalClimbReview`'s words.
     var medal: String? {
@@ -233,7 +267,7 @@ extension TrainFixture.Board {
                       .padRunDoneSame].contains(self)
     }
     var isRun: Bool {
-        setsUpRun || endsRun || isRace || isRow || isRide || [.runPlain, .runBare, .runLooking, .runClock, .runHeld, .padRunPlain, .padRunHeart, .padRunTall, .padRunNarrow,
+        setsUpRun || endsRun || isRace || isRow || isRide || [.runPlain, .runBare, .runLooking, .runClock, .runHeld, .padRunHeart, .padRunTall, .padRunNarrow,
                                  .padRunTallHeart, .padRunNarrowHeart, .padRunHeld].contains(self)
     }
     /// 06:58 before it, 07:21 on the way, 07:32 at the end.
@@ -252,7 +286,7 @@ enum RunBoards {
     static func awards(_ activity: ActivityType) -> [Award] {
         if activity == .cycling { return [(.endurance, 13_036, 61, 18_490), (.quads, 4_302, 55, 3_500), (.glutes, 4_302, 51, 4_100)] }
         guard activity != .rowing else {
-            return [(.endurance, 12_167, 61, 18_490), (.back, 4_013, 56, 21_300), (.hamstrings, 4_014, 49, 1_450), (.core, 4_014, 44, 2_300)]
+            return [(.endurance, 12_167, 61, 18_490), (.back, 4_013, 56, 16_020), (.hamstrings, 4_014, 49, 1_450), (.core, 4_014, 44, 2_100)]
         }
         return activity == .walking
             ? [(.endurance, 8_602, 61, 18_490), (.calves, 2_839, 47, 5_905), (.quads, 2_839, 55, 3_500), (.glutes, 2_840, 51, 4_100)]

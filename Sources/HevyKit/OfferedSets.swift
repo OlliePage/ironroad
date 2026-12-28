@@ -30,6 +30,24 @@ public enum OfferedSets {
         }
     }
 
+    /// Those sets with a day's changes on them, as the forecast prices them
+    /// (`RoutinePlanAdapter.plannedSession`). One past the last is a set added
+    /// for the day. A hold's repetitions stand for its time, `holdSeconds` each.
+    public static func changed(_ sets: [LoggedSet], by changes: [RoutinePlanOverride], kind: LiftEntryKind, holdSeconds: Double?) -> [LoggedSet] {
+        func changed(_ set: LoggedSet, by change: RoutinePlanOverride) -> LoggedSet {
+            let count = change.repetitions
+            return LoggedSet(
+                kind: change.kind.flatMap { LoggedWorkouts.kinds.contains($0) ? $0 : nil } ?? set.kind,
+                weightKilograms: change.weightKilograms ?? set.weightKilograms,
+                repetitions: kind == .timed ? set.repetitions : count.flatMap { Int(exactly: $0.rounded()) } ?? set.repetitions,
+                durationSeconds: kind == .timed ? count.flatMap { count in holdSeconds.map { count * $0 } } ?? set.durationSeconds : set.durationSeconds,
+                distanceMetres: set.distanceMetres)
+        }
+        let own = sets.enumerated().map { index, set in changes.last { $0.setIndex == index }.map { changed(set, by: $0) } ?? set }
+        let added = changes.filter { $0.setIndex >= sets.count }.sorted { $0.setIndex < $1.setIndex }
+        return own + added.map { changed(LoggedSet(kind: "normal", weightKilograms: sets.last?.weightKilograms), by: $0) }
+    }
+
     /// The routine's, or the bottom of its range, or last time's, or eight. A
     /// hold or a run is not counted in repetitions.
     public static func repetitions(_ index: Int, of planned: [LoggedSet], kind: LiftEntryKind, last: [LoggedSet]) -> Int? {
