@@ -364,8 +364,12 @@ struct SQLiteSignInStoreTests {
         try queue.read { db in
             #expect(try String.fetchAll(db, sql: "SELECT device FROM sign_in") == ["iphone"])
             let key = try #require(try Row.fetchOne(db, sql: "SELECT * FROM watch_key"))
-            #expect(key["user_id"] == "owner" && key["is_own"] == 0 && key["created_at"] == 3.0 && key["last_used_at"] == 4.0)
-            #expect(key["key_hash"] == Data(count: 32) && key["sign_in_id"] == "00000000-0000-4000-8000-000000000001")
+            #expect((key["user_id"] as String) == "owner")
+            #expect((key["is_own"] as Int) == 0)
+            #expect((key["created_at"] as Double) == 3)
+            #expect((key["last_used_at"] as Double) == 4)
+            #expect((key["key_hash"] as Data) == Data(count: 32))
+            #expect((key["sign_in_id"] as String) == "00000000-0000-4000-8000-000000000001")
         }
     }
 
