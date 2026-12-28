@@ -38,6 +38,8 @@ struct ShellLayout: Equatable, Sendable {
     static let padLiveBarHeight: CGFloat = 64
     static let padLiveBarGap: CGFloat = 6
     static let bellSize: CGFloat = 44
+    /// How far inside an iPad's page TRAIN's rows start and its figures end.
+    static let padTrainInset: CGFloat = 16
     static let noticeMaxWidth: CGFloat = 440
 
     let style: Style
@@ -85,6 +87,18 @@ struct ShellLayout: Equatable, Sendable {
     /// Whether a page's own switch, such as WORKOUTS, LIFTS and COLLECTIONS,
     /// fits beside the title. Where it does not, the page gives it a line of its own.
     var titleHoldsSwitch: Bool { style == .pad && panel.width >= 1_000 }
+
+    /// Where the figures stand on a page of the iPad. TRAIN has no bell, and
+    /// its boards draw them at the very end of the strip.
+    func resources(on destination: ShellDestination?) -> CGRect? {
+        guard destination == .train, let resources else { return resources }
+        return resources.offsetBy(dx: panel.maxX - Self.padTrainInset - resources.maxX, dy: 0)
+    }
+
+    /// What the title's row leaves for them there.
+    func titleTrailingInset(on destination: ShellDestination?) -> CGFloat {
+        titleTrailingInset - ((resources(on: destination)?.minX ?? 0) - (resources?.minX ?? 0))
+    }
 
     static func style(shellWidth: CGFloat, previous: Style?) -> Style {
         let window = shellWidth + 2 * outerMargin

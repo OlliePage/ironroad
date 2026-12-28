@@ -75,6 +75,18 @@ struct ShellLayoutTests {
         #expect(resources.minX - layout.panel.minX - layout.contentPadding >= 150, "Room for ADVENTURE LOG")
     }
 
+    @Test("TRAIN has no bell, so its figures go to the end of the strip, and every other page keeps its place",
+          arguments: [CGSize(width: 1210, height: 834), CGSize(width: 834, height: 1210), CGSize(width: 744, height: 1133)])
+    func figuresOnTrain(window: CGSize) throws {
+        let layout = ShellLayout.make(size: Self.shell(window: window.width, height: window.height - 47), inFight: false, showsTrain: true)
+        let usual = try #require(layout.resources), onTrain = try #require(layout.resources(on: .train))
+        #expect(layout.panel.maxX - onTrain.maxX == 16, "PadTrainHome: 22 from the window, whose page ends at 6")
+        #expect(onTrain.size == usual.size && onTrain.minY == usual.minY)
+        #expect(onTrain.minX - usual.minX == layout.titleTrailingInset(on: .home) - layout.titleTrailingInset(on: .train))
+        for page in [ShellDestination.home, .adventureLog, .skills] { #expect(layout.resources(on: page) == usual) }
+        #expect(ShellLayout.make(size: Self.shell(window: 402), inFight: false).resources(on: .train) == nil)
+    }
+
     @Test("A page's switch stands beside its title in landscape only",
           arguments: [(1376, true), (1210, true), (1133, true), (1032, false), (834, false), (402, false)] as [(CGFloat, Bool)])
     func switchPlace(width: CGFloat, beside: Bool) {

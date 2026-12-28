@@ -95,9 +95,57 @@ struct TrainShellTests {
         defer { shell.host.close() }
         shell.place.train.isWorkoutOpen = true
         try await Self.settle()
-        // The reader misses a small colon at some screens' scales.
-        let words = try PageReading(shell.host.window).text.replacing(":", with: "")
+        // The reader misses a small colon at some screens' scales, or takes it for a dash.
+        let words = try PageReading(shell.host.window).text.filter { $0 != ":" && $0 != "-" }
         for word in ["shoulders", "arms", "bit of core", "114"] { #expect(words.contains(word), "\(word) in \(words)") }
+    }
+
+    @Test("A comma after a word is drawn with its tail, and the name breaks over lines just as it did")
+    func commaAfterAWord() throws {
+        let name = "Shoulders, Arms and a Bit of Core", plain = Text(name).font(IronroadStyle.gameFont(size: 26))
+        func picture(_ text: Text) throws -> Data {
+            let renderer = ImageRenderer(content: text.foregroundStyle(.white).background(.black))
+            renderer.scale = 2
+            return try #require(renderer.uiImage?.pngData())
+        }
+        #expect(try picture(IronroadStyle.wordsText(name, size: 26)) != picture(plain))
+        // In a figure only the comma that groups is drawn.
+        #expect(try picture(IronroadStyle.numberText(name, size: 26)) == picture(plain))
+        for width in stride(from: CGFloat(110), through: 420, by: 5) {
+            func size(_ text: Text) -> CGSize {
+                UIHostingController(rootView: text.fixedSize(horizontal: false, vertical: true).frame(width: width))
+                    .sizeThatFits(in: CGSize(width: width, height: 2_000))
+            }
+            #expect(abs(size(IronroadStyle.wordsText(name, size: 26)).height - size(plain).height) < 3, "at \(width)")
+        }
+    }
+
+    /// Measured on the boards `TrainHome` and `PadTrainHome`, at the widths they draw.
+    @Test("TRAIN's card, tiles and rows are as high as the boards draw them")
+    func boardHeights() throws {
+        let home = TrainFixture.home, pushA = try #require(home.suggested)
+        func height(_ view: some View, _ width: CGFloat) -> CGFloat {
+            UIHostingController(rootView: view.frame(width: width)).sizeThatFits(in: CGSize(width: width, height: 2_000)).height
+        }
+        func card(_ sizes: TrainSizes) -> TrainRoutineBigCard { TrainRoutineBigCard(card: pushA, sizes: sizes, start: {}) }
+        let skills = SkillGridViewModel.trainReview(TrainFixture.skills).snapshots
+        func column(_ sizes: TrainSizes) -> some View {
+            VStack(spacing: 0) { card(sizes); TrainInReach(levels: pushA.inReach, snapshots: skills, sizes: sizes) }
+        }
+        func row(_ id: String, _ sizes: TrainSizes, chosen: String? = nil) -> some View {
+            TrainRoutineList(routines: home.routines.filter { $0.routineID == id }, chosenID: chosen, isEmpty: false, sizes: sizes) { _ in }
+        }
+        for (name, measured, board) in [
+            ("iPhone card", height(card(.phone), 348), 262), ("iPhone card and tiles", height(column(.phone), 348), 366),
+            ("iPhone row", height(row("pull-b", .phone), 348), 56),
+            ("iPad card", height(card(.pad), 684), 386), ("iPad card and tiles", height(column(.pad), 684), 550),
+            ("iPad row", height(row("pull-b", .pad), 340), 84), ("iPad chosen row", height(row("pull-b", .pad, chosen: "pull-b"), 340), 84),
+            ("iPad long row", height(row("shoulders", .pad), 340), 97.5),
+            // Or the rows under it would move when it is chosen.
+            ("iPad chosen long row", height(row("shoulders", .pad, chosen: "shoulders"), 340), 97.5),
+        ] as [(String, CGFloat, CGFloat)] {
+            #expect(abs(measured - board) <= 0.5, "\(name) is \(measured), not \(board)")
+        }
     }
 
     @Test("A routine's page opened with no signal is filled in when the signal is back")

@@ -41,6 +41,7 @@ python3 $T gate    --slice 1 --photos <photos>
 ```
 
 The devices are `iphone` (17 Pro), `ipad` (11-inch, on its side), `ipad-upright` (the same, turned first), `ipad-mini` (a mini, upright) and `watch`.
+`simctl` cannot turn an iPad. Boot it, then run `IronroadTrainTests/testTurnAnIPadOnItsSide` with `TEST_RUNNER_IRONROAD_TURN=1` first: it leaves it on its side.
 
 `gate --slice N` covers the screens of slice N and of every slice the roadmap already calls built, on every device. A screen that has moved since it was accepted needs a new
 verdict, so a later slice cannot spoil an earlier one unnoticed. `scripts/test.sh` runs `check`, which refuses a slice the roadmap

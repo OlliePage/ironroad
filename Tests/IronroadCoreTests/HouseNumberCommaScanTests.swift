@@ -59,6 +59,50 @@ struct HouseNumberCommaScanTests {
         regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
     }
 
+    /// A house-face `Text` in Train that shows a routine's or an exercise's
+    /// name, or the line of sets under it: a player may have named it
+    /// "Shoulders, Arms", and the line always has a comma.
+    static func trainWordSites(in source: String) -> [String] {
+        let words = try! NSRegularExpression(pattern: #"\b(title|plan)\b|WorkoutLogCopy\.size\("#)
+        let original = source.components(separatedBy: "\n"), code = SwiftLiteralMask.maskedLines(source)
+        return code.enumerated().flatMap { index, line in
+            textCall.matches(in: line, range: NSRange(line.startIndex..., in: line)).compactMap { match in
+                guard let open = Range(match.range, in: line)?.upperBound else { return nil }
+                let (argument, chain) = expression(from: open, line: index, in: code)
+                return matches(houseFace, chain) && matches(words, argument) ? original[index].trimmingCharacters(in: .whitespaces) : nil
+            }
+        }
+    }
+
+    @Test("A name and a line of sets in Train draw every comma, not only those in a figure")
+    func trainWordsDrawTheirCommas() throws {
+        #expect(Self.trainWordSites(in: "Text(card.title)\n    .font(IronroadStyle.gameFont(size: 26))") == ["Text(card.title)"])
+        let files = try SwiftLiteralMask.swiftFiles(under: "Apps/iOS/Train")
+            + ["Apps/iOS/Pad/PadTrainPage.swift", "Apps/iOS/WorldMap/PhoneShellOverlay.swift"].map { ($0, try SwiftLiteralMask.source($0)) }
+        #expect(files.count > 6)
+        let sites = files.flatMap { file in Self.trainWordSites(in: file.1).map { "\(file.0): \($0)" } }
+        #expect(sites.isEmpty, "Use IronroadStyle.wordsText(words, size:), or its comma reads as a full stop:\n\(sites.joined(separator: "\n"))")
+    }
+
+    /// `minimumScaleFactor` shrinks the letters and leaves the drawn comma its
+    /// full size: in a narrow title it stood as tall as the letters beside it.
+    @Test("Words with drawn commas are never shrunk by a scale factor")
+    func drawnCommasAreNotOutgrown() throws {
+        let call = try NSRegularExpression(pattern: #"\bwordsText\("#), shrinks = try NSRegularExpression(pattern: "minimumScaleFactor")
+        var calls = 0, sites: [String] = []
+        for file in try Self.scannedDirectories.flatMap({ try SwiftLiteralMask.swiftFiles(under: $0) }) {
+            let code = SwiftLiteralMask.maskedLines(file.source)
+            for (index, line) in code.enumerated() {
+                for match in call.matches(in: line, range: NSRange(line.startIndex..., in: line)) {
+                    guard let open = Range(match.range, in: line)?.upperBound else { continue }
+                    calls += 1
+                    if Self.matches(shrinks, Self.expression(from: open, line: index, in: code).1) { sites.append("\(file.path):\(index + 1)") }
+                }
+            }
+        }
+        #expect(calls > 8 && sites == [])
+    }
+
     /// The balanced argument after `open`, and the modifier chain that
     /// follows it: the rest of its closing line, then every following line
     /// that starts with `.` or sits inside a modifier's open parentheses.

@@ -32,6 +32,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -252,9 +253,12 @@ def capture(home: Path, udid: str, device: str, built: set[str], out: Path, wait
             command = ["xcrun", "simctl", "launch", "--terminate-running-process", udid, BUNDLES[device]]
             subprocess.run([*command, "--ironroad-train-state", name], check=True, capture_output=True)
             time.sleep(wait)
-            # simctl cannot write to the SSD, so the bytes come back through the pipe.
-            shot = subprocess.run(["xcrun", "simctl", "io", udid, "screenshot", "-"], check=True, capture_output=True)
-            (out / f"{name}.png").write_bytes(shot.stdout)
+            # simctl cannot write to the SSD, and sends nothing down a pipe, so the photo is taken on the Mac's own disk.
+            with tempfile.TemporaryDirectory(prefix="ironroad-train-photo-", dir=Path.home() / "Library/Caches") as own:
+                shot = Path(own) / "photo.png"
+                command = ["xcrun", "simctl", "io", udid, "screenshot", str(shot)]
+                subprocess.run(command, check=True, capture_output=True)
+                (out / f"{name}.png").write_bytes(shot.read_bytes())
             print(f"photographed {name}")
     finally:
         if device != "watch":
