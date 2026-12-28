@@ -105,10 +105,11 @@ enum WatchMasterProof {
             + ["lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant"])
             .map { BagInventoryProjection.Row.id(for: ItemID(rawValue: $0)) } + ["ironbound_barbell@proof-push", "clue:proof-clue"])
         settings.saveInventoryArrangement(arrangement)
+        let hitPoints = WatchTrainProof.state == nil ? 36 : 62
         let character = WatchScopedRead(settings: settings,
             cache: ReadSnapshotCache<WatchCharacterPayload>.init(kind: "character", rootURL: root, validate: WatchResourceValidation.character),
             validate: WatchResourceValidation.character, now: { date }, request: { _, _ in
-                .init(currentHitPoints: WatchTrainProof.state == nil ? 36 : 62, maximumHitPoints: WatchTrainProof.state == nil ? 36 : 62, combatLevel: 4, sampledAt: date)
+                .init(currentHitPoints: hitPoints, maximumHitPoints: hitPoints, combatLevel: 4, sampledAt: date)
             })
         let journey = WatchScopedRead(settings: settings,
             cache: ReadSnapshotCache<JourneyStatePayload>.init(kind: "journey", rootURL: root, validate: WatchResourceValidation.journey),
