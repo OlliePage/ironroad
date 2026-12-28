@@ -24,6 +24,17 @@ Four more, later that evening, each asked beside a picture of the drawing and of
    of the screen's. The same rule is taken for the exercise pictures of every other page, on iPhone and iPad.
 8. **Should the exercise being replaced have a red Remove button?** "Keep Remove", while nothing of it has been logged.
 
+Four more, asked without pictures:
+
+9. **A gym bike that shows no distance: should Save work anyway?** "Save either way". Its XP never depends on the distance. Runs, walks and
+   rows still ask for one first. The line `typed-if-no-machine` of `PadRideDone` is out of date; `RideDoneAsk` stands.
+10. **Visitors after a gym workout, built but switched off.** "Names and art first": Ollie is brought names and pictures to choose from,
+    then they are switched on. An exception, by Ollie's own choice, to "switched on by default".
+11. **Should a personal best pay extra XP beside its rosette?** "Rosette only": XP stays tied to the work done. `pr-personal-record-bonus`
+    is off the plan.
+12. **Should gear wear out as it is used, and need repairing?** "Yes, it wears out": gear loses strength with use and is repaired at a
+    campfire once the world opens. Its rules are still to be designed. No gear wears before it can be repaired.
+
 Asked whether Sign in with Apple should go live straight after the Train release, Ollie answered: "yes, release Sign in with Apple
 straight after".
 
