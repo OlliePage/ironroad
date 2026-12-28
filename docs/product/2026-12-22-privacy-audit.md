@@ -19,7 +19,8 @@ legal advice.
 
 ## In short
 
-- Ironroad reads Apple Health through four switches that start off. It never writes to it.
+- Ironroad reads Apple Health through four switches that start off. Since 28 December 2026 it also saves the lifts
+  logged in it there, if the player allows it when asked at the first one.
 - **The iPad runs the iPhone's app** (added 27 December 2026). What this page says of the iPhone is true of an iPad
   as well, except that a Watch belongs to an iPhone.
 - **Raw sleep samples do stay on the iPhone:** [how that was checked](#sleep-checked). So do heart-rate
@@ -63,7 +64,8 @@ files on an operator's computer or the test servers. The guide says what to do a
 
 ## From Apple Health
 
-Every request is read-only (`toShare: []`: `HealthKitWorkoutClient.swift:119`,
+Every request but one is read-only. A lift logged in Ironroad is saved to Health as a strength workout: its start, its end
+and Ironroad's ID for it (`LiftHealthWriter.swift`). The others ask to read and nothing else (`toShare: []`: `HealthKitWorkoutClient.swift:119`,
 `HealthKitSleepClient.swift:48`, `HealthKitMindfulClient.swift:68`, `HealthKitBodyMassClient.swift:79`).
 Each switch starts off (`CardioAwardPersistence.swift:252`, `RecoveryEnergyPersistence.swift:68`,
 `PrayerAwardPersistence.swift:60`, `BodyMassHealthSyncPersistence.swift:90`).

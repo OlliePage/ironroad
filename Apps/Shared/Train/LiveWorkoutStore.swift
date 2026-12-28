@@ -34,6 +34,8 @@ final class LiveWorkoutStore {
         var restFacts = RestFacts.builtIn
         /// Whether alerts are allowed, asking the player if they never answered.
         var askForAlerts: () async -> Bool = { true }
+        /// Nil where lifts are not kept in Apple Health, as in a test of the screens.
+        var health: (any LiftHealthKeeping)?
         /// How long the finish waits for figures newer than START's.
         var figuresWait: Duration = .seconds(5)
         /// How long the finish waits for the workout's result before it says that it is on its way.
@@ -107,6 +109,7 @@ final class LiveWorkoutStore {
     /// Finished ones on this device that this app cannot open.
     var unreadable: [UnreadableWorkout] { outbox.unreadable }
     private let outbox: WorkoutOutbox
+    @ObservationIgnored private let toHealth: LiftsToHealth?
     /// The figures for the instant the workout ended. They are not kept with it:
     /// one gone on with is priced as before.
     private var finishFigures: TrainFiguresPayload?
@@ -137,7 +140,8 @@ final class LiveWorkoutStore {
 
     init(_ services: Services) {
         self.services = services
-        outbox = WorkoutOutbox(services)
+        toHealth = services.health.map { LiftsToHealth(health: $0, files: services.files) }
+        outbox = WorkoutOutbox(services, toHealth: toHealth)
         scope = services.scope()
         parts = Self.keptParts(scope, in: services.defaults)
         load()
@@ -651,6 +655,8 @@ final class LiveWorkoutStore {
         write(started)
         showFigures(started)
         workout = started
+        // Over the workout, which has begun whatever the answer is.
+        if let toHealth { Task { await toHealth.askOnce() } }
     }
 
     /// Whether another workout may begin. Throws when there is one on the disk
