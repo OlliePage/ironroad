@@ -666,10 +666,10 @@ final class LiveRun {
 
     /// Saves it. It is on the disk as what is to be sent before it is gone as
     /// the run in hand, and from then another workout can start. It returns
-    /// once this run has an answer, or none can be had now. One with no distance
+    /// once this run has an answer, or none can be had now. One that needs a distance
     /// stays in hand, and on the disk, until the player has said how far it was.
     func save() async {
-        guard var run = body, run.finishPressedAt != nil, run.hasDistance else { return }
+        guard var run = body, run.finishPressedAt != nil, !run.needsDistance else { return }
         run.save = .saving
         (run.machine, run.unclaimed) = (nil, nil)
         do {

@@ -90,7 +90,7 @@ struct WatchRunTests {
 
     /// The Watch begins only runs and walks itself, but the rule is one for all.
     @Test("With no distance Save waits, also with the app closed and opened, until the crown has said how far",
-          arguments: [ActivityType.running, .walking, .rowing, .cycling], [nil, 0] as [Double?])
+          arguments: [ActivityType.running, .walking, .rowing], [nil, 0] as [Double?])
     func noDistance(activity: ActivityType, measured: Double?) async throws {
         let practice = WatchTrainPractice()
         practice.session.isRefused = measured == nil
@@ -115,7 +115,7 @@ struct WatchRunTests {
         await save(again, practice)
         #expect(again.live.body == nil && again.live.unsent.isEmpty)
         let sent = try practice.runs.submissions(), track = try #require(try practice.runs.sentTracks().first), one = try #require(sent.first)
-        #expect(sent.count == 1 && one.distanceMetres == (activity == .cycling ? nil : 100) && abs((one.activeSeconds ?? 0) - 60) < 1)
+        #expect(sent.count == 1 && one.distanceMetres == 100 && abs((one.activeSeconds ?? 0) - 60) < 1)
         #expect(throws: Never.self) { try HealthActivities.validate(one, now: practice.now) }
         #expect(track.distanceMetres == 100 && track.metres.isEmpty && track.validate() == nil)
     }

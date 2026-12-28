@@ -261,7 +261,8 @@ bike, `/500 m` rowing, `/100 m` swimming. Splits by kilometre are shown on foot 
   `HealthActivitySubmission`. The track is always sent, with 0 m and no points where no distance is known: it is what says "Treadmill" to the server.
 - **Without a distance.** Mended on 28 December 2026: this plan had every kind saved without one, and paid by its time. Ollie, asked what Save should do when nothing measured the distance, chose:
   "Ask for a distance first: Save stays grey until you turn the crown to put in how far you went". So the finish asks how far on every device, with no XP until there is an answer.
-  The rule is `RunBody.hasDistance`, and `RunFinish.asksHowFar` is true wherever Save waits for it. Less than 10 m measured reads 0.00 and is no distance.
+  The rule is `RunBody.needsDistance`, and `RunFinish.asksHowFar` is true wherever Save waits for it. Less than 10 m measured reads 0.00 and is no distance.
+  A gym bike alone is asked and does not wait: its distance earns nothing, and Ollie chose "Save either way" for it.
 - **The road** is offered only where `kind.hasRoad`.
 
 - [ ] **Step 1: Write the failing tests.**
@@ -333,7 +334,7 @@ extension LiveWorkoutStore { func start(only listing: TrainExerciseListing) asyn
 ### Task 11: Release 2
 
 - [ ] **Step 1:** `releases.json`: `Start one exercise by itself: run, walk, cycle, swim or row, outdoors or in the gym.`
-- [ ] **Step 2: One build and one short check.** Run `LiveRunTests` and `LiveWorkoutStoreTests` once in that build. On iPhone: a gym bike for 1 minute, its distance typed; a pool swim of
+- [ ] **Step 2: One build and one short check.** Run `LiveRunTests` and `LiveWorkoutStoreTests` once in that build. On iPhone: a gym bike for 1 minute, saved with no distance; a pool swim of
   1,200 m typed; an outdoor cycle with a simulated ride. Read each in the Log by its name. All exercises, one bench press, discarded. On iPad: open the list and one page.
 - [ ] **Step 3:** The rehearsal on a copy of the live data, which must show the Log's old titles unchanged. Then release by "A release in 20 minutes", the server first.
 - [ ] **Step 4:** Release the node and tear down.
@@ -342,7 +343,7 @@ extension LiveWorkoutStore { func start(only listing: TrainExerciseListing) asyn
 
 Ollie sees these with the plan.
 
-- ~~A workout with no distance can be saved.~~ Ollie decided otherwise on 28 December 2026: Save waits until the player has said how far (task 7).
+- ~~A workout with no distance can be saved.~~ Ollie decided otherwise on 28 December 2026: Save waits until the player has said how far, but for a gym bike (task 7).
 - On the Watch one button goes through the three choices, because three do not fit beside the drum. The Watch records runs and walks only, as now.
 - "Your best" and the medals choose by distance alone, so with a time set they are as they are with no distance.
 - A swim from Hevy counts as a pool swim, and Hevy's rowing as the machine.

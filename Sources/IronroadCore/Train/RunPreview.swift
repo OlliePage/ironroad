@@ -33,8 +33,8 @@ public enum RunPreview {
     public static func read(_ body: RunBody, at now: Date) -> Answer {
         let isFinished = body.finishPressedAt != nil
         // On the way a ride indoors needs no distance, once anything has said its
-        // watts. From Finish on every one is asked how far it was before it is worth anything.
-        guard isFinished ? body.hasDistance : body.distance != nil || body.isPaidByPower && body.averageWatts != nil else { return .noDistance }
+        // watts. From Finish on it needs neither, and nothing else is worth anything without.
+        guard isFinished ? !body.needsDistance : body.distance != nil || body.isPaidByPower && body.averageWatts != nil else { return .noDistance }
         let metres = body.distance ?? 0
         guard let player = body.figures, let version = ScoringVersion.supported(id: player.scoringVersion) else { return .waiting }
         let seconds = body.clock.activeSeconds(at: body.end(at: now))

@@ -347,6 +347,21 @@ struct LiveRunTests {
 
     private static let bike = WorkoutRecordingKind(activity: .cycling, isIndoor: true)
 
+    @Test("A gym bike's ride is saved without its distance, and outdoors one is not", arguments: [true, false])
+    func rideWithNoDistance(isIndoor: Bool) async throws {
+        let device = Device()
+        device.isMeasured = false
+        let run = device.open()
+        _ = await run.start(.init(activity: .cycling, isIndoor: isIndoor), target: .seconds(1_800))
+        device.now = Self.start + 1_800
+        await run.finish()
+        #expect(run.asksHowFar)
+        await run.save()
+        guard isIndoor else { #expect(run.isFinishing && device.server.runs.isEmpty); return }
+        let paid = try #require(try device.server.submissions().first)
+        #expect(run.body == nil && paid.distanceMetres == nil && paid.averageWatts == nil && paid.method == .durationEstimate)
+    }
+
     @Test("A gym's bike is paid by its watts, and how far it went goes in its track alone")
     func indoorRide() async throws {
         let device = Device(), run = device.open(stride(from: 5, through: 100, by: 5).map { .init(second: Double($0), metres: Double($0) * 8) })
@@ -376,9 +391,9 @@ struct LiveRunTests {
         _ = await run.start(Self.bike, target: .metres(20_000))
         device.now = Self.start + 1_800
         await run.finish()
-        #expect(run.preview == .noDistance)
-        run.type(metres: 20_000)
         guard case .figures(let byItsTime) = run.preview else { Issue.record("No figures for its time"); return }
+        run.type(metres: 20_000)
+        #expect(run.preview == .figures(byItsTime))
         run.type(watts: 5_000)
         #expect(run.asksHowFar && run.asksWatts && run.body?.typedWatts == nil)
         run.type(watts: watts)

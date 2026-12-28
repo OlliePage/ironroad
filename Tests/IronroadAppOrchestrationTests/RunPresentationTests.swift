@@ -393,7 +393,8 @@ struct RunPresentationTests {
         var body = run(.cycling, isIndoor: true, planned: 20_000, metres: nil, seconds: 0)
         body.finishPressedAt = at(2_372)
         var page = RunFinish(.init(body: body, now: at(2_372), signal: nil))
-        #expect(page.asksHowFar && page.asksWatts && page.suggested == "20.0" && !page.canSave)
+        #expect(page.asksHowFar && page.asksWatts && page.suggested == "20.0" && page.canSave)
+        #expect(page.figures.map(\.words) == ["39:32"] && page.caption == "XP waiting")
         body.typedMetres = RunFinish.metres("20", .cycling)
         page = RunFinish(.init(body: body, now: at(2_372), signal: nil, before: history(metres: 20_000, race: 2_400)))
         #expect(page.canSave && page.figures.map(\.words) == ["39:32", "30.4", "+233 m"] && page.figures[1].caption == "km/h")
@@ -433,7 +434,7 @@ struct RunPresentationTests {
     }
 
     /// Every kind there is, by distance, by time and with no target, and with a first fix that never moved.
-    @Test("With no distance Save waits, no XP is shown, and the page always asks how far",
+    @Test("With no distance Save waits and no XP is shown, but for a gym bike, and the page always asks how far",
           arguments: Array(WorkoutRecordingKind.exercises.joined()), [nil, 0, 9.9] as [Double?])
     func savedOnceItSaysHowFar(kind: WorkoutRecordingKind, measured: Double?) {
         for planned in [nil, 2_000] as [Double?] {
@@ -441,7 +442,9 @@ struct RunPresentationTests {
             body.finishPressedAt = at(1_200)
             let worth = RunWorth(total: 9_000, bySkill: [.endurance: 9_000], next: nil)
             var page = RunFinish(.init(body: body, now: at(1_200), signal: .good, worth: worth))
-            #expect(!page.canSave && page.asksHowFar && page.total == nil && page.caption == nil && page.skills.isEmpty)
+            let isGymBike = kind.activity == .cycling && kind.isIndoor
+            #expect(page.asksHowFar && page.canSave == isGymBike && page.total == (isGymBike ? "9,000" : nil))
+            #expect((page.caption != nil) == isGymBike && page.skills.isEmpty == !isGymBike)
             #expect(page.figures.map(\.caption) == ["Time"] && (page.suggested == nil) == (planned == nil))
             body.typedMetres = 1_500
             page = RunFinish(.init(body: body, now: at(1_200), signal: .good, worth: worth))

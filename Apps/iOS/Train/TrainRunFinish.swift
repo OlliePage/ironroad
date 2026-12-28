@@ -341,7 +341,7 @@ struct TrainRunFinish: View {
                 hasCleared = false
                 actions.type(metres)
             } else if words.allSatisfy({ "0., ".contains($0) }) {
-                // Save waits until there is one again.
+                // Save waits until there is one again, but for a gym bike's.
                 hasCleared = true
                 actions.type(0)
             }

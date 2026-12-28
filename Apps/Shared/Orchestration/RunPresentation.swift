@@ -451,7 +451,7 @@ public struct RunFinish: Equatable, Sendable {
     public let figures: [Figure]
     /// "33:48 running, 35:48 in all", after a pause.
     public let bothTimes: String?
-    /// Nothing measured it, so the player says how far it was. It is asked wherever Save waits for the answer.
+    /// Nothing measured it, so the player says how far it was. It is asked wherever Save waits for the answer, and of a gym bike, where it does not.
     public let asksHowFar: Bool
     /// Of a ride indoors that no machine told the watts of: there is room for the average the bike's screen shows.
     public let asksWatts: Bool
@@ -462,7 +462,7 @@ public struct RunFinish: Equatable, Sendable {
     /// Nil where it cannot be known: "XP waiting" then stands alone.
     public let total: String?
     public let skills: [SkillRow]
-    /// With no distance it waits until the player has said how far. Less than a second is no workout.
+    /// With no distance it waits until the player has said how far, but for a gym bike's. Less than a second is no workout.
     public let canSave: Bool
     /// Under the total, and alone where there is none.
     public let caption: String?
@@ -490,7 +490,7 @@ public struct RunFinish: Equatable, Sendable {
         suggested = asksHowFar ? body.plannedMetres.map { Self.typed($0, body.activity) } : nil
         unit = body.activity.isToldInMetres ? RunCopy.metresHead : RunCopy.kilometresHead
         let metres = body.distance
-        canSave = active >= 1 && body.hasDistance
+        canSave = active >= 1 && !body.needsDistance
         var figures: [Figure] = []
         if let metres, body.isMeasured {
             figures.append(.distance(RunCopy.distance(metres, body.activity), per: JourneyKit.kit(for: body.activity).pace))

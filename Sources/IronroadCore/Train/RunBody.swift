@@ -99,9 +99,12 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var isMeasured: Bool { (metres ?? 0) >= Self.leastMetres }
     private static let leastMetres = 10.0
 
-    /// What Save waits for, whatever the workout is paid by (Ollie, 28 December 2026).
     /// While this is false `isMeasured` is as well, so the page asks how far it was.
     public var hasDistance: Bool { (typedMetres ?? 0) > 0 || isMeasured }
+
+    /// Whether Save waits until the player has said how far it was. A gym bike's is
+    /// asked for and not needed, because it earns nothing (Ollie, 28 December 2026).
+    public var needsDistance: Bool { !hasDistance && !isPaidByPower }
 
     /// When it ended, if Finish has been pressed, or now.
     public func end(at now: Date) -> Date { finishPressedAt ?? now }

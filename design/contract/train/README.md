@@ -69,8 +69,10 @@ Its picture was drawn from the board's file with the app's own art. The answer b
 are still listed) is newer than two lines slice 1 was judged by, which say they are not: `last-exercise` of `SetsCable` and `comes-next`
 of `SetsDumbbell`. Whoever compares those two screens next answers both lines with it.
 
-A run, a row or a ride whose distance nobody knows can be saved, and is paid by its time (`docs/superpowers/plans/2026-12-28-exercises.md`, "Calls made without
-asking"; the server takes it). That is newer than `needs-one` of `RunDoneAsk`, `RowDoneAsk` and `WatchRunDoneAsk`, which say that it has no XP and that Save is dim.
+With no distance Save is dim and there is no XP until the player has said how far, as `needs-one` of `RunDoneAsk`, `RowDoneAsk` and `WatchRunDoneAsk` says (Ollie,
+28 December 2026: "Ask for a distance first"). A ride on a gym bike alone is saved either way, as `neither-needed` of `RideDoneAsk` says (Ollie, later that day: "Save
+either way"), because its distance earns nothing. So `typed-if-no-machine` of `PadRideDone`, which has the distance asked for before it can be saved, is out of date:
+the page asks, what is typed still shows in the figures, and Save does not wait. The line of the same name on `PadRowDone` stands.
 
 The three of slice 20 were made from the boards' own files on 28 December 2026 and are not on the canvas yet either: `WatchChange` and
 `WatchRemoved` from `WatchSet`, and `SetRemoved` from `SetsFirst` with the strip of `OwnUndo`.
