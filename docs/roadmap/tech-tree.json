@@ -10725,7 +10725,7 @@
       "id": "pl-release-v51",
       "area": "platform",
       "title": "Server v51 and the new forge, released",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "The server that asks before a second copy of a run counts, and the app with the new forge, go out together.",
       "depends": [
@@ -10738,7 +10738,8 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "One day's release; the iPhone game does not wait for it.",
-      "branch": "claude/forge-commas"
+      "branch": "claude/v51-record",
+      "session": "claude/v51-record — the record of the release"
     },
     {
       "id": "sh-welcome-frames",

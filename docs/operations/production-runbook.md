@@ -472,12 +472,21 @@ data which device will keep each player's Energy ("Which device keeps a player's
 in section 3). Do it ahead of the go-ahead, on a copy fetched for it: if an iPad comes
 first, putting that right takes an hour, which the 20 minutes have no room for.
 
+If anything in the apps was merged since the last release, first run the scans that read the source, once,
+unless the branch's pull request says they passed. They take about a minute, and stopped two releases on 28 December 2026
+after eight minutes each:
+
+```sh
+./scripts/test.sh --filter 'Scan|Register'
+```
+
 Start both halves together, in two terminals on the Mac, from the same up-to-date
-`master`:
+`master`. Give the rehearsal the new server's number: without a name it takes up any older one that was left
+unfinished, and stops:
 
 ```sh
 make update-after-server
-python3 scripts/snapshot_rehearsal.py all --preapprove-rehearsal
+python3 scripts/snapshot_rehearsal.py all --label v<N> --preapprove-rehearsal
 ```
 
 A second release on the same day gets a rehearsal of its own by itself. A rehearsal
