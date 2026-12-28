@@ -1,3 +1,5 @@
+import IronroadCore
+
 /// The words of a run's panel on the Lock Screen that are not figures. They are
 /// a table of their own because the panel's extension has this file and not
 /// `RunCopy`, which registers them.
