@@ -412,6 +412,8 @@ final class WatchTrain {
         switch choosing {
         case .swap(let block): store.swap(block: block, for: listing)
         case .add: store.add([listing])
+        // It begins a workout, on iPhone and iPad. Here the list opens in one.
+        case .only: break
         }
         self.choosing = nil
         noteHit()
