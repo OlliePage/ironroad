@@ -1236,7 +1236,7 @@ struct PhoneRootScreen: View {
     private var diaryCelebrationPresentationKey: String {
         // Moves when it becomes safe to present, and with each answer while it is.
         let answered = canPresentDiaryCelebration ? diaries.answeredAt.timeIntervalSinceReferenceDate : 0
-        return "\(diaries.book?.notices.map(\.taskID).joined(separator: ",") ?? ""):\(answered)"
+        return "\(diaries.book?.unseenIDs.joined(separator: ",") ?? ""):\(answered)"
     }
 
     /// "Today" for anything without a real workout title (a correction, a

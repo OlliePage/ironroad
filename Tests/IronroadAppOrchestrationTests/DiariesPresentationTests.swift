@@ -336,4 +336,28 @@ struct DiariesPresentationTests {
         #expect(DiariesPresentation.listRow(payload).countText == DiaryCopy.taskCount(completed: 1, of: 2))
         #expect(DiariesPresentation.page(payload).tiers[0].countText == DiaryCopy.taskCount(completed: 1, of: 2))
     }
+
+    // MARK: - Achievement points
+
+    @Test("The rank, the points and the way to the next rank read together, over a bar with a part for each rank")
+    func achievementScore() throws {
+        let ranks = AchievementScore.ranks
+        #expect(DiariesPresentation.score(Self.book([])) == nil)
+
+        func row(_ points: Int, kept: Int = 0) throws -> AchievementScoreRow {
+            try #require(DiariesPresentation.score(Self.book([]).scoring(AchievementScore.payload(points: points, kept: kept))))
+        }
+        let none = try row(ranks[0].points / 2)
+        #expect(none.rankText == DiaryCopy.noRank && none.fills == [0.5, 0, 0, 0, 0, 0])
+        #expect(none.nextText == "\(ranks[0].points / 2) to \(ranks[0].name)")
+
+        let climbing = try row(1_135)
+        #expect(climbing.rankText == ranks[2].name && climbing.pointsText == "1,135 points")
+        #expect(climbing.nextText == "65 to \(ranks[3].name)")
+        #expect(climbing.fills.prefix(3) == [1, 1, 1] && climbing.fills[3] > 0.8 && climbing.fills[3] < 1)
+
+        // Fallen under the rank it has: the rank's part stays full.
+        #expect(try row(500, kept: 3).fills == [1, 1, 1, 0, 0, 0])
+        #expect(try row(9_999).nextText == DiaryCopy.highestRank)
+    }
 }

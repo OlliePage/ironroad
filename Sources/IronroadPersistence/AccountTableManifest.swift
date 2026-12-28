@@ -52,6 +52,7 @@ enum AccountTableManifest {
         .account("access_key"),
         .account("account"),
         .account("account_usage_day"),
+        .account("achievement_rank"),
         .account("activity"),
         .account("activity_award_skill"),
         .account("activity_correction_operation"),
