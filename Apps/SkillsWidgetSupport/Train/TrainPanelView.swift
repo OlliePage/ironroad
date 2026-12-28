@@ -35,15 +35,18 @@ struct TrainPanelLiftView: View {
     var body: some View {
         // The system cuts off what is over 160 points, and a name on two lines needs the closer one.
         ViewThatFits(in: .vertical) {
-            panel(gap: hasClock ? 10 : 14, isClose: false).padding(.vertical, 13)
-            panel(gap: hasClock ? 8 : 14, isClose: true)
+            panel(isClose: false).padding(.vertical, 13)
+            panel(isClose: true)
         }
-        .padding(.horizontal, 16)
-        .frame(height: hasClock ? 160 : 148)
+        .padding(.horizontal, Self.margin)
+        .frame(height: height)
     }
 
-    private func panel(gap: CGFloat, isClose: Bool) -> some View {
-        VStack(spacing: gap) {
+    static let margin: CGFloat = 16
+    var height: CGFloat { hasClock ? 160 : 148 }
+
+    func panel(isClose: Bool) -> some View {
+        VStack(spacing: !hasClock ? 14 : isClose ? 8 : 10) {
             HStack(spacing: 12) {
                 TrainPanelPicture(asset: lift.picture, side: 64)
                 TrainPanelWords(lift: lift, isClose: isClose)

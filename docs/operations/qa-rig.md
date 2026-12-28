@@ -1059,6 +1059,9 @@ the skills gained the XP the app showed, to 1 XP.
 `--routines qa/practice/short-rests.json` sends that file's routines in place of the eight, whose rests last a
 minute or more. `IronroadJourneyTests/testRestsOnTheRoad` needs it, and `testAHoldLogsItself` needs `qa/practice/holds.json`.
 
+`--panel` switches on the part of Train that shows a workout on the Lock Screen. `--routine r-legs-a --panel --test
+IronroadTrainPanelTests/testLogSetWithTheAppClosed` closes the app in the middle of a workout and logs a set from there.
+
 Run the iPhone's with `--routine r-legs-a`. It connects in Settings, logs every set of
 the routine, saves, and closes the result. Hevy's own copy is then
 sent and must change nothing, and deleting the workout from the Log must take its XP back.

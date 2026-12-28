@@ -12,8 +12,10 @@ import UserNotifications
 /// says what becomes of a saved workout. `--ironroad-train-state <board>`
 /// opens the real screen with that board's figures and its clocks standing, for
 /// the contract's photographs, and `--ironroad-train-moment <milliseconds>`
-/// holds what moves there at that time after the tap. None of them exists in a
-/// release build.
+/// holds what moves there at that time after the tap. A `Lock` board begins the
+/// app's own real panel, whose clock runs: its figures are those of the launch,
+/// or of so many milliseconds after it, which leaves time to lock the screen.
+/// None of them exists in a release build.
 enum TrainFixture {
     /// The boards that can be opened, by the names they have in the contract.
     enum Board: String, CaseIterable {
@@ -43,6 +45,11 @@ enum TrainFixture {
         case holdFirstTime = "HoldFirstTime", holdNoPicture = "HoldNoPicture", stretch = "Stretch"
         case padHoldBefore = "PadHoldBefore", padHoldGetReady = "PadHoldGetReady", padHolding = "PadHolding", padHoldLonger = "PadHoldLonger"
         case padHoldFirstTime = "PadHoldFirstTime", padHoldNoPicture = "PadHoldNoPicture"
+        case lock = "LockScreen", lockRestOver = "LockRestOver", lockNoRest = "LockNoRest", lockAllDone = "LockAllDone"
+        case lockWaiting = "LockWaiting", lockHold = "LockHold", lockLongName = "LockLongName", lockBodyWeight = "LockBodyWeight"
+
+        /// On the Lock Screen, where the system keeps the time.
+        var isLock: Bool { rawValue.hasPrefix("Lock") }
     }
 
     private static let arguments = ProcessInfo.processInfo.arguments
@@ -54,6 +61,7 @@ enum TrainFixture {
     /// 18:04 on the day the boards are drawn for, 18:31 when all is done, and
     /// 18:32 at its finish. The empty one was finished at 17:43.
     static let instant: Date = {
+        if board?.isLock == true { return Date(timeIntervalSinceNow: moment ?? 0) }
         let seconds: TimeInterval = switch board {
         case .allDone, .padAllDone: 1_798_396_260
         case .finishEmpty: 1_798_393_380
@@ -116,7 +124,7 @@ enum TrainFixture {
         let defaults = UserDefaults(suiteName: "ironroad-train-fixture")!
         defaults.removePersistentDomain(forName: "ironroad-train-fixture")
         let store = LiveWorkoutStore(.init(client: { client }, scope: { "fixture" }, energy: { nil },
-                                           now: { board == nil ? Date() : instant }, isReady: true,
+                                           now: { board == nil || board?.isLock == true ? Date() : instant }, isReady: true,
                                            canLog: true, defaults: defaults,
                                            files: LiveWorkoutFiles(directory: folder()),
                                            restAlert: hasAlerts ? LocalRestAlert() : nil, askForAlerts: {
@@ -241,7 +249,7 @@ enum TrainFixture {
                                  skills: [.shoulders, .biceps, .core], templates: ["7B8D84E8", "422B08F1", "7E3BC8B6"]))
         }
         return TrainHomePayload(
-            schemaVersion: 1, parts: .init([.lift]),
+            schemaVersion: 1, parts: .init(board?.isLock == true ? [.lift, .lockScreen] : [.lift]),
             suggested: pushACard(inReach: [.init(skill: Skill.chest.rawValue, from: 55, to: 56),
                                            .init(skill: Skill.triceps.rawValue, from: 50, to: 51)]),
             routines: routines, problem: nil, fetchedAt: instant)
