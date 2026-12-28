@@ -74,6 +74,7 @@ struct AccountUpkeepServiceTests {
         #expect(log.lines.count == 1)
         #expect(log.lines.first?.contains("signInsEnded") == true)
         #expect(log.lines.first?.contains("requestsForgotten") == true)
+        #expect(log.lines.first?.contains("invitationsForgotten") == true)
     }
 
     @Test("A clock that goes backwards does no more than run it again")
