@@ -6,6 +6,7 @@
       "label": "Server v52",
       "notes": [
         "Commas in big numbers now hang below the line, so 1,745 reads as a number.",
+        "A workout you save in Train now goes into Apple Health too, if you allow it.",
         "During a plank in Train you now see your level counting down and what comes next.",
         "Exercise pictures are now crisper, most of all on iPad.",
         "Pages now slide out whole from behind the bar when you press a tab, and slide back again.",
