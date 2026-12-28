@@ -196,14 +196,18 @@ struct LiveWorkoutFiles {
         (try? read("home.json", scope)).flatMap { try? JSONDecoder().decode(TrainHomePayload.self, from: $0) }
     }
 
-    /// The ten newest, so that START works.
+    /// The ten newest, so that START works. A plan is kept beside its routine, whose own sets it does not have.
     func keep(start: TrainStartPayload, scope: String) {
-        let kept = [start] + starts(scope).filter { $0.routineID != start.routineID }
+        let kept = [start] + starts(scope).filter { $0.planID != start.planID || start.planID == nil && $0.routineID != start.routineID }
         try? write(JSONEncoder().encode(Array(kept.prefix(Self.keptStarts))), "starts.json", scope)
     }
 
     func keptStart(routineID: String, scope: String) -> TrainStartPayload? {
-        starts(scope).first { $0.routineID == routineID }
+        starts(scope).first { $0.planID == nil && $0.routineID == routineID }
+    }
+
+    func keptStart(planID: String, scope: String) -> TrainStartPayload? {
+        starts(scope).first { $0.planID == planID }
     }
 
     /// The player's own figures, as they were when a routine was last read.

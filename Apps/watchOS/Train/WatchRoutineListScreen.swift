@@ -11,7 +11,7 @@ struct WatchRoutineListScreen: View {
         WatchTrainPage { scale in
             ScrollView {
                 VStack(spacing: scale(5)) {
-                    if train.offersRuns, let run = train.run { WatchRunButtons(run: run, scale: scale).padding(.top, scale(34)) }
+                    if train.offersRuns { WatchRunButtons(open: train.openRun, scale: scale).padding(.top, scale(34)) }
                     Text(train.offersLifts ? WorkoutLogCopy.routines : "")
                         .font(IronroadStyle.gameFont(size: scale(23)))
                         .foregroundStyle(WatchTrainColour.heading)
@@ -76,7 +76,10 @@ struct WatchRoutineListScreen: View {
                 Text(WorkoutLogCopy.exercises(card.exerciseCount))
                     .font(IronroadStyle.gameFont(size: scale(14)))
                     .foregroundStyle(WatchTrainColour.quiet)
-                if train.newRoutines.contains(card.routineID) {
+                if train.isPlannedToday(card.routineID) {
+                    Text(WorkoutLogCopy.plannedForToday).font(IronroadStyle.gameFont(size: scale(14))).foregroundStyle(WatchTrainColour.figure)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if train.newRoutines.contains(card.routineID) {
                     Text(WorkoutLogCopy.newOnWatch).font(IronroadStyle.gameFont(size: scale(16))).foregroundStyle(WatchTrainColour.figure)
                 } else if let xp = card.lastXP {
                     IronroadStyle.numberText("\(XPFormat.whole(xp)) XP", size: scale(16)).foregroundStyle(WatchTrainColour.figure)

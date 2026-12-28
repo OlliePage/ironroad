@@ -160,8 +160,10 @@ struct WatchRunTests {
         if canRecover { await go(run, practice, 20, metres: { $0 * 3 }) }
         await run.finish()
         #expect(run.live.asksHowFar == !canRecover)
-        // It is kept every ten seconds, and the wrist's last reading before that was at 90.
-        #expect(run.live.body?.distance == (canRecover ? 540 : 270))
+        // It is kept every ten seconds. The last time was at 100, and the wrist's reading of that
+        // same second is either in it already or was the one at 90.
+        let kept = try #require(run.live.body?.distance)
+        #expect(canRecover ? kept == 540 : kept == 270 || kept == 300)
     }
 
     // MARK: - Saving
@@ -343,6 +345,23 @@ struct WatchRunTests {
         // A walk has its own.
         again.open(.walking)
         #expect(again.aim?.kind == .init(activity: .walking, isIndoor: false))
+    }
+
+    @Test("A run planned for today opens as it was planned, and the usual run is kept for the next one")
+    func planned() async throws {
+        let practice = WatchTrainPractice(), run = PlannedExercisePayload(kind: .init(activity: .running, isIndoor: true), target: .seconds(900))
+        practice.planned = [.init(planID: "r", routineID: nil, title: run.title, xp: 3_070, plannedAt: practice.now.addingTimeInterval(3_600), exercise: run)]
+        let (train, watch) = try await opened(practice)
+        train.openRun(.running)
+        #expect(watch.aim?.kind == run.kind && watch.aim?.target == .seconds(900) && watch.runsToRace(.running).target == .seconds(900))
+        watch.close()
+        train.openRun(.walking)
+        #expect(watch.aim?.kind == .init(activity: .walking, isIndoor: false) && watch.aim?.words == "3 km", "a walk is not planned")
+        watch.close()
+        // Tomorrow the same list says nothing of the day.
+        practice.now += 86_400
+        train.openRun(.running)
+        #expect(watch.aim?.kind.isIndoor == false && watch.aim?.words == "5 km")
     }
 
     @Test("On a treadmill you race your last treadmill run, and outdoors your last run outdoors")

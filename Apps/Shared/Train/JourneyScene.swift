@@ -300,10 +300,10 @@ struct JourneyScene: View {
         let picture = kit.figure.size, corner = kit.figure.bust
         small.draw(pixels(art.stride[0]), in: CGRect(x: figure.minX - corner.x, y: figure.minY - corner.y, width: picture.width, height: picture.height))
 
-        let left = isBehind ? figure.maxX + 6 : figure.minX - 6 - text, top = middle - (first.height + second.height) / 2
+        let left = isBehind ? figure.maxX + 6 : figure.minX - 6 - text, wordsTop = middle - (first.height + second.height) / 2
         func at(_ part: CGSize) -> CGFloat { isBehind ? left : left + text - part.width }
-        context.draw(name, in: CGRect(origin: CGPoint(x: at(first), y: top), size: first))
-        context.draw(gap, in: CGRect(origin: CGPoint(x: at(second), y: top + first.height), size: second))
+        context.draw(name, in: CGRect(origin: CGPoint(x: at(first), y: wordsTop), size: first))
+        context.draw(gap, in: CGRect(origin: CGPoint(x: at(second), y: wordsTop + first.height), size: second))
     }
 
     private func pixels(_ image: UIImage) -> Image { Image(uiImage: image).interpolation(.none) }
