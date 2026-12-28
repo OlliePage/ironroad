@@ -79,6 +79,8 @@ struct HoldingWorkoutPage: View {
         }
         .containerIdentifier("phone.home.holding.page")
         .onAppear { kept = workout }
+        // Another of the player's devices may have planned it since Home read the plan.
+        .task { await store.readHolding() }
         .onChange(of: workout) { if let workout { kept = workout } }
         // A change to the plan changes what every day is worth.
         .onChange(of: plans) { details = [:] }
@@ -119,12 +121,17 @@ struct HoldingWorkoutPage: View {
             buttons(height: 52, text: 23, startWidth: 120, startText: 20).padding(.top, 4)
         }
         .padding(.horizontal, pane == nil ? 12 : 0)
-        .padding(.bottom, pane == nil ? 10 : 0)
+        // Clear of the stats bar, which lies over the foot of every page.
+        .padding(.bottom, pane == nil ? 36 : 0)
     }
 
     private var head: some View {
         HStack(spacing: 11) {
-            if let workout { HoldingWorkoutArt(workout: workout).frame(width: 56, height: 56) }
+            if let workout {
+                HoldingWorkoutArt(workout: workout).padding(2).frame(width: 56, height: 56)
+                    .background(TrainPalette.picture, in: RoundedRectangle(cornerRadius: 6))
+                    .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(TrainPalette.edge, lineWidth: 1) }
+            }
             VStack(alignment: .leading, spacing: 3) {
                 Text(workout?.title ?? "").font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.figure)
                     .lineLimit(1).minimumScaleFactor(0.6)

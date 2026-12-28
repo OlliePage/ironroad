@@ -116,7 +116,7 @@ struct DecayDigestTests {
         // equality with this test's own `forecastAt`.
         let registered = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "decayDigestContent" }
         #expect(!registered.isEmpty)
-        #expect(registered.contains { $0.text.hasSuffix("is fading") })
+        #expect(registered.contains { $0.text.hasSuffix("is in atrophy") })
         #expect(registered.contains { $0.text.hasSuffix("are in atrophy") })
         for (_, text) in registered {
             #expect(DisplayCopyPolicy.violations(in: text).isEmpty)

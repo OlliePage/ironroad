@@ -79,7 +79,7 @@ struct HomePage: View {
                 }
             case .holding(let id):
                 if let store = home.forecast {
-                    HoldingWorkoutPage(id: id, store: store, grid: home.viewModel, training: home.training) { place.back() }
+                    HoldingWorkoutPage(id: id, store: store, grid: home.viewModel, training: home.training, added: { place.back() })
                 }
             default:
                 if let store = home.forecast { HomeForecastPage(route: route, store: store, place: place) }
