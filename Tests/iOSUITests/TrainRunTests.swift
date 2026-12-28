@@ -76,9 +76,9 @@ final class TrainRunTests: XCTestCase {
     func testARunFromTheTileToTheChest() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
         openRun()
-        tap("train.target.distance")
+        if !element("train.target.figure").exists { tap("train.target.distance") }
         let far = element("train.target.figure")
-        while far.label != "5 km" { tap((Int(far.label.prefix(2).trimmingCharacters(in: .whitespaces)) ?? 0) < 5 ? "train.target.more" : "train.target.less") }
+        while !far.label.hasPrefix("5 ") { app.buttons[(Double(far.label.prefix { $0 != " " }) ?? 0) < 5 ? "train.target.more" : "train.target.less"].tap() }
         photograph("02 How far")
         tap("train.run.start")
         see("train.run.looking")

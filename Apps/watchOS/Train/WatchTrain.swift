@@ -132,7 +132,10 @@ final class WatchTrain {
         listRead = store.home?.routines.map(\.routineID)
         skillsBefore = store.reading?.xpBySkill ?? [:]
         seenHit = store.hit?.id
-        session.stateChanged = { [weak self] in self?.restAlert?.apply() }
+        session.stateChanged = { [weak self] in
+            self?.restAlert?.apply()
+            self?.run?.sessionChanged()
+        }
     }
 
     private var now: Date { services.now() }
