@@ -74,7 +74,7 @@ struct ChooserRow: View {
                         .lineLimit(1).minimumScaleFactor(0.8)
                     if row.isFromHevy { HevyMark(size: 30, isTag: true) }
                     Spacer(minLength: 4)
-                    if let xp = row.xp { IronroadStyle.numberText(xp, size: 16).foregroundStyle(IronroadStyle.levelUp).fixedSize() }
+                    if let xp = row.xpText { IronroadStyle.numberText(xp, size: 16).foregroundStyle(IronroadStyle.levelUp).fixedSize() }
                 }
                 if let reason = row.reason {
                     HStack(spacing: 5) {

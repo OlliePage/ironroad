@@ -22,6 +22,8 @@ final class WatchTrainPractice {
     var result: ProgressionInboxItem?
     var scope = "practice"
     var heartReference = WatchHeartReference(maximum: 190, resting: 55)
+    /// The medals switched on on the iPhone.
+    var medals: Set<Medal> = []
     /// The trial record as each sending took it to the iPhone.
     private(set) var records: [String] = []
     /// What the server says and has heard of a run.
@@ -33,6 +35,8 @@ final class WatchTrainPractice {
     private(set) var sleeps: [(until: Date, wake: CheckedContinuation<Void, any Error>)] = []
     /// Longer for a photograph, which must not lose its Undo.
     var undoWait: Duration = .seconds(6)
+    /// How long Health is given, at START and at the end.
+    var healthWait: Duration = .seconds(10)
     let session = ScriptedWatchSession()
     let alert = Alert()
     let files: LiveWorkoutFiles
@@ -71,7 +75,7 @@ final class WatchTrainPractice {
             release: { [weak self] in self?.claims.remove($0) },
             find: { [weak self] _ in self?.result },
             markSeen: { [weak self] in self?.seen.append($0.id) },
-            obstacle: { [weak self] in self?.obstacle }))
+            obstacle: { [weak self] in self?.obstacle }, healthWait: healthWait))
         train.run = makeRun(client, trial) { [weak store] in store?.workout != nil }
         return train
     }
@@ -96,14 +100,15 @@ final class WatchTrainPractice {
             obstacle: { [weak self] in self?.obstacle },
             sendRecord: record.send,
             isLifting: isLifting,
-            healthIsOff: { session.isRefused }), session: session, live: .init(
+            healthIsOff: { session.isRefused },
+            medals: { [weak self] _ in self?.medals ?? [] }), session: session, live: .init(
             client: { client }, scope: { [weak self] in self?.scope ?? "" }, now: { [weak self] in self?.now ?? Date() }, defaults: defaults, files: files,
             recorder: recorder,
             distance: { [weak self] _, _ in WatchDistanceSource(session: session, now: { self?.now ?? Date() }) },
             heart: { WatchHeartRateSource(session: session) },
             heartReference: { [weak self] in self?.heartReference?.scale },
             claim: { [weak self] in self?.claims.insert($0) }, release: { [weak self] in self?.claims.remove($0) },
-            recorded: RecordedRuns(defaults: defaults), trial: trial, followsTime: WatchTrainProof.runState == .play))
+            recorded: RecordedRuns(defaults: defaults), trial: trial, healthWait: healthWait, followsTime: WatchTrainProof.runState == .play))
         place.run = run
         return run
     }
@@ -159,12 +164,13 @@ final class WatchTrainPractice {
         if path == ["train"] { return try reply(200, APIJSONCoding.encode(home)) }
         if path.count == 3, path[1] == "routines" { return try reply(200, APIJSONCoding.encode(start(path[2]))) }
         if path == ["train", "exercises"] { return try reply(200, APIJSONCoding.encode(TrainExerciseListPayload(schemaVersion: 1, exercises: exercises))) }
-        if path == ["train", "figures"] {
-            let ids = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "ids" }?.value?.split(separator: ",").map(String.init)
-            let asked = exercises.filter { ids?.contains($0.id) == true }
+        // A run asks for the player's alone, and names no exercise. The run's own answers have those.
+        if path == ["train", "figures"],
+           let ids = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "ids" })?.value?.split(separator: ",").map(String.init) {
+            let asked = exercises.filter { ids.contains($0.id) }
             // The finish asks for all of the workout's own, and one left out has no XP there.
             let own = start("push-a").figures.exercises.filter { lift in
-                ids?.contains(lift.templateID) == true && !asked.contains { $0.id == lift.templateID }
+                ids.contains(lift.templateID) && !asked.contains { $0.id == lift.templateID }
             }
             return try reply(200, APIJSONCoding.encode(TrainFiguresPayload(player: player, exercises: asked.map(figures) + own)))
         }

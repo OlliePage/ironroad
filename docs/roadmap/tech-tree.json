@@ -14281,6 +14281,22 @@
       "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-medals-everywhere",
+      "area": "shell",
+      "title": "Medals on the river, the iPad and the map",
+      "status": "active",
+      "size": "M",
+      "summary": "Three boards of the Train canvas that the build contract never took in: MedalRow (the medals as boats on the river), MedalPad (the iPad's road with the medals on the corner map as well) and MedalMap (small medals at their true place on the route, stacked by MarkerStack). Each joins the contract, gets an example page in the app, is compared with the board line by line, and what is missing or differs is built.",
+      "session": "claude/sh-train-medals-everywhere — Comparing the three medal boards with the app, and building what differs",
+      "depends": [
+        "sh-train-medals-road",
+        "sh-train-map"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-medals-fit",
       "area": "shell",
       "title": "The medals fit above START",
@@ -14315,6 +14331,22 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-needs-distance",
+      "area": "shell",
+      "title": "Say how far you went before you save",
+      "status": "active",
+      "size": "S",
+      "summary": "With no distance measured, Save stays grey on every device until the player says how far they went, and no XP is shown.",
+      "session": "claude/sh-train-needs-distance — Save waits for a distance on iPhone, iPad and Watch",
+      "depends": [
+        "sh-train-watch-row-ride",
+        "sh-train-exercises"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "A rule Ollie decided on 28 December 2026 for his own app; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-log-iphone",
@@ -15032,6 +15064,22 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-watch-medals",
+      "area": "shell",
+      "title": "Medals on the Watch",
+      "status": "active",
+      "size": "M",
+      "summary": "Gold, silver and bronze run along on the Watch's road and its strip, by the switches last set on the iPhone. A medal won has the record's own screen, after the XP.",
+      "session": "claude/sh-train-watch-medals — the road, the strip and the medal's screen on the wrist",
+      "depends": [
+        "sh-train-watch-run",
+        "sh-train-medals-road"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-watch-mend",
       "area": "shell",
       "title": "The Watch's Train screens match their drawings",
@@ -15301,6 +15349,25 @@
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
       "branch": "claude/pl-train-tonight"
+    },
+    {
+      "id": "sh-train-map-mends",
+      "area": "shell",
+      "title": "The painted map passes its tests",
+      "status": "branch",
+      "size": "S",
+      "summary": "Three faults that the tests found on 28 December 2026 in the painted map of a run: a level foretold, the rails of a bridge, and a name that the scan for system sheets took for one.",
+      "depends": [
+        "sh-train-map"
+      ],
+      "evidence": [
+        "Apps/iOS/Train/RunMap.swift",
+        "AppsTests/iOS/InkedMapPainterTests.swift",
+        "Tests/IronroadCoreTests/MapLevelsTests.swift"
+      ],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/sh-train-map-mends"
     },
     {
       "id": "sh-train-map-painter",
