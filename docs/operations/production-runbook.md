@@ -1695,6 +1695,18 @@ no rescore touches. Stones in the bag stay there.
 - Never run a server from before migration `v110` once a stone has been found or used.
   It does not know the item or the award.
 
+### The shop: shut unless its switch says otherwise
+
+`IRONROAD_SHOP_OPEN` is not in `fly.toml`, which means shut: every trade is refused
+with `shop_closed`. It stays out until the world opens and the shop's gear has pictures.
+
+- To shut an open shop, set it to `"false"` and deploy the same image. Nobody loses a
+  Kinetic: what was bought and sold stands, and a phone that asks again about a trade
+  already made still gets its answer.
+- After the first trade, never run a server from before `v107-kinetics-ledger`. It
+  does not know that anything was spent, so it shows, and would tell every phone, the
+  balance from before.
+
 ### Train: take the tab away with its switch
 
 `IRONROAD_TRAIN_PARTS` in `fly.toml` names the parts of Train that are on, with commas

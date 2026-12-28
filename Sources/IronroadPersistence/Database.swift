@@ -2759,6 +2759,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v103-friends") { db in
             try migrateFriends(in: db)
         }
+        // `wd-move-point-economy`: what has been sold and bought, in Kinetics
+        // (`KineticsLedger.swift`).
+        migrator.registerMigration("v107-kinetics-ledger") { db in
+            try migrateKineticsLedger(in: db)
+        }
         // `fi-wild-encounters`: the leg a fight is on. A walk stops for a wild
         // encounter short of where it was paid to, so the walk log alone cannot
         // say where a lost fight left the pile. NULL on every fight from before

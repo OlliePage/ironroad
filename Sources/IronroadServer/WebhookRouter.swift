@@ -3287,7 +3287,7 @@ private func matchesShopTransactionIDPattern(_ id: String) -> Bool {
 
 /// Decision 3's "anything else is `409 shop_refuses` with a reason": every
 /// case `ShopStore.sell` can actually return. `.notInStock` and
-/// `.insufficientCoins` are buy-only and never reach here, but the switch
+/// `.insufficientKinetics` are buy-only and never reach here, but the switch
 /// stays exhaustive rather than partial so a future case added to the
 /// shared `ShopTransactionRefusal` cannot fall through silently.
 private func sellRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response {
@@ -3298,24 +3298,24 @@ private func sellRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response 
     case .unknownItem:
         return apiError(.conflict, code: "shop_refuses",
             message: "That item does not exist.", reason: "unknown_item")
-    case .isCoins:
-        return apiError(.conflict, code: "shop_refuses",
-            message: "Coins cannot be sold.", reason: "is_coins")
     case .worn:
         return apiError(.conflict, code: "shop_refuses",
             message: "A worn item cannot be sold.", reason: "worn")
     case .ledgerSide:
         return apiError(.conflict, code: "shop_refuses",
             message: "This item cannot be sold.", reason: "ledger_side")
+    case .unpriced:
+        return apiError(.conflict, code: "shop_refuses",
+            message: "This item has no price.", reason: "no_price")
     case .insufficientHeld:
         return apiError(.conflict, code: "shop_refuses",
             message: "Not enough of that item is held.", reason: "insufficient_held")
     case .heldForOpenFight:
         return apiError(.conflict, code: "shop_refuses",
             message: "That is packed for the fight still open. Finish it first.", reason: "held_for_open_fight")
-    case .coinsRetired:
+    case .closed:
         return shopClosedResponse()
-    case .notInStock, .insufficientCoins:
+    case .notInStock, .insufficientKinetics:
         // Unreachable: `ShopStore.sell` never returns either case. Kept only
         // so the switch stays exhaustive; the reason is neutral rather than
         // borrowing another case's meaning, which `"unknown_item"` would.
@@ -3324,19 +3324,16 @@ private func sellRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response 
     }
 }
 
-/// Coins are retired (Ollie, 24 Sep): `SQLiteShopStore.sell`/`.buy` refuse
-/// with `.coinsRetired` before touching the ledger, for both verbs, so both
-/// refusal-response functions share this one wire shape.
+/// `IRONROAD_SHOP_OPEN` is off, for either trade.
 private func shopClosedResponse() -> Response {
-    apiError(.conflict, code: "shop_closed",
-        message: "The shop is closed. Coins are retired.", reason: "coins_retired")
+    apiError(.conflict, code: "shop_closed", message: "The shop is closed.")
 }
 
-/// Decision 4's two named buy refusals. `.isCoins`, `.worn`,
-/// `.ledgerSide` and `.insufficientHeld` are sell-only and never reach
-/// here; an unrecognised item id is reported the same as one simply absent
-/// from today's stock, since both describe "you cannot buy that", the one
-/// buy-side question Decision 4 asks.
+/// Decision 4's two named buy refusals. `.worn`, `.ledgerSide`, `.unpriced`
+/// and `.insufficientHeld` are sell-only and never reach here; an unrecognised
+/// item id is reported the same as one simply absent from today's stock, since
+/// both describe "you cannot buy that", the one buy-side question Decision 4
+/// asks.
 private func buyRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response {
     switch refusal {
     case .invalidQuantity:
@@ -3345,12 +3342,12 @@ private func buyRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response {
     case .notInStock, .unknownItem:
         return apiError(.conflict, code: "not_in_stock",
             message: "That item is not in today's stock.")
-    case .insufficientCoins:
-        return apiError(.conflict, code: "insufficient_coins",
-            message: "Not enough coins for that purchase.")
-    case .coinsRetired:
+    case .insufficientKinetics:
+        return apiError(.conflict, code: "insufficient_kinetics",
+            message: "Not enough Kinetics for that purchase.")
+    case .closed:
         return shopClosedResponse()
-    case .isCoins, .worn, .ledgerSide, .insufficientHeld, .heldForOpenFight:
+    case .worn, .ledgerSide, .unpriced, .insufficientHeld, .heldForOpenFight:
         // Unreachable: `ShopStore.buy` never returns any of these
         // sell-only cases. Kept only so the switch stays exhaustive; the
         // reason is neutral rather than borrowing another case's meaning.

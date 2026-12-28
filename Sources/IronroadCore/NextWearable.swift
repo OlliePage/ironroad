@@ -22,7 +22,8 @@ public struct NextWearable: Sendable, Equatable {
     /// have. Add a source here the day it starts to pay:
     /// - Monsters (`SpeciesRegistry`): the released app keeps the world
     ///   closed, so there is no fight to win.
-    /// - The shop (`ShopStock`): it has refused every sale since coins went.
+    /// - The shop (`ShopStock`): it stays shut until the world opens
+    ///   (`IRONROAD_SHOP_OPEN`).
     /// - Visitors and diaries: they award cosmetics, which ask for no level.
     /// - Mixing (`ItemRecipeBook`): nothing it makes can be worn.
     static let obtainable: Set<ItemID> = obtainable(

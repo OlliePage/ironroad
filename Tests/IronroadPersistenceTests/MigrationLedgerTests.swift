@@ -118,6 +118,7 @@ struct MigrationLedgerTests {
         "v101-routine-library",
         "v102-sign-in-devices",
         "v103-friends",
+        "v107-kinetics-ledger",
         "v109-fight-leg",
         "v110-whetstone",
         "v113-achievement-rank"
