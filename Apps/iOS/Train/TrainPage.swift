@@ -15,12 +15,20 @@ struct TrainPage: View {
     @State private var isStarting = false
 
     var body: some View {
-        GeometryReader { proxy in
-            // Before what was read last: START could do nothing, and say nothing.
-            if store.homeProblem == .notConnected {
-                ScrollView { PhoneConnectPrompt() }
-            } else if let home = store.home, home.parts[.lift] {
-                page(home, in: proxy.size)
+        VStack(spacing: 0) {
+            if store.workout == nil { DraftProblemNotice(store: store).padding(.bottom, 10) }
+            // The app closed on this question, so it is asked where the workout was.
+            if let asked = store.unsent.first(where: { $0.question != nil }) {
+                UnsentWorkoutRow(unsent: asked, store: store).padding(.bottom, 10)
+            }
+            ForEach(store.unreadable) { UnreadableWorkoutNotice(unreadable: $0, store: store).padding(.bottom, 10) }
+            GeometryReader { proxy in
+                // Before what was read last: START could do nothing, and say nothing.
+                if store.homeProblem == .notConnected {
+                    ScrollView { PhoneConnectPrompt() }
+                } else if let home = store.home, home.parts[.lift] {
+                    page(home, in: proxy.size)
+                }
             }
         }
         .refreshable { await store.refreshRoutines() }
@@ -39,17 +47,17 @@ struct TrainPage: View {
 
     private var waitsForSignal: Bool { isInFront && store.homeProblem == .noSignal }
 
-    /// The routine whose own page is open. Read when it opens, and again when a
-    /// problem is over, or a page opened with no signal would stay empty.
+    /// The routine on the card or on its own page. Read as it comes in front, so
+    /// that START has it on the device when the gym has no signal, and again when
+    /// a problem is over, or a page opened with no signal would stay empty.
     private struct RoutineRead: Equatable {
         let routineID: String?
         let hasProblem: Bool
     }
 
     private var routineRead: RoutineRead {
-        let isOpen = place.isRoutineOpen && shellLayout.style == .pad
-        return RoutineRead(routineID: isOpen ? store.home.flatMap { Self.chosen(in: $0, place: place)?.routineID } : nil,
-                           hasProblem: isOpen && store.homeProblem != nil)
+        RoutineRead(routineID: isInFront ? store.home.flatMap { Self.chosen(in: $0, place: place)?.routineID } : nil,
+                    hasProblem: isInFront && store.homeProblem != nil)
     }
 
     /// The chosen routine, or the suggested one until a row is tapped.
@@ -65,7 +73,7 @@ struct TrainPage: View {
         let chosen = Self.chosen(in: home, place: place)
         let isRoutineOpen = place.isRoutineOpen && shellLayout.style == .pad
         if layout.columns == 2 || isRoutineOpen {
-            PadTrainPage(home: home, chosen: chosen, opened: store.opened, isRoutineOpen: isRoutineOpen, canLog: store.canLog,
+            PadTrainPage(home: home, chosen: chosen, opened: store.opened, plan: store.plan, isRoutineOpen: isRoutineOpen,
                          snapshots: skills.snapshots, layout: layout, start: start, choose: choose, open: open)
         } else {
             TrainScreen(home: home, chosen: chosen, snapshots: skills.snapshots,
@@ -90,6 +98,41 @@ struct TrainPage: View {
             // The store says why beside the title when it cannot.
             guard (try? await store.start(routineID: routineID)) != nil else { return }
             openWorkout()
+        }
+    }
+}
+
+/// Over the page, or at the foot of the workout, while something is wrong with
+/// the workout kept on this device: why START will not start, or that the last
+/// set is not on disk.
+struct DraftProblemNotice: View {
+    let store: LiveWorkoutStore
+
+    var body: some View {
+        if let words {
+            Text(words)
+                .font(IronroadStyle.gameFont(size: 20))
+                .foregroundStyle(IronroadStyle.cream)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity)
+                .background {
+                    RoundedRectangle(cornerRadius: 8).fill(TrainPalette.quiet)
+                        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(TrainPalette.quietEdge) }
+                }
+                .accessibilityIdentifier("train.draft-problem")
+        }
+    }
+
+    private var words: String? {
+        switch store.problem {
+        case .fromANewerApp: WorkoutLogCopy.updateToFinish(on: DeviceWords.kind)
+        case .damagedAndKept: WorkoutLogCopy.damagedAndKept(on: DeviceWords.kind)
+        case .couldNotOpen: WorkoutLogCopy.couldNotOpen(on: DeviceWords.kind)
+        case .couldNotWrite: WorkoutLogCopy.couldNotKeep(on: DeviceWords.kind)
+        case nil: nil
         }
     }
 }

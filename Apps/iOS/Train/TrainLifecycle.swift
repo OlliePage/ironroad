@@ -1,3 +1,5 @@
+import Combine
+import IronroadCore
 import SwiftUI
 
 /// What the shell does for Train as things change round it: reads it again,
@@ -12,15 +14,55 @@ struct TrainLifecycle: ViewModifier {
     let isOnTrain: Bool
     let configurationVersion: Int
     let readEnergy: () async -> Void
+    /// Everything a paid workout changes, read again, and each time it has been.
+    let refresh: () async -> Void
+    let refreshed: PassthroughSubject<Void, Never>
+    let connection: () -> PhoneOutcomeConnectionIdentity
     let openTrain: () -> Void
 
+    @ObservedObject private var router = PhoneWorkoutRouter.shared
     @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
         content
             .task(id: "\(configurationVersion)-\(scenePhase == .active)") {
                 guard scenePhase == .active else { return }
+                store.load()
+                // With no signal this waits as long as a request does, and the page must not.
+                Task { await store.sendUnsent() }
                 await store.refreshHome()
+            }
+            // One left waiting goes by itself when the signal is back.
+            .onReceive(refreshed) { Task { await store.sendUnsent() } }
+            .onChange(of: store.unsent.map(\.id)) { before, now in
+                // The Log's own row takes the place of the one that waited.
+                if Set(now).isStrictSubset(of: before) { Task { await refresh() } }
+            }
+            .onChange(of: store.saved) { _, saved in
+                guard let saved, store.isSaved else { return }
+                Task {
+                    await SavedResult(inbox: inbox, connection: connection, refresh: refresh,
+                                      isAwaited: { place.isWorkoutOpen && store.saved == saved }).open(saved)
+                }
+            }
+            // The finish of a saved workout is only a page. Whatever closes it
+            // loses nothing, and its result comes as any other's does.
+            .onChange(of: place.isWorkoutOpen) { _, isOpen in if !isOpen { store.leaveFinish() } }
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                switch phase {
+                case .active: store.isAway = false
+                case .background: store.isAway = true
+                // A call, or the app switcher: neither here nor away yet.
+                default: break
+                }
+            }
+            .onChange(of: router.pending, initial: true) { _, isPending in
+                guard isPending else { return }
+                router.pending = false
+                // The bell and a result open over the page, so the workout would stand behind them.
+                inbox.isShowingInbox = false
+                inbox.presentedDetail = nil
+                if store.workout != nil { place.isWorkoutOpen = true }
             }
             .onChange(of: isOnTrain) { _, isOn in
                 // On iPad the workout is on this page, so leaving the page leaves it.
@@ -37,7 +79,8 @@ struct TrainLifecycle: ViewModifier {
             // window made wide must not lose the workout that filled it.
             .onChange(of: place.isWorkoutOpen && isPad, initial: true) { _, isPage in if isPage { openTrain() } }
             #if DEBUG
-            .environment(\.workoutInstant, TrainFixture.board == nil ? nil : TrainFixture.instant)
+            .transformEnvironment(\.workoutInstant) { if TrainFixture.board != nil { $0 = TrainFixture.instant } }
+            .transformEnvironment(\.workoutMoment) { if TrainFixture.board != nil { $0 = TrainFixture.moment } }
             #endif
     }
 }

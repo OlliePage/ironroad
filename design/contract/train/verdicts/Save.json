@@ -1,0 +1,61 @@
+{
+ "board": "14d1796e8d3f2910121488a7b6e7a6a836177d6ef1d064619c63b75b39c18702",
+ "source": "c0d737319efdd4905d6b7db6ee3ed86c91c596e986a8616a532f175922d6f5ea",
+ "photo": "6b9eb6ee50e1ea6b0c94889dbe2e88f6abb97c7ee4e871632b98f7ff4f1a4664",
+ "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "builtBy": "finish and Save builder",
+ "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "total-biggest": {
+   "verdict": "match",
+   "note": "To about a point. The app's drawn comma sits a little higher than the board's, as it does everywhere.",
+   "asked": "'12,450' is the biggest thing on the page: about 92 points, gold #FFE93F with a hard dark shadow, centred near the top."
+  },
+  "waiting": {
+   "verdict": "match",
+   "note": "To about a point. The app's drawn comma sits a little higher than the board's, as it does everywhere.",
+   "asked": "Directly beneath the total it says 'XP waiting' in gold. Above it one muted line reads 'Push A, 52 min, 16 sets'."
+  },
+  "skill-rows": {
+   "verdict": "match",
+   "note": "To about a point. The app's drawn comma sits a little higher than the board's, as it does everywhere.",
+   "asked": "Below come one row for each skill raised, about 74 high: drawn skill icon (56 points), its name and level, the XP waiting at the right, and a green bar beneath the name. The bar starts to the right of the icon and never crosses it."
+  },
+  "levels-old": {
+   "verdict": "match",
+   "note": "To about a point. The app's drawn comma sits a little higher than the board's, as it does everywhere.",
+   "asked": "The levels are the ones held before the workout (55, 50 and 54) in gold and the bars stand where they stood. Nothing has turned green or moved."
+  },
+  "gains-muted": {
+   "verdict": "match",
+   "note": "To about a point. The app's drawn comma sits a little higher than the board's, as it does everywhere.",
+   "asked": "The waiting gains (+4,078 and the rest) are muted #A89E7E, not gold, because they are not yet paid."
+  },
+  "three-buttons": {
+   "verdict": "match",
+   "note": "To about a point. The app's drawn comma sits a little higher than the board's, as it does everywhere.",
+   "asked": "SAVE WORKOUT, Keep going and Discard stand one under another at the foot in that order. SAVE WORKOUT is the biggest, about 68 high with 28-point gold capitals and a gold border."
+  },
+  "discard-red": {
+   "verdict": "match",
+   "note": "To about a point. The app's drawn comma sits a little higher than the board's, as it does everywhere.",
+   "asked": "Discard is plain red text (#ff8a73) with no filled ground, so that it is the quietest of the three."
+  },
+  "keep-going": {
+   "verdict": "match",
+   "note": "Used in the running app: the set, the rest and the clock were there and a second set could be logged.",
+   "asked": "Keep going returns to the workout exactly as it was, with every logged set and the clock still counting from the start."
+  },
+  "discard-asks": {
+   "verdict": "match",
+   "note": "Used in the running app: it asks once, and Keep them, or a tap beside it, leaves the page as it was.",
+   "asked": "Discard asks once and says what goes, for example 'Discard 12 sets? They can't be brought back.' Saying no leaves this page unchanged."
+  },
+  "no-device-words": {
+   "verdict": "match",
+   "note": "To about a point. The app's drawn comma sits a little higher than the board's, as it does everywhere.",
+   "asked": "No button names an exercise, the kind of workout, the routine or the iPhone."
+  }
+ }
+}

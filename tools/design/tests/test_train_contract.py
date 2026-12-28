@@ -198,20 +198,29 @@ class TrainContractTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             tc.capture(self.home, "booted", "iphone", {"1"}, self.photos, 0)
 
-    def photograph(self, simctl):
+    def photograph(self, simctl, device="iphone"):
         """`capture` with `simctl` for the simulator, and what it leaves in the Mac's own caches folder."""
         caches = self.home / "Library/Caches"
         caches.mkdir(parents=True)
-        with mock.patch.dict(os.environ, HOME=str(self.home)), mock.patch.object(tc.subprocess, "run", simctl):
+        bundle = self.home / "Installed/Ironroad.app"
+        bundle.mkdir(parents=True)
+        (bundle / "Ironroad").write_text("the app")
+
+        def phone(command, **_):
+            if "get_app_container" in command:
+                return subprocess.CompletedProcess(command, 0, f"{bundle}\n")
+            return simctl(command)
+
+        with mock.patch.dict(os.environ, HOME=str(self.home)), mock.patch.object(tc.subprocess, "run", phone):
             try:
-                tc.capture(self.home, "0" * 8 + "-0000-0000-0000-" + "0" * 12, "iphone", {"1"}, self.home / "out", 0)
+                tc.capture(self.home, "0" * 8 + "-0000-0000-0000-" + "0" * 12, device, {"1"}, self.home / "out", 0)
             finally:
                 self.assertEqual(list(caches.iterdir()), [])
 
     def test_a_photo_comes_by_a_file_on_the_macs_own_disk(self):
         used = []
 
-        def simctl(command, **_):
+        def simctl(command):
             if "screenshot" in command:
                 used.append(Path(command[-1]))
                 if command[-1] != "-":  # through the pipe simctl sends nothing, and says nothing
@@ -222,8 +231,46 @@ class TrainContractTests(unittest.TestCase):
         self.assertEqual((self.home / "out/Main.png").read_bytes(), b"a photo")
         self.assertTrue(used[0].is_relative_to(self.home / "Library/Caches"), used)
 
+    def test_every_photo_starts_with_nothing_kept(self):
+        """Home shows the last Log it read, so what was open before would show in its photo."""
+        phone = []  # what the simulator holds, in order
+        self.contract["states"]["Home"] = self.contract["states"]["Main"]
+        self.save()
+
+        def simctl(command):
+            if "uninstall" in command:
+                phone.clear()
+            if "install" in command:
+                self.assertEqual((Path(command[-1]) / "Ironroad").read_text(), "the app")
+                phone.append("installed")
+            if "launch" in command:
+                self.assertEqual(phone, ["installed"], "opened over what the last one left")
+                phone.append(command[-1])
+            if "screenshot" in command:
+                Path(command[-1]).write_bytes(b"a photo")
+            return subprocess.CompletedProcess(command, 0, "")
+
+        self.photograph(simctl)
+        self.assertEqual(phone, ["installed", "Home"])
+
+    def test_an_ipads_photo_does_not_change_with_the_day(self):
+        """An iPad writes the date beside its clock, so without one of its own every photo is old by morning."""
+        told = []
+        self.contract["states"]["Main"]["device"] = "ipad"
+        self.save()
+
+        def simctl(command):
+            if "--time" in command:
+                told.append(command[-1])
+            if "screenshot" in command:
+                Path(command[-1]).write_bytes(b"a photo")
+            return subprocess.CompletedProcess(command, 0, "")
+
+        self.photograph(simctl, "ipad")
+        self.assertEqual([when[:16] for when in told], ["2026-12-28T18:04"])
+
     def test_a_photo_that_fails_leaves_nothing_behind(self):
-        def simctl(command, **_):
+        def simctl(command):
             if "screenshot" in command:
                 Path(command[-1]).write_bytes(b"half a ph")
                 raise subprocess.CalledProcessError(1, command)

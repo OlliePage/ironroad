@@ -129,6 +129,11 @@ struct RemoteNotificationRoutingTests {
         ) == .ignoredUpdate)
     }
 
+    @Test("A tapped rest alert opens the workout, and is never looked up as a result")
+    func tappedRestAlertOpensTheWorkout() {
+        #expect(RemoteNotificationRouting.tapRoute(categoryIdentifier: RestAlert.category, userInfo: [:]) == .workout)
+    }
+
     @Test("A tapped equipment-found push still routes to equipment when there is no diary data")
     func tappedEquipmentFoundPushRoutesToEquipment() {
         let userInfo: [AnyHashable: Any] = [

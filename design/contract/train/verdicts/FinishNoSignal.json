@@ -1,0 +1,41 @@
+{
+ "board": "15cd97346853c0ccfde79411a984166db5e3c075b9537130d87162685c1c4a9b",
+ "source": "c4353551febb4ab594799ac8c89b81b4c27fa6dd9442680fb4b9af92941317ed",
+ "photo": "24c039f975a2f2ca9e806704fb253c23ed6a3ce5f9013aca2189b3d05382039d",
+ "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "builtBy": "finish and Save builder",
+ "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rest-as-save": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The heading line, the total 12,450, 'XP waiting' and the three skill rows stand exactly as on the finish before saving (Save). Nothing jumps when SAVE WORKOUT is pressed."
+  },
+  "nothing-paid-yet": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Levels stay 55, 50 and 54 in gold, the gains stay muted #A89E7E and the bars do not move. No level, prize or chest is shown until the workout has been sent and paid."
+  },
+  "saved-words": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Under the skills it says 'Saved on this iPhone' in cream (26) and beneath, muted (20), 'Sends when there is signal'. On an iPad the first line says 'Saved on this iPad'. There is no other sentence, error, code or warning colour."
+  },
+  "log-book": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The game's own drawn log book, 100 wide with its top at 486, stands centred above those words. No cloud, aerial or warning symbol."
+  },
+  "done": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "One button at the foot, DONE, gold-bordered and 60 high, where OPEN THE CHEST stands on Finish. SAVE WORKOUT, Keep going and Discard have gone."
+  },
+  "sends-itself": {
+   "verdict": "match",
+   "note": "On the practice server: saved with the server stopped, the app closed, the server started; it went by itself once and was paid once.",
+   "asked": "DONE closes the page. The workout is sent by itself when there is signal, with nothing to press, and is paid once. Closing or restarting the app before then does not lose it."
+  }
+ }
+}

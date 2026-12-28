@@ -2,9 +2,9 @@
  "board": "b7279a4cff05da59129cf92471d3bc5c22140417c766c5c5366f6a74e4b97184",
  "source": "56f9958922802dd046bc189873383bf5ea64e1405543e5dd054385e68cb70287",
  "photo": "eb7cbba8a3a46e1b2a327acb7b8830a11b35aebbcd8ad1616620e7df2ad60a9c",
- "commit": "61cc0b55370ca14e478726244bdd634d8e8ec12d",
- "builtBy": "first-look builder and mender",
- "checkedBy": "independent checker of the first look, who also mended places and sizes",
+ "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "builtBy": "finish and Save builder",
+ "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
  "checkedOn": "2026-12-28",
  "results": {
   "suggested-card": {
@@ -13,8 +13,8 @@
    "asked": "The suggested routine is the biggest thing on the page: a dark brown card 348 wide and 262 high holding 'Push A' in yellow at 34, '16 sets, about 52 min', three drawn muscles at the right, five drawn exercise pictures in boxes, a gold-edged START button 62 high and 'Last time 11,571 XP' in grey beneath it."
   },
   "start-one-tap": {
-   "verdict": "differs",
-   "note": "START opens the workout in one tap with no page between, but on its list of exercises: sets cannot be logged yet, so there is no first set to open on. The set table is still to come.",
+   "verdict": "match",
+   "note": "Used in the running app: one tap to the first set, with no page between.",
    "asked": "START opens the workout on its first set in one tap, with no page in between."
   },
   "in-reach": {

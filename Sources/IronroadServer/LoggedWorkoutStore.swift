@@ -24,11 +24,14 @@ public struct LiftInLog: Sendable, Equatable {
     public let workoutID: String
     public let title: String
     public let startedAt: Date
+    /// As its row in the Log says it.
+    public let endedAt: Date
 
-    public init(workoutID: String, title: String, startedAt: Date) {
+    public init(workoutID: String, title: String, startedAt: Date, endedAt: Date) {
         self.workoutID = workoutID
         self.title = title
         self.startedAt = startedAt
+        self.endedAt = endedAt
     }
 }
 

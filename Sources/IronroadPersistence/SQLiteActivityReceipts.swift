@@ -82,6 +82,7 @@ func readActivityReceipt(
     // index on the receipt itself, computed here from the Hevy record's own
     // columns, works for every founding shape alike.
     var hevyExerciseIndex: Int?
+    var isLoggedHere = false
     for row in try Row.fetchAll(db, sql: """
         SELECT record_id, source, link_state, source_workout_id FROM activity_record
         WHERE user_id = ? AND activity_id = ? AND link_state IN ('founding', 'linked', 'pending', 'separated')
@@ -93,8 +94,9 @@ func readActivityReceipt(
         }
         let recordID: String = row["record_id"]
         sources.append(ActivitySourcePayload(source: source, state: linkState, isPaying: recordID == payingRecordID))
+        let sourceWorkoutID: String = row["source_workout_id"]
+        if source == .hevy, LoggedWorkouts.isLoggedHere(workoutID: sourceWorkoutID) { isLoggedHere = true }
         if hevyExerciseIndex == nil, source == .hevy {
-            let sourceWorkoutID: String = row["source_workout_id"]
             let prefix = "hevy-\(sourceWorkoutID)-"
             if recordID.hasPrefix(prefix) {
                 hevyExerciseIndex = Int(recordID.dropFirst(prefix.count))
@@ -104,7 +106,7 @@ func readActivityReceipt(
             question = ActivityQuestionPayload(
                 recordID: recordID, source: source,
                 prompt: ActivityReceiptCopy.questionPrompt.message,
-                detail: ActivityReceiptCopy.questionDetail.message,
+                detail: (isLoggedHere ? ActivityReceiptCopy.questionDetailIronroad : .questionDetail).message,
                 sameLabel: ActivityReceiptCopy.answerSame.message,
                 separateLabel: ActivityReceiptCopy.answerSeparate.message
             )
@@ -179,7 +181,7 @@ func readActivityReceipt(
         activityID: activityID, activity: activityType, title: original?.title ?? ActivityDisplayCopy.title(for: activityType),
         method: shownMethod, explanation: original?.explanation ?? explanationCopy.message,
         evidenceLabel: ActivityReceipts.evidenceLabel(for: shownMethod), speedFactor: speedFactor,
-        credited: shownCredit, sources: sources, sourcesLine: ActivityReceipts.sourcesLine(for: sources),
+        credited: shownCredit, sources: sources, sourcesLine: ActivityReceipts.sourcesLine(for: sources, isLoggedHere: isLoggedHere),
         revisions: revisions, question: question, settled: settled, finds: finds, findsSealed: findsSealed,
         hevyExerciseIndex: original?.hevyExerciseIndex ?? hevyExerciseIndex,
         bonusWeekend: try readBonusWeekend(workoutID: activityID, in: db, for: user),

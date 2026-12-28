@@ -1,0 +1,56 @@
+{
+ "board": "11226e274e95c1bed6c2a4a1d5196fb732ae9afa7ec8e136e53ef79dbf250efd",
+ "source": "50e2ca81f8a675b22b4c0fe31f690e900a99fc7247d4060220be3709f14aed4c",
+ "photo": "cd82ada8e935f8f6edcf4b5f3e76da659b9484cc8df7b0db4a60ba52cca0d5d4",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "set-has-the-room": {
+   "verdict": "match",
+   "note": "698 x 206. Mended: 2 high, and its strip 2 low.",
+   "asked": "The set you are on is the largest thing on the page: a framed panel (about 698 wide and 206 high, brown border #8B6A35) on the right-hand side. There is no picture, coin or forge behind or beside the sets."
+  },
+  "total-and-road": {
+   "verdict": "match",
+   "note": "As drawn. The app draws last time's figures in the green-grey of the other boards.",
+   "asked": "Above the table: \"Last time 11,571\" at the left, the total 3,761 XP in large yellow figures at the right over the XP column, and under both a yellow line filling towards a white tick at last time's total. The chest and triceps circles on it ring green (#4CE887) when reached."
+  },
+  "list-and-finish": {
+   "verdict": "match",
+   "note": "320 wide, Finish 154 x 76, where the board has it; the place for Swap beside it is empty.",
+   "asked": "The exercises stay down the left (320 wide), the current one with a yellow border, and Finish is a large yellow-lettered button (154 × 76) under them. Push A and the clock 26:10 are above."
+  },
+  "done-rows": {
+   "verdict": "match",
+   "note": "As drawn. The ticks were mended by 9.",
+   "asked": "Finished sets are green rows (#1b3421) with a green tick, under the headings Set, Last, kg, reps and XP. Warm-ups are marked with an amber W in the block at the start of the row; working sets are numbered 1, 2, 3."
+  },
+  "rep-strip": {
+   "verdict": "match",
+   "note": "8 with its border. Used in the running app: a drag logs nothing.",
+   "asked": "The strip of reps in the panel swipes sideways, is cut and faded at both edges, opens on 8 with a yellow border round it, and shows the XP each rep count would pay. A swipe never logs a set."
+  },
+  "tap-logs-xp-rises": {
+   "verdict": "match",
+   "note": "Held at 0, 120, 400, 900 and 1,300 ms, each as asked.",
+   "asked": "Tap 8 and photograph at 0, 120, 400, 900 and 1,300 ms. 0: the row flashes green. 120: \"+1,532\" is on a small bronze plate at that row. 400: the plate is higher, straight above, with no sideways movement. 900: it has met the total, which still read 3,761 until now. 1,300: the total has counted up to 5,293 and the plate is gone."
+  },
+  "type-menu-beside": {
+   "verdict": "match",
+   "note": "Used in the running app: beside the block with its notch, the five rows.",
+   "asked": "Tapping the block at the start of a row opens a menu beside that block, with a notch pointing at it: Warm-up set W, Normal set, Failure set F, Drop set D and Remove set. It does not rise from the foot of the screen. No row says \"2 warm-ups\"."
+  },
+  "weight-card-beside": {
+   "verdict": "match",
+   "note": "Used in the running app: above the strip with its notch at the button; the strip follows.",
+   "asked": "Tapping the weight (80 kg) opens a card just above the strip with a notch at the button. The weight changes in 2.5 kg steps or can be typed, and the strip's XP figures change with it while still in view."
+  },
+  "undo-and-add": {
+   "verdict": "match",
+   "note": "Used in the running app: both. With four sets, Add a set is a short scroll below on this board, because the fourth set, which the board leaves out, is there.",
+   "asked": "Tapping the last finished row undoes that set and takes its XP back off the total. \"Add a set\" sits under the table and adds one more row."
+  }
+ }
+}

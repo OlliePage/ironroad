@@ -127,6 +127,10 @@ public struct TrainExerciseFigures: Codable, Sendable, Equatable {
         self.restSeconds = restSeconds
         self.marks = marks
     }
+
+    /// A lift never done before. Its sets are marked against the best of
+    /// themselves, so they are paid as one sum once they are all done.
+    public var isFirstTime: Bool { activity == nil && !shares.isEmpty && rollingBest == nil }
 }
 
 /// `GET /train/figures`.

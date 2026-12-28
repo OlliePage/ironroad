@@ -1,0 +1,51 @@
+{
+ "board": "0713ccb9fb736bbb22e83baa83734ef3ac8cd8db48410b857fdfca853ee9538b",
+ "source": "1581147e2b6a60431ae896ce07e2575f2e83c74f44d1ead1e920467c789c4b1a",
+ "photo": "05f8e5d69fbe724d603644fa28fa9e9a7b00f1b13dbe8b0891d9639c35dfcf9e",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "same-as-padset": {
+   "verdict": "match",
+   "note": "Laid over it: the same. The third set still to do, which the board leaves out, stands under the panel.",
+   "asked": "Everything above the foot matches PadSet: its musts \"set-has-the-room\", \"total-and-road\", \"list-and-finish\", \"done-rows\" and \"rep-strip\" all hold here."
+  },
+  "rest-along-foot": {
+   "verdict": "match",
+   "note": "104 high.",
+   "asked": "A bar 104 high runs across the foot of the page: −15 at the left, 1:36 in the middle and +15 at the right."
+  },
+  "clock-size": {
+   "verdict": "match",
+   "note": "1:36 the largest, the buttons 196 x 76.",
+   "asked": "1:36 is the largest figure on the page (88-point letters, yellow), and −15 and +15 are big enough to press without aiming (196 × 76 each)."
+  },
+  "amber-line": {
+   "verdict": "match",
+   "note": "Photographed at 1:36, 1:21 and 0:36: 64, 54 and 24 in 100 of the width, which makes one fifth at 0:30. Mended: it had said 61 at 1:21 after a tap on -15.",
+   "asked": "A thin amber line (5 points, #E8A33D) along the top of the bar empties as rest runs down. Photograph at 1:36, 1:21 and 0:30: about two thirds, then a little over half, then one fifth of the width is left."
+  },
+  "can-log-while-resting": {
+   "verdict": "match",
+   "note": "Used in the running app: sets were logged one after another while the rest ran, each starting it afresh.",
+   "asked": "The strip still works while rest runs: tapping 10 logs the set and starts a fresh rest."
+  },
+  "dumbbell-steps": {
+   "verdict": "match",
+   "note": "-2 and +2, held by a test.",
+   "asked": "The weight card's two buttons read −2 and +2 for a dumbbell exercise, and each press changes 28 kg by 2: 30, then 32. Every other exercise steps by 2.5."
+  },
+  "last-exercise-done": {
+   "verdict": "match",
+   "note": "7,188, chest green.",
+   "asked": "Bench Press stays in the list at the left, showing it is finished with 7,188, and the chest circle on the line is ringed green."
+  },
+  "reps-are-plain": {
+   "verdict": "match",
+   "note": "Reps and XP only.",
+   "asked": "A rep button holds the rep and its XP and nothing else. No skill picture or level mark is on any of them; from slice 4 only the rosette stands over the record rep (12 here)."
+  }
+ }
+}

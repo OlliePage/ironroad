@@ -1,0 +1,51 @@
+{
+ "board": "e51d428945eda3df5819243de2c1278b5b7f4e50d072c2406dcd29d5ac028242",
+ "source": "54e051d26c616e8a86a1c16aa29fc6a9270bc0a2ace50c82b5075fad8e5dda17",
+ "photo": "6804116c0b3f647e74f356f9e06a83512deb436e5a7f4509bce8c792006f99c7",
+ "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "builtBy": "finish and Save builder",
+ "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "sheet": {
+   "verdict": "match",
+   "note": "As drawn, the sheet under a point higher.",
+   "asked": "A sheet 344 high rises from the foot over the darkened finish page, with the same ground, corners, bronze edge and handle as the Discard question."
+  },
+  "title": {
+   "verdict": "match",
+   "note": "As drawn, the sheet under a point higher.",
+   "asked": "'Already in your Log' stands at the top in cream, centred, about 30 points. No sentence explains it."
+  },
+  "the-one-there": {
+   "verdict": "match",
+   "note": "As drawn, the sheet under a point higher.",
+   "asked": "Beneath is one card at least 78 high with the workout that is in the Log: the drawn log book (50), its name in gold (24), and 'Today, 18:31' in muted text (17). The time is when it ended, the same time its Log row shows. A long name wraps and is never cut."
+  },
+  "two-buttons": {
+   "verdict": "match",
+   "note": "As drawn, the sheet under a point higher.",
+   "asked": "Two buttons only: 'KEEP ONE', gold-bordered and 60 high, then 'Keep both', dark with a thin border and 56 high."
+  },
+  "keep-one": {
+   "verdict": "match",
+   "note": "On the practice server, on iPhone and iPad: Hevy's one stayed and this one was not sent.",
+   "asked": "'KEEP ONE' keeps the one in the Log, lets this copy go, sends nothing and closes the finish. The one in the Log is untouched and nothing is paid twice."
+  },
+  "keep-both": {
+   "verdict": "match",
+   "note": "On the practice server, on iPhone and iPad: saved once and its result opened.",
+   "asked": "'Keep both' saves this one as well, once, and goes on as an ordinary save."
+  },
+  "question-keeps": {
+   "verdict": "match",
+   "note": "Used in the running app: closed on the question, it was asked on TRAIN and at the top of the Log.",
+   "asked": "Closing the app without answering loses nothing: the workout waits at the top of the Log with the same question."
+  },
+  "slides-up": {
+   "verdict": "match",
+   "note": "Held at 0, 130 and 260 ms: out of sight, part way up, still.",
+   "asked": "The sheet slides up from the foot. Photograph at 0, 130 and 260 ms: out of sight, part way up, still."
+  }
+ }
+}

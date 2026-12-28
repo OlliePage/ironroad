@@ -14,34 +14,40 @@ struct LiveWorkoutHost: ViewModifier {
 
     private var isPad: Bool { layout.style == .pad }
 
-    /// Back to TRAIN, whichever page the workout was opened over. Nil once sets
-    /// can be logged, when Finish stands in its place.
-    private var leave: (() -> Void)? {
-        guard !store.canLog else { return nil }
-        return {
-            withAnimation(isPad ? nil : .easeInOut(duration: 0.28)) {
-                place.isWorkoutOpen = false
-                store.leave()
-            }
-            openTrain()
+    /// Back to TRAIN, whichever page the workout was opened over.
+    private func leave() {
+        withAnimation(isPad ? nil : .easeInOut(duration: 0.28)) {
+            place.isWorkoutOpen = false
+            store.leaveFinish()
+        }
+        openTrain()
+    }
+
+    @ViewBuilder
+    private func page(_ workout: LiveWorkout) -> some View {
+        if let finish = store.finish {
+            FinishWorkoutScreen(store: store, place: place, finish: finish, isInFront: isInFront, isPad: isPad,
+                                contentPadding: layout.contentPadding, leave: leave)
+        } else {
+            LiveWorkoutScreen(store: store, place: place, workout: workout, isInFront: isInFront, isPad: isPad,
+                              contentPadding: layout.contentPadding)
         }
     }
 
     func body(content: Content) -> some View {
         content
             .overlay {
-                if let workout = store.workout {
+                if let workout = store.workout ?? store.finish?.workout {
                     GeometryReader { proxy in
                         let frame = layout.workoutFrame(.page, in: proxy.size)
-                        WorkoutFirstLook(workout: workout, isInFront: isInFront, isPad: isPad, contentPadding: layout.contentPadding,
-                                         shrink: { place.isWorkoutOpen = false }, leave: leave)
-                            .frame(width: frame.width, height: frame.height)
-                            .background { if !isPad { IronroadStyle.background.ignoresSafeArea() } }
-                            // On iPhone it slides down behind its bar. On iPad it is a page, and pages change in place.
-                            .offset(x: frame.minX, y: frame.minY + (isInFront || isPad ? 0 : proxy.size.height * 0.5))
-                            .opacity(isInFront ? 1 : 0)
-                            .allowsHitTesting(isInFront)
-                        if let bar = layout.liveBar {
+                        page(workout)
+                        .frame(width: frame.width, height: frame.height)
+                        .background { if !isPad { IronroadStyle.background.ignoresSafeArea() } }
+                        // On iPhone it slides down behind its bar. On iPad it is a page, and pages change in place.
+                        .offset(x: frame.minX, y: frame.minY + (isInFront || isPad ? 0 : proxy.size.height * 0.5))
+                        .opacity(isInFront ? 1 : 0)
+                        .allowsHitTesting(isInFront)
+                        if store.workout != nil, let bar = layout.liveBar {
                             LiveWorkoutBar(workout: workout, isPad: isPad, open: { place.isWorkoutOpen = true })
                                 .frame(width: bar.width)
                                 .fixedSize(horizontal: false, vertical: true)

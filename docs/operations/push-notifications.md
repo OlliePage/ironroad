@@ -61,6 +61,22 @@ Apple's current token-auth overview is
 Fly's stdin-based secret command is documented at
 [`fly secrets import`](https://fly.io/docs/flyctl/secrets-import/).
 
+## The rest alert, which no server sends
+
+While a workout is logged in Ironroad, the iPhone or iPad sets one notification of its own
+for the end of a rest: request `train.rest`, category `TRAIN_REST_OVER` (`RestAlert`,
+`LocalRestAlert`). It needs no signal, no registration and no server, so it never appears in
+the delivery tables, and a missing one is not an APNs fault.
+
+- `LiveWorkoutStore` sets it as the app goes to the background with rest left, moves it with
+  the rest, and takes it away when the app is back or the rest is gone. With the app in front
+  there is none.
+- The first rest asks for permission, by the same `requestPermissionFromUser()` as Settings, so
+  a yes there also registers the device for the pushes below. After a no, the rest bar says so
+  once and no alert is set.
+- A tap opens the workout. The category is handled before every other: read as a push it would
+  be looked up as a workout result and open the bell.
+
 ## Secrets and topics
 
 The server requires three mutually distinct application credentials even when

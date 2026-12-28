@@ -13567,7 +13567,7 @@
       "id": "sh-train-log-iphone",
       "area": "shell",
       "title": "Log a lifting workout on iPhone and iPad",
-      "status": "designed",
+      "status": "branch",
       "size": "M",
       "summary": "A TRAIN tab: start a routine, tap the reps, see what each set pays, rest, and save. Seen only by Ollie at first.",
       "depends": [
@@ -13575,10 +13575,15 @@
         "sh-train-first-look"
       ],
       "evidence": [
+        "AppsTests/iOS/FinishWorkoutTests.swift",
+        "AppsTests/iOS/SaveWorkoutTests.swift",
+        "Tests/iOSUITests/IronroadTrainTests.swift",
+        "design/contract/train/verdicts/Save.json",
         "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/sh-train-log-iphone"
     },
     {
       "id": "sh-train-rest-road",
@@ -13916,12 +13921,13 @@
         "sh-train-host"
       ],
       "evidence": [
+        "Tests/iOSUITests/IronroadTrainTests.swift",
         "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
       ],
-      "status": "active",
-      "updated": "2026-12-27",
+      "status": "branch",
+      "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-set-table — Every set can be logged on iPhone and iPad behind the switch, with rest and its alert; ready for review"
+      "branch": "claude/sh-train-set-table"
     },
     {
       "id": "sh-train-log-badge",

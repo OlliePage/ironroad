@@ -35,11 +35,19 @@ struct TrainClientTests {
     }
 
     @Test("Each refusal of a saved workout has its own name", arguments: [
-        (400, LoggedWorkoutRefusal.invalid), (403, .notOpenToThisPlayer), (409, .conflict), (413, .tooLarge),
+        (400, LoggedWorkoutRefusal.invalid(reason: nil)), (403, .notOpenToThisPlayer), (409, .conflict), (413, .tooLarge),
     ])
     func refusals(status: Int, refusal: LoggedWorkoutRefusal) async {
         await #expect(throws: refusal) {
             _ = try await client(status, Self.failure("logged_workout_conflict")).saveLoggedWorkout(body: Data("{}".utf8))
+        }
+    }
+
+    @Test("A workout that is not valid comes back with the field that is wrong")
+    func invalidField() async {
+        let body = Data(#"{"error":{"code":"logged_workout_invalid","message":"No.","reason":"endedAt"}}"#.utf8)
+        await #expect(throws: LoggedWorkoutRefusal.invalid(reason: "endedAt")) {
+            _ = try await client(400, body).saveLoggedWorkout(body: Data("{}".utf8))
         }
     }
 
@@ -96,12 +104,15 @@ struct TrainClientTests {
     @MainActor private final class Account {
         var scope = "one", client: SkillsAPIClient?
         let defaults = UserDefaults(suiteName: "train-\(UUID().uuidString)")!
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("lift-\(UUID().uuidString)", isDirectory: true)
     }
 
     private func store(_ account: Account, isReady: Bool = true, canLog: Bool = true) -> LiveWorkoutStore {
         LiveWorkoutStore(.init(client: { account.client }, scope: { account.scope }, energy: { nil },
                                now: { Date(timeIntervalSince1970: 1_798_394_400) }, isReady: isReady, canLog: canLog,
-                               defaults: account.defaults))
+                               defaults: account.defaults,
+                               // Switched off it is given the app's own folder, to show that it leaves it alone.
+                               files: canLog ? LiveWorkoutFiles(directory: account.folder) : LiveWorkoutFiles()))
     }
 
     private func home(_ parts: Set<TrainPart>) throws -> Data {
@@ -197,47 +208,40 @@ struct TrainClientTests {
         #expect(store.workout == going)
     }
 
-    // MARK: - The first look
+    // MARK: - Switched off
 
-    /// Every file the app has kept, wherever that is, inside a folder named Train.
-    private static func keptFiles() -> [String] {
-        let home = URL(fileURLWithPath: NSHomeDirectory())
-        return (FileManager.default.enumerator(at: home, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? [])
-            .map(\.path).filter { $0.split(separator: "/").contains("Train") }
+    /// Every file the app has kept inside a folder named Train, wherever that is, and when it was last
+    /// written: a simulator the screen tests have run on has some of theirs already.
+    private static func keptFiles() -> [String: Date?] {
+        let home = URL(fileURLWithPath: NSHomeDirectory()), key = URLResourceKey.contentModificationDateKey
+        let files = (FileManager.default.enumerator(at: home, includingPropertiesForKeys: [key])?.allObjects as? [URL] ?? [])
+            .filter { $0.pathComponents.contains("Train") }
+        return Dictionary(files.map { ($0.path, try? $0.resourceValues(forKeys: [key]).contentModificationDate) }) { first, _ in first }
     }
 
-    @Test("Until a set can be logged a workout is looked at and left, and nothing is sent or kept")
-    func firstLook() async throws {
-        let account = Account(), store = store(account, canLog: false), sent = Sent()
+    @Test("With logging switched off START starts nothing, and nothing is sent or kept")
+    func switchedOff() async throws {
+        let account = Account(), store = store(account, canLog: false), sent = Sent(), before = Self.keptFiles()
         let home = try home([.lift]), start = try APIJSONCoding.encode(TrainFixture.start)
         account.client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read", appWriteKey: "write",
                                          transport: { request in
             sent.add(request)
-            if request.httpMethod != "GET" { Issue.record("The look sent \(request.httpMethod ?? "") \(request.url?.path ?? "")") }
             return (request.url!.path == "/train" ? home : start,
                     HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         })
         await store.refreshHome()
         await store.read(routineID: "push-a")
-        try await store.start(routineID: "push-a")
-        #expect(store.workout?.title == TrainFixture.start.title)
-        // The app is closed in the middle of it: the look has simply ended.
-        #expect(self.store(account, canLog: false).workout == nil)
-        store.leave()
+        // The page opens the workout unless this throws, and there is none to open.
+        await #expect(throws: (any Error).self) { try await store.start(routineID: "push-a") }
+        await store.sendUnsent()
         #expect(store.workout == nil && store.home != nil && store.showsTrain)
-        // It can be opened again, and another player finds none of it.
-        try await store.start(routineID: "push-a")
-        #expect(store.workout != nil)
-        account.scope = "two"
-        store.accountChanged()
-        #expect(store.workout == nil)
-        #expect(sent.count == 4)
-        #expect(Self.keptFiles() == [])
+        #expect(sent.count == 2)
+        #expect(Self.keptFiles() == before)
     }
 
     @Test("Routines never read from Hevy are read as TRAIN is, once, without the player asking")
     func neverRead() async throws {
-        let account = Account(), store = store(account, canLog: false), sent = Sent()
+        let account = Account(), store = store(account), sent = Sent()
         let never = TrainHomePayload(schemaVersion: 1, parts: .init([.lift]), problem: "library_unavailable")
         let empty = try APIJSONCoding.encode(never), read = try home([.lift])
         account.client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read", appWriteKey: "write",
@@ -250,7 +254,7 @@ struct TrainClientTests {
         await store.refreshHome()
         #expect(store.home != nil && store.home?.problem == nil && sent.count == 3)
         // Hevy that cannot be read is not asked again each time the page is.
-        let other = Account(), stuck = self.store(other, canLog: false), asked = Sent()
+        let other = Account(), stuck = self.store(other), asked = Sent()
         other.client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read", appWriteKey: "write",
                                        transport: { request in
             asked.add(request)
@@ -261,33 +265,14 @@ struct TrainClientTests {
         #expect(asked.count == 4)
     }
 
-    @Test("START on another routine opens that one, not the one looked at before")
-    func anotherLook() async throws {
-        let account = Account(), store = store(account, canLog: false), start = TrainFixture.start
-        account.client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read", appWriteKey: nil,
-                                         transport: { request in
-            let id = request.url!.lastPathComponent
-            let asked = TrainStartPayload(schemaVersion: 1, routineID: id, title: id, exercises: start.exercises,
-                                          figures: start.figures, lastXP: nil)
-            return (try APIJSONCoding.encode(asked),
-                    HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
-        })
-        try await store.start(routineID: "push-a")
-        let first = store.workout
-        // The same one again goes back to it, its clock still running.
-        try await store.start(routineID: "push-a")
-        #expect(store.workout == first && first != nil)
-        try await store.start(routineID: "legs-a")
-        #expect(store.workout?.routineID == "legs-a" && store.workout?.title == "legs-a")
-    }
-
-    @Test("Leave never throws away a workout whose sets can be logged")
-    func leaveKeepsALoggedWorkout() async throws {
+    @Test("START on another routine goes back to the one that is going")
+    func anotherRoutine() async throws {
         let account = Account(), store = store(account)
         account.client = client(200, try APIJSONCoding.encode(TrainFixture.start))
         try await store.start(routineID: "push-a")
-        store.leave()
-        #expect(store.workout != nil)
+        let going = store.workout
+        try await store.start(routineID: "legs-a")
+        #expect(store.workout == going && going != nil)
     }
 
     @Test("START answered after the account has changed starts nothing, and says so to the page")

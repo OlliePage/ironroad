@@ -1,0 +1,46 @@
+{
+ "board": "64eb0a32249edb9dbedab4978e11701b8ba02b727207203161bab6e534b523b2",
+ "source": "22491c81fbb4ca3c4f692c34553a486293ec864abffe18b606a4cac368bfa8ef",
+ "photo": "d13bb52179c18d9703ab218a3ce8a8f1dab89aa90dab3ef80611f89d5ab7fd73",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "panel-from-foot": {
+   "verdict": "match",
+   "note": "No bar is drawn yet, so it is about 122 high, with the line and ground of the other weight boards.",
+   "asked": "A dark panel (#1C170F), the full width and about 248 high, rises from the foot. It is the app's own panel and starts about y626, below the current set. With no bar drawn in it (before slice 5, and always for a dumbbell, machine or cable) it is about 122 high."
+  },
+  "set-stays-in-view": {
+   "verdict": "match",
+   "note": "The set, its button with the yellow edge and its strip are above the panel. The page stands lower than on the board because the two warm-ups the board leaves out are still there.",
+   "asked": "The current set, its weight button and its whole rep strip stay visible above the panel. The weight button has a 2-point yellow edge while the panel is open."
+  },
+  "figure-and-steps": {
+   "verdict": "match",
+   "note": "82.5 with a grey kg between 86 x 54 buttons.",
+   "asked": "In the panel '82.5' is large and yellow (46) with a small grey 'kg', between a -2.5 button at the left and a +2.5 button at the right, each about 86 by 54."
+  },
+  "xp-follows": {
+   "verdict": "match",
+   "note": "Used in the running app: +2.5 changed the button and the strip's figures, and the strip stayed.",
+   "asked": "Each tap of +2.5 or -2.5 at once changes the weight in the button and the XP under every rep. The strip stays at the same place, with 8 in the middle."
+  },
+  "typed-weight": {
+   "verdict": "match",
+   "note": "A test reads 82.5 and 82,5 as the same weight. Used in the running app: 62.5 was typed.",
+   "asked": "Tapping the figure lets a weight be typed. '82.5' and '82,5' both give 82.5 kg."
+  },
+  "closes-outside": {
+   "verdict": "match",
+   "note": "Used in the running app: a tap outside closed it and 82.5 was kept.",
+   "asked": "A tap outside the panel closes it and keeps the new weight. While it is open the rest road never opens over it."
+  },
+  "rest-as-main": {
+   "verdict": "match",
+   "note": "Laid over Main and Hit: heads, columns, rows, panel and foot agree to a point.",
+   "asked": "Everything else matches the board Main."
+  }
+ }
+}

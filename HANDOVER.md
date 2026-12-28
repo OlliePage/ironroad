@@ -39,16 +39,32 @@ it is ready, on for the owner, with a short note of what to try. What they find 
 building carries on meanwhile. The list of releases and the seven rules are under "Releases" in
 [the programme](docs/superpowers/plans/2026-12-27-train-0-programme.md). Testing no longer waits for slice 17.
 
-**A FIRST LOOK AT TRAIN, 2026-12-27 (`sh-train-first-look`).** App 0.2.0 shows the TRAIN tab on
-iPhone and iPad, to the owner only. START opens a workout to look round; no set can be logged. The app has two
-switches of its own in `LiveWorkoutStore.swift`: `TrainBuild.isReady` (the tab, now true) and `TrainBuild.canLog`
-(logging, false until Save is built). While `canLog` is false nothing may be kept, sent or paid, and no
-permission asked for: `TrainClientTests` and `IronroadTrainTests` hold that. Whatever adds one of those asks
-`LiveWorkoutStore.canLog` first. The release that makes it true takes out `WorkoutFirstLook` and its sentence.
+**A LIFT IS LOGGED IN IRONROAD, 2026-12-28 (`sh-train-log-iphone`).** The first look (Server v49, build 3620) showed
+TRAIN to the owner without logging. From the build after it, START opens a workout that is logged, kept, saved and paid, on
+iPhone and iPad, still for the owner only. The app has two switches in `LiveWorkoutStore.swift`: `TrainBuild.isReady` (the tab)
+and `TrainBuild.canLog` (logging), both true. With `canLog` false START opens nothing and nothing may be kept, sent or
+paid, and no permission asked for: `TrainClientTests` and `LiveWorkoutStoreTests` hold that, and whatever adds one of those
+asks `LiveWorkoutStore.canLog` first. `IronroadTrainTests` plays whole workouts against a practice server
+("Play a whole workout" in [the QA rig](docs/operations/qa-rig.md)): the XP on the finish must be what the server paid.
+
+**A WORKOUT KEPT ON THE DEVICE, 2026-12-27 (`sh-train-set-table`).**
+`LiveWorkoutStore.change` is the one way a workout is changed: it works out the XP, writes the draft, then moves
+what is on screen, so a closed app loses nothing. The files are in Application Support, `Ironroad/Train`, a folder
+for each player (`LiveWorkoutFiles`), and are left out of backups. A draft of a newer app or of a sort this app
+does not know is never overwritten, a damaged one is put aside, and one that will not open yet is never taken for none.
+START opens `LiveWorkoutScreen`, one tree for iPhone and iPad; what it says is worked out by
+`LiveWorkoutPresentation`, which has no screen. `SetHitMotion` is the XP on its way, as a function of the seconds
+since the tap: the live screen and `--ironroad-train-moment <ms>` both draw from it, so a photograph is the real thing.
+`--ironroad-train-state <board>` opens every board (`TrainBoards`; names in `design/contract/train/contract.json`).
+`LiveWorkoutStore.followRest` is the one place the rest's alert is set, moved and taken away. Finish opens
+`FinishWorkoutScreen`; Save hands the workout to `WorkoutOutbox`, which has it on disk before the draft goes, and sends it.
+A set's strip and START NOW take no tap for 0.4 s after they appear (`TapsOnceStill`), because the next one comes up
+under the finger that logged the last. The sets that follow a weight are those that held it when its panel opened, not
+those it passes on the way. An exercise opened by hand keeps its place in front of its superset until a set is logged.
 
 **A LIFT LOGGED IN IRONROAD, 2026-12-27 (`in-train-log`).** The server can take a lifting
 workout made in the app. `IRONROAD_TRAIN_PARTS` in `fly.toml` says which parts of Train are on. It has
-named `lift` since the first look, and no app sends a workout yet. Every part is for the
+named `lift` since the first look. Every part is for the
 owner alone until `sh-train-friends`. Rules a later change must keep:
 - **The bytes are kept as they were sent** (`logged_workout`), and the ID is the app's own,
   so sending a workout again is the same workout. A changed one under the same ID is refused.

@@ -80,6 +80,15 @@ struct ActivityReceiptTests {
         #expect(receipt.sourcesLine == ActivityReceiptCopy.recordedInHevy.message)
     }
 
+    @Test func aRowLoggedInIronroadNamesIronroad() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(workout: "ironroad-w"), database)
+        #expect(try receipt("activity-hevy-ironroad-w-4", database)?.sourcesLine == "Recorded in Ironroad")
+        try arrive(healthRow(active: 250), database)
+        let asked = try #require(try receipt("activity-hevy-ironroad-w-4", database)?.question)
+        #expect(asked.detail == "Ironroad and Apple Health both recorded something like this. It counts once until you choose.")
+    }
+
     @Test func estimatedRowSaysSo() throws {
         let database = try IronroadDatabase.inMemory()
         try arrive(hevyRow(metres: nil), database) // duration-only: estimated

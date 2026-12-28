@@ -1,0 +1,46 @@
+{
+ "board": "55456a3548f146b61ba5827b9c54ae849e64e9d32af3fe84788011f5d04d316b",
+ "source": "3ba28bfd7016494d08834bf79166772e616aa8c7cbe1b4079118278915f21845",
+ "photo": "58148d8c5f4b08bb1a6a0d81514e06c065d585d0f489b61ada08e2e554be8e4f",
+ "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "builtBy": "finish and Save builder",
+ "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "top-of-log": {
+   "verdict": "match",
+   "note": "As drawn. The words are the size of the app's own Log, a point or two smaller than on the board.",
+   "asked": "The waiting workout is the first card in the Log, the same width, ground and border as the others, with the drawn log book, its name, its date and '16 sets · 52 min'."
+  },
+  "waiting-words": {
+   "verdict": "match",
+   "note": "As drawn. The words are the size of the app's own Log, a point or two smaller than on the board.",
+   "asked": "Beneath them it says 'Waiting to be sent' in amber (#E8A33D), 17 points. That is the only sign that it is waiting: no spinner, warning symbol or button."
+  },
+  "no-xp-yet": {
+   "verdict": "match",
+   "note": "As drawn. The words are the size of the app's own Log, a point or two smaller than on the board.",
+   "asked": "It shows no XP, no Energy line, no rosette and no skill tiles, because nothing has been paid. The Energy and Kinetics in the pill have not changed."
+  },
+  "ironroad-badge": {
+   "verdict": "match",
+   "note": "As drawn. The words are the size of the app's own Log, a point or two smaller than on the board.",
+   "asked": "Ironroad's badge, 28 points, stands level with the name and in line with the badges of the rows below, so it does not move when the workout is paid. There is no arrow and the card does not open."
+  },
+  "turns-into-row": {
+   "verdict": "match",
+   "note": "On the practice server: one row, before and after it went.",
+   "asked": "Once it is sent and paid, the card becomes the ordinary row (LogRowIronroad) by itself. It never stands in the list twice."
+  },
+  "no-remove": {
+   "verdict": "match",
+   "note": "Used in the running app: there is none.",
+   "asked": "No Remove is offered while it is only waiting to be sent."
+  },
+  "rest-as-log": {
+   "verdict": "match",
+   "note": "As drawn. The words are the size of the app's own Log, a point or two smaller than on the board.",
+   "asked": "The other rows match LogRowIronroad, each with its own badge."
+  }
+ }
+}

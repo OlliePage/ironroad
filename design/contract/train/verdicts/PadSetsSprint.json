@@ -1,0 +1,46 @@
+{
+ "board": "efa77faafb7d4b9e412633ff5c46f9436820deb07abbd092297cf1a5c93d0daf",
+ "source": "1581147e2b6a60431ae896ce07e2575f2e83c74f44d1ead1e920467c789c4b1a",
+ "photo": "3e329629e5485589da78e23f5e9e3b4a6ec0addc3e984129a102d3739e4af7c2",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "same-as-dumbbell": {
+   "verdict": "match",
+   "note": "Laid over it: the same.",
+   "asked": "The page and the clock along the foot match PadSetsDumbbell."
+  },
+  "headings-metres-time": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The table's headings are Set, Last, m, time and XP. There is no kg and no reps column."
+  },
+  "start-now-then-done": {
+   "verdict": "match",
+   "note": "Used in the running app: START NOW, DONE, and a time typed.",
+   "asked": "The panel has one wide gold-edged button, \"START NOW\". Pressing it runs a clock in the same panel and the button becomes \"DONE\", which logs the time. The distance and the time can also be tapped and typed. No route, ghost or new screen opens."
+  },
+  "no-rep-strip": {
+   "verdict": "match",
+   "note": "400 m and Last 1:32, mended to their places.",
+   "asked": "The panel shows \"400 m\" large in yellow and \"Last 1:32\". There is no strip of reps."
+  },
+  "row-xp": {
+   "verdict": "match",
+   "note": "2,428 three times, 7,285.",
+   "asked": "Each finished sprint shows its own XP in yellow, 2,428 here, and the three count in the 7,285 at the top. \"XP waiting\" stands there only for a sprint whose XP cannot be known before Save; the place is never blank, 0 or a dash."
+  },
+  "runner-picture": {
+   "verdict": "match",
+   "note": "The runner as drawn.",
+   "asked": "The exercise has its own drawn picture of someone running, not a dumbbell and not an empty box."
+  },
+  "no-circles": {
+   "verdict": "match",
+   "note": "None.",
+   "asked": "No level circles stand on the yellow line for this session."
+  }
+ }
+}

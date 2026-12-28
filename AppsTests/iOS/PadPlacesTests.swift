@@ -324,7 +324,9 @@ struct PadPlacesTests {
                  HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
             })
         let store = LiveWorkoutStore(.init(client: { client }, scope: { "one" }, energy: { nil }, isReady: true,
-                                           defaults: UserDefaults(suiteName: "pad-places-\(UUID().uuidString)")!))
+                                           defaults: UserDefaults(suiteName: "pad-places-\(UUID().uuidString)")!,
+                                           files: LiveWorkoutFiles(directory: FileManager.default.temporaryDirectory
+                                               .appendingPathComponent("pad-places-\(UUID().uuidString)"))))
         try await store.start(routineID: "push-a")
         place.train.isWorkoutOpen = true
         place.train.isRoutineOpen = true

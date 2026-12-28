@@ -28,7 +28,7 @@ struct WorkoutClock: View {
 }
 
 /// A workout shrunk so that the rest of the app can be used: the exercise, the
-/// set, and the rest while one runs. One tap brings the workout back.
+/// set, and the rest or the run's clock while one goes. One tap brings the workout back.
 struct LiveWorkoutBar: View {
     let workout: LiveWorkout
     let isPad: Bool
@@ -41,10 +41,10 @@ struct LiveWorkoutBar: View {
                 TrainExerciseArt(templateID: block?.templateID)
                     .frame(width: isPad ? 48 : 40, height: isPad ? 48 : 40)
                 VStack(alignment: .leading, spacing: 0) {
-                    IronroadStyle.wordsText(block?.title ?? workout.title, size: isPad ? 24 : 20)
+                    IronroadStyle.wordsText(name, size: isPad ? 24 : 20)
                         .foregroundStyle(IronroadStyle.figure)
-                    if let set {
-                        Text(set)
+                    if let place {
+                        Text(place)
                             .font(IronroadStyle.gameFont(size: isPad ? 20 : 17))
                             .foregroundStyle(IronroadStyle.cream)
                     }
@@ -52,7 +52,15 @@ struct LiveWorkoutBar: View {
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                if let rest = workout.rest {
+                if let clock = workout.distanceClock {
+                    TimelineView(.periodic(from: clock.startedAt, by: 1)) { timeline in
+                        Text(WorkoutLogCopy.clock((still ?? timeline.date).timeIntervalSince(clock.startedAt)))
+                            .font(IronroadStyle.gameFont(size: isPad ? 40 : 32))
+                            .foregroundStyle(IronroadStyle.figure)
+                            .fixedSize()
+                            .accessibilityIdentifier("train.bar.clock")
+                    }
+                } else if let rest = workout.rest {
                     TimelineView(.periodic(from: rest.startedAt, by: 1)) { timeline in
                         let left = rest.endsAt.timeIntervalSince(still ?? timeline.date)
                         if left > 0 {
@@ -84,10 +92,7 @@ struct LiveWorkoutBar: View {
     /// Where the next set is, or the last exercise once every set is done.
     private var block: LiveWorkout.Block? { (workout.current?.block).flatMap(workout.block) ?? workout.blocks.last }
 
-    private var set: String? {
-        guard let current = workout.current, let block, let row = workout.row(current) else { return nil }
-        guard !row.set.isWarmUp else { return WorkoutLogCopy.warmUp }
-        let working = block.rows.filter { !$0.set.isWarmUp }
-        return (working.firstIndex { $0.id == row.id }).map { WorkoutLogCopy.setNumber($0 + 1, of: working.count) }
-    }
+    private var page: LiveWorkoutPresentation { LiveWorkoutPresentation(workout: workout, reading: nil, road: nil) }
+    private var name: String { block.map(page.name) ?? workout.title }
+    private var place: String? { page.nextUp?.place }
 }

@@ -10,7 +10,8 @@ enum LoggedWorkoutRefusal: Error, Equatable, Sendable {
     case alreadyInLog(AlreadyInLogPayload)
     /// This workout's name is known to the server with other sets in it.
     case conflict
-    case invalid
+    /// The name of the field the server would not have, where it gave one.
+    case invalid(reason: String?)
     case tooLarge
 }
 
@@ -21,8 +22,10 @@ extension SkillsAPIClient {
     }
 
     /// Throws `XPForecastRoutineIsGone` for a routine that has been deleted.
-    func trainStart(routineID: String, energy: RecoveryEnergyXPTier?) async throws -> TrainStartPayload {
-        try await read(["train", "routines", routineID], [], energy: energy)
+    /// `patience` is how long to wait for a word from the server, where that is
+    /// less than usual.
+    func trainStart(routineID: String, energy: RecoveryEnergyXPTier?, patience: TimeInterval? = nil) async throws -> TrainStartPayload {
+        try await read(["train", "routines", routineID], [], energy: energy, patience: patience)
     }
 
     /// The figures each set is priced with, for one instant of a workout.
@@ -48,7 +51,9 @@ extension SkillsAPIClient {
         // about a key, a fight or an Energy claim.
         switch http.statusCode {
         case 200..<300: break
-        case 400: throw LoggedWorkoutRefusal.invalid
+        case 400:
+            struct Refusal: Decodable { struct Failure: Decodable { let reason: String? }; let error: Failure }
+            throw LoggedWorkoutRefusal.invalid(reason: (try? JSONDecoder().decode(Refusal.self, from: data))?.error.reason)
         case 401: throw SkillsAPIError.unauthorised
         case 403: throw LoggedWorkoutRefusal.notOpenToThisPlayer
         case 409:
@@ -63,8 +68,9 @@ extension SkillsAPIClient {
     }
 
     private func read<Value: Decodable & Sendable>(_ path: [String], _ items: [URLQueryItem],
-                                                   energy: RecoveryEnergyXPTier?) async throws -> Value {
+                                                   energy: RecoveryEnergyXPTier?, patience: TimeInterval? = nil) async throws -> Value {
         var request = readRequest(path: path)
+        if let patience { request.timeoutInterval = patience }
         let items = items + (energy.map { [URLQueryItem(name: "energy", value: $0.rawValue)] } ?? [])
         request.url = items.isEmpty ? request.url : request.url?.appending(queryItems: items)
         return try await sendAPI(request, as: Value.self)

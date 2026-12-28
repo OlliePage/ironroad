@@ -9,10 +9,11 @@ import Foundation
 public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
     case measured, estimated
     case recordedInHevy, recordedInHealth, recordedInBoth
+    case recordedInIronroad, recordedInIronroadAndHealth
     case hevy, appleHealth
     case revisedLinked, revisedConfirmedSame, revisedSeparated, revisedCorrection, revisedAfterDeletion
     case revisedFullerReading
-    case questionPrompt, questionDetail, answerSame, answerSeparate
+    case questionPrompt, questionDetail, questionDetailIronroad, answerSame, answerSeparate
     case findsPending, findsSealed, noFinds
     case time, totalTime, distance, averageSpeed, averagePace, averagePower
     case workingTitle, workingTotal, energyMultiplier, fromHeartRate, flexibilityCurve
@@ -26,6 +27,8 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
         case .recordedInHevy: "Recorded in Hevy"
         case .recordedInHealth: "Recorded in Apple Health"
         case .recordedInBoth: "Recorded in Hevy and Apple Health, and counted once"
+        case .recordedInIronroad: "Recorded in Ironroad"
+        case .recordedInIronroadAndHealth: "Recorded in Ironroad and Apple Health, and counted once"
         case .hevy: "Hevy"
         case .appleHealth: "Apple Health"
         case .revisedLinked: "Updated when the other app's recording of this activity arrived"
@@ -36,6 +39,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
         case .revisedFullerReading: "Updated when a fuller Apple Health reading arrived"
         case .questionPrompt: "Same activity?"
         case .questionDetail: "Hevy and Apple Health both recorded something like this. It counts once until you choose."
+        case .questionDetailIronroad: "Ironroad and Apple Health both recorded something like this. It counts once until you choose."
         case .answerSame: "Same"
         case .answerSeparate: "Separate"
         case .findsPending: "Finds for this activity are still being decided."
@@ -263,13 +267,16 @@ public enum ActivityReceipts {
     /// which one currently pays it (D5's payer is an economic detail, not a
     /// recording one): a pending record has not counted as a recording yet,
     /// so it never earns a mention here.
-    public static func sourcesLine(for sources: [ActivitySourcePayload]) -> String {
+    /// - Parameter isLoggedHere: the record kept as Hevy's belongs to a workout
+    ///   logged in Ironroad (`LoggedWorkouts.isLoggedHere`), whose rows are
+    ///   scored by Hevy's way and never came from it.
+    public static func sourcesLine(for sources: [ActivitySourcePayload], isLoggedHere: Bool = false) -> String {
         let recordedSources = Set(sources.filter { $0.state != .pending }.map(\.source))
         if recordedSources.isSuperset(of: [.hevy, .health]) {
-            return ActivityReceiptCopy.recordedInBoth.message
+            return (isLoggedHere ? ActivityReceiptCopy.recordedInIronroadAndHealth : .recordedInBoth).message
         }
         if recordedSources.contains(.hevy) {
-            return ActivityReceiptCopy.recordedInHevy.message
+            return (isLoggedHere ? ActivityReceiptCopy.recordedInIronroad : .recordedInHevy).message
         }
         if recordedSources.contains(.health) {
             return ActivityReceiptCopy.recordedInHealth.message

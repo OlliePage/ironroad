@@ -1,0 +1,31 @@
+{
+ "board": "f96cbd3c7c05437da15ece9c9c2cf6a4a4bd74800045861c9c40245a4b760419",
+ "source": "638670ae33f0403b6e0c96a634b49070d2614646895a28d54bf14f8faba3262d",
+ "photo": "e2fa61edec3713c01d335ff257d4a4c0c67fa18edf5c386f85e5979ac579ea18",
+ "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "builtBy": "finish and Save builder",
+ "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "no-signal": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "On the same line as the TRAIN heading, at the right, are exactly 'No signal' in grey and a 'Try again' button 36 high. There is no banner, pop-up or sentence about it, and nothing else on the page moves to make room."
+  },
+  "saved-page-stays": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Everything under the heading is where it is on TrainHome, with the figures saved last, at full strength and not greyed out."
+  },
+  "still-starts": {
+   "verdict": "match",
+   "note": "Mended: START did nothing for a routine never opened on this device. The routine on the card is now kept as TRAIN opens, and a test starts it with no signal.",
+   "asked": "START works with no signal. The workout is kept on the phone and sent when the signal is back."
+  },
+  "try-again": {
+   "verdict": "match",
+   "note": "A test: the words go when a read succeeds. The button asks at once, and the page asks by itself every 15 seconds.",
+   "asked": "When the signal is back, by itself or after 'Try again', 'No signal' and the button both go and nothing else moves."
+  }
+ }
+}

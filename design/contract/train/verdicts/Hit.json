@@ -1,0 +1,66 @@
+{
+ "board": "5031e9a7c04d4bfdeae3ada3e292d33f5fdbf9019afc3a500c9143c4bfa1bb7a",
+ "source": "493e55d6e9f94dfc5fc1630703febfd000be05806343f00a2306f4c34d5303bc",
+ "photo": "38707200c9e49bcfc1184e284d668f2c23d9c3a9e43156ec10162cdeef4d8142",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "xp-plate-rises": {
+   "verdict": "match",
+   "note": "Held at 0, 120, 400, 820 and 1,000 ms: not there, whole above the row, on its way straight up, just under the total, gone. A test holds the rest of the path.",
+   "asked": "A small plate reading '+1,747' lifts from the new row straight up to the total, with no sideways movement. Photograph at 0, 105, 500, 820 and 1,050 ms after the tap: not yet visible; whole, just above the row; about half way; just under the total; gone."
+  },
+  "plate-look": {
+   "verdict": "match",
+   "note": "The ground, edge and yellow 32 as drawn. Mended: it was 4 narrow.",
+   "asked": "The plate is small and plain: about 42 high, dark brown (#3D2F18), a 2-point bronze edge (#C89A4A), rounded corners and '+1,747' in yellow at 32. It is centred over the XP column at the right. No splat, burst or coin."
+  },
+  "total-waits": {
+   "verdict": "match",
+   "note": "3,761 until the plate arrives, then the count, still at 5,508 by 1,270 ms, held by a test and seen in the photographs.",
+   "asked": "The total still reads 3,761 while the plate travels. Photograph at 820, 890, 1,000 and 1,270 ms: 3,761; beginning to count and swelling slightly; part way; 5,508 at normal size."
+  },
+  "row-turns-green": {
+   "verdict": "match",
+   "note": "Bright at 0, fading at 400, settled at 1,000 ms, with its tick, 80, 9 and 1,747.",
+   "asked": "The logged row lights up at the tap and settles. Photograph at 0, 400 and 900 ms: bright green (#3F9A58), fading, dark green (#1B3421). It has its tick, 80 kg, 9 and 1,747."
+  },
+  "beat-last-time": {
+   "verdict": "match",
+   "note": "+1 rep in green, and +2.5 kg on SetsLastOfExercise.",
+   "asked": "In the 'Last' column of the logged row, '+1 rep' stands in green where last time's set was. After a heavier set at the same reps it would read '+2.5 kg'."
+  },
+  "first-time": {
+   "verdict": "match",
+   "note": "Seen on SetsFirst and SetsFirstSum, and held by tests of the sum.",
+   "asked": "A set of a lift never done before ticks and flashes, is marked as a first time and shows no XP. One sum for the exercise rises to the total when its last planned set is logged or another exercise is opened."
+  },
+  "road-follows": {
+   "verdict": "match",
+   "note": "Unmoved at 820 ms; filled and the chest ringed green after it.",
+   "asked": "The thin bar under the total fills over about 0.6 seconds, and the chest marker's ring turns green, only after the plate has reached the total."
+  },
+  "next-set-ready": {
+   "verdict": "match",
+   "note": "Set 4 in the panel at 80 kg with 80 x 7, and its strip.",
+   "asked": "Set 4 already stands in the same framed panel under the green rows, at 80 kg with 'last 80 x 7' and its strip, so it can be logged without any other tap."
+  },
+  "rest-clock": {
+   "verdict": "match",
+   "note": "2:30 between the two buttons at the board's places, mended by a point. The line is a share of the whole rest, mended: fifteen seconds had changed the whole as well.",
+   "asked": "Rest starts by itself in a strip along the foot of the screen, about 122 high: 2:30 large and yellow (58) in the middle, -15 at its left and +15 at its right, each about 74 by 52. The amber line (#E8A33D) along the top of the strip shortens as rest runs."
+  },
+  "undo": {
+   "verdict": "match",
+   "note": "Used in the running app: the row, its XP and the rest went, and the total came down.",
+   "asked": "Tapping the last finished row takes the set back: the row, its XP and the rest all go, and the total returns to 3,761."
+  },
+  "rest-as-main": {
+   "verdict": "match",
+   "note": "Laid over Main and Hit: heads, columns, rows, panel and foot agree to a point.",
+   "asked": "Everything else matches the board Main: header, session bar, exercise, columns and coming exercises."
+  }
+ }
+}

@@ -1674,8 +1674,12 @@ does not know stops it starting. It has been `"lift"` since the first look
 - To take the TRAIN tab away, set it to `""` and deploy the same image. The app asks
   `GET /train` each time it opens, so the tab goes at the next answer. It stays while a
   workout is open, and on a phone with no signal, which goes by the last answer it had.
-- App 0.2.0 only shows routines and cannot log a set, so nothing is lost by it. Later,
-  a lift already in the Log stays there and keeps its XP.
+- A lift already in the Log stays there and keeps its XP. One that is going, or saved
+  and not sent, stays on its device with the tab. The server answers 503 to it, so the
+  app waits and sends it once the part is on again.
+- Build 3620 of app 0.2.0 only shows routines. The builds after it log lifts
+  (`sh-train-log-iphone`), and need a server that says when the workout already in the
+  Log ended, so the server goes out before the app.
 - Apps before 0.2.0 never ask, and have no such tab.
 
 ### Going back from scoring version 8
