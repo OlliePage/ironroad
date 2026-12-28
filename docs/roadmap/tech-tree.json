@@ -12749,7 +12749,7 @@
       "id": "in-train-watch-save",
       "area": "ingest",
       "title": "A Watch can save a workout by itself",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The Watch sends its workout with its own key, with the iPhone at home.",
       "depends": [
@@ -12757,11 +12757,12 @@
         "sh-watch-first"
       ],
       "evidence": [
+        "Tests/IronroadServerTests/TrainRouteTests.swift",
         "docs/superpowers/plans/2026-12-27-train-08-lift-from-the-watch.md"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/in-train-watch-save — The save route opens to a Watch's key, limited as outings are"
+      "branch": "claude/in-train-watch-save"
     },
     {
       "id": "in-train-routines",
