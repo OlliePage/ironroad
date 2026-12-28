@@ -138,3 +138,21 @@ struct PracticeServer {
         }
     }
 }
+
+@MainActor
+extension XCUIApplication {
+    /// Scrolls its page until it lies clear of the tabs. A tap on what they cover lands on a tab instead.
+    func bringIntoView(_ identifier: String) {
+        func its(_ name: String) -> XCUIElement { descendants(matching: .any).matching(identifier: name).firstMatch }
+        let page = scrollViews.containing(NSPredicate(format: "identifier == %@", identifier)).firstMatch
+        for _ in 0..<8 where page.exists {
+            let whole = page.frame, pill = its("phone.resources.island")
+            let foot = pill.exists ? min(pill.frame.minY, whole.maxY) : whole.maxY, away = its(identifier).frame.midY - (whole.minY + foot) / 2
+            if abs(away) < (foot - whole.minY) / 2 - 25 { break }
+            // By the margin, half of the way on each side of its middle.
+            let step = max(-0.3, min(0.3, away / whole.height / 2))
+            page.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.45 + step))
+                .press(forDuration: 0.05, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.45 - step)))
+        }
+    }
+}
