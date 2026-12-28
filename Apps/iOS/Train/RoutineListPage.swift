@@ -70,7 +70,7 @@ struct RoutineListPage: View {
                 HStack(spacing: 7) {
                     ForEach(Array(routine.templateIDs.prefix(5).enumerated()), id: \.offset) { _, id in
                         let shape = RoundedRectangle(cornerRadius: 7)
-                        TrainExerciseArt(templateID: id, isBoxed: true)
+                        TrainExerciseArt(templateID: id, staysInside: true)
                             .frame(width: 48, height: 48)
                             // Five of them have to fit across an upright iPad's card.
                             .frame(maxWidth: 56, minHeight: 50, maxHeight: 50)
