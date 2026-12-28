@@ -1515,12 +1515,15 @@ struct PhoneRootScreen: View {
         }
     }
 
+    /// Only beside the routines. While a workout goes there is no other list.
+    private var offersNewRoutine: Bool { liveWorkout.canMakeRoutines && (place.train.list == .routines || liveWorkout.workout != nil) }
+
     /// What is wrong with the list, or else a new routine to put on it.
     @ViewBuilder
     private func trainTrailing(_ layout: ShellLayout) -> some View {
         if liveWorkout.homeProblem != nil {
             TrainProblemNotice(store: liveWorkout)
-        } else if layout.style == .phone, liveWorkout.canMakeRoutines {
+        } else if layout.style == .phone, offersNewRoutine {
             NewRoutineButton { place.train.makeRoutine(liveWorkout) }
         }
     }
@@ -1529,7 +1532,7 @@ struct PhoneRootScreen: View {
     private func titleAccessory(for destination: ShellDestination) -> some View {
         switch destination {
         case .train:
-            if !workoutIsInFront, !place.train.isPageOpenInTrain, !place.train.isEveryExerciseOpen, liveWorkout.canMakeRoutines {
+            if !workoutIsInFront, !place.train.isPageOpenInTrain, !place.train.isEveryExerciseOpen, offersNewRoutine {
                 NewRoutineButton { place.train.makeRoutine(liveWorkout) }
             }
         case .quests: PadChallengesSwitch(presentation: $challengesPresentation)
