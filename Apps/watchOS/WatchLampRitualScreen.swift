@@ -278,7 +278,8 @@ struct WatchLampRitualScreen: View {
             gate.reset()
             heldSkill = nil
             switch store.status {
-            case .confirmed: WKInterfaceDevice.current().play(.success)
+            case .confirmed(let response):
+                SystemWatchHaptics().play(WatchOutcomeHaptic(CelebrationSize.forRub(response) ?? .small))
             case .notSent, .refused, .pending: WKInterfaceDevice.current().play(.failure)
             default: break
             }

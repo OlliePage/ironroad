@@ -870,6 +870,13 @@ struct WatchOutcomeFactsTests {
         #expect(WatchOutcomeFeedback.haptic(for: outcome) == .levelUp)
     }
 
+    @Test("A skill reaching 99 has the largest of the Watch's three taps")
+    func ninetyNineHaptic() throws {
+        let outcome = try watchCurrentStatsOutcome(enduranceXP: Double(LevelCurve.xp(forLevel: 99)))
+        #expect(outcome.progression?.levelIncreases.map(\.levelAfter) == [99])
+        #expect(WatchOutcomeFeedback.haptic(for: outcome) == WatchOutcomeHaptic(.large))
+    }
+
     @Test("Raw workout XP is separate from signed and collateral current Stats")
     func rawAwardAndCurrentStatsRemainSeparate() throws {
         let outcome = try watchCurrentStatsOutcome()
@@ -1509,12 +1516,13 @@ func watchOutcomeCopy(
 
 func watchCurrentStatsOutcome(
     id: String = watchEventID(20),
-    collateralIncrease: Bool = true
+    collateralIncrease: Bool = true,
+    enduranceXP: Double = 100
 ) throws -> WorkoutOutcomePayload {
     let rows = Skill.allCases.map { skill in
         let before: Double = skill == .chest ? 40 : (skill == .prayer ? 100 : 0)
         let after: Double = skill == .chest ? 45
-            : (skill == .endurance && collateralIncrease ? 100 : 0)
+            : (skill == .endurance && collateralIncrease ? enduranceXP : 0)
         return WorkoutOutcomeSkillProgression(
             skill: skill, totalXPBefore: before, totalXPAfter: after,
             levelBefore: LevelCurve.level(forXP: Int(before)),
