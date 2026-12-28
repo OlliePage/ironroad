@@ -9,7 +9,7 @@ import Testing
 @MainActor
 struct TrainPanelViewTests {
     /// The narrowest that iOS gives a panel on an iPhone, and that of the iPhone it is drawn for.
-    private static let widths: [CGFloat] = [343, 370]
+    private nonisolated static let widths: [CGFloat] = [343, 370]
     private static let longestName = "Single Leg Standing Calf Raise (Dumbbell)"
 
     private static func rest(_ phase: TrainPanelState.Rest.Phase, left: TimeInterval, of length: TimeInterval = 150) -> TrainPanelState.Rest {

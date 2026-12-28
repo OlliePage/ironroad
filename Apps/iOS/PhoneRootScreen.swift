@@ -585,7 +585,7 @@ struct PhoneRootScreen: View {
         .task { widgetPublisher.synchronize() }
         .onChange(of: xpForecast.holding, initial: true) { _, workouts in widgetPublisher.share(holding: workouts) }
         .onOpenURL { url in
-            func closeWhatIsOver() {
+            @MainActor func closeWhatIsOver() {
                 fitnessGuideSource = nil
                 outcomeInbox.presentedDetail = nil
                 outcomeInbox.isShowingInbox = false
