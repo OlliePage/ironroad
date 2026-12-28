@@ -6640,7 +6640,8 @@
         "sh-forge-muscle-blows"
       ],
       "evidence": [
-        "Tests/iOSUITests/IronroadJourneyTests.swift"
+        "Tests/iOSUITests/IronroadJourneyTests.swift",
+        "teardown 2026-12-28: freed 5.7 GB; worktree kept (no worktree at that path); simulators: 1 removed, 0 kept"
       ],
       "updated": "2026-12-28",
       "branch": "claude/forge-again-in-log"
