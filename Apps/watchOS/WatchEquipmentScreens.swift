@@ -788,7 +788,8 @@ struct WatchBagItemFacts: View {
     /// What wearing it does and asks for. Food, lamps and the rest have none.
     var facts: [String] {
         guard let item = ItemCatalog.item(itemID), item.slot != nil else { return [] }
-        return EquipmentBoostSummary.facts(item, liftingXPMultiplier: outfitsCount ? OutfitLadder.live.multiplier(for: itemID) : nil)
+        return EquipmentBoostSummary.facts(item, liftingXPMultiplier: outfitsCount ? OutfitLadder.live.multiplier(for: itemID) : nil,
+                                           skillGear: outfitsCount ? .live : nil)
     }
     /// What drinking it does.
     var drink: String? { mixingAvailable ? ItemDrinking.fact(for: itemID) : nil }

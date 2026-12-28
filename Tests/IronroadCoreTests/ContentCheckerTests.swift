@@ -453,7 +453,7 @@ struct ContentCheckerTests {
                             staggerPercent: move.staggerPercent)
             }
         }
-        let drops = GearDropTable.builtIn.entries.map { GearDropRow(itemID: $0.itemID.rawValue, oneIn: $0.oneIn) }
+        let drops = (GearDropTable.builtIn.entries + GearDropTable.builtInSkillGear.entries).map { GearDropRow(itemID: $0.itemID.rawValue, oneIn: $0.oneIn) }
         let doc = ContentDocument(diaries: [Self.diary()], movements: [Self.movement()], tasks: [Self.task()],
                                   rewards: [Self.reward(itemID: items[0].id)], items: items, itemMoves: moves,
                                   gearDrops: drops)
