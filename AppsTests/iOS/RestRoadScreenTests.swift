@@ -17,8 +17,24 @@ struct RestRoadScreenTests {
     func fits(size: CGSize) {
         let layout = RestRoadLayout.make(size: size), view = CGRect(origin: .zero, size: size)
         #expect(layout.frame(of: CGRect(origin: .zero, size: layout.painting.size)).insetBy(dx: -0.01, dy: -0.01).contains(view))
-        for piece in [LiftKit.barbell, .dumbbells, .stretching].flatMap(layout.painting.pieces) {
+        let heavy = PlateRule.load(303.75).eachSide
+        for piece in [LiftKit.barbell, .dumbbells, .stretching].flatMap({ layout.painting.pieces($0, plates: heavy) }) {
             #expect(view.contains(layout.frame(of: piece.frame)), "\(piece.name)")
+        }
+    }
+
+    @Test("The bar on the road has the plates of the next set, each end the other's mirror, and a heavy one's stay on it")
+    func plates() {
+        let drawn = RestRoadLayout.Painting.tall.pieces(.barbell, plates: PlateRule.load(82.5).eachSide)
+        #expect(drawn.map(\.name) == ["Sitting", "Barbell", "Plate20", "Plate20", "Plate10", "Plate10", "Plate125", "Plate125"])
+        // Where the board has them, on its left end and its right.
+        #expect(drawn[2...].map(\.frame.minX) == [56, 160, 50, 167, 44, 175])
+        #expect(RestRoadLayout.Painting.tall.pieces(.barbell, plates: PlateRule.load(20).eachSide).count == 2)
+        for painting in [RestRoadLayout.Painting.tall, .wide] {
+            let pieces = painting.pieces(.barbell, plates: PlateRule.load(303.75).eachSide), bar = pieces[1].frame
+            #expect(pieces[2...].allSatisfy { bar.contains($0.frame) })
+            // The two ends keep apart.
+            #expect(pieces[2].frame.maxX + 20 < pieces[3].frame.minX)
         }
     }
 
@@ -113,7 +129,7 @@ struct RestRoadScreenTests {
 
     /// 137.5 kg takes six plates a side, more than one line of the corner holds.
     @Test("A long row of plates is whole beside its weight")
-    func plates() async throws {
+    func longRow() async throws {
         var workout = try #require(TrainBoards.scene(for: .restFirstSet)).workout
         workout.setWeight(137.5, try #require(workout.current))
         let shell = try await TrainShellTests.shell(width: 402, page: .train, workout: workout, still: TrainFixture.instant)

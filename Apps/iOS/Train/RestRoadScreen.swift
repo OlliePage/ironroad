@@ -22,7 +22,7 @@ struct RestRoadScreen<Foot: View>: View {
                 let now = still ?? max(timeline.date, .now)
                 VStack(spacing: 0) {
                     ZStack(alignment: .top) {
-                        RestRoadScene(kit: workout.nextKit ?? .clear, light: RestRoad.light(rest, now: now))
+                        RestRoadScene(kit: workout.nextKit ?? .clear, plates: workout.nextPlates, light: RestRoad.light(rest, now: now))
                             .animation(still == nil ? .easeInOut(duration: 0.5) : nil, value: rest.endsAt)
                             // The bronze edge lies over the painting's foot.
                             .padding(.bottom, -6)

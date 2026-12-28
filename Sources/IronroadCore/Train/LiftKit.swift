@@ -44,6 +44,12 @@ extension LiveWorkout {
         return LiftKit.of(templateID: block.templateID, title: block.title, mark: known?.mark, entryKind: known?.entryKind ?? .weighted)
     }
 
+    /// On each side of the bar for the next set, as near its weight as the plates come.
+    public var nextPlates: [Double] {
+        guard nextKit == .barbell, let weight = current.flatMap(row)?.set.weightKilograms else { return [] }
+        return PlateRule.load(weight).eachSide
+    }
+
     /// What to do to the bar for the next set. It holds what this exercise was
     /// last logged with.
     public var nextAdvice: PlateRule.Advice? {

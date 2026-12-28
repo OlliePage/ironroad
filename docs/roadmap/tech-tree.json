@@ -13677,7 +13677,7 @@
       "id": "sh-train-rest-road",
       "area": "shell",
       "title": "Rest on the road before dawn",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Between sets the traveller sits by the road as the sun comes up, with the bar for the next set beside them.",
       "depends": [
@@ -13689,7 +13689,8 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-rest-road"
+      "branch": "claude/sh-train-rest-road",
+      "session": "claude/sh-train-rest-road — the plates of the next set on the drawn bar, five finished rows whole on iPad, and the verdicts"
     },
     {
       "id": "sh-train-holds",

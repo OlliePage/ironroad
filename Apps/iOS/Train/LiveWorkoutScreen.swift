@@ -17,6 +17,8 @@ struct LiveWorkoutScreen: View {
     @State private var settled: UUID?
     /// How much of the sets an iPad's on-screen keyboard covers.
     @State private var keyboardRoom: CGFloat = 0
+    /// How high the place for the sets is.
+    @State private var setsHeight: CGFloat = 0
     @Environment(\.workoutMoment) private var moment
     @Environment(\.scenePhase) private var scenePhase
 
@@ -147,6 +149,8 @@ struct LiveWorkoutScreen: View {
 
     private func work(_ sizes: SetTableSizes, showsHead: Bool) -> some View {
         let page = page, inset = isPad ? sizes.inset : 10
+        // Beside the list there is nothing over the sets to scroll away.
+        let fitted = showsHead ? sizes : sizes.fitting(finished: finishedAbove, in: setsHeight)
         return VStack(spacing: 0) {
             WorkoutTotals(workout: workout, road: store.road, hit: hit, hasLanded: hasLanded, sizes: sizes)
                 .padding(.horizontal, inset)
@@ -177,7 +181,7 @@ struct LiveWorkoutScreen: View {
                                     .padding(.bottom, 8)
                                 SetTableHeads(heads: page.heads(block), sizes: sizes)
                             }
-                            LiveSetTable(store: store, place: place, page: page, block: block, hit: hit, sizes: sizes, finish: finish)
+                            LiveSetTable(store: store, place: place, page: page, block: block, hit: hit, sizes: fitted, finish: finish)
                         }
                         if showsHead { others(page, inset: inset) }
                     }
@@ -189,7 +193,11 @@ struct LiveWorkoutScreen: View {
                 .onChange(of: workout.current) { show(reader) }
                 .onChange(of: place.panel) { _, panel in if panel != nil { show(reader) } }
                 // A window that turns, or a keyboard, takes room from the sets.
-                .onGeometryChange(for: CGFloat.self, of: \.size.height) { _ in if place.panel != nil { show(reader) } }
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) {
+                    setsHeight = $0
+                    if place.panel != nil { show(reader) }
+                }
+                .onChange(of: fitted.row) { reader.scrollTo(fitted.row < sizes.row ? Self.topID : shownID, anchor: fitted.row < sizes.row ? .top : nil) }
                 .onChange(of: workout.inHand) { reader.scrollTo(Self.topID, anchor: .top) }
             }
             // The iPad's shell stands still under a keyboard, so the sets make way themselves.
@@ -197,6 +205,12 @@ struct LiveWorkoutScreen: View {
             if isPad, showsHead, !isAllDone { finishButton(height: 64).padding(.vertical, 10) }
         }
         .padKeyboardRoom($keyboardRoom)
+    }
+
+    /// The finished sets over the one in hand.
+    private var finishedAbove: Int {
+        guard let block = inHand else { return 0 }
+        return page.rows(block).firstIndex { $0.state == .current } ?? 0
     }
 
     private static let topID = "train.top", afterNextID = "train.after-next"

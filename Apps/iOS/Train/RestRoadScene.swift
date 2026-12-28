@@ -23,15 +23,56 @@ struct RestRoadLayout: Equatable {
             self == .tall ? CGRect(x: 53, y: 228, width: 115, height: 37) : CGRect(x: 145, y: 212, width: 126, height: 40)
         }
 
-        /// What stands or lies on the road before a set, and where.
-        func pieces(_ kit: LiftKit) -> [(name: String, frame: CGRect)] {
-            switch kit {
-            case .stretching: [("Standing", standing)]
-            case .clear: [("Sitting", sitting)]
-            case .barbell: [("Sitting", sitting), ("Barbell", barbell)]
-            case .dumbbells: [("Sitting", sitting), ("Dumbbells", dumbbells)]
+        /// Outwards from here on the bar's left end, and between the bar's two rows in the middle.
+        private var sleeve: (inner: CGFloat, height: CGFloat, mirror: CGFloat) { self == .tall ? (28, 31, 154) : (33, 37, 166) }
+
+        private func plate(_ kilograms: Double) -> (name: String, size: CGSize) {
+            let isTall = self == .tall
+            return switch kilograms {
+            case 20: ("Plate20", isTall ? CGSize(width: 6, height: 31) : CGSize(width: 7, height: 36))
+            case 10: ("Plate10", isTall ? CGSize(width: 5, height: 23) : CGSize(width: 6, height: 28))
+            case 5: ("Plate5", isTall ? CGSize(width: 4, height: 17) : CGSize(width: 5, height: 20))
+            case 2.5: ("Plate25", isTall ? CGSize(width: 3, height: 13) : CGSize(width: 4, height: 15))
+            default: ("Plate125", isTall ? CGSize(width: 3, height: 10) : CGSize(width: 3, height: 12))
             }
         }
+
+        /// The plates of one end and their mirror images on the other, as close as the boards have them.
+        private func loaded(_ plates: [Double]) -> [Piece] {
+            var edge = sleeve.inner, left: [(name: String, frame: CGRect)] = []
+            for (index, kilograms) in plates.enumerated() {
+                let plate = plate(kilograms)
+                let gap: CGFloat = index == 0 || self == .wide && kilograms == 10 && plates[index - 1] == 20 ? 0
+                    : self == .tall && kilograms == 1.25 ? 3 : 1
+                edge -= gap + plate.size.width
+                left.append((plate.name, CGRect(origin: CGPoint(x: edge, y: ((sleeve.height - plate.size.height) / 2).rounded(.down)), size: plate.size)))
+            }
+            // A heavy bar's plates begin further in, so that the last one is still on it.
+            let further = max(0, 5 - edge)
+            return left.flatMap { plate in
+                let near = plate.frame.offsetBy(dx: further, dy: 0)
+                let far = CGRect(x: sleeve.mirror - near.maxX, y: near.minY, width: near.width, height: near.height)
+                return [Piece(name: plate.name, frame: near.offsetBy(dx: barbell.minX, dy: barbell.minY)),
+                        Piece(name: plate.name, frame: far.offsetBy(dx: barbell.minX, dy: barbell.minY), isMirrored: true)]
+            }
+        }
+
+        /// What stands or lies on the road before a set, and where. `plates`
+        /// are those of one side of the bar, heaviest first.
+        func pieces(_ kit: LiftKit, plates: [Double]) -> [Piece] {
+            switch kit {
+            case .stretching: [Piece(name: "Standing", frame: standing)]
+            case .clear: [Piece(name: "Sitting", frame: sitting)]
+            case .barbell: [Piece(name: "Sitting", frame: sitting), Piece(name: "Barbell", frame: barbell)] + loaded(plates)
+            case .dumbbells: [Piece(name: "Sitting", frame: sitting), Piece(name: "Dumbbells", frame: dumbbells)]
+            }
+        }
+    }
+
+    struct Piece: Equatable {
+        let name: String
+        let frame: CGRect
+        var isMirrored = false
     }
 
     let painting: Painting
@@ -60,6 +101,8 @@ struct RestRoadLayout: Equatable {
 /// what the next set is loaded with.
 struct RestRoadScene: View {
     let kit: LiftKit
+    /// On each side of the bar, heaviest first.
+    let plates: [Double]
     /// 0 is night and 1 is day.
     let light: Double
 
@@ -70,7 +113,7 @@ struct RestRoadScene: View {
             ZStack(alignment: .topLeading) {
                 lit(blend) { index in Image("\(layout.painting.name)\(index)").resizable().interpolation(.none) }
                     .modifier(Placed(frame: layout.frame(of: CGRect(origin: .zero, size: layout.painting.size))))
-                ForEach(layout.painting.pieces(kit), id: \.name) { piece in
+                ForEach(Array(layout.painting.pieces(kit, plates: plates).enumerated()), id: \.offset) { _, piece in
                     let frame = layout.frame(of: piece.frame)
                     lit(blend) { index in
                         // Nine frames stand one under another in the file, one for each light.
@@ -79,6 +122,7 @@ struct RestRoadScene: View {
                             .offset(y: -frame.height * CGFloat(index))
                             .frame(width: frame.width, height: frame.height, alignment: .top)
                             .clipped()
+                            .scaleEffect(x: piece.isMirrored ? -1 : 1)
                     }
                     .modifier(Placed(frame: frame))
                 }

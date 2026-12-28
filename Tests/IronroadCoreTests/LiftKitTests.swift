@@ -41,11 +41,11 @@ struct LiftKitTests {
         try workout.log(.repetitions(8), at: six)
         #expect(workout.nextAdvice == nil)
         workout.setWeight(82.5, rows[1])
-        #expect(workout.nextAdvice == .add(1.25))
+        #expect(workout.nextAdvice == .add(1.25) && workout.nextPlates == [20, 10, 1.25])
         try workout.log(.repetitions(8), at: six + 60)
         workout.setWeight(60, rows[2])
-        #expect(workout.nextAdvice == .takeOff(11.25))
+        #expect(workout.nextAdvice == .takeOff(11.25) && workout.nextPlates == [20])
         try workout.log(.repetitions(8), at: six + 120)
-        #expect(workout.nextKit == .stretching && workout.nextAdvice == nil)
+        #expect(workout.nextKit == .stretching && workout.nextAdvice == nil && workout.nextPlates.isEmpty)
     }
 }
