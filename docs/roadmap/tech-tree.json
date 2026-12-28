@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v52, TestFlight build 3631",
-      "commit": "34ad1761d / 34d117c88",
+      "label": "Server v53, TestFlight build 3638",
+      "commit": "f5da28b69 / 9caa1934e",
       "date": "2026-12-28"
     }
   },
@@ -3640,7 +3640,7 @@
       "id": "sh-drawer-quick-press",
       "area": "shell",
       "title": "Pages stay whole when tabs are pressed quickly",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "A tab pressed while another page is still sliding no longer parts the page's frame from its words, and no line crosses the wall to the pressed tab.",
       "depends": [
@@ -12811,7 +12811,7 @@
       "id": "in-train-watch-save",
       "area": "ingest",
       "title": "A Watch can save a workout by itself",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "The Watch sends its workout with its own key, with the iPhone at home.",
       "depends": [
@@ -13444,6 +13444,8 @@
       "evidence": [
         "AppsTests/iOS/LiveWorkoutPresentationTests.swift",
         "Tests/iOSUITests/IronroadJourneyTests.swift",
+        "docs/operations/2026-12-28-train-joined-note.md",
+        "docs/operations/2026-12-28-train-joined-release.md",
         "scripts/tests/test_app_check.py"
       ],
       "updated": "2026-12-28",
@@ -14165,7 +14167,7 @@
       "id": "sh-train-routines-new",
       "area": "shell",
       "title": "Make a routine of your own from nothing",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "A list of all your routines, a new one made from nothing, and exercises added to one or swapped in it.",
       "depends": [
@@ -14462,7 +14464,7 @@
       "id": "sh-train-lifts-health",
       "area": "shell",
       "title": "Lifts in Apple Health",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "A lift logged in Ironroad is saved to Apple Health.",
       "depends": [
@@ -14497,7 +14499,7 @@
       "id": "sh-train-watch-lifting",
       "area": "shell",
       "title": "Sets, rest and finish on the Watch",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Log each set, rest, and save on the Watch. Hidden until TRAIN joins the launcher.",
       "depends": [
@@ -14532,7 +14534,7 @@
       "id": "sh-train-drawn-bar",
       "area": "shell",
       "title": "The bar, loaded for you",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Changing the weight of a barbell lift shows one end of the bar with the plates to put on it.",
       "depends": [
