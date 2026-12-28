@@ -107,10 +107,11 @@ public enum GapChart {
         })
     }
 
-    /// Half its height, in metres.
-    public static func scale(_ values: [Double]) -> Double {
+    /// Half its height: in metres, or in seconds a kilometre where the line is your pace. `least`
+    /// is for a line that hardly moves, which is to look like one.
+    public static func scale(_ values: [Double], least: Double = 20) -> Double {
         let most = values.map(abs).max() ?? 0
-        return max(20, (1.2 * most / 10).rounded(.up) * 10)
+        return max(least, (1.2 * most / 10).rounded(.up) * 10)
     }
 
     private static func thinned(_ points: [GapPoint]) -> [GapPoint] {

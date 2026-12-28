@@ -14,17 +14,22 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
 }
 
 @Suite struct GhostScaleTests {
-    @Test(arguments: [(2.0, -15.6), (14, -79.3), (60, -166.2), (175, -212.8)])
+    /// The boards have 9 m at 41 points, 14 m at 64, 29 m at 122 and 36 m at 136.
+    @Test(arguments: [(2.0, -9.2), (9, -41.2), (14, -63.4), (29, -118.2), (36, -135.1), (60, -162.8)])
     func theDrawingsPlaces(gap: Double, points: Double) {
         #expect(near(GhostScale.offset(gap: gap, width: 402), points))
         #expect(near(GhostScale.offset(gap: -gap, width: 402), -points))
         #expect(near(GhostScale.offset(gap: gap, width: 804), 2 * points, 0.1))
     }
 
+    @Test func theWristHasItsOwn() {
+        #expect(near(GhostScale.offset(gap: 14, width: 205), -40.4) && near(GhostScale.offset(gap: -48, width: 205), 78.2))
+    }
+
     @Test func aFurtherGhostIsAlwaysDrawnFurther() {
         let places = stride(from: -500.0, through: 500, by: 0.25).map { GhostScale.offset(gap: $0, width: 402) }
         #expect(zip(places, places.dropFirst()).allSatisfy { $0 > $1 })
-        #expect(places.allSatisfy { abs($0) < 0.62 * 402 })
+        #expect(places.allSatisfy { abs($0) < 0.437 * 402 })
     }
 
     @Test func itLeavesTheScreenBetween47And48Metres() {
@@ -37,8 +42,8 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
     @Test func aStoneGoesWithTheGhostsAndThenStraightOn() {
         #expect(GhostScale.stoneOffset(gap: -20, width: 402) == GhostScale.offset(gap: -20, width: 402))
         #expect(near(GhostScale.stoneOffset(gap: -48.01, width: 402), GhostScale.offset(gap: -48, width: 402)))
-        // Off the side of the phone long before it is 130 m away, where a ghost would never be.
-        #expect(GhostScale.stoneOffset(gap: -130, width: 402) > 201 + 44)
+        // Off the side of the phone long before it is 160 m away, where a ghost would never be.
+        #expect(GhostScale.stoneOffset(gap: -160, width: 402) > 201 + 60)
         #expect(GhostScale.stoneOffset(gap: 130, width: 402) == -GhostScale.stoneOffset(gap: -130, width: 402))
     }
 
@@ -192,6 +197,10 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
 
     @Test(arguments: [([3.0, -4.0], 20.0), ([14.0, -36.0], 50.0), ([70.0], 90.0), ([], 20.0)] as [([Double], Double)])
     func aSmallLeadNeverFillsTheChart(values: [Double], scale: Double) { #expect(GapChart.scale(values) == scale) }
+
+    @Test func anEvenPaceIsASmallWave() {
+        #expect(GapChart.scale([17, -15], least: 120) == 120 && GapChart.scale([-120], least: 120) == 150)
+    }
 }
 
 @Suite struct GhostChoicesTests {
@@ -224,6 +233,13 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
         #expect(offers(Self.runs, planned: nil)[4].detail == "5 seconds at a time")
         let picked = offers(Self.runs, picked: "2026-12-9")[3]
         #expect(picked.name == "9 December" && picked.detail == "4.2 km in 24:30" && picked.secondsPerKilometre == 350)
+    }
+
+    @Test("Your best is at the distance set as soon as one run belongs to it, and else at the nearest that has one",
+          arguments: [(4_000.0, "Your best 4 km", "9 December"), (5_000, "Your best 5 km", "19 December"), (12_000, "Your best 6 km", "23 July")])
+    func yourBest(planned: Double, name: String, day: String) {
+        let best = offers(Self.runs, planned: planned)[2]
+        #expect(best.name == name && best.detail == day)
     }
 
     @Test func withoutARunOnlyWhatCanBeRacedIsThere() {

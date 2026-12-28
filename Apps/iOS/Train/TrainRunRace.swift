@@ -84,6 +84,9 @@ struct TrainRunRace: View {
                 .padding(.horizontal, isPad ? 28 : 22)
                 Spacer(minLength: 0)
             }
+            // Never taller than its room. It is measured before it goes under the status bar, and
+            // held it is taller than that, which pushed RESUME below where Pause had been.
+            .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
             .ignoresSafeArea(edges: .top)
             .safeAreaInset(edge: .bottom, spacing: 8) {
                 RunButtons(isPaused: reading.body.clock.isPaused, height: 60, text: 24, gap: 12, actions: actions)
@@ -111,11 +114,12 @@ struct TrainRunRace: View {
         .padding(.top, 18)
         RaceFigures(page: page).padding(.top, 18)
         if body.clock.isPaused {
+            let hasMedals = medals?.holders.isEmpty == false
             TrainGhostControls(ghost: body.race?.race.ghost, offers: offers, step: race.step,
                                choose: { ghost($0).map(race.choose) }, stayAhead: { race.choose(.justAhead(kit: .kit(for: body.activity))) })
                 .padding(.horizontal, isPad ? 0 : -6)
-                .padding(.top, 46)
-            if let medals, !medals.holders.isEmpty, let race = body.race {
+                .padding(.top, hasMedals ? 14 : 46)
+            if let medals, hasMedals, let race = body.race {
                 MedalSwitches(offer: medals, on: Set(race.medals.map(\.medal)), withYou: MedalGhosts.withYou(medals.holders, ghost: race.race.ghost),
                               hasDates: false, turn: turn)
                     .padding(.horizontal, isPad ? 0 : -6)
@@ -123,7 +127,8 @@ struct TrainRunRace: View {
             }
         } else if let points = body.raceChart(at: reading.now) {
             TrainGapChart(points: points, caption: RaceWords.caption(ghost: body.race?.race.ghost, average: Self.average(reading), unit: .perKilometre),
-                          reaches: body.plannedMetres.map { min((body.metres ?? 0) / $0, 1) } ?? 1, medals: body.medalLines(at: reading.now))
+                          reaches: body.plannedMetres.map { min((body.metres ?? 0) / $0, 1) } ?? 1, medals: body.medalLines(at: reading.now),
+                          isPace: body.chartIsPace)
                 .padding(.top, 26)
         }
     }

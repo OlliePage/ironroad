@@ -112,6 +112,28 @@ struct RunPresentationTests {
         #expect(page.beats == nil && page.zones.isEmpty && page.paused == nil)
     }
 
+    @Test("The next level is in metres however far it is, and a hair is not ten more", arguments: [(1_380.0, "62 in 1,380 m"), (820.000_001, "62 in 820 m"),
+                                                                                                 (2_391, "62 in 2,400 m"), (0.2, "62 in 10 m")])
+    func nextLevel(_ metres: Double, words: String) { #expect(RunCopy.next(level: 62, metres: metres) == words) }
+
+    @Test("A level that is reached waits, until another is on the way in this run")
+    func levelWaits() {
+        var body = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: 6_000, startedAt: at(0), distanceSource: .gps)
+        body.race = RaceState(activity: .running, plannedMetres: 6_000, ghost: nil, levels: [.endurance: 61, .calves: 49])
+        func words(_ metres: Double, next: RunWorth.Next?) -> String? {
+            let now = at(metres / 3)
+            body.reach(metres, at: now)
+            body.reachRace(at: now, reached: [(.endurance, metres >= 5_000 ? 62 : 61), (.calves, metres >= 2_300 ? 50 : 49)])
+            return RunNumbers(.init(body: body, now: now, signal: .good, worth: RunWorth(total: 1, bySkill: [:], next: next))).next
+        }
+        #expect(words(1_000, next: .init(level: 50, metres: 1_300)) == "50 in 1,300 m")
+        #expect(words(2_300, next: .init(level: 62, metres: 2_700)) == "50 waiting")
+        #expect(words(2_600, next: .init(level: 62, metres: 2_400)) == "62 in 2,400 m")
+        #expect(words(5_000, next: nil) == "62 waiting")
+        #expect(words(5_400, next: .init(level: 51, metres: 900)) == "62 waiting")
+        #expect(words(6_100, next: .init(level: 51, metres: 200)) == "51 in 200 m")
+    }
+
     @Test("A slower kilometre has a shorter bar and is not called fast")
     func splits() {
         var body = run(metres: 1_000, seconds: 300)

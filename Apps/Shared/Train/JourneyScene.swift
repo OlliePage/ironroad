@@ -111,9 +111,10 @@ struct JourneyScene: View {
     }
 
     private func draw(_ stone: JourneyFrame.Stone, _ frame: JourneyFrame, _ size: CGSize, _ context: GraphicsContext) {
-        let pixel = JourneyFrame.stoneScale(frame.scale), width = 60 * pixel, height = 84 * pixel
-        // Its foot is in the grass behind the road, or on the far bank.
-        let box = whole(CGRect(x: stone.middle - width / 2, y: size.height - kit.ground.stoneFoot * frame.scale - height, width: width, height: height))
+        let pixel = frame.scale, width = 60 * pixel, height = 84 * pixel
+        // Its foot is at the ghost's feet, and its top clear of the switch. On the wrist it is in the grass, and beside a river on the far bank.
+        let foot = (frame.isOnWrist || kit.ground == .river ? kit.ground.stoneFoot : 21.5) * pixel
+        let box = whole(CGRect(x: stone.middle - width / 2, y: size.height - foot - height, width: width, height: height))
         context.draw(pixels(art.stone), in: box)
         let level = Text(verbatim: "\(stone.level)").font(IronroadStyle.gameFont(size: 21 * pixel))
         let place = CGPoint(x: box.midX, y: box.minY + 23 * pixel)
@@ -148,7 +149,7 @@ struct JourneyScene: View {
         var taken: [CGRect] = []
         // Not while "You're in front" is up, for they share the place.
         if let name = instant.name, front == nil, let runner = frame.ghosts.last(where: \.ghost.isMain) {
-            let gap = Text(verbatim: RaceWords.gap(instant.gap)).foregroundStyle(colour)
+            let gap = IronroadStyle.numberText(RaceWords.gap(instant.gap), size: 20).foregroundStyle(colour)
             let badge = context.resolve(Text("\(Text(verbatim: name).foregroundStyle(Self.ghostName)) \(gap)").font(IronroadStyle.gameFont(size: 20)))
             let medal = runner.ghost.medal, mark = medal == nil ? 0 : Self.coin + 6
             let room = badge.measure(in: CGSize(width: size.width - 32 - mark, height: 60))
@@ -195,7 +196,7 @@ struct JourneyScene: View {
     private func draw(medal edge: JourneyFrame.Edge, _ size: CGSize, _ context: GraphicsContext) {
         guard let medal = edge.ghost.medal else { return }
         let isBehind = edge.side == .behind
-        let gap = context.resolve(Text(verbatim: RaceWords.gap(edge.gap)).font(IronroadStyle.gameFont(size: 20))
+        let gap = context.resolve(IronroadStyle.numberText(RaceWords.gap(edge.gap), size: 20).font(IronroadStyle.gameFont(size: 20))
             .foregroundStyle(edge.gap < 0 ? IronroadStyle.lagging : IronroadStyle.progress))
         let text = gap.measure(in: CGSize(width: size.width / 2, height: 34)), width = 39 + Self.coin + text.width, height = 34.0
         let box = whole(CGRect(x: isBehind ? 0 : size.width - width, y: size.height - 42 - 38 * Double(edge.row), width: width, height: height))
@@ -218,7 +219,7 @@ struct JourneyScene: View {
     private func draw(_ edge: JourneyFrame.Edge, _ size: CGSize, _ colour: Color, _ context: GraphicsContext) {
         let isBehind = edge.side == .behind
         let name = context.resolve(Text(verbatim: instant.name ?? "").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(Self.ghostName))
-        let gap = context.resolve(Text(verbatim: RaceWords.gap(instant.gap)).font(IronroadStyle.gameFont(size: 22)).foregroundStyle(colour))
+        let gap = context.resolve(IronroadStyle.numberText(RaceWords.gap(instant.gap), size: 22).font(IronroadStyle.gameFont(size: 22)).foregroundStyle(colour))
         let room = CGSize(width: size.width / 2, height: 40), first = name.measure(in: room), second = gap.measure(in: room)
         let text = max(first.width, second.width), width = 72 + text, height = 54.0
         let box = whole(CGRect(x: isBehind ? 0 : size.width - width, y: size.height - 196, width: width, height: height))

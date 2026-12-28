@@ -15,9 +15,13 @@ struct PadTrainRun: View {
     var body: some View {
         GeometryReader { proxy in
             if proxy.size.width >= Self.widest {
-                if isPaused { PadRunPaused(read: read, actions: actions) } else {
+                if isPaused {
+                    PadRunPaused(road: (proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom) / 2, read: read, actions: actions)
+                } else {
                     PadRunNumbers(read: read, actions: actions).overlay(alignment: .topTrailing) {
-                        if let showsRoad { TrainRunViewSwitch(showsRoad: showsRoad, ground: read(.now).body.ground).padding(.top, 20).padding(.trailing, 76) }
+                        if let showsRoad {
+                            TrainRunViewSwitch(showsRoad: showsRoad, ground: read(.now).body.ground, isFaint: true).padding(.top, 16).padding(.trailing, 76)
+                        }
                     }
                 }
             } else if isPaused {
@@ -50,7 +54,7 @@ private struct PadRunNumbers: View {
                             clock(page, size: 250, height: 200)
                             Spacer(minLength: 0)
                             HStack(spacing: 18) {
-                                SkillIcon(skill: .conditioning).frame(width: 96, height: 96)
+                                PadRunHeart()
                                 RunBigFigure(words: now, size: 150, id: "train.run.beats").foregroundStyle(IronroadStyle.cream)
                             }
                             .darkEdge(3)
@@ -84,8 +88,15 @@ private struct PadRunNumbers: View {
     }
 }
 
+/// As large as it is drawn beside the figure, without the shrinking that makes the skills' icons all one size.
+private struct PadRunHeart: View {
+    var body: some View { SkillIcon(skill: .conditioning).scaleEffect(1 / Skill.conditioning.iconScale).frame(width: 96, height: 96) }
+}
+
 /// Held: the road in the dark over the clock as it stopped.
 private struct PadRunPaused: View {
+    /// Half the window.
+    let road: CGFloat
     let read: (Date) -> RunReading
     let actions: RunActions
 
@@ -94,26 +105,26 @@ private struct PadRunPaused: View {
             let page = RunNumbers(reading)
             VStack(spacing: 0) {
                 RunHeldRoad(metres: reading.body.metres ?? 0, ground: reading.body.ground, words: page.paused ?? "", size: 52, edge: 76)
-                    .frame(maxHeight: .infinity)
+                    .frame(height: road)
                 HStack(alignment: .bottom, spacing: 24) {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 18) {
                         RunBigFigure(words: page.clock, size: 200, id: "train.run.clock").foregroundStyle(IronroadStyle.figure).frame(height: 156)
                         Text(RunCopy.time).font(IronroadStyle.gameFont(size: 32)).foregroundStyle(IronroadStyle.muted)
                     }
                     Spacer(minLength: 0)
                     if let now = page.beats {
                         HStack(spacing: 18) {
-                            SkillIcon(skill: .conditioning).frame(width: 96, height: 96)
+                            PadRunHeart()
                             RunBigFigure(words: now, size: 150, id: "train.run.beats").foregroundStyle(IronroadStyle.cream)
                         }
                         .frame(height: 120)
                     }
                 }
                 .padding(.horizontal, 76)
-                .padding(.top, 34)
+                .padding(.top, 42)
+                Spacer(minLength: 24)
                 RunButtons(isPaused: true, height: 66, text: 28, gap: 16, actions: actions)
                     .padding(.horizontal, 76)
-                    .padding(.top, 34)
                     .padding(.bottom, 14)
             }
             .ignoresSafeArea(edges: .top)

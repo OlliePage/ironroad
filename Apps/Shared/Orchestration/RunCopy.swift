@@ -32,11 +32,13 @@ public enum RunCopy {
     public static let lookingForYou = "Looking for you", noPace = "–"
     public static func paused(_ clock: String) -> String { "Paused \(clock)" }
     public static func xp(_ figure: String) -> String { "\(figure) XP" }
-    /// "62 in 820 m": the next level, and how much further it is.
+    /// "62 in 820 m": the next level, and how much further it is. In metres however far, so that it counts down.
     public static func next(level: Int, metres: Double) -> String {
-        let tens = (metres / 10).rounded(.up) * 10
-        return "\(level) in " + (tens < 1_000 ? "\(Int(tens)) m" : "\((metres / 100).rounded(.up) / 10) km")
+        // Clocks and places are a hair out, and 820 m is not 830.
+        "\(level) in \(XPFormat.whole(max(1, (metres / 10 - 1e-6).rounded(.up)) * 10)) m"
     }
+    /// A level this run has reached. It is given once the run is saved.
+    public static func waiting(level: Int) -> String { "\(level) waiting" }
 
     // The finish.
     public static let xpWaiting = WorkoutLogCopy.xpWaiting, lastTime = "Last time", howFarDidYouGo = "How far did you go?"
@@ -69,7 +71,7 @@ public enum RunCopy {
     static var all: [String] {
         RunAim.kinds.map(name) + [run, walk, rowingMachine, howFar, noDistance, kilometres(6), metres(5_000), metresHead, rowPace, locationIsOff(on: "iPhone"), healthIsOff,
             kilometresHead, time, pausedHead, pace, average, pause, resume, finishGold, finish, lookingForYou, noPace, paused("0:48"), xp("25,377"),
-            next(level: 62, metres: 820), next(level: 62, metres: 1_240), xpWaiting, lastTime, howFarDidYouGo, ahead(58), ahead(-1_200), ahead(0),
+            next(level: 62, metres: 820), next(level: 62, metres: 1_240), waiting(level: 62), xpWaiting, lastTime, howFarDidYouGo, ahead(58), ahead(-1_200), ahead(0),
             bothTimes(.running, active: "33:48", all: "35:48"), bothTimes(.walking, active: "33:48", all: "35:48"), discard(.running), discard(.walking), discard(.rowing), bothTimes(.rowing, active: "33:48", all: "35:48"),
             runGold, walkGold, outdoors, indoors, evenPace, ghost, eachKilometre, towardsFaster, minutes(1_408), checkDistance, keepIt, later, nextKinetic, forge, forgeTitle, skip, kinetics(1), kinetics(9), towards("1,500"), pace(335), distance(4_180)] + RunPanelCopy.all + RaceWords.all
     }
