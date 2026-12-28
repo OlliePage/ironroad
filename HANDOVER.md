@@ -44,7 +44,7 @@ TRAIN to the owner without logging. From the build after it, START opens a worko
 iPhone and iPad, still for the owner only. The app has two switches in `LiveWorkoutStore.swift`: `TrainBuild.isReady` (the tab)
 and `TrainBuild.canLog` (logging), both true. With `canLog` false START opens nothing and nothing may be kept, sent or
 paid, and no permission asked for: `TrainClientTests` and `LiveWorkoutStoreTests` hold that, and whatever adds one of those
-asks `LiveWorkoutStore.canLog` first. `IronroadTrainTests` plays whole workouts against a practice server
+asks `LiveWorkoutStore.canLog` first. `IronroadJourneyTests/testALiftFromStartToPaid` plays a workout against a practice server
 ("Play a whole workout" in [the QA rig](docs/operations/qa-rig.md)): the XP on the finish must be what the server paid.
 
 **A WORKOUT KEPT ON THE DEVICE, 2026-12-27 (`sh-train-set-table`).**
@@ -552,10 +552,10 @@ forecast's scoring context) and the Month view. Their logic is in
 `XPForecastPhoneStore`, both compiled and tested on Linux. **Next step, on a
 Mac:** build the Ironroad scheme and fix any compile errors in
 `Apps/iOS/XPForecast/*.swift`, then run
-`-only-testing:IronroadUITests/IronroadXPForecastCaptureTests`; it walks
-every canvas board on the server-free demo (`--ironroad-xp-forecast-demo=new|start|mid|missed`,
+`-only-testing:IronroadUITests/IronroadJourneyTests/testPlanningAWeek`; it plans
+a week on the server-free demo (`--ironroad-xp-forecast-demo=new|start|mid|missed`,
 payloads in `Apps/iOS/XPForecast/DemoFixtures/` computed by
-`XPForecastDemoFixtureTests`) and attaches a named screenshot of each.
+`XPForecastDemoFixtureTests`).
 Compare them with the canvas, adjust, then release the node. Notifications
 (board 8) are `pr-xp-forecast-nudges`, not started.
 
