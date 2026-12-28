@@ -42,7 +42,7 @@ struct PhoneClaimedResultTests {
         }
     }
 
-    @Test(arguments: Route.allCases, [nil] + Route.allCases.map(Optional.some))
+    @Test(arguments: Route.allCases, [nil, .refresh, .push, .answer] as [Route?])
     func everyRouteGivesOneClaimedResult(first: Route, then second: Route?) async throws {
         let result = try result()
         let api = try server(result)
@@ -233,7 +233,7 @@ struct PhoneClaimedResultTests {
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList(results, unseenCount: 3))
         let inbox = PhoneOutcomeInbox(clientProvider: { api }, recordedRuns: { ["health-1"] })
         await inbox.refresh()
-        #expect(results.map(inbox.owesPour) == [true, false, false])
+        #expect(results.map { inbox.owesPour($0) } == [true, false, false])
         #expect(inbox.pendingForgeIDs == [run.id, hevy.id])
     }
 }
