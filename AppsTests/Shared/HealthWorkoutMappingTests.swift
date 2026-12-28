@@ -62,4 +62,17 @@ struct HealthWorkoutMappingTests {
         #expect(HealthWorkoutMapping.workout(from: lifting) == nil)
         #expect(HealthWorkoutMapping.workout(from: lifting, includingUnscoredActivities: true)?.activity == .other)
     }
+
+    @Test("What Ironroad saved to Health itself is never paid or asked about, and every other app's workout still is",
+          arguments: [HKWorkoutActivityType.running, .walking, .traditionalStrengthTraining])
+    func ironroadsOwnIsLeftOut(_ type: HKWorkoutActivityType) {
+        let workout = Self.standIn(type, metres: nil)
+        for own in ["uk.co.ollie.ironroad", "uk.co.ollie.ironroad.watch"] {
+            #expect(HealthWorkoutMapping.workout(from: workout, sourceBundle: own) == nil)
+            #expect(HealthWorkoutMapping.workout(from: workout, includingUnscoredActivities: true, sourceBundle: own) != nil)
+        }
+        for other in ["com.apple.health.7C1F", "uk.co.ollie.ironroadside"] {
+            #expect((HealthWorkoutMapping.workout(from: workout, sourceBundle: other) == nil) == (type == .traditionalStrengthTraining))
+        }
+    }
 }
