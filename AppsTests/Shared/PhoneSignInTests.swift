@@ -156,9 +156,9 @@ struct PhoneSignInTests {
             #expect(!joining.isIn)
         }
 
-        /// Whether an ordinary launch would open on the welcome, were it switched on.
+        /// Whether an ordinary launch would open on the welcome.
         private func opensOnWelcome(_ phone: Phone) -> Bool {
-            PhoneFirstRunHost.opensOnLaunch(on: phone.launch(), defaults: phone.defaults, arguments: ["Ironroad"], isOpen: true)
+            PhoneFirstRunHost.opensOnLaunch(on: phone.launch(), defaults: phone.defaults, arguments: ["Ironroad"])
         }
 
         @Test("A new install opens on the welcome")

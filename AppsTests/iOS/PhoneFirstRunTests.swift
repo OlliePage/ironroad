@@ -13,19 +13,18 @@ struct PhoneFirstRunTests {
         body(defaults)
     }
 
-    @Test("Nobody is shown it at launch while it is closed")
+    @Test("Switched off, nobody is shown it at launch")
     func closedAtLaunch() throws {
         try withDefaults { defaults in
-            #expect(!FirstRunLaunchPolicy.isOpen)
-            #expect(!PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: false, arguments: ["Ironroad"]))
+            #expect(!PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: false, arguments: ["Ironroad"], isOpen: false))
             #expect(defaults.integer(forKey: FirstRunLaunchPolicy.completedKey) == 0)
         }
     }
 
-    @Test("Once open, a new install sees it until it has been finished")
+    @Test("A new install sees it until it has been finished")
     func openOnce() throws {
         try withDefaults { defaults in
-            #expect(PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: false, arguments: ["Ironroad"], isOpen: true))
+            #expect(PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: false, arguments: ["Ironroad"]))
             PhoneFirstRunHost.markCompleted(defaults)
             #expect(!PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: false, arguments: ["Ironroad"], isOpen: true))
         }

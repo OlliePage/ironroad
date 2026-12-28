@@ -153,10 +153,10 @@ public enum FirstRunLaunchPolicy {
     public static let forceArgument = "--ironroad-first-run"
     private static let developmentPrefixes = ["--ironroad-", "--roadwarden-", "--pause-curtain"]
 
-    /// Whether a new install opens on the first run. Off until a friend can
-    /// sign in: before that it would lead to a door that does not open
-    /// (`sh-onboarding`; step 16 of the sign-in design turns it on).
-    public static let isOpen = false
+    /// Whether a new install opens on the first run. On since 28 December 2026
+    /// (`sh-first-run-on`), while the server still lets only its owner in:
+    /// anybody else is told so and taken to where a setup code goes.
+    public static let isOpen = true
 
     public enum Decision: Equatable { case present, skip, markCompletedAndSkip }
 

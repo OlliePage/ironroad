@@ -129,15 +129,15 @@ struct FirstRunFlowTests {
         #expect(walk(tourOnly: true, facts) == FirstRunStep.tour)
     }
 
-    @Test("A fresh, unconnected install sees it only once it is open")
+    @Test("A fresh, unconnected install sees it only while it is switched on")
     func freshInstall() {
         #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 0, isConnected: false, arguments: ["Ironroad"], isOpen: true) == .present)
         #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 0, isConnected: false, arguments: ["Ironroad"], isOpen: false) == .skip)
     }
 
-    @Test("It is not open yet: a friend cannot sign in")
-    func shutForNow() {
-        #expect(!FirstRunLaunchPolicy.isOpen)
+    @Test("It is switched on")
+    func switchedOn() {
+        #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 0, isConnected: false, arguments: ["Ironroad"]) == .present)
     }
 
     @Test("An install already connected when this version arrives is never interrupted", arguments: [true, false])

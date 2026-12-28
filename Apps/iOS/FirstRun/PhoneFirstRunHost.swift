@@ -23,9 +23,8 @@ extension EnvironmentValues {
     }
 }
 
-/// Puts the first run over the app: on a new install once
-/// `FirstRunLaunchPolicy.isOpen`, and its opening screens, or all of it against
-/// a chosen server, whenever Settings asks for them.
+/// Puts the first run over the app: on a new install, and its opening screens,
+/// or all of it against a chosen server, whenever Settings asks for them.
 struct PhoneFirstRunHost: ViewModifier {
     enum Showing: Equatable { case firstRun, tour, joining(ServerWorld) }
 
