@@ -13,6 +13,9 @@ struct PhoneDiaryOutingLedgerDocument: Codable, Sendable, Equatable {
 
     var schemaVersion: Int
     var sentIDs: [String]
+    /// The workouts from before Ironroad have all been sent, which happens once.
+    /// Their IDs are not remembered: years of them would push out the recent ones.
+    var hasSentOlder: Bool?
 
     init() {
         schemaVersion = Self.currentSchemaVersion
@@ -55,6 +58,16 @@ actor PhoneDiaryOutingLedger {
         guard !ids.isEmpty else { return }
         var document = (try? load(scope: scope)) ?? PhoneDiaryOutingLedgerDocument()
         document.record(ids)
+        try save(document, scope: scope)
+    }
+
+    func hasSentOlder(scope: String) -> Bool {
+        (try? load(scope: scope))?.hasSentOlder ?? false
+    }
+
+    func recordOlderSent(scope: String) throws {
+        var document = (try? load(scope: scope)) ?? PhoneDiaryOutingLedgerDocument()
+        document.hasSentOlder = true
         try save(document, scope: scope)
     }
 

@@ -433,6 +433,12 @@ private func readLibraryTemplates(in db: Database) throws -> [DiaryLibraryTempla
 /// judge groups duplicate outings itself (`DiaryOutings.groups`). The phone
 /// sends each Health workout for its XP too, so one whose Log entry was deleted
 /// counts for nothing here either, and nor does another device's copy of it.
+///
+/// Outings from before the player's first workout are kept to race and rank
+/// (`wantsOlderOutings`), and tick nothing: a tick can pay a reward. The phone
+/// always sent the last 30 days when there was no workout yet, so an outing
+/// that was recent when it arrived still counts. Deleted workouts hold the
+/// line where it was, or deleting the first one would take ticks away.
 private func readStoredOutings(in db: Database, for user: UserID) throws -> [DiaryOutingEvidence] {
     // The copy carries an ID of its own, so it is known by its times. A
     // recording of the same run that still stands in the Log keeps the tick.
@@ -444,6 +450,9 @@ private func readStoredOutings(in db: Database, for user: UserID) throws -> [Dia
     return try Row.fetchAll(db, sql: """
         SELECT outing_id, kind, started_at, ended_at, duration_seconds, distance_metres, ascent_metres
         FROM diary_outing outing WHERE user_id = ?
+          AND (ended_at >= recorded_at - 31 * 86400
+               -- A minute, because the phone's copy of a time drops the fraction.
+               OR ended_at >= (SELECT MIN(log.ended_at) FROM workout_log log WHERE log.user_id = outing.user_id) - 60)
           AND NOT EXISTS (SELECT 1 FROM activity_record record
                           WHERE record.user_id = outing.user_id
                             AND record.record_id = '\(ActivityAwards.healthRecordID(workoutUUID: ""))' || outing.outing_id

@@ -32,7 +32,7 @@ Slice 7 is changed before it is built, in [its own plan](2026-12-27-train-07-rac
   **So no medal exists yet.** A player's first screens are `MedalNew` and `MedalNone`, and the first medal comes from their second effort at a distance.
   So those two are tried first in every check.
 - The boards are the contract, as in every slice: a fresh agent who built none of it compares each screen with its board.
-- No medal pays XP. No migration, no table, no new route. An older app ignores the new fields.
+- No medal pays XP, and nor does an older workout. No migration, no table, no new route. An older app ignores the new fields.
 - No accessibility work. `.accessibilityIdentifier` only.
 - Figures belong to `Medals`. No view, route or query ranks anything itself.
 - Nothing on the strip or the map is moved sideways. Up or down only: 12 points for the first, 6 for each one after it.
@@ -122,6 +122,24 @@ step further out. The first step is 12, each later one 6. In front of you is up,
   metres to half a point and no two markers share a place; the side always follows the gap.
 - [x] `swift test --filter 'MedalWinTests|MarkerStackTests'`, expect missing types. Implement, pass, commit. Release `in-train-medal-rules` as `dark`,
   switched off by "nothing asks for a medal until the Log shows them".
+
+### Task 2b: Workouts from before Ironroad
+
+Card `in-train-older-workouts`. Ollie, 28 December 2026, asked whether older Apple Health workouts should count with no XP: "Yes, count them".
+
+The server already keeps a list of Health outings that pays no XP, `diary_outing`, and slice 7's `readActivityEfforts` already reads it. So the
+app sends the older ones there: runs, walks, rides, rows and swims with a distance, each as its date, distance and time. No table, no route, no screen.
+
+- **They tick no diary task**, because a finished tier pays a reward. An outing counts there only if it ended after the player's first workout, or in
+  the 31 days before it arrived, which is every one sent until now.
+- **Asked for by the server.** `GET /diaries` says `wantsOlderOutings` only to a player whose Train has `run` on, which today is Ollie alone. "Recorded
+  workouts" must be on too. They go once for each device and account; if a batch fails, the next visit starts again.
+- **Before Train is opened to anybody else** they must be asked first, and the privacy policy must say so. Ollie's yes was for their own history.
+- Older ones have no points along the way here. Slice 7 reads those from Health on the phone when one is raced.
+
+- [x] Failing tests, then code: `SQLiteDiaryStoreTests`, `TrainRouteTests`, `PhoneDiaryStoreTests`. Release as `dark`, switched off by "running is not switched on yet".
+- [ ] Slice 7, Task 4, when it reads the list: two devices' copies of one run are two rows **in the same table**, under different IDs. They are one effort there too
+  (starts and ends within 2 s), or one run takes gold and silver.
 
 ### Task 3: The server says which
 
@@ -221,6 +239,3 @@ Rows and rides use the run's finish, so the climb and the forge come with it. 16
 ## Left for later
 
 Racing a swim. The fastest 5 km inside a longer run. "This one doesn't count". This year's medals only.
-
-Older workouts from Apple Health, for medals and ghosts and with no XP: Ironroad reads only the last 14 days before it was switched on, so anything older is not known to it.
-This would send more of the player's history to the server, so it is Ollie's to decide. Nothing above waits for it.

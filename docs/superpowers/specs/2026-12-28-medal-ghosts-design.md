@@ -217,4 +217,5 @@ point of its real place on the bar, none hidden, and the same side of the stone 
 
 The boards use 47 made-up runs. **Real history holds none.** A private copy of the live data from 28 December 2026 has no runs, one 1,000 m row, five rides
 at five different distances and one walk over 1 km, all since 4 September. So nobody has a medal yet, and a wider step would not change that.
-The empty places above carry the first weeks: the second effort at a distance wins the first medal. Whether older workouts in Apple Health should count, with no XP, is Ollie's to decide.
+The empty places above carry the first weeks: the second effort at a distance wins the first medal. 
+Older workouts in Apple Health count too, with no XP (Ollie, 28 December 2026: "Yes, count them"). How many there are is not known until the phone has sent them.

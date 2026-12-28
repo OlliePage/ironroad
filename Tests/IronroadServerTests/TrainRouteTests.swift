@@ -81,14 +81,14 @@ struct TrainRouteTests {
     }
 
     private func withServer(
-        parts: Set<TrainPart> = [.lift], forecasts: Bool = true, hevy: HevyWorkout? = nil,
+        parts: Set<TrainPart> = [.lift], forecasts: Bool = true, hevy: HevyWorkout? = nil, diaries: Bool = false,
         _ body: @escaping @Sendable (Server) async throws -> Void
     ) async throws {
         let database = try IronroadDatabase.inMemory()
         // As a server does before it listens: every kept workout is an account's.
         try await SQLiteAccountStore(database: database).prepareOwner(readKey: Self.readKey, at: Self.now)
         let set = SQLiteStoreSet(database: database, user: .owner, energyXPDeadlinePolicy: .default,
-            workoutXPFinalizationPolicy: .immediateNeutral, now: { Self.now }, projectionBodyMassResolver: { _, _, _ in 80 },
+            workoutXPFinalizationPolicy: .immediateNeutral, now: { Self.now }, projectionBodyMassResolver: { _, _, _ in 80 }, diariesEnabled: diaries,
             refreshExerciseTemplates: { Self.templates })
         let forecast = XPForecastService(
             store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }), templates: set.exerciseTemplates,
@@ -144,6 +144,16 @@ struct TrainRouteTests {
             #expect(shown.resultID == resultID)
 
             try server.refused(.conflict, "logged_workout_conflict", await server.send(Self.lift(title: "Pusg")))
+        }
+    }
+
+    @Test("Older workouts are asked for only while running is switched on", arguments: [Set<TrainPart>([.lift]), [.lift, .run]])
+    func asksForOlderWorkouts(parts: Set<TrainPart>) async throws {
+        try await withServer(parts: parts, diaries: true) { server in
+            let answer = try await server.ask(.get, "/diaries")
+            #expect(answer.status == .ok)
+            let book = try APIJSONCoding.decode(DiariesPayload.self, from: answer.body)
+            #expect(book.wantsOlderOutings == (parts.contains(.run) ? true : nil))
         }
     }
 
