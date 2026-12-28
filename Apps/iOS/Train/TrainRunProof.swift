@@ -69,10 +69,13 @@ final class RunProof: RunSource {
         RaceActions(step: { self.body?.stepRace(isFaster: $0, at: .now) }, choose: { self.body?.race($0, at: .now) }, medals: { self.body?.race(medals: $0) })
     }
 
+    var measures: Bool { DeviceWords.kind == "iPhone" }
+
     func runsToRace(_ activity: ActivityType) -> RunsToRace? {
-        guard DeviceWords.kind == "iPhone" else { return nil }
-        return RunsToRace(activity: activity, plannedMetres: nil, written: activity == .running ? WrittenRace.pastRuns(TrainFixture.instant) : [],
-                          now: TrainFixture.instant)
+        let swim = RunHistoryItem(id: "swim", recordID: nil, title: "Swimming", startedAt: TrainFixture.instant.addingTimeInterval(-86_400 * 7),
+                                  activeSeconds: 1_680, raceSeconds: 1_740, distanceMetres: 1_200, hasTrack: false, source: "ironroad", isIndoor: true)
+        return RunsToRace(activity: activity, target: .none,
+                          written: activity == .running ? WrittenRace.pastRuns(TrainFixture.instant) : activity == .swimming ? [swim] : [], now: TrainFixture.instant)
     }
 
     private func end() {
@@ -81,7 +84,7 @@ final class RunProof: RunSource {
     }
 
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {
-        let isMeasured = !aim.kind.isIndoor && DeviceWords.kind == "iPhone"
+        let isMeasured = aim.kind.isMeasured && measures
         body = RunBody(runID: UUID(), activity: aim.kind.activity, isIndoor: aim.kind.isIndoor, plannedMetres: aim.plannedMetres, startedAt: .now,
                        distanceSource: isMeasured ? .gps : .typed, figures: RunBoards.figures(aim.kind.activity))
         body?.race = RaceState(activity: aim.kind.activity, plannedMetres: aim.plannedMetres, ghost: isMeasured ? ghost : nil,
@@ -174,9 +177,9 @@ final class RunProof: RunSource {
 extension TrainFixture.Board {
     var isPad: Bool { rawValue.hasPrefix("Pad") }
     /// The page before START.
-    var setsUpRun: Bool { [.runPick, .runPickKind, .runPickNone, .runPickRefused, .padRunPick, .rowPick, .rowPickKind].contains(self) || picksGhost }
+    var setsUpRun: Bool { [.runPick, .runPickNone, .runPickRefused, .padRunPick, .exerciseSwim].contains(self) || picksGhost }
     /// A row by itself.
-    var isRow: Bool { [.rowPick, .rowPickKind, .rowClock, .rowDoneAsk, .padRowClock].contains(self) }
+    var isRow: Bool { [.rowClock, .rowDoneAsk, .padRowClock].contains(self) }
     var picksGhost: Bool { [.pickDone, .pickFast, .pickHistory, .pickNear, .pickPace, .medalHistory, .medalPick, .medalTwo, .medalOne, .medalNear, .medalNone, .medalNew].contains(self) }
     /// Somebody can be raced on it.
     var isRace: Bool { [.runPick, .runPlain, .run, .runBehind, .runFar, .runPass, .runPause, .runGhost, .pickNobody, .pickRun, .medalRun, .medalNumbers, .medalPause].contains(self) || picksGhost }
