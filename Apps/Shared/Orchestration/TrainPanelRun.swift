@@ -21,8 +21,7 @@ extension TrainPanelState {
     }
 
     private static func strip(_ reading: RunReading, _ page: RunNumbers, isGoing: Bool) -> Run.Strip? {
-        guard let race = reading.body.race, let xp = page.xp else { return nil }
-        let strip = race.strip(race.instant(atRaceSeconds: reading.body.clock.raceSeconds(at: reading.now)))
+        guard let strip = reading.body.strip(at: reading.now), let xp = page.xp else { return nil }
         // The newest behind you and the nearest ahead: what is sent has a limit.
         let marks = strip.levels.filter(\.isPassed).suffix(6) + strip.levels.filter { !$0.isPassed }.prefix(4)
         return .init(xp: xp, next: page.next, progress: short(strip.you), ghost: isGoing ? strip.ghost.map(short) : nil,

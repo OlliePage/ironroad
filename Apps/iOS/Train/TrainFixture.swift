@@ -81,15 +81,17 @@ enum TrainFixture {
         /// On the Lock Screen, where the system keeps the time.
         var isLock: Bool { rawValue.hasPrefix("Lock") || isRunLock }
         // Their figures are in `RunProof`.
-        case runPick = "RunPick", runPickKind = "RunPickKind", runPickNone = "RunPickNone", runPickRefused = "RunPickRefused"
+        case runPick = "RunPick", runPickNone = "RunPickNone", runPickRefused = "RunPickRefused"
         case runPlain = "RunPlain", runBare = "RunBare", runLooking = "RunLooking", runClock = "RunClock", runHeld = "RunHeld"
         case runDoneRun = "RunDoneRun", runDoneWalk = "RunDoneWalk", runDoneAsk = "RunDoneAsk", runDoneNoSignal = "RunDoneNoSignal"
         case runDoneSame = "RunDoneSame", runDoneDiscard = "RunDoneDiscard", runSavedRun = "RunSavedRun", runSavedWalk = "RunSavedWalk", runDonePlain = "RunDonePlain"
         // Theirs are in `WrittenRace`.
         case run = "Run", runBehind = "RunBehind", runFar = "RunFar", runPass = "RunPass", runPause = "RunPause", runGhost = "RunGhost"
         case pickDone = "PickDone", pickFast = "PickFast", pickHistory = "PickHist", pickNear = "PickNear", pickPace = "PickPace"
+        /// The list of ten, and the page of one that nothing measures (`design/concepts/2026-12-28-one-routine-screen`).
+        case exercises = "Exercises", exerciseSwim = "ExerciseSwim", padExercises = "PadExercises"
         /// A row by itself, which nothing measures.
-        case rowPick = "RowPick", rowPickKind = "RowPickKind", rowClock = "RowClock", rowDoneAsk = "RowDoneAsk", padRowClock = "PadRowClock"
+        case rowClock = "RowClock", rowDoneAsk = "RowDoneAsk", padRowClock = "PadRowClock"
         case pickNobody = "PickNobody", pickRun = "PickRun"
         case padRunPick = "PadRunPick", padRunPlain = "PadRunPlain", padRunHeart = "PadRunHeart", padRunTall = "PadRunTall"
         case padRunNarrow = "PadRunNarrow", padRunHeld = "PadRunHeld", padRunDone = "PadRunDone", padRunDoneAsk = "PadRunDoneAsk"
@@ -187,14 +189,21 @@ enum TrainFixture {
             place.run.isChoosing = board == .runDoneDiscard
             if board.setsUpRun {
                 var aim = RunAim()
-                if board.isRow { aim.kind = RunAim.kinds[4] }
-                aim.kilometres = board == .runPickNone ? nil : board.isRow ? 5 : board == .medalNear ? 15 : 6
-                place.run.show(aim, isChoosing: [.runPickKind, .rowPickKind].contains(board))
+                if board == .exerciseSwim {
+                    aim.kind = .init(activity: .swimming, isIndoor: true)
+                    (aim.choice, aim.target) = (.time, .seconds(1_200))
+                } else {
+                    aim.target = board == .runPickNone ? .none : .metres(board == .medalNear ? 15_000 : 6_000)
+                }
+                place.run.show(aim, isChoosing: false)
             }
         } else if board == nil || board == .train, let speed = runSpeed ?? (board == .train ? 3 : nil) {
             place.run.source = RunProof(speed: speed)
         }
         switch board {
+        case .exercises, .padExercises:
+            place.run.source = RunProof(speed: 3)
+            place.exercises = .ten
         case .padPick: place.chosenRoutineID = "pull-b"
         case .padPlan, .routine, .routineEdit, .routineLoad, .routineStart, .padRoutine, .padRoutineSets:
             place.isRoutineOpen = true

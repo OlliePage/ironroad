@@ -126,7 +126,7 @@ struct TrainRunRace: View {
                     .padding(.top, 8)
             }
         } else if let points = body.raceChart(at: reading.now) {
-            TrainGapChart(points: points, caption: RaceWords.caption(ghost: body.race?.race.ghost, average: Self.average(reading), unit: .perKilometre),
+            TrainGapChart(points: points, caption: RaceWords.caption(ghost: body.race?.race.ghost, average: Self.average(reading), unit: JourneyKit.kit(for: body.activity).pace),
                           reaches: body.plannedMetres.map { min((body.metres ?? 0) / $0, 1) } ?? 1, medals: body.medalLines(at: reading.now),
                           isPace: body.chartIsPace)
                 .padding(.top, 26)
@@ -197,7 +197,7 @@ private struct RaceFigures: View {
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             figure(page.clock, page.paused == nil ? RunCopy.time : RunCopy.pausedHead, IronroadStyle.cream, "train.run.clock")
-            if let pace = page.pace { figure(pace, RunCopy.pace, colour(page.isFast), "train.run.pace") }
+            if let pace = page.pace { figure(pace, page.paceHead, colour(page.isFast), "train.run.pace") }
             if let last = page.splits.last {
                 figure(last.time, RaceWords.kilometre(last.kilometre), colour(last.isFast), "train.run.last-split")
             } else if let average = page.average {

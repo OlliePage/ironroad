@@ -97,6 +97,10 @@ final class TrainPlace {
 
     func isShrunk(_ clock: LiveWorkout.DistanceClock) -> Bool { shrunkSetRoad == clock.row.block }
 
+    enum Exercises { case ten, every }
+    /// Exercises is open: the ten there are to record, or the list of every one.
+    var exercises: Exercises?
+
     /// A run, from its set-up to its end.
     let run = RunDesk()
 
@@ -115,6 +119,7 @@ final class TrainPlace {
         chosenRoutineID = nil
         isRoutineOpen = false
         isRoutineListOpen = false
+        exercises = nil
         closeExercise()
         run.close()
     }

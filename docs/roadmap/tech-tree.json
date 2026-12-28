@@ -14550,6 +14550,21 @@
       "branch": "claude/train-all"
     },
     {
+      "id": "sh-train-time-target",
+      "area": "shell",
+      "title": "A run or a walk for a set time",
+      "status": "active",
+      "size": "S",
+      "summary": "Before START a run or a walk is set by distance, by time or with no target, as Apple does. The line and its flag follow the time, and a sound says once when it is up. iPhone, iPad and Watch.",
+      "session": "claude/sh-train-time-target — Tasks 1 to 5 of the exercises plan",
+      "depends": [
+        "sh-train-run"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-run-recorder",
       "area": "shell",
       "title": "The part that records a run",
@@ -14669,6 +14684,22 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-exercises",
+      "area": "shell",
+      "title": "Exercises: one run, ride, swim or lift by itself",
+      "status": "active",
+      "size": "M",
+      "summary": "TRAIN has a list called Exercises beside the routines: run, walk, cycle, swim and row, outdoors and in the gym as separate choices, set by distance, by time or with no target, and any single exercise from the full list. Each is saved without making a routine.",
+      "session": "claude/sh-train-exercises — Tasks 6 to 11 of the exercises plan",
+      "depends": [
+        "sh-train-time-target",
+        "sh-train-river"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-pad-beside",

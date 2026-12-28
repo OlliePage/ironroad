@@ -63,4 +63,7 @@ script can read the canvas by itself. A screen that was never drawn is drawn on 
 
 The eight rest screens and the twelve of a hold drawn on 28 December 2026 (AD-050 and AD-052 in the decision log), and the
 twenty of a run drawn that day for slice 6, the six of slice 4 (a lift's page, the finish with several records, the iPad's record
-in reach), three of the medals (`MedalPage`, `PadMedalGold`, `PadMedalDone`), the nine of a player's own exercise for slice 10, the Watch's two lists of exercises for slice 8 (`WatchSwap`, `WatchAdd`) and the four of a run and a row inside a routine (`SetsRoad`, `SetsRiver` and the iPad's two) and the five of a row that nothing measures (`RowPick`, `RowPickKind`, `RowClock`, `RowDoneAsk` and `PadRowClock`), are not on the canvas yet, so `live` calls them gone from it. Once they are there, take each one's file from the canvas and pin it again.
+in reach), three of the medals (`MedalPage`, `PadMedalGold`, `PadMedalDone`), the nine of a player's own exercise for slice 10, the Watch's two lists of exercises for slice 8 (`WatchSwap`, `WatchAdd`) and the four of a run and a row inside a routine (`SetsRoad`, `SetsRiver` and the iPad's two) and the three of a row that nothing measures (`RowClock`, `RowDoneAsk` and `PadRowClock`), are not on the canvas yet, so `live` calls them gone from it. Once they are there, take each one's file from the canvas and pin it again.
+
+`RunPickKind`, `RowPick` and `RowPickKind` were taken out on 28 December 2026: the kind is chosen from the ten Exercises, and each has a page
+of its own. Those pages are drawn in `design/concepts/2026-12-28-one-routine-screen/` (13, 15, 17 and 19), which Ollie approved that day.

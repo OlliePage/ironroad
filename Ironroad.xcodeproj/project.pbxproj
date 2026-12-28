@@ -138,6 +138,7 @@
 		1607CB562C23959A1B689E66 /* DiaryCelebrationShow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B06B10BBE56B639F074785B1 /* DiaryCelebrationShow.swift */; };
 		166BC1D02F4C4841FC1F1263 /* FinishWorkoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5615DAF6A194FE6ACD6F53C9 /* FinishWorkoutTests.swift */; };
 		16A416464CD0E96DC0663252 /* TrainPlace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 788F2C8E5FB8E12F8B665F3E /* TrainPlace.swift */; };
+		16C303029115D7D72D86903B /* ExercisePageCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50BE5CAA6DAF43341FDFF379 /* ExercisePageCopy.swift */; };
 		172C4AB1A39AAD8BA57DE683 /* TrainPanelRun.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B98B5D2A7BB452D4CCE452B /* TrainPanelRun.swift */; };
 		1743B7444EC5B392E72428A4 /* WatchWorkoutSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EF992B7C0A37F28E8168C4D /* WatchWorkoutSession.swift */; };
 		17E1D37E01824D635068C102 /* RecoveryEnergyCarryOver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 424A7C14F605AA220E62775D /* RecoveryEnergyCarryOver.swift */; };
@@ -589,6 +590,7 @@
 		78582D2F5B292E628B7CD5B3 /* DecayPauseClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89E52EB4E5AC874A170CCFEC /* DecayPauseClient.swift */; };
 		789C23449CFDC16C2BE73497 /* WrittenRace.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6AFD981B56B683A6CBDC531 /* WrittenRace.swift */; };
 		78C32326509FC29331F2EADB /* PhoneSkillDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 382CEB480D243F706A54B4F6 /* PhoneSkillDetailScreen.swift */; };
+		78CEC08267387E0D73FE45C8 /* ExercisesList.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4B5E43D4D367AD9EEDAF5E6 /* ExercisesList.swift */; };
 		79331285F2CB6D43F92C5113 /* PhoneRandomEventStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DA9835C1C01599DA1DBBB7E /* PhoneRandomEventStoreTests.swift */; };
 		7959A8DB62EC3D534542EEAA /* PhoneLampSpendSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 299311A3E8BA6F5558E0E234 /* PhoneLampSpendSheet.swift */; };
 		797903FF6863619F22459054 /* WorldMapReveal.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C937A5722CE12D35E9FDE7 /* WorldMapReveal.swift */; };
@@ -608,6 +610,7 @@
 		7C9982D45CC3FA0A905E4AAD /* ExercisePictures.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0A0D60B6AE98024378A0DE9B /* ExercisePictures.xcassets */; };
 		7CB4A1F265253BEE0B568226 /* WatchOutcomeReducerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D79B21E33C59EE959985E6BD /* WatchOutcomeReducerTests.swift */; };
 		7CD005B8848158A0F07B88C9 /* PhoneLampSpendRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7631CA4449D9C2AF1B9EFF4C /* PhoneLampSpendRecoveryTests.swift */; };
+		7EA10BA5CAD7AD7763846C08 /* ExercisePageCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50BE5CAA6DAF43341FDFF379 /* ExercisePageCopy.swift */; };
 		7ECFA97D7222691606411066 /* WatchWorkoutReadModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90350FDDF75724BA459BD113 /* WatchWorkoutReadModels.swift */; };
 		7EF09D49D4884F7BA9EBBA99 /* NotificationInstallation.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCB67062E79C27D346928607 /* NotificationInstallation.swift */; };
 		7EFA49B7D7211ED36152A394 /* IronroadDecayWarningAcceptanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC5E682F7E5DC9C1431F0A91 /* IronroadDecayWarningAcceptanceTests.swift */; };
@@ -673,6 +676,7 @@
 		8C9FF185E2076C0E72A82714 /* PadLogCollections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CD9055F61456E4A8E2C0651 /* PadLogCollections.swift */; };
 		8CF779D4152C40719FD5FB06 /* PhoneActivityReceiptPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA3C3321761DDDC4A209D2BC /* PhoneActivityReceiptPresentationTests.swift */; };
 		8CF90E480BBF888AA5BE09D0 /* DiaryShelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3560FB8958120D05168D8601 /* DiaryShelf.swift */; };
+		8D689D6CD0003B89A948FE3F /* ExercisesPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 315FAC163BBDFBC398DB6BB0 /* ExercisesPage.swift */; };
 		8D8967B4E0291ECB21566AB0 /* PhoneSkillsWidgetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F03660BDD23D8F655E6354B /* PhoneSkillsWidgetTests.swift */; };
 		8DC4033AC868EDBD8DC758BA /* WatchRunPractice.swift in Sources */ = {isa = PBXBuildFile; fileRef = F78BD986BBBB717F43439BC5 /* WatchRunPractice.swift */; };
 		8DF7900B58ADB59721872A86 /* PadLiftRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3995DC86C73A478D76EB6782 /* PadLiftRecord.swift */; };
@@ -999,6 +1003,7 @@
 		CFB36756600891C8F1D12DE9 /* WatchTrainPractice.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDFCE0DC55A8C8A76D9F78E0 /* WatchTrainPractice.swift */; };
 		CFBDE9261C55A9A8AA744074 /* PadLogPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47DF3AF29F9E04A63997FABF /* PadLogPage.swift */; };
 		D00AE1C053AB9A7EBA5789D5 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FB2B0B6F62793BA7F73CA88B /* WidgetKit.framework */; };
+		D01C9C7B6FB21410C71960CF /* ExercisePageCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50BE5CAA6DAF43341FDFF379 /* ExercisePageCopy.swift */; };
 		D05BC31D21B3C58C2CDE46AA /* RestRoadScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 343487B2E93E219C17ED0FC6 /* RestRoadScene.swift */; };
 		D07010FF6DA416A22CDFD077 /* FinishPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDD2E39D4E822C35FC91A53F /* FinishPresentation.swift */; };
 		D0A2A9C167A97E8B7427D0CC /* WorkoutCoverPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDFB84FBFDB519B92810D69A /* WorkoutCoverPolicy.swift */; };
@@ -1168,6 +1173,7 @@
 		F38CF34657A4FB73CF5DBEA9 /* AvatarProofConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = D627C5F870898F1CCFAF25DF /* AvatarProofConfiguration.swift */; };
 		F39EF2DC49CA474AD6D917D0 /* ReleaseLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A29CA01E7B03058D2FB67F1 /* ReleaseLog.swift */; };
 		F432546B97A6EA242C89C961 /* FadingSpeedChoices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A63F4C37C9BFD48124573BF /* FadingSpeedChoices.swift */; };
+		F44F03CEE6A5890B77C943A6 /* ExercisePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A23C3484A40B305243A38E3B /* ExercisePage.swift */; };
 		F5193BC3EF3F47E31D603D4D /* RunRoad.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AB05CAD1ACF1E1BB6122CA8 /* RunRoad.swift */; };
 		F58495ABA12C25DFB7EB4AB3 /* PhoneDiaryCelebrationQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = D892A38BA44E007622A4F7C8 /* PhoneDiaryCelebrationQueue.swift */; };
 		F5A631C225F1E3BB12DE84CB /* LevelUpNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09A4E73E19F0223C8667C065 /* LevelUpNotice.swift */; };
@@ -1513,6 +1519,7 @@
 		30FBDE2C484E339B1CD23733 /* TrainGhostPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainGhostPicker.swift; sourceTree = "<group>"; };
 		30FDE5C7EEEB93873F20315F /* TrainRoad.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = TrainRoad.xcassets; sourceTree = "<group>"; };
 		3146BFDDD7C05004EBAEE20A /* PadSkillsColumn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadSkillsColumn.swift; sourceTree = "<group>"; };
+		315FAC163BBDFBC398DB6BB0 /* ExercisesPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExercisesPage.swift; sourceTree = "<group>"; };
 		31601CC83F9AF1D4997F149D /* PhoneSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSignIn.swift; sourceTree = "<group>"; };
 		3175E7A164C02CD2D55569A5 /* RunPanelCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunPanelCopy.swift; sourceTree = "<group>"; };
 		31E0EE07D5FAD2A5ABA850AD /* NextWearablePresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextWearablePresentation.swift; sourceTree = "<group>"; };
@@ -1623,6 +1630,7 @@
 		50393FE9C767318FC21BB989 /* PadTrainWorkout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadTrainWorkout.swift; sourceTree = "<group>"; };
 		506365F166ACDB35E97D04CD /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
 		5076AAAFB4ACBC00EE60D49D /* IronroadComplications.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = IronroadComplications.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		50BE5CAA6DAF43341FDFF379 /* ExercisePageCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExercisePageCopy.swift; sourceTree = "<group>"; };
 		513369D9F37C378490DF4C87 /* LampHoldGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LampHoldGate.swift; sourceTree = "<group>"; };
 		51B79532B1EA1C23F3E0F5B8 /* LogBadgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogBadgeTests.swift; sourceTree = "<group>"; };
 		52994A5287B4A17E4D009A55 /* PhoneOutcomeProgressionInboxTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneOutcomeProgressionInboxTests.swift; sourceTree = "<group>"; };
@@ -1911,6 +1919,7 @@
 		A1F4436DC595ADFE8C231D54 /* HealthKitBodyMassClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitBodyMassClientTests.swift; sourceTree = "<group>"; };
 		A202036D8847AA14110D57F6 /* XPForecastRoutineScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XPForecastRoutineScreen.swift; sourceTree = "<group>"; };
 		A22E61BD32962B3C4D1C20C6 /* IronroadWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IronroadWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A23C3484A40B305243A38E3B /* ExercisePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExercisePage.swift; sourceTree = "<group>"; };
 		A29A4FD5EBD8BA31AC610F71 /* RemoteNotificationRoutingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteNotificationRoutingTests.swift; sourceTree = "<group>"; };
 		A32DB683C304DA0F93AF73CB /* WatchComplicationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchComplicationTests.swift; sourceTree = "<group>"; };
 		A3303F07FE08846A61F73227 /* PhoneWorkoutSavedPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneWorkoutSavedPanel.swift; sourceTree = "<group>"; };
@@ -1966,6 +1975,7 @@
 		B404BF5697253AC285FE5D51 /* PhoneLiftRecordScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneLiftRecordScreen.swift; sourceTree = "<group>"; };
 		B44B1FD7AFF0AFDF17DC1525 /* SkillsAPIClientWearTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillsAPIClientWearTests.swift; sourceTree = "<group>"; };
 		B49E4F6557F1194EF57F12EC /* KitPageLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitPageLayout.swift; sourceTree = "<group>"; };
+		B4B5E43D4D367AD9EEDAF5E6 /* ExercisesList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExercisesList.swift; sourceTree = "<group>"; };
 		B4C473DC7E9BA31A20A9E9B8 /* SessionHeartRateSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionHeartRateSource.swift; sourceTree = "<group>"; };
 		B4E6A3B278101B2E696865E0 /* RestSetPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestSetPanel.swift; sourceTree = "<group>"; };
 		B510AD47BCAB2A053667A1A0 /* LiveWorkoutScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveWorkoutScreen.swift; sourceTree = "<group>"; };
@@ -2526,6 +2536,7 @@
 				3560FB8958120D05168D8601 /* DiaryShelf.swift */,
 				54E19D7B0E4029F4001533D1 /* ExerciseListCopy.swift */,
 				28D145D930BCA533CF65254C /* ExerciseListPresentation.swift */,
+				50BE5CAA6DAF43341FDFF379 /* ExercisePageCopy.swift */,
 				ECC6F02F29E1306B7A3E932F /* FadingOutlook.swift */,
 				2D7B0CC877D95EF69B25BDD2 /* FightCopy.swift */,
 				C54961F01C6992409A2493F7 /* FightSession.swift */,
@@ -3021,6 +3032,9 @@
 			children = (
 				5465A3819BA8066184286D63 /* AppleWorkoutRecorder.swift */,
 				4F5CE1A551C531E797A7E491 /* ExerciseListScreen.swift */,
+				A23C3484A40B305243A38E3B /* ExercisePage.swift */,
+				B4B5E43D4D367AD9EEDAF5E6 /* ExercisesList.swift */,
+				315FAC163BBDFBC398DB6BB0 /* ExercisesPage.swift */,
 				E15D3916B23F13B841B2C625 /* FinishRecordList.swift */,
 				10FBBFA19CEE0064FE83E1D7 /* FinishWorkoutScreen.swift */,
 				8A3BF72BFCB501F075601671 /* GPSDistanceSource.swift */,
@@ -4009,6 +4023,7 @@
 				8CF90E480BBF888AA5BE09D0 /* DiaryShelf.swift in Sources */,
 				3762A4AEDD9521984D60AC2F /* ExerciseListCopy.swift in Sources */,
 				C1FAE18C3E8D61C07799C053 /* ExerciseListPresentation.swift in Sources */,
+				16C303029115D7D72D86903B /* ExercisePageCopy.swift in Sources */,
 				D3396CB88CD86B3625E5A72F /* FadingOutlook.swift in Sources */,
 				01E455EC28245672784FA867 /* FightCopy.swift in Sources */,
 				CCD47DA094B9983CFA708498 /* FightSession.swift in Sources */,
@@ -4313,6 +4328,7 @@
 				47B450FF68BDC648D9AA1B46 /* EquipmentDiscoveryPresentation.swift in Sources */,
 				66C72A4D4B8A2BC8741C98A8 /* ExerciseListCopy.swift in Sources */,
 				51591DB8FA7DCAF0CE187C7B /* ExerciseListPresentation.swift in Sources */,
+				D01C9C7B6FB21410C71960CF /* ExercisePageCopy.swift in Sources */,
 				1A0A94F077D9DB56A1E1351C /* ExercisePicture.swift in Sources */,
 				DB26F563CD2DA75A04A8E73A /* FadingArrow.swift in Sources */,
 				918B950A695B999A98580C71 /* FadingMarks.swift in Sources */,
@@ -4654,7 +4670,11 @@
 				BDAF04E3B06C3874628274B0 /* ExerciseListCopy.swift in Sources */,
 				2CC8B2FC281B68CF4DDEF746 /* ExerciseListPresentation.swift in Sources */,
 				798E0421376C8DD4A2F5CE33 /* ExerciseListScreen.swift in Sources */,
+				F44F03CEE6A5890B77C943A6 /* ExercisePage.swift in Sources */,
+				7EA10BA5CAD7AD7763846C08 /* ExercisePageCopy.swift in Sources */,
 				668D6D4DC379B526FC33DFCB /* ExercisePicture.swift in Sources */,
+				78CEC08267387E0D73FE45C8 /* ExercisesList.swift in Sources */,
+				8D689D6CD0003B89A948FE3F /* ExercisesPage.swift in Sources */,
 				2DD0364C143BE902E56C5B85 /* FadingArrow.swift in Sources */,
 				80D853D4C90BC726D7A109D4 /* FadingMarks.swift in Sources */,
 				FFE4592AEB717A0C7493BC2E /* FadingOutlook.swift in Sources */,
@@ -5560,9 +5580,9 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Apps/iOS/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Ironroad;
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Ironroad reads your workouts, heart rate, resting heart rate, active energy, cycling power, date of birth, sleep, mindful minutes and weight from Apple Health to work out XP and Energy. Your server gets the results, a summary of each workout and your weight, but never your heart-rate readings, date of birth or sleep times. For a run you record here your server also gets your distance every ten seconds, never your route.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Ironroad saves the lifts, runs, walks and rows you record in it to Apple Health. It never changes or deletes anything already there.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Ironroad uses your location while you record an outdoor run or walk, to measure how far you have gone and draw your route. The route stays in Apple Health and is never sent to your server.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Ironroad reads your workouts, heart rate, resting heart rate, active energy, cycling power, date of birth, sleep, mindful minutes and weight from Apple Health to work out XP and Energy. Your server gets the results, a summary of each workout and your weight, but never your heart-rate readings, date of birth or sleep times. For a run, walk, ride or row you record here your server also gets your distance every ten seconds, never your route.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Ironroad saves the lifts, runs, walks, rides, swims and rows you record in it to Apple Health. It never changes or deletes anything already there.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Ironroad uses your location while you record a run, walk, ride or row outdoors, to measure how far you have gone and draw your route. The route stays in Apple Health and is never sent to your server.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -5627,9 +5647,9 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Apps/iOS/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Ironroad;
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Ironroad reads your workouts, heart rate, resting heart rate, active energy, cycling power, date of birth, sleep, mindful minutes and weight from Apple Health to work out XP and Energy. Your server gets the results, a summary of each workout and your weight, but never your heart-rate readings, date of birth or sleep times. For a run you record here your server also gets your distance every ten seconds, never your route.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Ironroad saves the lifts, runs, walks and rows you record in it to Apple Health. It never changes or deletes anything already there.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Ironroad uses your location while you record an outdoor run or walk, to measure how far you have gone and draw your route. The route stays in Apple Health and is never sent to your server.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Ironroad reads your workouts, heart rate, resting heart rate, active energy, cycling power, date of birth, sleep, mindful minutes and weight from Apple Health to work out XP and Energy. Your server gets the results, a summary of each workout and your weight, but never your heart-rate readings, date of birth or sleep times. For a run, walk, ride or row you record here your server also gets your distance every ten seconds, never your route.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Ironroad saves the lifts, runs, walks, rides, swims and rows you record in it to Apple Health. It never changes or deletes anything already there.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Ironroad uses your location while you record a run, walk, ride or row outdoors, to measure how far you have gone and draw your route. The route stays in Apple Health and is never sent to your server.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (

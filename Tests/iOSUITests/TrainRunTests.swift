@@ -40,13 +40,15 @@ final class TrainRunTests: XCTestCase {
         XCTAssertTrue(element(identifier).waitForExistence(timeout: 20), identifier, line: line)
     }
 
-    private func openRun(_ more: String...) {
+    private func openRun(_ exercise: String = "running.outdoor", _ more: String...) {
         app = XCUIApplication()
         app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-train-fixture", "--ironroad-train-run", "90"] + more
         app.launch()
         if !element("train.page").waitForExistence(timeout: 20) { tap("phone.navigation.train") }
         photograph("01 Train")
-        tap("train.run")
+        tap("train.exercises.open")
+        photograph("01b Exercises")
+        tap("train.exercises.\(exercise)")
         see("train.run.setup")
     }
 
@@ -74,8 +76,9 @@ final class TrainRunTests: XCTestCase {
     func testARunFromTheTileToTheChest() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
         openRun()
-        let far = element("train.run.how-far")
-        while far.label != "5 km" { app.buttons[far.label == "No distance" || (Int(far.label.prefix(2).trimmingCharacters(in: .whitespaces)) ?? 0) < 5 ? "train.run.further" : "train.run.nearer"].tap() }
+        tap("train.target.distance")
+        let far = element("train.target.figure")
+        while far.label != "5 km" { tap((Int(far.label.prefix(2).trimmingCharacters(in: .whitespaces)) ?? 0) < 5 ? "train.target.more" : "train.target.less") }
         photograph("02 How far")
         tap("train.run.start")
         see("train.run.looking")
@@ -112,7 +115,7 @@ final class TrainRunTests: XCTestCase {
     /// Two medals from START, a third while it is held, and one won at the end.
     func testMedalsRunAlongAndOneIsWon() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
-        openRun("--ironroad-train-medal", "silver")
+        openRun("running.outdoor", "--ironroad-train-medal", "silver")
         while !element("train.run.medal.gold.off").waitForExistence(timeout: 2) || !app.buttons["train.run.medal.gold.off"].isHittable { app.swipeUp() }
         photograph("20 Medals off")
         tap("train.run.medal.gold.off")
@@ -175,9 +178,7 @@ final class TrainRunTests: XCTestCase {
 
     /// On either device nothing measures a row, so the river goes by the clock and the metres are typed.
     func testARowHasItsMetresTyped() throws {
-        openRun()
-        tap("train.run.kind")
-        tap("train.run.kind.4")
+        openRun("rowing.indoor")
         photograph("30 How far to row")
         tap("train.run.start")
         if app.buttons["train.run.show-road"].waitForExistence(timeout: 10) { app.buttons["train.run.show-road"].tap() }
@@ -199,6 +200,22 @@ final class TrainRunTests: XCTestCase {
         collect()
     }
 
+    /// A swim has no distance until it is typed, and does not need one.
+    func testASwimIsSavedWithNoDistance() throws {
+        openRun("swimming.indoor")
+        tap("train.target.none")
+        photograph("40 A swim")
+        tap("train.run.start")
+        see("train.run.clock")
+        sleep(3)
+        photograph("41 Its clock")
+        tap("train.run.finish")
+        XCTAssertTrue(app.textFields["train.run.typed"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["train.finish.save"].isEnabled, "It cannot be saved without a distance")
+        photograph("42 A swim's finish")
+        collect()
+    }
+
     // MARK: - With the real recorder and a real server
 
     /// Recorded by the iPhone's own GPS and Apple Health, closed on the way, saved with
@@ -212,7 +229,8 @@ final class TrainRunTests: XCTestCase {
         app.launch()
         try server.connect(app)
         tap("phone.navigation.train")
-        tap("train.run")
+        tap("train.exercises.open")
+        tap("train.exercises.running.outdoor")
         tap("train.run.start")
         allow()
         see("train.run.numbers")

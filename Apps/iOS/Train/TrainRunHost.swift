@@ -29,7 +29,9 @@ protocol RunSource: AnyObject, Observable {
     var actions: RunActions { get }
     /// The last change is not on the disk, or the disk could not be read.
     var problem: String? { get }
-    /// Whoever can be raced at this. Nil where nothing measures how far it goes.
+    /// Whether this device can be carried along, to say how far.
+    var measures: Bool { get }
+    /// What was done of this before, and whoever of it can be raced.
     func runsToRace(_ activity: ActivityType) -> RunsToRace?
     var race: RaceActions { get }
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async
@@ -47,6 +49,7 @@ extension RunSource {
     func climbStarted() {}
     var problem: String? { nil }
     var settles: String { "" }
+    var measures: Bool { true }
     var race: RaceActions { RaceActions() }
     func runsToRace(_ activity: ActivityType) -> RunsToRace? { nil }
     func readBefore() async {}
@@ -71,19 +74,35 @@ final class RunDesk {
     /// Those to race, by what is done. They are read again at every set-up.
     @ObservationIgnored private var toRace: [ActivityType: RunsToRace] = [:]
     @ObservationIgnored private var isStarting = false
+    /// What was set before has been read. Until then `aim` is nobody's choice, and may not be kept.
+    @ObservationIgnored private var hasRead = false
     @ObservationIgnored private let defaults = UserDefaults.standard
 
     var isOpen: Bool { isSettingUp || source?.stage != nil }
 
-    func setUp() {
+    /// The page of one exercise, over everything.
+    func setUp(_ kind: WorkoutRecordingKind) {
         guard source != nil else { return }
-        aim = .kept(in: defaults)
         toRace = [:]
+        choose(kind)
         isSettingUp = true
     }
 
-    /// For the page before START, where the kind can be changed.
-    var runs: RunsToRace? { aim.kind.isIndoor ? nil : runs(for: aim.kind.activity) }
+    /// The same exercise beside the list. Each opens at what was set for it last.
+    func choose(_ kind: WorkoutRecordingKind) {
+        openLast()
+        aim.kind = kind
+    }
+
+    /// The exercise that was done last, until another is chosen.
+    func openLast() {
+        guard !hasRead else { return }
+        (aim, hasRead) = (.kept(in: defaults), true)
+    }
+
+    /// Only somebody on foot can be raced yet, and only by what goes along to measure it.
+    var hasGhosts: Bool { source?.measures == true && aim.kind.isMeasured && [.running, .walking].contains(aim.kind.activity) && runs != nil }
+    var runs: RunsToRace? { runs(for: aim.kind.activity) }
 
     func runs(for activity: ActivityType) -> RunsToRace? {
         if let kept = toRace[activity] { return kept }
@@ -98,7 +117,7 @@ final class RunDesk {
         isStarting = true
         aim.keep(in: defaults)
         Task {
-            await source.start(aim, against: runs?.ghost, medals: runs?.medalGhosts ?? [])
+            await source.start(aim, against: hasGhosts ? runs?.ghost : nil, medals: hasGhosts ? runs?.medalGhosts ?? [] : [])
             isStarting = false
             // Where it could not start, the page stays and says why.
             if source.stage != nil { isSettingUp = false }
@@ -107,7 +126,7 @@ final class RunDesk {
 
     #if DEBUG
     func show(_ aim: RunAim, isChoosing: Bool) {
-        self.aim = aim
+        (self.aim, hasRead) = (aim, true)
         self.isChoosing = isChoosing
         isSettingUp = true
     }
@@ -140,8 +159,7 @@ struct TrainRunHost: ViewModifier {
                         if let stage = source.stage {
                             page(source, stage)
                         } else {
-                            TrainRunSetUp(aim: Binding(get: { desk.aim }, set: { desk.aim = $0 }), refusals: source.refusals(for: desk.aim.kind),
-                                          isPad: isPad, runs: desk.runs, history: desk.history, isChoosing: desk.isChoosing, start: desk.start, close: desk.close)
+                            ExercisePage(desk: desk, source: source, isPad: isPad)
                         }
                     }
                     .background(IronroadStyle.background.ignoresSafeArea())
@@ -230,29 +248,5 @@ private struct TrainNotice: View {
             }
             .padding(.horizontal, 16)
             .accessibilityIdentifier("train.run.problem")
-    }
-}
-
-/// The way in, on TRAIN under IN REACH TODAY. Tiles to come share its row.
-struct TrainRunTile: View {
-    let isPad: Bool
-    let open: () -> Void
-
-    var body: some View {
-        Button(action: open) {
-            VStack(spacing: 4) {
-                ExercisePictureImage(assetName: "ExerciseTreadmill").frame(width: isPad ? 76 : 58, height: isPad ? 76 : 58)
-                Text(RunCopy.run).font(IronroadStyle.gameFont(size: isPad ? 24 : 18)).foregroundStyle(IronroadStyle.cream)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: isPad ? 140 : 112)
-            .background {
-                let shape = RoundedRectangle(cornerRadius: 8)
-                shape.fill(TrainPalette.card.opacity(0.93)).overlay { shape.strokeBorder(TrainPalette.edge) }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("train.run")
     }
 }

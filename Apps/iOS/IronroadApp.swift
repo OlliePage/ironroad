@@ -234,7 +234,8 @@ struct IronroadApp: App {
         let liveWorkout = LiveWorkoutStore(trainServices)
         #endif
         _liveWorkout = State(initialValue: liveWorkout)
-        let liveRun = isUISmokeTest ? nil : RunRecording.make(settings: settings, cardio: cardioStore, inbox: notifications.inbox)
+        let liveRun = isUISmokeTest ? nil : RunRecording.make(
+            settings: settings, cardio: cardioStore, inbox: notifications.inbox, askForAlerts: { await notifications.requestPermissionFromUser() })
         _liveRun = State(initialValue: liveRun)
         #if DEBUG
         let panelledRun: (any PanelledRun)? = RunLockProof.make() ?? liveRun
