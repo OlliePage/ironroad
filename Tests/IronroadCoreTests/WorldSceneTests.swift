@@ -266,6 +266,16 @@ struct WorldSceneTests {
         #expect(try kinds("anvil", .init(node: "anvil", state: "spent")).isEmpty)
     }
 
+    @Test("The boss is seen whole from where the traveller stops")
+    func theBossFits() throws {
+        let place = try #require(Self.lowlands.arrival(at: "anvil"))
+        let scene = try Self.scene(Self.lowlands, place.leg, place.sMM)
+        let boss = try #require(scene.things.first { $0.kind == .boss })
+        let head = WorldPoint(boss.position.x, boss.position.y + boss.heightMM, boss.position.z)
+        #expect(try #require(scene.camera.project(head, in: .approved)).y > 0)
+        #expect(boss.asset == "boss_anvil" && boss.isLandmark)
+    }
+
     @Test("The traveller can walk on past a cairn and a place to gather")
     func theWayOnIsFree() throws {
         for spot in Self.lowlands.wayside.staged where spot.kind == .cairn || spot.kind == .yield {

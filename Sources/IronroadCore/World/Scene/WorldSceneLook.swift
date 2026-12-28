@@ -86,7 +86,8 @@ struct WorldThingSize: Sendable {
         case .yield: .init(500, 900, 1_600)
         case .smith, .pedlar, .pilgrim, .sentry: .init(250, 350, 1_750)
         case .monster: .init(500, 700, 1_700)
-        case .boss: .init(2_000, 2_400, 4_000)
+        // As tall as it can be and still show its head from where the traveller stops.
+        case .boss: .init(2_000, 2_000, 3_600)
         }
     }
 }
@@ -141,8 +142,9 @@ extension WorldLighting {
     ]
 
     private static func travel(elevation: Int, fromLeft: Bool) -> WorldPoint {
-        // A little from behind the traveller, so the near side of things is lit.
-        let across = WorldFacing(degrees: 70)
+        // Shadows fall to the side, as in the approved picture, and a little
+        // away from the camera, so the near side of things is lit.
+        let across = WorldFacing(degrees: 80)
         let level = Double(WorldRegistry.cosE9(elevation)) / 1_000_000_000
         let x = WorldMath.mm(Double(across.xE6) * level)
         return WorldPoint(
