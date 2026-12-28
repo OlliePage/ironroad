@@ -104,4 +104,5 @@ The server half of each is built. The last column is what still keeps it from pl
 |---|---|---|
 | An email when the server stops | `HEALTH_HEARTBEAT_URL`, a secret | A free account at a heartbeat service (runbook, section 9) |
 | Two more visitors, the Quarryman and the Ironbelly | `LIFTING_VISITORS_ENABLED` | Their final names and paintings, which Ollie approves (`it-random-events-ui`) |
+| Three visitors judged on Apple Health: the Floating Llama, the Stoker and the Willow | `HEALTH_VISITORS_ENABLED` | Their final names and paintings, which Ollie approves (`it-random-events-ui`) |
 | The world, its fights and its shop | hidden by the app outside test builds | The journey screen, drawn creatures and a second region (`go-game-loop`) |

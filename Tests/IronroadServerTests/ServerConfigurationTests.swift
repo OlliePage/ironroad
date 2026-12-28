@@ -289,6 +289,21 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test("The Health visitors stay off until explicitly enabled, whatever the other visitors do")
+    func healthVisitorGate() throws {
+        let others = try ServerConfiguration.fromEnvironment(environment(extra: [
+            "ROADWARDEN_ENABLED": "true", "LIFTING_VISITORS_ENABLED": "true"
+        ]))
+        #expect(!others.healthVisitorsEnabled)
+        let alone = try ServerConfiguration.fromEnvironment(environment(extra: ["HEALTH_VISITORS_ENABLED": "true"]))
+        #expect(alone.healthVisitorsEnabled && !alone.roadwardenEnabled && !alone.liftingVisitorsEnabled)
+        for value in ["yes", ""] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: ["HEALTH_VISITORS_ENABLED": value]))
+            }
+        }
+    }
+
     @Test("The lift history importer defaults to on, unlike every other opt-in flag")
     func liftHistoryImportGate() throws {
         #expect(try ServerConfiguration.fromEnvironment(environment()).liftHistoryImportEnabled == true)

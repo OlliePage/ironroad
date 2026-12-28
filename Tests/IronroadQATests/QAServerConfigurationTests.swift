@@ -119,6 +119,14 @@ struct QAServerConfigurationTests {
         expectSameErrorAsProduction(["LIFTING_VISITORS_ENABLED": "yes"])
     }
 
+    @Test("QA Health visitors follow the production flag and default to off")
+    func healthVisitorGate() throws {
+        #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).healthVisitorsEnabled == false)
+        #expect(try QAServerConfiguration.fromEnvironment(
+            environment(extra: ["HEALTH_VISITORS_ENABLED": "true"]), fileExists: alwaysExists).healthVisitorsEnabled)
+        expectSameErrorAsProduction(["HEALTH_VISITORS_ENABLED": "yes"])
+    }
+
     /// Without it nobody could mix or drink on a dev server before production does.
     @Test("QA mixing and drinking follow the production flag and default to off, and the entrypoint passes it to both its takers")
     func itemMixingGate() throws {
