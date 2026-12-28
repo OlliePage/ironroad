@@ -1,0 +1,26 @@
+{
+ "next-set": {
+  "verdict": "match",
+  "note": "\"Set 4 of 4\", and \"80 kg × 8\" in bold white under it."
+ },
+ "name-alone": {
+  "verdict": "match",
+  "note": "The name has its own line or two with the set beneath. It may shrink to three quarters and is never cut. TrainPanelViewTests has the longest."
+ },
+ "log-set": {
+  "verdict": "match",
+  "note": "It logs the set that was drawn and begins its rest, with the app never opened. A second press does nothing until the next set has been on the panel for five seconds. TrainPanelActionTests has it."
+ },
+ "plus-buttons": {
+  "verdict": "match",
+  "note": "15 seconds more, one rep more or one fewer, never below 1, and none opens the app. TrainPanelActionTests has it."
+ },
+ "rest-over": {
+  "verdict": "match",
+  "note": "One voice says it (RestEndVoice): the panel, or the notice, or the Watch. The panel then reads 0:00 with \"Log set\" still there. RestEndAnnouncerTests has it."
+ },
+ "no-levels": {
+  "verdict": "match",
+  "note": "What a set paid and a record are all it says. No level is in what is sent to it."
+ }
+}

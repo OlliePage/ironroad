@@ -1,0 +1,14 @@
+{
+ "words": {
+  "verdict": "match",
+  "note": "\"Bronze, 6 km\" and \"Up from fourth last time\". MedalClimbTests has them."
+ },
+ "feel": {
+  "verdict": "match",
+  "note": "3.26 seconds: 0.62 of running in, one hop, the dust and the glow as it lands, and the medal turning as it flies. MedalClimbTests has its length and its taps."
+ },
+ "once": {
+  "verdict": "match",
+  "note": "Its start is kept with the run, so it never begins again. A tap goes to its end, and the XP begins there, or at once with no medal."
+ }
+}

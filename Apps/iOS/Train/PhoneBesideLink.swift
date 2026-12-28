@@ -12,10 +12,12 @@ struct WorkoutInHand {
     let store: LiveWorkoutStore
     /// Nil where none can be recorded.
     let run: LiveRun?
+    /// The river or the road of a row or a ride goes to the Watch as well. An iPad's does not: its messages go by Bluetooth, and are small.
+    var tellsRace = false
 
     var standing: Standing {
         if let lift = store.workout { return .going(BesideState(lift, next: store.nextExercise)) }
-        if let body = run?.body { return .going(BesideState(body)) }
+        if let run, let body = run.body { return .going(BesideState(body, race: tellsRace ? .init(body, at: run.now) : nil)) }
         guard store.problem != .couldNotOpen, run?.problem != .couldNotOpen else { return .unknown }
         guard let run, !run.hasLooked else { return .none }
         // Read, and not taken up: iOS may have started the app unseen, and that waits for the player.
@@ -277,10 +279,12 @@ final class BesideHost {
         self.link = link
     }
 
+    var standing: WorkoutInHand.Standing { inHand.standing }
+
     /// Nil on an iPad, which has no Watch.
     static func make(settings: ConnectionSettings, store: LiveWorkoutStore, run: LiveRun?) -> BesideHost? {
         guard RunRecording.measures, HKHealthStore.isHealthDataAvailable() else { return nil }
-        let inHand = WorkoutInHand(store: store, run: run)
+        let inHand = WorkoutInHand(store: store, run: run, tellsRace: true)
         let watch = AppleWatchCalling { settings.watchPresence }
         return BesideHost(inHand, link: PhoneBesideLink(watch: watch, services: .init(standing: { inHand.standing }, trial: .shared)))
     }

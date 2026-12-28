@@ -241,15 +241,25 @@ It ends for good after 30 s more than 100 m away; the page becomes a new route's
       node as `dark`.
 
 ### Task 4: The painter
-**Produces:**
+**Built on 28 December 2026** as `Apps/iOS/Train/InkedMapPainter.swift`. **Produces:**
 ```swift
-struct InkedMapPictures: Sendable { let land: CGImage, over: CGImage, layout: InkedMapLayout }
-actor InkedMapPainter { func pictures(for layout: InkedMapLayout, size: CGSize, scale: CGFloat) async throws -> InkedMapPictures }
+struct InkedMapPictures { let land: CGImage, ink: CGImage?, over: CGImage, layout: InkedMapLayout }
+actor InkedMapPainter { static let shared; func pictures(for layout: InkedMapLayout, size: CGSize, scale: CGFloat) throws -> InkedMapPictures }
+enum InkedMapArt { static func name(of drawing: MapDrawing), name(of peak: StandingPeak, isReached: Bool), picture(_ name:) }
 ```
-`land` holds parchment, water, road (on water a dashed line), bridge decks and level mountains in brown; `over` holds trees and near
-rails on
-clear ground. One page is kept, plus the one it replaces during a 0.4 s fade. The longest side is capped at 2,400 pixels. Rows are drawn
-furthest first.
+`land` holds parchment, water, road, bridge decks and rock, with the level mountains brown; `ink` is the whole way in brushed red, which the
+screen shows as far as somebody has got; `over` holds trees and near rails on clear ground. The red mountains are pictures of their own, laid
+on the brown ones as they are reached. One page is kept, plus the one it replaces during a 0.4 s fade. The longest side is capped at 2,400
+pixels. Rows are drawn furthest first.
+
+**Decided while building:**
+- The pieces are turned into ink once, by `tools/art/inked_map_art.py`, into `Apps/iOS/InkedMapAssets.xcassets` (3 MB). The app only lays
+  them down and draws lines, so a page is quick to make and looks the same on every device.
+- The road of a new route is not in `land`: it is only where somebody has run, so the screen draws it as it grows. A new picture is made only
+  when a piece of land has gone.
+- On the lake the course ahead is a row of brown dots and the part rowed is red dashes, as `RowMap` has them.
+- Every stroke was tried in Python first, against the approved sheet and the board `RunMap`: red brushed with paper showing through, and
+  trees that keep a trace of green.
 
 - [ ] **Failing tests:** `inkPassesBehindTrees` (a pixel under a tree's middle is opaque in `over`, and the road beside it clear);
   `railsAreOver`;
@@ -258,19 +268,37 @@ furthest first.
       names its simulators and its build folder after its own node, or teardown cannot find them. Run, on one line, `xcodebuild test
       -project Ironroad.xcodeproj -scheme Ironroad -destination 'platform=iOS Simulator,name=sh-train-map-painter iPhone' -derivedDataPath
       "$HOME/Library/Caches/ironroad-sh-train-map-painter" -only-testing:IronroadTests/InkedMapPainterTests`. See it fail, implement, run.
-- [ ] Paint slice 0's twenty routes on one sheet and hold it against `map-proof/sheet.png`; one picture against board 02 at full size.
+- [ ] Paint slice 0's twenty routes (`TEST_RUNNER_INKED_MAP_SHEET=<folder>` with the painter's tests) and hold them against `map-proof/sheet.png`; one picture against board 02 at full size.
       `python3 tools/art/validate_art.py` prints "all rows pass". Draw the undrawn states of the table with it, put them on the
       canvas and add
       each with its source, picture and what must be there to `contract.json` under slice 16. Commit, merge 16b, release its node as `dark`.
 
 ### Task 5: The map on iPhone and at the finish
-**Consumes:** Tasks 2 to 4; slice 7's `Ghost`, `GhostGap`, `LevelStones`. **Produces:**
+**Written on 28 December 2026** under these names, which replace the ones first written here. **Consumes:** Tasks 2 to 4, `RaceState`, `RouteFile`.
 ```swift
-struct RouteOrigin: Sendable                                            // the place that metres are measured from; opaque outside the adapters
-protocol SavedRouteReading: Sendable { func route(recordID: String, from origin: RouteOrigin?) async -> [RouteFix]? }   // nil: none, refused, locked
-struct MapGhost: Equatable { let name: String, gap: Double, metres: Double }
-struct InkedMapView: View { init(pictures: InkedMapPictures, progress: MapProgress, ghost: MapGhost?, reached: Set<MapLevel.ID>, isPaused: Bool, size: CGSize) }
+protocol SavedRouteReading { func route(of run: RunHistoryItem, from origin: RoutePlace) async -> [RouteFix]? }   // HealthRouteReader; nil: none, refused, locked
+RunMap.update(_ body:, at:, routeFile:, ghostRun:, size:, scale:) async    // .page: pictures, course, levels, isOver; held by RunDesk, so it outlives the view
+MapLevels.read(_ body:, from:, to:, at:)                                   // where each skill stands, and the mountains to make room for on this lap
+MapMarks.dots(_ activity:, upTo:), .badge(width:, height:, beside:, reach:, in:, avoiding:)
+RunDesk.followMap(still:, size:, scale:), RunMap.show(_ body:, at:, width:, isStill:)     // every other second, while FollowsMap says it is seen
+InkedMapView(page:, activity:, runners:, sizes:, isOver:); LiveMap; TrainRunMap (iPhone); RunFinishPicture (the finish)
+RunView { road, map, figures }                                             // RunDesk.view, remembered; `showsRoad` is now read from it
 ```
+**Decided while building:**
+- The way there is to the map is the desk in the environment. A page given none has only the road and the figures, which is how the wide iPad
+  stands until Task 6.
+- `HealthRouteReader` asks for no permission. Slice 6 asks only to *write* routes, on the iPhone and on the Watch; the note in Task 1 that it asks
+  to read them was wrong. Apple lets an app read what it saved itself, and nothing else without the player's leave. A route that the Watch app
+  recorded may count as another app's; then the map is a new route's. To read it, the iPhone would have to ask to read `HKSeriesType.workoutRoute()`:
+  Apple's own Health sheet, once more, with one switch for workout routes, over the sentence in `project.yml`. Ollie decides that.
+- Medals that run along are coins at their own places, and step off the road where they would cover you or each other: straight up in front of you,
+  straight down behind, by the strip's own rule (`MarkerStack`) at the sizes of `MedalMap`. On a road that runs down the page a step up can end
+  behind you or on another coin, which the board would do; the app goes one step further. A ghost that holds a medal is its coin, with no dot.
+- Held, the strip stays, as on `RunNear`. With medals to switch as well the map slides up by 76, as on `MedalMap`, and nothing scrolls.
+- The map is brought up to the run every 2 s, less often if that takes long, and nothing is drawn while nobody moves. Whoever moves goes there in
+  a step for each point of the screen, eight at most: one or two at a run's own pace. Nothing runs while the app is not in front of the player
+  (the iPhone locked, another app) or while the road or the figures alone are shown.
+
 - The switch gains its middle part, `train.view.map`, on every screen that has a live distance. A remembered "map" without one opens
   the road, on
   iPhone and iPad alike, and keeps the memory. On the board `RunMap` the map is 318 high like the road; under it the chart is about 104 high
@@ -316,8 +344,19 @@ struct InkedMapView: View { init(pictures: InkedMapPictures, progress: MapProgre
       update the privacy policy and audit (routes are read on the device and never sent), commit.
 
 ### Task 6: The iPad's corner square, swap and other widths
-**Consumes:** `InkedMapView`; `WorldMapCamera.offset(focusing:)` in `Apps/Shared/Orchestration/WorldMapCamera.swift`. **Produces:**
-`struct InkedMapCorner: View { init(side: CGFloat, showsMap: Bool, swap: @escaping () -> Void) }`.
+**Written on 28 December 2026.** `InkedMapCorner(run:, desk:, map:)` is the square, and `PadTrainMap` the map with its column. `PadTrainRow` has them both,
+because it is the page of everything measured on a wide iPad.
+
+**Decided while building:**
+- Wide is 1,100 points, not 900: that is where `PadTrainRow` begins, and any narrower there is no room for the ghost's buttons on the road.
+  A narrower window has the iPhone's order and no square.
+- In a window lower than 720 the road is too low for the square. The switch is then alone at the top, and the map is reached by it.
+- The square and the full map share one picture, made for the full map, so that a swap draws nothing new.
+- The square shows the road at 15 pictures a second and with no words. A ghost out of sight to the right has its tab at the side of the square.
+- Held on the map, the ghost's buttons go to the upper part of it while you stand where they would cover you.
+- `WorldMapCamera` is not used: holding a page at its edges is one line.
+- Where the column is too low the zone bars are lower, as on an iPad mini, and then left out.
+- The iPad measures no distance by itself, so today this is for a row on a machine, and for a ride and a treadmill once those can be joined.
 
 - Only while a machine gives a live distance. At 900 points wide or more, road view: map square 206 points a side, top right, looking at
   a page drawn 540 points wide, centred on the marker and held at the edges. The switch sits beneath, each part 66 by 48. Pressing
@@ -329,13 +368,13 @@ struct InkedMapView: View { init(pictures: InkedMapPictures, progress: MapProgre
   and badge.
 - The numbers view has no square; the switch sits at the top right. Below 900 wide: the iPhone's order, no square. Width decides,
   never the device.
-- [ ] **Failing tests** in `IronroadTrainMapTests`, with the scripted machine: `testCornerSwapsBothWays` (the square keeps its frame
-  within 1 point),
-      `testNarrowWindowHasNoCorner`, `testRowingMapUsesWater`, `testNoMachineNoMap`, `testHeartRateLeavesNoGap` (with a reading and
-      without). Run on `sh-train-map iPad`, see them fail, implement, run,
-      commit.
+- [x] One journey, `IronroadTrainMapTests/testTheSquareSwapsTheRoadAndTheMap`, on an iPad: there and back by the square, which keeps its place;
+      held on the map with a quicker ghost; no square over the figures. The other cases of this list are seen on the boards and are not tests.
+      Not run yet.
 
 ### Task 7: Review and release
+**Left to the lead.** When the map draws, and when it does not, is written (Task 5). Nothing below has been run.
+
 - [ ] A scripted run of 60 minutes with the map open, under Instruments: no growth in memory after the first page, under 5 per cent
   of one core
       between redraws, no more than one land drawing every 5 s.

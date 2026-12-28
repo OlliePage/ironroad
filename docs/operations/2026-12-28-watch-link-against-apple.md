@@ -2,7 +2,7 @@
 
 28 December 2026. The iPhone asks the Watch to help with a workout, shows its heart rate, and lets it tap the
 wrist as a rest ends. This compares each step with what Apple says, and names what was mended for it on
-`claude/sh-train-beside-switch`. Line numbers are that branch's.
+`claude/sh-train-beside-switch`. Line numbers are those of its commit `3701bfa1f`.
 
 Nothing here was run on an iPhone and a Watch. Apple's own sample works on real devices alone, and so does this.
 

@@ -41,10 +41,10 @@ public struct XPForecastNudgePlanner: Sendable {
         let todayKey = XPForecastNudges.dayString(today)
         let tomorrow = calendar.end(of: today)
         func open(_ sendAt: Date) -> Bool { sendAt <= now && now < sendAt.addingTimeInterval(Self.window) }
-        func forecast(_ from: Date, _ to: Date, moving: (planID: String, to: Date)? = nil) async throws -> XPForecastPayload {
+        func forecast(_ from: Date, _ to: Date, moving: (planID: String, to: Date)? = nil, only: Set<String>? = nil) async throws -> XPForecastPayload {
             // Energy is only known on the phone; the nudge assumes Normal.
             try await forecasts.nudgeForecast(from: from, to: to, timeZone: zone.identifier, energy: nil, moving: moving,
-                                              for: user)
+                                              only: only, for: user)
         }
         var due: [XPForecastNudge] = []
 
@@ -61,13 +61,18 @@ public struct XPForecastNudgePlanner: Sendable {
             }
         }
 
-        // A training day, or the day Power rises.
+        // A training day, or the day Power rises. Once today has been trained,
+        // only for what the screens still have ahead.
         if plans.contains(where: { $0.plannedAt >= now && $0.plannedAt < tomorrow }),
-           try await !alreadyRecorded(.trainingDay, todayKey), try await !alreadyRecorded(.powerDay, todayKey),
-           let nudge = XPForecastNudges.sessionDay(today: try await forecast(today.start, tomorrow), at: now,
-                                                   calendar: calendar),
-           open(nudge.sendAt) {
-            due.append(nudge)
+           try await !alreadyRecorded(.trainingDay, todayKey), try await !alreadyRecorded(.powerDay, todayKey) {
+            var day = try await forecast(today.start, tomorrow), waiting: Set<String> = []
+            if !day.actualDays.isEmpty {
+                waiting = Set(try await forecasts.stillAhead(at: now, calendar: calendar, for: user).map(\.plan.id))
+                day = try await forecast(today.start, tomorrow, only: waiting)
+            }
+            if let nudge = XPForecastNudges.sessionDay(today: day, waiting: waiting, at: now, calendar: calendar), open(nudge.sendAt) {
+                due.append(nudge)
+            }
         }
 
         // Yesterday's session slipped. Not when today has its own session:

@@ -288,6 +288,23 @@ struct CardioAwardStoreTests {
         #expect(harness.store.state == .notEnabled)
     }
 
+    @Test("Health is not on for a player who has just signed in, until their own choice has been read")
+    func anotherPlayersSwitch() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        #expect(harness.store.isOnForThisPlayer)
+
+        harness.settings.readKey = "another-player"
+        #expect(!harness.store.isOnForThisPlayer)
+        await harness.store.refresh()
+        #expect(!harness.store.isOnForThisPlayer)
+        harness.settings.readKey = "read-key"
+        await harness.store.refresh()
+        #expect(harness.store.isOnForThisPlayer)
+    }
+
     @Test("Enabling asks Health once, scores each recorded workout and submits one award apiece")
     func enablingScoresAndSubmitsOneAwardPerWorkout() async throws {
         let harness = Harness()

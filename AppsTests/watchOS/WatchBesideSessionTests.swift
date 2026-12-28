@@ -335,6 +335,23 @@ struct WatchBesideSessionTests {
         #expect(bench.helper.pulse(at: bench.now) == nil)
     }
 
+    @Test("The five zones add up to the clock, and a Watch that came late counts from when it came", arguments: [0.0, 600.0])
+    func zones(late: Double) async throws {
+        let bench = HelpingBench()
+        _ = await bench.helper.asked(WorkoutRecordingKind(activity: .rowing, isIndoor: true))
+        bench.session.hear(BesideState(workoutID: HelpingBench.id, kind: .row, startedAt: bench.now - late, metres: 400, race: .init(metresPerSecond: 4)))
+        await bench.settle()
+        for beats in [110, 130, 150, 170] {
+            await bench.beat(beats)
+            await bench.pass(20)
+        }
+        let seconds = bench.helper.zoneSeconds(at: bench.now), clock = try #require(bench.helper.state).activeSeconds(at: bench.now)
+        #expect(clock == late + 80 && abs(seconds.reduce(0, +) - 80) < 0.01)
+        #expect(bench.helper.road.instant(at: bench.now)?.you == 412)
+        bench.hear(ended: true)
+        #expect(bench.helper.road.instant(at: bench.now) == nil)
+    }
+
     @Test("With no leave to read the heart it helps all the same: clock, rest, and the word that there is none")
     func noHeart() async throws {
         let bench = HelpingBench()

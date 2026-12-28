@@ -1,0 +1,47 @@
+{
+  "name-and-pencil": {
+    "verdict": "match",
+    "note": "Read and measured. Yellow, as typed, the way back before it and the pencil after it. Names of sixty letters, the most allowed, took two lines in its 406 points. The Hevy badge the board has after the pencil was missing on an iPad and is mended on this branch."
+  },
+  "rows-with-grip": {
+    "verdict": "match",
+    "note": "Read. A row carried by its grip changes places past a neighbour's middle, and the others move aside in 0.18 s. RoutineStoreTests.drag."
+  },
+  "session-card": {
+    "verdict": "match",
+    "note": "Read. Sets and minutes, the total, and the three skills it pays most, each with a bar (PadTrainRoutine, summary)."
+  },
+  "start-at-foot": {
+    "verdict": "agreed",
+    "note": "Seen. START is the full width of the left column, \"Delete routine\" is small and red above the card, and on one from Hevy too. \"Move to a folder\" stands beside it.",
+    "ollieSaid": "Yes, keep Delete: any routine can be deleted, wherever it came from (28 December 2026)"
+  },
+  "search-and-muscles": {
+    "verdict": "match",
+    "note": "Read. A search box and all eleven muscles; one pressed is lit and only its own are left, and each letter narrows them."
+  },
+  "tap-adds-at-once": {
+    "verdict": "match",
+    "note": "Read. A tap puts it in at the end, a second takes the last of it out with Undo. No ADD (PadTrainRoutine, toggle). RoutineStoreTests.alreadyHere and .undoExercise."
+  },
+  "totals-count-up": {
+    "verdict": "match",
+    "note": "Read, not photographed in motion. The total, each skill and its bar take 0.4 s. For an exercise new to the routine it begins when the server has said what that pays."
+  },
+  "undo-not-ask": {
+    "verdict": "match",
+    "note": "Read. Nothing is asked. The exercise goes at once, the routine once the server has answered, each with Undo for six seconds. RoutineStoreTests.undoExercise and .delete."
+  },
+  "hevy-becomes-yours": {
+    "verdict": "match",
+    "note": "Read. These words, at the first change. RoutineStoreTests.ownVersion."
+  },
+  "two-sides": {
+    "verdict": "match",
+    "note": "Seen and measured. The routine is 339 wide at the left and the exercises are three across."
+  },
+  "cards-drawn": {
+    "verdict": "differs",
+    "note": "The picture is 96 high and the board's 112. The place for it is 112, and it is drawn at the largest size that keeps each of its pixels whole. The names, \"Last time\" and the ticked card are as drawn. A question for Ollie."
+  }
+}

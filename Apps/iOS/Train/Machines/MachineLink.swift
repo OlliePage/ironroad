@@ -9,6 +9,8 @@ protocol MachineLink: AnyObject {
     /// A machine nearby called out.
     var onHeard: ((HeardMachine) -> Void)? { get set }
     var onPacket: ((MachinePacket) -> Void)? { get set }
+    /// What the player is about to do, which says whose figures to listen to.
+    var kind: MachineKind { get set }
     func perform(_ command: MachineLinkCommand)
 }
 

@@ -15,6 +15,8 @@ struct ExerciseListScreen: View {
     let choose: ([TrainExerciseListing]) -> Void
     /// iPad, beside a routine: a tap puts the exercise in at once, or takes it out, and there is no ADD.
     var toggle: ((TrainExerciseListing) -> Void)?
+    /// What one is chosen for, over the title.
+    var purpose: String?
     /// One of the player's own has another name or other muscles now.
     var corrected: (TrainExerciseListing) -> Void = { _ in }
 
@@ -143,9 +145,14 @@ struct ExerciseListScreen: View {
 
     private var heading: some View {
         HStack(spacing: 12) {
-            Text(isSwap ? WorkoutLogCopy.swapExercise : takesOne ? WorkoutLogCopy.allExercises : WorkoutLogCopy.addExercises)
-                .font(IronroadStyle.gameFont(size: 34))
-                .foregroundStyle(IronroadStyle.figure)
+            VStack(alignment: .leading, spacing: 0) {
+                if let purpose {
+                    Text(purpose).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.cream).lineLimit(1).fixedSize()
+                }
+                Text(isSwap ? WorkoutLogCopy.swapExercise : takesOne ? WorkoutLogCopy.allExercises : WorkoutLogCopy.addExercises)
+                    .font(IronroadStyle.gameFont(size: 34))
+                    .foregroundStyle(IronroadStyle.figure)
+            }
             Spacer(minLength: 0)
             Button(WorkoutLogCopy.cancel, action: cancel)
                 .buttonStyle(TrainQuietButtonStyle(width: 84, height: 44, text: 20))
@@ -229,7 +236,8 @@ struct ExerciseListScreen: View {
                 SwapArrows()
                     .stroke(TrainPalette.gold, lineWidth: 3)
                     .frame(width: 18, height: 24)
-                    .padding(.vertical, 11)
+                    .padding(.top, 11)
+                    .padding(.bottom, isPad ? 11 : 18)
                 HStack(spacing: 6) {
                     Text(WorkoutLogCopy.sameMuscles)
                         .font(IronroadStyle.gameFont(size: 20))
@@ -278,7 +286,7 @@ struct ExerciseListScreen: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.top, 4)
+        .padding(.top, isPad ? 4 : 14)
         .padding(.bottom, 16)
     }
 

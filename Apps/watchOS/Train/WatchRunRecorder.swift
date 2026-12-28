@@ -75,8 +75,8 @@ final class WatchRunRecorder: WorkoutRecorder {
             return .noAnswer
         }
         // With no session there is nothing that measured it, and Health goes without.
-        guard let ended else { return .refused }
-        return switch await ended.save(end, figures.routeFile) {
+        guard let workout = ended else { return .refused }
+        return switch await workout.save(end, figures.routeFile) {
         case .saved(let saved): .saved(saved)
         case .refused: .refused
         case .noAnswer: .noAnswer

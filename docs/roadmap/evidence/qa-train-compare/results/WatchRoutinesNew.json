@@ -1,0 +1,22 @@
+{
+ "rest-as-routines": {
+  "verdict": "match",
+  "note": "Picture: heading, cards, stone, edges and button are WatchRoutines' own. Its pictures and arrows are mended with that page's."
+ },
+ "says-new": {
+  "verdict": "match",
+  "note": "\"New\" in yellow where the XP stands, only on a routine that has just come into the list (WatchTrain.newRoutines). One that was there before and was never done has no third line. WatchTrainTests has it."
+ },
+ "slides-in": {
+  "verdict": "match",
+  "note": "A new card comes in from above while it fades in, and the cards beneath move down, in one spring of 0.45 s."
+ },
+ "place-in-list": {
+  "verdict": "match",
+  "note": "Picture: Pull A is second, beneath Push A, which has the brighter edge."
+ },
+ "nothing-new": {
+  "verdict": "match",
+  "note": "A refresh that brings nothing marks no card, and the arrows stop. WatchTrainTests has it."
+ }
+}

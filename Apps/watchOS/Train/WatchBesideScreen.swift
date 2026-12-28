@@ -7,13 +7,17 @@ import SwiftUI
 /// tap on the wrist is `WatchBesideSession`'s, which needs no page for it.
 @MainActor @Observable
 final class WatchBesideFace {
-    enum Page: Equatable { case lift, run, rest(BesideState.Rest), ready, record }
+    enum Page: Equatable { case lift, run, race, rest(BesideState.Rest), ready, record }
 
     static let readySeconds = 2.0
     static let recordSeconds = 3.0
 
     /// The player went back to the routines. The Watch goes on helping, and TRAIN shows this again.
     private(set) var isPutAway = false
+    /// Of a race: the page with the figures, under the road.
+    var showsNumbers = false
+    /// A touch on a race brings up the way back for a moment. The boards have no room for it.
+    var showsBack = false
     /// The heart as the last set began. A rest's is green once it is back there.
     private(set) var pulseAtSet: Int?
     private var recordAt: Date?
@@ -21,12 +25,12 @@ final class WatchBesideFace {
     /// The heart as the set in hand began.
     @ObservationIgnored private var pulseNow: Int?
 
-    func putAway() { isPutAway = true }
+    func putAway() { (isPutAway, showsBack) = (true, false) }
     func opened() { isPutAway = false }
 
     /// At every word from the iPhone, and once a second.
     func follow(_ state: BesideState?, pulse: Int?, now: Date) {
-        if state?.workoutID != heard?.workoutID { (heard, pulseNow, pulseAtSet, recordAt) = (nil, nil, nil, nil) }
+        if state?.workoutID != heard?.workoutID { (heard, pulseNow, pulseAtSet, recordAt, showsNumbers) = (nil, nil, nil, nil, false) }
         if let state, let heard {
             if state.records > heard.records { recordAt = now }
             // Rest begins as a set is logged.
@@ -37,14 +41,16 @@ final class WatchBesideFace {
         if pulseNow == nil, let state, state.rest.map({ $0.endsAt <= now }) ?? true { pulseNow = pulse }
     }
 
-    func page(_ state: BesideState?, now: Date) -> Page {
+    /// `isLost` while the iPhone cannot be heard. The road would only stand still then, and the page says what it waits for.
+    func page(_ state: BesideState?, now: Date, isLost: Bool = false) -> Page {
         guard let state else { return .lift }
         if let recordAt, (0..<Self.recordSeconds).contains(now.timeIntervalSince(recordAt)) { return .record }
         if let rest = state.rest {
             if now < rest.endsAt { return .rest(rest) }
             if now < rest.endsAt + Self.readySeconds { return .ready }
         }
-        return state.kind == .lift ? .lift : .run
+        guard state.kind != .lift else { return .lift }
+        return state.race != nil && state.metres != nil && state.pausedAt == nil && !isLost ? .race : .run
     }
 
     #if DEBUG
@@ -58,8 +64,10 @@ struct WatchBesideScreen: View {
     let train: WatchTrain
     let helper: WatchBesideSession
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+    @State private var art: JourneyArt?
 
     private var face: WatchBesideFace { train.besideFace }
+    private var isRacing: Bool { !isWristDown && face.page(helper.state, now: train.time(.now), isLost: helper.lostAt != nil) == .race }
 
     var body: some View {
         WatchTrainPage(hasStone: !isWristDown) { scale in
@@ -68,11 +76,35 @@ struct WatchBesideScreen: View {
             } else {
                 // The seconds change with the iPhone's own: a rest's from its end, a workout's from its beginning.
                 TimelineView(.periodic(from: (helper.state?.rest?.endsAt ?? helper.state?.countsFrom ?? .now) - 3_600, by: 1)) { moment in
-                    page(train.time(moment.date), scale)
-                        .onChange(of: moment.date) { follow() }
+                    let now = train.time(moment.date)
+                    ZStack(alignment: .topLeading) {
+                        page(now, scale)
+                        // A record's page leaves by itself, so it has no way back. A race shows its own at a touch.
+                        let shown = face.page(helper.state, now: now, isLost: helper.lostAt != nil)
+                        if shown != .record, shown != .race || face.showsBack {
+                            WatchBesideBack(scale: scale, back: face.putAway).placed(scale, 14, 9, 30, 30)
+                        }
+                    }
+                    .onChange(of: moment.date) { follow() }
                 }
-                WatchBesideBack(scale: scale, back: face.putAway).placed(scale, 14, 9, 30, 30)
             }
+        }
+        .animation(.easeOut(duration: 0.3), value: face.showsNumbers)
+        .contentShape(Rectangle())
+        // The same two pages as a run of the Watch's own, and the same ways between them.
+        .onTapGesture { if isRacing { face.showsBack.toggle() } }
+        .gesture(DragGesture(minimumDistance: 20).onEnded { drag in
+            guard isRacing, abs(drag.translation.height) > abs(drag.translation.width) else { return }
+            face.showsNumbers = drag.translation.height < 0
+        })
+        .modifier(WatchCrown(isOn: isRacing) { notches in face.showsNumbers = notches > 0 })
+        .task(id: face.showsBack) {
+            guard face.showsBack, (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+            face.showsBack = false
+        }
+        .task(id: helper.state?.activity) {
+            guard let activity = helper.state?.activity, helper.state?.kind == .row || helper.state?.kind == .ride else { return }
+            art = await JourneyArt.load(.kit(for: activity))
         }
         .onChange(of: helper.state, initial: true) { follow() }
         .containerIdentifier("watch.beside")
@@ -94,7 +126,7 @@ struct WatchBesideScreen: View {
     @ViewBuilder
     private func page(_ now: Date, _ scale: WatchBoardScale) -> some View {
         let state = helper.state, pulse = helper.pulse(at: now)
-        switch face.page(state, now: now) {
+        switch face.page(state, now: now, isLost: helper.lostAt != nil) {
         case .record: WatchBesideRecord(scale: scale)
         case .rest(let rest):
             WatchBesideRest(light: RestRoad.light(startedAt: rest.startedAt, endsAt: rest.endsAt, now: now), left: rest.endsAt.timeIntervalSince(now),
@@ -103,8 +135,37 @@ struct WatchBesideScreen: View {
         case .lift:
             WatchBesideLift(state: state, now: now, pulse: pulse, isLost: helper.lostAt != nil, isMissing: helper.heartIsMissing(at: now), scale: scale)
         case .run:
-            WatchBesideRun(state: state, now: now, pulse: pulse, zone: pulse.flatMap { train.run?.live.zone(of: Double($0)) }, isLost: helper.lostAt != nil,
+            WatchBesideRun(state: state, now: now, pulse: pulse, zone: zone(pulse), isLost: helper.lostAt != nil,
                            isMissing: helper.heartIsMissing(at: now), scale: scale)
+        case .race: race(now, pulse, scale)
+        }
+    }
+
+    private func zone(_ pulse: Int?) -> Int? { pulse.flatMap { train.run?.live.zone(of: Double($0)) } }
+
+    /// The river or the road, and the figures under it (boards `WatchRow`, `WatchRowPlain`, `WatchRide` and `WatchRidePlain`).
+    @ViewBuilder
+    private func race(_ now: Date, _ pulse: Int?, _ scale: WatchBoardScale) -> some View {
+        if let state = helper.state, let numbers = RunNumbers(state, now: now, beats: pulse, zone: zone(pulse), zoneSeconds: helper.zoneSeconds(at: now)) {
+            Group {
+                if face.showsNumbers {
+                    ZStack(alignment: .topLeading) {
+                        WatchRunFigures(numbers: numbers, strip: helper.road.strip(at: now), hasZones: true, scale: scale)
+                        if pulse == nil, helper.heartIsMissing(at: now) {
+                            WatchBesideNoHeart(scale: scale).placed(scale, 16, 98, 178, 44, alignment: .leading)
+                        }
+                    }
+                    .transition(.move(edge: .bottom))
+                } else {
+                    ZStack(alignment: .topLeading) {
+                        WatchBesideRoad(train: train, helper: helper, art: art, hidesBadge: face.showsBack, scale: scale)
+                        WatchRunBar(scale: scale)
+                        WatchRunPanel(numbers: numbers, strip: helper.road.strip(at: now), scale: scale)
+                    }
+                    .transition(.move(edge: .top))
+                }
+            }
+            WatchRunDots(isLower: face.showsNumbers, scale: scale)
         }
     }
 
@@ -146,7 +207,32 @@ private struct WatchBesideLift: View {
     }
 }
 
-/// A run, a walk, a row or a ride that the iPhone measures (board `WatchBesideRun`).
+/// The river of a row or the road of a ride, drawn on between the iPhone's messages, fifteen pictures a second.
+private struct WatchBesideRoad: View {
+    let train: WatchTrain
+    let helper: WatchBesideSession
+    let art: JourneyArt?
+    /// The way back is up, where the badge would be.
+    let hidesBadge: Bool
+    let scale: WatchBoardScale
+
+    var body: some View {
+        WatchRunWindow(scale: scale) {
+            if let art, let activity = helper.state?.activity {
+                let kit = JourneyKit.kit(for: activity)
+                TimelineView(.animation(minimumInterval: 1 / 15)) { moment in
+                    let now = train.time(moment.date)
+                    if let instant = helper.road.instant(at: now) {
+                        WatchRunPicture(instant: instant, kit: kit, art: art, second: now.timeIntervalSinceReferenceDate, turns: helper.road.turns(at: now),
+                                        badge: hidesBadge ? nil : WatchRunBadge(instant, kit: kit), scale: scale)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A run or a walk that the iPhone measures, and a row or a ride while it is paused or cannot be measured (board `WatchBesideRun`).
 private struct WatchBesideRun: View {
     let state: BesideState?
     let now: Date
@@ -159,6 +245,7 @@ private struct WatchBesideRun: View {
     static let zones: [UInt32] = [0x6F8FAE, 0x5FAE7A, 0xE8C33D, 0xE8853D, 0xD8432E]
 
     private var isPaused: Bool { state?.pausedAt != nil }
+    private var activity: ActivityType { state?.activity ?? .running }
     private var time: String { WorkoutLogCopy.clock(state?.activeSeconds(at: now) ?? 0) }
 
     var body: some View {
@@ -176,7 +263,7 @@ private struct WatchBesideRun: View {
                 WatchBesideWaiting(scale: scale).placed(scale, 22, 152, 168, 50, alignment: .topLeading)
                 small
             } else if let metres = state?.metres {
-                WatchRunDistance(distance: RunCopy.distance(metres), head: RunCopy.kilometresHead, size: 58, unit: 18, unitColour: WatchTrainColour.quiet, scale: scale)
+                WatchRunDistance(distance: RunCopy.distance(metres, activity), head: RunCopy.distanceHead(activity), size: 58, unit: 18, unitColour: WatchTrainColour.quiet, scale: scale)
                     .outlined(scale(2)).placed(scale, 22, 146, 172, 58, alignment: .leading)
                 small
             } else if state != nil {
@@ -242,7 +329,10 @@ private struct WatchBesideRest: View {
                 .accessibilityIdentifier("watch.beside.rest")
                 .placed(scale, 6, 40, 196, 66)
             if let next {
-                WatchBesideName(name: next, sizes: [24, 21, 18, 15], scale: scale).foregroundStyle(WatchTrainColour.cream).outlined(scale(2))
+                let words = next.split(separator: " ")
+                // On one line two words would end at the figure's feet, so one stands over the other.
+                WatchBesideName(name: words.count == 2 ? words.joined(separator: "\n") : next, sizes: [24, 21, 18, 15], scale: scale)
+                    .foregroundStyle(WatchTrainColour.cream).outlined(scale(2))
                     .placed(scale, 18, 182, 118, 50, alignment: .bottomLeading)
             }
         }
@@ -281,7 +371,8 @@ private struct WatchBesideWristDown: View {
                     .font(IronroadStyle.gameFont(size: scale(44))).foregroundStyle(WatchTrainColour.cream).lineLimit(1)
                     .placed(scale, 22, 86, 172, 42, alignment: .leading)
                 if let metres = state.metres {
-                    WatchRunDistance(distance: RunCopy.distance(metres), head: RunCopy.kilometresHead, size: 44, unit: 18, unitColour: WatchTrainColour.quiet, scale: scale)
+                    let activity = state.activity ?? .running
+                    WatchRunDistance(distance: RunCopy.distance(metres, activity), head: RunCopy.distanceHead(activity), size: 44, unit: 18, unitColour: WatchTrainColour.quiet, scale: scale)
                         .placed(scale, 22, 140, 172, 46, alignment: .leading)
                 } else if let next = state.next {
                     WatchBesideNext(name: next, colour: WatchTrainColour.quiet, scale: scale).placed(scale, 22, 144, 168, 66, alignment: .topLeading)

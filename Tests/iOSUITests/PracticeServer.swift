@@ -155,4 +155,14 @@ extension XCUIApplication {
                 .press(forDuration: 0.05, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.45 - step)))
         }
     }
+
+    /// The row of a routine in the list that planning and TRAIN share, once the folder it is in is open.
+    func routineRow(_ id: String) -> XCUIElement {
+        let row = buttons["chooser.row.routine.\(id)"].firstMatch
+        _ = buttons["chooser.press"].firstMatch.waitForExistence(timeout: 20)
+        let folders = buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chooser.folder.'"))
+        for index in 0..<folders.count where !row.exists { folders.element(boundBy: index).tap() }
+        bringIntoView("chooser.row.routine.\(id)")
+        return row
+    }
 }

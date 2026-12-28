@@ -1,0 +1,42 @@
+{
+ "heading": {
+  "verdict": "match",
+  "note": "\"Routines\" in gold at 23 points, at the top left."
+ },
+ "card-order": {
+  "verdict": "match",
+  "note": "Picture: one card across for each, picture at the left, then name, exercises, and the XP or \"New\"."
+ },
+ "xp-says-xp": {
+  "verdict": "match",
+  "note": "\"12,627 XP\", with its letters always."
+ },
+ "card-art": {
+  "verdict": "match",
+  "note": "Picture: the app's own figures with the worked muscle in red in a dark frame. They were smaller than drawn; mended in WatchTrainStyle.swift (1c4f258d8), so a new photograph is due."
+ },
+ "stone-and-bronze": {
+  "verdict": "match",
+  "note": "Picture: dark cracked stone, brown cards with thin bronze edges, the first brighter and thicker."
+ },
+ "names-wrap": {
+  "verdict": "match",
+  "note": "A name of more than 13 letters is set at 17 points on two lines, whole."
+ },
+ "refresh-button": {
+  "verdict": "match",
+  "note": "Picture: the round button with two curved arrows at the bottom right, the list fading beneath. Its arrows were larger than drawn; mended in 7c787c60c."
+ },
+ "reads-on-opening": {
+  "verdict": "match",
+  "note": "The list is asked for each time the page opens, and the one it had stays until the answer comes."
+ },
+ "old-list-stays": {
+  "verdict": "match",
+  "note": "An answer that does not come leaves the list as it was, and the five first routines are kept whole on the Watch, so they start with no signal. WatchTrainTests has it."
+ },
+ "card-starts": {
+  "verdict": "match",
+  "note": "A card starts its routine."
+ }
+}

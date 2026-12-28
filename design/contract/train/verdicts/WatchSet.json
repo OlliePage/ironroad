@@ -1,0 +1,66 @@
+{
+ "board": "bb4e6f38abe65b369ffe6501f115e4504e7c008d5d111763975e60cf57d44712",
+ "source": "82ffa9ba3d598b36f84875cf914c47c313dd94b60a2a7988d9d7ae7bf2aebb3f",
+ "photo": "86dad6475cd2c14cb4eb8dd32b27d46fd1dc18b37ae0de3f8ab23523a269900e",
+ "commit": "eea754530",
+ "builtBy": "the builder of lifting from the Watch",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "drums-biggest": {
+   "verdict": "match",
+   "note": "Picture: two framed drums of one size side by side, \"80 kg\" and \"× 8\", the largest things on the page.",
+   "asked": "The weight and the reps are the biggest things on the screen, in two equal framed drums side by side (92 by 88 points each): \"80 kg\" on the left, \"× 8\" on the right, 33-point figures."
+  },
+  "drum-neighbours": {
+   "verdict": "match",
+   "note": "Picture: 77.5 and 82.5, × 7 and × 9, smaller and grey, with a thin bronze line on either side of the chosen one.",
+   "asked": "Each drum shows the value before above and the value after below, smaller and grey, with a thin bronze line either side of the chosen one."
+  },
+  "lit-drum": {
+   "verdict": "match",
+   "note": "The reps are lit as the page opens. A tap on either drum moves the crown, the yellow edge and the yellow figure to it.",
+   "asked": "When the screen opens the crown turns the reps, and that drum has the yellow edge and yellow figure; the weight has a dull edge and a cream figure. A tap on the weight moves the crown and the yellow to it, and a tap on the reps moves them back."
+  },
+  "crown-steps": {
+   "verdict": "match",
+   "note": "2.5 kg a notch (2 kg for dumbbells, as the programme has it) and one rep a notch, always a whole step.",
+   "asked": "Turning the crown moves the weight by 2.5 kg a notch, or the reps by one a notch, and always settles on a whole value."
+  },
+  "plain-tick": {
+   "verdict": "match",
+   "note": "A tick and nothing else on the button.",
+   "asked": "The big bronze button in the middle at the foot (100 by 50 points) holds only a yellow tick. No number and no XP on it."
+  },
+  "arrows-either-side": {
+   "verdict": "match",
+   "note": "Picture: a smaller dark arrow on either side of the tick, and the round back button at the top left.",
+   "asked": "A smaller dark arrow button stands either side of the tick, for the set before and the set after. The round back button is at the top left."
+  },
+  "set-pips": {
+   "verdict": "match",
+   "note": "Picture: green, green, yellow, brown, beside the back button.",
+   "asked": "To the right of the back button is one small block for each set: here green, green, yellow, brown."
+  },
+  "rosette-by-record-rep": {
+   "verdict": "match",
+   "note": "Picture: the blue rosette beside × 9 and nowhere else.",
+   "asked": "A small drawn blue rosette with a gold centre sits beside the rep count that would be a record, here × 9, and beside no other."
+  },
+  "rosette-moves": {
+   "verdict": "match",
+   "note": "Worked out again at every notch from the best one-rep max. WatchTrainTests has 10, 9, 7 and 6 reps at 77.5, 80, 82.5 and 85 kg.",
+   "asked": "Change the weight and the rosette moves at once. With a best of 101.3 kg it stands at 10 reps for 77.5 kg, 9 for 80, 7 for 82.5 and 6 for 85. If that rep is out of view, it appears as you turn to it."
+  },
+  "one-tap-logs": {
+   "verdict": "match",
+   "note": "The tick logs the set on the drums, and the XP comes on its own page.",
+   "asked": "One tap on the tick logs the set shown, turns its block green, and the XP comes afterwards on a screen of its own."
+  },
+  "stone-page": {
+   "verdict": "match",
+   "note": "Picture: dark cracked stone, and drums darker at the top and the bottom.",
+   "asked": "The page is dark cracked stone and the drums are shaded darker at top and bottom so they look round. No plain black background."
+  }
+ }
+}
