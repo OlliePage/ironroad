@@ -2366,7 +2366,8 @@ everything it takes or makes, and counts a mixed shake from the mix's own receip
 (`item_mix_operation`). The rules are in `docs/superpowers/specs/2026-10-05-it-mixing.md`.
 
 **A new item takes rows and a picture (`it-self-serve-catalogue`, 2026-12-22).**
-The content file is at version 4. `item` now also holds `damage_skills`,
+That took the content file to version 4 (version 5, 28 December 2026, adds
+`rest_fact`, the facts read on the rest road; see `docs/operations/content.md`). `item` now also holds `damage_skills`,
 `log_group`, `log_when_found`, `examine` and `rarity`, which used to be four lists
 in Swift. `ItemCatalog.allDetails` decodes the compiled content once, and
 `DamageSkills`, `ItemLogCatalogue`, `ItemExamine` and `OpenedDropCelebration` all

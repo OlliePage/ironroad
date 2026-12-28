@@ -1,0 +1,46 @@
+{
+ "board": "afbb83b0721dfec43c4d4e72b965b7c281af6de34b8bd8dc7f21df992c8b680d",
+ "source": "feef8ca1cdc11e6c5ba88c583aeca4ab6d1b24ae51a8e88e2e794dfae609c984",
+ "photo": "a7f05ef76d9efc0e6eeac700370ca96e2d1e245f4375b00deb7c2446994d056e",
+ "commit": "c52363fa52186462fa99e2331f1d74306630b578",
+ "builtBy": "holds builder",
+ "checkedBy": "the lead, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "ready-count": {
+   "verdict": "match",
+   "note": "3 as drawn; seen counting from 5 to 1 in the running app.",
+   "asked": "'3' stands in yellow at 72 points at the foot of the ring. It counts 5, 4, 3, 2, 1."
+  },
+  "ready-words": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "'Get into place' stands in cream at 32 points under the ring, where the XP comes."
+  },
+  "ready-ring": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "One ring, 320 across and 16 thick, in the middle of the screen, is not filled yet: a dark green track (#25301F). The pale mark is at eight ninths already."
+  },
+  "name": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Over the ring are 'Plank' at 32 points and 'Last time 0:40' at 20 under it."
+  },
+  "picture-inside": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Inside the ring is the drawn figure doing this very hold, 192 across, with the worked muscle in red."
+  },
+  "stop-alone": {
+   "verdict": "match",
+   "note": "As drawn. Pressed during the count in the running iPhone app: nothing was logged and START came back.",
+   "asked": "Only a plain 'Stop' stands at the foot, 370 by 60. Tapped now, it logs nothing and the ring before START comes back."
+  },
+  "whole-screen": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The hold has the whole screen: no header, no sets and no rest clock. The light behind it goes from #2C3A2A in the middle to #141109."
+  }
+ }
+}

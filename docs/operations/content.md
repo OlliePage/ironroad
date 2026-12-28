@@ -231,6 +231,20 @@ tables only. A fight is worked out on the phone and checked again by the server,
 same numbers, and for now that only happens when both are built from the same file. An item change
 therefore needs an app release and a server deploy. Items cannot be published live yet.
 
+## Rest facts
+
+`rest_fact` holds the sentences the rest road shows under "Did you know?" when the player has no note of their own
+for the next exercise. One row each: a lower-case `id`, a `position` (facts for one muscle are taken in this
+order), a `muscle` (one of the eleven lifting skills, or blank for any exercise), the `text`, the `citation_id` of
+its source in `citation`, and `evidence`: where the source says it, the figure, and the day it was read.
+
+Open the source itself before adding a row, and have a second reader check the sentence against it. A fact says no
+more than its source does and never advises. The check refuses a text over 70 characters (two lines of the strip on
+an iPhone) or without a full stop, the same text twice, an empty `evidence`, an unknown muscle or citation, and
+words the app's workout log rules refuse.
+
+Facts are compiled into the app, so they reach players with the next app release; publishing does not carry them.
+
 ## The 23 kinds of check
 
 Every `diary_task` row picks one `check_kind`. That choice decides which of the row's other columns must

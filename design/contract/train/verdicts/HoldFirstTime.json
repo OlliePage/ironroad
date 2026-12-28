@@ -1,0 +1,46 @@
+{
+ "board": "001a1c8d719f4731ba4fa49103ca59da4c0fd4c99a9cd7311755cd130acd2409",
+ "source": "784819b1551af71cf310dcf05272c55a1db8dcb191f2b3e3b3b441543cdeddac",
+ "photo": "2b406c453c75b5e63548c4d6528a9bbf3c7a3f8d2be28b408e024ad7fa4dbdef",
+ "commit": "c52363fa52186462fa99e2331f1d74306630b578",
+ "builtBy": "holds builder",
+ "checkedBy": "the lead, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "first-plain": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The ring is 40% filled and has no mark across it."
+  },
+  "first-words": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Over the ring is 'Side Plank' alone, with no last time under it."
+  },
+  "first-no-xp": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Under the ring there is no icon and no figure: what a first time pays is not known until the exercise is done."
+  },
+  "time-left": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The time LEFT, '0:18', stands in yellow at 72 points at the foot of the ring, with a hard black shadow 3 points down and to the right."
+  },
+  "picture-inside": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Inside the ring is the drawn figure doing this very hold, 192 across, with the worked muscle in red."
+  },
+  "buttons": {
+   "verdict": "match",
+   "note": "As drawn. Used on both devices: HOLD LONGER took 0:08 to 0:23, Stop logged the 2 seconds held.",
+   "asked": "At the foot are two equal buttons, 179 by 60 with 12 between them: plain 'Stop' at the left, which logs the whole seconds held, and gold 'HOLD LONGER' at the right, which adds 15 seconds each time."
+  },
+  "whole-screen": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The hold has the whole screen: no header, no sets and no rest clock. The light behind it goes from #2C3A2A in the middle to #141109."
+  }
+ }
+}

@@ -39,6 +39,10 @@ enum TrainFixture {
         case rushDonePlain = "RushDonePlain", rushNine = "RushNine"
         case padRush = "PadRush", padRushUp = "PadRushUp", padRushDone = "PadRushDone", padRushNarrow = "PadRushNarrow"
         case sprint = "SetsSprint", padSprint = "PadSetsSprint", sprintRunning = "SetsSprintRunning"
+        case holdBefore = "HoldBefore", holdGetReady = "HoldGetReady", holding = "Holding", holdLonger = "HoldLonger"
+        case holdFirstTime = "HoldFirstTime", holdNoPicture = "HoldNoPicture", stretch = "Stretch"
+        case padHoldBefore = "PadHoldBefore", padHoldGetReady = "PadHoldGetReady", padHolding = "PadHolding", padHoldLonger = "PadHoldLonger"
+        case padHoldFirstTime = "PadHoldFirstTime", padHoldNoPicture = "PadHoldNoPicture"
     }
 
     private static let arguments = ProcessInfo.processInfo.arguments

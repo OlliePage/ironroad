@@ -3,7 +3,7 @@ import XCTest
 /// The iPhone's screen tests: eight journeys, each through several screens as a
 /// player would go, on the app's own demo data. What a page says, its sizes and
 /// its rarer states belong to the fast tests in AppsTests and Tests.
-/// Two more run on the practice server: an app closed before its result came, and rests on the road.
+/// Three more run on the practice server: an app closed before its result came, rests on the road, and holds.
 ///
 /// A step that fails ends the launch it is in, and the journey goes on with its
 /// next one, so a single run tells of every launch that is broken.
@@ -255,7 +255,8 @@ final class IronroadJourneyTests: XCTestCase {
         // The last of it, the hold, and then START NOW ends the rest before a run.
         tap("train.rep.10")
         read("train.road.name", "CONTAINS 'Mobility Flow'")
-        tap("train.rep.10")
+        tap("train.hold.type")
+        tap("train.rep.2")
         read("train.road.name", "CONTAINS 'Running'")
         tap("train.start-now")
         gone("train.rest-road")
@@ -264,6 +265,87 @@ final class IronroadJourneyTests: XCTestCase {
         tap("train.done")
         see("train.rest-road")
         seeWords("2 of 2")
+    }
+
+    /// Five holds of ten seconds with 20 s of rest between them:
+    /// `tools/qa/check_train.py phone --routines qa/practice/holds.json --test IronroadJourneyTests/testAHoldLogsItself`.
+    func testAHoldLogsItself() throws {
+        let server = try PracticeServer()
+        open("--ironroad-home-first")
+        try server.connect(app)
+        tap("phone.navigation.train")
+        startWorkout()
+        // One tap, and nothing more.
+        tap("train.hold.start")
+        seeWords("Get into place")
+        read("train.hold.left", "MATCHES '0:0[1-9]'", 8)
+        gone("train.hold", 14)
+        allowAlerts()
+        keepToTheSets()
+        see("train.rest-bar")
+        holds(are: ["10"])
+        // Fifteen seconds more.
+        tap("train.hold.start")
+        tap("train.hold.longer")
+        read("train.hold.left", "MATCHES '0:(1[1-9]|2[0-4])'")
+        gone("train.hold", 30)
+        holds(are: ["10", "25"])
+        // A false start logs nothing. A Stop logs what was held.
+        tap("train.hold.start")
+        seeWords("Get into place")
+        tap("train.hold.stop", until: !element("train.hold").exists)
+        holds(are: ["10", "25"])
+        tap("train.hold.start")
+        read("train.hold.left", "MATCHES '0:0[4-6]'", 14)
+        tap("train.hold.stop")
+        gone("train.hold")
+        rows(are: 3)
+        let stopped = finished().last ?? []
+        check(stopped.contains { Int($0).map((4...8).contains) == true }, "\(stopped) is logged of a hold stopped at five")
+        // Begun from the road, and the app closed until after its end.
+        tap("train.rest")
+        see("train.rest-road")
+        tap("train.hold.start")
+        see("train.hold.longer")
+        gone("train.rest-road")
+        app.terminate()
+        Thread.sleep(forTimeInterval: 10)
+        app.launch()
+        tap("train.bar")
+        if element("train.rest-road").waitForExistence(timeout: 4) { tap("train.road.back") }
+        check(!element("train.hold").exists, "The hold is still going")
+        rows(are: 4)
+        check(finished().last?.contains("10") == true, "\(finished()) are logged")
+        // The last, by its seconds.
+        tap("train.hold.type")
+        tap("train.rep.3")
+        rows(are: 5)
+        check(finished().last?.contains("15") == true, "\(finished()) are logged")
+    }
+
+    /// Every figure in each finished row: the set's number, last time's, its own and its XP. The last row is one button.
+    /// Read from one picture of the screen, because the clocks change it between two questions.
+    private func finished() -> [[String]] {
+        guard let screen = try? app.snapshot() else { return [] }
+        var rows: [CGRect] = [], figures: [(place: CGRect, words: [String])] = [], left: [any XCUIElementSnapshot] = [screen]
+        while let one = left.popLast() {
+            left += one.children.reversed()
+            if one.identifier == "train.row.logged" { rows.append(one.frame) }
+            if one.elementType == .staticText || one.identifier == "train.undo" {
+                figures.append((one.frame, one.label.components(separatedBy: ", ")))
+            }
+        }
+        // The row's identifier stands behind its figures and not round them.
+        return rows.map { row in
+            figures.filter { row.contains(CGPoint(x: $0.place.midX, y: $0.place.midY)) }.flatMap(\.words)
+        }
+    }
+
+    private func holds(are seconds: [String], line: UInt = #line) {
+        rows(are: seconds.count, line: line)
+        guard !isLost else { return }
+        let logged = finished()
+        check(zip(logged, seconds).allSatisfy { $0.contains($1) }, "\(logged) are logged, not \(seconds)", line: line)
     }
 
     /// Of the rest, as the road's clock says.

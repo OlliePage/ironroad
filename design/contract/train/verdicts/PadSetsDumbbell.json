@@ -1,10 +1,10 @@
 {
  "board": "0713ccb9fb736bbb22e83baa83734ef3ac8cd8db48410b857fdfca853ee9538b",
  "source": "1581147e2b6a60431ae896ce07e2575f2e83c74f44d1ead1e920467c789c4b1a",
- "photo": "05f8e5d69fbe724d603644fa28fa9e9a7b00f1b13dbe8b0891d9639c35dfcf9e",
- "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "photo": "3058ba51b4b5d154e36edee2fcacb66618f8413b12a99109c60e17cf52f61641",
+ "commit": "c52363fa52186462fa99e2331f1d74306630b578",
  "builtBy": "set table builder",
- "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedBy": "the lead, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "same-as-padset": {
@@ -26,6 +26,11 @@
    "verdict": "match",
    "note": "Photographed at 1:36, 1:21 and 0:36: 64, 54 and 24 in 100 of the width, which makes one fifth at 0:30. Mended: it had said 61 at 1:21 after a tap on -15.",
    "asked": "A thin amber line (5 points, #E8A33D) along the top of the bar empties as rest runs down. Photograph at 1:36, 1:21 and 0:30: about two thirds, then a little over half, then one fifth of the width is left."
+  },
+  "clock-goes-to-road": {
+   "verdict": "match",
+   "note": "Tapped at 0:19 with a rest running: the road opened at 0:19. With the rest over, Ready opens nothing, as meant.",
+   "asked": "Tapping 1:36 opens the rest road (PadRestMid) at the same time on the clock. It never starts the rest again."
   },
   "can-log-while-resting": {
    "verdict": "match",

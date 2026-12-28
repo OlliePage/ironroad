@@ -89,7 +89,13 @@ final class LiveWorkoutStore {
     private(set) var strip: [SetXP] = []
     private(set) var hit: Hit?
     /// Whether the app is off the screen, as the scene says. Nil until it has.
-    var isAway: Bool? { didSet { if isAway != oldValue { followRest() } } }
+    var isAway: Bool? {
+        didSet {
+            guard isAway != oldValue else { return }
+            if isAway == false { settleHold() }
+            followRest()
+        }
+    }
     /// The rest during which the player is told that no alert will come.
     private var restWithNotice: Date?
     var saysAlertsAreOff: Bool { restWithNotice != nil && restWithNotice == workout?.rest?.startedAt }
@@ -162,6 +168,7 @@ final class LiveWorkoutStore {
         outbox.load(scope: scope)
         if let workout {
             if problem == .couldNotWrite { write(workout) }
+            settleHold()
             return
         }
         do {
@@ -175,6 +182,8 @@ final class LiveWorkoutStore {
                 problem = nil
                 showFigures(draft.body)
                 if draft.body.finishedAt != nil { Task { await readFinishFigures() } }
+                // One left running as the app closed may have ended since.
+                settleHold()
             case .leftAlone?:
                 problem = .fromANewerApp
             case .damaged?:
@@ -237,6 +246,33 @@ final class LiveWorkoutStore {
 
     /// DONE on a run, a row or a ride: the time typed, else the clock's.
     func logDistance(_ row: LiveWorkout.RowReference) { try? change { try $0.logDistance(row, at: now) } }
+
+    // MARK: - A hold
+
+    /// START on a hold: five seconds to get into place, and then it counts.
+    func startHold() {
+        guard let workout, let row = workout.current, let set = workout.row(row) else { return }
+        let last = LiveWorkoutPresentation(workout: workout, reading: nil, road: nil).last(row)
+        change { $0.startHold(targetSeconds: HoldClock.target(set, last: last), at: now) }
+    }
+
+    func holdLonger() { change { $0.holdLonger(now: now) } }
+
+    func stopHold() { change { $0.stopHold(now: now) } }
+
+    /// Logs a hold whose time is up. Asked while the ring shows, when the app
+    /// comes forward and when it opens again, because nobody taps DONE in a plank.
+    func settleHold() { change { $0.settleHold(now: now) } }
+
+    /// What the hold going on now would pay if it ended after so many seconds.
+    /// Nil where the scorer gives no figure, as for a hold never done before.
+    func holdXP(seconds: Int) -> Double? {
+        guard seconds > 0, let workout, let hold = workout.hold, let scorer = LiveWorkoutScorer(workout.figures),
+              case .xp(let xp)? = try? scorer.hold(workout, row: hold.row, seconds: seconds, at: now) else { return nil }
+        return xp
+    }
+
+    // MARK: - Ending it without the finish
 
     /// The player has ended it and wants none of it. The question comes first,
     /// on the screen.
@@ -399,13 +435,18 @@ final class LiveWorkoutStore {
     /// has an alert. This is the one place it is set, moved and taken away.
     private func followRest() {
         guard canLog, let isAway else { return }
-        guard let workout, workout.finishedAt == nil, let rest = workout.rest, rest.endsAt > now else {
+        // A hold left running logs itself, so its alert is for the rest after it.
+        var then = self.workout
+        let hold = then?.hold
+        if let hold { then?.settleHold(now: hold.endsAt) }
+        guard let workout = then, workout.finishedAt == nil, let rest = workout.rest, rest.endsAt > now else {
             services.restAlert?.cancel()
             return
         }
         guard isAway else {
             services.restAlert?.cancel()
-            askForAlerts(rest)
+            // Not over the ring: the player's hands are on the floor.
+            if hold == nil { askForAlerts(rest) }
             return
         }
         guard alertsAreAllowed, let next = LiveWorkoutPresentation(workout: workout, reading: nil, road: nil).nextUp else { return }

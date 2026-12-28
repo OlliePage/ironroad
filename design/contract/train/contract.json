@@ -12,6 +12,12 @@
    "FinishTwice.dc.html": "54e051d26c616e8a86a1c16aa29fc6a9270bc0a2ace50c82b5075fad8e5dda17",
    "FinishWaiting.dc.html": "deb79ab71988846c548fae4ce7b457aec8f0c8d952cad2cab45d6859a734d454",
    "Hit.dc.html": "493e55d6e9f94dfc5fc1630703febfd000be05806343f00a2306f4c34d5303bc",
+   "HoldBefore.dc.html": "cfbd2c56dfb9e3d0dd21fcce9ad9736b27328b16d08ba936f4c08dda8291e542",
+   "HoldFirstTime.dc.html": "784819b1551af71cf310dcf05272c55a1db8dcb191f2b3e3b3b441543cdeddac",
+   "HoldGetReady.dc.html": "feef8ca1cdc11e6c5ba88c583aeca4ab6d1b24ae51a8e88e2e794dfae609c984",
+   "HoldLonger.dc.html": "8a116993fec725de683ee26ba7df2f4a0981fb632b9b528b006c53475c5bd583",
+   "HoldNoPicture.dc.html": "51983354adca37c11593b96e8aa9062f26a50f2ba0d223170da7382a22e0a50e",
+   "Holding.dc.html": "ca02e8c2a1f9daf86e75fd617ef2886dfe93bc0c2b78a6054a5bd143746b0ebd",
    "Home.dc.html": "32a7fb9afd23cee9416d36a90459f315fd141d3f009ab431229a79033665a188",
    "Kind.dc.html": "ad94cf2caeb3644104d3afde8509066ff6f8ebd97f22eed562cdadfa7b29ce19",
    "Load.dc.html": "22491c81fbb4ca3c4f692c34553a486293ec864abffe18b606a4cac368bfa8ef",
@@ -28,6 +34,12 @@
    "PadFinishDiscard.dc.html": "c79ddd69853c3afc284121927c643d58b09b48e77276ebf203faac4694c445f2",
    "PadFinishNoSignal.dc.html": "0654a413bd414f68079cc575773da04ebba656970a3619272c3f0d6239a03bc4",
    "PadFinishTwice.dc.html": "f15791cb38ac463f00dce10324fd868ffd1813b7a035af6f6e366bce54d193f7",
+   "PadHoldBefore.dc.html": "50677cc474af8264d20c6f8dd0663693a33561a2ebea2514f75abb9b5c59273f",
+   "PadHoldFirstTime.dc.html": "f7b0c5100f97b0b210de2de55fbbdc0217e21e1bff302aaa4736ad38f8ad6069",
+   "PadHoldGetReady.dc.html": "6c0f53ed255914e990864252a1bde04e9d4a8743b81c3298e09a3109e6e82671",
+   "PadHoldLonger.dc.html": "f7110a7de98fa2879cd35ec5ba655d589c6b4d5c0a175d4823bf8cc1a6266324",
+   "PadHoldNoPicture.dc.html": "d76dfe08f16917a8d8a19dbd5edb0ec4d876beddd8f7eb66f505a5016e96a6ae",
+   "PadHolding.dc.html": "ec775cf967adf84e44d745296e5b5bc264d27b9056e4fa3a51057874ab7998cf",
    "PadPlan.dc.html": "b68426a6e1f5c558f1cbb8298d2e866cd3a443588e94653dce56eaaa68c26aec",
    "PadRest.dc.html": "1581147e2b6a60431ae896ce07e2575f2e83c74f44d1ead1e920467c789c4b1a",
    "PadRestNarrow.dc.html": "f4556b53bade5109f8a5ba548fd4dbda57534a6f60eefbc34c3614a7ebabb612",
@@ -693,6 +705,272 @@
      "id": "rest-as-main",
      "kind": "layout",
      "text": "Everything else matches the board Main: header, session bar, exercise, columns and coming exercises."
+    }
+   ]
+  },
+  "HoldBefore": {
+   "board": "HoldBefore",
+   "device": "iphone",
+   "slice": "3",
+   "picture": "232671f0d3a26564351b7bcafe1cc934403cc7406e45db74f73205db0a188f71",
+   "title": "A hold before it starts, iPhone",
+   "figures": "Drawn at 402 by 874. Plank set 3 of 3 for 0:45, last time 0:40, two sets of 45 seconds at 853 each, 12,808 XP so far, last time 11,571, rest 1:36, the workout's clock 24:10.",
+   "must": [
+    {
+     "id": "panel-ring",
+     "kind": "look",
+     "text": "The set in hand is the same framed panel as for a lift, 164 high. At its left is a dark ring 136 across and 10 thick, not filled, with '0:45' in yellow at 44 points inside it."
+    },
+    {
+     "id": "panel-mark",
+     "kind": "look",
+     "text": "A pale mark 3 wide crosses the ring at eight ninths of the way round, for last time's 0:40."
+    },
+    {
+     "id": "panel-words",
+     "kind": "words",
+     "text": "At the ring's right are 'Last time 0:40' and a plain button 'Type it'. For a hold never done before there are no words and no mark."
+    },
+    {
+     "id": "panel-start",
+     "kind": "layout",
+     "text": "Under them is one gold START, 212 by 66. Tapped, the rest ends and there are five seconds to get into place."
+    },
+    {
+     "id": "panel-type",
+     "kind": "behaviour",
+     "text": "'Type it' puts the strip of seconds, in fives, in the ring's place; one tap on it logs the set. The next set has the ring again."
+    },
+    {
+     "id": "panel-rows",
+     "kind": "words",
+     "text": "The two finished sets are green and read 45, 45 and 853 under Set, Last, seconds and XP."
+    },
+    {
+     "id": "panel-rest",
+     "kind": "layout",
+     "text": "The rest's clock, 1:36, goes on along the foot. On iPhone the same panel stands under the rest road."
+    },
+    {
+     "id": "panel-swap",
+     "kind": "layout",
+     "text": "'Swap' stands beside the exercise's name.",
+     "slice": "5"
+    }
+   ]
+  },
+  "HoldFirstTime": {
+   "board": "HoldFirstTime",
+   "device": "iphone",
+   "slice": "3",
+   "picture": "001a1c8d719f4731ba4fa49103ca59da4c0fd4c99a9cd7311755cd130acd2409",
+   "title": "A hold never done before, iPhone",
+   "figures": "Drawn at 402 by 874. Side Plank set 1 of 3, 12 of 30 seconds held, 0:18 left.",
+   "must": [
+    {
+     "id": "first-plain",
+     "kind": "look",
+     "text": "The ring is 40% filled and has no mark across it."
+    },
+    {
+     "id": "first-words",
+     "kind": "words",
+     "text": "Over the ring is 'Side Plank' alone, with no last time under it."
+    },
+    {
+     "id": "first-no-xp",
+     "kind": "words",
+     "text": "Under the ring there is no icon and no figure: what a first time pays is not known until the exercise is done."
+    },
+    {
+     "id": "time-left",
+     "kind": "words",
+     "text": "The time LEFT, '0:18', stands in yellow at 72 points at the foot of the ring, with a hard black shadow 3 points down and to the right."
+    },
+    {
+     "id": "picture-inside",
+     "kind": "art",
+     "text": "Inside the ring is the drawn figure doing this very hold, 192 across, with the worked muscle in red."
+    },
+    {
+     "id": "buttons",
+     "kind": "layout",
+     "text": "At the foot are two equal buttons, 179 by 60 with 12 between them: plain 'Stop' at the left, which logs the whole seconds held, and gold 'HOLD LONGER' at the right, which adds 15 seconds each time."
+    },
+    {
+     "id": "whole-screen",
+     "kind": "layout",
+     "text": "The hold has the whole screen: no header, no sets and no rest clock. The light behind it goes from #2C3A2A in the middle to #141109."
+    }
+   ]
+  },
+  "HoldGetReady": {
+   "board": "HoldGetReady",
+   "device": "iphone",
+   "slice": "3",
+   "picture": "afbb83b0721dfec43c4d4e72b965b7c281af6de34b8bd8dc7f21df992c8b680d",
+   "title": "Getting into place for a hold, iPhone",
+   "figures": "Drawn at 402 by 874. Plank for 0:45, two of the five seconds gone, so 3.",
+   "must": [
+    {
+     "id": "ready-count",
+     "kind": "words",
+     "text": "'3' stands in yellow at 72 points at the foot of the ring. It counts 5, 4, 3, 2, 1."
+    },
+    {
+     "id": "ready-words",
+     "kind": "words",
+     "text": "'Get into place' stands in cream at 32 points under the ring, where the XP comes."
+    },
+    {
+     "id": "ready-ring",
+     "kind": "look",
+     "text": "One ring, 320 across and 16 thick, in the middle of the screen, is not filled yet: a dark green track (#25301F). The pale mark is at eight ninths already."
+    },
+    {
+     "id": "name",
+     "kind": "words",
+     "text": "Over the ring are 'Plank' at 32 points and 'Last time 0:40' at 20 under it."
+    },
+    {
+     "id": "picture-inside",
+     "kind": "art",
+     "text": "Inside the ring is the drawn figure doing this very hold, 192 across, with the worked muscle in red."
+    },
+    {
+     "id": "stop-alone",
+     "kind": "layout",
+     "text": "Only a plain 'Stop' stands at the foot, 370 by 60. Tapped now, it logs nothing and the ring before START comes back."
+    },
+    {
+     "id": "whole-screen",
+     "kind": "layout",
+     "text": "The hold has the whole screen: no header, no sets and no rest clock. The light behind it goes from #2C3A2A in the middle to #141109."
+    }
+   ]
+  },
+  "HoldLonger": {
+   "board": "HoldLonger",
+   "device": "iphone",
+   "slice": "3",
+   "picture": "fd9c585395c8abf0b3b193d297465a01711d753043bb57465d4fe1a21d7c6f75",
+   "title": "A hold made fifteen seconds longer, iPhone",
+   "figures": "Drawn at 402 by 874. Plank, HOLD LONGER tapped once: 47 of 60 seconds held, 0:13 left, +897 XP.",
+   "must": [
+    {
+     "id": "longer-ring",
+     "kind": "look",
+     "text": "The same ring is now a share of 60 seconds: 78% filled."
+    },
+    {
+     "id": "last-time-mark",
+     "kind": "look",
+     "text": "A pale mark (5 wide, #F2E6C9) crosses the ring at two thirds of the way round, and the green has passed it, where last time's 40 seconds ended."
+    },
+    {
+     "id": "time-left",
+     "kind": "words",
+     "text": "The time LEFT, '0:13', stands in yellow at 72 points at the foot of the ring, with a hard black shadow 3 points down and to the right."
+    },
+    {
+     "id": "xp-so-far",
+     "kind": "words",
+     "text": "Under the ring are the Core icon, 44 across, and '+897' in yellow at 38 points. The figure rises each second, never falls, and is the app's own sum for the seconds held."
+    },
+    {
+     "id": "buttons",
+     "kind": "layout",
+     "text": "At the foot are two equal buttons, 179 by 60 with 12 between them: plain 'Stop' at the left, which logs the whole seconds held, and gold 'HOLD LONGER' at the right, which adds 15 seconds each time."
+    },
+    {
+     "id": "longer-same",
+     "kind": "look",
+     "text": "Everything else matches the board Holding."
+    }
+   ]
+  },
+  "HoldNoPicture": {
+   "board": "HoldNoPicture",
+   "device": "iphone",
+   "slice": "3",
+   "picture": "f30e9509b8032e5aaadffbb4272277aa5f538f642e13627d8c284922ff09efc9",
+   "title": "A hold with a long name and no picture, iPhone",
+   "figures": "Drawn at 402 by 874. Long Lever Plank with Feet on the Rings, 28 of 45 seconds held, 0:17 left, +496 XP.",
+   "must": [
+    {
+     "id": "bare-dumbbell",
+     "kind": "art",
+     "text": "With no picture of the exercise, the Train tab's drawn dumbbell stands in the ring, 132 across."
+    },
+    {
+     "id": "bare-name",
+     "kind": "layout",
+     "text": "The whole name is there, 'Long Lever Plank with Feet on the Rings', in two lines of about the same length, and the ring stays where it was."
+    },
+    {
+     "id": "bare-same",
+     "kind": "look",
+     "text": "Everything else matches the board Holding."
+    }
+   ]
+  },
+  "Holding": {
+   "board": "Holding",
+   "device": "iphone",
+   "slice": "3",
+   "picture": "d2145fbc2a79ccfcfb031aba14bea8419ee16ae40b407d27cc98c63d56c02575",
+   "title": "A hold going on, iPhone",
+   "figures": "Drawn at 402 by 874. Plank, 28 of 45 seconds held, 0:17 left, +496 XP.",
+   "must": [
+    {
+     "id": "ring",
+     "kind": "look",
+     "text": "One ring, 320 across and 16 thick, in the middle of the screen, is green (#4CE887) over a dark green track (#25301F). With 0:17 of 0:45 left it is 62% filled."
+    },
+    {
+     "id": "ring-fills",
+     "kind": "motion",
+     "text": "The ring fills clockwise from the top, evenly and not in steps of a second."
+    },
+    {
+     "id": "time-left",
+     "kind": "words",
+     "text": "The time LEFT, '0:17', stands in yellow at 72 points at the foot of the ring, with a hard black shadow 3 points down and to the right."
+    },
+    {
+     "id": "last-time-mark",
+     "kind": "look",
+     "text": "A pale mark (5 wide, #F2E6C9) crosses the ring at eight ninths of the way round, where last time's 40 seconds ended."
+    },
+    {
+     "id": "xp-so-far",
+     "kind": "words",
+     "text": "Under the ring are the Core icon, 44 across, and '+496' in yellow at 38 points. The figure rises each second, never falls, and is the app's own sum for the seconds held."
+    },
+    {
+     "id": "name",
+     "kind": "words",
+     "text": "Over the ring are 'Plank' at 32 points and 'Last time 0:40' at 20 under it."
+    },
+    {
+     "id": "picture-inside",
+     "kind": "art",
+     "text": "Inside the ring is the drawn figure doing this very hold, 192 across, with the worked muscle in red."
+    },
+    {
+     "id": "buttons",
+     "kind": "layout",
+     "text": "At the foot are two equal buttons, 179 by 60 with 12 between them: plain 'Stop' at the left, which logs the whole seconds held, and gold 'HOLD LONGER' at the right, which adds 15 seconds each time."
+    },
+    {
+     "id": "logs-itself",
+     "kind": "behaviour",
+     "text": "When the ring closes the set logs itself with no touch, as of that moment. Its row flashes green and rest begins. It does so with the app away or closed too."
+    },
+    {
+     "id": "whole-screen",
+     "kind": "layout",
+     "text": "The hold has the whole screen: no header, no sets and no rest clock. The light behind it goes from #2C3A2A in the middle to #141109."
     }
    ]
   },
@@ -1532,6 +1810,290 @@
     }
    ],
    "clock": "18:32"
+  },
+  "PadHoldBefore": {
+   "board": "PadHoldBefore",
+   "device": "ipad",
+   "slice": "3",
+   "picture": "ff1695e4df146f5a900368010f84c0fff0f87896edc36689eb25a776b82b18ef",
+   "title": "A hold before it starts, iPad",
+   "figures": "Drawn at 1194 by 834. Plank set 3 of 3 for 0:45, last time 0:40, two sets of 45 seconds at 853 each, 12,808 XP so far, last time 11,571, rest 1:36, the workout's clock 26:10.",
+   "must": [
+    {
+     "id": "panel-ring",
+     "kind": "look",
+     "text": "The set in hand is the same framed panel as for a lift, 206 high. At its left is a dark ring 174 across and 13 thick, not filled, with '0:45' in yellow at 58 points inside it."
+    },
+    {
+     "id": "panel-mark",
+     "kind": "look",
+     "text": "A pale mark 4 wide crosses the ring at eight ninths of the way round, for last time's 0:40."
+    },
+    {
+     "id": "panel-words",
+     "kind": "words",
+     "text": "At the ring's right are 'Last time 0:40' and a plain button 'Type it'. For a hold never done before there are no words and no mark."
+    },
+    {
+     "id": "panel-start",
+     "kind": "layout",
+     "text": "Under them is one gold START, 460 by 78. Tapped, the rest ends and there are five seconds to get into place."
+    },
+    {
+     "id": "panel-type",
+     "kind": "behaviour",
+     "text": "'Type it' puts the strip of seconds, in fives, in the ring's place; one tap on it logs the set. The next set has the ring again."
+    },
+    {
+     "id": "panel-rows",
+     "kind": "words",
+     "text": "The two finished sets are green and read 45, 45 and 853 under Set, Last, seconds and XP."
+    },
+    {
+     "id": "panel-rest",
+     "kind": "layout",
+     "text": "The rest's clock, 1:36, goes on along the foot."
+    },
+    {
+     "id": "panel-swap",
+     "kind": "layout",
+     "text": "'Swap' stands beside Finish.",
+     "slice": "5"
+    }
+   ]
+  },
+  "PadHoldFirstTime": {
+   "board": "PadHoldFirstTime",
+   "device": "ipad",
+   "slice": "3",
+   "picture": "05eafbb69b86efdc62ca5c336959b0b0a050eaeac744d16bdb3ade3c6a85c857",
+   "title": "A hold never done before, iPad",
+   "figures": "Drawn at 1194 by 834. Side Plank set 1 of 3, 12 of 30 seconds held, 0:18 left.",
+   "must": [
+    {
+     "id": "first-plain",
+     "kind": "look",
+     "text": "The ring is 40% filled and has no mark across it."
+    },
+    {
+     "id": "first-words",
+     "kind": "words",
+     "text": "Over the ring is 'Side Plank' alone, with no last time under it."
+    },
+    {
+     "id": "first-no-xp",
+     "kind": "words",
+     "text": "Under the ring there is no icon and no figure: what a first time pays is not known until the exercise is done."
+    },
+    {
+     "id": "time-left",
+     "kind": "words",
+     "text": "The time LEFT, '0:18', stands in yellow at 96 points at the foot of the ring, with a hard black shadow 4 points down and to the right."
+    },
+    {
+     "id": "picture-inside",
+     "kind": "art",
+     "text": "Inside the ring is the drawn figure doing this very hold, 256 across, with the worked muscle in red."
+    },
+    {
+     "id": "buttons",
+     "kind": "layout",
+     "text": "At the foot are two equal buttons, 341 by 76 with 16 between them: plain 'Stop' at the left, which logs the whole seconds held, and gold 'HOLD LONGER' at the right, which adds 15 seconds each time."
+    },
+    {
+     "id": "list-stays",
+     "kind": "layout",
+     "text": "The five exercises and Finish keep their places at the left, and the page's title and the player's figures theirs along the top. The hold's own line there is lit and reads 'Set 1 of 3', with no XP beside it. The hold stands where the sets were."
+    },
+    {
+     "id": "list-swap",
+     "kind": "layout",
+     "text": "'Swap' stands beside Finish.",
+     "slice": "5"
+    }
+   ]
+  },
+  "PadHoldGetReady": {
+   "board": "PadHoldGetReady",
+   "device": "ipad",
+   "slice": "3",
+   "picture": "29c2db92ab68442de32741223f3381525de5451bc0b4a51594742d535016f47f",
+   "title": "Getting into place for a hold, iPad",
+   "figures": "Drawn at 1194 by 834. Plank for 0:45, two of the five seconds gone, so 3.",
+   "must": [
+    {
+     "id": "ready-count",
+     "kind": "words",
+     "text": "'3' stands in yellow at 96 points at the foot of the ring. It counts 5, 4, 3, 2, 1."
+    },
+    {
+     "id": "ready-words",
+     "kind": "words",
+     "text": "'Get into place' stands in cream at 44 points under the ring, where the XP comes."
+    },
+    {
+     "id": "ready-ring",
+     "kind": "look",
+     "text": "One ring, 420 across and 21 thick, in the middle of the sets' place, is not filled yet: a dark green track (#25301F). The pale mark is at eight ninths already."
+    },
+    {
+     "id": "name",
+     "kind": "words",
+     "text": "Over the ring are 'Plank' at 44 points and 'Last time 0:40' at 26 under it."
+    },
+    {
+     "id": "picture-inside",
+     "kind": "art",
+     "text": "Inside the ring is the drawn figure doing this very hold, 256 across, with the worked muscle in red."
+    },
+    {
+     "id": "stop-alone",
+     "kind": "layout",
+     "text": "Only a plain 'Stop' stands at the foot, 698 by 76. Tapped now, it logs nothing and the ring before START comes back."
+    },
+    {
+     "id": "list-stays",
+     "kind": "layout",
+     "text": "The five exercises and Finish keep their places at the left, and the page's title and the player's figures theirs along the top. The hold's own line there is lit and reads 'Set 3 of 3' and 1,706. The hold stands where the sets were."
+    },
+    {
+     "id": "list-swap",
+     "kind": "layout",
+     "text": "'Swap' stands beside Finish.",
+     "slice": "5"
+    }
+   ]
+  },
+  "PadHoldLonger": {
+   "board": "PadHoldLonger",
+   "device": "ipad",
+   "slice": "3",
+   "picture": "5732aca24e0c74238c819eaa620d04ca2638e0dd934af2c0cbafd61e719d52c3",
+   "title": "A hold made fifteen seconds longer, iPad",
+   "figures": "Drawn at 1194 by 834. Plank, HOLD LONGER tapped once: 47 of 60 seconds held, 0:13 left, +897 XP.",
+   "must": [
+    {
+     "id": "longer-ring",
+     "kind": "look",
+     "text": "The same ring is now a share of 60 seconds: 78% filled."
+    },
+    {
+     "id": "last-time-mark",
+     "kind": "look",
+     "text": "A pale mark (6 wide, #F2E6C9) crosses the ring at two thirds of the way round, and the green has passed it, where last time's 40 seconds ended."
+    },
+    {
+     "id": "time-left",
+     "kind": "words",
+     "text": "The time LEFT, '0:13', stands in yellow at 96 points at the foot of the ring, with a hard black shadow 4 points down and to the right."
+    },
+    {
+     "id": "xp-so-far",
+     "kind": "words",
+     "text": "Under the ring are the Core icon, 60 across, and '+897' in yellow at 52 points. The figure rises each second, never falls, and is the app's own sum for the seconds held."
+    },
+    {
+     "id": "buttons",
+     "kind": "layout",
+     "text": "At the foot are two equal buttons, 341 by 76 with 16 between them: plain 'Stop' at the left, which logs the whole seconds held, and gold 'HOLD LONGER' at the right, which adds 15 seconds each time."
+    },
+    {
+     "id": "longer-same",
+     "kind": "look",
+     "text": "Everything else matches the board PadHolding."
+    }
+   ]
+  },
+  "PadHoldNoPicture": {
+   "board": "PadHoldNoPicture",
+   "device": "ipad",
+   "slice": "3",
+   "picture": "5601135f239f1cecb531866550ba1e4328643baca703f83f2bf57aa08e30d2d0",
+   "title": "A hold with a long name and no picture, iPad",
+   "figures": "Drawn at 1194 by 834. Long Lever Plank with Feet on the Rings, 28 of 45 seconds held, 0:17 left, +496 XP.",
+   "must": [
+    {
+     "id": "bare-dumbbell",
+     "kind": "art",
+     "text": "With no picture of the exercise, the Train tab's drawn dumbbell stands in the ring, 176 across."
+    },
+    {
+     "id": "bare-name",
+     "kind": "layout",
+     "text": "The whole name is there, 'Long Lever Plank with Feet on the Rings', on one line."
+    },
+    {
+     "id": "bare-same",
+     "kind": "look",
+     "text": "Everything else matches the board PadHolding."
+    }
+   ]
+  },
+  "PadHolding": {
+   "board": "PadHolding",
+   "device": "ipad",
+   "slice": "3",
+   "picture": "e89b08c080ae9ed57c46fb91ccd354f198d6cb7e75184988264e6aa066f81f62",
+   "title": "A hold going on, iPad",
+   "figures": "Drawn at 1194 by 834. Plank, 28 of 45 seconds held, 0:17 left, +496 XP.",
+   "must": [
+    {
+     "id": "ring",
+     "kind": "look",
+     "text": "One ring, 420 across and 21 thick, in the middle of the sets' place, is green (#4CE887) over a dark green track (#25301F). With 0:17 of 0:45 left it is 62% filled."
+    },
+    {
+     "id": "ring-fills",
+     "kind": "motion",
+     "text": "The ring fills clockwise from the top, evenly and not in steps of a second."
+    },
+    {
+     "id": "time-left",
+     "kind": "words",
+     "text": "The time LEFT, '0:17', stands in yellow at 96 points at the foot of the ring, with a hard black shadow 4 points down and to the right."
+    },
+    {
+     "id": "last-time-mark",
+     "kind": "look",
+     "text": "A pale mark (6 wide, #F2E6C9) crosses the ring at eight ninths of the way round, where last time's 40 seconds ended."
+    },
+    {
+     "id": "xp-so-far",
+     "kind": "words",
+     "text": "Under the ring are the Core icon, 60 across, and '+496' in yellow at 52 points. The figure rises each second, never falls, and is the app's own sum for the seconds held."
+    },
+    {
+     "id": "name",
+     "kind": "words",
+     "text": "Over the ring are 'Plank' at 44 points and 'Last time 0:40' at 26 under it."
+    },
+    {
+     "id": "picture-inside",
+     "kind": "art",
+     "text": "Inside the ring is the drawn figure doing this very hold, 256 across, with the worked muscle in red."
+    },
+    {
+     "id": "buttons",
+     "kind": "layout",
+     "text": "At the foot are two equal buttons, 341 by 76 with 16 between them: plain 'Stop' at the left, which logs the whole seconds held, and gold 'HOLD LONGER' at the right, which adds 15 seconds each time."
+    },
+    {
+     "id": "logs-itself",
+     "kind": "behaviour",
+     "text": "When the ring closes the set logs itself with no touch, as of that moment. Its row flashes green and rest begins. It does so with the app away or closed too."
+    },
+    {
+     "id": "list-stays",
+     "kind": "layout",
+     "text": "The five exercises and Finish keep their places at the left, and the page's title and the player's figures theirs along the top. The hold's own line there is lit and reads 'Set 3 of 3' and 1,706. The hold stands where the sets were."
+    },
+    {
+     "id": "list-swap",
+     "kind": "layout",
+     "text": "'Swap' stands beside Finish.",
+     "slice": "5"
+    }
+   ]
   },
   "PadPlan": {
    "board": "PadPlan",

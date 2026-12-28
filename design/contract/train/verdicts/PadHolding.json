@@ -1,0 +1,61 @@
+{
+ "board": "e89b08c080ae9ed57c46fb91ccd354f198d6cb7e75184988264e6aa066f81f62",
+ "source": "ec775cf967adf84e44d745296e5b5bc264d27b9056e4fa3a51057874ab7998cf",
+ "photo": "a3ba6c5f916cbac2d478bdf164d7ecacdb0830f3acf27c3d36b963a541c74df6",
+ "commit": "c52363fa52186462fa99e2331f1d74306630b578",
+ "builtBy": "holds builder",
+ "checkedBy": "the lead, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "ring": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "One ring, 420 across and 21 thick, in the middle of the sets' place, is green (#4CE887) over a dark green track (#25301F). With 0:17 of 0:45 left it is 62% filled."
+  },
+  "ring-fills": {
+   "verdict": "match",
+   "note": "Ten seconds filmed on the iPhone at 30 frames a second: the green grew by about the same small amount from frame to frame and never fell.",
+   "asked": "The ring fills clockwise from the top, evenly and not in steps of a second."
+  },
+  "time-left": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The time LEFT, '0:17', stands in yellow at 96 points at the foot of the ring, with a hard black shadow 4 points down and to the right."
+  },
+  "last-time-mark": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "A pale mark (6 wide, #F2E6C9) crosses the ring at eight ninths of the way round, where last time's 40 seconds ended."
+  },
+  "xp-so-far": {
+   "verdict": "match",
+   "note": "As drawn. The rise is held by the scorer's tests and by these photographs at two moments; not watched live, because the practice server was not reached.",
+   "asked": "Under the ring are the Core icon, 60 across, and '+496' in yellow at 52 points. The figure rises each second, never falls, and is the app's own sum for the seconds held."
+  },
+  "name": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Over the ring are 'Plank' at 44 points and 'Last time 0:40' at 26 under it."
+  },
+  "picture-inside": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Inside the ring is the drawn figure doing this very hold, 256 across, with the worked muscle in red."
+  },
+  "buttons": {
+   "verdict": "match",
+   "note": "As drawn. Used on both devices: HOLD LONGER took 0:08 to 0:23, Stop logged the 2 seconds held.",
+   "asked": "At the foot are two equal buttons, 341 by 76 with 16 between them: plain 'Stop' at the left, which logs the whole seconds held, and gold 'HOLD LONGER' at the right, which adds 15 seconds each time."
+  },
+  "logs-itself": {
+   "verdict": "match",
+   "note": "Used on both devices: the ring closed, the set logged itself and rest began. Left and reopened on the iPad, the hold was still at the right second and logged itself. Closed altogether is held by a test.",
+   "asked": "When the ring closes the set logs itself with no touch, as of that moment. Its row flashes green and rest begins. It does so with the app away or closed too."
+  },
+  "list-stays": {
+   "verdict": "match",
+   "note": "As drawn, with the castle wall behind the page as on every page of the app.",
+   "asked": "The five exercises and Finish keep their places at the left, and the page's title and the player's figures theirs along the top. The hold's own line there is lit and reads 'Set 3 of 3' and 1,706. The hold stands where the sets were."
+  }
+ }
+}
