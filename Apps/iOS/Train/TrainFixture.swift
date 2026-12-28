@@ -47,7 +47,7 @@ enum TrainFixture {
         case cable = "SetsCable", padCable = "PadSetsCable", hold = "SetsHold", bodyweight = "SetsBody"
         case setsHeart = "SetsHeart", setsHeartLost = "SetsHeartLost", setsHeartAsking = "SetsHeartAsking"
         case firstTime = "SetsFirst", firstTimeSum = "SetsFirstSum", lastOfExercise = "SetsLastOfExercise", outOfOrder = "SetsOutOfOrder"
-        case doneListed = "DoneListed"
+        case doneListed = "DoneListed", setRemoved = "SetRemoved"
         case allDone = "SetsAllDone", padAllDone = "PadSetsAllDone"
         case save = "Save", finishEmpty = "FinishEmpty", finishDiscard = "FinishDiscard", finishNoSignal = "FinishNoSignal"
         case finishWaiting = "FinishWaiting", finishTwice = "FinishTwice", logRowWaiting = "LogRowWaiting"
@@ -194,8 +194,13 @@ enum TrainFixture {
     @MainActor
     static func arrange(_ place: TrainPlace) {
         if let board, board.isRun {
-            place.run.source = board.isRowOnItsWay ? WrittenRow(board, at: instant, moment: moment ?? 0)
-                : board.isRace ? WrittenRace(board, at: instant, moment: moment) : RunProof(board, at: instant)
+            if board.isRowOnItsWay {
+                place.run.source = WrittenRow(board, at: instant, moment: moment ?? 0)
+            } else if board.isRace {
+                place.run.source = WrittenRace(board, at: instant, moment: moment)
+            } else {
+                place.run.source = RunProof(board, at: instant)
+            }
             // The boards of the numbers are the slice before the road's.
             place.run.showsRoad = (board.isRow || board == .rideClock || board.isRace) && ![.runPlain, .medalNumbers, .ridePlain, .rowPlain, .padRowPlain].contains(board)
             place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest, .medalHistory: .fastest][board]
@@ -268,7 +273,7 @@ enum TrainFixture {
                                            restAlert: hasAlerts ? LocalRestAlert() : nil, askForAlerts: {
                                                guard hasAlerts else { return true }
                                                return (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
-                                           }, resultWait: .seconds(2)))
+                                           }, resultWait: .seconds(2), undoWait: board == .setRemoved ? .seconds(86_400) : .seconds(6)))
         guard let board else { return store }
         store.exerciseList.adopt((board == .ownRow || board == .ownCorrect ? [TrainBoards.carry] : []) + (board == .pick ? TrainBoards.exercisesToPick : TrainBoards.exerciseList),
                                  removed: board == .ownUndo ? TrainBoards.carry : nil)
@@ -279,6 +284,8 @@ enum TrainFixture {
         if board == .update { Task { await store.refreshRoutines() } }
         // By the app's own way, so its XP is on its way as it would be.
         if let tap = scene?.tap { store.log(tap) }
+        // Its first set, so the rest after the second goes on.
+        if board == .setRemoved, let block = store.workout?.blocks[1] { store.removeSet(.init(block: block.id, row: block.rows[0].id)) }
         // By the app's own way too: what the server says is in `respond`.
         if [Board.finishNoSignal, .finishWaiting, .finishTwice, .padFinishNoSignal, .padFinishTwice].contains(board) || board.isPaid {
             Task { await store.save() }

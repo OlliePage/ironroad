@@ -123,14 +123,16 @@ public enum RunCopy {
     public static let checkDistance = "Check the distance"
 
     static var all: [String] {
-        RunAim.kinds.map(\.name) + RunAim.Choice.allCases.map(title) + [run, walk, rowingMachine, trainNow, noTarget, noDistance, about(minutes(1_740)), about("2.6 km"), kilometres(6), kilometres(5.5), metres(5_000),
+        // Apart from the sum below, which is long enough for the compiler to give up on.
+        let own: [String] = [run, walk, rowingMachine, trainNow, noTarget, noDistance, about(minutes(1_740)), about("2.6 km"), kilometres(6), kilometres(5.5), metres(5_000),
             metresHead, minutesHead, rowPace, strokes, of(minutes(900)), done(minutes(900)), keepGoing, locationIsOff(on: "iPhone"), healthIsOff,
             kilometresHead, time, pausedHead, pace, average, pause, resume, finishGold, finish, lookingForYou, noPace, paused("0:48"), xp("25,377"),
             next(level: 62, metres: 820), next(level: 62, metres: 1_240), waiting(level: 62), xpWaiting, lastTime, howFarDidYouGo, ahead(58), ahead(-1_200), ahead(0),
             bothTimes(.running, active: "33:48", all: "35:48"), bothTimes(.walking, active: "33:48", all: "35:48"), discard(.running), discard(.walking), discard(.rowing), discard(.cycling), discard(.swimming), bothTimes(.rowing, active: "33:48", all: "35:48"),
             bothTimes(.cycling, active: "33:48", all: "35:48"), bothTimes(.swimming, active: "33:48", all: "35:48"), swimPace, PaceUnit.kilometresPerHour.unit,
             rpm, next(level: 62, metres: 700, .cycling), distance(13_900, .cycling), distance(3_483, .rowing), averageWatts, wattsHead,
-            runGold, walkGold, outdoors, indoors, evenPace, ghost, eachKilometre, each500, towardsFaster, zone(4), minutes(1_408), checkDistance, keepIt, later, nextKinetic, forge, forgeTitle, skip, kinetics(1), kinetics(9), towards("1,500"), distance(4_180)] + RunPanelCopy.all + RaceWords.all + ExercisePageCopy.all
+            runGold, walkGold, outdoors, indoors, evenPace, ghost, eachKilometre, each500, towardsFaster, zone(4), minutes(1_408), checkDistance, keepIt, later, nextKinetic, forge, forgeTitle, skip, kinetics(1), kinetics(9), towards("1,500"), distance(4_180)]
+        return RunAim.kinds.map(\.name) + RunAim.Choice.allCases.map(title) + own + RunPanelCopy.all + RaceWords.all + ExercisePageCopy.all
     }
 
     public static func registerDisplayStrings() { DisplayCopyRegistry.register(context: "trainRun") { all } }

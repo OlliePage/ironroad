@@ -492,7 +492,7 @@ enum TrainBoards {
             scene.workout.holdLonger(now: TrainFixture.instant.addingTimeInterval(-10))
             return scene
         case .bodyweight, .setsHeart, .setsHeartLost, .setsHeartAsking: return Scene(workout: make([bench, incline(), overhead(), pushUp, rope], threeDone + [[Done(15), Done(16)]]))
-        case .firstTime: return Scene(workout: make([bench, floorPress, overhead(), lateral(), rope], [benchDone, [Done(10), Done(10)]]))
+        case .firstTime, .setRemoved: return Scene(workout: make([bench, floorPress, overhead(), lateral(), rope], [benchDone, [Done(10), Done(10)]]))
         case .firstTimeSum:
             return Scene(workout: make([bench, floorPress, overhead(), lateral(), rope], [benchDone, [Done(10), Done(10)]]), tap: .repetitions(10))
         case .lastOfExercise: return Scene(workout: make(push, [benchDone], rested: 0))
