@@ -22,6 +22,8 @@ struct PhoneRootScreen: View {
     @StateObject private var randomEvents: PhoneRandomEventStore
     @StateObject private var bagStore: PhoneBagStore
     @StateObject private var petStore: PhonePetStore
+    /// Nil while the world is closed, and then nothing says there is one.
+    @State private var bestiary: PhoneBestiaryStore?
     @StateObject private var itemLogStore: PhoneItemLogStore
     /// Owned by the app, which installs the Watch relay on it at launch.
     @ObservedObject private var lampSpends: PhoneLampSpendBook
@@ -214,6 +216,8 @@ struct PhoneRootScreen: View {
         _randomEvents = StateObject(wrappedValue: randomEvents ?? PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
+        _bestiary = State(initialValue: Self.previewsWorld
+            ? PhoneBestiaryStore(settings: settings, demo: runsLiveRefreshes ? nil : BestiaryPresentation.preview) : nil)
         _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
         _lampSpends = ObservedObject(wrappedValue: lampSpends)
         #if DEBUG
@@ -385,7 +389,7 @@ struct PhoneRootScreen: View {
                                                       fight.phase == .idle else { return }
                                                 if node.legIndex == journey.displayedLeg,
                                                    let speciesID = node.speciesToFight(bossDefeated: journey.state?.bossDefeated) {
-                                                    Task { await fight.beginEncounter(speciesID: speciesID) }
+                                                    Task { await fight.beginEncounter(speciesID: speciesID, leg: node.legIndex) }
                                                 } else {
                                                     Task { await journey.tap(node) }
                                                 }
@@ -886,6 +890,7 @@ struct PhoneRootScreen: View {
         shellPresentation
         .environment(place)
         .environment(liveWorkout)
+        .environment(bestiary)
         .environment(\.openConnection, { openConnection() })
         .environment(\.signInHasEnded, settings.signInHasEnded)
         .onChange(of: settings.configurationVersion) {
@@ -1931,7 +1936,21 @@ struct PhoneRootScreen: View {
                     }
                 }
             }
-        case .idle, .walking:
+        case .pile(let pile, let failure):
+            JourneyPileCard(
+                pile: pile, place: journey.title(ofLeg: pile.leg), failure: failure, isWorking: false,
+                pickUp: { Task { await journey.pickUpPile() } }, leave: { Task { await journey.leavePile() } }
+            )
+        case .pickingUp(let pile):
+            JourneyPileCard(
+                pile: pile, place: journey.title(ofLeg: pile.leg), failure: nil, isWorking: true,
+                pickUp: {}, leave: {}
+            )
+        case .idle:
+            if fight.phase == .idle, let pile = journey.pile {
+                JourneyPilePlate(pile: pile, place: journey.title(ofLeg: pile.leg)) { journey.openPile() }
+            }
+        case .walking:
             EmptyView()
         }
     }
@@ -2109,9 +2128,9 @@ struct PhoneRootScreen: View {
 
 /// Joins the journey's walk to the map and the fight, kept apart from
 /// `PhoneRootScreen.body` so its modifier chain stays type-checkable: the
-/// avatar walks whenever the displayed leg moves, and a walk that stops on a
-/// den or boss opens its encounter card, walking on once the card or the
-/// fight has closed.
+/// avatar walks whenever the displayed leg moves, and a walk that stops for a
+/// den, a boss or something met on the road opens its encounter card, walking
+/// on once the card or the fight has closed, unless the fight was lost.
 private struct PhoneJourneyWalkBridge: ViewModifier {
     @ObservedObject var journey: PhoneJourneyStore
     @ObservedObject var fight: PhoneFightCoordinator
@@ -2123,17 +2142,17 @@ private struct PhoneJourneyWalkBridge: ViewModifier {
             .onChange(of: journey.displayedLeg) { oldValue, newValue in
                 legChanged(oldValue, newValue)
             }
-            .onChange(of: journey.waitingEncounter) { _, speciesID in
-                guard let speciesID else { return }
+            .onChange(of: journey.waitingEncounter) { _, waiting in
+                guard let waiting else { return }
                 if fight.phase == .idle {
-                    Task { await fight.beginEncounter(speciesID: speciesID) }
+                    Task { await fight.beginEncounter(speciesID: waiting.speciesID, leg: waiting.leg) }
                 } else {
                     Task { await journey.encounterClosed() }
                 }
             }
-            .onChange(of: fight.phase) { _, phase in
+            .onChange(of: fight.phase) { closed, phase in
                 guard phase == .idle, journey.waitingEncounter != nil else { return }
-                Task { await journey.encounterClosed() }
+                Task { await journey.encounterClosed(knockedOut: closed.isKnockOut) }
             }
             // A knock-out moves the avatar on the server and a win can close the
             // region's boss, so the journey is read again while the ending still

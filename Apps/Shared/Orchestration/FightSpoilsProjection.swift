@@ -13,7 +13,18 @@ import IronroadCore
 /// `session.outcome` straight from the fight it just played. This is the one
 /// place that raw log reaches the screen, so it is the one place that has to
 /// filter it.
+///
+/// Once the server has answered, its own list is shown instead. It rolls for
+/// armour itself, which the phone's log cannot know of, and leaves out what the
+/// log names and the bag was never given (`SQLiteFightStore.submit`).
 public enum FightSpoilsProjection {
+    /// What a win left: the server's list, or the phone's own log in a fight
+    /// the server never heard of.
+    public static func visible(_ played: [ItemStack], credited result: FightResultPayload?) -> [ItemStack] {
+        if case .won(let credited)? = result?.outcome { return visible(credited) }
+        return visible(played)
+    }
+
     /// A win's drops, with any coins stack removed. Every other stack, and
     /// its order, is unchanged.
     public static func visible(_ drops: [ItemStack]) -> [ItemStack] {

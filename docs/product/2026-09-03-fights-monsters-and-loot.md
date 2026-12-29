@@ -29,6 +29,15 @@ been calibrated against real training data.
 > language. The *Run* and *statistics* sections below stand only until
 > `fi-flee`, `fi-damage-skills`, `fi-hit-points` and `fi-telegraph` land.
 
+> **Amended 2026-12-28 (`fi-progression-loot-sources`).** Ollie, 24 September
+> 2026, asked whether monsters and bosses may drop gear that raises real-workout
+> XP: *"monsters & bosses as well as from workouts."* They may: a win can leave a
+> piece of the four lifting outfits, once for each creature a walk meets. Fights
+> still pay no XP themselves, and lamps, XP potions, pets, the Barbells and the
+> Prayer and Endurance gear still never come from one. How it works, and the
+> proposed odds with a worked example:
+> `docs/superpowers/specs/2026-12-28-fight-gear-design.md`.
+
 **Related product authority:** `ironroad-app-spec.md`, especially the
 no-coaching boundary, the fifteen skills, Headline numbers, Drops and the Bag;
 the Energy document for what Energy is and is not; the world contract
@@ -476,6 +485,17 @@ road during the walk. Engage or pass; passing is free and the encounter is gone.
 The roll is keyed to the spend log entry (region seed, leg id, spend ordinal) so
 replay reproduces every encounter and the app's projection rule holds.
 
+**As built (28 December 2026).** One window is one leg: every leg walked rolls
+once, except the road to a den or a boss, where something already waits. The
+encounter interrupts the walk, and comes before whatever the stop itself holds.
+A leg walked again after a knock-out is a new spend, so it rolls again.
+
+**Your former self.** The last leg before a region's boss that does not end at a
+den may hold the traveller as they were 90 days ago instead of its own roll:
+once a region, and only for a player whose total level has risen since. It pays
+the margin and nothing else
+(`docs/superpowers/specs/2026-12-28-former-self-design.md`).
+
 ### Gathering nodes
 
 A second new node kind, **gather**: an orchard, a spring, a herb patch, a
@@ -538,6 +558,13 @@ and dens make the kill counts real numbers. The tell reveal is what turns a
 fight you lost blind into a fight you can read, which is the die, learn, return
 loop the compendium was built for.
 
+**As built (28 December 2026).** It is called the bestiary, and it is the last
+part of the Log's Collections, under the pets. While the world is closed it is
+not there at all. Below the creatures are the kinds of land walked so far, each
+with the skills it follows ("Follows Quads, Calves and Hamstrings."), or a line
+saying that it follows none. The server sends a land only once a leg of it has
+been walked, and nothing says that there are others.
+
 What a species card shows, mapped from the model cards of Baldur's Gate 3:
 
 | Card element | Ironroad |
@@ -564,10 +591,18 @@ Layout is a design task and is not decided here.
 Workouts keep rolling the spec's drop table, and that table may hold anything:
 lamps and XP potions as now, and also gear, food and fight potions. Fights roll
 species drop tables, which hold gear, coins, food, fight potions and cosmetics
-and **never anything that touches the ledger**. No lamp, no XP potion, no
-Barbell-style boost, no pet, ever, from a fight. The free source is restricted;
+and **never anything that pays XP by itself**. No lamp, no XP potion, no
+Barbell, no pet, ever, from a fight. The free source is restricted;
 the effort-priced source is not. That is the same guarantee the spec built with
 session-scaled rolls, restated for a source that has no session.
+
+Since 28 December 2026 a win may also leave a **lifting outfit piece**, which
+raises the XP of workouts done afterwards in it. That is not free either: only a
+creature the road put there counts, once for each walk, and walks are paid for
+with Move Points, which are training. The server rolls for it apart from the
+species table, from `FightGearOdds`. The Leather and Plate pieces that some
+species tables have named since 4 September are from before outfits raised XP;
+where outfits count, the server holds those back, so there is one set of odds.
 
 ### Gear stats
 
@@ -580,7 +615,7 @@ and widens the middle:
 | Appearance | The character | No |
 | Damage, with a type | Weapons, in every fight | No |
 | Defence | Armour, in every fight | No |
-| XP boost | Scoring, as today | Yes, and only ever from the workout route |
+| XP boost | Scoring, as today | Yes. Lifting outfits come from workouts and fights, everything else only from workouts |
 
 An item may carry any combination. "Boss damage" becomes fight damage, since
 there are now things to fight that are not bosses.
@@ -668,6 +703,12 @@ days**, lowest value first, and the pause toggle suspends rot on the same terms
 as decay. All of this is the world map document's design, kept. Only the Energy
 term in death risk is removed, since death is now a fight the user played and
 lost rather than a probability.
+
+**As built (28 December 2026).** A pile can be picked up once the traveller has
+come as far as the leg it lies on. The road only runs forward, so a pile that
+ends up behind them (they woke at a campfire past it, or walked by) stays in
+reach. Picking up takes every pile in reach. The pause toggle does not suspend
+rot yet.
 
 ### Campfires are far from bosses
 
@@ -794,8 +835,9 @@ fixture that beats the Anvil is a fixture that beats the Anvil.
 - **Requirement mapping and spread.** Over the item registry, every item names a
   skill that feeds the statistic it affects, no skill carries more than a
   configurable share of requirements, and no set's pieces all name one skill.
-- **Route disjointness.** No species drop table contains an item with an XP
-  boost stat or a ledger-side consumable.
+- **Route disjointness.** No creature leaves a ledger-side item or a piece of
+  Prayer or Endurance gear, and the only pieces that raise XP are the outfits in
+  `FightGearOdds` (`FightGearTests`).
 - **Escape gate.** Run is locked below the species threshold and its success
   rate is monotone in escape.
 - **Tells.** In every fight log a move that carries a tell is preceded by that
@@ -887,7 +929,9 @@ Numbered on from the world map document's twenty-one.
     signature enforces it.
 23. Fighting never earns XP, a level, a collection log entry, a pet or a
     strength standard.
-24. No item that touches the ledger is ever dropped by a fight.
+24. No item that pays XP by itself is ever dropped by a fight. A lifting outfit
+    piece may be, and raises only the workouts done in it afterwards (amended
+    2026-12-28).
 25. Every weapon and armour piece names one skill and a level to equip; the
     skill feeds the statistic the item affects, and requirements spread across
     skills.
@@ -949,9 +993,6 @@ None of these has evidence behind it and all must be configurable.
 
 ## Open questions
 
-- Whether a wild encounter interrupts the walk animation or waits at the next
-  node. Interrupting is truer to the tall grass; waiting is easier on a
-  projection that must be replayable.
 - Whether dens ever deplete or respawn on a timer. This document says never, on
   the grind precedent; a timer would be a clock in a design that has avoided
   them.

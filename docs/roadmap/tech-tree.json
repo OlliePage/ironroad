@@ -1443,6 +1443,22 @@
       "updated": "2026-10-14"
     },
     {
+      "id": "it-conditioning-flexibility-gear",
+      "area": "items",
+      "title": "Conditioning and Flexibility gear",
+      "status": "blocked",
+      "size": "M",
+      "summary": "The two Health-tracked skills that have no gear. Prayer's and Endurance's 22 pieces are built in in-equipment-xp-loot, with the rules any new piece follows: found only in its own kind of session, paid as worn when the session arrives, part of a scoring version. Conditioning has no approved piece, picture or number. Flexibility's Willow-Weave Wrap, Willow-Weave Trousers and Barefoot Bindings are named in the concept table, and have no approved picture or number.",
+      "depends": [
+        "in-equipment-xp-loot"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-12-28-equipment-xp-loot-design.md"
+      ],
+      "updated": "2026-12-28",
+      "blocker": "Ollie: does Conditioning get an outfit of its own, or do Fellrunner and Tidewalker raise it too; and are the three Flexibility pieces drawn, paying what the Abbey pieces do"
+    },
+    {
       "id": "it-pets-server",
       "area": "items",
       "title": "Skill pets on the server",
@@ -2677,7 +2693,7 @@
       "title": "Death, the pile and the walk back",
       "status": "dark",
       "size": "M",
-      "summary": "Keep three items, four at the Protect Item prayer level, drop the rest at the stage, respawn at the last campfire, rot. The engine, the store and the routes are built, and the fight's last screen shows what was kept and what was left. Nothing on the phone shows where the pile lies or picks it up yet. The pile is still ordered by the old coin price until wd-move-point-economy prices items in Kinetics.",
+      "summary": "Keep three items, four at the Protect Item prayer level, drop the rest at the stage, respawn at the last campfire, rot. The engine, the store and the routes are built, and the fight's last screen shows what was kept and what was left. The map shows where the pile lies, a walk stops at it, and it can be picked up once the traveller has come that far again (built with fi-wild-encounters, not yet compiled). The pile is still ordered by the old coin price until wd-move-point-economy prices items in Kinetics.",
       "depends": [
         "fi-core"
       ],
@@ -2693,22 +2709,24 @@
       "id": "fi-compendium",
       "area": "fights",
       "title": "Compendium and bestiary cards",
-      "status": "paused",
+      "status": "active",
       "size": "M",
-      "summary": "Four reveal states derived from the registry, with creature idle/wind-up drawings as cards. Learned move information and true versioned Max Hit ceilings, not raw offensive scaling stats; retrospective biome explanation after discovery only. The server half is built: the states, the route, the phone's call and the true Max Hit; one kill reveals everything about a boss, five about anything else. The words and rules of every card are built and tested too. Left: the screen, which needs a Mac; the creature drawings (fi-creature-art), with a plain silhouette until then; and the line that explains a biome once it has appeared (decision 34), which the server does not send yet.",
+      "summary": "Four reveal states derived from the registry, with creature idle/wind-up drawings as cards. Learned move information and true versioned Max Hit ceilings, not raw offensive scaling stats; retrospective biome explanation after discovery only. The bestiary is written on iPhone and iPad, in the Log's Collections under the pets, and so is the line saying what a land follows once it has been walked (decision 34). It is there only while the world is open. A plain silhouette stands for every creature until they are drawn (fi-creature-art).",
       "depends": [
         "fi-core",
         "fi-bestiary-max-hit"
       ],
       "evidence": [
         "Apps/Shared/Orchestration/BestiaryPresentation.swift",
+        "Apps/iOS/PhoneBestiaryScreen.swift",
         "Sources/IronroadCore/FightPayloads.swift",
         "Tests/IronroadAppOrchestrationTests/BestiaryPresentationTests.swift",
+        "design/concepts/bestiary/README.md",
         "docs/product/2026-09-03-fights-monsters-and-loot.md"
       ],
-      "updated": "2026-12-22",
-      "branch": "claude/compassionate-meitner-1sjk5z",
-      "pauseReason": "Every card's words and rules are built and tested. The screen needs a Mac: it goes in the Log's Collections tab and can be drawn from BestiaryPresentation.preview."
+      "updated": "2026-12-28",
+      "branch": "claude/fi-compendium",
+      "session": "claude/fi-compendium — The bestiary's screen in the Log's Collections, and the server's line about a biome"
     },
     {
       "id": "fi-gathering",
@@ -2777,9 +2795,9 @@
       "id": "fi-wild-encounters",
       "area": "fights",
       "title": "Wild encounters",
-      "status": "designed",
+      "status": "active",
       "size": "S",
-      "summary": "The per-leg roll off the spend-log entry that interrupts the walk with a lesser species of the biome, reproducible on replay; the engine's roll exists, the wiring into the spend does not.",
+      "summary": "The per-leg roll off the spend-log entry that interrupts the walk with a lesser species of the biome, reproducible on replay; built: every leg walked rolls once, except the road to a den or a boss, on a walk's answer and again on the next read.",
       "depends": [
         "fi-core",
         "wd-nodes"
@@ -2788,7 +2806,8 @@
         "docs/product/2026-09-03-fights-monsters-and-loot.md",
         "docs/superpowers/plans/2026-12-22-next-features/wild.md"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-28",
+      "session": "claude/fi-wild-encounters — The roll on every leg walked, on the arrival and after a lost answer; and the way back to a dropped pile"
     },
     {
       "id": "fi-open-encounter",
@@ -4319,10 +4338,11 @@
         "wd-scene-motion",
         "qa-live-render-budget",
         "qa-content-complete",
-        "fi-former-self"
+        "fi-former-self",
+        "fi-former-self-art"
       ],
       "evidence": [],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28"
     },
     {
       "id": "go-friends",
@@ -5449,12 +5469,13 @@
         "it-diaries",
         "it-pets",
         "wd-audio",
-        "fi-compendium"
+        "fi-compendium",
+        "it-conditioning-flexibility-gear"
       ],
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-12-22",
+      "updated": "2026-12-28",
       "releaseRequired": true
     },
     {
@@ -5479,7 +5500,7 @@
       "id": "qa-two-user-isolation",
       "area": "quality",
       "title": "Two-account isolation across the whole game",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Two independent users: ingest/history/XP, journey/spends, fights, bag/pile, drops, pets, outbox/tokens, export and deletion. Cross-user ids/credentials cannot read or mutate another account. Signing out clears what the phone and Watch hold, except unsent progress, which waits for the same person; the friends page is the one deliberate read across accounts, of levels only; dev fixtures/reset cannot expose or mutate production.",
       "depends": [
@@ -5495,7 +5516,8 @@
         "docs/superpowers/plans/2026-12-22-next-features/isolation.md"
       ],
       "updated": "2026-12-28",
-      "releaseRequired": true
+      "releaseRequired": true,
+      "session": "claude/qa-two-user-isolation — Proof that two players on one server never see or change each other's data: every route, every table, and the phone's kept data"
     },
     {
       "id": "pl-friend-build",
@@ -6187,13 +6209,15 @@
       "title": "Versioned equipment XP and workout loot",
       "status": "active",
       "size": "L",
-      "summary": "E2: what the gear engine does not cover yet. The lifting half (gear counts for the next workout, one saved roll per workout, history kept) is built in it-progression-contracts and on by default since it-lifting-outfits, which also settled what runs, rides and rows pay leg, back and core skills. Left here: gear and finds for Endurance, Conditioning, Flexibility and Prayer, and the new pet rule (EP2: level 99 never guarantees a pet).",
+      "summary": "E2: what the gear engine does not cover yet. The lifting half (gear counts for the next workout, one saved roll per workout, history kept) is built in it-progression-contracts and on by default since it-lifting-outfits, which also settled what runs, rides and rows pay leg, back and core skills. Here: the 22 approved pieces that raise Prayer and Endurance XP, found only in that skill's own kind of session, and the new pet rule (EP2: level 99 never guarantees a pet). Conditioning and Flexibility gear is it-conditioning-flexibility-gear.",
       "depends": [
         "it-progression-contracts",
         "it-lifting-outfits"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
+        "Tests/IronroadPersistenceTests/SkillGearPersistenceTests.swift",
+        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md",
+        "docs/superpowers/specs/2026-12-28-equipment-xp-loot-design.md"
       ],
       "updated": "2026-12-28",
       "session": "claude/in-equipment-xp-loot — Pets are never certain at 99, and Prayer and Endurance get the approved gear and finds"
@@ -6242,7 +6266,7 @@
       "id": "fi-progression-loot-sources",
       "area": "fights",
       "title": "Fight and boss progression loot policy",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "E6 later: normal fights and bosses are loot sources; decide future-workout-XP gear eligibility and encounter gating while retaining no direct combat XP. Ollie 24 Sep: monsters and bosses may drop gear that boosts workout XP, as well as workouts; this reverses the 4 Sep fight design's rule. Still no direct combat XP. The same answer asks for the fights and item documents to be amended first, and no kill odds are on record for gear that raises XP.",
       "depends": [
@@ -6252,7 +6276,8 @@
         "docs/product/2026-09-24-owner-answers.md",
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28",
+      "session": "claude/fi-progression-loot-sources — what fights may drop that raises workout XP, how often, and the server's roll for it"
     },
     {
       "id": "fi-aura-sight",
@@ -6299,18 +6324,36 @@
       "id": "fi-former-self",
       "area": "fights",
       "title": "Your former self: a boss built from your own record",
-      "status": "open",
+      "status": "active",
       "size": "M",
-      "summary": "Saved idea, approved in principle by Ollie on 3 October 2026. A boss on the road that is your own traveller as you were 90 days ago, built from your levels, gear and hit points on that date. Beating it is proof of progress drawn from your own record. It reads only the smoothed record of months, never a session, so it keeps the rest-day rule. Levels can be worked out for a past date, but worn gear is overwritten in place, so a record of it has to start 90 days before the first one appears (fi-worn-gear-record). Design still to do: what happens when you are weaker than 90 days ago (after a layoff), how often it appears, and its reward.",
+      "summary": "A boss on the road that is your own traveller as you were 90 days ago, with the hit points, accuracy, defence, armour and weapon of that day. Once a region, on the last leg before its boss that does not end at a den, and only when your total level has risen since. Beating it gives the margin, on the ending and in the bestiary, and no loot. The first can be met on 24 March 2027, 90 days after the server began to keep what each player wears. Ollie approved the idea on 3 October 2026; Claude answered its open questions on 28 December and Ollie may change them. It stands as the plain silhouette until fi-former-self-art.",
       "depends": [
         "fi-bosses",
         "fi-e2e",
         "fi-worn-gear-record"
       ],
       "evidence": [
-        "docs/product/2026-10-03-former-self-boss.md"
+        "docs/product/2026-10-03-former-self-boss.md",
+        "docs/superpowers/specs/2026-12-28-former-self-design.md"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28",
+      "session": "claude/fi-former-self-boss — Your former self as a boss on the road, from your own record of 90 days ago"
+    },
+    {
+      "id": "fi-former-self-art",
+      "area": "fights",
+      "title": "Your former self, drawn in what you wore",
+      "status": "designed",
+      "size": "S",
+      "summary": "Your former self fights today as the plain silhouette, because the traveller has never been drawn in the fight's style. Once that drawing exists (ch-fight-treatment), draw it as the opponent, facing the player, in the gear the fight keeps for that day. The fight already carries the weapon; it needs the armour pieces by slot as well, which the worn gear record holds. No new creature art.",
+      "depends": [
+        "fi-former-self",
+        "ch-fight-treatment"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-12-28-former-self-design.md"
+      ],
+      "updated": "2026-12-28"
     },
     {
       "id": "fi-worn-gear-record",
@@ -13741,17 +13784,18 @@
       "id": "pl-train-tonight",
       "area": "platform",
       "title": "Tonight's pieces of Train, joined and tested once",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "One branch for everything written side by side on the evening of 28 December 2026, with one build and one sweep of tests before its release.",
       "depends": [
         "pl-train-mends"
       ],
       "evidence": [
-        "docs/operations/2026-12-28-train-v55-note.md"
+        "docs/operations/2026-12-28-train-v55-note.md",
+        "https://github.com/OlliePage/ironroad/pull/570",
+        "teardown 2026-12-28: kept resources — Its photographs are still being compared with the drawings, and its worktree holds Ollie's answers"
       ],
-      "updated": "2026-12-28",
-      "branch": "claude/pl-train-tonight"
+      "updated": "2026-12-28"
     },
     {
       "id": "pl-train-playable-releases",

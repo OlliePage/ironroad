@@ -269,8 +269,11 @@ struct SkillsAPIClient: Sendable {
     /// Issues the seed, which opens the encounter (decision 10). The header
     /// tells the server this build understands `409 encounter_open`; without
     /// it an older build is handed the open encounter back instead.
-    func openFight(speciesID: String) async throws -> FightOpenResult {
-        var request = try writeRequest(path: ["fights"], method: "POST", body: FightOpenRequest(speciesID: speciesID))
+    /// `leg` is where the card opened, which is where a lost fight leaves the pile.
+    func openFight(speciesID: String, leg: Int? = nil) async throws -> FightOpenResult {
+        var request = try writeRequest(
+            path: ["fights"], method: "POST", body: FightOpenRequest(speciesID: speciesID, leg: leg)
+        )
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Encounters")
         request.setValue(Self.playableFightRules, forHTTPHeaderField: CombatRules.clientVersionHeader)
         do {

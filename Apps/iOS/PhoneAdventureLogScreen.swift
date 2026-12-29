@@ -34,6 +34,7 @@ struct PhoneAdventureLogScreen: View {
     private let isActive: Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(LiveWorkoutStore.self) private var liveWorkout: LiveWorkoutStore?
+    @Environment(PhoneBestiaryStore.self) private var bestiary: PhoneBestiaryStore?
     @State private var isMounted = false
     @State private var managedRefreshTask: Task<Void, Never>?
     /// What is open. The shell shares it with the iPad's page, so a window
@@ -249,7 +250,8 @@ struct PhoneAdventureLogScreen: View {
     private func refreshCollections() async {
         async let petRefresh: Void? = pets?.refresh()
         async let itemRefresh: Void? = itemLog?.refresh()
-        _ = await (petRefresh, itemRefresh)
+        async let bestiaryRefresh: Void? = bestiary?.refresh()
+        _ = await (petRefresh, itemRefresh, bestiaryRefresh)
     }
 
     @ViewBuilder

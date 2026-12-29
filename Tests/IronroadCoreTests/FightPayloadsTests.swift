@@ -58,6 +58,19 @@ struct FightPayloadsTests {
         #expect(String(data: try APIJSONCoding.encode(WornSlotUpdateRequest(itemID: nil)), encoding: .utf8) == #"{"itemID":null}"#)
     }
 
+    @Test("Only land already walked says what it follows, in the names the skills go by")
+    func landsWalked() throws {
+        #expect(Compendium.build(records: []).biomes == [])
+        #expect(Compendium.build(records: [], walkedRegionIDs: ["lowlands", "nowhere"]).biomes == [
+            BiomeNotePayload(id: "lowland_moor", name: "Lowland moor", line: "Follows no skill. It is there for everyone.")
+        ])
+        func line(_ id: String) throws -> String {
+            BiomeNotePayload(try #require(WorldRegistry.biomes.first { $0.id == id })).line
+        }
+        #expect(try line("still_grove") == "Follows Prayer and Flexibility.")
+        #expect(try line("pine_scarp") == "Follows Quads, Calves and Hamstrings.")
+    }
+
     @Test("Reveal states follow the counts and the threshold")
     func revealStates() {
         let threshold = CombatRules.default.killedRepeatedlyThreshold
@@ -272,13 +285,14 @@ struct FightPayloadsTests {
     @Test("The current decoder reads an old server's compendium, and one without the retired keys")
     func currentPhoneDecodesEitherServer() throws {
         let anvil = SpeciesRegistry.species("anvil")!
+        let weakness = try #require(anvil.weakness)
         let oldServer = PreCeilingCompendium(
             records: [PreCeilingCompendium.Record(
                 speciesID: "anvil", art: anvil.art, isBoss: true, revealState: .killed,
                 fought: 1, killed: 1, killedYou: 0,
                 card: PreCeilingCompendium.Card(
                     name: anvil.name, kind: anvil.kind, tier: anvil.tier, lean: anvil.lean,
-                    weakness: anvil.weakness, resistances: anvil.resistances, maxHit: anvil.maxHit,
+                    weakness: weakness, resistances: anvil.resistances, maxHit: anvil.maxHit,
                     accuracy: anvil.accuracy, defence: anvil.defence, hitPoints: anvil.hitPoints,
                     escapeThreshold: anvil.escapeThreshold,
                     moves: anvil.moves.map { PreCeilingCompendium.Move(name: $0.name, power: $0.power, tell: nil) },
@@ -295,7 +309,7 @@ struct FightPayloadsTests {
 
         let withoutRetiredKeys = SpeciesCardPayload(
             name: anvil.name, kind: anvil.kind, tier: anvil.tier, lean: anvil.lean,
-            weakness: anvil.weakness, resistances: anvil.resistances, accuracy: anvil.accuracy,
+            weakness: weakness, resistances: anvil.resistances, accuracy: anvil.accuracy,
             defence: anvil.defence, hitPoints: anvil.hitPoints, escapeThreshold: anvil.escapeThreshold,
             ceiling: MaxHit.ceiling(of: anvil),
             moves: anvil.moves.map { BestiaryMovePayload(name: $0.name, tell: nil, ceiling: nil) },

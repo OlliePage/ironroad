@@ -47,17 +47,29 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
     /// default today) falls back to a lamp, so an event node always pays
     /// something even before the seam is wired.
     let grantClueScroll: (@Sendable (_ db: Database, _ user: UserID, _ at: Date, _ sourceRef: String) throws -> String?)?
+    /// What the player weighed on a date, for a former self's hit points.
+    let bodyMassResolver: ProjectionBodyMassResolver
 
     public init(
         database: IronroadDatabase,
         constants: Journey.Constants = .default,
         nodeRules: JourneyNodeRules = .default,
-        grantClueScroll: (@Sendable (_ db: Database, _ user: UserID, _ at: Date, _ sourceRef: String) throws -> String?)? = nil
+        grantClueScroll: (@Sendable (_ db: Database, _ user: UserID, _ at: Date, _ sourceRef: String) throws -> String?)? = nil,
+        bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil }
     ) {
         self.database = database
         self.constants = constants
         self.nodeRules = nodeRules
         self.grantClueScroll = grantClueScroll
+        self.bodyMassResolver = bodyMassResolver
+    }
+
+    public func walkedRegionIDs(for user: UserID) async throws -> Set<String> {
+        try await database.writer.read { db in
+            try String.fetchSet(
+                db, sql: "SELECT DISTINCT region_id FROM journey_spend WHERE user_id = ?", arguments: [user.rawValue]
+            )
+        }
     }
 
     public func state(for user: UserID) async throws -> JourneyStatePayload {
@@ -72,7 +84,8 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             let bossDefeated = try self.readBossDefeated(db, regionID: Self.currentRegionID, for: user)
             return self.state(
                 regionID: Self.currentRegionID, awards: awards, spends: spends,
-                standing: standing, bossDefeated: bossDefeated, recentGathers: recentGathers
+                standing: standing, bossDefeated: bossDefeated, recentGathers: recentGathers,
+                recentEncounters: try self.lastWalkEncounters(db, regionID: Self.currentRegionID, for: user)
             )
         }
     }
@@ -157,7 +170,8 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         spends: [Journey.Spend],
         standing: Journey.Standing,
         bossDefeated: Bool?,
-        recentGathers: [JourneyRecentGatherPayload]? = nil
+        recentGathers: [JourneyRecentGatherPayload]? = nil,
+        recentEncounters: [JourneyRecentEncounterPayload]? = nil
     ) -> JourneyStatePayload {
         let balance = Journey.balance(awards: awards, spends: spends)
         let spendable = constants.movePointsPerLeg > 0
@@ -171,7 +185,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             recentGathers: recentGathers,
             lastSpendOrdinal: spends.map(\.ordinal).max() ?? 0,
             movePointsPerLeg: constants.movePointsPerLeg,
-            bossDefeated: bossDefeated
+            bossDefeated: bossDefeated, recentEncounters: recentEncounters
         )
     }
 
@@ -180,19 +194,26 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
     /// Runs every leg's behaviour, in order, and builds the wire-facing
     /// arrival list. Pure orchestration: each behaviour's own persistence
     /// and once-only enforcement lives in `runBehaviour` and the helpers
-    /// below it.
+    /// below it. A wild encounter is only told, never recorded.
     private func runArrivalBehaviours(
         _ db: Database, regionID: String, legs: [Int], ordinal: Int64, at date: Date,
         for user: UserID
     ) throws -> [JourneyArrivalPayload] {
         var arrivals: [JourneyArrivalPayload] = []
         arrivals.reserveCapacity(legs.count)
+        let formerSelf = try self.formerSelf(db, for: user)
         for leg in legs {
             let kind = constants.nodeKind(regionID: regionID, leg: leg) ?? .waypoint
             let outcome = try runBehaviour(
                 db, kind: kind, regionID: regionID, leg: leg, ordinal: ordinal, at: date, for: user
             )
-            arrivals.append(JourneyArrivalPayload(leg: leg, kind: kind.rawValue, outcome: outcome))
+            // It waits there, so nothing else steps out on that leg.
+            let wild: SpeciesID? = leg == formerSelf?.leg
+                ? FormerSelf.speciesID
+                : Journey.wildEncounter(regionID: regionID, leg: leg, ordinal: ordinal, constants: constants)
+            arrivals.append(JourneyArrivalPayload(
+                leg: leg, kind: kind.rawValue, outcome: outcome, wildSpeciesID: wild?.rawValue
+            ))
         }
         return arrivals
     }
@@ -381,6 +402,34 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         return count > 0
     }
 
+    /// Where the traveller stands now, for a store that needs to know it
+    /// inside its own transaction (`SQLiteFightStore`, for the pile).
+    func standing(_ db: Database, in regionID: String, for user: UserID) throws -> Journey.Standing {
+        Journey.standing(
+            in: regionID, spends: try readSpends(db, for: user),
+            rests: try readRests(db, for: user), knockOuts: try readKnockOuts(db, for: user)
+        )
+    }
+
+    /// What the latest walk met, rolled again from its own row, so a phone
+    /// whose spend answer was lost still meets it. Nil when it met nothing, or
+    /// walked another region.
+    private func lastWalkEncounters(
+        _ db: Database, regionID: String, for user: UserID
+    ) throws -> [JourneyRecentEncounterPayload]? {
+        guard let walk = try journeyLastWalk(db, for: user), walk.regionID == regionID else { return nil }
+        let formerSelf = try self.formerSelf(db, for: user)
+        let met = Journey.arrivals(from: walk.fromLeg, to: walk.toLeg).compactMap { leg -> JourneyRecentEncounterPayload? in
+            let wild: SpeciesID? = leg == formerSelf?.leg
+                ? FormerSelf.speciesID
+                : Journey.wildEncounter(regionID: regionID, leg: leg, ordinal: walk.ordinal, constants: constants)
+            return wild.map {
+                JourneyRecentEncounterPayload(leg: leg, speciesID: $0.rawValue, spendOrdinal: walk.ordinal)
+            }
+        }
+        return met.isEmpty ? nil : met
+    }
+
     /// Every campfire rest, in every region: `Journey.standing` picks out the
     /// region it is asked about.
     private func readRests(_ db: Database, for user: UserID) throws -> [Journey.Rest] {
@@ -539,5 +588,32 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
                 cost: row["cost"], spentAt: Date(timeIntervalSince1970: row["spent_at"])
             )
         }
+    }
+}
+
+/// One row of `journey_spend`, as the ground it crossed: every leg after
+/// `fromLeg`, up to and including `toLeg`.
+struct JourneyWalkRow: Sendable, Equatable {
+    let ordinal: Int64
+    let regionID: String
+    let fromLeg: Int
+    let toLeg: Int
+    let spentAt: Date
+}
+
+/// The player's latest walk, or their latest by `time` when one is given.
+/// Shared with `SQLiteFightStore`, which works out from it where a fight is.
+func journeyLastWalk(_ db: Database, by time: Double? = nil, for user: UserID) throws -> JourneyWalkRow? {
+    try Row.fetchOne(
+        db,
+        sql: """
+            SELECT ordinal, region_id, from_leg, to_leg, spent_at FROM journey_spend
+            WHERE user_id = ? AND (? IS NULL OR spent_at <= ?)
+            ORDER BY ordinal DESC LIMIT 1
+            """,
+        arguments: [user.rawValue, time, time]
+    ).map {
+        JourneyWalkRow(ordinal: $0["ordinal"], regionID: $0["region_id"], fromLeg: $0["from_leg"], toLeg: $0["to_leg"],
+                       spentAt: Date(timeIntervalSince1970: $0["spent_at"]))
     }
 }

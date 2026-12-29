@@ -2092,10 +2092,12 @@ public enum WebhookRouter {
             guard let rules = clientFightRules(request) else { return rulesUnsupported() }
             do {
                 let data = try await collectFightBody(request)
-                let open = try decodeExactJSON(FightOpenRequest.self, from: data, keys: ["speciesID"])
+                let open = try decodeExactJSON(
+                    FightOpenRequest.self, from: data, keys: ["speciesID"], optionalKeys: ["leg"]
+                )
                 let user = caller.user
                 switch try await fights.open(
-                    speciesID: SpeciesID(rawValue: open.speciesID),
+                    speciesID: SpeciesID(rawValue: open.speciesID), onLeg: open.leg,
                     levelsBySkill: try await levels(for: user),
                     bodyMassKilograms: try await fightBodyMass(for: user), rules: rules,
                     seed: seedGenerator(), at: now(), for: user
@@ -2248,7 +2250,11 @@ public enum WebhookRouter {
             }
             do {
                 let records = try await fights.records(for: caller.user)
-                return try apiJSONResponse(.ok, Compendium.build(records: records))
+                let walked = try await journey?.walkedRegionIDs(for: caller.user) ?? []
+                let formerSelves = try await fights.formerSelves(for: caller.user)
+                return try apiJSONResponse(.ok, Compendium.build(
+                    records: records, walkedRegionIDs: walked, outfits: outfits, formerSelves: formerSelves
+                ))
             } catch {
                 logger.error("Could not read fight records", metadata: ["error": .string(String(describing: error))])
                 return apiError(.serviceUnavailable, code: "service_unavailable",

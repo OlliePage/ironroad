@@ -11,6 +11,8 @@ public struct BestiaryPresentation: Sendable, Equatable {
     public struct InvalidPayload: Error, Equatable {}
 
     public static let title = "Bestiary"
+    /// Over the lines for the former selves beaten.
+    public static let formerSelvesTitle = "Your former selves"
     private static let unknown = "?"
 
     public struct Slot: Sendable, Equatable, Identifiable {
@@ -81,7 +83,7 @@ public struct BestiaryPresentation: Sendable, Equatable {
             progress = known || record.isBoss
                 ? nil : "\(CountFormat.whole(record.killed)) / \(CountFormat.whole(winsNeeded)) wins to learn the rest"
             moves = card.moves.map { Move($0, known: known) }
-            drops = Drops(card, state: record.revealState)
+            drops = Drops(card, state: record.revealState, isBoss: record.isBoss)
         }
 
         var visibleText: [String] {
@@ -129,8 +131,10 @@ public struct BestiaryPresentation: Sendable, Equatable {
         /// Stands in for the rows when there are none: "?" before the first
         /// win, "None yet" after it, "None" for a creature that drops nothing.
         public let note: String?
+        /// Beside armour that a win over the same creature may not leave again.
+        public let gearNote: String?
 
-        init(_ card: SpeciesCardPayload, state: RevealState) {
+        init(_ card: SpeciesCardPayload, state: RevealState, isBoss: Bool) {
             let table = card.dropTable?.entries ?? []
             var rows = table.compactMap { Drop($0.itemID, entry: $0, isSeen: card.dropsSeen.contains($0.itemID)) }
             // A find that has since left the table stays: no state takes away
@@ -138,6 +142,10 @@ public struct BestiaryPresentation: Sendable, Equatable {
             for itemID in card.dropsSeen where !table.contains(where: { $0.itemID == itemID }) {
                 if let find = Drop(itemID, entry: nil, isSeen: true) { rows.append(find) }
             }
+            let gear = (card.gear ?? []).compactMap { Drop($0, seen: card.dropsSeen) }
+            rows += gear
+            // A boss is only ever beaten once.
+            gearNote = gear.isEmpty || isBoss ? nil : BestiaryPresentation.gearNote
             self.rows = rows
             title = state == .killed ? "Drops seen" : "Drops"
 
@@ -156,6 +164,7 @@ public struct BestiaryPresentation: Sendable, Equatable {
         var visibleText: [String] {
             var text = [title] + rows.flatMap(\.visibleText)
             if let note { text.append(note) }
+            if let gearNote { text.append(gearNote) }
             return text
         }
     }
@@ -183,6 +192,17 @@ public struct BestiaryPresentation: Sendable, Equatable {
             self.isSeen = isSeen
         }
 
+        /// "Any Leather piece", under the picture of the first this build
+        /// knows. Nil when it knows none of them.
+        init?(_ gear: GearChancePayload, seen: [ItemID]) {
+            guard let first = gear.itemIDs.first(where: { ItemCatalog.item($0) != nil }) else { return nil }
+            itemID = first
+            name = "Any \(gear.grade) piece"
+            quantity = "1"
+            rate = Self.percentage(perMille: gear.perMille)
+            isSeen = gear.itemIDs.contains(where: seen.contains)
+        }
+
         private static func percentage(perMille: Int) -> String {
             let tenths = perMille % 10
             return tenths == 0 ? "\(perMille / 10)%" : "\(perMille / 10).\(tenths)%"
@@ -193,17 +213,29 @@ public struct BestiaryPresentation: Sendable, Equatable {
 
     /// One for each creature, in the book's own order: see `place(of:)`.
     public let slots: [Slot]
+    /// The kinds of land walked so far, each in the server's own words. Empty
+    /// before the first walk and from a server too old to say.
+    public let lands: [BiomeNotePayload]
+    public static let landsTitle = "Lands you have walked"
+    public static let movesTitle = "Moves"
+    /// `FightGearOdds` is rolled once for each creature a walk meets.
+    static let gearNote = "Armour falls only from the first one you beat on each journey."
+    /// One line for each former self beaten, the latest first. Empty until the
+    /// first, and the book then says nothing of them: they are not a slot to
+    /// fill, and meeting one is not announced.
+    public let formerSelves: [String]
 
     public var metCount: Int { slots.filter { $0.card != nil }.count }
     public var metText: String { "\(metCount) / \(slots.count) MET" }
 
     /// Rejects what the server never sends and the book could not show
-    /// honestly: a creature listed twice, a card that holds more or less than
-    /// its state has earned, or a drop that could not happen. A Max Hit is no
-    /// reason to reject one: an older server sends none, and when they start
-    /// is a fight rule.
+    /// honestly: a creature or a land listed twice, a card that holds more or
+    /// less than its state has earned, or a drop that could not happen. A Max
+    /// Hit is no reason to reject one: an older server sends none, and when
+    /// they start is a fight rule.
     public static func validate(_ payload: CompendiumPayload) throws {
         guard Set(payload.records.map(\.speciesID)).count == payload.records.count,
+              Set((payload.biomes ?? []).map(\.id)).count == (payload.biomes ?? []).count,
               payload.records.allSatisfy(cardMatchesState),
               payload.records.allSatisfy({ $0.card?.dropTable?.entries.allSatisfy(canHappen) ?? true })
         else { throw InvalidPayload() }
@@ -213,6 +245,9 @@ public struct BestiaryPresentation: Sendable, Equatable {
         let state = record.revealState
         guard let card = record.card else { return state == .undiscovered }
         let known = state == .killedRepeatedly
+        if let gear = card.gear {
+            guard known, gear.allSatisfy({ (1...1_000).contains($0.perMille) }) else { return false }
+        }
         return state != .undiscovered
             && (state >= .killed || card.dropsSeen.isEmpty)
             && (known || card.moves.allSatisfy { $0.tell == nil })
@@ -229,6 +264,10 @@ public struct BestiaryPresentation: Sendable, Equatable {
         slots = payload.records
             .sorted { Self.place(of: $0) < Self.place(of: $1) }
             .map { Slot($0, winsNeeded: payload.killedRepeatedlyThreshold) }
+        lands = payload.biomes ?? []
+        formerSelves = (payload.formerSelves ?? []).sorted { $0.beatenAt > $1.beatenAt }.map {
+            FightCopy.formerSelfMargin(totalLevel: $0.totalLevel, totalLevelNow: $0.totalLevelNow)
+        }
     }
 
     /// Where a creature stands in the book: a hash of its id, so it keeps one
@@ -240,8 +279,8 @@ public struct BestiaryPresentation: Sendable, Equatable {
         FNV1a64.hash(record.speciesID.utf8)
     }
 
-    /// For drawing the screen without a server: a creature in each state and a
-    /// beaten boss. The counts are made up.
+    /// For drawing the screen without a server: a creature in each state, a
+    /// beaten boss and the Lowlands walked. The counts are made up.
     public static let preview = book([
         SpeciesRecordCounts(speciesID: "anvil", fought: 3, killed: 1, killedYou: 2, dropsSeen: ["iron_maul", "stew"]),
         SpeciesRecordCounts(speciesID: "moor_bandit", fought: 2, killed: 0, killedYou: 1, dropsSeen: []),
@@ -254,20 +293,26 @@ public struct BestiaryPresentation: Sendable, Equatable {
     /// creature's card when it is first met, after a win and fully known.
     public static func registerDisplayStrings() {
         DisplayCopyRegistry.register(context: "bestiary") {
-            let books = [0, 1, CombatRules.default.killedRepeatedlyThreshold].map { won in
-                book(SpeciesRegistry.all.map {
+            let books = [0, 1, CombatRules.default.killedRepeatedlyThreshold].flatMap { won in
+                let counts = SpeciesRegistry.all.map {
                     SpeciesRecordCounts(speciesID: $0.id, fought: won + 1, killed: won, killedYou: 1, dropsSeen: [])
-                })
+                }
+                return [book(counts), book(counts, outfits: nil)]
             }
             let words = books.flatMap { [$0.metText] + $0.slots.flatMap(\.visibleText) }
-            return [title] + Set(words).sorted()
+            return [title, landsTitle, movesTitle, formerSelvesTitle] + Set(words).sorted()
+        }
+        // A table of its own: these name skills, which the fight's words, and
+        // so the bestiary's, may not (the world contract, 9.4 as amended).
+        DisplayCopyRegistry.register(context: "biomes") {
+            WorldRegistry.biomes.map { BiomeNotePayload($0) }.flatMap { [$0.name, $0.line] }
         }
     }
 
     /// `Compendium.build` makes nothing `validate` rejects; the tests build
     /// every creature in every state.
-    private static func book(_ counts: [SpeciesRecordCounts]) -> BestiaryPresentation {
-        try! BestiaryPresentation(payload: Compendium.build(records: counts))
+    private static func book(_ counts: [SpeciesRecordCounts], outfits: OutfitLadder? = .live) -> BestiaryPresentation {
+        try! BestiaryPresentation(payload: Compendium.build(records: counts, walkedRegionIDs: ["lowlands"], outfits: outfits))
     }
 }
 

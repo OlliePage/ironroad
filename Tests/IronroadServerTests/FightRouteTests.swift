@@ -27,6 +27,7 @@ struct FightRouteTests {
         private(set) var submitted: [(Int64, [FightPlay], String)] = []
         var submission: FightSubmission = .rejected(.notFound)
         var openState: Bool?
+        var openedLegs: [Int?] = []
         /// When set, every open is refused as this encounter still being open.
         var stillOpen: FightTicket?
         /// When set, every open is refused as a boss this player has beaten.
@@ -51,13 +52,14 @@ struct FightRouteTests {
             return FightTicket(fightID: fightID, input: input, species: SpeciesRegistry.species(speciesID)!)
         }
 
-        func open(speciesID: SpeciesID, levelsBySkill: [Skill: Int], bodyMassKilograms: Double?, rules: CombatRules, seed: UInt64,
+        func open(speciesID: SpeciesID, onLeg leg: Int?, levelsBySkill: [Skill: Int], bodyMassKilograms: Double?, rules: CombatRules, seed: UInt64,
                   at date: Date, for user: UserID) async throws -> FightOpening {
             guard SpeciesRegistry.species(speciesID) != nil else { return .unknownSpecies }
             if let stillOpen { return .encounterOpen(stillOpen) }
             if bossBeaten { return .bossDefeated }
             if unplayable { throw FightOpenError.unplayable(.missingMaxHitByAttack) }
             opened.append((speciesID, seed, date))
+            openedLegs.append(leg)
             openedBodyMass.append(bodyMassKilograms)
             openedRules.append(rules.schemaVersion)
             return .opened(Self.ticket(species: speciesID, seed: seed, levelsBySkill: levelsBySkill, rules: rules))
@@ -89,6 +91,11 @@ struct FightRouteTests {
         func records(for user: UserID) async throws -> [SpeciesRecordCounts] {
             recordCounts
         }
+
+        static let beatenFormerSelf = FormerSelfRecordPayload(
+            totalLevel: 512, totalLevelNow: 553, beatenAt: Date(timeIntervalSince1970: 1_809_172_800))
+
+        func formerSelves(for user: UserID) async throws -> [FormerSelfRecordPayload] { [Self.beatenFormerSelf] }
     }
 
     /// Every player weighs `kilograms`, as the seven-day average reports it.
@@ -103,8 +110,23 @@ struct FightRouteTests {
         }
     }
 
+    /// Every player has walked `regions`, and nothing more is asked.
+    private struct WalkedJourney: JourneyStore {
+        let regions: Set<String>
+        func walkedRegionIDs(for user: UserID) async throws -> Set<String> { regions }
+        func state(for user: UserID) async throws -> JourneyStatePayload {
+            JourneyStatePayload(balance: 0, position: 0, regionID: "lowlands", spendable: 0)
+        }
+        func spend(regionID: String, fromLeg: Int?, toLeg: Int, ordinal: Int64, at date: Date,
+                   for user: UserID) async throws -> JourneySpendResult {
+            Issue.record("no fight route walks")
+            return .unknownRegion
+        }
+    }
+
     private func makeApplication(
-        fights: (any FightStore)?, bodyMass: (any BodyMassStore)? = nil, xpStore: any SkillXPStore = InMemorySkillXPStore()
+        fights: (any FightStore)?, bodyMass: (any BodyMassStore)? = nil, journey: (any JourneyStore)? = nil,
+        xpStore: any SkillXPStore = InMemorySkillXPStore()
     ) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
@@ -121,6 +143,7 @@ struct FightRouteTests {
             appWriteAPIKey: Self.writeKey,
             bodyMass: bodyMass,
             fights: fights,
+            journey: journey,
             seedGenerator: { 0xDEAD_BEEF },
             now: { Self.instant }
         ))
@@ -189,6 +212,21 @@ struct FightRouteTests {
         }
         #expect(await store.openedBodyMass == [160])
         #expect(await store.previewedBodyMass == [160])
+    }
+
+    @Test("The leg the phone names reaches the store, and an older phone names none")
+    func openOnALeg() async throws {
+        let store = RecordingFightStore()
+        try await makeApplication(fights: store).test(.router) { client in
+            for body in [#"{"speciesID":"anvil","leg":7}"#, #"{"speciesID":"anvil"}"#] {
+                try await client.execute(
+                    uri: "/fights", method: .post, headers: Self.encounterAware, body: ByteBuffer(string: body)
+                ) { response in
+                    #expect(response.status == .created)
+                }
+            }
+        }
+        #expect(await store.openedLegs == [7, nil])
     }
 
     @Test("Opening needs the write key, issues the seed and snapshots the inputs")
@@ -313,6 +351,20 @@ struct FightRouteTests {
                 let compendium = try Self.decode(response.body, as: CompendiumPayload.self)
                 #expect(compendium.encounteredCount == 1)
                 #expect(compendium.records.first { $0.speciesID == "anvil" }?.revealState == .killedRepeatedly)
+                #expect(compendium.formerSelves == [RecordingFightStore.beatenFormerSelf])
+            }
+        }
+    }
+
+    @Test("The records say what a land follows once it has been walked, and not a word before",
+          arguments: [[], ["lowlands"]] as [Set<String>])
+    func recordsExplainWalkedLand(regions: Set<String>) async throws {
+        let application = makeApplication(fights: RecordingFightStore(), journey: WalkedJourney(regions: regions))
+        try await application.test(.router) { client in
+            try await client.execute(uri: "/fights/records", method: .get,
+                                     headers: [.authorization: Self.readKey]) { response in
+                let compendium = try Self.decode(response.body, as: CompendiumPayload.self)
+                #expect(compendium.biomes?.map(\.name) == (regions.isEmpty ? [] : ["Lowland moor"]))
             }
         }
     }

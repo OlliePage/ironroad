@@ -16,7 +16,16 @@ public enum SeedHex {
 
 public struct FightOpenRequest: Codable, Sendable, Equatable {
     public let speciesID: String
-    public init(speciesID: String) { self.speciesID = speciesID }
+    /// The leg the card opened on. A walk may stop for a wild encounter well
+    /// short of where it was paid to, and only the phone knows it has. It is
+    /// where a lost fight leaves the pile. Optional on the wire: an older
+    /// phone sends none, and the fight is then where the traveller stands.
+    public let leg: Int?
+
+    public init(speciesID: String, leg: Int? = nil) {
+        self.speciesID = speciesID
+        self.leg = leg
+    }
 }
 
 public struct FightTicketPayload: Codable, Sendable, Equatable {
@@ -45,16 +54,21 @@ public struct FightPreviewPayload: Codable, Sendable, Equatable {
     /// the card's Flee lock line reads the same rules a real fight would
     /// (`Flee.locked`/`Flee.unlockLevel`) without opening one to find out.
     public let rulesVersion: Int
+    /// Present when the card is the player's former self.
+    public let formerSelf: FormerSelf?
 
-    public init(species: Species, character: CombatStatistics, weapon: ItemID?, rulesVersion: Int) {
+    public init(
+        species: Species, character: CombatStatistics, weapon: ItemID?, rulesVersion: Int, formerSelf: FormerSelf? = nil
+    ) {
         self.species = species
         self.character = character
         self.weapon = weapon
         self.rulesVersion = rulesVersion
+        self.formerSelf = formerSelf
     }
 
     private enum CodingKeys: String, CodingKey {
-        case species, character, weapon, rulesVersion
+        case species, character, weapon, rulesVersion, formerSelf
     }
 
     public init(from decoder: Decoder) throws {
@@ -68,6 +82,7 @@ public struct FightPreviewPayload: Codable, Sendable, Equatable {
         // explicit version; this fallback never chooses a replay's rules.
         rulesVersion = try container.decodeIfPresent(Int.self, forKey: .rulesVersion)
             ?? CombatRules.v3.schemaVersion
+        formerSelf = try container.decodeIfPresent(FormerSelf.self, forKey: .formerSelf)
     }
 }
 
@@ -218,20 +233,64 @@ public struct FightResultPayload: Codable, Sendable, Equatable {
     }
 }
 
+/// What lies on the road from lost fights (`GET /pile`), or what was just
+/// picked up from it (`POST /pile/recover`).
 public struct PilePayload: Codable, Sendable, Equatable {
+    /// The latest fight lost, what it was against and when.
     public let fightID: Int64?
     public let speciesID: String?
     public let droppedAt: Date?
+    /// Every pile together, one stack an item.
     public let remaining: [ItemStack]
+    /// Each pile where it lies, nearest the entrance first. Optional on the
+    /// wire: an older server sends none.
+    public let piles: [FallenPilePayload]?
 
-    public init(fightID: Int64?, speciesID: String?, droppedAt: Date?, remaining: [ItemStack]) {
+    public init(
+        fightID: Int64?, speciesID: String?, droppedAt: Date?, remaining: [ItemStack],
+        piles: [FallenPilePayload]? = nil
+    ) {
         self.fightID = fightID
         self.speciesID = speciesID
         self.droppedAt = droppedAt
         self.remaining = remaining
+        self.piles = piles
     }
 
     public static let empty = PilePayload(fightID: nil, speciesID: nil, droppedAt: nil, remaining: [])
+}
+
+/// What one lost fight left on the road.
+public struct FallenPilePayload: Codable, Sendable, Equatable, Identifiable {
+    public let fightID: Int64
+    public let speciesID: String
+    public let regionID: String
+    /// The leg the fight was on.
+    public let leg: Int
+    /// Whether the traveller has come this far again, which is when it can be
+    /// picked up. The road only runs forward, so a pile that ends up behind
+    /// them (they woke at a campfire past it, or walked by) stays in reach.
+    public let isReached: Bool
+    public let droppedAt: Date
+    /// When the road takes the next thing from it.
+    public let nextLossAt: Date
+    public let items: [ItemStack]
+
+    public var id: Int64 { fightID }
+
+    public init(
+        fightID: Int64, speciesID: String, regionID: String, leg: Int, isReached: Bool,
+        droppedAt: Date, nextLossAt: Date, items: [ItemStack]
+    ) {
+        self.fightID = fightID
+        self.speciesID = speciesID
+        self.regionID = regionID
+        self.leg = leg
+        self.isReached = isReached
+        self.droppedAt = droppedAt
+        self.nextLossAt = nextLossAt
+        self.items = items
+    }
 }
 
 /// Declared in reveal order: each state shows everything the one before it did.
@@ -312,6 +371,9 @@ public struct SpeciesCardPayload: Codable, Sendable, Equatable {
     public let dropsSeen: [ItemID]
     /// Present only at `killedRepeatedly`.
     public let dropTable: DropTable?
+    /// The armour it may leave besides (`FightGearOdds`), beside `dropTable`.
+    /// Nil from an older server and where armour does not count for XP.
+    public let gear: [GearChancePayload]?
     /// The registry's offensive scaling stat under the old `maxHit` key. It is
     /// not a damage figure and nothing reads it: the server writes it, and
     /// each move's `power`, only because phone builds from before 2026-09-23
@@ -321,7 +383,7 @@ public struct SpeciesCardPayload: Codable, Sendable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case name, kind, tier, lean, weakness, resistances, accuracy, defence, hitPoints
-        case escapeThreshold, ceiling, moves, dropsSeen, dropTable
+        case escapeThreshold, ceiling, moves, dropsSeen, dropTable, gear
         case retiredMaxHit = "maxHit"
     }
 
@@ -329,13 +391,13 @@ public struct SpeciesCardPayload: Codable, Sendable, Equatable {
         name: String, kind: String, tier: Int, lean: Lean, weakness: DamageType,
         resistances: [DamageType], accuracy: Int, defence: Int, hitPoints: Int,
         escapeThreshold: Int, ceiling: MaxHitCeiling?, moves: [BestiaryMovePayload],
-        dropsSeen: [ItemID], dropTable: DropTable?
+        dropsSeen: [ItemID], dropTable: DropTable?, gear: [GearChancePayload]? = nil
     ) {
         self.init(
             name: name, kind: kind, tier: tier, lean: lean, weakness: weakness,
             resistances: resistances, accuracy: accuracy, defence: defence, hitPoints: hitPoints,
             escapeThreshold: escapeThreshold, ceiling: ceiling, moves: moves,
-            dropsSeen: dropsSeen, dropTable: dropTable, retiredMaxHit: nil
+            dropsSeen: dropsSeen, dropTable: dropTable, gear: gear, retiredMaxHit: nil
         )
     }
 
@@ -343,7 +405,7 @@ public struct SpeciesCardPayload: Codable, Sendable, Equatable {
         name: String, kind: String, tier: Int, lean: Lean, weakness: DamageType,
         resistances: [DamageType], accuracy: Int, defence: Int, hitPoints: Int,
         escapeThreshold: Int, ceiling: MaxHitCeiling?, moves: [BestiaryMovePayload],
-        dropsSeen: [ItemID], dropTable: DropTable?, retiredMaxHit: Int?
+        dropsSeen: [ItemID], dropTable: DropTable?, gear: [GearChancePayload]?, retiredMaxHit: Int?
     ) {
         self.name = name
         self.kind = kind
@@ -359,6 +421,7 @@ public struct SpeciesCardPayload: Codable, Sendable, Equatable {
         self.moves = moves
         self.dropsSeen = dropsSeen
         self.dropTable = dropTable
+        self.gear = gear
         self.retiredMaxHit = retiredMaxHit
     }
 }
@@ -394,25 +457,71 @@ public struct CompendiumPayload: Codable, Sendable, Equatable {
     public let encounteredCount: Int
     public let killedCount: Int
     public let killedRepeatedlyThreshold: Int
+    /// The kinds of land the player has walked, and what each follows
+    /// (decision 34). One still to appear is not named, or even counted.
+    /// Optional on the wire: an older server sends none.
+    public let biomes: [BiomeNotePayload]?
+    /// Every former self beaten, oldest first. Nil before the first, so the
+    /// book says nothing of them until there is one.
+    public let formerSelves: [FormerSelfRecordPayload]?
 
     public init(
         records: [SpeciesRecordPayload], speciesCount: Int, encounteredCount: Int,
-        killedCount: Int, killedRepeatedlyThreshold: Int
+        killedCount: Int, killedRepeatedlyThreshold: Int, biomes: [BiomeNotePayload]? = nil,
+        formerSelves: [FormerSelfRecordPayload]? = nil
     ) {
+        self.biomes = biomes
         self.records = records
         self.speciesCount = speciesCount
         self.encounteredCount = encounteredCount
         self.killedCount = killedCount
         self.killedRepeatedlyThreshold = killedRepeatedlyThreshold
+        self.formerSelves = formerSelves
     }
 }
 
-/// The spec's four reveal states over the registry and the counts.
+/// One kind of land, once it has appeared to the player.
+public struct BiomeNotePayload: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let name: String
+    /// What makes it appear, in words ready to show.
+    public let line: String
+
+    public init(id: String, name: String, line: String) {
+        self.id = id
+        self.name = name
+        self.line = line
+    }
+
+    /// "Follows Quads, Calves and Hamstrings."
+    public init(_ biome: WorldBiome) {
+        let words = biome.id.replacingOccurrences(of: "_", with: " ")
+        let skills = biome.affinity.compactMap { Skill(rawValue: $0)?.displayName }
+        let list = skills.count < 2 ? skills.joined()
+            : skills.dropLast().joined(separator: ", ") + " and " + skills[skills.count - 1]
+        self.init(
+            id: biome.id, name: words.prefix(1).uppercased() + words.dropFirst(),
+            line: skills.isEmpty ? "Follows no skill. It is there for everyone." : "Follows \(list)."
+        )
+    }
+}
+
+/// The spec's four reveal states over the registry and the counts, and what
+/// may be said about the land once it has been walked.
 public enum Compendium {
+    /// `walkedRegionIDs` are the regions the player has walked a leg of. The
+    /// world may explain itself afterwards and never before (decision 34), so
+    /// nothing else is ever sent. With `outfits`, a card's drops are what a win
+    /// really leaves: `FightGearOdds` in place of the outfit pieces its table names.
     public static func build(
         records: [SpeciesRecordCounts],
-        rules: CombatRules = .default
+        walkedRegionIDs: Set<String> = [],
+        outfits: OutfitLadder? = nil,
+        formerSelves: [FormerSelfRecordPayload] = [],
+        rules: CombatRules = .default,
+        journey: Journey.Constants = .default
     ) -> CompendiumPayload {
+        let walked = Set(walkedRegionIDs.compactMap { journey.regionWilds[$0]?.biome })
         let countsByID = Dictionary(records.map { ($0.speciesID, $0) }, uniquingKeysWith: { first, second in
             // Two records for one species are two partial counts; merging keeps the
             // read-model total rather than trapping a route on a data anomaly.
@@ -428,6 +537,8 @@ public enum Compendium {
         var encountered = 0
         var killed = 0
         for species in SpeciesRegistry.all {
+            // Every creature in the registry has one, and `SpeciesRegistryTests` holds it.
+            guard let weakness = species.weakness else { continue }
             let counts = countsByID[species.id]
                 ?? SpeciesRecordCounts(speciesID: species.id, fought: 0, killed: 0, killedYou: 0, dropsSeen: [])
             // A beaten boss stays dead, so its one kill has to teach
@@ -446,9 +557,12 @@ public enum Compendium {
             if state != .undiscovered { encountered += 1 }
             if counts.killed > 0 { killed += 1 }
 
+            let isKnown = state == .killedRepeatedly
+            let dropTable = isKnown ? species.drops.leavingOut(outfits?.itemIDs ?? []) : nil
+            let gear = isKnown ? outfits.map { Self.gear(from: species, in: $0) } : nil
             let card: SpeciesCardPayload? = state == .undiscovered ? nil : SpeciesCardPayload(
                 name: species.name, kind: species.kind, tier: species.tier, lean: species.lean,
-                weakness: species.weakness, resistances: species.resistances,
+                weakness: weakness, resistances: species.resistances,
                 accuracy: species.accuracy, defence: species.defence,
                 hitPoints: species.hitPoints, escapeThreshold: species.escapeThreshold,
                 ceiling: state >= rules.creatureMaxHitRevealState
@@ -456,14 +570,14 @@ public enum Compendium {
                 moves: species.moves.map { move in
                     BestiaryMovePayload(
                         name: move.name,
-                        tell: state == .killedRepeatedly ? move.tell : nil,
+                        tell: isKnown ? move.tell : nil,
                         ceiling: state >= rules.moveMaxHitRevealState
                             ? MaxHit.ceiling(of: move, species: species, rules: rules) : nil,
                         retiredPower: move.power
                     )
                 },
                 dropsSeen: state == .encountered ? [] : counts.dropsSeen,
-                dropTable: state == .killedRepeatedly ? species.drops : nil,
+                dropTable: dropTable, gear: gear,
                 retiredMaxHit: species.maxHit
             )
             payloads.append(SpeciesRecordPayload(
@@ -475,7 +589,21 @@ public enum Compendium {
         return CompendiumPayload(
             records: payloads, speciesCount: SpeciesRegistry.all.count,
             encounteredCount: encountered, killedCount: killed,
-            killedRepeatedlyThreshold: rules.killedRepeatedlyThreshold
+            killedRepeatedlyThreshold: rules.killedRepeatedlyThreshold,
+            biomes: WorldRegistry.biomes.filter { walked.contains($0.id) }.map { BiomeNotePayload($0) },
+            formerSelves: formerSelves.isEmpty ? nil : formerSelves
         )
+    }
+
+    private static func gear(from species: Species, in outfits: OutfitLadder) -> [GearChancePayload] {
+        FightGearOdds.proposed.grades(for: species).map { grade, perMille in
+            GearChancePayload(grade: grade.displayName, itemIDs: outfits.pieces(in: grade).map(\.id), perMille: perMille)
+        }
+    }
+}
+
+private extension DropTable {
+    func leavingOut(_ itemIDs: Set<ItemID>) -> DropTable {
+        DropTable(coinsMinimum: coinsMinimum, coinsMaximum: coinsMaximum, entries: entries.filter { !itemIDs.contains($0.itemID) })
     }
 }

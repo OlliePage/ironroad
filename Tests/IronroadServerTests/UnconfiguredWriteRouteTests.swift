@@ -9,7 +9,7 @@ import Testing
 /// Never invoked in this suite: every route under test must answer 503
 /// before it reaches a store, so a call recorded here is itself a failure.
 private struct NeverCalledFightStore: FightStore {
-    func open(speciesID: SpeciesID, levelsBySkill: [Skill: Int], bodyMassKilograms: Double?, rules: CombatRules, seed: UInt64,
+    func open(speciesID: SpeciesID, onLeg leg: Int?, levelsBySkill: [Skill: Int], bodyMassKilograms: Double?, rules: CombatRules, seed: UInt64,
               at date: Date, for user: UserID) async throws -> FightOpening {
         Issue.record("fights.open should not be reached with an unconfigured write key")
         return .unknownSpecies
@@ -91,6 +91,10 @@ private struct NeverCalledJourneyStore: JourneyStore {
                for user: UserID) async throws -> JourneySpendResult {
         Issue.record("journey.spend should not be reached with an unconfigured write key")
         return .unknownRegion
+    }
+    func walkedRegionIDs(for user: UserID) async throws -> Set<String> {
+        Issue.record("journey.walkedRegionIDs should not be reached with an unconfigured write key")
+        return []
     }
 }
 
