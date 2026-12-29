@@ -40,10 +40,11 @@ struct WorldPalette: Sendable {
 }
 
 /// The small growth on a tile, 64 square metres: grass, flowers, shrubs, then
-/// pebbles. A stand-in until Ollie has seen it drawn.
+/// pebbles. The Lowlands' are as thick and as tall as in the approved picture,
+/// inside the 180,000 triangles a scene may have; the others are stand-ins.
 enum WorldGrowth {
     static let perTile: [String: [Int]] = [
-        "lowland_moor": [44, 16, 8, 10],
+        "lowland_moor": [170, 60, 18, 40],
         "basalt_quarry": [8, 1, 2, 40],
         "pine_scarp": [26, 6, 10, 12],
         "flooded_causeway": [22, 2, 3, 12],
@@ -53,7 +54,7 @@ enum WorldGrowth {
         "high_fell": [30, 6, 5, 22],
     ]
     static let heights: [WorldGroundTile.Scatter.Kind: ClosedRange<Int>] = [
-        .grass: 120...320, .flower: 150...350, .shrub: 350...750, .pebble: 30...120,
+        .grass: 160...420, .flower: 240...520, .shrub: 350...750, .pebble: 30...120,
     ]
 }
 

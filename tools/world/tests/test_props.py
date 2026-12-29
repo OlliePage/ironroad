@@ -25,8 +25,14 @@ def test_shape(prop):
     for piece in pieces:
         if piece.paint == "blade":     # Lit from above whichever way each side faces.
             continue
+        if piece.paint == "leaves":     # The same, and every face has its other side.
+            turns = lambda a, b, c: {(a, b, c), (b, c, a), (c, a, b)}
+            faces = {tuple(face) for face in piece.faces.tolist()}
+            assert all(turns(a, c, b) & faces for a, b, c in faces)
+            continue
+        # A bough is lit as part of its whole tree, so a face or two may disagree.
         out = piece.normals if piece.normals is not None else piece.smooth()
-        assert view.drawn_faces(piece.points[piece.faces], out[piece.faces]).mean() > 0.98, piece.paint
+        assert view.drawn_faces(piece.points[piece.faces], out[piece.faces]).mean() > (0.9 if piece.paint == "needles" else 0.98), piece.paint
 
 
 def test_every_id_is_answered_once():

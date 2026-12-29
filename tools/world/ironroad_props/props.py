@@ -541,7 +541,7 @@ def grass(look: int) -> list[Piece]:
         a = 2 * np.pi * (i + rng.uniform(-0.3, 0.3)) / 8
         out = rng.uniform(0.02, 0.10)
         high = 1.0 if i == 0 else rng.uniform(0.55, 0.95)
-        pieces.append(_blade((np.cos(a) * out, -0.02, np.sin(a) * out), a, high, rng.uniform(0.20, 0.62) * (1.25 - 0.5 * high), 0.105, "blade",
+        pieces.append(_blade((np.cos(a) * out, -0.02, np.sin(a) * out), a, high, rng.uniform(0.24, 0.72) * (1.25 - 0.5 * high), 0.15, "blade",
                              1600 + look * 10 + i, dry=(0.15, 0.45, 0.75)[look]))
     return pieces
 
@@ -564,19 +564,20 @@ def flower(look: int) -> list[Piece]:
 
 
 def shrub(look: int) -> list[Piece]:
-    """A low bush: a ragged dome with its leaves painted on."""
+    """A low bush: six sprigs from one root, the inner ones tallest, each with
+    two sides so that none is missing from any direction."""
     rng = np.random.default_rng(1800 + look)
-    points = [(0.03, 1.0, 0.02)]
-    for ring, (radius, up) in enumerate(((0.42, 0.70), (0.66, -0.03))):
-        for i in range(8):
-            a = 2 * np.pi * (i + 0.5 * ring) / 8
-            r = radius * (rng.uniform(0.94, 1.18) if i % 2 else rng.uniform(0.74, 0.92))
-            points.append((np.cos(a) * r, up + (rng.uniform(-0.14, 0.12) if ring == 0 else 0), np.sin(a) * r))
-    faces = [[0, 1 + (i + 1) % 8, 1 + i] for i in range(8)]
-    for i in range(8):
-        a, b, c, d = 1 + i, 1 + (i + 1) % 8, 9 + i, 9 + (i + 1) % 8
-        faces += [[a, b, c], [b, d, c]]
-    return [sheet(points, faces, "leaves", 1800 + look, look=look)]
+    pieces = []
+    for i in range(6):
+        a = 2 * np.pi * (i * 0.382 + rng.uniform(-0.06, 0.06))
+        away = np.sqrt((i + 0.4) / 6)
+        out, side = np.array([np.cos(a), 0, np.sin(a)]), np.array([-np.sin(a), 0, np.cos(a)])
+        high, reach, wide = 1.0 - 0.52 * away ** 2 + (rng.uniform(-0.10, 0.06) if i else 0), 0.10 + 0.52 * away, rng.uniform(0.18, 0.25)
+        at = lambda up, across: out * (0.03 + reach * up ** 1.3) + side * wide * across + np.array([0, high * up - 0.02, 0])
+        piece = sheet([at(0.0, 0.0), at(0.52, 1.0), at(1.0, 0.1), at(0.60, -1.0)], [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]], "leaves", 1800 + look * 20 + i, look=look)
+        piece.normals = np.tile(unit(out * 0.5 + (0, 1, 0)), (4, 1))
+        pieces.append(piece)
+    return pieces
 
 
 def pebble(look: int) -> list[Piece]:

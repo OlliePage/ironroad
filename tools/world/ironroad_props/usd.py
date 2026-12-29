@@ -91,8 +91,10 @@ def text(model: Model, skin: str) -> str:
         }}
 '''
 
-    parts = ""
+    parts = family = ""
     if len(glows):
+        # Every face has one of the two, and none has both.
+        family = '        uniform token subsetFamily:materialBind:familyType = "partition"\n'
         parts = part("plain", np.flatnonzero(~model.glow), "skin") + part("lit", glows, "glow")
     return f'''#usda 1.0
 (
@@ -122,7 +124,7 @@ def Xform "{name}" (
             interpolation = "vertex"
         )
         uniform token subdivisionScheme = "none"
-{parts}    }}
+{family}{parts}    }}
 {material("skin", False)}{material("glow", True) if len(glows) else ""}}}
 '''
 

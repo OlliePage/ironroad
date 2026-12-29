@@ -93,6 +93,22 @@ leg and the boss leg, each at `s_mm = 0`, of all three shipped regions, all
 composed at `weather = overcast`, `light = day`, `node_state.state =
 revealed`.
 
+## Make the props
+
+`ironroad_props` makes the Lowlands' cairn, milestone, campfire, gate, stile, wall, bothy, lantern post, spruces and
+boulders, with the grass, flowers, shrubs and pebbles. Shape, skin and file all come from the script: the same input
+gives the same model, nothing is downloaded, and Blender is not needed. It uses `usdcat` and `sips`, which are on every Mac.
+
+```
+cd tools/world
+python -m ironroad_props build --out <folder outside the repository>
+python -m ironroad_props sheet --models <that folder> --out sheet.png
+```
+
+`build` writes one `.usdz` for each model and `props.json`, with the numbers a row of `WorldMeshes.json` needs. `sheet`
+draws each model beside the approved picture, at the camera, size and light the phone uses. A model goes into the app
+only when somebody other than its maker has seen it there and agreed.
+
 ## The Swift port and the parity sweeps
 
 `Sources/IronroadCore/World/` is the app's port of `generate` (with the road
