@@ -401,11 +401,11 @@ enum PhoneBagItemMenu {
 
     /// `equipVerb` is how the piece is put on in the traveller's words: Wield
     /// for a weapon, Equip where the catalogue does not say. A broken piece
-    /// offers its repair there instead.
-    static func rows(itemName: String, equipVerb: String, isUpdating: Bool, isBroken: Bool = false) -> [Row] {
-        [
-            isBroken ? repairRow(itemName) : Row(action: .equip, verb: equipVerb, itemName: itemName, isEnabled: !isUpdating,
-                accessibilityIdentifier: "phone.inventory.menu.equip"),
+    /// offers its repair there instead, and nothing while repairs are stopped.
+    static func rows(itemName: String, equipVerb: String, isUpdating: Bool, isBroken: Bool = false, canRepair: Bool = true) -> [Row] {
+        let first = isBroken ? repairRow(itemName) : Row(action: .equip, verb: equipVerb, itemName: itemName, isEnabled: !isUpdating,
+            accessibilityIdentifier: "phone.inventory.menu.equip")
+        return (isBroken && !canRepair ? [] : [first]) + [
             Row(action: .drop, verb: "Drop", itemName: itemName, isEnabled: !isUpdating,
                 accessibilityIdentifier: "phone.inventory.menu.drop"),
             Row(action: .examine, verb: "Examine", itemName: itemName, isEnabled: true,
@@ -448,12 +448,12 @@ enum PhoneBagItemMenu {
     /// Wield, then Examine. Nil for an item with no slot, which keeps opening
     /// its detail sheet on a tap. Keeps the equipment menu's `equip` identifier
     /// so a test that taps the first row finds it on either menu.
-    static func wearRows(for itemID: ItemID, isUpdating: Bool, isBroken: Bool = false) -> [Row]? {
+    static func wearRows(for itemID: ItemID, isUpdating: Bool, isBroken: Bool = false, canRepair: Bool = true) -> [Row]? {
         guard let verb = BagWearAction.verb(for: itemID) else { return nil }
         let name = ItemCatalog.item(itemID)?.name
-        return [
-            isBroken ? repairRow(name) : Row(action: .wear, verb: verb, itemName: name, isEnabled: !isUpdating,
-                accessibilityIdentifier: "phone.inventory.menu.equip"),
+        let first = isBroken ? repairRow(name) : Row(action: .wear, verb: verb, itemName: name, isEnabled: !isUpdating,
+            accessibilityIdentifier: "phone.inventory.menu.equip")
+        return (isBroken && !canRepair ? [] : [first]) + [
             Row(action: .examine, verb: "Examine", itemName: name, isEnabled: true,
                 accessibilityIdentifier: "phone.inventory.menu.examine"),
             Row(action: .cancel, verb: "Cancel", itemName: nil, isEnabled: true,

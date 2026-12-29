@@ -42,7 +42,8 @@ class Shape:
     paws: dict = field(default_factory=dict)
 
 
-def shapes(pet: Pet) -> dict[str, Shape]:
+def shapes(pet: Pet, page) -> dict[str, Shape]:
+    """The postures of `PetPosture.shape`, and one picture out of the trot and the stretch."""
     at = {name: np.array(p, float) for name, _, p in pet.joints + pet.sockets}
     high = at["pet_hips"][1]
     trunk = at["pet_upper_FL"][2] - at["pet_upper_HL"][2]
@@ -54,28 +55,56 @@ def shapes(pet: Pet) -> dict[str, Shape]:
     back = trunk * (1 - np.cos(np.radians(lean)))
     sits = Shape((0, -drop, back), (-lean * 0.8, -lean * 0.2, 0), lean * 0.75, (-6, -34, 0), (lean * 0.6, 14))
     down = np.degrees(np.arcsin(np.clip((brisket - belly - withers) / trunk, -0.5, 0.5)))
+    hoofed = getattr(page, "HOOFED", False)
     lies = Shape((0, -(high - 0.94 * belly), -0.10 * high), (-down, 0, 0), 16, (6, -10, 0), (7, 26))
     trots = Shape((0, -0.035 * high, 0), (0, 0, 0), 0, (0, -8, 0), (9, 14))
-    # The longest step the shortest leg can take, and one pair of paws two thirds through it.
-    reach = []
-    for c in ("FL", "HL"):
+    def ankle(c, moved, heel=0.0, hang=0.0):
+        d, toe, sole = at[f"pet_paw_{c}"], at[f"pet_toe_{c}"], at[f"pet_tip_{c}"]
+        return sole + moved - turn((1, 0, 0), hang) @ (sole - toe) - turn((1, 0, 0), hang + heel) @ (toe - d)
+
+    def furthest(c, way):
+        """How far a paw goes ahead of its place, or behind it, with a little bend left in the leg."""
         a, b, d = (at[f"pet_{part}_{c}"] for part in ("upper", "lower", "paw"))
-        long, up = 0.985 * (np.linalg.norm(b - a) + np.linalg.norm(d - b)), a[1] - d[1] - 0.02 * high
-        reach.append(np.sqrt(long ** 2 - up ** 2))
-    half, step = min(0.5 * high, 0.95 * min(reach)), 0.66
+        long = 0.985 * (np.linalg.norm(b - a) + np.linalg.norm(d - b))
+        for count in range(1, 121):
+            ahead = 0.005 * high * way * count
+            if np.linalg.norm(ankle(c, (0, 0, ahead), -65 * ahead / high) - a + (0, 0.04 * high, 0)) > long:
+                break
+        return 0.005 * high * way * (count - 1)
+
+    def under(c, ahead, **turned):
+        return at[f"pet_upper_{c}"][2] + ahead - ankle(c, (0, 0, 0), **turned)[2]
+
+    ends = {c: (furthest(c, -1), furthest(c, 1)) for c in CORNERS}
+    half = min(0.5 * high, 0.95 * min((front - back) / 2 for back, front in ends.values()))
+    # One pair of paws two thirds through its step.
+    step = 0.66
+    stretches = Shape((0, -0.03 * high, 0.08 * high), (5, -4, -7), -12, (-14, -10, 0), (9, 12))
     for c in CORNERS:
         out = 1 if c[1] == "L" else -1
         front = c[0] == "F"
         sits.paws[c] = ((0, 0, 0), 0, 0) if front else ((out * 0.10 * high, 0, back + 0.30 * high), -68, 0)
-        lies.paws[c] = ((out * 0.02 * high, 0, 0.17 * high), -40, 0) if front else ((out * 0.05 * high, 0, 0.23 * high), -70, 0)
-        middle = at[f"pet_upper_{c}"][2] - at[f"pet_paw_{c}"][2]
+        if hoofed:
+            lies.paws[c] = ((0, 0, under(c, 0.05 * high, hang=90)), 0, 90) if front else (
+                (0, 0, under(c, -0.18 * high, heel=-15, hang=-60)), -15, -60)
+        else:
+            lies.paws[c] = ((out * 0.02 * high, 0, 0.17 * high), -40, 0) if front else (
+                (out * 0.05 * high, 0, under(c, -0.10 * high, heel=-70)), -70, 0)
+        if c == "HL":
+            stretches.paws[c] = ((0, 0, -0.40 * high), 65 * 0.40, 0)
+        middle = max(ends[c][0] + half, min(ends[c][1] - half, at[f"pet_upper_{c}"][2] - at[f"pet_paw_{c}"][2]))
         if c in ("FL", "HR"):
             ahead = middle + half * (2 * step * step * (3 - 2 * step) - 1)
-            trots.paws[c] = ((0, 0.2 * high * np.sin(np.pi * step), ahead), -26 * ahead / half, 42 * np.sin(np.pi * (1 - (1 - step) ** 2)))
+            trots.paws[c] = ((0, 0.2 * high * np.sin(np.pi * step), ahead), -65 * ahead / high, 42 * np.sin(np.pi * (1 - (1 - step) ** 2)))
         else:
             ahead = middle - 0.35 * half
-            trots.paws[c] = ((0, 0, ahead), -26 * ahead / half, 0)
-    return {"stands": Shape(head=(-6, -34, 0), tail=(9, 12)), "trots": trots, "sits": sits, "lies": lies}
+            trots.paws[c] = ((0, 0, ahead), -65 * ahead / high, 0)
+    all_ = {"stands": Shape(head=(-6, -34, 0), tail=(9, 12)), "trots": trots, "sits": sits, "lies": lies, "stretches": stretches}
+    if hoofed:
+        del all_["sits"]
+    if not getattr(page, "STRETCHES", False):
+        del all_["stretches"]
+    return all_
 
 
 def posed(pet: Pet, shape: Shape) -> tuple[np.ndarray, np.ndarray]:
@@ -139,7 +168,8 @@ def drawn(pet: Pet, shape: Shape) -> Model:
 
 
 def picture(pet: Pet, shape: Shape, facing: float, scale: float, fine: int = 2) -> np.ndarray:
-    return view.picture([view.Placed(drawn(pet, shape), (0, 0), facing)], window=(183.5 - 44, 362 - 50, 88, 78), scale=scale, fine=fine)
+    tall = 78 + 75 * max(0, pet.points[:, 1].max() - 0.8)
+    return view.picture([view.Placed(drawn(pet, shape), (0, 0), facing)], window=(183.5 - 44, 390 - tall, 88, tall), scale=scale, fine=fine)
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -181,11 +211,11 @@ def _spot(p: np.ndarray) -> np.ndarray:
     return np.array([rel @ right, -(rel @ up)]) / (rel @ into) * lens + np.array(view.OPENING) / 2
 
 
-def sheet(pet: Pet, like: list[tuple[int, int, int, int]]) -> bytes:
-    """`like` is what in the concept picture the pet answers to: left, top, right, bottom."""
-    all_ = shapes(pet)
+def sheet(pet: Pet, page) -> bytes:
+    """`page.LIKE` is what in the concept picture the pet answers to: left, top, right, bottom."""
+    all_ = shapes(pet, page)
     concept = png.read(CONCEPT)
-    first = [in_place(pet, all_["trots"]), in_place(pet, all_["sits"], 25)]
-    first += [np.repeat(np.repeat(concept[t:b, l:r], 2, axis=0), 2, axis=1) for l, t, r, b in like]
+    first = [in_place(pet, all_["trots"]), in_place(pet, all_["stretches" if "stretches" in all_ else "sits"], 25)]
+    first += [np.repeat(np.repeat(concept[t:b, l:r], 2, axis=0), 2, axis=1) for l, t, r, b in page.LIKE]
     rows = [beside(first)] + [beside([picture(pet, shape, facing, 4.4) for facing in (0, 60, 125, 180)]) for shape in all_.values()]
     return png.encode(under(rows))

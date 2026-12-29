@@ -204,6 +204,43 @@ struct FormerSelfTests {
         #expect(SpeciesRegistry.species(FormerSelf.speciesID) == nil)
     }
 
+    // MARK: What it is drawn from
+
+    @Test("It keeps the body and the kit of that day, both ends write them alike, and the fight reads neither")
+    func looks() throws {
+        let plain = Self.former(level: 40)
+        #expect(plain.body == nil && plain.kit == nil)
+        var levels = FightStateTests.uniform(30)
+        levels[.chest] = 80
+        let former = FormerSelf(
+            character: plain.character, weapon: plain.weapon, armourDefence: plain.armourDefence,
+            totalLevel: plain.totalLevel, totalLevelNow: plain.totalLevelNow,
+            armour: ["legs": "leather_leggings", "body": "chain_hauberk", "feet": "wayfarer_boots", "head": "chain_coif"],
+            levels: Dictionary(uniqueKeysWithValues: levels.map { ($0.key.rawValue, $0.value) })
+        )
+        #expect(former.body == AvatarChannels(levels: levels))
+        #expect(former.kit == ["chain_hauberk", "wayfarer_boots", "chain_coif", "leather_leggings", "quarry_blade"])
+        #expect(former.species(rules: .default) == plain.species(rules: .default))
+
+        let input = Self.input(now: 43, then: former), written = try APIJSONCoding.encode(input)
+        let stored = try APIJSONCoding.decode(FightInput.self, from: written)
+        #expect(stored == input)
+        #expect(try APIJSONCoding.encode(stored) == written)
+        var state = try FightState(input: input)
+        try FightStateTests.attackUntilOver(&state)
+        let phone = try FightEngine.run(input: input, plays: state.plays).fingerprint()
+        #expect(try FightEngine.run(input: stored, plays: state.plays).fingerprint() == phone)
+    }
+
+    @Test("One from before that was kept is still read, and says it has no looks")
+    func withoutLooks() throws {
+        let plain = Self.former(level: 40)
+        let written = try APIJSONCoding.encode(plain)
+        let keys = try #require(try JSONSerialization.jsonObject(with: written) as? [String: Any]).keys
+        #expect(!keys.contains("armour") && !keys.contains("levels"))
+        #expect(try APIJSONCoding.decode(FormerSelf.self, from: written) == plain)
+    }
+
     // MARK: What it changes for every other fight
 
     @Test("The further apart the two stood, the bigger the winner's party, whichever of them it was")

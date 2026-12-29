@@ -38,6 +38,18 @@ final class TravellerSheetTests: XCTestCase {
         XCTAssertGreaterThan(other.middle(of: edge).z, fight.middle(of: edge).z)
     }
 
+    func testInShadowTheSkinIsDarkAndTheShapeIsTheSame() async throws {
+        let sheet = try await TravellerSheet(on: .green)
+        let seen = Drawn(try await sheet.draw(.opposite(rim: Species.travellerRim, inShadow: false)))
+        let hidden = Drawn(try await sheet.draw(.opposite(rim: Species.travellerRim, inShadow: true)))
+        let body = seen.figure.count
+        XCTAssertGreaterThan(body, 20_000)
+        XCTAssertLessThan(seen.figure.without(hidden.figure).count + hidden.figure.without(seen.figure).count, body / 200)
+        let skin = seen.changed(in: hidden)
+        XCTAssertGreaterThan(skin.count, body / 20)
+        XCTAssertLessThan(hidden.middle(of: skin).x, seen.middle(of: skin).x - 30)
+    }
+
     func testLegsLeftOutShowThroughTheLine() async throws {
         let sheet = try await TravellerSheet(on: .green)
         let calf = Drawn.row(metresUp: 0.38)
@@ -53,6 +65,8 @@ final class TravellerSheetTests: XCTestCase {
         for (name, picture) in [
             ("On the road", try await sheet.draw(.world(wet: 0), through: .road)),
             ("In a fight", try await sheet.draw(.fight(rim: TravellerSheet.ember))),
+            ("Opposite, until the body has a face", try await sheet.draw(.opposite(rim: Species.travellerRim, inShadow: true))),
+            ("Opposite, once it has one", try await sheet.draw(.opposite(rim: Species.travellerRim, inShadow: false))),
         ] {
             let kept = XCTAttachment(image: UIImage(cgImage: picture))
             kept.name = name

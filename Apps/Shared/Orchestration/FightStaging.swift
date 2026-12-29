@@ -9,6 +9,10 @@ enum FightMarks {
     static let opponent = SIMD2(0.66, 0.84)
     /// How tall a traveller of 1.8 metres is.
     static let travellerHeight = 0.63
+    /// Of that, how much is left of somebody just as tall on the opponent's
+    /// mark, for being further away.
+    static let furtherAway = 0.86
+    static let opponentHeight = travellerHeight * furtherAway
     /// What an opponent's drawing stands in, on its mark.
     static let opponentBox = SIMD2(0.42, 0.76)
     /// The point the camera closes in on: the ground between them.
@@ -25,12 +29,19 @@ enum FightMarks {
         let (mark, other) = fighter == .character ? (traveller, opponent) : (opponent, traveller)
         return mark + (other - mark) * forward
     }
+
+    /// How large the one opposite is drawn, beside themself on their own mark:
+    /// larger the nearer they come.
+    static func nearness(forward: Double) -> Double { 1 + (1 / furtherAway - 1) * forward }
 }
 
-/// How the traveller holds themself. The joints of each are in `TravellerPostures.swift`.
+/// How somebody with a body holds themself: the traveller, and the one they
+/// were. The joints of each are in `TravellerPostures.swift`.
 enum FightPosture: Sendable, Equatable, CaseIterable {
     /// On guard, and breathing.
     case guarding
+    /// The weapon on its way up: a blow is coming, and not the heavy one.
+    case readied
     /// The weapon back over the shoulder.
     case drawn
     /// The blow at its furthest.
@@ -225,12 +236,15 @@ struct FightMoment: Sendable, Equatable {
         let from: FightPosture
         let to: FightPosture
         let part: Double
+
+        static let guarding = Bearing(from: .guarding, to: .guarding, part: 1)
     }
 
     /// What a new play cut into, and how far the traveller has come out of it.
     struct Leaving: Sendable, Equatable {
         let bearing: Bearing
         let part: Double
+        var opponentBearing = Bearing.guarding
     }
 
     let seconds: Double
@@ -243,4 +257,6 @@ struct FightMoment: Sendable, Equatable {
     /// How much closer the camera is than when the fight began.
     let closeness: Double
     let splashes: [FightSplashWords]
+    /// How the opponent holds themself, when it is somebody with a body.
+    var opponentBearing = Bearing.guarding
 }

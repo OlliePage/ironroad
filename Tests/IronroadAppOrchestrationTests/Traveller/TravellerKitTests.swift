@@ -46,6 +46,76 @@ struct TravellerKitTests {
         #expect(!(try wardrobe.figure(dress).showsHalo))
     }
 
+    @Test("The stand-in body has no face; one that comes with a painted skin is known by it, and is drawn in it")
+    func face() throws {
+        let plain = try TravellerModels.wardrobe.get()
+        #expect(!plain.hasFace)
+        let picture = Data([1, 2, 3, 4])
+        let painted = try TravellerWardrobe(things: TravellerModels.garments + TravellerModels.props) { name in
+            let file = try TravellerModels.data(name)
+            return name == "base_body" ? try Self.painted(file, with: picture) : file
+        }
+        #expect(painted.hasFace)
+
+        // Bare skin takes the picture, and what the weather has done to it. What is worn over it does not.
+        let dress = TravellerDress(channels: channels, painted: [.loins: .linen])
+        let parts = try painted.figure(dress).soft
+        for part in parts {
+            let isSkin = part.material.name.hasPrefix("skin")
+            #expect(part.material.picture == (isSkin ? picture : nil), "\(part.material.name)")
+            #expect(part.onPicture.count == (isSkin ? part.positions.count : 0), "\(part.material.name)")
+        }
+        let worn = try #require(parts.first { $0.material.name == "skin" }).material.colour
+        #expect(worn.x < 1 && worn.x > 0.62 / 0.82)
+        let same = try plain.figure(dress).soft
+        #expect(parts.map(\.triangles.count) == same.map(\.triangles.count))
+    }
+
+    /// The body as a finished one comes: each corner has its place on a picture
+    /// (`docs/superpowers/plans/2026-09-05-skin-and-face-texture-plan.md`).
+    private static func painted(_ file: Data, with picture: Data) throws -> Data {
+        func bytes(_ number: Int) -> Data { withUnsafeBytes(of: UInt32(number).littleEndian) { Data($0) } }
+        let words = file.withUnsafeBytes { Int(UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: 12, as: UInt32.self))) }
+        let text = file.subdata(in: 20..<(20 + words))
+        var binary = file.subdata(in: (28 + words)..<file.count)
+        var json = try #require(try JSONSerialization.jsonObject(with: text) as? [String: Any])
+        var views = try #require(json["bufferViews"] as? [[String: Any]])
+        var lists = try #require(json["accessors"] as? [[String: Any]])
+        var meshes = try #require(json["meshes"] as? [[String: Any]])
+        var pieces = try #require(meshes[0]["primitives"] as? [[String: Any]])
+        var corners = try #require(pieces[0]["attributes"] as? [String: Any])
+        let position = try #require(corners["POSITION"] as? Int)
+        let count = try #require(lists[position]["count"] as? Int)
+
+        views.append(["buffer": 0, "byteOffset": binary.count, "byteLength": count * 8])
+        binary.append(Data(count: count * 8))
+        views.append(["buffer": 0, "byteOffset": binary.count, "byteLength": picture.count])
+        binary.append(picture)
+        lists.append(["bufferView": views.count - 2, "componentType": 5126, "count": count, "type": "VEC2"])
+        corners["TEXCOORD_0"] = lists.count - 1
+        pieces[0]["attributes"] = corners
+        meshes[0]["primitives"] = pieces
+        json["bufferViews"] = views
+        json["accessors"] = lists
+        json["meshes"] = meshes
+        json["images"] = [["bufferView": views.count - 1, "mimeType": "image/png"] as [String: Any]]
+        json["textures"] = [["source": 0]]
+        json["materials"] = [["name": "skin", "pbrMetallicRoughness": ["baseColorTexture": ["index": 0]]] as [String: Any]]
+        json["buffers"] = [["byteLength": binary.count]]
+
+        var written = try JSONSerialization.data(withJSONObject: json)
+        while !written.count.isMultiple(of: 4) { written.append(0x20) }
+        var whole = file.subdata(in: 0..<8)
+        whole.append(bytes(28 + written.count + binary.count))
+        whole.append(bytes(written.count))
+        whole.append(file.subdata(in: 16..<20))
+        whole.append(written)
+        whole.append(bytes(binary.count))
+        whole.append(file.subdata(in: (24 + words)..<(28 + words)))
+        whole.append(binary)
+        return whole
+    }
+
     @Test("Every painted patch is one piece of the body: together they are all of it")
     func whole() throws {
         let wardrobe = try TravellerModels.wardrobe.get()

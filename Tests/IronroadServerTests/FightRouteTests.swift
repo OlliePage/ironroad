@@ -736,8 +736,9 @@ struct FightRouteTests {
             headers: [.authorization: writeKey, .contentType: "application/json"],
             body: ByteBuffer(data: try APIJSONCoding.encode(turns))
         ) { response in
+            let kept = try decode(response.body, as: FightTurnsPayload.self)
             #expect(response.status == .ok)
-            #expect(try decode(response.body, as: FightTurnsPayload.self) == turns)
+            #expect(kept == turns)
         }
     }
 

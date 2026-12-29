@@ -19,6 +19,8 @@ the origin. Every joint rests square to the world.
 And six named points: `pet_tip_FL`, `_FR`, `_HL`, `_HR` under the toes, `pet_belly` and
 `pet_brisket` at the lowest of the trunk between the hind legs and between the front legs.
 
+What one animal does and another does not (hooves, the stretch) is in `PetModels.manners`, by file.
+
 There are no clips. `PetRig` reads the lengths and `PetMotion` moves them, so a pet with other
 proportions needs a new file and no new code. A pet that has not four legs (a golem, an owl) needs
 its own way of going first.
@@ -26,9 +28,13 @@ its own way of going first.
 ## How it moves
 
 - It goes the traveller's way, 0.90 m behind along the road and 0.35 m to their left, so it stops
-  when they stop. Its steps come from the ground it covers itself: a paw is put down at a place in the
-  world and stays there until it is lifted.
+  when they stop. That is always on the road, which is clear for 1.2 m to each side of its middle,
+  and for 0.6 m at a stop. Its steps come from the ground it covers itself: a paw is put down at a
+  place in the world and stays there until it is lifted.
 - It sits when the traveller sits (4 idle days), and lies down from the day the pack comes off (7).
+  An animal with hooves never sits: it lies down on the fourth day, on its knees first, with its
+  forelegs folded under it.
+- The deer stretches when it is up again, one hind leg after the other, for 3.4 s. A walk cuts that short.
 - When the player comes back, it begins to rise 0.4 s before the traveller. A walk asked for in camp
   waits until both are up.
 - With no pet chosen, or none with a model, nothing is drawn. No block or badge stands in.
@@ -43,7 +49,7 @@ for another list of skills, and nobody has approved it.
 |---|---|---|
 | Core | golem | |
 | Conditioning | crystal turtle | |
-| Flexibility | violet deer | |
+| Flexibility | violet deer | `deer.glb`, a young roe deer, a first version (AD-064), for Ollie to confirm |
 | Endurance | none; its fox lives "near forest trails and running paths" | `fox.glb`, a first version (AD-063), for Ollie to confirm |
 | Chest, back, shoulders, biceps, triceps, forearms, quads, hamstrings, glutes, calves, prayer | none | |
 

@@ -97,7 +97,7 @@ final class WatchGearStore: ObservableObject {
 
     /// What to say under the button. A drink says that one is already waiting.
     func note(for piece: Piece) -> String? {
-        if isBroken(piece) { return GearWearCopy.repairOnPhone }
+        if isBroken(piece) { return bag.repairsStopped ? GearWearCopy.brokenAndStopped : GearWearCopy.repairOnPhone }
         if let note = notes[piece] { return note }
         if unanswered[piece] != nil { return WatchActionCopy.unanswered }
         guard case .bag(let itemID) = piece, ItemDrinking.message(for: itemID) != nil else { return nil }

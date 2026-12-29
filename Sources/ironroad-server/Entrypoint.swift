@@ -190,7 +190,7 @@ struct Entrypoint {
         // Step 2: open the database.
         let database: IronroadDatabase
         do {
-            database = try IronroadDatabase(path: configuration.databasePath)
+            database = try IronroadDatabase(path: configuration.databasePath, gearWears: ServerConfiguration.gearWears(logger: logger))
         } catch {
             logger.critical("Cannot open the database at \(configuration.databasePath): \(error)")
             exit(74) // EX_IOERR

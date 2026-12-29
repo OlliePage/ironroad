@@ -38,6 +38,8 @@ public enum ConnectionCopy {
     public static let signInEndedOnWatch = "Sign in again, here or on your iPhone."
     public static let signInHintOnWatch = "Sign in here to play without your iPhone. It stays signed in as well."
     public static let signOutHintOnWatch = "Only this Watch signs out. It still follows your iPhone while that is connected."
+    /// Beside an iPhone that is connected as somebody else, or to the other world.
+    public static let keepsToItsOwnSignIn = "Your iPhone plays as somebody else, so this Watch takes nothing from it. Sign out here to follow your iPhone."
     public static let signInTestWorld = "This signs in to the test world."
 
     public static let promptTitle = "NOT CONNECTED"
@@ -50,7 +52,7 @@ public enum ConnectionCopy {
                                     signInWaiting, signedIn,
                                     signOut, signOutHint, joinAsNew, signInEndedOnWatch,
                                     deleteAccount, deleteTitle, deleteHint, deleteAction, deleted, deletedAtApple,
-                                    signInHintOnWatch, signOutHintOnWatch, signInTestWorld,
+                                    signInHintOnWatch, signOutHintOnWatch, keepsToItsOwnSignIn, signInTestWorld,
                                     promptTitle, promptAction]
 
     public static func signInReplaceHint(on device: String) -> String {

@@ -43,8 +43,8 @@ struct FightEndingView: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            if victor != nil {
-                FormerSelfCheer(art: session.species.art, cheers: cheers)
+            if let victor {
+                FormerSelfCheer(former: victor, art: session.species.art, cheers: cheers)
             }
             Text(banner)
                 .font(IronroadStyle.gameFont(size: 22))
@@ -227,19 +227,20 @@ struct FightEndingView: View {
     }
 }
 
-/// The former self that has just won: it turns to the player and cheers.
+/// The former self that has just won: its weapon goes up, and it cheers at the
+/// player. A silhouette has to turn to them first.
 private struct FormerSelfCheer: View {
+    let former: FormerSelf
     let art: String
     /// A new count sets it off once.
     let cheers: Int
 
     var body: some View {
-        let height = 108.0
+        // With a raised weapon there is more of them, so they stand smaller.
+        let isDrawn = TravellerLooks(former) != nil
+        let height = isDrawn ? 92.0 : 108.0
         let poses = FightSession.StagePose.cheer
-        figure
-            .frame(width: 72, height: height)
-            .scaleEffect(x: cheers == 0 ? 1 : -1)
-            .animation(.easeInOut(duration: 0.25), value: cheers)
+        FormerSelfPortrait(former: former, posture: cheers == 0 ? .guarding : .raised, height: height) { silhouette }
             .phaseAnimator(Array(poses.indices), trigger: cheers) { figure, beat in
                 figure
                     .scaleEffect(poses[beat].scale, anchor: .bottom)
@@ -249,12 +250,18 @@ private struct FormerSelfCheer: View {
                 poses[beat].rise > 0 ? Animation.easeOut(duration: 0.2) : Animation.easeIn(duration: 0.18)
             }
             // Room for the leaps, so that nothing under it moves.
-            .padding(.top, 36)
+            .padding(.top, isDrawn ? 56 : 36)
             .accessibilityIdentifier("phone.fight.ending.cheer")
     }
 
+    private var silhouette: some View {
+        picture
+            .scaleEffect(x: cheers == 0 ? 1 : -1)
+            .animation(.easeInOut(duration: 0.25), value: cheers)
+    }
+
     @ViewBuilder
-    private var figure: some View {
+    private var picture: some View {
         if UIImage(named: art) != nil {
             Image(art).resizable().scaledToFit()
         } else {

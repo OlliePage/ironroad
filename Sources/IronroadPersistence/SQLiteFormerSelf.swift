@@ -49,6 +49,7 @@ extension SQLiteJourneyStore {
             ?? (worn?.legacy.contains { $0.itemID == barbell } == true ? ItemID(rawValue: barbell) : nil)
         // Something the catalogue no longer knows cannot be swung.
         let weapon = DamageSkills.forAttacks(weapon: held) == nil ? nil : held
+        let armour = pieces.filter { $0.slot != WornSlot.weapon.rawValue }
         let former = FormerSelf(
             character: WornFightBonuses.applied(
                 to: CombatStatistics.project(
@@ -58,10 +59,11 @@ extension SQLiteJourneyStore {
                 worn: pieces.map(\.itemID), levelsBySkill: levels.then, rules: rules
             ),
             weapon: weapon,
-            armourDefence: pieces.filter { $0.slot != WornSlot.weapon.rawValue }
-                .compactMap { ItemCatalog.item($0.itemID)?.defence }.reduce(0, +),
+            armourDefence: armour.compactMap { ItemCatalog.item($0.itemID)?.defence }.reduce(0, +),
             totalLevel: HeadlineNumbers.totalLevel(levelsBySkill: levels.then),
-            totalLevelNow: HeadlineNumbers.totalLevel(levelsBySkill: levels.now)
+            totalLevelNow: HeadlineNumbers.totalLevel(levelsBySkill: levels.now),
+            armour: Dictionary(armour.map { ($0.slot, $0.itemID) }, uniquingKeysWith: { first, _ in first }),
+            levels: Dictionary(uniqueKeysWithValues: levels.then.map { ($0.key.rawValue, $0.value) })
         )
         return FormerSelfMeeting(leg: leg, former: former, levels: levels.now)
     }

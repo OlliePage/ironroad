@@ -1760,6 +1760,23 @@ no rescore touches. Stones in the bag stay there.
 - Never run a server from before migration `v110` once a stone has been found or used.
   It does not know the item or the award.
 
+### Gear that wears out: stop wear and repairs with their switch
+
+Set `IRONROAD_GEAR_WEAR` to `"false"` in `fly.toml`, or take the line out, and deploy the
+same image (`it-wear-switch`). It is the quick answer if wear goes wrong on a player's gear.
+
+- **Off:** no session, sitting or fight wears anything. A repair is refused with
+  `gear_repairs_stopped` and takes no Kinetics. A piece's page says "Repairs are stopped for
+  now, and nothing wears out." and has no button; a broken piece on the Watch says the same.
+- **Nothing already done changes.** Every piece keeps its number, a repair already paid for
+  stands, and a broken piece stays off and stays broken. A phone that asks again about a
+  repair it has already paid for still gets its answer.
+- **On again** (`"true"`): wear goes on from where it stood. Sessions that arrived in between
+  are not charged. One can be: an outing that was waiting to be called the same as another or
+  separate, if the player answers "separate" only after the switch is on again.
+- A value it does not know counts as off and is logged as an error. It never stops the server.
+- To see what is worn: `SELECT user_id, item_id, source_kind, source_id, broke FROM gear_wear ORDER BY id`.
+
 ### The shop: shut unless its switch says otherwise
 
 `IRONROAD_SHOP_OPEN` is not in `fly.toml`, which means shut: every trade is refused
