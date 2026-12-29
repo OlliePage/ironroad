@@ -3903,6 +3903,7 @@
       "tier": 1,
       "summary": "The Fly server runs the current master with every migration applied and every route live, backups and secrets in place, the seams scoped, and an alert fires when Hevy deliveries stop.",
       "depends": [
+        "pl-release-notes-next",
         "pl-deploy-energy-push",
         "pl-monitoring",
         "in-retry",
@@ -3944,8 +3945,7 @@
         "pl-train-join",
         "pl-train-mends",
         "pl-train-tonight",
-        "pl-train-next",
-        "pl-release-notes-next"
+        "pl-train-next"
       ],
       "evidence": [],
       "updated": "2026-12-28"
