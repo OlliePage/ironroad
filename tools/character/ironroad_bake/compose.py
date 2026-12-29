@@ -12,14 +12,15 @@ sprite and its aura/props.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from functools import lru_cache
 from pathlib import Path
 from typing import Mapping, Optional
 
 import numpy as np
 
 from ironroad_character import animation, appearance, contract, geometry, gltf, mathutil, morph, occlusion, render, skinning
-from . import raster
+from . import png, raster
 
 __all__ = [
     "Assets",
@@ -39,6 +40,9 @@ __all__ = [
     "camp_state_for_clip",
     "props_for_frame",
     "depth_bias",
+    "Posed",
+    "pose_frame",
+    "facing",
     "frame_geometry",
 ]
 
@@ -108,6 +112,9 @@ class AppearanceState:
     b: float
     aura_tier: int
     worn: dict[str, Optional[str]]
+    # Each primitive and its unposed shape at this appearance's own size, by `id(prim)`: the same in
+    # every frame.
+    rest_shapes: dict[int, tuple] = field(default_factory=dict, repr=False)
 
 
 def appearance_state(levels: Mapping[str, int], worn: Mapping[str, Optional[str]]) -> AppearanceState:
@@ -169,6 +176,13 @@ def skin_primitive(prim, mu: float, ml: float, le: float, world_rot: np.ndarray,
     `morph.evaluate` then `linear_blend`, matching `preview_dressed.py`."""
     P = morph.evaluate(prim, mu, ml, le)
     return skinning.linear_blend(P, prim.joints, prim.weights, world_rot, world_pos, inv_bind)
+
+
+def _skin_worn(state: AppearanceState, prim, world_rot: np.ndarray, world_pos: np.ndarray, inv_bind: np.ndarray) -> np.ndarray:
+    """`skin_primitive` at `state`'s own size, which is worked out once."""
+    if id(prim) not in state.rest_shapes:
+        state.rest_shapes[id(prim)] = (prim, morph.evaluate(prim, state.mu, state.ml, state.le))
+    return skinning.linear_blend(state.rest_shapes[id(prim)][1], prim.joints, prim.weights, world_rot, world_pos, inv_bind)
 
 
 def rigid_attach(positions: np.ndarray, parent_joint: str, world_rot: np.ndarray, world_pos: np.ndarray, joint_index: dict[str, int]) -> np.ndarray:
@@ -425,6 +439,7 @@ class Batch:
     normals: Optional[np.ndarray]
     uvs: Optional[np.ndarray]
     material_index: int
+    depth_mm: float = 0.0  # still to be nudged toward the camera (step 4), by `facing`
 
 
 @dataclass
@@ -442,11 +457,16 @@ class Layer:
         return len(self.textures) - 1
 
 
+@lru_cache(maxsize=64)
+def _decoded(texture: bytes) -> np.ndarray:
+    """A garment's texture, decoded once and not once a frame. Nobody writes to it."""
+    return png.decode(texture)
+
+
 def _material_index_for(layer: Layer, doc: gltf.Document, material_name: Optional[str], cache: dict) -> int:
     key = (id(doc), material_name)
     if key in cache:
         return cache[key]
-    from . import png as png_mod
 
     mat = doc.materials.get(material_name, {}) if material_name is not None else {}
     base_color = tuple(float(c) for c in mat.get("baseColorFactor", (1.0, 1.0, 1.0, 1.0)))
@@ -455,7 +475,7 @@ def _material_index_for(layer: Layer, doc: gltf.Document, material_name: Optiona
     texture_bytes = mat.get("baseColorTexture")
     texture_index = None
     if texture_bytes is not None:
-        texture_index = layer.add_texture(png_mod.decode(texture_bytes))
+        texture_index = layer.add_texture(_decoded(texture_bytes))
     idx = layer.add_material(raster.Material(base_color=base_color, metallic=metallic, roughness=roughness, texture_index=texture_index, definition=1.0))
     cache[key] = idx
     return idx
@@ -466,11 +486,32 @@ def _material_index_for(layer: Layer, doc: gltf.Document, material_name: Optiona
 # --------------------------------------------------------------------------
 
 
-def frame_geometry(assets: Assets, rig: Rig, state: AppearanceState, clip_name: str, frame: int, yaw_deg: float, profile) -> dict:
-    """One frame's full geometry (design step 5): `{"character": Layer, "props": Layer | None,
-    "sockets": {"ground"|"halo"|"pet"|"fire"|"bedroll"|"pack_ground": (3,) world position},
-    "halo_visible": bool, "coverage": dict}`."""
-    camera = render.Camera(yaw_deg=yaw_deg, elevation_deg=profile.elevation_deg, pixels_per_metre=profile.pixels_per_metre)
+@dataclass
+class Posed:
+    """One frame of one appearance before anyone looks at it: the same from every yaw."""
+
+    character: Layer
+    props: Layer
+    sockets: dict[str, np.ndarray]
+    halo_visible: bool
+    coverage: dict
+
+
+def _normals(V: np.ndarray, F: np.ndarray) -> Optional[np.ndarray]:
+    """`geometry.vertex_normals`, bit for bit (`np.bincount` adds in the order `np.add.at` does), in a
+    tenth of the time."""
+    if not F.shape[0]:
+        return None
+    v0, v1, v2 = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
+    faces = np.tile(np.cross(v1 - v0, v2 - v0), (3, 1))
+    corners = F.T.reshape(-1)
+    summed = np.stack([np.bincount(corners, weights=faces[:, axis], minlength=V.shape[0]) for axis in range(3)], axis=1)
+    length = np.linalg.norm(summed, axis=1, keepdims=True)
+    return summed / np.where(length < geometry._EPS, 1.0, length)
+
+
+def pose_frame(assets: Assets, rig: Rig, state: AppearanceState, clip_name: str, frame: int) -> Posed:
+    """Everything about one frame that does not depend on where it is seen from."""
     world_rot, world_pos = pose_body(assets.clips, clip_name, frame, state.mu, state.ml, state.le, state.b, rig.skel)
 
     camp_state = camp_state_for_clip(clip_name, frame)
@@ -487,9 +528,9 @@ def frame_geometry(assets: Assets, rig: Rig, state: AppearanceState, clip_name: 
     # value per batch; the per-triangle speckle is expressed as two batches
     # sharing one V, matching that shape rather than a per-triangle array).
     body_prim = assets.body.primitives[0]
-    body_V = skin_primitive(body_prim, state.mu, state.ml, state.le, world_rot, world_pos, rig.inv_bind)
+    body_V = _skin_worn(state, body_prim, world_rot, world_pos, rig.inv_bind)
     body_F_all = _drop_hidden_triangles(np.asarray(body_prim.indices, dtype=np.int64), hidden_vertices)
-    body_normals = geometry.vertex_normals(body_V, body_F_all) if body_F_all.shape[0] else None
+    body_normals = _normals(body_V, body_F_all)
     skin_mat, speckle_mat = _body_skin_materials(state.channels["weathering"] / 1000.0, state.le)
     skin_idx = character.add_material(skin_mat)
     speckle_idx = character.add_material(speckle_mat)
@@ -511,15 +552,13 @@ def frame_geometry(assets: Assets, rig: Rig, state: AppearanceState, clip_name: 
         slot_depth_mm = contract.slot_by_id(slot_id).depth_mm
         for prim in doc.primitives:
             if prim.joints is not None:
-                V = skin_primitive(prim, state.mu, state.ml, state.le, world_rot, world_pos, rig.inv_bind)
+                V = _skin_worn(state, prim, world_rot, world_pos, rig.inv_bind)
             else:
                 socket_name = doc.sockets[0].name if doc.sockets else contract.slot_by_id(slot_id).sockets[0]
                 V = rigid_attach(np.asarray(prim.positions, dtype=np.float64), _SOCKET_BY_NAME[socket_name].parent, world_rot, world_pos, rig.joint_index)
-            V = depth_bias(V, slot_depth_mm, camera)
             F = np.asarray(prim.indices, dtype=np.int64)
-            normals = geometry.vertex_normals(V, F) if F.shape[0] else None
             mat_idx = _material_index_for(character, doc, prim.material, material_cache)
-            character.batches.append(Batch(V=V, F=F, normals=normals, uvs=prim.texcoords, material_index=mat_idx))
+            character.batches.append(Batch(V=V, F=F, normals=_normals(V, F), uvs=prim.texcoords, material_index=mat_idx, depth_mm=slot_depth_mm))
 
     # Camp props: pack_worn in the character layer at socket_pack; ground
     # props in the props layer at their own root-child socket. A cape hides
@@ -537,11 +576,9 @@ def frame_geometry(assets: Assets, rig: Rig, state: AppearanceState, clip_name: 
         for prim in doc.primitives:
             socket_name = doc.sockets[0].name if doc.sockets else prop_meta.socket
             V = rigid_attach(np.asarray(prim.positions, dtype=np.float64), _SOCKET_BY_NAME[socket_name].parent, world_rot, world_pos, rig.joint_index)
-            V = depth_bias(V, prop_meta.depth_mm, camera)
             F = np.asarray(prim.indices, dtype=np.int64)
-            normals = geometry.vertex_normals(V, F) if F.shape[0] else None
             mat_idx = _material_index_for(target_layer, doc, prim.material, target_cache)
-            target_layer.batches.append(Batch(V=V, F=F, normals=normals, uvs=prim.texcoords, material_index=mat_idx))
+            target_layer.batches.append(Batch(V=V, F=F, normals=_normals(V, F), uvs=prim.texcoords, material_index=mat_idx, depth_mm=prop_meta.depth_mm))
 
     sockets = {
         "ground": _posed_socket_position("socket_ground", world_rot, world_pos, rig.joint_index),
@@ -552,10 +589,29 @@ def frame_geometry(assets: Assets, rig: Rig, state: AppearanceState, clip_name: 
         "pack_ground": _posed_socket_position("socket_pack_ground", world_rot, world_pos, rig.joint_index),
     }
 
+    return Posed(character=character, props=props_layer, sockets=sockets, halo_visible=occl["halo_visible"], coverage=occl["coverage"])
+
+
+def facing(posed: Posed, camera: render.Camera) -> dict:
+    """`posed` as `camera` sees it (design step 4: each slot nudged toward the camera). A slot is moved
+    whole, so its normals stay as they are."""
+
+    def seen(layer: Layer) -> Layer:
+        batches = [replace(b, V=depth_bias(b.V, b.depth_mm, camera), depth_mm=0.0) for b in layer.batches]
+        return Layer(batches=batches, materials=layer.materials, textures=layer.textures)
+
     return {
-        "character": character,
-        "props": props_layer if props_layer.batches else None,
-        "sockets": sockets,
-        "halo_visible": occl["halo_visible"],
-        "coverage": occl["coverage"],
+        "character": seen(posed.character),
+        "props": seen(posed.props) if posed.props.batches else None,
+        "sockets": posed.sockets,
+        "halo_visible": posed.halo_visible,
+        "coverage": posed.coverage,
     }
+
+
+def frame_geometry(assets: Assets, rig: Rig, state: AppearanceState, clip_name: str, frame: int, yaw_deg: float, profile) -> dict:
+    """One frame's full geometry (design step 5): `{"character": Layer, "props": Layer | None,
+    "sockets": {"ground"|"halo"|"pet"|"fire"|"bedroll"|"pack_ground": (3,) world position},
+    "halo_visible": bool, "coverage": dict}`. The bake poses once for all yaws with `pose_frame`."""
+    camera = render.Camera(yaw_deg=yaw_deg, elevation_deg=profile.elevation_deg, pixels_per_metre=profile.pixels_per_metre)
+    return facing(pose_frame(assets, rig, state, clip_name, frame), camera)

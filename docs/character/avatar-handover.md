@@ -240,8 +240,9 @@ anything in `ironroad_character/` still does. `python -m ironroad_bake bake
 demo set is `tools/character/scripts/bake_demo_set.py` (about two hours with
 `--jobs`); three of its ten bakes are committed under
 `Apps/iOS/Resources/Bakes/` with the index, the rest are ignored by
-`.gitignore` and regenerated. A journey key costs about 4.6 minutes
-uncontended against Gate 1's 60 s. Sheets are paged (`sheets[]` and a
+`.gitignore` and regenerated. A journey key cost about 4.6 minutes
+uncontended before the speed work of 2026-12-29 (below), against Gate 1's
+60 s. Sheets are paged (`sheets[]` and a
 per-rect `page`, at most 2048 × 8192 each) because a journey atlas ran to
 56 000 px tall; the Swift loader decodes pages lazily. A rebuild of the
 assets changes every manifest fingerprint and therefore every bake id, so
@@ -282,12 +283,13 @@ skills stage behind `--ironroad-baked-avatar`; three bakes are bundled.
    piece built is body-agnostic; a sculpted body goes through P2's loader and
    drops into the bake and the app without a line of app code. Until then
    Ollie sees a mannequin, and has said so twice.
-2. **Gate 1 speed.** After the covered-pixels compositing fix a journey key
-   is about 4.6 minutes uncontended (29 ms per sprite, 9408 sprites) and an
-   equipment key about 3 minutes, against 60 s. The rasteriser is 47 ms per
-   body; what remains is the fragment bucketing inside it, the sprite count
-   (8 yaws × stride 2 is the profile's own choice), the 3× supersample, or
-   leaving Python. `--jobs` only pays off with many (clip, yaw) units.
+2. **Gate 1 speed.** Rewritten on 2026-12-29 with every pixel the same: a
+   frame is posed once for its eight yaws, the ground's glow and the camp
+   props are drawn once per yaw, only the part of the canvas the character
+   covers is made, and the pages are compressed side by side. A character
+   sprite takes about 18 ms of one core where it took about 106 (M4 mini,
+   measured on single frames). **A whole journey key has not been timed
+   since:** run `ironroad_bake bake` on a quiet Mac, then tick Gate 1.
 3. **Sheet paging in the app** (schema 1 with `sheets` and per-rect `page`)
    so a journey atlas never needs a 56 000 px texture; and the map should
    draw the atlas's `props` layer once real props exist (A4).

@@ -126,7 +126,7 @@ def test_baking_twice_is_byte_identical(tmp_path):
 
 
 def test_parallel_bake_matches_serial_bake_byte_for_byte(tmp_path):
-    # Multiple yaws and clips so there is more than one (clip, yaw) work unit
+    # Multiple yaws and clips so there is more than one work unit
     # to actually distribute across workers -- jobs=3 with a single unit
     # would not exercise the reassembly-order logic at all.
     profile_path = _write_profile(
@@ -284,7 +284,7 @@ def test_rim_and_motes_are_bounded_by_the_characters_own_silhouette(monkeypatch)
     origin = bake._render_volume_origin(camera)
 
     # Ground truth: the character's own alpha, built exactly the way
-    # _render_character_layer builds `geom` internally, with no aura at all.
+    # _View.character builds `geom` internally, with no aura at all.
     ss = bake._SUPERSAMPLE
     ss_camera = render.Camera(yaw_deg=180.0, elevation_deg=20.0, pixels_per_metre=64.0 * ss)
     layer = geo["character"]
@@ -316,10 +316,8 @@ def test_rim_and_motes_are_bounded_by_the_characters_own_silhouette(monkeypatch)
     # a=1.0: the pool is at its largest (radii (0.48, 0.36) x 1.5), so if
     # rim/motes were still bounded by the pool-extended canvas this would
     # show it clearly.
-    result = bake._render_character_layer(
-        geo, camera, origin, canvas_w, canvas_h, a=1.0, tier_layers=("pool", "rim", "motes"),
-        key_hex="deadbeef", frame=0, reduce_motion=False,
-    )
+    view = bake._View(camera, origin, canvas_w, canvas_h, a=1.0, tier_layers=("pool", "rim", "motes"))
+    result = view.character(geo, key_hex="deadbeef", frame=0, reduce_motion=False)
 
     rim_pixels = np.all(result[..., :3] == np.array(test_rim_color), axis=-1) & (result[..., 3] > 0)
     assert rim_pixels.any(), "the rim never fired -- test is vacuous"
@@ -397,8 +395,8 @@ def test_halo_present_at_tier4_absent_at_tier3():
     tier4_layers = ("halo",)
     tier3_layers = ()
 
-    with_halo = bake._render_character_layer(geo, camera, origin, canvas_w, canvas_h, a=1.0, tier_layers=tier4_layers, key_hex="deadbeef", frame=0, reduce_motion=False)
-    without_halo = bake._render_character_layer(geo, camera, origin, canvas_w, canvas_h, a=1.0, tier_layers=tier3_layers, key_hex="deadbeef", frame=0, reduce_motion=False)
+    with_halo = bake._View(camera, origin, canvas_w, canvas_h, a=1.0, tier_layers=tier4_layers).character(geo, key_hex="deadbeef", frame=0, reduce_motion=False)
+    without_halo = bake._View(camera, origin, canvas_w, canvas_h, a=1.0, tier_layers=tier3_layers).character(geo, key_hex="deadbeef", frame=0, reduce_motion=False)
 
     with_count = int(_near_halo_mask(with_halo).sum())
     without_count = int(_near_halo_mask(without_halo).sum())
@@ -417,7 +415,7 @@ def test_halo_is_depth_tested_behind_the_head():
     origin = bake._render_volume_origin(camera)
     tier4_layers = contract.AURA_TIERS[4].layers
 
-    with_halo = bake._render_character_layer(geo, camera, origin, canvas_w, canvas_h, a=1.0, tier_layers=tier4_layers, key_hex="deadbeef", frame=0, reduce_motion=False)
+    with_halo = bake._View(camera, origin, canvas_w, canvas_h, a=1.0, tier_layers=tier4_layers).character(geo, key_hex="deadbeef", frame=0, reduce_motion=False)
 
     halo_px = bake._project_px(geo["sockets"]["halo"], camera, origin, 64.0)
     px, py = int(round(halo_px[0])), int(round(halo_px[1]))
@@ -427,8 +425,9 @@ def test_halo_is_depth_tested_behind_the_head():
 
 
 # --------------------------------------------------------------------------
-# Performance: _composite_over and _downsample_region must stay byte-
-# identical to the whole-canvas paths they replace.
+# Speed: what the bake skips and shares must not move one pixel. The slow
+# way -- the whole canvas, nothing kept from frame to frame -- is written out
+# here as the oracle.
 # --------------------------------------------------------------------------
 
 
@@ -464,36 +463,54 @@ def test_composite_over_is_a_no_op_where_src_alpha_is_zero():
     np.testing.assert_array_equal(got, dst)
 
 
-def test_downsample_region_matches_the_full_canvas_downsample():
-    ss = 3
-    canvas = np.zeros((30, 45, 4), dtype=np.uint8)
-    canvas[12:21, 18:30] = (10, 20, 30, 255)
-    canvas[13:16, 19:22] = (200, 210, 220, 128)  # a softer patch overlapping it
-
-    expected = render._downsample_premultiplied(canvas, ss)
-    got = bake._downsample_region(canvas, ss)
-    np.testing.assert_array_equal(got, expected)
+def test_downsample_matches_the_float_one():
+    canvas = np.random.default_rng(7).integers(0, 256, (30, 45, 4), dtype=np.uint8)
+    canvas[6:21, 9:30, 3] = 0
+    canvas[12:18, 3:12, 3] = 255
+    np.testing.assert_array_equal(bake._downsample(canvas, 3), render._downsample_premultiplied(canvas, 3))
 
 
-def test_downsample_region_of_a_fully_transparent_canvas_is_all_zero():
-    ss = 3
-    canvas = np.zeros((30, 45, 4), dtype=np.uint8)
-    expected = render._downsample_premultiplied(canvas, ss)
-    got = bake._downsample_region(canvas, ss)
-    np.testing.assert_array_equal(got, expected)
-    assert (got == 0).all()
+def _slow_character(geo, camera, origin, canvas_w, canvas_h, a, tier_layers, key_hex, frame):
+    ss = bake._SUPERSAMPLE
+    ss_camera = render.Camera(camera.yaw_deg, camera.elevation_deg, camera.pixels_per_metre * ss)
+    canvas = np.zeros((canvas_h * ss, canvas_w * ss, 4), dtype=np.uint8)
+    where = (canvas, ss_camera, origin, ss_camera.pixels_per_metre, geo["sockets"]["ground"])
+    aura.contact_shadow(*where)
+    if "pool" in tier_layers:
+        aura.pool(*where, a)
+    if "cast" in tier_layers:
+        aura.cast(*where, a)
+    layer = geo["character"]
+    batches, materials = list(layer.batches), list(layer.materials)
+    if geo["halo_visible"] and "halo" in tier_layers:
+        batches += bake._halo_batches(materials, *aura.halo_disc(geo["sockets"]["halo"], camera))
+    V, F, N, UV, MPT = bake._flatten_batches(batches)
+    geom = raster.rasterize(
+        V, F, ss_camera, canvas.shape[1], canvas.shape[0], origin,
+        normals=N, uvs=UV, materials_per_tri=MPT, materials=materials, textures=layer.textures,
+    )
+    if "rim" in tier_layers:
+        aura.rim_outline(geom, a, width_px=2.0 * ss)
+    canvas = _reference_composite_over(canvas, geom)
+    if "motes" in tier_layers:
+        rows, cols = np.nonzero(geom[..., 3])
+        aura.motes(canvas, key_hex, (cols.min(), rows.min(), cols.max(), rows.max()), a, frame, False)
+    return render._downsample_premultiplied(canvas, ss)
 
 
-def test_optimised_bake_matches_reference_composite_and_downsample_end_to_end(tmp_path, monkeypatch):
-    # The real, end-to-end claim: a tiny bake's output does not depend on
-    # which compositing/downsampling path rendered it.
-    profile_path = _write_profile(tmp_path, "perf_check", yaws_deg=[180], frames={"stride": 60}, clips=["idle_stand"])
-    out_a = bake.bake(PREVIEW_PATH, profile_path, out_root=tmp_path / "bakes_a", force=True)
-
-    monkeypatch.setattr(bake, "_composite_over", _reference_composite_over)
-    monkeypatch.setattr(bake, "_downsample_region", lambda ss_canvas, ss, margin_final_px=4: render._downsample_premultiplied(ss_canvas, ss))
-    out_b = bake.bake(PREVIEW_PATH, profile_path, out_root=tmp_path / "bakes_b", force=True)
-
-    assert out_a.name == out_b.name
-    assert (out_a / "atlas.json").read_bytes() == (out_b / "atlas.json").read_bytes()
-    assert (out_a / "sheet_0.png").read_bytes() == (out_b / "sheet_0.png").read_bytes()
+def test_every_shot_is_what_the_slow_way_draws(tmp_path):
+    # Two frames from two yaws, one after the other, so anything a view keeps
+    # and should not have kept shows; tier 4 has every layer of the aura.
+    levels = dict(json.loads(PREVIEW_PATH.read_text())["levels"], prayer=99)
+    worn = {"body": "tunic_linen"}
+    layers = contract.AURA_TIERS[4].layers
+    profile_path = _write_profile(tmp_path, "shots", yaws_deg=[45, 180], pixels_per_metre=64)
+    studio = bake._Studio(REPO_ROOT, worn, levels, profile_path, 0.9, layers, "deadbeef")
+    for clip, frame in (("idle_stand", 0), ("make_camp", 40)):
+        by_yaw = studio.shoot(clip, (frame,))[0]
+        for yaw, view in studio.views.items():
+            geo = compose.frame_geometry(studio.assets, studio.rig, studio.state, clip, frame, float(yaw), studio.profile)
+            slow = _slow_character(geo, view.camera, view.origin, view.canvas_w, view.canvas_h, 0.9, layers, "deadbeef", frame)
+            sprite, (x, y) = by_yaw[yaw][1]
+            np.testing.assert_array_equal(sprite, slow[y : y + sprite.shape[0], x : x + sprite.shape[1]])
+            assert (slow[..., 3] > 0).sum() == (sprite[..., 3] > 0).sum()
