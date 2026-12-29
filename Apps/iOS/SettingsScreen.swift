@@ -438,9 +438,6 @@ struct SettingsScreen: View {
                     HStack {
                         SetupCodeField(setupCode: $form.setupCode)
                             .focused($isSetupCodeFocused)
-                            .id("phone.settings.setup-code")
-                            .preference(key: PhoneSettingsFocusedField.self,
-                                        value: isSetupCodeFocused ? "phone.settings.setup-code" : nil)
                             .onChange(of: form.setupCode) { _, _ in form.pendingReplacement = nil }
                             .submitLabel(.go)
                             // Return connects. One less control to find, and
@@ -457,6 +454,11 @@ struct SettingsScreen: View {
                         .settingsRowButton(width: 96)
                         .accessibilityIdentifier("phone.settings.setup-code.paste")
                     }
+                    // On the whole row, as in `phoneKeyboardField`: the page could not find
+                    // the field alone, and left it under the keyboard.
+                    .id("phone.settings.setup-code")
+                    .preference(key: PhoneSettingsFocusedField.self,
+                                value: isSetupCodeFocused ? "phone.settings.setup-code" : nil)
 
                     if let message = form.setupCodeMessage {
                         Label(
