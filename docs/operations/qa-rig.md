@@ -659,7 +659,10 @@ the phone simulator booted with the certificate trusted, it runs the UI test
 `IronroadFightAcceptanceTests`, which points the app's Settings at
 `https://localhost:8443` with the keys from `qa/data/qa.env`, launches with
 the avatar on the moor den's leg, taps the den, plays attack-or-breathe until
-the ending, then opens a second fight and flees. Every ending on screen has
+the ending, then, after a win, opens a second fight and flees. Since 29 December
+2026 the server opens a fight only with what the latest walk met, so the script
+first writes a walk to the den into `qa/data/qa.sqlite`; that part has not been
+run yet. Every ending on screen has
 passed the server's replay (a fingerprint mismatch is refused at submit), so
 the ending is the fingerprint proof; the script then prints the `fight` rows,
 `/fights/records`, `/bag` and `/pile` so the spoils and the pile can be read
