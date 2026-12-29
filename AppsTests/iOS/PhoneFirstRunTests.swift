@@ -30,6 +30,29 @@ struct PhoneFirstRunTests {
         }
     }
 
+    @Test("Closed by iOS after signing in, it goes on at the next launch until it is over")
+    func closedHalfWay() throws {
+        try withDefaults { defaults in
+            PhoneFirstRunHost.oweTheRest(defaults)
+            #expect(PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: true, isSignedIn: true, arguments: ["Ironroad"]))
+            PhoneFirstRunHost.markCompleted(defaults)
+            #expect(!PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: true, isSignedIn: true, arguments: ["Ironroad"]))
+        }
+    }
+
+    @Test("Whoever was sent to Connection to wait is asked their name and weight once they sign in there")
+    func signsInFromConnection() throws {
+        try withDefaults { defaults in
+            PhoneFirstRunHost.oweOnceSignedIn(defaults)
+            #expect(!PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: false, arguments: ["Ironroad"]))
+            #expect(!PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: true, isUnreadable: true, arguments: ["Ironroad"]))
+            #expect(PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: true, isSignedIn: true, arguments: ["Ironroad"]))
+            // With a setup code they are somebody who plays already.
+            #expect(!PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: true, arguments: ["Ironroad"]))
+            #expect(defaults.integer(forKey: FirstRunLaunchPolicy.completedKey) == FirstRunLaunchPolicy.currentVersion)
+        }
+    }
+
     @Test("Someone already playing never sees it, even if they disconnect later")
     func alreadyPlaying() throws {
         try withDefaults { defaults in

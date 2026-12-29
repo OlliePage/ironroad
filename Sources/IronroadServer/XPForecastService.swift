@@ -271,8 +271,9 @@ public struct XPForecastService: Sendable {
     /// served with the problem named; a partial read is never stored.
     public func refreshLibrary(plannedAt: Date?, weekStart: Date?, weekEnd: Date?, timeZone: String,
                                energy: RecoveryEnergyXPTier?, for user: UserID) async throws -> XPForecastRoutineLibraryPayload {
+        // A player with no Hevy here has nothing to read again, so nothing failed.
         guard let source = try await routineSource(for: user) else {
-            return try await libraryPayload(cached: try await planningLibrary(for: user), problem: .unavailable,
+            return try await libraryPayload(cached: try await planningLibrary(for: user), problem: nil,
                                             plannedAt: plannedAt, weekStart: weekStart, weekEnd: weekEnd,
                                             timeZone: timeZone, energy: energy, for: user)
         }

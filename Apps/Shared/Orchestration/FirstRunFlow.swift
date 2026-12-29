@@ -160,8 +160,12 @@ public enum FirstRunLaunchPolicy {
     public static let alertsKey = "ironroad.firstRun.asksForAlerts"
     public static let currentVersion = 1
     /// Kept in place of a version once somebody else has signed in on a device
-    /// that was played on before: the welcome is new to them.
+    /// that was played on before, and from signing in on a new one until the
+    /// welcome is over: it is new to them, or not finished.
     public static let owedToNewPlayer = -1
+    /// The welcome ended in Connection, with nobody signed in: it comes back once
+    /// they are, or their name and weight would never be asked for.
+    public static let owedOnceSignedIn = -2
     public static let forceArgument = "--ironroad-first-run"
     private static let developmentPrefixes = ["--ironroad-", "--roadwarden-", "--pause-curtain"]
 
@@ -173,11 +177,16 @@ public enum FirstRunLaunchPolicy {
     public enum Decision: Equatable { case present, skip, markCompletedAndSkip }
 
     /// - Parameter isUnreadable: A connection was saved on this device and cannot be read just now.
-    public static func shouldPresent(completedVersion: Int, isConnected: Bool, isUnreadable: Bool = false,
+    /// - Parameter isSignedIn: Connected with Apple, and not with a setup code.
+    public static func shouldPresent(completedVersion: Int, isConnected: Bool, isSignedIn: Bool = false, isUnreadable: Bool = false,
                                      arguments: [String], isOpen: Bool = FirstRunLaunchPolicy.isOpen) -> Decision {
         if arguments.contains(forceArgument) { return .present }
         if arguments.contains(where: { argument in developmentPrefixes.contains { argument.hasPrefix($0) } }) { return .skip }
         if completedVersion >= currentVersion { return .skip }
+        if completedVersion == owedOnceSignedIn {
+            if isUnreadable || !isConnected { return .skip }
+            return isSignedIn && isOpen ? .present : .markCompletedAndSkip
+        }
         // Someone already playing when this version arrives never needed a
         // welcome; recording it keeps a later disconnect from springing one.
         if isConnected { return completedVersion == owedToNewPlayer && isOpen ? .present : .markCompletedAndSkip }

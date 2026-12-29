@@ -65,11 +65,15 @@ struct PhoneFirstRunHost: ViewModifier {
                     PhoneFirstRunScreen(startingAt: showing == .alerts
                                             ? .alerts : Self.start(waitingWords: showing == .tour ? nil : services.waitingWords()),
                                         isTourOnly: showing == .tour, services: services) { ending, problem in
-                        // Also for whoever goes to Connection: with a setup code
-                        // to fetch, the next launch must not start the welcome again.
-                        // Nor for somebody new who signed in on the way.
+                        // Whoever goes to Connection may have a setup code to
+                        // fetch, so the next launch does not start the welcome
+                        // again. Signing in there does.
                         if showing != .tour, showing != .alerts {
-                            Self.markCompleted(.standard)
+                            if ending == .connection, !settings.isSignedIn {
+                                Self.oweOnceSignedIn(.standard)
+                            } else {
+                                Self.markCompleted(.standard)
+                            }
                             Self.keepAlertsForLater(services.facts(), in: .standard)
                         }
                         open = nil
@@ -82,6 +86,7 @@ struct PhoneFirstRunHost: ViewModifier {
             .onChange(of: showing) { _, now in hidesGame = now != nil }
             // Somebody else has just signed in, from Settings.
             .onChange(of: settings.configurationVersion) {
+                if showing == .firstRun, settings.isSignedIn { Self.oweTheRest(.standard) }
                 guard open == nil, settings.isSignedIn,
                       Self.opensOnLaunch(on: settings, defaults: .standard, arguments: ProcessInfo.processInfo.arguments) else { return }
                 show(signedInWorld.map { Showing.joining($0) } ?? .firstRun)
@@ -119,15 +124,15 @@ struct PhoneFirstRunHost: ViewModifier {
     /// or that have lost their player's name, still belong to somebody playing.
     static func opensOnLaunch(on settings: ConnectionSettings, defaults: UserDefaults, arguments: [String],
                               isOpen: Bool = FirstRunLaunchPolicy.isOpen) -> Bool {
-        opensOnLaunch(defaults: defaults, isConnected: !settings.isUnconnected,
+        opensOnLaunch(defaults: defaults, isConnected: !settings.isUnconnected, isSignedIn: settings.isSignedIn,
                       isUnreadable: settings.isConnectionUnreadable, arguments: arguments, isOpen: isOpen)
     }
 
-    static func opensOnLaunch(defaults: UserDefaults, isConnected: Bool, isUnreadable: Bool = false,
+    static func opensOnLaunch(defaults: UserDefaults, isConnected: Bool, isSignedIn: Bool = false, isUnreadable: Bool = false,
                               arguments: [String], isOpen: Bool = FirstRunLaunchPolicy.isOpen) -> Bool {
         switch FirstRunLaunchPolicy.shouldPresent(
             completedVersion: defaults.integer(forKey: FirstRunLaunchPolicy.completedKey),
-            isConnected: isConnected, isUnreadable: isUnreadable, arguments: arguments, isOpen: isOpen) {
+            isConnected: isConnected, isSignedIn: isSignedIn, isUnreadable: isUnreadable, arguments: arguments, isOpen: isOpen) {
         case .present: return true
         case .skip: return false
         case .markCompletedAndSkip:
@@ -138,6 +143,17 @@ struct PhoneFirstRunHost: ViewModifier {
 
     static func markCompleted(_ defaults: UserDefaults) {
         defaults.set(FirstRunLaunchPolicy.currentVersion, forKey: FirstRunLaunchPolicy.completedKey)
+    }
+
+    /// They have signed in, and their weight and the rest are still to come. iOS
+    /// may close the app while they fetch a key from Hevy, and without this the
+    /// next launch would take them for somebody already playing.
+    static func oweTheRest(_ defaults: UserDefaults) {
+        defaults.set(FirstRunLaunchPolicy.owedToNewPlayer, forKey: FirstRunLaunchPolicy.completedKey)
+    }
+
+    static func oweOnceSignedIn(_ defaults: UserDefaults) {
+        defaults.set(FirstRunLaunchPolicy.owedOnceSignedIn, forKey: FirstRunLaunchPolicy.completedKey)
     }
 
     /// With no session yet the welcome passed over the alerts, which then had

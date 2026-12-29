@@ -485,7 +485,7 @@ struct PlayersOwnHevyTests {
             let owners = try await refresh(.owner), sams = try await refresh(Self.sam), kits = try await refresh(Self.kit)
             #expect(owners.titles == ["Owner's plan"] && owners.problem == nil)
             #expect(sams.titles == ["Sam's plan"] && sams.problem == nil)
-            #expect(kits.titles.isEmpty && kits.problem == .unavailable)
+            #expect(kits.titles.isEmpty && kits.problem == nil)
 
             // Refused: the saved ones stay, with the reason, and the owner's go on.
             let account = try world.account(Self.samsKey)
@@ -493,6 +493,11 @@ struct PlayersOwnHevyTests {
             let refused = try await refresh(Self.sam), after = try await refresh(.owner)
             #expect(refused.titles == ["Sam's plan"] && refused.problem == .unauthorised)
             #expect(after.titles == ["Owner's plan"] && after.problem == nil)
+
+            // Taken back: they stay, and Hevy is not said to have failed.
+            _ = try await world.hub.disconnect(Self.sam)
+            let without = try await refresh(Self.sam)
+            #expect(without.titles == ["Sam's plan"] && without.problem == nil)
         }
     }
 

@@ -32,7 +32,7 @@ struct TrainChooser: View {
                     ScrollView {
                         VStack(spacing: 12) {
                             if let startEmpty { EmptyWorkoutCard(sizes: .phone, start: startEmpty) }
-                            NoRoutines()
+                            NoRoutines(isHevys: store.home?.fetchedAt != nil)
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -83,10 +83,12 @@ struct TrainChooser: View {
 
 /// The player has none at all, which is not the same as none that a search found.
 private struct NoRoutines: View {
+    /// They have given Ironroad a Hevy, which has none either.
+    let isHevys: Bool
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 8)
         HStack(spacing: 12) {
-            HevyMark()
+            if isHevys { HevyMark() }
             Text(WorkoutLogCopy.noRoutines)
                 .font(IronroadStyle.gameFont(size: 20))
                 .foregroundStyle(IronroadStyle.cream)

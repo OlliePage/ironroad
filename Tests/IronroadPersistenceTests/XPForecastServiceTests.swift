@@ -169,7 +169,7 @@ struct XPForecastSecondPlayerTests {
         }
         #expect(try await refresh(for: .owner).problem == nil)
         let theirs = try await refresh(for: friend)
-        #expect(theirs.problem == .unavailable)
+        #expect(theirs.problem == nil, "they have no Hevy, so nothing failed")
         #expect(!String(decoding: try APIJSONCoding.encode(theirs), as: UTF8.self).contains("Push A"))
         #expect(await source.reads == 1)
         #expect(try await database.writer.read {
