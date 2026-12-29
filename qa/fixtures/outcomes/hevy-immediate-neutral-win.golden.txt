@@ -47,8 +47,8 @@ session_drop #6
 equipment_drop #1
   user_id="owner" | item_id="ironbound_barbell" | slot="weapon" | source_workout_id="golden-bench" | base_workout_xp=2731.197315374743 | roll=0.0 | chance=0.020483979865310573 | acquired_at=1788259500.0 | equipped_at=NULL | discarded_at=NULL
 skill_pet #2
-  id=1 | user_id="owner" | skill="chest" | source_workout_id="golden-bench" | peak_earned_xp_before=0.0 | peak_earned_xp_after=2055.4175202182246 | roll=0.0 | chance=0.00015769138830979462 | acquired_at=1788259500.0
-  id=2 | user_id="owner" | skill="triceps" | source_workout_id="golden-bench" | peak_earned_xp_before=0.0 | peak_earned_xp_after=678.2877816720141 | roll=0.0 | chance=5.2038158142232225e-05 | acquired_at=1788259500.0
+  id=1 | user_id="owner" | skill="chest" | source_workout_id="golden-bench" | peak_earned_xp_before=0.0 | peak_earned_xp_after=2055.4175202182246 | roll=0.0 | chance=0.00015767895567633607 | acquired_at=1788259500.0
+  id=2 | user_id="owner" | skill="triceps" | source_workout_id="golden-bench" | peak_earned_xp_before=0.0 | peak_earned_xp_after=678.2877816720141 | roll=0.0 | chance=5.20368041807668e-05 | acquired_at=1788259500.0
 clue_scroll #1
   id=1 | user_id="owner" | source="session" | source_ref="golden-bench" | template="sessions_since_issue" | params_json={"skills":[],"target":4,"windowDays":0} | condition_text="Log 4 sittings" | skill=NULL | target=4 | issued_at=1788259500.0 | completed_at=NULL | completed_workout_id=NULL | reward_json=[{"itemID":"fragment_moor_palette","quantity":2}] | roll=0.0 | chance=0.1
 rolling_best #1
