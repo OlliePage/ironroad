@@ -3823,15 +3823,17 @@
       "id": "pl-new-player-starts-fresh",
       "area": "platform",
       "title": "A new player starts at level 1",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Only training from the day somebody joins earns XP, from Apple Health or Hevy, and no skill fades until a week after they joined. Whoever joined before this keeps what they had. Ollie, 29 December 2026.",
-      "session": "claude/heuristic-cerf-51ef17 — Leaving out training from before the joining day, and starting the fading wait at joining",
       "depends": [
         "pl-second-player"
       ],
-      "evidence": [],
-      "updated": "2026-12-29"
+      "evidence": [
+        "game/tests/IronroadPersistenceTests/NewPlayerStartsFreshTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/heuristic-cerf-51ef17"
     },
     {
       "id": "pl-night-1",

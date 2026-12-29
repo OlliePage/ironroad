@@ -5,6 +5,7 @@
       "date": "2026-12-29",
       "label": "Version 65",
       "notes": [
+        "New players now start at level 1, and nothing fades in their first week.",
         "On a run, row or ride each skill now has its own bar, filling as you earn its XP.",
         "The progress bar now shows every level ahead of you at your pace, all the way to the finish.",
         "The finish now shows each skill's level before and after, with how many levels you went up.",
