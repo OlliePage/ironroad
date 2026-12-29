@@ -190,6 +190,10 @@ struct TwoPlayersEveryRouteTests {
         }
         _ = try await SQLiteOwnExerciseStore(database: database).save(Step.exercise(of: friend), at: start, for: friend)
         _ = try await SQLiteOwnRoutineStore(database: database).save(Step.routine(of: friend), baseRevision: 0, at: start, for: friend)
+        let grants = SQLiteOperatorItemGrantStore(database: database)
+        for user in AccountDataFixture.users {
+            _ = try grants.grant(item: Whetstone.itemID, quantity: 2, operationID: "two-players", at: start, for: user)
+        }
         try database.writer.close()
     }
 
@@ -304,6 +308,7 @@ struct TwoPlayersEveryRouteTests {
             appWriteAPIKey: nil, signIn: .friends, publicURL: "https://ironroad.example", bodyMassKilograms: 80,
             failedIngestRetryInterval: .seconds(300), energyXPDeadlinePolicy: .default,
             archiveDirectory: URL(fileURLWithPath: path + "-archive"), activityScoringEnabled: true)
+        try await set.whetstones.configure(enabled: true, at: start)
         let forecast = XPForecastService(
             store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }, mixingEnabled: true),
             templates: set.exerciseTemplates,
@@ -623,6 +628,9 @@ private struct Step: Sendable {
         Step("POST /bag/lamps/spend", or: [409], body: { mine, _ in
             try wire(LampSpendRequest(requestID: "lamp-\(mine.uuid(25))", itemID: "lamp_lesser", skill: .chest, quantity: 1))
         }),
+        Step("POST /bag/whetstones/use", or: [409], body: { mine, _ in
+            try wire(WhetstoneUseRequest(requestID: "whetstone-\(mine.uuid(34))", skill: .chest))
+        }),
         Step("POST /pile/recover"),
         Step("POST /drops/{workoutID}/open", or: [409], parts: latest),
         // Coins are retired, so the merchant refuses everybody.
@@ -724,8 +732,8 @@ private struct Step: Sendable {
     // MARK: Reads
 
     private static let reads: [Step] = [
-        "/account", "/activities/history?kind=running", "/bag", "/body-mass", "/collection-log", "/decay/pause", "/decay/speed", "/diaries", "/drops",
-        "/energy/reading", "/energy/workout-cost-revisions", "/energy/workout-debits", "/energy/xp-challenges", "/equipment",
+        "/account", "/activities/history?kind=running", "/bag", "/bag/whetstones", "/body-mass", "/collection-log", "/decay/pause",
+        "/decay/speed", "/diaries", "/drops", "/energy/reading", "/energy/workout-cost-revisions", "/energy/workout-debits", "/energy/xp-challenges", "/equipment",
         "/equipment-discoveries", "/events", "/fights/open", "/fights/records", "/forecast/holding?timeZone=Europe/London", "/forecast/plans",
         "/forecast/exercise?activity=running&indoor=false&metres=5000", "/forecast/past-sessions?timeZone=Europe/London",
         "/forecast/routines?timeZone=Europe/London", "/forecast?from=2027-02-01T00:00:00Z&to=2027-02-28T00:00:00Z&timeZone=Europe/London",

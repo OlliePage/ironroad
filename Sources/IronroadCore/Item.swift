@@ -20,6 +20,8 @@ public enum ItemKind: String, Codable, Sendable, CaseIterable {
     case junk
     /// Ledger-side only: rubbed from the bag into granted XP (`LampSpend`).
     case lamp
+    /// Ledger-side only: used on a skill, whose earned XP it doubles (`Whetstone`).
+    case whetstone
     /// Ledger-side only: one cosmetic set's collectable piece. `FragmentSets`
     /// is the registry of sets a fragment counts toward.
     case fragment

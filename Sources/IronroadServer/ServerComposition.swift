@@ -583,6 +583,7 @@ public struct ServerComposition {
             drinking: stores.drinking,
             outfits: outfits,
             lamps: stores.lamps,
+            whetstones: stores.whetstones,
             journey: stores.journey,
             reconciliation: stores.reconciliation,
             shop: stores.shop,

@@ -25,6 +25,8 @@ public struct XPForecastInputs: Sendable {
     public let paidComebackGaps: [Comeback.PaidGap]
     /// A shake or potion already drunk that no workout has used yet, while mixing is on.
     public let waitingDrink: WorkoutDrinkPayload?
+    /// What each Whetstone at work has still to add.
+    public let whetstonesLeft: [Skill: Double]
     /// Minutes of yoga and Pilates already paid on this London day.
     public let flexibilityMinutesEarlierToday: Double
 
@@ -34,8 +36,9 @@ public struct XPForecastInputs: Sendable {
                 titlesByEntryID: [String: String],
                 kineticsForgedByEntryID: [String: Int64] = [:], comebackGapStartedAt: Date? = nil,
                 paidComebackGaps: [Comeback.PaidGap] = [], waitingDrink: WorkoutDrinkPayload? = nil,
-                flexibilityMinutesEarlierToday: Double) {
+                whetstonesLeft: [Skill: Double] = [:], flexibilityMinutesEarlierToday: Double) {
         self.waitingDrink = waitingDrink
+        self.whetstonesLeft = whetstonesLeft
         self.flexibilityMinutesEarlierToday = flexibilityMinutesEarlierToday
         self.kineticsForgedByEntryID = kineticsForgedByEntryID
         self.comebackGapStartedAt = comebackGapStartedAt
@@ -797,7 +800,8 @@ public struct XPForecastService: Sendable {
         /// `state` with no comeback bonus or waiting drink in it, for the
         /// picker. Any session it offers could be the one that uses them, and
         /// the app adds up all that are ticked, so each is worth its own XP
-        /// there and the saved plan is what counts them, once.
+        /// there and the saved plan is what counts them, once. A Whetstone
+        /// stays: it pays every session, until it runs out.
         var pickerState: XPForecast.State {
             var state = state
             state.comebackGapStartedAt = nil
@@ -847,6 +851,7 @@ public struct XPForecastService: Sendable {
         state.comebackGapStartedAt = inputs.comebackGapStartedAt
         state.paidComebackGaps = inputs.paidComebackGaps
         state.waitingDrink = inputs.waitingDrink
+        state.whetstonesLeft = inputs.whetstonesLeft
         var assumptions: [String] = []
         if folded.state.assumedPendingEnergy { assumptions.append(XPForecast.Assumption.pendingEnergyAtTodaysTier.copy) }
         if inputs.rawDecayPauses.contains(where: { $0.end == nil }) { assumptions.append(XPForecast.Assumption.pauseStaysOn.copy) }
@@ -1178,6 +1183,7 @@ public struct XPForecastService: Sendable {
             },
             kineticsForged: result.kineticsForged, topSkill: result.topSkill?.rawValue,
             coverage: .init(result.coverage), assumptions: result.assumptions.map { assumption in
+                if assumption == .whetstone { return Whetstone.forecastMessage(result.whetstoneXP) }
                 guard assumption == .heartRateEffortRepeated, let repeating else { return assumption.copy }
                 return "Repeats the heart-rate effort of your session on \(XPForecastText.shortDate(repeating, calendar: XPForecastCalendar(timeZone: zone)))."
             },
@@ -1220,12 +1226,12 @@ public struct XPForecastService: Sendable {
     }
 
     /// An activity's share of the session's credited XP: its skills' credit
-    /// split by base XP where lifting shares a skill.
+    /// split by base XP where lifting shares a skill. A Whetstone's is not in it.
     static func credited(_ base: [Skill: Double], from result: XPForecast.SessionForecast) -> Double {
         var liftingBySkill: [Skill: Double] = [:]
         for exercise in result.exercises { for (skill, xp) in exercise.xpBySkill { liftingBySkill[skill, default: 0] += xp } }
         return base.keys.reduce(0) { total, skill in
-            total + max(0, (result.xpBySkill[skill] ?? 0) - (liftingBySkill[skill] ?? 0))
+            total + max(0, (result.xpBySkill[skill] ?? 0) - (result.whetstoneBySkill[skill] ?? 0) - (liftingBySkill[skill] ?? 0))
         }
     }
 

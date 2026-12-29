@@ -2763,7 +2763,7 @@ public struct IronroadDatabase: Sendable {
             try migratePlayerNames(in: db)
         }
         // `wd-move-point-economy`: what has been sold and bought, in Kinetics
-        // (`KineticsLedger.swift`). v102 to v106 belong to other branches.
+        // (`KineticsLedger.swift`).
         migrator.registerMigration("v107-kinetics-ledger") { db in
             try migrateKineticsLedger(in: db)
         }
@@ -2779,6 +2779,11 @@ public struct IronroadDatabase: Sendable {
         // CHECK; see `MigrationPortabilityTests`.
         migrator.registerMigration("v109-fight-leg") { db in
             try db.execute(sql: "ALTER TABLE fight ADD COLUMN leg INTEGER")
+        }
+        // `it-charged-items`: Whetstones in use, and each session's roll for
+        // one (`SQLiteWhetstoneStore`).
+        migrator.registerMigration("v110-whetstone") { db in
+            try migrateWhetstones(in: db)
         }
         // `qa-session-recovery`: the plan a recorded outing was started from, so
         // that one finished after midnight ticks off none of the next day's.

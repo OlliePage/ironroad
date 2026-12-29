@@ -91,6 +91,7 @@ struct OperatorSummaryTests {
             mixing: wired("mixing", set.mixing), mixingEnabled: true,
             drinking: wired("drinking", set.drinking),
             lamps: wired("lamps", set.lamps),
+            whetstones: wired("whetstones", set.whetstones),
             journey: wired("journey", set.journey),
             shop: wired("shop", set.shop),
             randomEvents: wired("randomEvents", set.randomEvents),

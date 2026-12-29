@@ -121,6 +121,7 @@ struct MigrationLedgerTests {
         "v107-kinetics-ledger",
         "v108-journey-region",
         "v109-fight-leg",
+        "v110-whetstone",
         "v112-planned-outing",
         "v113-achievement-rank",
         "v115-journey-shortcut",

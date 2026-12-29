@@ -1,0 +1,7 @@
+origin: generated
+tool: composed in code from existing app art; no image model
+date: 2026-12-29
+subject: it-degradation sheet
+status: proposed
+reference: README.md
+prompt: No prompt: laid out from the app's own item pictures, font, colours and words, over an earlier photograph of the real bag with this branch's numbers on it. README.md says what each part shows.
