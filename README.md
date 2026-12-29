@@ -101,8 +101,8 @@ The gate opens when the 3D world is good enough to walk around in. There's no da
 
 ## Quick start
 
-**The game's server, with a sample workout.** You need [Docker](https://www.docker.com) running, and no accounts
-or keys.
+**The game's server, with a sample workout.** This works on Linux, Windows or a Mac. You need
+[Docker](https://www.docker.com) running, and no accounts or keys. On Windows, run it inside WSL.
 
 ```sh
 git clone --depth 1 https://github.com/OlliePage/ironroad.git
@@ -113,11 +113,16 @@ cd ironroad
 It's a big download, and the first build takes 10 to 30 minutes. When it's done it scores one real gym session and
 prints the levels.
 
-**The app.** You need a Mac with Xcode 26 or later. Open `Ironroad.xcodeproj`, pick an iPhone simulator and
-press Run. To connect it to your server, follow stage 2 of [SETUP.md](SETUP.md).
+**The app.** Open `Ironroad.xcodeproj` in Xcode 26 or later, pick an iPhone simulator and press Run. To connect it
+to your server, follow stage 2 of [SETUP.md](SETUP.md).
+
+**Do you need a Mac?** Only to build the app, because Apple's Xcode runs on nothing else. The scoring, the loot, the
+fights and the server are plain Swift, and you can change and test them on Linux or Windows. You can edit the app's
+code there too. To check that it compiles, run the CI workflow from the Actions tab of your fork, and GitHub builds
+it on one of its Macs.
 
 **The whole thing, on your own phone.** [SETUP.md](SETUP.md) goes on to a server of your own and the app on
-your iPhone and Watch. You'll need Hevy Pro and a paid Apple Developer account.
+your iPhone and Watch. You'll need a Mac, Hevy Pro and a paid Apple Developer account.
 
 **Using a coding agent?** Most people will. Open the folder in it and paste this:
 
