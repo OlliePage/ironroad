@@ -12,7 +12,8 @@ struct TravellerModel: Sendable, Equatable {
     struct Piece: Sendable, Equatable {
         let name: String
         let positions: [SIMD3<Float>]
-        /// Where each corner is on the material's picture; empty with none.
+        /// Where each corner is on the material's picture; empty with none, even
+        /// where the file marks the places for one.
         let onPicture: [SIMD2<Float>]
         /// The joints each corner moves with, and how much with each. Empty for
         /// a thing carried whole.
@@ -243,7 +244,13 @@ private struct GLB {
     func piece(_ source: JSON.Primitive, name: String, keys: [String]) throws -> TravellerModel.Piece {
         guard (source.mode ?? 4) == 4, let place = source.attributes["POSITION"] else { throw Fault.unreadable("a surface") }
         let positions = try vectors(place)
-        let onPicture = try source.attributes["TEXCOORD_0"].map { try floats($0, "VEC2") } ?? []
+        // Most things worn are marked for a picture that has not been painted.
+        // Until it is, the grain of the stuff goes where a place on it would, and
+        // a place would be taken for grain: rust down one whole side of a cuirass.
+        let material = source.material ?? 0
+        let picture = json.materials?[safe: material]?.pbrMetallicRoughness?.baseColorTexture
+        let places = picture == nil ? nil : source.attributes["TEXCOORD_0"]
+        let onPicture = try places.map { try floats($0, "VEC2") } ?? []
         let joints = try source.attributes["JOINTS_0"].map { try wholes($0, "VEC4") } ?? []
         let weights = try source.attributes["WEIGHTS_0"].map { try floats($0, "VEC4") } ?? []
         let targets = source.targets ?? []
@@ -267,7 +274,7 @@ private struct GLB {
                 SIMD4(weights[at], weights[at + 1], weights[at + 2], weights[at + 3])
             },
             growth: Dictionary(growth, uniquingKeysWith: { first, _ in first }), triangles: triangles,
-            material: source.material ?? 0)
+            material: material)
     }
 
     func picture(_ texture: Int) throws -> Data {
