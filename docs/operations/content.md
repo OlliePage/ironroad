@@ -327,6 +327,12 @@ kept in `docs/operations/content-inventory.md`; after a change run it with `--wr
 has since arrived, and a file that `tools/content/rights.json` does not account for. So a new picture needs an
 entry there first: what it is, who made it and with what, and where that is written down.
 
+A picture from Apple Image Playground also needs a label inside its own file that says an image model made it, and
+`--check` refuses one without. Take it out of the app with Share, as a file, never by copying the window, and keep
+that file as it came. `python3 tools/art/picture_label.py PICTURE.png` says what a file says of itself, `--say` writes
+the label without touching a pixel, and the tools that cut and shrink a picture hand it on. List the picture under
+"label" in its entry of `rights.json`.
+
 ## Build storage
 
 The default scratch directory is `MacOffload/Development/Scratch/ironroad/content-tool` on whichever approved SSD is mounted, as for a TestFlight release: `/Volumes/2TB_SSD_Storage` on the M5 Mac mini, `/Volumes/1TB_SSD_Storage` on the other Mac. Before starting Swift, the helper requires that drive's own volume UUID (`scripts/approved_ssd.py`), write access and at least 5 GiB free. A missing or different drive stops the command; it never automatically builds inside the repository. A scratch, package-cache, module-cache or temporary-directory symlink that escapes the verified destination also stops it.

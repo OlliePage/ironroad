@@ -15,6 +15,8 @@ import random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+import picture_label
+
 SOURCE = Path(__file__).resolve().parents[2] / "design/concepts/random-events/2026-12-28-visitor-choices"
 SIZE = 980
 
@@ -265,6 +267,9 @@ def wreath():
 
 def main():
     framed(scarf()).save(SOURCE / "reward-scarf.png", optimize=True)
+    # Pieces of a picture that an image model made, put together here, so it goes on saying so. The wreath is all ours.
+    picture_label.label(SOURCE / "reward-scarf.png", picture_label.KINDS["part"],
+                        picture_label.read(SOURCE / "floating-llama.png")["credit"])
     framed(wreath()).save(SOURCE / "reward-wreath.png", optimize=True)
 
 

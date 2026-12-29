@@ -65,7 +65,7 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 | Pictures of a runner, a gym bike, a rowing boat and a cyclist | 4 | Ours | put together in code from the exercise pictures, 28 December 2026 |
 | Pictures of items | 174 | Made for us with an image tool | an image tool, from prompts we wrote and kept; approved piece by piece from September to October 2026 |
 | Diary and visitor rewards, the food and the draughts | 48 | Ours | eleven recoloured by script from the approved item pictures, and five drawn by script, 29 December 2026 (AD-058, AD-060) |
-| Five visitors, and the ring, the sash and the scarf | 14 | NOT CLEAR | Apple Image Playground, from words we wrote and kept, 28 and 29 December 2026; the scarf is cut from the llama's painting |
+| Five visitors, and the ring, the sash and the scarf | 14 | Made for us with an image tool | Apple Image Playground in its Any Style, which is Apple's own and not ChatGPT's, from words we wrote and kept, 28 and 29 December 2026; the scarf is cut from the llama's painting |
 | Six recoloured leather and plate pieces | 18 | Ours | recoloured by script from the approved item pictures (AD-048) |
 | The Ironbound Barbell | 3 | Given to us by Ollie | cut from the icon Ollie gave us on 2 September 2026 |
 | Fourteen skill icons | 14 | Given to us by Ollie | cut from Ollie's own screenshots of 1 September 2026 |
@@ -95,12 +95,24 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 
 ## Without a clear right
 
-- **Five visitors, and the ring, the sash and the scarf.** Nobody has read Apple's terms for Image Playground pictures inside an app. Read them before anybody else is let in.
 - **The Ironbound Barbell.** The notes say Ollie supplied the icon it was cut from, not how that icon was made. One line from Ollie settles it.
 - **Fourteen skill icons.** The notes call them the user's artwork and do not say how they were made. One line from Ollie settles it.
 - **Eleven worn-gear icons, and the Fitness icon copied from one.** Nothing in the repository says who drew them or with what. One line from Ollie settles it; failing that they can be drawn again.
 - **Icons of the tab bar.** The notes do not say how the picture of the bar was made. One line from Ollie settles it.
 - **The boot of Energy and the moon of sleep.** The notes do not say how the two sheets were made. One line from Ollie settles it.
+
+## Clear for a free game, open before it is sold
+
+- **Five visitors, and the ring, the sash and the scarf.** Clause 2B(i) lets a private person use a macOS that came through the App Store or an automatic download only for personal, non-commercial use; clause 2A, for a macOS that came with the Mac, has no such words. Our reading: a free game among friends is not a sale. Whether these pictures may be in a game that is sold is Ollie's question, for somebody who knows the law.
+
+## Terms that were read
+
+**Five visitors, and the ring, the sash and the scarf**
+
+- Read on 29 December 2026: Apple's software licence for macOS 27, document EA2005 of 11 July 2026, as it stands on this Mac.
+- Clause 6E, Artificial Intelligence: Apple claims no ownership of what comes out, and sets no limit there on selling it. Whoever uses a picture must judge for themselves what rights they have in it, and somebody else may be given one like it.
+- The same clause forbids taking off a label or watermark that marks a picture as made by AI (xi), and training another AI model with it (xii). So every one of these files says inside it that an image model made it, and `tools/art/picture_label.py` keeps it so.
+- These pictures were copied from the app's window and not saved from it as files. Whatever Apple writes into its own file was therefore never in ours, and the label in them is our own. From now on such a picture is taken out with Share.
 
 ## Things with a picture, a sound or words but no file
 
