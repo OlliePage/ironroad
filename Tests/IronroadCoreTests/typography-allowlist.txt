@@ -140,7 +140,7 @@ Apps/iOS/PhoneNotificationOverlay.swift: .font(.system(size: 12)).tint(IronroadS
 Apps/iOS/PhoneNotificationOverlay.swift: .font(.system(size: 23, weight: .regular))
 Apps/iOS/PhoneNotificationOverlay.swift: Image(systemName: "bell").font(.system(size: 30))
 Apps/iOS/PhoneNotificationOverlay.swift: Image(systemName: "bell").font(.system(size: 30))
-Apps/iOS/PhoneNotificationOverlay.swift: Text(item.presentation.body).font(.system(size: 12)) # Existing non-level notification body font retained after PR352 rename.
+Apps/iOS/PhoneNotificationOverlay.swift: Text(words).font(.system(size: 12)) # Existing non-level notification body font retained after PR352 rename.
 Apps/iOS/PhoneNotificationOverlay.swift: Text(message).font(.system(size: 12)).padding(.vertical, 8)
 Apps/iOS/PhoneNotificationOverlay.swift: }.font(.system(size: 12)).padding(.vertical, 12)
 Apps/iOS/PhoneOutcomeBanner.swift: .font(.system(size: 10, weight: .black))
