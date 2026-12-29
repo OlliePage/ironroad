@@ -1,0 +1,14 @@
+{
+ "save": {
+  "verdict": "match",
+  "note": "\"SAVE\" in the place of ADD."
+ },
+ "count-fixed": {
+  "verdict": "match",
+  "note": "Plain words, and the form refuses a change of it. OwnExerciseFormTests has it."
+ },
+ "remove": {
+  "verdict": "match",
+  "note": "\"Remove exercise\" in red. Nothing is asked."
+ }
+}

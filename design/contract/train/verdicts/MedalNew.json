@@ -1,0 +1,21 @@
+{
+ "board": "a5bfb97784c16a952dc3924a5447b9a070e0ddb0f42b44d7089a76e220b75a13",
+ "source": "21792e340c1c2494ba5f5799845158a4201e0d2c2d3e363c68382d5cccf0c8f6",
+ "photo": "66085d8c854c39c202c741f1d217ca2e078685a2f1598431636ac55a758fd27a",
+ "commit": "eea754530",
+ "builtBy": "medals builder",
+ "checkedBy": "independent checker of the race and its medals",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "words": {
+   "verdict": "match",
+   "note": "As asked. MedalGhostsTests.words.",
+   "asked": "\"Run any distance twice\" and under it \"Your faster run wins gold\"."
+  },
+  "two-rows": {
+   "verdict": "match",
+   "note": "Both rows and the panel under them, all above START.",
+   "asked": "\"Run with\" has only \"Set a pace\" and \"Nobody\", and the panel stands under them."
+  }
+ }
+}

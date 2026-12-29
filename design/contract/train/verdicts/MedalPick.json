@@ -1,0 +1,41 @@
+{
+ "board": "3e40fd119d409e6e4cdc36bdab7403ef55e9202741c604e02d4956fa96000f25",
+ "source": "9df2c30fb6a6e8b856a2996d0bb74ffca906ef5ed59776dedc239d3f8edddd64",
+ "photo": "5f958849e851868bf855039c2c251fc76987350b6062cc26e2416491ab564d74",
+ "commit": "eea754530",
+ "builtBy": "medals builder",
+ "checkedBy": "independent checker of the race and its medals",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "off-at-first": {
+   "verdict": "match",
+   "note": "RunsToRaceTests.medals and TrainRunTests.testMedalsRunAlongAndOneIsWon. A run indoors and one outdoors share one choice.",
+   "asked": "All three are off until the player switches one on. After that the choice is kept on this device for each player and each kind of workout."
+  },
+  "with-you": {
+   "verdict": "match",
+   "note": "MedalGhostsTests.withYou; by the code that switch cannot be pressed.",
+   "asked": "When the one to run with is itself a medal, its switch says \"With you\" where the date was and cannot be switched off. It is never drawn twice."
+  },
+  "any-number": {
+   "verdict": "match",
+   "note": "By the code any set of them, whatever is chosen above, \"Nobody\" too. MedalGhostsTests.passing and chart run with several.",
+   "asked": "Any number of them may be on, with any choice above, \"Nobody\" too."
+  },
+  "also-on-the-road": {
+   "verdict": "differs",
+   "note": "Out of sight below START: you have to scroll to it. The choices over it stand lower than on the board.",
+   "asked": "Under the six rows of \"Run with\" and over START stands \"Also on the road\", with the distance at its right in grey, and three switches side by side."
+  },
+  "switch-look": {
+   "verdict": "differs",
+   "note": "Out of sight below START in this picture. The same switches are as asked on MedalPause, without their dates.",
+   "asked": "A switch that is on has a gold edge 2 thick, a brown fill, its coin and a gold pace over a grey date. One that is off is plain and dim."
+  },
+  "fits": {
+   "verdict": "differs",
+   "note": "The rows are 58 high, but the medals are below START and need a scroll.",
+   "asked": "The rows are 58 high, and all of it is on the screen without scrolling."
+  }
+ }
+}

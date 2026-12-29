@@ -1,0 +1,26 @@
+{
+ "board": "c6616c225feb5d31aa9452a63c27e6f6bfc7be228e1c5a2adfe695658031be14",
+ "source": "3c9fe8ba7ea37265dc7765e166ae1ae106d8b70145e95bbfc63f60478adaf60a",
+ "photo": "12ac717731560c3bc277001934396f1f11848527174f27f87a261d00b18a924e",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 11a",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rest-clock": {
+   "verdict": "match",
+   "note": "\"Rest\" small over the clock, both at the right, the clock in orange. It was running, and read 1:16 when it was photographed.",
+   "asked": "'Rest' stands small over the clock at the right, which reads '1:12' in orange."
+  },
+  "waiting": {
+   "verdict": "match",
+   "note": "\"XP waiting\" in yellow where the server has given no figure, never nought.",
+   "asked": "'XP waiting' stands in yellow where the set's XP would. Never 0 and never a guess."
+  },
+  "panel-same": {
+   "verdict": "match",
+   "note": "Dark, rounded and 160 points high, with the figure 64 across at the left. Apple's own question about Live Activities stands under it in this photograph.",
+   "asked": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+  }
+ }
+}

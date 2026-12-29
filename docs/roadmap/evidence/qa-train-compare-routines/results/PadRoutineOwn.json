@@ -18,5 +18,17 @@
   "add-puts-it-in": {
     "verdict": "match",
     "note": "Read. It joins the routine at the end, and its card has the tick. IronroadTrainOwnExerciseTests makes one in a workout; no test makes one here."
+  },
+  "routine-stays-left": {
+    "verdict": "match",
+    "note": "Seen beside PadRoutine. The left is the same. The right is \"Your own exercise\" with Cancel at its top right."
+  },
+  "name-box": {
+    "verdict": "match",
+    "note": "Seen. The drawn dumbbell and \"Zercher Carry\"."
+  },
+  "muscle-tiles": {
+    "verdict": "match",
+    "note": "Seen. Eleven drawn pictures with their names, six in the first row."
   }
 }

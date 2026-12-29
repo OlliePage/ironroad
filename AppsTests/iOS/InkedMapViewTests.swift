@@ -43,6 +43,16 @@ struct InkedMapViewTests {
     private let past = RunHistoryItem(id: "past", recordID: nil, title: "Run", startedAt: Date(timeIntervalSince1970: 1_700_000_000), activeSeconds: 333,
                                       raceSeconds: 333, distanceMetres: 1_000, hasTrack: true, source: "ironroad")
 
+    /// A dot under a coin would be somebody else.
+    @Test func whoeverHoldsAMedalIsItsCoinAndNoSecondMark() {
+        var runners = MapRunners(you: 1_000)
+        runners.medals = [.init(medal: .gold, metres: 1_075, gap: -75)]
+        runners.ghost = 993
+        #expect(runners.coins.map(\.medal) == [.gold])
+        runners.ghostMedal = .bronze
+        #expect(runners.coins == [.init(medal: .gold, metres: 1_075, gap: -75), .init(medal: .bronze, metres: 993, gap: 7)])
+    }
+
     @Test func aNewRouteGrowsAndIsWholeAtTheEnd() async throws {
         defer { try? FileManager.default.removeItem(at: file) }
         try write(circle(480))

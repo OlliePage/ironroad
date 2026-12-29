@@ -8,7 +8,6 @@ final class WatchRunRecorder: WorkoutRecorder {
     private let session: any WatchWorkoutKeeping
     /// The run in hand and whether it stands still, for one that Apple kept while this app was closed.
     private let inHand: () -> (id: String, isPaused: Bool)?
-    private var workoutID: String?
     private var isPaused = false
 
     init(session: any WatchWorkoutKeeping, inHand: @escaping () -> (id: String, isPaused: Bool)? = { nil }) {
@@ -27,7 +26,7 @@ final class WatchRunRecorder: WorkoutRecorder {
     }
 
     func start(kind: WorkoutRecordingKind, workoutID: String, at: Date) async {
-        (self.workoutID, isPaused) = (workoutID, false)
+        isPaused = false
         await session.start(workoutID: workoutID, run: kind, at: at)
     }
 
@@ -45,7 +44,6 @@ final class WatchRunRecorder: WorkoutRecorder {
 
     func recover() async -> Bool {
         guard let run = inHand() else { return false }
-        workoutID = run.id
         guard await holds(run.id) else { return false }
         // The app may have closed between the two.
         isPaused = session.isPaused
@@ -60,30 +58,35 @@ final class WatchRunRecorder: WorkoutRecorder {
 
     func finish(_ figures: RecordedFigures, at end: Date) async -> WorkoutRecorderSave {
         let id = figures.workoutID
-        defer { isPaused = false }
+        var ended: WatchEndedWorkout?
+        if await holds(id) {
+            isPaused = false
+            ended = session.letGo()
+        }
         do {
             // It may have been saved just before the app closed.
             if let there = try await session.find(workoutID: id) {
-                if session.workoutID == id { await session.discard() }
+                ended?.discard()
                 return .saved(there)
             }
         } catch {
             // It cannot say whether it has it, and must never have it twice.
+            ended?.discard()
             return .noAnswer
         }
         // With no session there is nothing that measured it, and Health goes without.
-        guard await holds(id) else { return .refused }
-        return switch await session.finish(at: end, route: figures.routeFile) {
+        guard let workout = ended else { return .refused }
+        return switch await workout.save(end, figures.routeFile) {
         case .saved(let saved): .saved(saved)
         case .refused: .refused
         case .noAnswer: .noAnswer
         }
     }
 
-    func discard() async {
+    func discard(workoutID: String) async {
+        // Never a lift's, nor the next run's.
+        guard await holds(workoutID) else { return }
         isPaused = false
-        // Never a lift's.
-        guard let workoutID, await holds(workoutID) else { return }
         await session.discard()
     }
 }

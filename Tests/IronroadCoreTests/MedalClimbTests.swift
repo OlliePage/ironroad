@@ -116,6 +116,14 @@ private func near(_ point: MedalClimb.Point, _ x: Double, _ y: Double) -> Bool {
         #expect(try words([336, 337, 338, 339, 340, 341, 342, 343, 344, 350, 344.5])[1] == "Up from tenth last time")
     }
 
+    @Test func sayItInOneLineOnAWrist() throws {
+        func short(_ paces: [Double]) throws -> String { MedalWords.short(try win(after: paces), kind: .running) }
+        #expect(try short([333, 336, 350, 338]) == "6 km, up from bronze")
+        #expect(try short([321, 330, 337, 350, 340]) == "6 km, up from fourth")
+        #expect(try short([350]) == "6 km, your first medal")
+        #expect(try short([336, 350, 333]) == "6 km, second of 4")
+    }
+
     @Test func nameDistancesAsTheirRacesAre() {
         #expect(MedalWords.distance(6_500, kind: .running) == "6.5 km")
         #expect(MedalWords.distance(21_097.5, kind: .walking) == "Half marathon")

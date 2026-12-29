@@ -1,0 +1,36 @@
+{
+ "board": "302b8d95a0a0f31e8c40c03c5cc752921e7b0820ea6d991d8f972657f469a815",
+ "source": "0c5e2af453a5ac42614434d56f50dba717acd9d6f52670b2dcdb8aa61be84992",
+ "photo": "622a6d7708cff77730e0e2e42118ee09b9fd3e3e5630eead100fa828c016b359",
+ "commit": "eea754530",
+ "builtBy": "the builder of lifting from the Watch",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rest-as-routines": {
+   "verdict": "match",
+   "note": "Picture: heading, cards, stone, edges and button are WatchRoutines' own, with the arrows part of the way round. Its pictures and arrows are mended with that page's.",
+   "asked": "Everything else matches WatchRoutines (heading, card-order, card-art, stone-and-bronze, names-wrap, refresh-button)."
+  },
+  "list-still-there": {
+   "verdict": "match",
+   "note": "Nothing takes the place of the list while it is read, and its cards can be pressed.",
+   "asked": "While it fetches, the old list stays in full and can still be scrolled and tapped. No blank page, spinner or grey cover takes its place."
+  },
+  "arrows-turn": {
+   "verdict": "match",
+   "note": "The button dips to 0.86 in 0.15 s and is back by 0.45 s, while the arrows go round once a second.",
+   "asked": "Photograph at 0, 150, 450 and 900 ms after the press. 150: the button has dipped to a little under nine-tenths of its size. 450: it is back to full size and the arrows are turning clockwise. 900: they stand at a visibly different angle, turning about once a second."
+  },
+  "turns-until-answer": {
+   "verdict": "match",
+   "note": "They turn for as long as the answer is waited for, and stop with it, upright.",
+   "asked": "With a slow server the arrows go on turning until the answer comes, then stop upright. They do not stop after a fixed time."
+  },
+  "only-arrows": {
+   "verdict": "match",
+   "note": "Only the arrows are turned. The button behind them is not.",
+   "asked": "Only the arrows turn. The round button behind them stays still."
+  }
+ }
+}

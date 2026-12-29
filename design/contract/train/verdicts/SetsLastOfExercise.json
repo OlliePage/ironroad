@@ -1,15 +1,15 @@
 {
  "board": "69f60cf67f79bb4ec36dcb153d96602ed6053af47ddef6953827649215c5e03b",
  "source": "8bba7b6c7ad4471485e426dfa353eb4448c01faeb90f14bcf385f84f5f8ecda6",
- "photo": "46e7fcae89c5c80198ca5f002c6e18c638c4d712b82df27056314a2e0f995396",
- "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
- "builtBy": "set table builder",
- "checkedBy": "independent checker of the set table, who also mended what differed",
+ "photo": "647c5390d80f050a4d496a5bf289d575a7feff7eb7815d910de35cbaadf89cab",
+ "commit": "eea754530",
+ "builtBy": "set table builder, and the builder of records for the rosette, and the builder of any exercise for Swap",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "next-card": {
-   "verdict": "match",
-   "note": "390 x 152 and its button 354 x 58, whole above the rest clock. Mended: it had been half under it.",
+   "verdict": "differs",
+   "note": "Measured: 390 by 152 with its words and its button, 354 by 58, but the picture is 64 points and not 58. It is asked for at 58 and drawn at the nearest size that gives every drawn dot a whole number of the screen's (ExercisePicture.swift, WholePixelImage).",
    "asked": "The bronze-edged card that held the current set now holds the next exercise, 390 by 152: a 58-point drawn picture, 'Incline Press', '3 sets, 28 kg', 2,253 in grey, and a gold-edged button 354 by 58."
   },
   "next-words": {
@@ -36,6 +36,16 @@
    "verdict": "match",
    "note": "+1 rep and +2.5 kg in green.",
    "asked": "Sets that beat last time say '+1 rep' and '+2.5 kg' in green in the Last column."
+  },
+  "swap-button": {
+   "verdict": "match",
+   "note": "Picture: Swap at the right of the name, 66 by 40, as drawn.",
+   "asked": "'Swap' is at the right of the name."
+  },
+  "row-rosettes": {
+   "verdict": "match",
+   "note": "Picture: a 28-point rosette in the place of 3 and of 4, as drawn.",
+   "asked": "Sets 3 and 4 beat the best one-rep max, so a 28-point rosette takes the place of each one's number. In slice 1 they show 3 and 4."
   }
  }
 }

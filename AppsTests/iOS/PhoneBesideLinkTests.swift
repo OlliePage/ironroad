@@ -32,6 +32,8 @@ private final class ScriptedSharedSession: SharedWatchSession {
     let events: AsyncStream<SharedWatchEvent>
     private let voice: AsyncStream<SharedWatchEvent>.Continuation
     var fails = false
+    /// Apple says neither that a message went nor that it did not.
+    var isSilent = false
     private(set) var ends = 0
     private(set) var sent: [BesideState] = []
 
@@ -43,6 +45,7 @@ private final class ScriptedSharedSession: SharedWatchSession {
 
     func send(_ data: Data) async throws {
         if fails { throw CancellationError() }
+        if isSilent { return try await Task.sleep(for: .seconds(86_400)) }
         if let state = BesideState(data) { sent.append(state) }
     }
 
@@ -311,6 +314,25 @@ struct PhoneBesideLinkTests {
         unheard.fails = true
         await other.end(far.lift())
         #expect(unheard.ends == 1 && other.state == .none)
+    }
+
+    @Test("Apple never says whether a message went: the newest goes again, and a workout that is saved still lets the Watch go")
+    func neverAnswered() async {
+        let bench = AskingBench(), link = bench.open()
+        let session = await bench.helping(link)
+        await bench.pass(2)
+        session.isSilent = true
+        await link.send(bench.lift(records: 1))
+        await link.send(bench.lift(records: 2))
+        await bench.settle()
+        session.isSilent = false
+        await bench.pass(5.1)
+        #expect(link.state == .helping && session.sent.map(\.records) == [0, 2])
+        session.isSilent = true
+        let ending = Task { await link.end(bench.lift(records: 2)) }
+        await bench.pass(5.1)
+        await ending.value
+        #expect(session.ends == 1 && link.state == .none)
     }
 
     // MARK: - The app closed and opened

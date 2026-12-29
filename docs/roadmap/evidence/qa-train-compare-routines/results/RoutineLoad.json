@@ -18,5 +18,17 @@
   "close": {
     "verdict": "match",
     "note": "Read. A tap above closes it, and each step is kept as it is pressed. IronroadTrainRoutineTests.testARoutineIsChangedAndStarted."
+  },
+  "rest-as-edit": {
+    "verdict": "match",
+    "note": "Seen beside RoutineEdit. The same, and not darkened."
+  },
+  "sheet": {
+    "verdict": "match",
+    "note": "Seen. Full width at the foot, with its handle. The total and set 1 are in view above it."
+  },
+  "bar-art": {
+    "verdict": "match",
+    "note": "Seen and measured: 297 wide, with the ridged grip, collar, blue plate, smaller green plate and bronze clip on one bar."
   }
 }

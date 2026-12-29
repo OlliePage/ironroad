@@ -292,7 +292,7 @@ struct WatchRunScene: View {
         guard let held = body.clock.pausedFor(at: now) else { return true }
         guard held > 0.5, !run.isSliding(at: now), let race = body.race else { return true }
         let instant = race.instant(atRaceSeconds: body.clock.raceSeconds(at: now))
-        return instant.ghosts.contains { !$0.isStanding && GhostScale.isOnScreen(gap: instant.you - $0.metres) }
+        return instant.ghosts.contains { !$0.isStanding && GhostScale.isOnScreen(gap: (instant.you - $0.metres) / race.kit.metresToOne) }
     }
 
     private func instant(_ race: RaceState, _ body: RunBody, _ reading: RunReading?, _ now: Date) -> RaceInstant {
@@ -341,7 +341,15 @@ struct WatchRunPicture: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             JourneyScene(instant: instant, kit: kit, art: art, second: second, turns: turns)
-            if let badge { WatchRunBadgeView(badge: badge, middle: middle, top: top, scale: scale) }
+            if let badge { WatchRunBadgeView(badge: badge, medal: instant.ghosts.first { $0.isMain }?.medal, middle: middle, top: top, scale: scale) }
+        }
+        .overlayPreferenceValue(WatchRunBadgeBounds.self) { badge in
+            if instant.ghosts.contains(where: { !$0.isMain }) {
+                GeometryReader { proxy in
+                    WatchRunCoins(frame: JourneyFrame(instant, kit: kit, yourCycles: turns, width: proxy.size.width, height: proxy.size.height),
+                                  badge: badge.map { proxy[$0] })
+                }
+            }
         }
     }
 
@@ -358,17 +366,26 @@ struct WatchRunPicture: View {
 /// The name and the gap over the ghost's head, or at the side they went off.
 struct WatchRunBadgeView: View {
     let badge: WatchRunBadge
+    /// Of whoever you race, if they hold one.
+    var medal: Medal?
     let middle: CGFloat
     let top: CGFloat
     let scale: WatchBoardScale
 
     var body: some View {
         WatchRunBadgePlace(middle: place, left: scale(6), right: scale(14)) {
-            words.font(IronroadStyle.gameFont(size: scale(17))).lineLimit(1).minimumScaleFactor(0.6)
-                .padding(.horizontal, scale(7))
-                .frame(height: scale(21))
-                .background(RoundedRectangle(cornerRadius: scale(5)).fill(Color(hex: 0x141109).opacity(0.85)))
-                .accessibilityIdentifier("watch.run.badge")
+            HStack(spacing: scale(4)) {
+                if let medal, case .ghost(_, _, _, let edge) = badge {
+                    if edge == .behind { Text(verbatim: "‹").foregroundStyle(JourneyScene.ghostName) }
+                    WatchRunCoin(medal: medal)
+                }
+                words.lineLimit(1).minimumScaleFactor(0.6).accessibilityIdentifier("watch.run.badge")
+            }
+            .font(IronroadStyle.gameFont(size: scale(17)))
+            .padding(.horizontal, scale(7))
+            .frame(height: scale(21))
+            .background(RoundedRectangle(cornerRadius: scale(5)).fill(Color(hex: 0x141109).opacity(0.85)))
+            .anchorPreference(key: WatchRunBadgeBounds.self, value: .bounds) { $0 }
         }
         .frame(width: scale.size.width, height: scale(21))
         .offset(y: top)
@@ -390,7 +407,7 @@ struct WatchRunBadgeView: View {
         case .ghost(let name, let gap, let isInFront, let edge):
             let name = Text(verbatim: name).foregroundStyle(JourneyScene.ghostName)
             let gap = IronroadStyle.numberText(gap, size: scale(17)).foregroundStyle(isInFront ? WatchTrainColour.done : WatchTrainColour.amber)
-            let behind = Text(verbatim: edge == .behind ? "‹ " : "").foregroundStyle(JourneyScene.ghostName)
+            let behind = Text(verbatim: edge == .behind && medal == nil ? "‹ " : "").foregroundStyle(JourneyScene.ghostName)
             let ahead = Text(verbatim: edge == .ahead ? " ›" : "").foregroundStyle(JourneyScene.ghostName)
             return Text("\(behind)\(name) \(gap)\(ahead)")
         }
@@ -445,6 +462,7 @@ struct WatchRunStrip: View {
                         .overlay { Circle().strokeBorder(level.isPassed ? WatchTrainColour.done : Color(hex: 0x6D5A38), lineWidth: scale(2)) }
                         .placed(scale, 22 + 164 * level.at - 12.5, 208, 25, 25)
                 }
+                WatchRunStripMedals(strip: strip, scale: scale)
                 Rectangle().fill(WatchTrainColour.figure).border(.black, width: scale(3))
                     .placed(scale, 22 + 164 * strip.you - 7.5, 213, 15, 15)
             }

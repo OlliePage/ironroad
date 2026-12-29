@@ -1,10 +1,10 @@
 {
  "board": "11226e274e95c1bed6c2a4a1d5196fb732ae9afa7ec8e136e53ef79dbf250efd",
  "source": "50e2ca81f8a675b22b4c0fe31f690e900a99fc7247d4060220be3709f14aed4c",
- "photo": "cd82ada8e935f8f6edcf4b5f3e76da659b9484cc8df7b0db4a60ba52cca0d5d4",
- "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
- "builtBy": "set table builder",
- "checkedBy": "independent checker of the set table, who also mended what differed",
+ "photo": "970325259ab87fc09205ca53847b8007170c7d72766ff6853fe236af45ff6300",
+ "commit": "eea754530",
+ "builtBy": "set table builder, and the builder of records for the rosette and the pill, and the builder of any exercise for Swap and the drawn bar",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "set-has-the-room": {
@@ -19,7 +19,7 @@
   },
   "list-and-finish": {
    "verdict": "match",
-   "note": "320 wide, Finish 154 x 76, where the board has it; the place for Swap beside it is empty.",
+   "note": "Picture: 320 wide, the current one edged in yellow, Finish 154 by 76 where the board has it, Push A and 26:10 above.",
    "asked": "The exercises stay down the left (320 wide), the current one with a yellow border, and Finish is a large yellow-lettered button (154 × 76) under them. Push A and the clock 26:10 are above."
   },
   "done-rows": {
@@ -51,6 +51,21 @@
    "verdict": "match",
    "note": "Used in the running app: both. With four sets, Add a set is a short scroll below on this board, because the fourth set, which the board leaves out, is there.",
    "asked": "Tapping the last finished row undoes that set and takes its XP back off the total. \"Add a set\" sits under the table and adds one more row."
+  },
+  "rosette-on-record-rep": {
+   "verdict": "match",
+   "note": "Picture: over the top edge of 9, whole, at the drawn file's own 42 points. Code: it goes by the weight in hand (LiveRecords.rosette) and takes the number's place in a logged row (LiveSetTable.swift:216).",
+   "asked": "A drawn rosette, about 30 points, hangs whole over the top edge of the first rep that would beat the best one-rep max (9 at 80 kg) and moves along the strip when the weight changes. On logging it, the rosette takes the place of the set's number."
+  },
+  "record-pill": {
+   "verdict": "match",
+   "note": "Code, not filmed on an iPad: 378 by 58, 'Best one-rep max' and 104 kg. It starts 1.06 s after the tap, is half way down at 1,150 ms, has part of its edge at 1,900, meets its tail with the spark and glow at 2,710 and is gone at 4,060 (RecordPopUpTimeline.swift, RecordPopUp.swift).",
+   "asked": "Tap 9 and photograph at 1,150, 1,900, 2,700 and 4,200 ms after the tap. 1,150: a pill (378 × 58) is sliding down at the top reading \"Best one-rep max\" and \"104 kg\" with the rosette. 1,900: a gold light has drawn part of its edge and keeps its trail. 2,700: the light has gone round once and meets its own tail with a spark and a glow. 4,200: it has slid back up and is gone."
+  },
+  "swap-and-loaded-bar": {
+   "verdict": "match",
+   "note": "Picture: Swap beside Finish, 154 by 76, in cream. Code for the card, which is shut here: the drawn bar with a 20 and a 10 over '20 + 10 each side' at 80 kg (WeightPanel.swift:57, PlateRule).",
+   "asked": "Swap stands beside Finish and is the same size, in cream. The weight card now holds a drawn bar with the right plates on it and says \"20 + 10 each side\" for 80 kg."
   }
  }
 }

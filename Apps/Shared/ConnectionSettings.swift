@@ -69,6 +69,7 @@ struct WatchConnectionTransfer: Sendable, Equatable {
     var inventory: InventoryArrangementTransfer? = nil
     var sound: AppSoundPreferenceTransfer? = nil
     var heart: WatchHeartReference? = nil
+    var medals: WatchMedalSwitches? = nil
 
     static func parse(_ context: [String: Any]) -> Self? {
         let generation: Int64
@@ -102,7 +103,8 @@ struct WatchConnectionTransfer: Sendable, Equatable {
             sound: (context["appSoundPreference"] as? Data).flatMap {
                 try? JSONDecoder().decode(AppSoundPreferenceTransfer.self, from: $0)
             },
-            heart: .parse(context[WatchHeartReference.contextKey]))
+            heart: .parse(context[WatchHeartReference.contextKey]),
+            medals: .parse(context[WatchMedalSwitches.contextKey]))
     }
 }
 
@@ -237,9 +239,13 @@ final class WatchConnectionOwnershipModel {
     /// Inventory has its own revision. An unchanged energy snapshot may carry
     /// a new bag, but only in the committed scope with no newer adoption pending.
     func canApplyInventory(from transfer: WatchConnectionTransfer) -> Bool {
+        transfer.inventory?.isValid == true && isInUse(transfer)
+    }
+
+    /// From the iPhone and for the player that this Watch has now, with nothing newer on its way.
+    func isInUse(_ transfer: WatchConnectionTransfer) -> Bool {
         guard allowsAutomaticUpdates, hasPersistedProfile,
               profile.connectionSource == .iPhone,
-              transfer.inventory?.isValid == true,
               transfer.configuration.isUsable,
               transfer.configuration == profile.iPhoneConfiguration,
               transfer.snapshot == snapshot else { return false }
@@ -1240,6 +1246,19 @@ final class ConnectionSettings: NSObject, ObservableObject {
     /// As the iPhone last sent it for this player.
     var heartReference: WatchHeartReference? { heartReference(in: savedAccountScope) }
 
+    // MARK: - Which medals run along on the Watch
+
+    private static func medalsKey(_ scope: String) -> String { "ironroad.medalSwitches." + scope }
+
+    /// On the iPhone they are the switches themselves, and on its Watch what the iPhone last sent for this player.
+    var medalSwitches: WatchMedalSwitches? {
+        #if os(iOS)
+            return RunsToRace.switches(in: defaults, scope: savedAccountScope)
+        #else
+            return .parse(defaults.data(forKey: Self.medalsKey(savedAccountScope)))
+        #endif
+    }
+
     static func preview(
         snapshot: RecoveryEnergyDeviceSnapshot = .initial(),
         bundledCredentials: @escaping @Sendable (ServerWorld) -> ServerWorldCredentials? = { _ in nil }
@@ -1595,11 +1614,14 @@ final class ConnectionSettings: NSObject, ObservableObject {
                     defaults.set(Date(), forKey: Self.inventoryAcceptedKey(ReadRequestIdentity.current(self).scope))
                     storeInventoryTransfer(inventory)
                 }
-                if let heart = transfer.heart, transfer.configuration == watchConnectionOwnership?.profile.iPhoneConfiguration {
-                    defaults.set(heart.data, forKey: Self.heartKey(savedAccountScope))
-                }
                 watchConnectionSyncMessage = nil
                 phoneConnectivityNeedsRetry = false
+            }
+            // These can change with nothing else, and an iPhone with no bag to send still has them.
+            if accepted || watchConnectionOwnership?.isInUse(transfer) == true,
+               transfer.configuration == watchConnectionOwnership?.profile.iPhoneConfiguration {
+                if let heart = transfer.heart { defaults.set(heart.data, forKey: Self.heartKey(savedAccountScope)) }
+                if let medals = transfer.medals { defaults.set(medals.data, forKey: Self.medalsKey(savedAccountScope)) }
             }
             if freshDelivery { recordSuccessfulPhoneSync(transfer) }
             retryPhoneSyncIfNeeded()
@@ -1870,6 +1892,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
             context["appSoundPreference"] = data
         }
         if let heart = heartReference?.data { context[WatchHeartReference.contextKey] = heart }
+        if let medals = medalSwitches?.data { context[WatchMedalSwitches.contextKey] = medals }
         #if os(iOS)
             if let grant = watchGrantToSend, grant.scope == savedAccountScope {
                 context.merge(grant.message) { _, new in new }

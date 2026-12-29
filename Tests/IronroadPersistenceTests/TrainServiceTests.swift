@@ -62,9 +62,16 @@ struct TrainServiceTests {
         }
     }
 
+    private final class Clock: @unchecked Sendable {
+        private let lock = NSLock()
+        private var time: Date
+        init(_ time: Date) { self.time = time }
+        var now: Date { get { lock.withLock { time } } set { lock.withLock { time = newValue } } }
+    }
+
     /// One player's server, as both entrypoints put it together.
     private struct World {
-        let reads = Reads()
+        let reads = Reads(), clock: Clock
         let database: IronroadDatabase
         let stores: SQLiteStoreSet
         let forecasts: XPForecastService
@@ -74,12 +81,13 @@ struct TrainServiceTests {
         init(_ routines: [HevyRoutine]? = [], parts: Set<TrainPart> = [.lift], weekend: BonusWeekend? = nil,
              policy: WorkoutXPFinalizationPolicy = .immediateNeutral, outfits: OutfitLadder? = nil, now: Date = TrainServiceTests.now,
              exercises: @escaping @Sendable () async throws -> [HevyExerciseTemplate] = { TrainServiceTests.templates }) async throws {
-            let reads = reads
+            let reads = reads, clock = Clock(now)
+            self.clock = clock
             database = try IronroadDatabase.inMemory()
             self.policy = policy
             stores = SQLiteStoreSet(
                 database: database, user: .owner, energyXPDeadlinePolicy: .default, workoutXPFinalizationPolicy: policy,
-                now: { now }, projectionBodyMassResolver: { _, _, _ in 80 }, mixingEnabled: true,
+                now: { clock.now }, projectionBodyMassResolver: { _, _, _ in 80 }, mixingEnabled: true,
                 refreshExerciseTemplates: { reads.note("exercises"); return try await exercises() })
             forecasts = XPForecastService(
                 store: CountedStore(
@@ -89,11 +97,11 @@ struct TrainServiceTests {
                     reads.note("routines")
                     return HevyRoutineLibrary(routines: routines ?? [], folders: [.init(id: 1, index: 0, title: "Split")], fetchedAt: $0)
                 },
-                connection: "test", configuredBodyMassKilograms: 80, outfits: outfits, now: { now },
+                connection: "test", configuredBodyMassKilograms: 80, outfits: outfits, now: { clock.now },
                 bonusWeekends: weekend.map { Weekend(weekend: $0) }, playerTemplates: stores.stores.playerTemplates)
             train = TrainService(forecasts: forecasts, workouts: stores.loggedWorkouts, history: stores.workoutHistory,
                                  templates: stores.stores.playerTemplates, parts: parts, records: stores.liftRecords, historyEnabled: true,
-                                 now: { now })
+                                 now: { clock.now })
             if routines != nil {
                 _ = try await forecasts.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: "UTC", energy: nil, for: .owner)
             }
@@ -312,7 +320,9 @@ struct TrainServiceTests {
             let xp = try #require(plan.xp)
             #expect(plan.planID == session.planID && abs(xp - session.xp) < 1e-6 && session.xp > 0)
         }
-        try await world.done("push", [Self.benches(3)], at: Self.now.addingTimeInterval(-60))
+        // It settles only a plan that was made by the time it ended.
+        try await world.done("push", [Self.benches(3)], at: Self.now)
+        world.clock.now += 60
         let after = try await world.home()
         #expect(after.planned?.map(\.planID) == [evening] && after.suggested?.routineID == "dips")
     }
@@ -707,11 +717,16 @@ struct TrainServiceTests {
         #expect(home.problem == "library_unavailable" && home.routines.isEmpty && home.suggested == nil && home.parts[.lift])
     }
 
-    @Test("Another player has every part off, and so has the owner until the server says")
-    func parts() async throws {
-        let world = try await World([Self.routine("push", [Self.bench(80)])], parts: Set(TrainPart.allCases))
-        let theirs = try await world.train.home(energy: nil, timeZone: "UTC", for: UserID("friend"))
-        #expect(theirs == TrainHomePayload(schemaVersion: 1, parts: TrainParts([])))
-        #expect(try await World([Self.routine("push", [Self.bench(80)])], parts: []).home() == theirs)
+    @Test("The owner has every part that is on. Another player has all but lifting and the Watch beside a lift")
+    func theOwnerHasEveryPart() async throws {
+        let friend = try UserID("friend"), routines = [Self.routine("push", [Self.bench(80)])]
+        let world = try await World(routines, parts: Set(TrainPart.allCases))
+        #expect(world.train.parts(for: .owner) == TrainParts(Set(TrainPart.allCases)))
+        // Their tab says so, and says nothing of a routine.
+        #expect(try await world.train.home(energy: nil, timeZone: "UTC", for: friend)
+            == TrainHomePayload(schemaVersion: 1, parts: TrainParts([.run, .lockScreen, .watchRun, .machines])))
+        let off = try await World(routines, parts: [])
+        #expect(try await off.home() == TrainHomePayload(schemaVersion: 1, parts: TrainParts([])))
+        #expect(off.train.parts(for: friend) == TrainParts([]))
     }
 }

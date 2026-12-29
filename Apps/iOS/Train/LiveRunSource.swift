@@ -86,7 +86,8 @@ final class LiveRunSource: RunSource {
 
     func runsToRace(_ activity: ActivityType) -> RunsToRace? {
         RunsToRace(activity: activity, target: .none, services: .init(
-            client: client, scope: { [run] in run.player }, health: { await HealthRunTrack.read($0, activity) }))
+            client: client, scope: { [run] in run.player }, health: { await HealthRunTrack.read($0, activity) },
+            switched: { RunRecording.medalsSwitched() }))
     }
 
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {

@@ -129,4 +129,23 @@ struct WatchRunPresentationTests {
         #expect(WatchHeartReference.parse(nil) == nil && WatchHeartReference.parse(Data("{}".utf8)) == nil)
         #expect(WatchHeartReference.parse(Data(#"{"maximum":400,"resting":52}"#.utf8)) == nil)
     }
+
+    @Test("The iPhone's medals are taken as they were last set, and an older iPhone has none")
+    func medalSwitches() {
+        let sent = WatchMedalSwitches([.running: [.gold, .bronze], .walking: []]), heard = WatchMedalSwitches.parse(sent?.data)
+        #expect(heard == sent && heard?.medals(.running) == [.gold, .bronze])
+        #expect(heard?.medals(.walking).isEmpty == true && heard?.medals(.rowing).isEmpty == true)
+        #expect(WatchMedalSwitches([:]) == nil && WatchMedalSwitches.parse(nil) == nil && WatchMedalSwitches.parse(Data("[]".utf8)) == nil)
+        let newer = WatchMedalSwitches.parse(Data(#"{"on":{"running":["gold","platinum"],"skating":["gold"]}}"#.utf8))
+        #expect(newer?.medals(.running) == [.gold])
+    }
+
+    @Test("A coin goes straight up until nothing is under it: over the name, and then over the coin that went before")
+    func coins() {
+        let name = CGRect(x: 14, y: 40, width: 134, height: 21)
+        let clear = CGRect(x: 165, y: 48, width: 17, height: 17), over = CGRect(x: 100, y: 48, width: 17, height: 17)
+        #expect(MedalCoinPlace.clear(clear, of: [name]) == clear)
+        let first = MedalCoinPlace.clear(over, of: [name]), second = MedalCoinPlace.clear(over, of: [name, first])
+        #expect(first == CGRect(x: 100, y: 21, width: 17, height: 17) && second == CGRect(x: 100, y: 2, width: 17, height: 17))
+    }
 }

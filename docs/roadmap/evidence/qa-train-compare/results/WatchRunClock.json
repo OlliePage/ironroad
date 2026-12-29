@@ -1,0 +1,10 @@
+{
+ "clock": {
+  "verdict": "match",
+  "note": "Picture: 23:28 in yellow where the distance was, \"No distance\" in grey beneath, and no pace, strip or badge."
+ },
+ "road": {
+  "verdict": "match",
+  "note": "The road goes by at 6:00 /km with you alone on it. The first distance that comes takes the clock's place."
+ }
+}

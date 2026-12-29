@@ -48,7 +48,7 @@ Read against master at `853bd0eba`, before the first edit. Where a task below sa
 - Slice 12 is not built, so there is no helper to let go of.
 - Location with the wrist down: `CLBackgroundActivitySession.h` in the watchOS 27.3 SDK says that a session is active only for "an app
   which includes Location in its UIBackgroundModes". The Watch bundle names it, and the release check asks for it.
-- `MedalWatch` and `MedalWatchWon` wait for the medals, which are being built beside this.
+- `MedalWatch` and `MedalWatchWon` came after the medals, as card `sh-train-watch-medals` (slice 23 of the contract).
 
 Decided while it was built:
 - **Whose copy of a run is sent.** The Watch passes over any workout in Health that Ironroad recorded itself (Apple's external ID and an

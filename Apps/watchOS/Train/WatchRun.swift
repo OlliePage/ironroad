@@ -28,6 +28,8 @@ final class WatchRun {
         var isLifting: () -> Bool = { false }
         /// Without Health nothing measures a run here.
         var healthIsOff: () -> Bool = { false }
+        /// The medals that run along, by the switches last set on the iPhone.
+        var medals: (ActivityType) -> Set<Medal> = { _ in [] }
     }
 
     enum Page: Equatable { case setUp, going, paused, finish }
@@ -35,7 +37,6 @@ final class WatchRun {
     enum Drum: Equatable { case target, pace }
 
     static let resultTries = 8, resultWait = Duration.seconds(20)
-    static let rows = 200
     /// A step of the finish's drum, and as far as it goes.
     static let typedStep = 100.0, furthestTyped = 100_000.0
 
@@ -59,6 +60,8 @@ final class WatchRun {
     private(set) var hasWaited = false
     /// The XP has landed, and what it forged is shown next.
     var hasPoured = false
+    /// Done was pressed before any XP came, with a medal still to be shown.
+    private var isLeaving = false
     private(set) var question: ActivityQuestionPayload?
     /// When the crown last moved the ghost, which slides to its new place.
     private(set) var turnedAt: Date?
@@ -123,8 +126,7 @@ final class WatchRun {
 
     func runsToRace(_ activity: ActivityType) -> RunsToRace {
         if let kept = races[activity] { return kept }
-        var asks = RunsToRace.Services(client: services.client, scope: { [live] in live.player }, defaults: services.defaults, now: services.now,
-                                       mostRuns: Self.rows)
+        var asks = RunsToRace.Services(client: services.client, scope: { [live] in live.player }, defaults: services.defaults, now: services.now)
         if let folder = services.racesFolder { asks.directory = folder }
         let made = RunsToRace(activity: activity, target: .none, services: asks)
         races[activity] = made
@@ -228,7 +230,8 @@ final class WatchRun {
         startProblem = nil
         (showsNumbers, showsPause, turnedAt) = (false, false, nil)
         forgetFinish()
-        guard await live.start(aim.kind, target: aim.target, against: runsToRace(aim.kind.activity).ghost) else {
+        let races = runsToRace(aim.kind.activity), medals = races.medalGhosts(services.medals(aim.kind.activity))
+        guard await live.start(aim.kind, target: aim.target, against: races.ghost, medals: medals) else {
             startProblem = live.problem == .couldNotOpen ? WorkoutLogCopy.couldNotOpen(on: "Watch") : nil
             return
         }
@@ -291,7 +294,7 @@ final class WatchRun {
 
     /// The drum opens at the distance that was set.
     private func suggest() {
-        if live.asksHowFar, live.body?.distance == nil, let planned = live.body?.plannedMetres { live.type(metres: planned) }
+        if live.asksHowFar, live.body?.hasDistance == false, let planned = live.body?.plannedMetres { live.type(metres: planned) }
     }
 
     private func readBefore() async {
@@ -319,7 +322,7 @@ final class WatchRun {
         sendRecord()
     }
 
-    /// With no distance as well, as on the iPhone: it is paid by its time then. By the rule that lights the button.
+    /// By the rule that lights the button: with no distance it waits for one, as on the iPhone.
     func save() async {
         guard !isSaving, live.isFinishing, let reading = self.reading(at: now), RunFinish(reading).canSave else { return }
         isSaving = true
@@ -370,13 +373,44 @@ final class WatchRun {
         leave()
     }
 
+    // What a saved run shows, one after another: its XP, its medal, its Kinetics. Each says whether anything comes after it.
+
+    var kinetics: KineticCard? { KineticCard(result?.workoutOutcome?.kinetics, isForged: true) }
+
+    /// The medal this run has won, for as long as its page is due.
+    var wonMedal: MedalWin? { live.owesClimb && (hasPoured || isLeaving) ? live.win : nil }
+
+    /// The XP has been counted out.
+    func poured() -> Bool {
+        hasPoured = live.owesClimb || kinetics != nil
+        return hasPoured
+    }
+
+    /// Done, with the XP still on its way. A medal is not left unseen.
+    func pressedDone() -> Bool {
+        isLeaving = live.owesClimb
+        return isLeaving
+    }
+
+    /// The medal's page is up, and is felt as any record is.
+    func medalIsUp() { services.haptic(.record) }
+
+    /// It has been up, and does not come again.
+    func medalIsDone() -> Bool {
+        live.climbStarted()
+        if hasPoured { return kinetics != nil }
+        // The XP may have come meanwhile, and is counted out from now.
+        resultAt = result == nil ? nil : now
+        return result != nil
+    }
+
     /// Done, or any other way out of a finish that is saved.
     func leave() {
         live.leaveFinish()
         forgetFinish()
     }
 
-    private func forgetFinish() { (result, resultAt, hasWaited, question, hasPoured) = (nil, nil, false, nil, false) }
+    private func forgetFinish() { (result, resultAt, hasWaited, question, hasPoured, isLeaving) = (nil, nil, false, nil, false, false) }
 
     // MARK: - The app comes and goes
 

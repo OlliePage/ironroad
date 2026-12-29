@@ -173,6 +173,9 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
         if relative == 'Watch/Ironroad.app' and (not str(info.get('NSLocationWhenInUseUsageDescription') or '').strip()
                                                 or 'location' not in (info.get('UIBackgroundModes') or [])):
             raise UpdateError('A run\'s route is not switched on in the Watch app: location.')
+        # Apple asks for it of an app that taps the wrist during a workout.
+        if relative == 'Watch/Ironroad.app' and 'audio' not in (info.get('UIBackgroundModes') or []):
+            raise UpdateError('Taps with the wrist down are not switched on in the Watch app: audio.')
         if not relative.startswith('Watch/') and keeps_awake:
             raise UpdateError('Only a Watch app may have workout-processing: ' + identifier)
         if not relative.startswith('Watch/') and info.get('UIDeviceFamily') != [1, 2]:

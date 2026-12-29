@@ -76,10 +76,17 @@ struct WatchBesideScreen: View {
             } else {
                 // The seconds change with the iPhone's own: a rest's from its end, a workout's from its beginning.
                 TimelineView(.periodic(from: (helper.state?.rest?.endsAt ?? helper.state?.countsFrom ?? .now) - 3_600, by: 1)) { moment in
-                    page(train.time(moment.date), scale)
-                        .onChange(of: moment.date) { follow() }
+                    let now = train.time(moment.date)
+                    ZStack(alignment: .topLeading) {
+                        page(now, scale)
+                        // A record's page leaves by itself, so it has no way back. A race shows its own at a touch.
+                        let shown = face.page(helper.state, now: now, isLost: helper.lostAt != nil)
+                        if shown != .record, shown != .race || face.showsBack {
+                            WatchBesideBack(scale: scale, back: face.putAway).placed(scale, 14, 9, 30, 30)
+                        }
+                    }
+                    .onChange(of: moment.date) { follow() }
                 }
-                if !isRacing || face.showsBack { WatchBesideBack(scale: scale, back: face.putAway).placed(scale, 14, 9, 30, 30) }
             }
         }
         .animation(.easeOut(duration: 0.3), value: face.showsNumbers)
@@ -322,7 +329,10 @@ private struct WatchBesideRest: View {
                 .accessibilityIdentifier("watch.beside.rest")
                 .placed(scale, 6, 40, 196, 66)
             if let next {
-                WatchBesideName(name: next, sizes: [24, 21, 18, 15], scale: scale).foregroundStyle(WatchTrainColour.cream).outlined(scale(2))
+                let words = next.split(separator: " ")
+                // On one line two words would end at the figure's feet, so one stands over the other.
+                WatchBesideName(name: words.count == 2 ? words.joined(separator: "\n") : next, sizes: [24, 21, 18, 15], scale: scale)
+                    .foregroundStyle(WatchTrainColour.cream).outlined(scale(2))
                     .placed(scale, 18, 182, 118, 50, alignment: .bottomLeading)
             }
         }

@@ -1,0 +1,26 @@
+{
+ "board": "e87102099b8d921ea8a864bba9b3441a73ae957b459accd34d2a4d57a968398d",
+ "source": "0967f7fdcd6ccd1607718ad9c0c711dc17c7d018fe141899d19290d277409aa0",
+ "photo": "52dec73778f93741e99a56459119260ed2ef11cb99e7d065592b840ae4f820e5",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 11b",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "stays-true": {
+   "verdict": "match",
+   "note": "Old, the heart goes and the clock stays, and nothing asks for the app. RunPanelPacingTests has it.",
+   "asked": "With the app gone the heart goes away and the clock stays, with no message."
+  },
+  "clock-biggest": {
+   "verdict": "match",
+   "note": "The clock in bold gold at 42 where the distance would be. It was running, and read 23:26 when it was photographed.",
+   "asked": "The clock is the largest, 42 points in bold gold, where the distance would be. It goes on by itself."
+  },
+  "no-strip": {
+   "verdict": "match",
+   "note": "One row, 72 high, with the clock and the heart alone.",
+   "asked": "No strip, no XP, no pace and no gap: nothing is worked out until a distance is known. The panel is only as high as its one row."
+  }
+ }
+}

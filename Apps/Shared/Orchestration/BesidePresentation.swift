@@ -19,6 +19,7 @@ extension RunNumbers {
         (line, paused) = (nil, nil)
         let seconds = race.metresPerSecond.flatMap { $0 > 0 ? 1_000 / $0 : nil }, usual = race.usualSpeed.flatMap { $0 > 0 ? 1_000 / $0 : nil }
         pace = seconds.map(unit.figure) ?? RunCopy.noPace
+        self.unit = unit
         paceHead = RunCopy.head(unit)
         paceMark = RunCopy.mark(unit)
         isFast = if let seconds, let usual { unit.isAsQuick(seconds, as: usual) } else { false }

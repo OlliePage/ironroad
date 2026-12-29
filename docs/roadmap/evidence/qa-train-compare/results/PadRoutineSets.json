@@ -1,0 +1,22 @@
+{
+ "strip-sets-reps": {
+  "verdict": "match",
+  "note": "A tap sets that count and its XP. Nothing here is ever logged."
+ },
+ "change-carries-down": {
+  "verdict": "match",
+  "note": "Later sets of the same kind that held the old figure take the new one, and the others keep theirs. RoutineEditsTests has it."
+ },
+ "foot-controls": {
+  "verdict": "match",
+  "note": "-15, the time over \"rest\", +15, \"Swap\" and a red cross. The cross takes the exercise out with Undo."
+ },
+ "panels-from-foot": {
+  "verdict": "match",
+  "note": "Up from the foot of the right side in 0.26 seconds, at most 402 wide. A tap above closes it."
+ },
+ "weight-steps": {
+  "verdict": "match",
+  "note": "2 for a dumbbell and 2.5 for the rest, as in a workout."
+ }
+}

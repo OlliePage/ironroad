@@ -1,0 +1,26 @@
+{
+ "board": "1707683bc358ef8d73be4657005004659aca3e2093beefa95c67a9b05536aad2",
+ "source": "b21031e3f2a4aede3417ef1f0181d77096c907ef046168dc6246456cbfa2ef86",
+ "photo": "e10b615348253f26677fbba772a3016e5000c53c07b25d1bfdb2aba0579c5b91",
+ "commit": "eea754530",
+ "builtBy": "the own-exercise builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "workout-stays": {
+   "verdict": "match",
+   "note": "Seen. The workout is at the left with Swap and Finish under it. A dashed \"+ Add exercises\" stands under the last exercise, which the board leaves out.",
+   "asked": "The workout stays down the left as on PadSet, with Swap and Finish under it. Only its sets give way to the page."
+  },
+  "six-across": {
+   "verdict": "match",
+   "note": "Seen.",
+   "asked": "The muscles stand six across."
+  },
+  "no-scroll": {
+   "verdict": "match",
+   "note": "Seen. All three questions and ADD are in view at once.",
+   "asked": "The three questions and ADD all fit without scrolling."
+  }
+ }
+}

@@ -69,18 +69,27 @@ Its picture was drawn from the board's file with the app's own art. The answer b
 are still listed) is newer than two lines slice 1 was judged by, which say they are not: `last-exercise` of `SetsCable` and `comes-next`
 of `SetsDumbbell`. Whoever compares those two screens next answers both lines with it.
 
-A run, a row or a ride whose distance nobody knows can be saved, and is paid by its time (`docs/superpowers/plans/2026-12-28-exercises.md`, "Calls made without
-asking"; the server takes it). That is newer than `needs-one` of `RunDoneAsk`, `RowDoneAsk` and `WatchRunDoneAsk`, which say that it has no XP and that Save is dim.
+With no distance Save is dim and there is no XP until the player has said how far, as `needs-one` of `RunDoneAsk`, `RowDoneAsk` and `WatchRunDoneAsk` says (Ollie,
+28 December 2026: "Ask for a distance first"). A ride on a gym bike alone is saved either way, as `neither-needed` of `RideDoneAsk` says (Ollie, later that day: "Save
+either way"), because its distance earns nothing. So `typed-if-no-machine` of `PadRideDone`, which has the distance asked for before it can be saved, is out of date:
+the page asks, what is typed still shows in the figures, and Save does not wait. The line of the same name on `PadRowDone` stands.
 
 The three of slice 20 were made from the boards' own files on 28 December 2026 and are not on the canvas yet either: `WatchChange` and
 `WatchRemoved` from `WatchSet`, and `SetRemoved` from `SetsFirst` with the strip of `OwnUndo`.
 
+The two of slice 23 (`MedalWatch`, `MedalWatchWon`) are on the canvas and move, so their pictures are one moment of them, drawn from the
+board's file with the app's own art: 4.30 km into the run, where gold is on the road, and the medal's page as its light has gone.
 The three of slice 21 (`PadDoneListed`, `PadDoneListedTall`, `PadDoneListedNarrow`) were made that day from `PadSetsAllDone`, `PadTrainPortrait`
 and `PadTrainNarrow` with the figures of `PadSetsDumbbell`, and are not on the canvas yet. They are newer than every older iPad board that shows a
 finished exercise in brown (`PadSetsDumbbell`, `PadSetsCable`, `PadSetsAllDone` and others): there the finished rows are now green with a tick, as here.
 
 `WatchSetResting` (a set looked at while the rest runs on, slice 8) was made the same day from `WatchSet`'s own file and is not on the canvas yet.
 The two dots of the rest's page are in its words, because the picture of `WatchRest` is older than they are.
+
+The three of slice 22 (`MedalRow`, `MedalPad`, `MedalMap`) are on the canvas. Their pictures were drawn from the boards' own files with the app's
+art. The pictures the canvas has for the map could not be read, so the country under `MedalMap` and in the square of `MedalPad` is pieced together
+from the pictures of `RunMap`, `RowMap`, `PadRun` and `PadRunDone` here and `design/concepts/train/09c-medals-watch-and-ipad.png`. Judge the medals,
+the words and the places by them, and the drawing of the map by `RunMap`.
 
 The eight rest screens and the twelve of a hold drawn on 28 December 2026 (AD-050 and AD-052 in the decision log), and the
 twenty of a run drawn that day for slice 6, the six of slice 4 (a lift's page, the finish with several records, the iPad's record

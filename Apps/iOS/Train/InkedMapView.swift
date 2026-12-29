@@ -15,6 +15,9 @@ struct MapRunners: Equatable {
     var name: String?
     var gap = 0.0
     var ghost: Double?
+    /// The medal whoever you race holds. They are one mark, and it is the medal's coin.
+    var ghostMedal: Medal?
+    /// The others that run along.
     var medals: [Coin] = []
 
     init(you: Double) { self.you = you }
@@ -27,11 +30,19 @@ struct MapRunners: Equatable {
         let instant = race.instant(atRaceSeconds: body.clock.raceSeconds(at: now))
         name = instant.name
         gap = instant.gap
-        ghost = instant.ghosts.first(where: \.isMain).map { you - instant.gap(to: $0) }
+        let main = instant.ghosts.first(where: \.isMain)
+        ghost = main.map { you - instant.gap(to: $0) }
+        ghostMedal = main?.medal
         medals = instant.medals.compactMap { runner in
             let gap = instant.gap(to: runner)
             return runner.medal.map { Coin(medal: $0, metres: you - gap, gap: gap) }
         }
+    }
+
+    /// Everybody who stands on it as a coin.
+    var coins: [Coin] {
+        guard let ghost, let ghostMedal else { return medals }
+        return medals + [Coin(medal: ghostMedal, metres: ghost, gap: you - ghost)]
     }
 
     /// Part of the way to the next. What is written is the next one's already.
@@ -57,10 +68,14 @@ struct MapSizes: Equatable {
     var words = 20.0
     /// The small square in an iPad's corner has no room for a word.
     var hasWords = true
+    /// Across a medal's coin: whole pixels of the screen to each of its 17.
+    var coin = 68.0 / 3
+    /// How far coins step off the road, and from when.
+    var steps = MarkerStack.Steps(touching: 20, first: 17, each: 11)
 
     static let phone = MapSizes()
-    static let pad = MapSizes(marks: 1.6, dots: 2.2, words: 26)
-    static let corner = MapSizes(marks: 1.35, dots: 1.35, hasWords: false)
+    static let pad = MapSizes(marks: 1.6, dots: 2.2, words: 26, coin: 34, steps: .init(touching: 40, first: 33, each: 21))
+    static let corner = MapSizes(marks: 1.35, dots: 1.35, hasWords: false, coin: 25.5, steps: .init(touching: 23, first: 19, each: 12))
 }
 
 /// A page of the map with the run on it: the still pictures, the ink as far as you have got, and you. It knows metres along a
@@ -88,7 +103,7 @@ struct InkedMapView: View {
             if !isOver { InkedMapMarks(page: page, runners: runners, sizes: sizes) }
         }
         // A lap begun again is a dry map, and the ink does not run back round it.
-        .id(page.sheet(runners.you))
+        .id(page.lapID(runners.you))
         .transition(.opacity)
         .clipped()
     }
@@ -231,6 +246,7 @@ private struct InkedMapMarks: View {
 
     private static let rim = Color(hex: 0x33414E)
     private var square: Double { 18 * sizes.marks }
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         Canvas { context, size in
@@ -241,7 +257,7 @@ private struct InkedMapMarks: View {
             }
             medals(context, spot)
             // On a new route nobody in front has a road to stand on. The badge still says how far off they are.
-            if let ghost = runners.ghost, layout.isWhole || runners.gap >= 0 {
+            if let ghost = runners.ghost, runners.ghostMedal == nil, layout.isWhole || runners.gap >= 0 {
                 let place = spot(ghost), reach = 6 * sizes.marks
                 let circle = Path(ellipseIn: CGRect(x: place.x - reach, y: place.y - reach, width: 2 * reach, height: 2 * reach))
                 context.fill(circle, with: .color(JourneyScene.ghostName))
@@ -256,19 +272,20 @@ private struct InkedMapMarks: View {
         .allowsHitTesting(false)
     }
 
-    /// Each at its own place on the road. One that you would hide steps off it, up when it is in front.
+    /// Each at its own place on the road. One that you would hide, or another, steps off it: up when it is in front of you and
+    /// down when it is behind, and the nearest to you lies on top.
     private func medals(_ context: GraphicsContext, _ spot: (Double) -> CGPoint) {
-        let isWhole = page.pictures.layout.isWhole, own = spot(runners.you), side = 17 * sizes.marks, near = 15 * sizes.marks
-        var taken: [CGRect] = []
-        for coin in runners.medals.sorted(by: { abs($0.gap) < abs($1.gap) }) {
-            let isAhead = coin.gap < 0, step = isAhead ? -1.0 : 1
-            guard isWhole || !isAhead else { continue }
-            let place = spot(coin.metres)
-            var box = CGRect(x: place.x - side / 2, y: place.y - side / 2, width: side, height: side)
-            if abs(own.x - place.x) < near, abs(own.y - place.y) < near { box.origin.y = own.y - side / 2 + step * side }
-            while taken.contains(where: { $0.insetBy(dx: 2, dy: 2).intersects(box) }) { box.origin.y += step * side }
-            taken.append(box)
-            context.draw(Image(coin.medal.coin).interpolation(.none), in: box)
+        func point(_ along: Double) -> PagePoint {
+            let place = spot(along)
+            return PagePoint(x: place.x, y: place.y)
+        }
+        // On a new route nobody in front has a road to stand on.
+        let coins = runners.coins.filter { page.pictures.layout.isWhole || $0.gap >= 0 }.sorted { abs($0.gap) > abs($1.gap) }
+        let places = MarkerStack.place(coins.map { point($0.metres) }, gaps: coins.map(\.gap), you: point(runners.you), by: sizes.steps)
+        let side = WholePixelImage.side(within: sizes.coin, grid: 17, displayScale: displayScale)
+        for (coin, place) in zip(coins, places) {
+            func whole(_ middle: CGFloat) -> CGFloat { ((middle - side / 2) * displayScale).rounded() / displayScale }
+            context.draw(Image(coin.medal.coin).interpolation(.none), in: CGRect(x: whole(place.x), y: whole(place.y), width: side, height: side))
         }
     }
 
@@ -317,7 +334,7 @@ struct LiveMap: View {
                 InkedMapView(page: page, activity: run.activity, runners: shown, sizes: sizes)
             }
         }
-        .animation(still == nil ? .easeInOut(duration: 0.4) : nil, value: shown.flatMap { desk.map.page?.sheet($0.you) })
+        .animation(still == nil ? .easeInOut(duration: 0.4) : nil, value: shown.flatMap { desk.map.page?.lapID($0.you) })
     }
 }
 

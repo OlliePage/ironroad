@@ -122,8 +122,8 @@ final class PhoneBesideLink: BesideLink {
         let standing = services.standing()
         guard standing != .none || workout != nil else {
             // The workout has gone meanwhile.
-            let nothing = BesideState.nothing(at: now)
-            Task { await Self.release(session, nothing) }
+            let nothing = BesideState.nothing(at: now), sleep = services.sleep
+            Task { await Self.release(session, nothing, sleep) }
             return
         }
         leave()
@@ -168,15 +168,27 @@ final class PhoneBesideLink: BesideLink {
         if self.state != .none { note(.link(.ended)) }
         // Whoever listens goes on listening: it may be the next workout already.
         (self.state, latest, workout) = (.none, nil, nil)
-        if let session { await Self.release(session, state.over.numbered(number(state))) }
+        if let session { await Self.release(session, state.over.numbered(number(state)), services.sleep) }
     }
 
     /// The Watch goes by itself when it reads this. If it cannot be told, its session is ended from here.
-    private static func release(_ session: any SharedWatchSession, _ last: BesideState) async {
-        do {
-            guard let data = last.data else { return session.end() }
-            try await session.send(data)
-        } catch { session.end() }
+    private static func release(_ session: any SharedWatchSession, _ last: BesideState, _ sleep: @escaping (Duration) async throws -> Void) async {
+        guard let data = last.data, (try? await sent(data, to: session, sleep)) == true else { return session.end() }
+    }
+
+    /// False when Apple has not said in good time whether it went. Other developers have seen it never say.
+    private static func sent(_ data: Data, to session: any SharedWatchSession, _ sleep: @escaping (Duration) async throws -> Void) async throws -> Bool {
+        let (answers, voice) = AsyncThrowingStream<Bool, any Error>.makeStream()
+        Task {
+            do {
+                try await session.send(data)
+                voice.yield(true)
+            } catch { voice.finish(throwing: error) }
+        }
+        let limit = Task { if (try? await sleep(.seconds(triesAgainAfter))) != nil { voice.yield(false) } }
+        defer { limit.cancel() }
+        for try await went in answers { return went }
+        throw CancellationError()
     }
 
     /// Above every number before it, those from before the app was closed too: it
@@ -206,7 +218,11 @@ final class PhoneBesideLink: BesideLink {
             (told, tellsFrom) = (workout, now + 1)
             do {
                 guard let data = workout.numbered(number(workout)).data else { continue }
-                try await session.send(data)
+                guard try await Self.sent(data, to: session, services.sleep) else {
+                    // Not known to be lost, so nothing is said of that. The newest goes again.
+                    if !Task.isCancelled { told = nil }
+                    continue
+                }
                 if !Task.isCancelled, state == .lost { state = .helping }
             } catch {
                 guard !Task.isCancelled else { return }

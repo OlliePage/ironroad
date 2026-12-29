@@ -401,9 +401,6 @@ struct SettingsScreen: View {
                     HStack {
                         SetupCodeField(setupCode: $form.setupCode)
                             .focused($isSetupCodeFocused)
-                            .id("phone.settings.setup-code")
-                            .preference(key: PhoneSettingsFocusedField.self,
-                                        value: isSetupCodeFocused ? "phone.settings.setup-code" : nil)
                             .onChange(of: form.setupCode) { _, _ in form.pendingReplacement = nil }
                             .submitLabel(.go)
                             // Return connects. One less control to find, and
@@ -420,6 +417,11 @@ struct SettingsScreen: View {
                         .settingsRowButton(width: 96)
                         .accessibilityIdentifier("phone.settings.setup-code.paste")
                     }
+                    // On the whole row, as in `phoneKeyboardField`: the page could not find
+                    // the field alone, and left it under the keyboard.
+                    .id("phone.settings.setup-code")
+                    .preference(key: PhoneSettingsFocusedField.self,
+                                value: isSetupCodeFocused ? "phone.settings.setup-code" : nil)
 
                     if let message = form.setupCodeMessage {
                         Label(
@@ -1072,6 +1074,8 @@ struct PhoneSettingsPage<Content: View>: View {
                             .foregroundStyle(IronroadStyle.figure)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity)
+                            // Below the list's own rounded corners, which cut its first and last letters.
+                            .padding(.top, 20)
                             .padding(.bottom, 18)
                             .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
                     }
@@ -1087,6 +1091,7 @@ struct PhoneSettingsPage<Content: View>: View {
                     .font(IronroadStyle.font(.body, size: 17))
                     .foregroundStyle(IronroadStyle.cream)
                     .listSectionSpacing(14)
+                    .contentMargins(.top, isTitleLarge ? 12 : nil, for: .scrollContent)
                     .scrollContentBackground(.hidden)
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         Color.clear.frame(height: keyboardOverlap).allowsHitTesting(false)

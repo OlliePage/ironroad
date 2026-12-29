@@ -568,13 +568,16 @@ struct TrainRouteTests {
         }
     }
 
-    @Test("A run needs the figures and no lifting")
-    func runAlone() async throws {
-        try await withServer(parts: [.run]) { server in
-            let answers = try await [server.ask(.get, "/train/figures"), server.ask(.get, "/train/routines/push"), server.send(Self.lift())]
-            #expect(answers.map(\.status) == [.ok, .serviceUnavailable, .serviceUnavailable])
+    @Test("A run needs the figures and no lifting", arguments: [TrainPart.run, .watchRun, .machines])
+    func runAlone(part: TrainPart) async throws {
+        try await withServer(parts: [part]) { server in
+            let answers = try await [
+                server.ask(.get, "/train/figures"), server.ask(.get, "/train/figures?ids=train-press"),
+                server.ask(.get, "/train/routines/push"), server.send(Self.lift())
+            ]
+            #expect(answers.map(\.status) == [.ok, .serviceUnavailable, .serviceUnavailable, .serviceUnavailable])
             let home = try APIJSONCoding.decode(TrainHomePayload.self, from: await server.ask(.get, "/train").body)
-            #expect(home == TrainHomePayload(schemaVersion: 1, parts: TrainParts([.run])))
+            #expect(home == TrainHomePayload(schemaVersion: 1, parts: TrainParts([part])))
         }
     }
 }

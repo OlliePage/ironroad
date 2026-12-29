@@ -1,0 +1,22 @@
+{
+ "heading": {
+  "verdict": "match",
+  "note": "Picture: the back button, \"Swap exercise\" in gold under it, then \"Works the same muscles\" in grey with the three muscles at its right."
+ },
+ "cards": {
+  "verdict": "match",
+  "note": "Picture: picture in a dark box, name, and \"Last time 65 kg ×10\" in grey. The figures were smaller than drawn; mended in WatchTrainStyle.swift (1c4f258d8), so a new photograph is due."
+ },
+ "later-today": {
+  "verdict": "match",
+  "note": "\"Later today: do it now\" for one still to come today, and \"New to you\" for one never done."
+ },
+ "one-tap": {
+  "verdict": "match",
+  "note": "One tap puts it in the other's place and opens its first set. WatchTrainTests has it."
+ },
+ "all": {
+  "verdict": "match",
+  "note": "\"All exercises\" stands after the last card and opens the whole list, newest first, with no search."
+ }
+}

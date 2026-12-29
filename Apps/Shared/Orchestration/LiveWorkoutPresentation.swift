@@ -355,8 +355,9 @@ enum SetHitMotion {
     static func swell(_ time: Double) -> Double {
         let part = (time - landing) / swellTime
         guard part > 0, part < 1 else { return 1 }
-        let up = part < 0.35 ? part / 0.35 : 1 - (part - 0.35) / 0.65
-        return 1 + 0.13 * up * (2 - up)
+        // Both ways it begins fast and ends slowly, so it has settled as the count ends.
+        let left = part < 0.35 ? 1 - part / 0.35 : 1 - (part - 0.35) / 0.65
+        return 1 + 0.13 * (part < 0.35 ? 1 - left * left : left * left)
     }
 
     /// How bright the new row still is, 1 to 0.

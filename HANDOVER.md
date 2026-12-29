@@ -98,8 +98,9 @@ those it passes on the way. An exercise opened by hand keeps its place in front 
 
 **A LIFT LOGGED IN IRONROAD, 2026-12-27 (`in-train-log`).** The server can take a lifting
 workout made in the app. `IRONROAD_TRAIN_PARTS` in `fly.toml` says which parts of Train are on. It has
-named `lift` since the first look. Every part is for the
-owner alone until `sh-train-friends`. Rules a later change must keep:
+named `lift` since the first look. Lifting, and the Watch beside a
+lift, are for the owner alone until `sh-train-friends`; the other parts are for any
+player once they are on (`TrainService.parts(for:)`). Rules a later change must keep:
 - **The bytes are kept as they were sent** (`logged_workout`), and the ID is the app's own,
   so sending a workout again is the same workout. A changed one under the same ID is refused.
 - **One way in.** A lift from here goes through the claim, the scorer and the commit that
@@ -1607,7 +1608,7 @@ added `user_id` to every user-owned table.
 Two mechanical checks keep the seam honest, and both now pass:
 
 ```sh
-# Thirty-seven hits, eight of them not described here yet: the v9 backfill (Database.swift), a doc comment naming
+# Forty-three hits, thirteen of them not described here yet: the v9 backfill (Database.swift), a doc comment naming
 # SingleOwnerUserResolver's body (ironroad-qa-server/Entrypoint.swift), the
 # two in-memory fakes' default seed key (InMemoryWorkoutOutcomeStore,
 # InMemoryNotificationPreferenceStore in WorkoutOutcomes.swift) - test
@@ -1627,7 +1628,8 @@ Two mechanical checks keep the seam honest, and both now pass:
 # owner's from everyone else: BODY_MASS_KG (ServerConfiguration.swift,
 # QAServerConfiguration.swift and XPForecastService.swift), the Hevy routines
 # (XPForecastService.swift) and made-up exercises (SQLiteLiftRecordsStore.swift).
-# The last keeps Train to the owner until friends may log (TrainService.swift).
+# The last two keep lifting in Train to the owner until friends may log, and the
+# asking for workouts of years ago until the privacy policy says it (TrainService.swift).
 grep -rn "\.owner\b" Sources/ --include="*.swift" \
     | grep -v CurrentUser.swift | grep -v UserID.swift
 

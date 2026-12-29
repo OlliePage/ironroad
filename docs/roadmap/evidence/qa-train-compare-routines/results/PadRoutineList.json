@@ -14,5 +14,21 @@
   "card-opens-routine": {
     "verdict": "match",
     "note": "Read. A tap opens that routine's page and starts nothing. IronroadTrainRoutineTests.testARoutineIsChangedAndStarted."
+  },
+  "three-across": {
+    "verdict": "match",
+    "note": "Seen. Three across in one grid, those from Hevy among them."
+  },
+  "card-pictures": {
+    "verdict": "match",
+    "note": "Seen. Up to five small pictures in a row. The example has three exercises in Legs and in Shoulders, where the board has five and four."
+  },
+  "long-name-whole": {
+    "verdict": "match",
+    "note": "Seen. Smaller and whole. It fits on one line, as on the board's own picture."
+  },
+  "hevy-badge": {
+    "verdict": "match",
+    "note": "Seen. On Pull B and Legs only, in the corner."
   }
 }

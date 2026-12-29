@@ -7,6 +7,9 @@ struct TrainRunStrip: View {
     /// Across a wide iPad (board `PadRun`): larger, and with no mark at each kilometre.
     var isLarge = false
 
+    /// Of its coins, half as large again as an iPhone's (board `MedalPad`).
+    private static let largeSteps = MarkerStack.Steps(touching: 25.5, first: 19, each: 12)
+
     var body: some View {
         GeometryReader { proxy in
             // The flag stands past the end of the line.
@@ -19,7 +22,7 @@ struct TrainRunStrip: View {
 
     private func line(width: CGFloat) -> some View {
         let thick: CGFloat = isLarge ? 8 : 6, ring: CGFloat = isLarge ? 44 : 32, icon: CGFloat = isLarge ? 32 : 24
-        let ghostly = isLarge ? CGSize(width: 5, height: 26) : CGSize(width: 4, height: 20), you: CGFloat = isLarge ? 16 : 12
+        let ghostly = isLarge ? CGSize(width: 5, height: 26) : CGSize(width: 4, height: 20), you: CGFloat = isLarge ? 16 : 12, coin: CGFloat = isLarge ? 25.5 : 17
         return ZStack(alignment: .topLeading) {
             Capsule().fill(Color(hex: 0x3A3122)).frame(width: width, height: thick).offset(y: 16 - thick / 2)
             Capsule().fill(IronroadStyle.figure).frame(width: max(thick, width * strip.you), height: thick).offset(y: 16 - thick / 2)
@@ -37,9 +40,9 @@ struct TrainRunStrip: View {
                     .offset(x: width * level.at - ring / 2, y: 16 - ring / 2)
             }
             // One too near another goes up when it is in front of you, and down when it is behind. None is moved along.
-            ForEach(strip.places(width: width).reversed(), id: \.id) { place in
+            ForEach(strip.places(width: width, by: isLarge ? Self.largeSteps : .strip).reversed(), id: \.id) { place in
                 if let medal = place.id {
-                    MedalMark(medal: medal, isCoin: true, size: 17).frame(width: 17, height: 17).offset(x: place.x - 8.5, y: 7.5 + place.lift)
+                    MedalMark(medal: medal, isCoin: true, size: coin).frame(width: coin, height: coin).offset(x: place.x - coin / 2, y: 16 - coin / 2 + place.lift)
                 }
             }
             if strip.hasFlag { RunFlag().frame(width: 18, height: 20).offset(x: width - 4) }

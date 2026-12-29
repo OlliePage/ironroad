@@ -1,0 +1,51 @@
+{
+ "board": "cff0cabf6375c6d36ad18beb03664e0fb5fe203d18a10197a7f54d2c01e004d8",
+ "source": "a6affbd5dae0af70dc21c3f103e3608c017996d14c774c3046d481ad9b9951e0",
+ "photo": "ea82ededd6e20b9432c9b1e64035326eab4dffcc34849d746619dc4c2c1756b5",
+ "commit": "eea754530",
+ "builtBy": "the routines' builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "weight-words": {
+   "verdict": "match",
+   "note": "Read. The figure at 46 points between −2.5 and +2.5, with \"20 + 10 each side\" under it. PlateRuleTests.",
+   "asked": "Under the bar '80 kg' stands in gold, about 46 points, between '−2.5' and '+2.5'. Beneath that it says '20 + 10 each side'."
+  },
+  "plates-follow": {
+   "verdict": "match",
+   "note": "Read. The figure, the plates, their words and the set's XP all come from the one weight, so they change together. PlateRuleTests.",
+   "asked": "Tapping +2.5 changes the figure to 82.5 kg, the words to '20 + 10 + 1.25 each side', adds a small plate to the bar and changes the set's XP, all at once."
+  },
+  "dumbbells": {
+   "verdict": "match",
+   "note": "Read. No bar, \"each hand\", and steps of 2.",
+   "asked": "For a dumbbell exercise there is no bar, the words say 'each hand' and the steps are 2 kg."
+  },
+  "sheet-motion": {
+   "verdict": "match",
+   "note": "Read, not photographed in motion. Up from the foot in 0.26 s.",
+   "asked": "Tap '80 kg' and photograph at 0, 130 and 300 ms: no sheet, the sheet part way up from the foot, the sheet at rest. It slides up in about a quarter of a second."
+  },
+  "close": {
+   "verdict": "match",
+   "note": "Read. A tap above closes it, and each step is kept as it is pressed. IronroadTrainRoutineTests.testARoutineIsChangedAndStarted.",
+   "asked": "Tapping the page above closes the sheet and the weight stays as set. There is no Done or Save to press."
+  },
+  "rest-as-edit": {
+   "verdict": "match",
+   "note": "Seen beside RoutineEdit. The same, and not darkened.",
+   "asked": "The open exercise behind is unchanged (RoutineEdit: open-card, current-set) and is neither darkened nor blurred."
+  },
+  "sheet": {
+   "verdict": "match",
+   "note": "Seen. Full width at the foot, with its handle. The total and set 1 are in view above it.",
+   "asked": "A sheet about as high as its contents stands at the foot, full width, on a dark ground with a small grab handle. The routine's total XP and the set being changed stay in view above it."
+  },
+  "bar-art": {
+   "verdict": "match",
+   "note": "Seen and measured: 297 wide, with the ridged grip, collar, blue plate, smaller green plate and bronze clip on one bar.",
+   "asked": "It shows a properly drawn barbell end, about 300 wide: ridged grip, collar, a blue 20 plate, a smaller green 10 plate and a bronze clip, all on one straight bar."
+  }
+ }
+}

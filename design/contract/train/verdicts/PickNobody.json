@@ -1,0 +1,36 @@
+{
+ "board": "ab6c72c9b9bdc97fd497f80b547dfea27bfc8738c176bdd3a0ca1858a077a7f8",
+ "source": "1fd7473f4e8e711615c413aa8ad313e53d99f33bf7ead1151a94144770577b46",
+ "photo": "11bf6ebec92b61e22bb75baa7fa94e7d336c60b2c56f70dd3bea44364c486614",
+ "commit": "eea754530",
+ "builtBy": "race builder",
+ "checkedBy": "independent checker of the race and its medals",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "caption": {
+   "verdict": "match",
+   "note": "\"Your pace, average 5:41 /km\".",
+   "asked": "The line under the chart reads \"Your pace, average 5:41 /km\". The words \"ghost\" and \"Last time\" are nowhere on the screen."
+  },
+  "no-ghost": {
+   "verdict": "match",
+   "note": "Nobody else, no badge and no marker.",
+   "asked": "Only your own runner is on the road: no pale figure, no badge over the road and no marker at either edge."
+  },
+  "no-ghost-on-strip": {
+   "verdict": "match",
+   "note": "Only the gold square.",
+   "asked": "The strip shows your gold square with no pale mark near it."
+  },
+  "chart-own-average": {
+   "verdict": "match",
+   "note": "A small wave over the dotted line, green above and amber below.",
+   "asked": "The chart is still there. It shows your own pace as a small wave crossing a dotted line, green above and amber below, and it is not an empty space."
+  },
+  "rest-as-run": {
+   "verdict": "match",
+   "note": "As on Run. The pace of the example is 5:53, and 5:54 on the board: mended for the next build.",
+   "asked": "Everything else matches Run: scene, you, xp-line, strip, distance, figures and controls."
+  }
+ }
+}

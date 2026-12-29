@@ -1,0 +1,26 @@
+{
+ "board": "ddf56f4207bf17adc887879f9f2c0055932a57d14a8284d34e6d49f7236d733c",
+ "source": "c4dc1620302f7ba756bcad0d949feef8a597d934f9acf9f2dde9db7af48a36cb",
+ "photo": "0b39762476dfedf636e4af8fe0c58eb28d1903b50bae89fa1526865f4354aadc",
+ "commit": "eea754530",
+ "builtBy": "the builder of runs from the Watch",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "two-gold": {
+   "verdict": "match",
+   "note": "Picture: RUN and WALK side by side at the top, one size, gold on brown with the yellow edge, and \"Routines\" with its cards beneath. The cards' pictures and the arrows are mended with WatchRoutines'.",
+   "asked": "RUN and WALK stand side by side at the top, the same size, gold letters on brown with the yellow edge. 'Routines' and its cards follow beneath."
+  },
+  "one-touch": {
+   "verdict": "match",
+   "note": "RUN and WALK each open the page before START for their kind, set as that kind was last. WatchRunTests has it.",
+   "asked": "A touch opens the page before START for that kind, set as it was last time."
+  },
+  "hidden": {
+   "verdict": "match",
+   "note": "The two are drawn only where the server offers runs. Without them the page is WatchRoutines.",
+   "asked": "Where the server does not offer runs from the Watch neither button is there and the page is as it was."
+  }
+ }
+}

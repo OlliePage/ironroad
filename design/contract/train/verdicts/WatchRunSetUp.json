@@ -1,0 +1,38 @@
+{
+ "board": "8d7f8eaaf297081bef7a48d890dd4189f4212cb5dc1e9d8474672623207d7a3d",
+ "source": "b920541a96ef5fa4012c69783598cb60cc511dc351f1bf962f2ba6aa3d89265a",
+ "photo": "78fe509715589128ad7067aff2c5efc95f6b86e5929b7f6826b5889882e86704",
+ "commit": "eea754530",
+ "builtBy": "the builder of runs from the Watch",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "all-on-one": {
+   "verdict": "agreed",
+   "note": "Picture: all of it is on one screen and where drawn, but the words 'How far' over the drum are a button that reads \"Distance\" (WatchRunSetUp.swift). It goes Distance, Time, No target.",
+   "asked": "Everything fits one screen with no scrolling: the way back and 'Run', Outdoors and Indoors, 'How far' and 'Run with' side by side, START across the foot.",
+   "ollieSaid": "28 December 2026, asked \"Setting up a run on the Watch: a button to choose a distance, a time or no target?\": \"Keep the button\" (docs/product/2026-12-28-owner-answers-train.md, 5)"
+  },
+  "gold-is-chosen": {
+   "verdict": "match",
+   "note": "Picture: Outdoors gold with the yellow edge, Indoors dark.",
+   "asked": "Outdoors is gold and Indoors dark, or the other way round."
+  },
+  "drum-lit": {
+   "verdict": "match",
+   "note": "Picture: \"6 km\" in yellow, 5 and 7 dim above and beneath, and the yellow edge round the drum.",
+   "asked": "The middle of the drum reads '6 km' in yellow with 5 and 7 dim above and beneath, and the drum has the yellow edge because the crown turns it."
+  },
+  "crown": {
+   "verdict": "agreed",
+   "note": "A notch up is a kilometre further, but the drum stops at 1 km (WatchRunSetUp.swift:23, WatchRun.changeTarget). No distance is chosen with the button over the drum, which goes Distance, Time, No target. WatchRunTests has the button.",
+   "asked": "A notch upwards goes a kilometre further. One step below 1 there is no distance set.",
+   "ollieSaid": "28 December 2026, asked \"Setting up a run on the Watch: a button to choose a distance, a time or no target?\": \"Keep the button\" (docs/product/2026-12-28-owner-answers-train.md, 5)"
+  },
+  "ghost": {
+   "verdict": "match",
+   "note": "\"Last time\" in pale blue over \"5:38 /km\" in grey, and a touch opens the list.",
+   "asked": "The ghost's name is pale blue, its pace grey beneath: 'Last time', '5:38 /km'. A touch opens the list."
+  }
+ }
+}

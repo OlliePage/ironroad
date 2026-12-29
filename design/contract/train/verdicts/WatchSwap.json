@@ -1,0 +1,36 @@
+{
+ "board": "6a5ade86fbdbfc07240f1e5c2b34981e8b5b7300dd49cb39af1df898bd1496d8",
+ "source": "cef91a08953da4480e1228025f87585d58852e117917d80a88be1ea134442e9c",
+ "photo": "1e2f12f0048f4607566db205138469ab8bec5ed3a5027cb3d7971e9ed3e4f2ad",
+ "commit": "eea754530",
+ "builtBy": "the builder of lifting from the Watch",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "heading": {
+   "verdict": "match",
+   "note": "Picture: the back button, \"Swap exercise\" in gold under it, then \"Works the same muscles\" in grey with the three muscles at its right.",
+   "asked": "A round button with an arrow back, \"Swap exercise\" under it in gold, then \"Works the same muscles\" in grey with the small pictures of those muscles at its right."
+  },
+  "cards": {
+   "verdict": "match",
+   "note": "Picture: picture in a dark box, name, and \"Last time 65 kg ×10\" in grey. The figures were smaller than drawn; mended in WatchTrainStyle.swift (1c4f258d8), so a new photograph is due.",
+   "asked": "One card for each exercise, as a routine's: its picture in a dark box, its name, and one grey line under it, \"Last time 65 kg ×10\"."
+  },
+  "later-today": {
+   "verdict": "match",
+   "note": "\"Later today: do it now\" for one still to come today, and \"New to you\" for one never done.",
+   "asked": "One that is in the workout and not begun says \"Later today: do it now\". One never done says \"New to you\"."
+  },
+  "one-tap": {
+   "verdict": "match",
+   "note": "One tap puts it in the other's place and opens its first set. WatchTrainTests has it.",
+   "asked": "One tap swaps it and opens its first set. Nothing asks again."
+  },
+  "all": {
+   "verdict": "match",
+   "note": "\"All exercises\" stands after the last card and opens the whole list, newest first, with no search.",
+   "asked": "After the last card stands one button, \"All exercises\". It opens the whole list, newest first. There is no search on the wrist."
+  }
+ }
+}

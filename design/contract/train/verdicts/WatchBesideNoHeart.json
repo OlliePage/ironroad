@@ -1,0 +1,21 @@
+{
+ "board": "d849f9dbef9eb7f946ff33366bd59defb1e3295a99ab2e9298fe0e94f06c186d",
+ "source": "d7d4e3614ac2c30d6a577c06558a2fab7c295b949eb225b8dbb8eb80ad3666f5",
+ "photo": "c45850c9b9f65d35515977530b0fcd0f62ff90b102c9b66b3025de8c08a0c961",
+ "commit": "eea754530",
+ "builtBy": "the builder of Watch and iPhone together",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "says-where": {
+   "verdict": "match",
+   "note": "\"No heart rate. Allow it in the Health app.\" in grey under the time, after 30 seconds without a reading.",
+   "asked": "'No heart rate. Allow it in the Health app.' in grey under the time."
+  },
+  "clock-takes-place": {
+   "verdict": "match",
+   "note": "Picture: 26:10 larger and at the top, where the heart was, with no gap and no dash.",
+   "asked": "The time is larger and has the place of the heart rate. No empty place and no dash."
+  }
+ }
+}

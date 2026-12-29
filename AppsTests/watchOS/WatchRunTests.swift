@@ -89,26 +89,35 @@ struct WatchRunTests {
     }
 
     /// The Watch begins only runs and walks itself, but the rule is one for all.
-    @Test("With no distance at all it is saved all the same, once, and is paid by its time",
-          arguments: [ActivityType.running, .walking, .rowing, .cycling], [nil, 0] as [Double?])
+    @Test("With no distance Save waits, also with the app closed and opened, until the crown has said how far",
+          arguments: [ActivityType.running, .walking, .rowing], [nil, 0] as [Double?])
     func noDistance(activity: ActivityType, measured: Double?) async throws {
         let practice = WatchTrainPractice()
         practice.session.isRefused = measured == nil
         practice.result = nil
         let (_, run) = try await opened(practice)
         #expect(await run.live.start(.init(activity: activity, isIndoor: true), target: .none))
-        await go(run, practice, 30, metres: measured.map { still in { (_: Double) in still } })
+        await go(run, practice, 60, metres: measured.map { still in { (_: Double) in still } })
         await run.finish()
         let finish = RunFinish(try #require(run.reading(at: practice.now)))
-        #expect((run.live.body?.distance ?? 0) == 0 && finish.canSave)
-        await save(run, practice)
-        #expect(run.live.body == nil && run.live.unsent.isEmpty)
+        #expect(!finish.canSave && finish.total == nil && run.live.asksHowFar && run.typedDrum.value == 0)
+        await run.save()
+        #expect(run.live.isFinishing && run.live.unsent.isEmpty && practice.runs.runs.isEmpty)
+        // Nothing is left of what said it was refused.
+        practice.session.appClosed()
+        let train = practice.make()
+        await train.becameActive()
+        await settle()
+        let again = try #require(train.run)
+        #expect(again.page == .finish && again.live.asksHowFar)
+        again.turnTyped(by: 1)
+        #expect(RunFinish(try #require(again.reading(at: practice.now))).canSave)
+        await save(again, practice)
+        #expect(again.live.body == nil && again.live.unsent.isEmpty)
         let sent = try practice.runs.submissions(), track = try #require(try practice.runs.sentTracks().first), one = try #require(sent.first)
-        #expect(sent.count == 1 && one.distanceMetres == nil && one.averageWatts == nil && one.method == .durationEstimate)
-        #expect(abs((one.activeSeconds ?? 0) - 30) < 1)
-        // The server's own rules for both.
+        #expect(sent.count == 1 && one.distanceMetres == 100 && abs((one.activeSeconds ?? 0) - 60) < 1)
         #expect(throws: Never.self) { try HealthActivities.validate(one, now: practice.now) }
-        #expect(track.distanceMetres == 0 && track.metres.isEmpty && track.validate() == nil)
+        #expect(track.distanceMetres == 100 && track.metres.isEmpty && track.validate() == nil)
     }
 
     @Test("A finish pressed at once has no time to pay by, and is not saved")
@@ -245,6 +254,58 @@ struct WatchRunTests {
         #expect(practice.runs.runs.count == 1 && practice.runs.tracks.count == 1 && practice.runs.outings.isEmpty)
     }
 
+    @Test("Health that never answers START holds up neither this run nor the next, which is paused as the player paused it", .timeLimit(.minutes(1)))
+    func startIsSilent() async throws {
+        let practice = WatchTrainPractice()
+        practice.healthWait = .milliseconds(20)
+        practice.session.hangsAtStart = true
+        defer { practice.session.hangsAtStart = false }
+        let (_, run) = try await started(practice)
+        #expect(!run.isStarting && practice.session.state == .idle)
+        #expect(practice.session.workoutID == run.live.body?.runID.uuidString.lowercased())
+        await run.discard()
+        #expect(practice.session.workoutID == nil && practice.session.discarded == 1)
+        run.open(.running)
+        run.choose(.nobody)
+        await run.start()
+        let next = try #require(run.live.body?.runID.uuidString.lowercased())
+        run.live.pause()
+        practice.session.hangsAtStart = false
+        await eventually { practice.session.isPaused }
+        #expect(practice.session.state == .running && practice.session.isPaused && practice.session.workoutID == next)
+        #expect(practice.session.started.count == 2 && practice.session.discarded == 1)
+    }
+
+    enum Late: CaseIterable, Sendable { case savesItNow, hadIt, cannotSay }
+
+    @Test("Health that answers once the next run has begun leaves that one alone, and never has the first twice", arguments: Late.allCases)
+    func lateAnswer(_ late: Late) async {
+        let session = ScriptedWatchSession(), recorder = WatchRunRecorder(session: session), start = WatchTrainPractice.instant
+        let kind = WorkoutRecordingKind(activity: .running, isIndoor: false)
+        let first = RecordedFigures(workoutID: "one", kind: kind, clock: ActiveClock(startedAt: start), metres: 180, track: [], routeFile: nil)
+        await recorder.start(kind: kind, workoutID: "one", at: start)
+        session.hangs = true
+        let saving = Task { await recorder.finish(first, at: start + 60) }
+        await settle()
+        #expect(session.state == .idle)
+        await recorder.start(kind: kind, workoutID: "two", at: start + 90)
+        recorder.pause(at: start + 100)
+        let there = SavedWorkout(id: "health", start: start, end: start + 60)
+        if late == .hadIt { session.held = there }
+        session.cannotSay = late == .cannotSay
+        session.hangs = false
+        let answer = await saving.value
+        let expected: WorkoutRecorderSave = switch late {
+        case .savesItNow: .saved(SavedWorkout(id: ScriptedWatchSession.healthID, start: start, end: start + 60))
+        case .hadIt: .saved(there)
+        case .cannotSay: .noAnswer
+        }
+        #expect(answer == expected)
+        let isSaved = late == .savesItNow
+        #expect(session.finished == (isSaved ? 1 : 0) && session.discarded == (isSaved ? 0 : 1))
+        #expect(session.workoutID == "two" && recorder.state == .paused && session.isPaused)
+    }
+
     @Test("From every step it goes on to the same bytes")
     func everyStep() async throws {
         let practice = WatchTrainPractice(), (_, run) = try await started(practice)
@@ -349,6 +410,85 @@ struct WatchRunTests {
         await train.connectionChanged()
         await settle()
         #expect(run.page == .going && run.live.body?.metres == 180)
+    }
+
+    // MARK: - Medals
+
+    @Test("The medals switched on on the iPhone run along, and one that is raced already is one runner", arguments: [true, false])
+    func medals(isOn: Bool) async throws {
+        let practice = WatchTrainPractice()
+        practice.runs.history = WatchRunServer.medals
+        practice.medals = isOn ? [.gold, .silver] : []
+        let (_, run) = try await opened(practice)
+        await run.readRuns()
+        run.open(.running)
+        run.choose(.lastTime)
+        await run.start()
+        await go(run, practice, 300, metres: { $0 * 3 })
+        let instant = try #require(run.live.body?.race?.instant(atRaceSeconds: 300))
+        #expect(instant.medals.map(\.medal) == (isOn ? [.gold] : []))
+        // Whoever you run with wears the medal they hold, switched on or not.
+        #expect(instant.ghosts.first { $0.isMain }?.medal == .silver)
+        let reading = try #require(run.reading(at: practice.now))
+        #expect(reading.strip?.medals.count == (isOn ? 2 : 1))
+    }
+
+    @Test("The switches are the iPhone's, kept for this player, and an iPhone that says nothing of them changes none")
+    func switchesFromTheIPhone() {
+        let watch = ActionFixture()
+        func hear(_ medals: WatchMedalSwitches?) {
+            var context = ConnectionSettings.watchApplicationContext(serverURL: "https://a.invalid/api", readKey: "a-read", notificationWriteKey: "alerts",
+                                                                     connectivityGeneration: 1, recoveryEnergySnapshot: .initial(now: Date(timeIntervalSince1970: 0)))
+            context[WatchMedalSwitches.contextKey] = medals?.data
+            if let heard = WatchConnectionTransfer.parse(context) { _ = watch.settings.applyTransferredContext(heard) }
+        }
+        #expect(watch.settings.medalSwitches == nil)
+        let first = WatchMedalSwitches([.running: [.gold]]), second = WatchMedalSwitches([.running: []])
+        hear(first)
+        hear(nil)
+        #expect(watch.settings.medalSwitches == first)
+        hear(second)
+        #expect(watch.settings.medalSwitches == second)
+        watch.connect("b")
+        #expect(watch.settings.medalSwitches == nil)
+    }
+
+    private func finished(_ practice: WatchTrainPractice, hasResult: Bool) async throws -> WatchRun {
+        let (_, run) = try await started(practice)
+        practice.runs.medal = WatchRunBoards.win(1_950, after: WatchRunServer.beforeSilver)
+        await go(run, practice, 300, metres: { $0 * 3 })
+        await run.finish()
+        if hasResult { practice.result = try WatchRunBoards.result(try #require(run.live.body), workoutID: "run", at: practice.now) }
+        await save(run, practice)
+        return run
+    }
+
+    @Test("A medal won is shown once, after the XP and before the Kinetics")
+    func medalWon() async throws {
+        let practice = WatchTrainPractice(), run = try await finished(practice, hasResult: true)
+        #expect(run.result != nil && run.wonMedal == nil)
+        let hasMedal = run.poured()
+        #expect(hasMedal && run.wonMedal?.medal == .silver)
+        run.medalIsUp()
+        #expect(practice.haptics.last == .record)
+        let hasKinetics = run.medalIsDone()
+        #expect(hasKinetics && run.wonMedal == nil && run.kinetics != nil)
+        #expect(practice.runs.runs.count == 1 && practice.session.finished == 1)
+        run.leave()
+        #expect(run.page == nil)
+    }
+
+    @Test("Done with the XP still on its way shows the medal first, and a run that is asked about has none", arguments: [WatchRunServer.Answer.ok, .pending])
+    func medalWithoutItsXP(answer: WatchRunServer.Answer) async throws {
+        let practice = WatchTrainPractice()
+        practice.runs.answer = answer
+        let run = try await finished(practice, hasResult: false)
+        #expect(run.wonMedal == nil)
+        let hasMedal = run.pressedDone()
+        #expect(hasMedal == (answer == .ok) && (run.wonMedal != nil) == hasMedal)
+        guard hasMedal else { return }
+        let hasMore = run.medalIsDone()
+        #expect(!hasMore && run.wonMedal == nil)
     }
 
     // MARK: - Before START
@@ -562,6 +702,14 @@ struct WatchRunTests {
         run.keepGoing()
         #expect(run.page == .going && !run.isAskingToDiscard && !practice.session.isPaused)
         #expect(run.live.body?.clock.activeSeconds(at: practice.now) == 100 && run.live.body?.clock.raceSeconds(at: practice.now) == 280)
+    }
+
+    @Test("The boards' run is paid to the boards' own player, not to the one who lifts")
+    func boardsFigures() async throws {
+        let practice = WatchTrainPractice(), (train, run) = try await opened(practice)
+        await WatchRunBoards.arrange(train, practice, .done)
+        await eventually { run.live.body?.figures != nil }
+        #expect(RunFinish(try #require(run.reading(at: practice.now))).total == "69,931")
     }
 
     @Test("A distance nobody runs in that time has no XP until it is put right")
