@@ -1,0 +1,83 @@
+import Metal
+import RealityKit
+import UIKit
+
+/// How light falls on the traveller. Their shape and kit are the same in every
+/// treatment (decision 37).
+enum TravellerTreatment: Equatable {
+    /// On the road: lit by the hour and the weather, and as wet as the rain has
+    /// made them, from 0 to 1.
+    case world(wet: Float)
+    /// An illustrated card, with a line around it and the enemy's colour, red,
+    /// green and blue from 0 to 1, along the edge that faces it.
+    case fight(rim: SIMD3<Float>)
+}
+
+/// The surfaces of the traveller, from `TravellerShaders.metal`.
+@MainActor
+struct TravellerMaterials {
+    /// What one part of the figure is made of, ready to be drawn in any treatment.
+    struct Surface {
+        let source: TravellerModel.Material
+        let picture: TextureResource?
+
+        @MainActor
+        init(_ source: TravellerModel.Material) throws {
+            self.source = source
+            picture = try source.picture.flatMap { UIImage(data: $0)?.cgImage }.map {
+                try TextureResource(image: $0, options: .init(semantic: .color))
+            }
+        }
+    }
+
+    private let world: CustomMaterial.SurfaceShader
+    private let fight: CustomMaterial.SurfaceShader
+    private let ink: CustomMaterial.SurfaceShader
+    private let line: CustomMaterial.GeometryModifier
+
+    enum Fault: Error { case noShaders }
+
+    init() throws {
+        guard let library = MTLCreateSystemDefaultDevice()?.makeDefaultLibrary() else { throw Fault.noShaders }
+        world = .init(named: "traveller_world", in: library)
+        fight = .init(named: "traveller_fight", in: library)
+        ink = .init(named: "traveller_ink", in: library)
+        line = .init(named: "traveller_line", in: library)
+    }
+
+    func material(_ surface: Surface, _ treatment: TravellerTreatment) throws -> CustomMaterial {
+        let source = surface.source
+        var said = SIMD4<Float>.zero
+        said.x = Float(TravellerStuff.allCases.firstIndex(of: TravellerStuff(material: source.name)) ?? 0)
+        said.z = surface.picture == nil ? 0 : 1
+        var material: CustomMaterial
+        switch treatment {
+        case .world(let wet):
+            material = try CustomMaterial(surfaceShader: world, lightingModel: .lit)
+            said.y = wet
+        case .fight(let rim):
+            material = try CustomMaterial(surfaceShader: fight, lightingModel: .unlit)
+            material.emissiveColor = .init(color: UIColor(rim))
+        }
+        material.baseColor = CustomMaterial.BaseColor(
+            PhysicallyBasedMaterial.BaseColor(tint: UIColor(source.colour), texture: surface.picture.map { MaterialParameters.Texture($0) }))
+        material.roughness = .init(floatLiteral: source.roughness)
+        material.metallic = .init(floatLiteral: source.metallic)
+        material.custom.value = said
+        return material
+    }
+
+    /// The line around the figure in a fight: dark warm brown, never black.
+    func outline() throws -> CustomMaterial {
+        var material = try CustomMaterial(surfaceShader: ink, geometryModifier: line, lightingModel: .unlit)
+        material.emissiveColor = .init(color: UIColor(SIMD3(0.11, 0.05, 0.02)))
+        material.faceCulling = .front
+        return material
+    }
+}
+
+private extension UIColor {
+    convenience init(_ colour: SIMD3<Float>) {
+        self.init(red: CGFloat(colour.x), green: CGFloat(colour.y), blue: CGFloat(colour.z), alpha: 1)
+    }
+}

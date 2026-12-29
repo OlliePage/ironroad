@@ -1,0 +1,107 @@
+# What the 3D traveller cannot wear yet (`ch-garments`): every item with a slot
+# and no model of its own, and what is drawn until it has one.
+# To take a line away, add assets/character/garments/<id>/<id>.glb (or
+# props/<id>/<id>.glb for a thing held). The app finds it by the item's id.
+# `TravellerKitTests` holds this list to the catalogue and to the models.
+#
+# slot, item, meanwhile
+body	abbey_robe	drawn as tunic_linen
+body	blackiron_cuirass	drawn as cuirass_iron
+body	chain_hauberk	drawn as cuirass_iron
+body	fellrunners_vest	drawn as tunic_linen
+body	knurled_tabard	drawn as tunic_linen
+body	leather_jerkin	drawn as brigandine_leather
+body	linen_vest	drawn as tunic_linen
+body	plate_cuirass	drawn as cuirass_iron
+body	still_hour_robe	drawn as tunic_linen
+body	strongmans_harness	drawn as brigandine_leather
+body	tidewalker_coat	drawn as tunic_linen
+cape	belted_plaid	not drawn
+cape	cape_of_the_iron_bar	not drawn
+cape	cape_of_the_long_road	not drawn
+cape	cape_of_the_still_hour	not drawn
+cape	chalked_cape	not drawn
+cape	ironbelly_sash	not drawn
+cape	tattered_cape	not drawn
+feet	blackiron_sabatons	iron painted on the feet
+feet	fellrunners_studs	leather painted on the feet
+feet	hobnailed_boots	leather painted on the feet
+feet	plate_sabatons	iron painted on the feet
+feet	roadwarden_boots	leather painted on the feet
+feet	rope_sandals	leather painted on the feet
+feet	still_hour_slippers	leather painted on the feet
+feet	tidewalker_boots	leather painted on the feet
+feet	wayfarer_boots	leather painted on the feet
+feet	wooden_heeled_boots	leather painted on the feet
+hands	abbey_handwraps	leather painted on the hands
+hands	blackiron_gauntlets	iron painted on the hands
+hands	fellrunners_gloves	leather painted on the hands
+hands	knurled_gauntlets	leather painted on the hands
+hands	leather_palm_guards	leather painted on the hands
+hands	linen_wrist_wraps	leather painted on the hands
+hands	plate_gauntlets	iron painted on the hands
+hands	still_hour_handwraps	leather painted on the hands
+hands	stoker_gauntlets	leather painted on the hands
+hands	tidewalker_gloves	leather painted on the hands
+hands	twinbell_bracers	leather painted on the hands
+head	abbey_cowl	not drawn
+head	blackiron_helm	not drawn
+head	chain_coif	not drawn
+head	fellrunners_cap	not drawn
+head	gilded_laurel	not drawn
+head	ironbound_headguard	not drawn
+head	leather_hood	not drawn
+head	night_divers_goggles	not drawn
+head	plate_helm	not drawn
+head	still_hour_cowl	not drawn
+head	summit_hood	not drawn
+head	tidewalker_hood	not drawn
+head	willow_wreath	not drawn
+legs	abbey_robe_skirt	linen painted on the legs
+legs	blackiron_greaves	iron painted on the legs
+legs	chain_leggings	iron painted on the legs
+legs	fellrunners_breeches	linen painted on the legs
+legs	heather_kilt	linen painted on the legs
+legs	leather_leggings	leather painted on the legs
+legs	mile_eaters_leggings	linen painted on the legs
+legs	plate_greaves	iron painted on the legs
+legs	quilted_knee_wraps	leather painted on the legs
+legs	still_hour_skirt	linen painted on the legs
+legs	tidewalker_breeches	linen painted on the legs
+neck	llama_wool_scarf	not drawn
+neck	road_amulet	not drawn
+neck	tidewater_amulet	not drawn
+ring	lotus_band	not drawn
+ring	quarryman_ring	not drawn
+shield	basalt_tower_shield	not drawn
+shield	book_of_the_dead	not drawn
+shield	bumper_plate_buckler	not drawn
+shield	iron_plate_targe	not drawn
+shield	wayfarer_shield	not drawn
+weapon	abbot_blade	not drawn
+weapon	ash_king_brand	not drawn
+weapon	ash_spear	drawn as spear_ash
+weapon	blued_steel_barbell	not drawn
+weapon	braemar_hammer	not drawn
+weapon	chalked_hatchet	not drawn
+weapon	ember_brand	not drawn
+weapon	fellrunners_spear	drawn as spear_ash
+weapon	hart_spear	drawn as spear_ash
+weapon	hex_bar_halberd	not drawn
+weapon	iron_maul	not drawn
+weapon	ironbound_barbell	not drawn
+weapon	larch_caber	not drawn
+weapon	lodestone_barbell	not drawn
+weapon	moor_cudgel	not drawn
+weapon	pitch_torch	not drawn
+weapon	plate_flail	not drawn
+weapon	quarry_blade	not drawn
+weapon	reeve_hammer	not drawn
+weapon	rusted_dirk	not drawn
+weapon	sandbag_cosh	not drawn
+weapon	skipping_rope_lash	not drawn
+weapon	stack_pin_dirk	not drawn
+weapon	star_iron_barbell	not drawn
+weapon	tidewrack_greatsword	not drawn
+weapon	wheelwrights_axle	not drawn
+weapon	wood_axe	not drawn

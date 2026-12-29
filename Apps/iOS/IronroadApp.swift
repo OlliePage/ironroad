@@ -321,6 +321,8 @@ struct IronroadApp: App {
                     PhoneForgeProof()
                 } else if ProcessInfo.processInfo.arguments.contains(MedalClimbReview.argument) {
                     MedalClimbReview()
+                } else if ProcessInfo.processInfo.arguments.contains(TravellerSheetReview.argument) {
+                    TravellerSheetReview()
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-mindful-detail-proof") {
                     PhoneMindfulDetailProofScreen(settings: settings)
                 } else if ProcessInfo.processInfo.arguments.contains(

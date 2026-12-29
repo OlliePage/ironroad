@@ -2467,7 +2467,7 @@
       "id": "ch-fight-treatment",
       "area": "character",
       "title": "The fight treatment on the same geometry",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "The orthographic, flat-key, banded, outlined, grain-overlaid pass that turns the world figure into an illustrated card without changing proportion, asymmetry or kit; the comparison sheet (render C) is the acceptance test that both treatments describe one body. Decision 37.",
       "depends": [
@@ -2478,7 +2478,8 @@
         "docs/product/2026-09-06-grill-session-decisions.md#37-the-character-has-two-rendering-treatments",
         "research/art/ironroad-art-brief.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-29",
+      "session": "claude/ch-fight-treatment — the comparison sheet that proves one body in both treatments, drawn and measured from the fight's own stage"
     },
     {
       "id": "ch-mesh-inputs",
@@ -5408,7 +5409,7 @@
       "id": "fi-stage-motion",
       "area": "fights",
       "title": "Event-driven fight motion and resolved splats",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "VS-05: live hero and registered idle/wind-up enemy frames follow resolved log order through intent, strike, hit/Block/MISS/CRIT, return and ending. Shared feet/pivots, no cards covering actors, no pre-hit damage preview, no reroll/reward replay after interruption; static accessible alternative.",
       "depends": [
@@ -5421,8 +5422,9 @@
         "docs/art/visual-standard.md",
         "docs/product/2026-09-08-intent-only-combat.md"
       ],
-      "updated": "2026-09-08",
-      "releaseRequired": true
+      "updated": "2026-12-29",
+      "releaseRequired": true,
+      "session": "claude/fi-stage-motion — the choreography of a fight: timings, positions, camera and bars, read off the fight's own events"
     },
     {
       "id": "qa-live-render-budget",

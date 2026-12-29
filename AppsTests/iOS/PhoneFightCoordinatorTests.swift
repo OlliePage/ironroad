@@ -272,6 +272,21 @@ struct PhoneFightCoordinatorTests {
         #expect(fight.phase == .encounter(.resuming(open), .undiscovered))
     }
 
+    @Test("The page that says what was lost waits until the traveller has been seen to fall")
+    func theEndingIsSeenFirst() async throws {
+        let fight = PhoneFightCoordinator.demo(species: "anvil")
+        #expect(fight.shownPhase == fight.phase)
+        for _ in 0..<60 where fight.session?.isOver == false { fight.endTurn() }
+        let session = try #require(fight.session)
+        #expect(session.outcome == .knockedOut)
+        #expect(fight.isPlayingOut && fight.isInFight)
+        #expect(fight.shownPhase == .fighting(session))
+        // It is recorded meanwhile, and shown once they have fallen.
+        for _ in 0..<200 where fight.isPlayingOut { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(fight.phase == .ended(session, nil))
+        #expect(fight.shownPhase == fight.phase)
+    }
+
     @Test("A 410 at Fight says the boss is beaten, and closes like any other failure")
     func aBeatenBossSaysSo() async throws {
         let stub = FightServerStub()
