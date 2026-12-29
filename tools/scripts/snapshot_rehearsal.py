@@ -13,7 +13,7 @@ signed off, as the runbook requires, and cleanup is a separate reviewed action.
 The copy holds every player's records. So while anybody but the owner has an
 account, the steps that make or use it refuse to run for an AI assistant, and
 Ollie runs them himself. tools/scripts/rehearse_on_fly.py makes no copy; it is
-not in use yet.
+on trial.
 
 Private database copies stay under this checkout's shared Git directory in
 ironroad-rehearsals/<label>/, mode 0700 directories and 0600 files, never in
@@ -871,8 +871,8 @@ def refuse_a_copy_to_an_assistant(state):
         f"An AI assistant may not do this step: it puts a copy of the live database on this Mac, and {who}. "
         "Decision D9 (docs/product/2026-12-22-decisions-made-for-ollie.md) keeps other players' records from "
         "assistants. Nothing was downloaded or opened. Do not work round this. Ollie runs the command below himself, "
-        "in a terminal of his own. The rehearsal that makes no copy is tools/scripts/rehearse_on_fly.py, for when "
-        "Ollie has said that it may be used."
+        "in a terminal of his own. The rehearsal that makes no copy is tools/scripts/rehearse_on_fly.py, on trial "
+        "beside this one."
     )
 
 

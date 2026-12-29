@@ -1206,11 +1206,20 @@ not work round that, and does not open a copy that is there already. It may stil
 `inventory`, `snapshot`, `stop`, `freshsnapshot`, `predeploy`, `status` and `report`:
 none of them reads the data.
 
-### The same without a copy on the Mac (not in use yet)
+### The same without a copy on the Mac (on trial at the next release)
 
 `tools/scripts/rehearse_on_fly.py` does this rehearsal on Fly and brings back counts,
 yes or no, and never the data, so an assistant may run it. It has been tested on
-made-up data only. Do not release with it until Ollie has said so: see
+made-up data only. On 29 December 2026 Ollie said yes to trying it at the next server
+release: an assistant runs it, Ollie runs the ordinary one beside it, and the two
+answers are compared. The ordinary one still decides, and its `predeploy` gives the
+deploy command:
+
+```sh
+python3 tools/scripts/rehearse_on_fly.py all --label v<N> --preapprove-rehearsal
+```
+
+Write down how it went in
 [2026-12-29-rehearsal-without-a-copy.md](2026-12-29-rehearsal-without-a-copy.md).
 
 ### When a server crashes in the boot check ("Signal 4")

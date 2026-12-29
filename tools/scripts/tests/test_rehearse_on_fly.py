@@ -44,6 +44,7 @@ class Fly:
         self.while_building = lambda label: None
         self.says = None  # instead of what the room says
         self.deaf = 0
+        self.in_docker = None  # an image that this Mac's Docker still holds; None when Docker is off
         self.lost = set()  # commands that work and yet end with an error
 
     def run(self, arguments, *, check=True, log=None, **_):
@@ -53,6 +54,9 @@ class Fly:
             code, said = 0, "3.54"
         elif arguments[0] == "git":
             code, said = self.git(arguments[3:])
+        elif arguments[0] == old.DOCKER:
+            code = int(self.in_docker is None or arguments[1] == "image" and arguments[3] != self.in_docker)
+            said = ""
         elif arguments[0] == "curl":
             path = arguments[-1].removeprefix("https://ironroad.fly.dev")
             code, said = 0, "200" if path == "/health" else "401"
@@ -220,6 +224,11 @@ class AWholeRelease(OnFly):
 
         # The old checks around the deploy read this receipt as their own.
         self.assertEqual(self.do("freshsnapshot", "--preapprove-rehearsal"), 0, self.said)
+        self.assertEqual(self.do("predeploy"), 0, self.said)
+        self.fly.in_docker = f"{TAG}rehearsed-cccccccccccc"  # the ordinary rehearsal's, of the same commit
+        self.assertEqual(self.do("predeploy"), 1)
+        self.assertIn("quit Docker before deploying", self.said)
+        self.fly.in_docker = None
         self.assertEqual(self.do("predeploy"), 0, self.said)
         self.assertIn(f"fly deploy -a ironroad --image {TAG}rehearsed-cccccccccccc --config game/deploy/fly.toml --only-machines serving1", self.said)
         self.fly.version, self.fly.serving, self.fly.release_ref = 58, rooms.RELEASE, TAG + "rehearsed-cccccccccccc"

@@ -1,8 +1,9 @@
 # A release rehearsal that copies nobody's data
 
-29 December 2026. **Built and tested on made-up data. Never run on Fly, and not
-in use:** `tools/scripts/snapshot_rehearsal.py` stays the way to release until Ollie
-says otherwise. Since the first friend joined, that one refuses to run for an AI
+29 December 2026. **Built and tested on made-up data. Never run on Fly.** Ollie
+has said yes to trying it at the next server release, beside the ordinary one that he
+runs: `tools/scripts/snapshot_rehearsal.py` stays the way to release until he says
+otherwise. Since the first friend joined, that one refuses to run for an AI
 assistant, so until then Ollie runs each rehearsal himself.
 
 Today every server release copies the whole live database to the Mac that
@@ -20,7 +21,8 @@ python3 tools/scripts/rehearse_on_fly.py predeploy --label v<N>     # before and
 It is the old script with parts exchanged, loaded under another name. The
 questions it asks first, resuming, the snapshot, the deploy command and the
 checks around the deploy are the old code. Its receipts are in
-`.git/ironroad-rehearsals-on-fly`. It needs no Docker.
+`.git/ironroad-rehearsals-on-fly`. It needs no Docker, but `predeploy` still stops while
+a running Docker holds the release image, as it does after the ordinary rehearsal.
 
 ## Each step: what it proves, and where it runs
 
@@ -179,7 +181,8 @@ Before `restore`, `fetch`, `rehearse` and `bootcheck`, and again right before th
 download, it looks at who started it. For an AI assistant it asks the live server how
 many people have an account, and shows only the number. If anybody but Ollie has one, or
 if it cannot tell, it stops before anything is made, and prints the command for Ollie.
-`all` stops there too, before the snapshot.
+`all` stops there too, before the snapshot. The count was tried on the live server on
+29 December 2026, and gave its number.
 
 An assistant is known by the marks that Claude Code and Codex put on every command they
 run, or by there being no person at a terminal. Ollie in a terminal is asked nothing
