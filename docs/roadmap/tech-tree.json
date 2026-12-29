@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 64, TestFlight build 3664",
-      "commit": "4ad19f497",
+      "label": "Version 64.1, TestFlight build 3666",
+      "commit": "6b5ab3e6a / 4ad19f497",
       "date": "2026-12-29"
     }
   },
@@ -3543,6 +3543,23 @@
         "https://github.com/OlliePage/ironroad/pull/588"
       ],
       "updated": "2026-12-29"
+    },
+    {
+      "id": "sh-race-heading-comma",
+      "area": "shell",
+      "title": "A race's heading draws its comma",
+      "status": "branch",
+      "size": "S",
+      "summary": "You stopped at 4,150 m could read as 4.150 in a race's heading. The comma is drawn there, and the Vibration switch uses the same label as the other settings.",
+      "depends": [
+        "sh-row-report-fixes"
+      ],
+      "evidence": [
+        "app/sources/iOS/Train/RaceEndHead.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/sh-row-report-fixes",
+      "releaseExemption": "Two slips on looks, found on 29 December 2026 after the row report's fixes; the game's release does not wait for them."
     },
     {
       "id": "sh-watch-live-cardio",
@@ -7607,7 +7624,7 @@
       "title": "A ten-minute target finished late keeps Conditioning",
       "status": "merged",
       "size": "S",
-      "summary": "A run, row, ride or swim set for ten minutes or less still trains Conditioning when it is finished up to a minute after its time. Ollie chose the minute. Scoring version 11; what was already paid stays.",
+      "summary": "A run, row, ride or swim set for ten minutes or less still trains Conditioning when it is finished up to a minute after its time. Ollie chose the minute. Scoring version 11; what was already paid stays. Goes out in version 65.",
       "depends": [
         "pr-activity-scorer",
         "sh-row-report-fixes"
@@ -11567,7 +11584,7 @@
       "id": "sh-row-report-fixes",
       "area": "shell",
       "title": "The ghost in sight, the hammer whole and a vibration switch",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "Ollie's six reports of 29 December from his first row against a ghost. This card holds the faults: the ghost was drawn under the skill badges on the progress line, a row spoke of a road, the forge's hammer landed with its cut edge showing, and vibration had no switch and did not come back once its engine had stopped.",
       "depends": [
@@ -11581,12 +11598,12 @@
         "design/canvas/train/LevelsSaved.dc.html",
         "design/canvas/train/LevelsSavedWin.dc.html",
         "design/canvas/train/LevelsWords.dc.html",
+        "docs/operations/2026-12-29-version-64-1-release.md",
         "game/tests/IronroadCoreTests/BackupListTests.swift",
         "game/tests/IronroadCoreTests/TenMinuteRowTests.swift"
       ],
       "updated": "2026-12-29",
-      "releaseExemption": "Faults Ollie reported on 29 December 2026 from a row; the game's release does not wait for them.",
-      "branch": "claude/sh-row-report-fixes"
+      "releaseExemption": "Faults Ollie reported on 29 December 2026 from a row; the game's release does not wait for them."
     },
     {
       "id": "nt-celebrations",
