@@ -145,7 +145,8 @@ Nobody else gets your information, unless the law makes me hand it over.
 
 - **On my server:** until you ask me to delete it, or Ironroad closes. I do not delete a record just because
   you stop playing.
-- **After you ask:** I delete it within one month. Fly.io's daily copies go within 15 days of that, its logs
+- **After you delete your account** in Settings, Connection: at once, and within a day for anything that arrives
+  late. **After you ask me instead:** I delete it within one month. Fly.io's daily copies go within 15 days of that, its logs
   within about 30 and its traffic samples within 60. Any copy I made by hand goes within 30 days too.
 - **On your iPhone, iPad and Watch:** until you delete the app. Your Watch also keeps an outing it has not been able to
   send yet, until it is sent, or you turn off Apple Health in Every workout counts or "Watch can make changes". What an iPhone or iPad keeps
@@ -211,4 +212,5 @@ phone than does.
    take it back in Settings, close your account or have it erased. What was already read stays until you ask me to
    delete it. A backup may hold the sealed key for up to 30 days more, so you can also remove the key in Hevy.*
 3. **Friends seeing each other's** total level and skill grid.
-4. **A Delete my account button, and a link to this page in the app.**
+4. **A link to this page in the app.** The Delete my account button is built, and shows for a player who signs in
+   with Apple. The owner never sees it.

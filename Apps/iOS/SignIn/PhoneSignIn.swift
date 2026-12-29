@@ -30,6 +30,8 @@ final class PhoneSignIn: ObservableObject {
         /// True only when Apple says that this person has removed Ironroad.
         var hasLeftApple: @MainActor (_ user: String) async -> Bool
         var post: @Sendable (_ address: String) -> SignInExchange.Post
+        /// Throws when no answer came.
+        var canBeDeleted: @Sendable (_ server: URL, _ readKey: String) async throws -> Bool = { _, _ in false }
     }
 
     private struct Arrival {
@@ -48,6 +50,13 @@ final class PhoneSignIn: ObservableObject {
     @Published private(set) var problem: String?
     /// Sign out was tapped, and not confirmed yet.
     @Published var asksToSignOut = false
+    /// Whose account the server deletes if they ask here. The owner's goes only
+    /// by a command, so their phone never offers it.
+    @Published private var deletablePlayer: String?
+    var canDelete: Bool { deletablePlayer == settings.accountScope }
+    @Published var asksToDelete = false
+    /// Said once the account is gone, until the page is left.
+    @Published private(set) var farewell: [String] = []
     /// Let in, but somebody else's connection is in the way.
     @Published private var arrival: Arrival?
     var isWaitingToReplace: Bool { arrival != nil }
@@ -82,6 +91,8 @@ final class PhoneSignIn: ObservableObject {
     func putAway() {
         problem = nil
         asksToSignOut = false
+        asksToDelete = false
+        farewell = []
     }
 
     /// Repeats what the welcome was told when it sent the player here.
@@ -172,6 +183,54 @@ final class PhoneSignIn: ObservableObject {
         return true
     }
 
+    // MARK: - Deleting the account
+
+    /// Asked each time the page opens, and with no answer nothing is offered.
+    func findOutWhetherDeletable() async {
+        guard settings.isSignedIn, let connection = settings.configuration else { return }
+        let player = settings.accountScope
+        let canBeDeleted = (try? await services.canBeDeleted(connection.url, connection.key)) == true
+        guard settings.accountScope == player else { return }
+        deletablePlayer = canBeDeleted ? player : nil
+        // Their key still opens the account, so it was not deleted.
+        if canBeDeleted { settings.deletionIsUnanswered = false }
+    }
+
+    /// Asks Apple who this is once more, has the server delete the account, and
+    /// clears the phone.
+    func deleteAccount() async {
+        guard !isAsking, settings.isSignedIn, let connection = settings.writeConfiguration,
+              let world = ServerWorld.world(matching: settings.serverURLString) else { return }
+        isAsking = true
+        defer { isAsking = false }
+        problem = nil
+        let player = settings.accountScope
+        let exchange = exchange(world.defaultURLString)
+        var isAsked = false
+        do {
+            let challenge = try await exchange.challenge()
+            let note = try await services.askApple(exchange.appleNonce(for: challenge))
+            guard settings.accountScope == player else { return }
+            (settings.deletionIsUnanswered, isAsked) = (true, true)
+            let appleHasForgotten = try await exchange.deleteAccount(challenge, identityToken: note.identityToken,
+                                                                     authorizationCode: note.authorizationCode, appWriteKey: connection.key)
+            // Its keys may have been refused already, which clears the phone too.
+            if settings.accountScope == player, !settings.forgetDeletedPlayer() {
+                problem = settings.persistenceErrorMessage ?? SignInProblem.unexpected.message
+                return
+            }
+            putAway()
+            farewell = [ConnectionCopy.deleted] + (appleHasForgotten ? [] : [ConnectionCopy.deletedAtApple])
+        } catch is CancellationError {
+        } catch {
+            let problem = error as? SignInProblem ?? .appleFailed
+            // With no clear answer it may have been done all the same. The next
+            // time the server refuses these keys, the phone takes it that it was.
+            if isAsked, problem != .offline, problem != .unexpected { settings.deletionIsUnanswered = false }
+            self.problem = problem.message
+        }
+    }
+
     /// At launch and on coming to the front.
     func keepUp() async {
         if settings.isSignedIn, let user = settings.appleUserID, await services.hasLeftApple(user),
@@ -179,6 +238,8 @@ final class PhoneSignIn: ObservableObject {
            settings.appleUserID == user {
             await signOut(because: .apple)
         } else {
+            // Its answer, or the server's refusal of the key, settles that one too.
+            if settings.deletionIsUnanswered { await findOutWhetherDeletable() }
             await settleOwedSignOuts()
         }
     }
