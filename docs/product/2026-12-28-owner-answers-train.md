@@ -55,3 +55,22 @@ straight after".
 off and it be forgotten. So if it's merged and deployed, it should be switched on by default, and that applies to every feature.
 Otherwise it's just going to get forgotten." So a part goes out on. What is not ready to be used is not merged yet. The world, fights
 and shop stay closed until the 3D world is finished, which Ollie decided earlier.
+
+**Losing a level gets its own page.** Two answers, the second in place of the first:
+
+- 24 September 2026, "when a skill loses a level overnight, should there be a combined notification plus a card and a tile marker
+  showing the old peak?": **"not built."** A drop stayed silent.
+- 29 December 2026, 00:15, "Should losing a level get its own page, as big as gaining one?": **"Yes, losing a level should get its own
+  page"**.
+
+What was built for the second answer, on the card `sh-level-lost`. The details below were chosen while building; Ollie was asked only
+the question above.
+
+- iPhone, iPad and Watch each show it once, at the first opening after a level falls: what fell and to what, why, what wins it back, and
+  what the total level fell by. Several levels share one page, the worst first. It has its own low sound and a dull haptic.
+- Only levels that fall from 29 December 2026 on are told (`LevelFall.announcedFrom`), and on a device new to a player only from that day.
+- A level that falls and is won back before the app is opened is told once, as both.
+- What wins it back is the hardest of the last five sessions for that skill, scored again as the XP forecast scores a planned session, at
+  normal Energy.
+- There is still no push notification for a level lost. The warning before it falls is unchanged.
+- "Level up!" is only for a level never reached before. One climbed back to says "Back to level 69".

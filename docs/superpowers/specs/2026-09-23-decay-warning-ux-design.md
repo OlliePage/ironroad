@@ -315,7 +315,9 @@ this spec carries every answer in one place.
 - **(d) Rich push — not built.** The warning push just opens the app; no
   long-press preview, no "View <skill>"/"Pause decay" actions. Closes open
   question 1 as declined.
-- **(e) Level-down notice — not built.** A drop stays silent apart from the
+- **(e) Level-down notice — not built.** *Replaced on 29 December 2026: a
+  level lost has a page of its own in the app, and still no push
+  (`docs/product/2026-12-28-owner-answers-train.md`).* A drop stays silent apart from the
   atrophy rows D3 already puts in XP history. `ironroad-app-spec.md`'s "On
   level-down: one notification, batched across skills" promise is removed
   (see that file's own diff). Closes open question 2 as declined.
@@ -336,7 +338,8 @@ this spec carries every answer in one place.
 2. **A notice when a level actually drops (canvas C2):** the spec promises "On
    level-down: one notification, batched across skills". Nothing builds it. If
    it is built it obeys D1, D2 and D4, and points at the way back rather than
-   scolding. Resolved: not built (answer e).
+   scolding. Resolved: not built (answer e). Reopened and answered yes on
+   29 December 2026, as a page in the app.
 3. **Muscle memory on the result (canvas C3):** e.g. a "MUSCLE MEMORY ×2" tag
    on the skill row while XP counts double back to the old peak. Resolved:
    build it (answer f), on a later card.

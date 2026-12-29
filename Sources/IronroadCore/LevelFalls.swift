@@ -11,7 +11,8 @@ public struct LevelFall: Codable, Sendable, Equatable {
     /// Nil while the skill has not been trained since.
     public let trainedAgainAt: Date?
     /// How many more of the hardest of the last few sessions would win the level
-    /// back from where the skill is now, by the forecast's own sum. Nil when it is back.
+    /// back from where the skill is now, by the forecast's own sum. Nil when it is back,
+    /// or when no session in the record pays the skill anything.
     public let sessionsToWinBack: Int?
 
     public init(skill: Skill, day: Int, level: Int, lastTrainedAt: Date, trainedAgainAt: Date? = nil, sessionsToWinBack: Int? = nil) {
@@ -129,6 +130,8 @@ public enum LevelsLostCopy {
     public static let totalLevel = "TOTAL LEVEL"
     public static let close = "Continue"
     public static let wonBack = "You have won it back."
+    /// Above this a number says no more than that it is far.
+    private static let mostCounted = 99
 
     /// "CHEST FELL TO 68", or for more than one skill "9 LEVELS LOST".
     public static func title(_ lost: LevelsLost) -> String {
@@ -154,8 +157,15 @@ public enum LevelsLostCopy {
         case .flexibility: "long stretching"
         default: "hard \(row.skill.displayName.lowercased())"
         }
-        let left = row.from - row.now, it = left == 1 ? "it" : "all \(left)"
-        guard let count = row.sessionsToWinBack else { return "Only \(row.skill == .prayer || row.skill == .flexibility ? "long" : "hard") sessions win \(it) back." }
+        let left = row.from - row.now, it = left == 1 ? "it" : left == 2 ? "both" : "all \(left)"
+        guard let count = row.sessionsToWinBack else {
+            return switch row.skill {
+            case .prayer: "Mindful minutes win \(it) back."
+            case .flexibility: "Stretching wins \(it) back."
+            default: "\(row.skill.displayName) work wins \(it) back."
+            }
+        }
+        guard count <= mostCounted else { return "Over \(mostCounted) \(kind) sessions win \(it) back." }
         return count == 1 ? "One \(kind) session wins \(it) back." : "\(word(count)) \(kind) sessions win \(it) back."
     }
 
@@ -167,7 +177,8 @@ public enum LevelsLostCopy {
     public static func shortWinsBack(_ row: LevelsLost.Row) -> String {
         if row.isWonBack { return "Won back" }
         let hard = row.skill == .prayer || row.skill == .flexibility ? "long" : "hard"
-        guard let count = row.sessionsToWinBack else { return "Only \(hard) sessions win it back" }
+        guard let count = row.sessionsToWinBack else { return "Train it to win it back" }
+        guard count <= mostCounted else { return "Over \(mostCounted) \(hard) sessions to win back" }
         return "\(count) \(hard) \(count == 1 ? "session" : "sessions") to win back"
     }
 
