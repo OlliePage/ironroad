@@ -10923,15 +10923,17 @@
       "id": "pl-release-notes-next",
       "area": "platform",
       "title": "The next two releases, ready on paper",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "One page for each of the two releases after the sign-in release: what changes on the server, every database step and what it does to the player's rows, the switches, the order of server and app, the checks on a copy with the answers expected, what to try, the What's new lines, and the command that moves the cards.",
-      "session": "claude/pl-release-notes-next — The notes of the two releases after v56, on paper only",
       "depends": [
         "pl-train-tonight"
       ],
-      "evidence": [],
-      "updated": "2026-12-29"
+      "evidence": [
+        "docs/operations/2026-12-29-night-1-note.md"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-release-notes-next"
     },
     {
       "id": "release-speed",
