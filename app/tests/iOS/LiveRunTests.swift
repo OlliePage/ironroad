@@ -178,7 +178,6 @@ struct LiveRunTests {
 
     // MARK: - The heart of a ride
 
-    private static let bike = WorkoutRecordingKind(activity: .cycling, isIndoor: true)
     private static func beating(_ seconds: ClosedRange<Int>) -> [ScriptedRun.Heart] { seconds.map { .init(second: Double($0), beats: 150) } }
 
     @Test("Every reading of a gym bike's ride is kept here through a closed app, and none of it is sent")
