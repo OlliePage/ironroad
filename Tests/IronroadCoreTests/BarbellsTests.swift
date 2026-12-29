@@ -25,6 +25,14 @@ struct BarbellsTests {
         #expect(Barbells.boosts(of: "wood_axe").isEmpty && Barbells.boosts(of: "ironbound_barbell").isEmpty)
     }
 
+    @Test("A workout's own boosts say which barbell raised it")
+    func behind() {
+        for id in Barbells.itemIDs { #expect(Barbells.behind(Barbells.boosts(of: id)) == id) }
+        let ironbound = EquipmentCatalog.all.flatMap(\.xpBoosts)
+        #expect(Barbells.behind(ironbound) == nil && Barbells.behind([]) == nil)
+        #expect(Barbells.behind(ironbound + Barbells.boosts(of: "star_iron_barbell")) == "star_iron_barbell")
+    }
+
     /// EP13: gear already earned stays earned, so this is the best-ever level.
     @Test("It counts from the hand alone, and only at the level it asks for")
     func held() {
@@ -53,6 +61,8 @@ struct BarbellsTests {
         let item = try #require(ItemCatalog.item("blued_steel_barbell"))
         #expect(EquipmentBoostSummary.facts(item, liftingXPMultiplier: nil, skillGear: .live).first
             == "+10% Chest and Quads XP from barbell lifts")
+        #expect(EquipmentBoostSummary.facts(item, liftingXPMultiplier: nil, skillGear: .live)
+            .contains("Breaks after 20 sessions that it adds XP to"))
         #expect(!EquipmentBoostSummary.facts(item, liftingXPMultiplier: nil).contains { $0.contains("XP") })
         for id in Barbells.itemIDs {
             for line in [Barbells.fact(id), Barbells.worn(id)].compactMap(\.self) {

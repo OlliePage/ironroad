@@ -46,6 +46,12 @@ public enum Barbells {
         held(worn: worn, levelsBySkill: levelsBySkill).map { boosts(of: $0) } ?? []
     }
 
+    /// The one whose boosts a workout arrived with, whatever is in the hand now.
+    public static func behind(_ boosts: [EquipmentXPBoost]) -> ItemID? {
+        let raised = boosts.filter { $0.exerciseTag == exerciseTag }
+        return all.map(\.itemID).first { !raised.isEmpty && self.boosts(of: $0) == raised }
+    }
+
     // MARK: What the app says
 
     /// "+10% Chest and Quads XP from barbell lifts", or "+35% XP from every

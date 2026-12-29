@@ -103,9 +103,7 @@ public struct SkillGearRules: Sendable, Equatable {
     /// Pieces multiply together, with no cap, and all five of an outfit bring
     /// its own bonus. Four bring none of it.
     public func boosts(worn: [WornSlot: ItemID], levelsBySkill: [Skill: Int]) -> [SkillGearBoost] {
-        let counted = pieces.filter {
-            worn[$0.slot] == $0.itemID && (levelsBySkill[$0.requires] ?? LevelCurve.minimumLevel) >= $0.level
-        }
+        let counted = counted(worn: worn, levelsBySkill: levelsBySkill)
         guard !counted.isEmpty else { return [] }
         let ids = Set(counted.map(\.itemID))
         let full = outfits.filter { ids.isSuperset(of: $0.itemIDs) }
@@ -120,6 +118,20 @@ public struct SkillGearRules: Sendable, Equatable {
             }
         }
         return boosts
+    }
+
+    private func counted(worn: [WornSlot: ItemID], levelsBySkill: [Skill: Int]) -> [Piece] {
+        pieces.filter {
+            worn[$0.slot] == $0.itemID && (levelsBySkill[$0.requires] ?? LevelCurve.minimumLevel) >= $0.level
+        }
+    }
+
+    /// The worn pieces that raised what one session earned, which is what wears
+    /// them (`GearWear`).
+    public func used(worn: [WornSlot: ItemID], levelsBySkill: [Skill: Int], inSessionEarning baseXPBySkill: [Skill: Double],
+                     activity: ActivityType?) -> [ItemID] {
+        counted(worn: worn, levelsBySkill: levelsBySkill)
+            .filter { isFound($0, inSessionEarning: baseXPBySkill, activity: activity) }.map(\.itemID)
     }
 
     // MARK: What is found

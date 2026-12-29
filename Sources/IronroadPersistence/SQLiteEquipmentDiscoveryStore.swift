@@ -25,6 +25,13 @@ struct EquipmentStateSnapshot: Codable {
     }
     let generic: [Generic]
     let legacy: [Legacy]
+
+    /// The bag's gear alone.
+    var wornBySlot: [WornSlot: ItemID] {
+        generic.reduce(into: [:]) { worn, piece in
+            if let slot = WornSlot(rawValue: piece.slot) { worn[slot] = ItemID(rawValue: piece.itemID) }
+        }
+    }
 }
 
 /// The complete worn state as canonical JSON: what the token below carries and
@@ -187,6 +194,7 @@ public struct SQLiteEquipmentDiscoveryStore: EquipmentDiscoveryStore {
                 guard current.currentSlotItemID == request.expectedSlotItemID else { return .staleSlot(current) }
                 let result = try bagWear(itemID: current.item.id, slot: slot,
                     levelsBySkill: levelsBySkill, at: date, in: db, for: user)
+                if case .broken = result { return .broken }
                 guard case .updated = result else { return .notOwned }
             }
             try db.execute(sql: "UPDATE equipment_discovery SET seen_at = COALESCE(seen_at, ?) WHERE id = ? AND user_id = ?",

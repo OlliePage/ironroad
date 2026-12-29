@@ -306,6 +306,11 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 try adjust(db, item: item, by: -quantity, at: date, for: user)
             }
 
+            // What it is worn for ends with the fight, so a piece that breaks
+            // here fought to the last blow. Before a knock-out drops anything.
+            let broken = try wearGear(current.compactMap { $0.wornSlot == nil ? nil : $0.itemID },
+                         by: .fight, id: "fight-\(fightID)", at: date, in: db, for: user)
+
             var kept: [ItemStack] = []
             var dropped: [ItemStack] = []
             var lostForGood: [ItemStack]?
@@ -369,7 +374,8 @@ public struct SQLiteFightStore: FightStore, Sendable {
             let result = FightResultPayload(
                 fightID: fightID, outcome: responseOutcome, turns: log.turns, fingerprint: computed,
                 kept: kept, dropped: dropped, lostForGood: lostForGood, bag: try readBag(db, for: user),
-                formerSelfLeg: try isLostToFormerSelf ? journey.formerSelfLegAfterLoss(db, for: user) : nil
+                formerSelfLeg: try isLostToFormerSelf ? journey.formerSelfLegAfterLoss(db, for: user) : nil,
+                broken: broken.isEmpty ? nil : broken
             )
             // Only time orders a knock-out against a walk, and at the same
             // instant the knock-out comes last (`Journey.standing`). Never
@@ -545,6 +551,11 @@ extension SQLiteFightStore: BagStore {
         }
     }
 
+    public func repair(_ request: GearRepairRequest, at date: Date, for user: UserID) async throws -> GearRepairResult {
+        guard date.timeIntervalSince1970.isFinite else { throw SQLiteFightStoreError.invalidDate }
+        return try await database.writer.write { db in try repairGear(request, at: date, in: db, for: user) }
+    }
+
     public func pile(at date: Date, for user: UserID) async throws -> PilePayload {
         guard date.timeIntervalSince1970.isFinite else { throw SQLiteFightStoreError.invalidDate }
         return try await database.writer.read { db in
@@ -623,6 +634,7 @@ func bagWear(itemID: ItemID?, slot: WornSlot, levelsBySkill: [Skill: Int],
            !ItemCatalog.canEquip(item, levelsBySkill: levelsBySkill) {
             return .requirementNotMet(requirement)
         }
+        if try isGearBroken(itemID, in: db, for: user) { return .broken }
     }
     let wornBefore = try equipmentStateJSON(in: db, for: user)
     if itemID != nil && (slot == .weapon || slot == .shield) {
@@ -815,7 +827,7 @@ func bagReadWorn(_ db: Database, for user: UserID) throws -> [WornSlot: ItemID] 
 }
 
 /// The `BagPayload` projection of `bagReadStacks`, shared the same way, with
-/// the drinks still waiting for a workout.
+/// the drinks still waiting for a workout and the gear that has worn.
 func bagReadBag(_ db: Database, for user: UserID) throws -> BagPayload {
     let stacks = try bagReadStacks(db, for: user)
     return BagPayload(
@@ -824,6 +836,7 @@ func bagReadBag(_ db: Database, for user: UserID) throws -> BagPayload {
             stack.wornSlot.map { WornItemPayload(slot: $0.rawValue, itemID: stack.itemID.rawValue) }
         },
         coins: stacks.first { $0.itemID == ItemCatalog.coins }?.quantity ?? 0,
-        waitingDrinks: try readWaitingDrinks(in: db, for: user)
+        waitingDrinks: try readWaitingDrinks(in: db, for: user),
+        gear: try readGear(in: db, for: user)
     )
 }

@@ -316,6 +316,8 @@ struct GearEngineTests {
         expectRatio(1.35, try await held.xp("w"), over: try await bare.xp("w"))
         #expect(try await held.saved("w").json.contains(Barbells.exerciseTag))
         #expect(try await held.effort("w") == bare.effort("w"), "gear never changes Energy, loot or the road")
+        #expect(try await held.database.writer.read { try readGearUses(in: $0, for: .owner) } == ["lodestone_barbell": 1],
+                "it wears by one, and the Ironbound does not")
 
         // Put down before the edit, and it still counts; picked up after a workout, and it does not.
         try await held.undress()
@@ -334,6 +336,7 @@ struct GearEngineTests {
             try await bare.finish(session, ladder: ladder)
             try await held.finish(session, ladder: ladder)
             expectRatio(1, try await held.xp("w"), over: try await bare.xp("w"))
+            #expect(try await held.database.writer.read { try readGearUses(in: $0, for: .owner) }.isEmpty)
         }
         try await compare(backLevel: 75, "squat", ladder: outfits)
         try await compare(backLevel: 74, "bench", ladder: outfits)
@@ -480,6 +483,32 @@ struct GearEngineTests {
         let player = try await Player(backLevel: 50)
         try await player.finish(workout("w"), find: 0.999)
         #expect(try await player.chest("w").isEmpty)
+    }
+
+    // MARK: Wear
+
+    @Test("A lift wears the real outfit it was paid for, once, and a run or a deleted lift does not")
+    func wearsOut() async throws {
+        let player = try await Player()
+        try await player.database.writer.write { db in
+            for piece in OutfitLadder.live.pieces(in: .early) {
+                try db.execute(sql: "INSERT INTO bag_item (user_id, item_id, quantity, worn_slot, updated_at) VALUES ('owner', ?, 1, ?, 0)",
+                               arguments: [piece.id.rawValue, piece.slot?.rawValue])
+            }
+        }
+        func uses() async throws -> [Int] {
+            try await player.database.writer.read { Array(try readGearUses(in: $0, for: .owner).values) }
+        }
+        try await player.run(ladder: .live, at: today.addingTimeInterval(-7_200))
+        #expect(try await uses().isEmpty)
+        let lift = workout("w")
+        try await player.finish(lift, ladder: .live)
+        #expect(try await uses() == [1, 1, 1, 1, 1])
+        try await player.edit(lift, ladder: .live)
+        try await player.replay()
+        #expect(try await uses() == [1, 1, 1, 1, 1])
+        try await player.delete(lift)
+        #expect(try await uses().isEmpty)
     }
 
     // MARK: Edits, deletions and replays

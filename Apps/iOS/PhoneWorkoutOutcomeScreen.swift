@@ -376,6 +376,8 @@ struct PhoneWorkoutOutcomeScreen: View {
                 if displayedPhase >= 1 {
                     levelRewards(outcome)
                         .transition(.opacity)
+                    BrokenGearPanel(items: outcome.brokenGear, picture: 76, size: 24)
+                        .transition(.opacity)
                     savedPanel(outcome)
                 }
 

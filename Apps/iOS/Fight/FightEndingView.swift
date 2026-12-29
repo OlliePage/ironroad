@@ -64,6 +64,7 @@ struct FightEndingView: View {
                 .accessibilityIdentifier("phone.fight.ending.retry")
             } else {
                 rows
+                BrokenGearPanel(items: result?.broken ?? [], picture: 48, size: 17)
             }
             if result == nil && !isSubmitting && failure == nil {
                 Text("Demo. Nothing was recorded.")
