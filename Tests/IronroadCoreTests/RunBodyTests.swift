@@ -121,6 +121,76 @@ struct RunBodyTests {
         #expect(try JSONDecoder().decode(RunDraft.self, from: more).body.plannedMetres == 5_000)
     }
 
+    /// Every name that build 3640 wrote in a run, the first that players had. An
+    /// update must never find somebody's run "damaged", so whatever a later
+    /// version adds has to be optional. Do not add to this list to make the test pass.
+    private static let namesOfBuild3640: Set<String> = [
+        "schemaVersion", "kind", "deviceID", "revision", "updatedAt", "body",
+        "runID", "activity", "isIndoor", "plannedMetres", "clock", "distanceSource", "metres", "track", "pace", "zones", "finishPressedAt",
+        "typedMetres", "highestXP", "highestTotal", "lead", "save", "healthAnswer", "setAsideReason", "race", "figures", "reachedSeconds",
+        "measuredAt",
+        // The clock, the kilometres and the zones.
+        "startedAt", "before", "runningSince", "pausedAt", "ended", "latest", "start", "duration", "done", "markedAt", "recent", "kilometre",
+        "seconds", "last",
+        // The steps to the server.
+        "running", "finished", "saving", "healthAnswered", "submissionWritten", "accepted", "recordID", "trackSent", "saved", "refused",
+        "noAnswer", "_0", "id", "end",
+        // The race.
+        "stones", "isMeasured", "isPaused", "glide", "passedAt", "toldAt", "bursts", "slide", "turnedAt", "pacers", "raceSeconds", "atMetres",
+        "fromGap", "runs", "medal", "ghost", "legs", "change", "fromRaceSeconds", "joins", "returns", "gap", "isInFront", "passed", "ahead",
+        "levels", "skill", "level", "at", "speed", "error", "name", "distanceMetres", "headStartMetres", "joined", "atRaceSeconds",
+        "lastTime", "usual", "best", "past", "setPace", "justAhead",
+        // The figures it is paid by.
+        "scoringVersion", "instant", "bodyMassKilograms", "energyMultiplier", "trainingMultiplier", "comebackMultiplier", "drinkMultiplier",
+        "flexibilityMinutesEarlierToday", "totalsBefore", "earned", "granted", "decayed", "muscleMemory",
+    ]
+
+    @Test("A run begun before an update is there after it, and goes on, wherever it had got to")
+    func begunBeforeTheUpdate() throws {
+        func asWrittenThen(_ any: Any) -> Any {
+            if let object = any as? [String: Any] { return object.filter { Self.namesOfBuild3640.contains($0.key) }.mapValues(asWrittenThen) }
+            return (any as? [Any])?.map(asWrittenThen) ?? any
+        }
+        var body = Self.body()
+        body.figures = TrainPlayerFigures(
+            schemaVersion: 1, scoringVersion: 9, instant: start, bodyMassKilograms: 80, energyMultiplier: 1, trainingMultiplier: nil,
+            comebackMultiplier: nil, drinkMultiplier: nil,
+            totalsBefore: [.init(skill: "endurance", earned: 60_000, granted: 0, decayed: 0, muscleMemory: 0)])
+        let gold = Ghost(kind: .past(id: "a"), name: "Gold", track: [40, 80], raceSeconds: 1_200, distanceMetres: 5_000, headStartMetres: 0,
+                         runID: "a")
+        body.race = RaceState(activity: .running, plannedMetres: 5_000, ghost: .pace(300, kit: .running),
+                              medals: [.init(medal: .gold, ghost: gold)], levels: [.endurance: 40])
+        for second in stride(from: 5.0, through: 400, by: 5) {
+            body.reach(second * 3, at: at(second))
+            body.reachRace(at: at(second), ahead: [.init(skill: .endurance, level: 41, atMetres: 1_000)],
+                           reached: [(skill: .endurance, level: second < 300 ? 40 : 41)])
+        }
+        body.zones.add(400, zone: 3)
+        body.keep(.init(total: 120.5, bySkill: [.endurance: 120.5], lead: .endurance, nextLevel: nil))
+        body.clock.pause(at: at(400))
+        body.pauseRace(at: at(400))
+        let health = WorkoutRecorderSave.saved(.init(id: "a", start: start, end: at(400)))
+        for step in [RunSaveStep.running, .finished, .saving, .healthAnswered(health), .submissionWritten(Data("{}".utf8)),
+                     .accepted(recordID: "health-a"), .trackSent, .done] {
+            body.save = step
+            let now = try RunDraft(deviceID: "d", revision: 3, updatedAt: at(400), body: body).data()
+            let then = try JSONSerialization.data(withJSONObject: asWrittenThen(JSONSerialization.jsonObject(with: now)))
+            guard case .run(let read) = LiveWorkoutDraft.read(then) else {
+                Issue.record("A run of build 3640 is no longer read at \(step)")
+                continue
+            }
+            #expect(read.body.save == step && read.body.metres == 1_200 && read.body.track == body.track && read.body.clock == body.clock)
+            #expect(read.body.healthAnswer == body.healthAnswer && read.body.figures == body.figures && read.body.splits == body.splits)
+            #expect(read.body.race?.race.ghost?.kind == .setPace && read.body.race?.medals.count == 1)
+            var on = read.body
+            on.clock.resume(at: at(500))
+            on.resumeRace(at: at(500))
+            on.reach(1_230, at: at(510))
+            on.reachRace(at: at(510))
+            #expect(on.metres == 1_230 && on.clock.activeSeconds(at: at(510)) == 410)
+        }
+    }
+
     @Test("Every ten seconds of the race has its distance, a pause included")
     func track() {
         var body = Self.body()

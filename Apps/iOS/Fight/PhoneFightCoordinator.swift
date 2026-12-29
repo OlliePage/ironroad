@@ -45,6 +45,30 @@ enum FightEncounter: Equatable {
     }
 }
 
+/// A fight that is over and that the server has not said it has. It is written
+/// down before it is sent, so that an app that closed there does not play it
+/// again to another end.
+struct FinishedFight: Codable, Equatable {
+    let fightID: Int64
+    let plays: [FightPlay]
+}
+
+/// One for each account, because the server has one open fight for each.
+@MainActor
+struct FinishedFightFile {
+    let defaults: UserDefaults
+    let scope: () -> String
+
+    private var key: String { "ironroad.fight.finished.\(scope())" }
+
+    func load() -> FinishedFight? {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(FinishedFight.self, from: $0) }
+    }
+
+    func save(_ fight: FinishedFight) { defaults.set(try? JSONEncoder().encode(fight), forKey: key) }
+    func clear() { defaults.removeObject(forKey: key) }
+}
+
 /// Owns the fight's phase and its network calls: the open-encounter check,
 /// the preview, the seed on Fight, then the submit. Everything in between is
 /// `FightSession`, offline.
@@ -76,6 +100,7 @@ final class PhoneFightCoordinator: ObservableObject {
     private var leg: Int?
 
     private let makeClient: (() throws -> SkillsAPIClient)?
+    private let finished: FinishedFightFile?
     private let isDemo: Bool
 
     convenience init(settings: ConnectionSettings) {
@@ -85,16 +110,18 @@ final class PhoneFightCoordinator: ObservableObject {
                   write.url == read.url
             else { throw SkillsAPIError.writeNotConfigured }
             return SkillsAPIClient(baseURL: read.url, readKey: read.key, appWriteKey: write.key)
-        })
+        }, finished: FinishedFightFile(defaults: .standard, scope: { ReadRequestIdentity.current(settings).scope }))
     }
 
-    init(makeClient: @escaping () throws -> SkillsAPIClient) {
+    init(makeClient: @escaping () throws -> SkillsAPIClient, finished: FinishedFightFile? = nil) {
         self.makeClient = makeClient
+        self.finished = finished
         isDemo = false
     }
 
     private init(demo session: FightSession) {
         makeClient = nil
+        finished = nil
         isDemo = true
         phase = .fighting(session)
     }
@@ -135,9 +162,12 @@ final class PhoneFightCoordinator: ObservableObject {
             if let open = try await client.openEncounter() {
                 let reveal = await revealState(of: open.species.id, client: client)
                 guard case .opening = phase else { return }
+                if let over = playedOut(open, reveal: reveal) { return await submit(over) }
                 phase = .encounter(.resuming(open), reveal)
                 return
             }
+            // Nothing is open, so the server has whatever was waiting.
+            finished?.clear()
             let preview = try await client.fightPreview(speciesID: speciesID)
             let reveal = await revealState(of: preview.species.id, client: client)
             guard case .opening = phase else { return }
@@ -145,6 +175,13 @@ final class PhoneFightCoordinator: ObservableObject {
         } catch {
             phase = .failed(message(for: error))
         }
+    }
+
+    /// The open fight at its end, if it was over when the app closed or the signal went.
+    private func playedOut(_ open: FightTicketPayload, reveal: RevealState) -> FightSession? {
+        guard let kept = finished?.load(), kept.fightID == open.fightID,
+              let session = try? FightSession(ticket: open, revealState: reveal, replaying: kept.plays), session.isOver else { return nil }
+        return session
     }
 
     /// Fight on a fresh card issues the seed; on a resuming card it restarts
@@ -235,12 +272,24 @@ final class PhoneFightCoordinator: ObservableObject {
         phase = .submitting(session)
         do {
             guard let request = try session.submitRequest() else { return }
+            finished?.save(FinishedFight(fightID: session.fightID, plays: request.plays))
             let result = try await client().submitFight(
                 fightID: session.fightID, plays: request.plays, fingerprint: request.fingerprint
             )
+            finished?.clear()
             phase = .ended(session, result)
         } catch {
+            if Self.isFinal(error) { finished?.clear() }
             phase = .submitFailed(session, message(for: error))
+        }
+    }
+
+    /// The server has read this fight and will never take it, so it is not sent for ever.
+    private static func isFinal(_ error: any Error) -> Bool {
+        if error is FightNotRecorded { return true }
+        return switch error as? SkillsAPIError {
+        case .conflict?, .replayMismatch?, .fightRetired?, .server(status: 404)?: true
+        default: false
         }
     }
 
