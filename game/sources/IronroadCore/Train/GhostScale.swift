@@ -35,6 +35,12 @@ public enum GhostScale {
         return -curve.reach * width * curve.place(gap)
     }
 
+    /// How far apart two are who stand so many points from each other.
+    public static func gap(points: Double, width: Double) -> Double {
+        let curve = curve(width)
+        return curve.gap(min(max(points / (curve.reach * width), -0.99), 0.99))
+    }
+
     /// The same at any width: a little under 48 m.
     public static func isOnScreen(gap: Double) -> Bool { page.reach * abs(page.place(gap)) <= edge }
 

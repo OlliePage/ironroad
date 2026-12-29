@@ -16,7 +16,8 @@ enum RunSaved: Equatable {
 /// The sizes the boards give a run's finish: `RunDoneRun`, `RunSavedRun` and
 /// `KinForge` on iPhone, `PadRunDone` and `PadMedalDone` on iPad.
 struct RunFinishSizes {
-    let picture: CGFloat, name: CGFloat
+    var picture: CGFloat
+    let name: CGFloat
     /// The figures the player types, in a box 54 high.
     let typed: CGFloat
     let figure: CGFloat, figureLine: CGFloat, figureCaption: CGFloat, figureGap: CGFloat
@@ -27,31 +28,37 @@ struct RunFinishSizes {
     var skillsTop: CGFloat
     var rows: FinishSizes
     let save: CGFloat, saveText: CGFloat, keep: CGFloat, keepText: CGFloat, button: CGFloat
-    let side: CGFloat, buttonSide: CGFloat, foot: CGFloat
+    let side: CGFloat, buttonSide: CGFloat
+    var foot: CGFloat
     let card: CGFloat, cardTitle: CGFloat, cardWords: CGFloat, coin: CGFloat
+    /// Who won the race, what is under that, the score, and the way back to it.
+    let head: CGFloat, under: CGFloat, score: CGFloat, again: CGFloat, againText: CGFloat
     /// Beside the card, with no card, how far below the card's foot, and how far in from the button's end.
     let chest: CGFloat, chestAlone: CGFloat, chestDrop: CGFloat, chestEdge: CGFloat
 
     static let phone = RunFinishSizes(
         picture: 318, name: 24, typed: 40, figure: 32, figureLine: 30, figureCaption: 16, figureGap: 4, both: 16,
-        total: 62, totalLine: 50, totalTop: 26, caption: 20, captionTop: 4, skillsTop: 10,
-        rows: rows(row: 40, gap: 12, icon: 32, name: 21, nameWidth: 138, bar: 13, gain: 66),
+        total: 58, totalLine: 48, totalTop: 20, caption: 18, captionTop: 4, skillsTop: 10,
+        rows: rows(row: 38, gap: 9, icon: 32, name: 20, nameWidth: 166, bar: 13, gain: 58),
         save: 60, saveText: 24, keep: 50, keepText: 21, button: 60,
         side: 22, buttonSide: 16, foot: 18, card: 62, cardTitle: 24, cardWords: 16, coin: 42,
+        head: 36, under: 20, score: 17, again: 46, againText: 20,
         chest: 85, chestAlone: 85, chestDrop: 14, chestEdge: 10)
     static let pad = RunFinishSizes(
         picture: 340, name: 34, typed: 50, figure: 48, figureLine: 46, figureCaption: 22, figureGap: 6, both: 22,
         total: 96, totalLine: 80, totalTop: 26, caption: 26, captionTop: 6, skillsTop: 18,
-        rows: rows(row: 52, gap: 16, icon: 44, name: 26, nameWidth: 176, bar: 18, gain: 76),
+        rows: rows(row: 46, gap: 14, icon: 40, name: 26, nameWidth: 226, bar: 18, gain: 76),
         save: 72, saveText: 30, keep: 62, keepText: 26, button: 72,
         side: 28, buttonSide: 28, foot: 34, card: 78, cardTitle: 30, cardWords: 20, coin: 54,
+        head: 60, under: 30, score: 24, again: 58, againText: 26,
         chest: 96, chestAlone: 134, chestDrop: 8, chestEdge: 6)
     static let wide = RunFinishSizes(
         picture: 554, name: 34, typed: 50, figure: 66, figureLine: 62, figureCaption: 26, figureGap: 8, both: 24,
         total: 104, totalLine: 84, totalTop: 62, caption: 26, captionTop: 6, skillsTop: 30,
-        rows: rows(row: 66, gap: 11, icon: 50, name: 26, nameWidth: 176, bar: 22, gain: 76),
+        rows: rows(row: 56, gap: 10, icon: 44, name: 24, nameWidth: 204, bar: 20, gain: 70),
         save: 72, saveText: 30, keep: 62, keepText: 26, button: 72,
         side: 36, buttonSide: 36, foot: 40, card: 78, cardTitle: 30, cardWords: 20, coin: 54,
+        head: 52, under: 30, score: 24, again: 58, againText: 26,
         chest: 96, chestAlone: 134, chestDrop: 8, chestEdge: 6)
 
     /// Under a line more, such as whose medal was taken or where a run was stopped, five skills are still in sight over the chest.
@@ -60,6 +67,21 @@ struct RunFinishSizes {
         (sizes.totalTop, sizes.skillsTop, sizes.rows.smallRow) = (16, 6, 34)
         return sizes
     }()
+
+    /// A row trains eight skills, and all of them are in sight: board `LevelsDone`.
+    static let many: RunFinishSizes = {
+        var sizes = phone
+        (sizes.picture, sizes.skillsTop, sizes.rows.smallRow, sizes.rows.smallIcon, sizes.rows.smallBar) = (290, 6, 28, 26, 12)
+        return sizes
+    }()
+
+    /// Under who won the race: board `LevelsSaved`.
+    static func raced(_ skills: Int) -> RunFinishSizes {
+        var sizes = phone
+        (sizes.picture, sizes.totalTop, sizes.skillsTop, sizes.foot) = (250, 10, 6, 4)
+        (sizes.rows.smallRow, sizes.rows.smallIcon, sizes.rows.smallBar) = skills > 5 ? (26, 26, 12) : (36, 30, 13)
+        return sizes
+    }
 
     /// Only the small rows' sizes are used: a run has more skills than the tall ones have room for.
     private static func rows(row: CGFloat, gap: CGFloat, icon: CGFloat, name: CGFloat, nameWidth: CGFloat, bar: CGFloat, gain: CGFloat) -> FinishSizes {
@@ -75,9 +97,9 @@ struct RunFinishSizes {
     }
 }
 
-/// The end of a run: the runner comes in and stops, what the run was, Save, the
-/// winner of the race if the ghost was there first or has been beaten back, and
-/// then its XP pours into each skill, the Kinetics are forged, and the chest.
+/// The end of a run: the runner comes in and stops, what the run was, Save, and then on
+/// one page who won the race and the XP as it pours into each skill, the Kinetics that are
+/// forged of it, and the chest.
 struct TrainRunFinish: View {
     let reading: RunReading
     let saved: RunSaved
@@ -87,11 +109,9 @@ struct TrainRunFinish: View {
     let win: MedalWin?
     let owesClimb: Bool
     let climbStarted: () -> Void
-    /// How its race ended. The winner's page comes before everything else, and only once.
+    /// How its race ended.
     var race: RaceFinish?
-    var owesRace = false
-    var raceSeen: () -> Void = {}
-    /// RACE IT AGAIN: the next one is against this ghost.
+    /// "Race it again": the next one is against this ghost.
     var raceAgain: (RaceResult) -> Void = { _ in }
     let isPad: Bool
     let services: WorkoutPourServices
@@ -104,10 +124,6 @@ struct TrainRunFinish: View {
 
     @State private var pour: WorkoutPourModel?
     @State private var isClimbing = false
-    /// The winner's page, as it was when it came up.
-    @State private var party: RaceFinish.Page?
-    /// Leaving goes on to the same race again.
-    @State private var racesAgain = false
     @State private var pictureFrame = CGRect.zero
     @State private var figuresFoot: CGFloat = 0
     @State private var hasForged = false
@@ -131,6 +147,9 @@ struct TrainRunFinish: View {
     private var isTyping: Bool { typing != nil }
     private static let space = "run.finish"
     private var page: RunFinish { RunFinish(reading) }
+    /// Who won, once it is saved. A medal that was won has its climb and its words there instead, and the race a line under them.
+    private var raced: RaceFinish.Page? { saved == .no || win != nil ? nil : race?.page }
+    private var phone: RunFinishSizes { raced != nil ? .raced(page.skills.count) : page.skills.count > 5 ? .many : isCrowded ? .close : .phone }
 
     var body: some View {
         ZStack {
@@ -139,26 +158,17 @@ struct TrainRunFinish: View {
                 chestPage
             } else {
                 GeometryReader { proxy in
-                    if isPad, proxy.size.width >= PadTrainRun.widest { wide(proxy.size) } else { column(isPad ? .pad : isCrowded ? .close : .phone) }
+                    if isPad, proxy.size.width >= PadTrainRun.widest { wide(proxy.size) } else { column(isPad ? .pad : phone) }
                 }
                 // An iPad's pages are measured from the edges of its window, as its boards are.
                 .ignoresSafeArea(edges: isPad ? .all : [])
                 // Over either way to stand, so that turning an iPad does not begin it again.
-                // Under the winner's page it would play to nobody.
-                if let win, party == nil, let kind = MedalKind(reading.body.activity, isIndoor: reading.body.isIndoor) {
+                if let win, let kind = MedalKind(reading.body.activity, isIndoor: reading.body.isIndoor) {
                     MedalClimbView(climb: MedalClimb(win: win), kind: kind, picture: pictureFrame, figuresFoot: figuresFoot,
                                    isOver: hasClimbed) { isClimbing = false }
                 }
             }
             if isForging { forge.transition(.opacity) }
-            if let party {
-                GhostPartyPage(page: party, isPad: isPad, again: {
-                    raceAgain(party.end.result)
-                    racesAgain = true
-                    leaveParty()
-                }, goOn: leaveParty)
-                .transition(.opacity)
-            }
         }
         // The keyboard comes over the buttons, and nothing jumps out of its way.
         .ignoresSafeArea(.keyboard)
@@ -178,7 +188,6 @@ struct TrainRunFinish: View {
         // Asked here, and not by the climb itself: it goes on with the page as it
         // was when it began, which still owed a climb and knew of no XP.
         .onChange(of: isClimbing) { _, climbs in if !climbs { begin() } }
-        .onChange(of: party == nil) { _, isOver in if isOver { begin() } }
         // The forge's pictures take a moment to make. By the time it opens they are there.
         .task(id: result?.outcome.id) {
             guard result?.outcome.kinetics != nil else { return }
@@ -187,17 +196,10 @@ struct TrainRunFinish: View {
         .containerIdentifier("train.run.done")
     }
 
-    /// Whoever won the race has it first, for as long as the player looks.
-    private func leaveParty() { withAnimation(.easeOut(duration: 0.25)) { party = nil } }
-
-    /// The race, a medal's climb, and the XP as that ends. With no medal, or with one
+    /// A medal's climb, and the XP as that ends. With no medal, or with one
     /// heard of once the XP has begun, the XP waits for nothing.
     private func begin() {
-        guard pour == nil, !isClimbing, party == nil else { return }
-        if owesRace, saved != .no, let page = race?.page {
-            party = page
-            return raceSeen()
-        }
+        guard pour == nil, !isClimbing else { return }
         if win != nil, owesClimb {
             isClimbing = true
             return climbStarted()
@@ -222,9 +224,9 @@ struct TrainRunFinish: View {
                 // The question of how far needs the room.
                 .frame(height: sizes.picture - (page.asksWatts ? 86 : page.asksHowFar ? 68 : 0) - (page.leftGoing == nil ? 0 : 108))
                 // A medal and its words take its place.
-                .overlay(alignment: .bottomLeading) { if win == nil { name(sizes).padding(.leading, sizes.side).padding(.bottom, 8) } }
+                .overlay(alignment: .bottomLeading) { if win == nil, raced == nil { name(sizes).padding(.leading, sizes.side).padding(.bottom, 8) } }
                 .padding(.bottom, 8)
-            facts(sizes).padding(.horizontal, sizes.side)
+            told(sizes).padding(.horizontal, sizes.side)
             paid(sizes)
         }
         // The picture goes up under the clock.
@@ -236,8 +238,8 @@ struct TrainRunFinish: View {
             picture(.wide)
         } facts: {
             VStack(alignment: .leading, spacing: 22) {
-                name(.wide)
-                facts(.wide)
+                if raced == nil { name(.wide) }
+                told(.wide)
             }
         } paid: {
             paid(.wide)
@@ -248,7 +250,13 @@ struct TrainRunFinish: View {
 
     private func picture(_ sizes: RunFinishSizes) -> some View {
         let dark = Color(hex: 0x141109)
-        return RunFinishPicture(reading: reading) { ground }
+        return Group {
+            if let raced {
+                RaceEndScene(end: raced.end, activity: reading.body.activity, metres: reading.body.distance ?? 0)
+            } else {
+                RunFinishPicture(reading: reading) { ground }
+            }
+        }
             .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { pictureFrame = $0 }
             .overlay(alignment: .top) {
                 LinearGradient(colors: [dark.opacity(0.85), dark.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 70)
@@ -276,6 +284,12 @@ struct TrainRunFinish: View {
             .accessibilityIdentifier("train.run.name")
     }
 
+    /// The figures of the run, and once it is saved who won its race.
+    @ViewBuilder
+    private func told(_ sizes: RunFinishSizes) -> some View {
+        if let raced { RaceEndWords(page: raced, sizes: sizes) } else { facts(sizes) }
+    }
+
     private func facts(_ sizes: RunFinishSizes) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 8) {
@@ -295,9 +309,9 @@ struct TrainRunFinish: View {
                     .containerIdentifier("train.run.fact")
                 }
             }
-            if let stopped = page.stopped, race?.tellsStop != true {
-                IronroadStyle.wordsText(RunCopy.stopped(stopped), size: sizes.caption)
-                    .font(IronroadStyle.gameFont(size: sizes.caption))
+            if let stopped = page.stopped {
+                IronroadStyle.wordsText(RunCopy.youStopped(stopped), size: sizes.both + 1)
+                    .font(IronroadStyle.gameFont(size: sizes.both + 1))
                     .foregroundStyle(TrainPalette.rest)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("train.run.stopped")
@@ -316,8 +330,8 @@ struct TrainRunFinish: View {
                     .accessibilityIdentifier("train.run.left-going")
                 beside(.minutes, RunCopy.howLongWasIt, sizes)
             }
-            if let race, !race.race.isEmpty {
-                IronroadStyle.wordsText(race.race.joined(separator: " "), size: sizes.both)
+            if let race, !who.isEmpty {
+                IronroadStyle.wordsText(who, size: sizes.both)
                     .font(IronroadStyle.gameFont(size: sizes.both))
                     .foregroundStyle(race.isLost ? TrainPalette.rest : TrainPalette.good)
                     .fixedSize(horizontal: false, vertical: true)
@@ -354,6 +368,13 @@ struct TrainRunFinish: View {
     private var isCrowded: Bool {
         let hasLine = page.stopped != nil || page.bothTimes != nil || page.leftGoing != nil
         return !stands.isEmpty || hasLine && page.skills.count > 4
+    }
+
+    /// Who won, in a line. It is not told before the run is saved, and has a page's place where no medal has.
+    private var who: String {
+        guard let race else { return "" }
+        guard let page = race.page else { return race.race.joined(separator: " ") }
+        return saved == .no ? "" : [page.words.line, page.words.score].map { $0 + "." }.joined(separator: " ")
     }
 
     /// Where it stands once it is saved. A medal is told by its climb, and when that is over, whose place it took.
@@ -560,16 +581,27 @@ struct TrainRunFinish: View {
             }
             // With nothing typed there is nothing waiting either.
             if let caption = frame == nil ? page.caption : WorkoutLogCopy.xp {
-                Text(caption)
-                    .font(IronroadStyle.gameFont(size: sizes.caption))
-                    .foregroundStyle(IronroadStyle.figure)
-                    .accessibilityIdentifier("train.finish.caption")
+                HStack(spacing: 12) {
+                    Text(caption)
+                        .foregroundStyle(IronroadStyle.figure)
+                        .accessibilityIdentifier("train.finish.caption")
+                    // It counts up with the bars.
+                    if let levels = frame.map({ RunCopy.levelsUp($0.rows.reduce(0) { $0 + max(0, $1.level - $1.levelBefore) }) }) ?? (showsAfter ? page.skills.levelsUp : nil) {
+                        Text(levels)
+                            .foregroundStyle(TrainPalette.good)
+                            .accessibilityIdentifier("train.finish.levels")
+                    }
+                }
+                .font(IronroadStyle.gameFont(size: sizes.caption))
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, page.bothTimes == nil && page.stopped == nil && !page.asksHowFar && page.leftGoing == nil || sizes.totalTop > 40 ? sizes.totalTop : sizes.totalTop / 2)
+        .padding(.top, raced != nil || page.bothTimes == nil && page.stopped == nil && !page.asksHowFar && page.leftGoing == nil || sizes.totalTop > 40 ? sizes.totalTop : sizes.totalTop / 2)
         .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(Self.space)).maxY }) { totalFoot = $0 }
     }
+
+    /// Where the XP will bring each skill. While its result is on its way they stand where they did, and then fill.
+    private var showsAfter: Bool { saved != .waiting }
 
     private func skills(_ frame: WorkoutPourPlan.Frame?, _ sizes: RunFinishSizes) -> some View {
         VStack(spacing: 0) {
@@ -577,11 +609,12 @@ struct TrainRunFinish: View {
                 ForEach(frame.rows, id: \.skill) { row in
                     FinishSkillRow(skill: row.skill, level: row.level, progress: row.progress, gain: "+" + XPFormat.whole(row.xp),
                                    gainColour: IronroadStyle.figure, levelColour: row.hasRisen ? TrainPalette.good : IronroadStyle.figure,
-                                   risenFor: frame.banner?.subject.skill == row.skill ? frame.bannerElapsed : nil, sizes: sizes.rows, isSmall: true)
+                                   risenFor: frame.banner?.subject.skill == row.skill ? frame.bannerElapsed : nil, from: row.levelBefore, sizes: sizes.rows, isSmall: true)
                 }
             } else {
                 ForEach(page.skills) { row in
-                    FinishSkillRow(skill: row.skill, level: row.level, progress: row.progress, gain: row.toPay, sizes: sizes.rows, isSmall: true)
+                    FinishSkillRow(skill: row.skill, level: showsAfter ? row.newLevel : row.level, progress: showsAfter ? row.newProgress : row.progress, gain: row.toPay,
+                                   gainColour: showsAfter ? IronroadStyle.figure : IronroadStyle.muted, from: row.level, sizes: sizes.rows, isSmall: true)
                 }
             }
         }
@@ -617,6 +650,7 @@ struct TrainRunFinish: View {
                     }
                     .frame(maxWidth: .infinity, minHeight: sizes.card, maxHeight: sizes.card, alignment: .bottom)
                     ending(sizes)
+                    onceMore(sizes)
                 }
                 .opacity(frame.isFinished ? 1 : 0)
                 .allowsHitTesting(frame.isFinished)
@@ -674,17 +708,31 @@ struct TrainRunFinish: View {
                 IronroadStyle.wordsText(note, size: sizes.caption).font(IronroadStyle.gameFont(size: sizes.caption)).foregroundStyle(IronroadStyle.muted)
                     .accessibilityIdentifier("train.finish.note")
             }
-            Button(racesAgain ? GhostWords.raceAgain : WorkoutLogCopy.done, action: actions.leave)
+            Button(WorkoutLogCopy.done, action: actions.leave)
                 .buttonStyle(TrainStartButtonStyle(height: sizes.button, text: sizes.saveText))
                 .padding(.top, 8)
                 .accessibilityIdentifier("train.finish.done")
+            onceMore(sizes).padding(.top, 6)
         }
         .multilineTextAlignment(.center)
         .modifier(TapsOnceStill())
     }
 
+    /// Straight to the same race, but where a medal was won, whose page is full. What was won is the player's already, and a chest stays in the Log.
+    @ViewBuilder
+    private func onceMore(_ sizes: RunFinishSizes) -> some View {
+        if win == nil, let page = race?.page, page.end.result.ghost.kind != .justAhead {
+            Button(GhostWords.raceItAgain) {
+                raceAgain(page.end.result)
+                actions.leave()
+            }
+            .buttonStyle(TrainQuietButtonStyle(height: sizes.again, text: sizes.againText))
+            .accessibilityIdentifier("train.run.race.again")
+        }
+    }
+
     private func ending(_ sizes: RunFinishSizes) -> some View {
-        Button(forges ? RunCopy.forge : hasChest ? WorkoutLogCopy.openTheChest : racesAgain ? GhostWords.raceAgain : WorkoutLogCopy.done) {
+        Button(forges ? RunCopy.forge : hasChest ? WorkoutLogCopy.openTheChest : WorkoutLogCopy.done) {
             if forges {
                 withAnimation(.easeOut(duration: 0.25)) { isForging = true }
             } else if hasChest {

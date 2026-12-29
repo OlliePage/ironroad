@@ -10,6 +10,8 @@ public struct WorkoutPourPlan: Equatable, Sendable {
         public let level: Int
         public let progress: Double
         public let hasRisen: Bool
+        /// Where the skill stood before any of it.
+        public let levelBefore: Int
     }
 
     public struct Frame: Equatable, Sendable {
@@ -137,7 +139,8 @@ public struct WorkoutPourPlan: Equatable, Sendable {
         let total = award.totalXPAfter > award.totalXPBefore ? min(onItsWay, award.totalXPAfter) : award.totalXPAfter
         let level = LevelCurve.level(forXP: Int(total))
         return Row(skill: award.skill, xp: award.xpAwarded * share, level: level,
-                   progress: LevelCurve.progressThroughLevel(fromXP: Int(total)), hasRisen: level > award.levelBefore)
+                   progress: LevelCurve.progressThroughLevel(fromXP: Int(total)), hasRisen: level > award.levelBefore,
+                   levelBefore: award.levelBefore)
     }
 
     /// How far along its way a row reaches a level, or its end if it never does.

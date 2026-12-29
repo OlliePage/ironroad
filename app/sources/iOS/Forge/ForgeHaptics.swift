@@ -34,8 +34,11 @@ final class ForgeFeedback: ForgeSenses {
 final class ForgeHaptics {
     private var engine: CHHapticEngine?
     private var playing: [(player: CHHapticPatternPlayer, ends: Date)] = []
+    /// The system stopped it, and what is felt next starts it again.
+    private var wasStopped = false
 
     func start() {
+        wasStopped = false
         guard CHHapticEngine.capabilitiesForHardware().supportsHaptics, engine == nil else { return }
         do {
             let engine = try CHHapticEngine()
@@ -47,6 +50,7 @@ final class ForgeHaptics {
                     guard let self, let engine, self.engine === engine else { return }
                     self.engine = nil
                     self.playing = []
+                    self.wasStopped = true
                 }
             }
             engine.resetHandler = { [weak self, weak engine] in
@@ -64,10 +68,12 @@ final class ForgeHaptics {
     }
 
     func play(_ feel: ForgeFeel) {
+        guard Vibration.isOn() else { return }
+        if wasStopped { start() }
         guard let engine else {
             // Plain taps when the engine will not start. A rumble has no such tap.
             if feel.duration == 0, feel.delay == 0 {
-                UIImpactFeedbackGenerator(style: feel.sharpness > 0.5 ? .rigid : .heavy).impactOccurred(intensity: feel.intensity)
+                Vibration.tap(feel.sharpness > 0.5 ? .rigid : .heavy, intensity: feel.intensity)
             }
             return
         }
@@ -107,5 +113,6 @@ final class ForgeHaptics {
         stop()
         engine?.stop()
         engine = nil
+        wasStopped = false
     }
 }

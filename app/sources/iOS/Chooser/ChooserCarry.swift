@@ -103,7 +103,7 @@ struct ChooserShelves: View {
         .offset(y: -layout.offset(at: finger))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .clipped()
-        .sensoryFeedback(.selection, trigger: lit)
+        .sensoryFeedback(.selection, trigger: lit) { _, _ in Vibration.isOn() }
     }
 
     private func isHere(_ shelf: ChooserShelf) -> Bool { here.map { shelf == .folder($0) } ?? false }

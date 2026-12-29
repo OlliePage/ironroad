@@ -26,9 +26,6 @@ protocol RunSource: AnyObject, Observable {
     var win: MedalWin? { get }
     var owesClimb: Bool { get }
     func climbStarted()
-    /// The winner's page of a saved run's race is still to be shown.
-    var owesRace: Bool { get }
-    func raceSeen()
     var actions: RunActions { get }
     /// The last change is not on the disk, or the disk could not be read.
     var problem: String? { get }
@@ -61,8 +58,6 @@ extension RunSource {
     var win: MedalWin? { nil }
     var owesClimb: Bool { false }
     func climbStarted() {}
-    var owesRace: Bool { false }
-    func raceSeen() {}
     var problem: String? { nil }
     var settles: String { "" }
     var routeFile: URL? { nil }
@@ -398,7 +393,7 @@ struct TrainRunHost: ViewModifier {
         }
         let runs = desk.runs(for: reading.body.kind), race = runs?.finish(of: reading.body, at: reading.now)
         return TrainRunFinish(reading: reading, saved: saved, result: result, win: source.win, owesClimb: source.owesClimb,
-                              climbStarted: source.climbStarted, race: race, owesRace: source.owesRace, raceSeen: source.raceSeen,
+                              climbStarted: source.climbStarted, race: race,
                               raceAgain: { desk.raceAgain(reading.body, against: $0) }, isPad: isPad, services: services, actions: actions,
                               answer: source.answer, seen: { outcome in
             inbox.finishPour(outcome.id, identity: inbox.presentationIdentity)

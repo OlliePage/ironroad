@@ -248,6 +248,9 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
         #expect(rows.map(\.detail) == ["Tuesday, 6 km", "Last six runs", "23 July", "All 6 runs", "33:00 for 6 km", "Just the road"])
         #expect(rows.map { $0.secondsPerKilometre.map(PaceUnit.perKilometre.figure) } == ["5:38", "5:41", "5:33", nil, "5:30", nil])
         #expect(offers(Self.runs, target: .none)[4].detail == "5 seconds at a time")
+        // A row is on water.
+        let row = GhostChoices.offers(from: [], target: .seconds(600), activity: .rowing, pace: 260, now: Self.now, calendar: Self.calendar)
+        #expect(row.last?.detail == "Just the water" && RaceWords.alsoOnTheWay(.rowing) == "Also on the water")
         let picked = offers(Self.runs, picked: "2026-12-9")[3]
         #expect(picked.name == "9 December" && picked.detail == "4.2 km in 24:30" && picked.secondsPerKilometre == 350)
     }

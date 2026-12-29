@@ -77,7 +77,7 @@ struct PhoneKineticsForgeView: View {
             visible = false
             forge.pause()
             feedback.shutdown()
-            if wasForging { UIImpactFeedbackGenerator(style: .medium).impactOccurred(intensity: 0.6) }
+            if wasForging { Vibration.tap(.medium, intensity: 0.6) }
         }
         .onChange(of: isRunning) { _, runs in
             if runs {
@@ -118,7 +118,7 @@ struct PhoneKineticsForgeView: View {
 
     var actionTitle: String {
         switch forge.phase {
-        case .counting, .ready: "Forge your effort"
+        case .counting, .ready: "Cash in your effort"
         case .forging: "Forging…"
         case .done: doneTitle
         }

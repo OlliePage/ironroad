@@ -77,6 +77,8 @@ public enum RunCopy {
     }
     /// A level this run has reached. It is given once the run is saved.
     public static func waiting(level: Int) -> String { "\(level) waiting" }
+    /// All that it has reached so far, in every skill together.
+    public static func levelsUp(_ count: Int) -> String? { count < 1 ? nil : count == 1 ? "1 level up" : "\(count) levels up" }
 
     // The finish.
     public static let xpWaiting = WorkoutLogCopy.xpWaiting, lastTime = "Last time", howFarDidYouGo = "How far did you go?", bySteps = "By your steps. Is it right?"
@@ -85,6 +87,8 @@ public enum RunCopy {
     public static func ahead(_ metres: Int) -> String { metres == 0 ? "0 m" : (metres > 0 ? "+" : "−") + "\(XPFormat.whole(metres)) m" }
     /// "Stopped at 3.20 of 5 km", or "Stopped at 18:20 of 30:00", for one that ended before its target.
     public static func stopped(_ short: StoppedShort) -> String { "Stopped at \(howFarItGot(short)) \(ofTarget(short))" }
+    /// The same, said to the player at the end of it.
+    public static func youStopped(_ short: StoppedShort) -> String { "You stopped at \(howFarItGot(short)) \(ofTarget(short))" }
     private static func howFarItGot(_ short: StoppedShort) -> String {
         short.isTime ? WorkoutLogCopy.clock(short.done) : distance(short.done, short.activity)
     }
@@ -135,7 +139,7 @@ public enum RunCopy {
     public static let later = "Later"
 
     // Kinetics.
-    public static let nextKinetic = "Next Kinetic", forge = "FORGE YOUR EFFORT", forgeTitle = "The Kinetic Forge", skip = "Skip"
+    public static let nextKinetic = "Next Kinetic", forge = "CASH IN YOUR EFFORT", forgeTitle = "The Kinetic Forge", skip = "Skip"
     public static func kinetics(_ count: Int64) -> String { count == 1 ? "1 Kinetic" : "\(CountFormat.whole(count)) Kinetics" }
     public static func towards(_ xp: String) -> String { "\(xp) / \(XPFormat.whole(Kinetics.xpPerCoin)) XP" }
 
@@ -161,10 +165,11 @@ public enum RunCopy {
         let own: [String] = [run, walk, rowingMachine, trainNow, noTarget, noDistance, about(minutes(1_740)), about("2.6 km"), kilometres(6), kilometres(5.5), metres(5_000),
             metresHead, minutesHead, rowPace, strokes, of(minutes(900)), done(minutes(900)), keepGoing, locationIsOff(on: "iPhone"), motionIsOff(on: "iPhone"), healthIsOff,
             kilometresHead, time, pausedHead, pace, average, pause, resume, finishGold, finish, lookingForYou, countingSteps, noPace, paused("0:48"), xp("25,377"),
-            next(level: 62, metres: 820), next(level: 62, metres: 1_240), waiting(level: 62), xpWaiting, lastTime, howFarDidYouGo, bySteps, ahead(58), ahead(-1_200), ahead(0),
+            next(level: 62, metres: 820), next(level: 62, metres: 1_240), waiting(level: 62), levelsUp(1) ?? "", levelsUp(6) ?? "", xpWaiting, lastTime, howFarDidYouGo, bySteps, ahead(58), ahead(-1_200), ahead(0),
             bothTimes(.running, active: "33:48", all: "35:48"), bothTimes(.walking, active: "33:48", all: "35:48"), discard(.running), discard(.walking), discard(.rowing), discard(.cycling), discard(.swimming), bothTimes(.rowing, active: "33:48", all: "35:48"),
             StoppedShort(.running, target: .metres(5_000), metres: 3_200, activeSeconds: 1_100).map(stopped) ?? "",
             StoppedShort(.rowing, target: .seconds(1_800), metres: 3_200, activeSeconds: 1_100).map(stopped) ?? "",
+            StoppedShort(.rowing, target: .seconds(1_800), metres: 3_200, activeSeconds: 1_100).map(youStopped) ?? "",
             leftGoing(after: "21:12", until: "21:42"), leftForADay(.running, until: "07:00"), neverMeasured(.cycling), howLongWasIt, ended(at: "21:42"),
             bothTimes(.cycling, active: "33:48", all: "35:48"), bothTimes(.swimming, active: "33:48", all: "35:48"), swimPace, PaceUnit.kilometresPerHour.unit,
             rpm, next(level: 62, metres: 700, .cycling), distance(13_900, .cycling), distance(3_483, .rowing), averageWatts, wattsHead,

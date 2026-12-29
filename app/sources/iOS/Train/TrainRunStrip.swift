@@ -22,16 +22,12 @@ struct TrainRunStrip: View {
 
     private func line(width: CGFloat) -> some View {
         let thick: CGFloat = isLarge ? 8 : 6, ring: CGFloat = isLarge ? 44 : 32, icon: CGFloat = isLarge ? 32 : 24
-        let ghostly = isLarge ? CGSize(width: 5, height: 26) : CGSize(width: 4, height: 20), you: CGFloat = isLarge ? 16 : 12, coin: CGFloat = isLarge ? 25.5 : 17
+        let ghostly = isLarge ? CGSize(width: 12, height: 30) : CGSize(width: 9, height: 22), you: CGFloat = isLarge ? 16 : 12, coin: CGFloat = isLarge ? 25.5 : 17
         return ZStack(alignment: .topLeading) {
             Capsule().fill(Color(hex: 0x3A3122)).frame(width: width, height: thick).offset(y: 16 - thick / 2)
             Capsule().fill(IronroadStyle.figure).frame(width: max(thick, width * strip.you), height: thick).offset(y: 16 - thick / 2)
             ForEach(isLarge ? [] : strip.kilometres, id: \.self) { at in
                 Color(hex: 0x5B4E36).frame(width: 2, height: 5).offset(x: width * at, y: 22)
-            }
-            if let ghost = strip.ghost {
-                RoundedRectangle(cornerRadius: 2).fill(Color(hex: 0x9FB4C9)).frame(width: ghostly.width, height: ghostly.height)
-                    .offset(x: width * ghost - ghostly.width / 2, y: 16 - ghostly.height / 2)
             }
             ForEach(strip.levels) { level in
                 SkillIcon(skill: level.skill).frame(width: icon, height: icon).frame(width: ring, height: ring)
@@ -44,6 +40,12 @@ struct TrainRunStrip: View {
                 if let medal = place.id {
                     MedalMark(medal: medal, isCoin: true, size: coin).frame(width: coin, height: coin).offset(x: place.x - coin / 2, y: 16 - coin / 2 + place.lift)
                 }
+            }
+            // Over the levels, which are wide enough to hide it, and taller than you, so that it shows when you are side by side.
+            if let ghost = strip.ghost {
+                Rectangle().fill(Color(hex: 0x9FB4C9)).frame(width: ghostly.width, height: ghostly.height).padding(3).background(IronroadStyle.background)
+                    .offset(x: width * ghost - ghostly.width / 2 - 3, y: 13 - ghostly.height / 2)
+                    .accessibilityIdentifier("train.run.strip.ghost")
             }
             if strip.hasFlag { RunFlag().frame(width: 18, height: 20).offset(x: width - 4) }
             Rectangle().fill(IronroadStyle.figure).frame(width: you, height: you).padding(3).background(IronroadStyle.background)
@@ -65,13 +67,15 @@ struct TrainGapChart: View {
     var isPace = false
     /// Of the caption: 17 on iPhone, and 20 across a wide iPad.
     var text: CGFloat = 17
+    /// Under the skills. All of its height is for the side that you have been on.
+    var isLow = false
 
     private static let ghost = Color(hex: 0x9FB4C9)
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Canvas { context, size in draw(context, size) }.frame(minHeight: 60, maxHeight: 131)
+            Canvas { context, size in draw(context, size) }.frame(minHeight: isLow ? 46 : 60, maxHeight: isLow ? 46 : 131)
             if let caption {
                 IronroadStyle.wordsText(caption, size: text).font(IronroadStyle.gameFont(size: text)).foregroundStyle(Self.ghost)
                     .fixedSize(horizontal: false, vertical: true)
@@ -82,8 +86,11 @@ struct TrainGapChart: View {
     }
 
     private func draw(_ context: GraphicsContext, _ size: CGSize) {
-        let middle = size.height * 0.56, room = min(middle, size.height - middle) - 9
-        let scale = GapChart.scale(points.map(\.value), least: isPace ? 120 : 20)
+        let least = isPace ? 120.0 : 20
+        let most = max(points.map(\.value).max() ?? 0, 0), fewest = min(points.map(\.value).min() ?? 0, 0), tall = max(most - fewest, least)
+        let middle: CGFloat = isLow ? 8 + (size.height - 16) * (most + (tall - most + fewest) / 2) / tall : size.height * 0.56
+        let room: CGFloat = isLow ? size.height - 16 : min(middle, size.height - middle) - 9
+        let scale = isLow ? tall : GapChart.scale(points.map(\.value), least: least)
         let now = max(points.last?.raceSeconds ?? 0, 1), width = (size.width - 8) * min(max(reaches, 0.02), 1)
         func drawn(_ points: [GapPoint]) -> [CGPoint] {
             points.map { CGPoint(x: $0.raceSeconds / now * width, y: middle - min(max($0.value / scale, -1), 1) * room) }
