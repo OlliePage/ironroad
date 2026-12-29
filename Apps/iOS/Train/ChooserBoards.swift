@@ -209,7 +209,8 @@ enum ChooserBoards {
         guard let board, board.plansTheDay else { return }
         plan.open(on: monday)
         guard board != .planAdded else { return }
-        plan.pick(for: monday)
+        // Its tick is there from the first (`makeWeek`).
+        plan.pick(for: monday, in: nil)
         guard board != .planRoutines else { return }
         plan.list = .exercises
         if board == .planBike {

@@ -82,7 +82,7 @@ struct XPForecastPlanScreen: View {
         if tile.state == .done, let actual = tile.actual {
             XPForecastStateView(title: actual.titles.joined(separator: " · "), message: XPForecastPlanText.done)
         } else if tile.sessions.isEmpty {
-            XPForecastEmptyDay(canPlan: tile.canPlan) { plan.pick(for: tile.day.start) }
+            XPForecastEmptyDay(canPlan: tile.canPlan) { plan.pick(for: tile.day.start, in: store) }
         } else {
             if let actual = tile.actual {
                 XPForecastEarnedRow(actual: actual)
@@ -96,7 +96,7 @@ struct XPForecastPlanScreen: View {
     }
 
     private func addAnother(to tile: XPForecastWeekModel.Tile) -> some View {
-        Button { plan.pick(for: tile.day.start) } label: {
+        Button { plan.pick(for: tile.day.start, in: store) } label: {
             Label("Add another", systemImage: "plus")
                 .font(IronroadStyle.gameFont(size: 19))
                 .foregroundStyle(IronroadStyle.figure)

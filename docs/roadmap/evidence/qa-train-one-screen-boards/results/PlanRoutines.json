@@ -25,7 +25,7 @@
   },
   "several": {
     "verdict": "differs",
-    "note": "Mended, and to be judged from a photograph by somebody who did not mend it. The button counts what is ticked, as the drawing's own code has it: \"Add 2 to Monday\"."
+    "note": "Mended, and to be judged from a photograph by somebody who did not mend it. Nothing is ticked when the list opens, whichever way it was left before. The button counts what is ticked, as the drawing's own code has it: \"Add 2 to Monday\"."
   },
   "adds": {
     "verdict": "match",

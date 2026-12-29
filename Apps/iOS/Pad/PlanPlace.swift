@@ -145,16 +145,19 @@ final class PlanPlace {
         return false
     }
 
-    /// The iPhone's list of routines, opened for one day.
-    func pick(for day: Date) {
+    /// The iPhone's list of routines, opened for one day with nothing ticked.
+    func pick(for day: Date, in store: XPForecastPhoneStore?) {
+        store?.ticked = []
         search = ""
         routinePage = nil
         pickerDay = day
     }
 
-    /// Back to the week, with what to say if something was not added.
+    /// Back to the week, with what to say if something was not added. What was
+    /// ticked and not added is not ticked again beside the week either.
     func closePicker(notAdded: String?, in store: XPForecastPhoneStore) {
         if pickerDay != nil {
+            if notAdded == nil { store.ticked = [] }
             search = ""
             routinePage = nil
             pickerDay = nil

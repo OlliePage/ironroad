@@ -372,7 +372,7 @@ struct XPForecastPhoneStorePastSessionTests {
         await subject.loadLibrary(for: fixedNow, refresh: false)
         #expect(subject.chooser(for: fixedNow).takesLifts)
         func choose(_ id: String) async {
-            plan.pick(for: fixedNow)
+            plan.pick(for: fixedNow, in: subject)
             plan.isEveryExerciseOpen = true
             await plan.choose(TrainExerciseListing(id: id, title: id, entryKind: .weighted, mainSkills: [], otherSkills: []), for: fixedNow, in: subject)
         }
@@ -1193,11 +1193,29 @@ struct XPForecastPadPlanTests {
     func refusedOnceWide() {
         let subject = store(DrivenServer()), plan = PlanPlace()
         _ = plan.arriveOnPhone(on: nil, hasPicked: false)
-        plan.pick(for: fixedNow)
+        plan.pick(for: fixedNow, in: subject)
         plan.search = "legs"
         _ = plan.arriveOnPad(scope: nil)
         plan.closePicker(notAdded: "Nothing was added.", in: subject)
         #expect(subject.actionMessage == "Nothing was added." && plan.search == "legs")
+    }
+
+    @Test("What was ticked and not added is not ticked when the iPhone's list opens again, whichever way it was left")
+    func nothingTickedAtFirst() {
+        let subject = store(DrivenServer()), plan = PlanPlace()
+        plan.open(on: fixedNow)
+        _ = plan.arriveOnPhone(on: nil, hasPicked: false)
+        plan.pick(for: fixedNow, in: subject)
+        subject.pickedRoutineIDs = ["push"]
+        // By its arrow, and then with the whole week left from the list.
+        plan.closePicker(notAdded: nil, in: subject)
+        #expect(!subject.hasPicked)
+        plan.pick(for: fixedNow, in: subject)
+        subject.pickedPastSessionIDs = ["swim"]
+        plan.close()
+        plan.open(on: fixedNow)
+        plan.pick(for: fixedNow.addingTimeInterval(86_400), in: subject)
+        #expect(!subject.hasPicked && plan.pickerDay != nil)
     }
 
     @Test("What the iPad's page could not add is told though the window was made narrow meanwhile, and the ticks stay")

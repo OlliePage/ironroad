@@ -67,6 +67,8 @@ struct PadPlanPage: View {
 
     private func arrive() async {
         let isNew = plan.arriveOnPad(scope: store.connection?.scope)
+        // Ticked for a week that was left, perhaps for another day.
+        if isNew { store.ticked = [] }
         #if DEBUG
         store.pickedRoutineIDs.formUnion(plan.ticksOnArrival)
         #endif
