@@ -74,7 +74,7 @@ final class CelebrationToastRootCaptureTests: XCTestCase {
         await equipment.equip(copyID: owned.copyID)
         try await Task.sleep(for: .milliseconds(350))
         let text = try await host.renderedText(test: self, name: "celebration-toast-real-home",
-            until: { $0.contains("equipped") })
+            until: { $0.contains("equipped") && $0.contains("ronbound barbel") })
         XCTAssertTrue(text.contains("equipped"), text)
         // OCR reads the house face's initial I as J at this exact scale.
         // On a busy Mac the toast is still fading in, and the last l reads as t or f.

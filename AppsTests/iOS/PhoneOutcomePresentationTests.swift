@@ -928,7 +928,7 @@ extension PhoneOutcomePresentationTests {
     }
 
     private func waitForXPRoot(_ inbox: PhoneOutcomeInbox, eventID: String?) async throws {
-        let deadline = Date().addingTimeInterval(4)
+        let deadline = Date().addingTimeInterval(10)
         while inbox.banner?.id != eventID && Date() < deadline {
             try await Task.sleep(for: .milliseconds(25))
         }

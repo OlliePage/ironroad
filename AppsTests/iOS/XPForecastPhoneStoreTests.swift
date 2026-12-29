@@ -32,6 +32,14 @@ private actor ScriptedServer {
         totals[from] = total
     }
 
+    /// Returns once a week has been asked for, so that what comes next comes second.
+    func weekAsked() async throws {
+        let limit = ContinuousClock.now + .seconds(10)
+        while !requests.contains(where: { !$0.hasSuffix("/forecast/plans") }), ContinuousClock.now < limit {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+    }
+
     func respond(_ request: URLRequest) async throws -> (Data, URLResponse) {
         let components = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)!
         let query = Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).map { ($0.name, $0.value ?? "") })
@@ -83,7 +91,7 @@ struct XPForecastPhoneStoreTests {
         await server.set(delay: 300_000_000, total: 100, for: thisWeek)
         await server.set(delay: 0, total: 200, for: nextWeek)
         async let slow: Void = subject.showWeek(offset: 0)
-        try await Task.sleep(nanoseconds: 20_000_000)
+        try await server.weekAsked()
         await subject.showWeek(offset: 1)
         _ = await slow
         #expect(subject.weekOffset == 1)
@@ -98,7 +106,7 @@ struct XPForecastPhoneStoreTests {
         let thisWeek = ISO8601DateFormatter().string(from: subject.calendar.week(containing: fixedNow)[0].start)
         await server.set(delay: 300_000_000, total: 100, for: thisWeek)
         async let slow: Void = subject.refreshWeek()
-        try await Task.sleep(nanoseconds: 20_000_000)
+        try await server.weekAsked()
         subject.configure(connection("player-b"))
         _ = await slow
         #expect(subject.week == nil)

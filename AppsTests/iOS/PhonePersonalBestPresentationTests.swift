@@ -394,13 +394,23 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(150))
         XCTAssertFalse(try hasClaim(defaults))
+        let before = try captureRowFrame(host, name: "personal-best-before-evidence")
         state.workout = Self.summary(best: true)
-        try await Task.sleep(for: .milliseconds(550))
-        let activeFrame = try captureRowFrame(host, name: "personal-best-sheen-active-after-evidence-arrives")
+        // The sheen lasts 1.1 seconds, and a busy Mac can miss any one moment of it.
+        var sweep: [UIImage] = []
+        for _ in 0..<10 {
+            try await Task.sleep(for: .milliseconds(100))
+            sweep.append(host.picture())
+        }
         XCTAssertTrue(try hasClaim(defaults), "The actual modifier must react when an existing cached row gains evidence")
         try await Task.sleep(for: .milliseconds(1100))
         let finishedFrame = try captureRowFrame(host, name: "personal-best-sheen-finished")
-        XCTAssertNotEqual(activeFrame, finishedFrame, "A new best must visibly sweep across the actual row")
+        let moving = try sweep.first { image in
+            let frame = try XCTUnwrap(image.pngData())
+            return frame != before && frame != finishedFrame
+        }
+        XCTAssertNotNil(moving, "A new best must visibly sweep across the actual row")
+        if let moving { host.attach(moving, to: self, name: "personal-best-sheen-active-after-evidence-arrives") }
         host.close()
         let restartedStore = PhonePersonalBestSheenStore(defaults: defaults, key: Self.key)
         let remount = try WorkoutViewHost(RosetteRowFixture(state: state, store: restartedStore))

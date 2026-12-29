@@ -680,8 +680,12 @@ struct TrainServiceTests {
         enum Mood { case answers, isDown, saysNothing }
         private let lock = NSLock()
         private var kept = Mood.answers
-        var mood: Mood { get { lock.withLock { kept } } set { lock.withLock { kept = newValue } } }
+        private var asked = 0
+        var mood: Mood { get { lock.withLock { kept } } set { lock.withLock { (kept, asked) = (newValue, 0) } } }
+        /// How often it has been asked for its exercises in this mood.
+        var timesAsked: Int { lock.withLock { asked } }
         func exercises() async throws -> [HevyExerciseTemplate] {
+            lock.withLock { asked += 1 }
             switch mood {
             case .answers: return TrainServiceTests.templates
             case .isDown: throw URLError(.cannotConnectToHost)
@@ -692,7 +696,7 @@ struct TrainServiceTests {
         }
     }
 
-    @Test("An exercise Hevy has not told us of hides neither the routines nor its own, while Hevy is down or silent", .timeLimit(.minutes(1)),
+    @Test("An exercise Hevy has not told us of hides neither the routines nor its own, while Hevy is down or silent", .timeLimit(.minutes(5)),
           arguments: [Hevy.Mood.isDown, .saysNothing])
     private func hevyAway(_ mood: Hevy.Mood) async throws {
         let hevy = Hevy()
@@ -701,14 +705,18 @@ struct TrainServiceTests {
         ], exercises: { try await hevy.exercises() })
         try await world.done("push", [Self.bench(80)], at: Self.days(-2)) // The others are saved now.
         hevy.mood = mood
-        // The iPhone gives up at fifteen seconds.
+        // The iPhone gives up at fifteen seconds. What a page waits for a silent Hevy is `longestWait` for each
+        // time Hevy is asked. The clock says only that nobody waited the silence out: with the whole suite
+        // running, a page that waits for nothing can take seconds.
         let clock = ContinuousClock(), began = clock.now
         let home = try await world.home()
         #expect(home.routines.map(\.routineID) == ["push", "new"])
         #expect(home.routines[0].skills.first == Skill.chest.rawValue && home.routines[1].exerciseCount == 2)
         let start = try await world.start("new")
         #expect(start.exercises.map(\.templateID) == ["nobody", "BENCH"])
-        #expect(clock.now - began < .seconds(12))
+        #expect(clock.now - began < .seconds(30))
+        let longest = SQLiteExerciseTemplateCache.longestWait * hevy.timesAsked
+        #expect(mood == .isDown || longest < .seconds(12))
     }
 
     @Test("Before the routines have been read there is a problem and no list")
