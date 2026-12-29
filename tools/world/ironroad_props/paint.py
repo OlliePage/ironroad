@@ -135,7 +135,7 @@ def rim(spot: Spot, width: float) -> np.ndarray:
 
 def _moss(spot: Spot, colour: np.ndarray, height: np.ndarray, amount: float) -> np.ndarray:
     """Moss and lichen where rain lies, golden where the light takes it."""
-    if amount <= 0:
+    if np.max(amount) <= 0:
         return colour
     where = clouds(spot.at * (4.5, 3.0, 4.5), spot.seed % 7 + 40, 4, 0.6) + 0.8 * (spot.up - 0.6) + (amount - 0.5) * 1.1
     fuzz = clouds(spot.at * 55, 51, 2)
@@ -190,11 +190,15 @@ def stone(spot: Spot):
 
 def hammer(q: np.ndarray) -> np.ndarray:
     """How far a point is from the hammer cut in a waymark's face."""
-    def line(ax, ay, bx, by, thick):
-        dx, dy = bx - ax, by - ay
-        t = np.clip(((q[:, 0] - ax) * dx + (q[:, 1] - ay) * dy) / (dx * dx + dy * dy), 0, 1)
-        return np.hypot(q[:, 0] - ax - t * dx, q[:, 1] - ay - t * dy) - thick
-    return np.minimum(line(0, 0.20, 0, 0.46, 0.011), line(-0.075, 0.49, 0.075, 0.49, 0.030))
+    c, s = np.cos(np.radians(24)), np.sin(np.radians(24))
+    x, y = q[:, 0] * c + (q[:, 1] - 0.40) * s, (q[:, 1] - 0.40) * c - q[:, 0] * s
+
+    def block(cx, cy, half_x, half_y, corner):
+        dx, dy = np.abs(x - cx) - half_x + corner, np.abs(y - cy) - half_y + corner
+        return np.hypot(np.maximum(dx, 0), np.maximum(dy, 0)) + np.minimum(np.maximum(dx, dy), 0) - corner
+
+    head = np.minimum(block(-0.028, 0.105, 0.042, 0.036, 0.006), block(0.045, 0.108, 0.040, 0.020, 0.012))
+    return np.minimum(head, block(0, -0.045, 0.012, 0.130, 0.004))
 
 
 def timber(spot: Spot):
