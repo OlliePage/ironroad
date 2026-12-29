@@ -6027,10 +6027,10 @@
     {
       "id": "ch-pet-deer",
       "area": "character",
-      "title": "A deer and a tortoise walk the road",
+      "title": "A young deer walks the road",
       "status": "active",
       "size": "M",
-      "summary": "Two more pets by script on the same four-legged rig: a young roe deer for Flexibility, which stretches when it gets up, then a tortoise for Conditioning. Each goes in only once somebody other than its maker has looked at it in the approved road picture.",
+      "summary": "A second pet by script on the same four-legged rig: a young roe deer for Flexibility, which lies down as deer do and stretches when it gets up.",
       "session": "claude/ch-pet-deer — The deer for Flexibility: its model, how a hoofed animal lies down, and its stretch",
       "depends": [
         "ch-pet-rig"
