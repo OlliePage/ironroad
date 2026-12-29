@@ -5659,6 +5659,7 @@
 				CODE_SIGN_ENTITLEMENTS = Apps/watchOS/IronroadWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				ENABLE_PREVIEWS = YES;
+				EXCLUDED_SOURCE_FILE_NAMES = "forecast-20*.json";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Apps/watchOS/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Ironroad;

@@ -69,6 +69,12 @@ class PreparationTests(unittest.TestCase):
         self.assertIs(options['testFlightInternalTestingOnly'], True)
         self.assertIs(options['manageAppVersionAndBuildNumber'], False)
 
+    def test_only_a_build_for_friends_may_leave_the_team(self):
+        ordinary, friends = tf.export_options(), tf.export_options(for_friends=True)
+        self.assertIs(friends.pop('testFlightInternalTestingOnly'), False)
+        self.assertIs(ordinary.pop('testFlightInternalTestingOnly'), True)
+        self.assertEqual(friends, ordinary)
+
     def test_archive_uses_release_generic_destination_and_external_outputs(self):
         cmd = tf.archive_command(self.run, SHA, '3000')
         self.assertIn('archive', cmd)
@@ -128,6 +134,16 @@ class PreparationTests(unittest.TestCase):
                 with self.assertRaisesRegex(tf.UpdateError, folder):
                     tf.audit(app, SHA, '3000', signed=self.entitlements)
                 (app / folder).rmdir()
+        # The Watch shipped the demo's week until 29 December 2026: it is a file of its own there.
+        watch = (tf.ROOT / 'project.yml').read_text().split('\n  IronroadWatch:')[1].split('\n  IronroadComplications:')[0]
+        self.assertIn('EXCLUDED_SOURCE_FILE_NAMES: "forecast-20*.json"', watch)
+        for name in ('Watch/Ironroad.app/forecast-2026-10-04T23:00:00Z.json', 'AvatarProofManifest.json'):
+            with self.subTest(name=name):
+                (app / name).write_text('{}')
+                with self.assertRaisesRegex(tf.UpdateError, 'developer build'):
+                    tf.audit(app, SHA, '3000', signed=self.entitlements)
+                (app / name).unlink()
+        tf.audit(app, SHA, '3000', signed=self.entitlements)
 
     def test_failed_release_tests_prevent_archive(self):
         calls = []
@@ -287,6 +303,47 @@ class PreparationTests(unittest.TestCase):
                 with self.assertRaises(tf.UpdateError): tf.audit(app, SHA, '3000', signed=self.entitlements)
                 path.unlink()
 
+    def test_a_key_in_any_file_stops_the_release_and_is_never_printed(self):
+        app = self.package()
+        tail = 'A1b2C3d4' * 8
+        keys = {'IRONROAD1.' + tail: 'setup code', 'irk1_' + tail: "player's own key", 'FlyV1 fm2_' + tail: 'Fly token',
+                '-----BEGIN PRIVATE KEY-----\n' + tail: 'private key', '{"readKey": "' + tail + '"}': "server's keys"}
+        for text, kind in keys.items():
+            for place in ('worlds.bin', 'Watch/Ironroad.app/notes.txt'):
+                with self.subTest(kind=kind, place=place):
+                    path = app / place
+                    path.write_bytes(b'\x00\xff' + text.encode() + b'\x00')
+                    with self.assertRaisesRegex(tf.UpdateError, kind) as refused:
+                        tf.audit(app, SHA, '3000', signed=self.entitlements)
+                    self.assertIn(place, str(refused.exception))
+                    self.assertNotIn(tail, str(refused.exception))
+                    path.unlink()
+
+    def test_words_about_keys_are_not_keys(self):
+        app = self.package()
+        (app / 'Ironroad').write_bytes(b'It starts with IRONROAD1.\x00irk1_\x00-----BEGIN PRIVATE KEY-----\x00"readKey"\x00')
+        tf.audit(app, SHA, '3000', signed=self.entitlements)
+
+    def test_friends_get_no_build_without_the_privacy_policy(self):
+        app = self.package()
+        self.assertIs(tf.audit(app, SHA, '3000', signed=self.entitlements)['forFriends'], False)
+        path = app / 'Info.plist'
+        info = plistlib.loads(path.read_bytes())
+        for address in (None, '', ' ', 'http://example.org/privacy', 'https://', 'coming soon'):
+            with self.subTest(address=address):
+                path.write_bytes(plistlib.dumps(info if address is None else dict(info, IronroadPrivacyPolicy=address)))
+                with self.assertRaisesRegex(tf.UpdateError, 'privacy policy'):
+                    tf.audit(app, SHA, '3000', signed=self.entitlements, for_friends=True)
+        path.write_bytes(plistlib.dumps(dict(info, IronroadPrivacyPolicy='https://example.org/privacy/')))
+        self.assertIs(tf.audit(app, SHA, '3000', signed=self.entitlements, for_friends=True)['forFriends'], True)
+        self.assertRegex((tf.ROOT / 'project.yml').read_text(), r'\n        IronroadPrivacyPolicy: "[^"]*"\n')
+
+    def test_for_friends_belongs_to_a_build(self):
+        for mode in ('trim', 'check-auth'):
+            with self.subTest(mode=mode), patch('sys.stderr') as said:
+                self.assertEqual(tf.main([mode, '--for-friends']), 1)
+                self.assertIn('--for-friends', ''.join(str(call) for call in said.write.call_args_list))
+
     def test_distribution_rejects_development_push_and_debugger_entitlement(self):
         app = self.package()
         for key, value in [('aps-environment', 'development'), ('get-task-allow', True),
@@ -335,6 +392,26 @@ class PreparationTests(unittest.TestCase):
         self.assertFalse(any('tmutil' in c[0] for c in calls if isinstance(c[0], str)))
         self.assertEqual(calls.count(['audit', False]), 1)
         self.assertEqual(calls.count(['audit', True]), 1)
+
+    def test_a_build_for_friends_is_audited_as_one_and_exported_as_one(self):
+        audits = []
+        def execute(arguments, **kwargs):
+            words = list(map(str, arguments))
+            if 'rev-parse' in words: return SHA
+            if 'archive' in words: (self.run / 'Ironroad.xcarchive').mkdir()
+            if '-exportArchive' in words:
+                (self.run / 'export').mkdir()
+                (self.run / 'export/Ironroad.ipa').touch()
+            if words[0] == 'ditto':
+                (self.run / 'export-audit/Payload/Ironroad.app').mkdir(parents=True)
+            return ''
+        receipt = tf.prepare(self.run, '3000', execute, lambda *a, **kwargs: audits.append(kwargs) or {}, for_friends=True)
+        self.assertEqual(audits, [dict(for_friends=True), dict(distribution=True, for_friends=True)])
+        self.assertIs(receipt['forFriends'], True)
+        self.assertIs(receipt['uploadPerformed'], False)
+        options = plistlib.loads((self.run / 'ExportOptions.plist').read_bytes())
+        self.assertIs(options['testFlightInternalTestingOnly'], False)
+        self.assertEqual(options['destination'], 'export')
 
     def test_archive_audit_failure_stops_export_and_records_failure(self):
         calls = []
