@@ -46,6 +46,13 @@ PIECES = {
     "bumper_plate_buckler": ([(581, 455)], 60),
     "iron_plate_targe": ([], 30),
     "basalt_tower_shield": ([], 30),
+    "heather_kilt": ([], 45),
+    "mug_of_raw_eggs": ([(780, 385)], 30),
+    "bowl_of_porridge": ([], 30),
+    "kipper": ([], 30),
+    "roast_hen_and_barley": ([], 30),
+    "fell_haggis": ([], 30),
+    "oxblood_draught": ([], 30),
 }
 
 
@@ -63,6 +70,34 @@ def grow(mask, by):
     return np.asarray(picture) > 0
 
 
+def patches_of(mask):
+    """Number the patches of the mask that hang together: 0 is no patch. Row by row, one stretch at a time."""
+    rows = np.diff(np.pad(mask, ((0, 0), (1, 1))).astype(np.int8), axis=1)
+    (row, start), end = np.nonzero(rows == 1), np.nonzero(rows == -1)[1]
+    first = np.searchsorted(row, np.arange(len(mask) + 1))
+    parent = list(range(len(row)))
+
+    def top(n):
+        while parent[n] != n:
+            parent[n] = parent[parent[n]]
+            n = parent[n]
+        return n
+
+    for y in range(1, len(mask)):
+        above, here = first[y - 1], first[y]
+        while above < first[y] and here < first[y + 1]:
+            if start[above] < end[here] and start[here] < end[above]:
+                parent[top(above)] = top(here)
+            if end[above] < end[here]:
+                above += 1
+            else:
+                here += 1
+    numbers = np.zeros(mask.shape, int)
+    for n in range(len(row)):
+        numbers[row[n], start[n]:end[n]] = top(n) + 1
+    return numbers
+
+
 def thin(piece):
     """Keep the inner part of the painted edge only, in the bag's near-black."""
     box = piece.getchannel("A").point(lambda a: 255 if a > 16 else 0).getbbox()
@@ -75,7 +110,7 @@ def thin(piece):
     red = np.median(colour[first], axis=0)
     edge, front, depth, sizes_of_steps = np.zeros_like(solid), ~solid, 0, []
     like = solid & (np.abs(colour - red).max(axis=2) < 26)
-    while depth < round(13 * scale):    # walk in from outside, over the edge's own colour and no further
+    while depth < round(24 * scale):    # walk in from outside, over the edge's own colour and no further
         step = grow(front, 1) & like & ~edge
         sizes_of_steps.append(int(step.sum()))
         if sizes_of_steps[-1] < sizes_of_steps[0] * .45:        # most of the edge is behind us: the rest is the piece
@@ -96,19 +131,30 @@ def thin(piece):
 
 def cut(picture, holes, uneven):
     """The piece alone, from a square picture on cream."""
-    picture = picture.convert("RGB").resize((980, 980), Image.Resampling.LANCZOS)
-    visitor_art.NEAR = uneven
-    px, points = picture.load(), []
+    seen = np.asarray(picture.convert("RGB").resize((980, 980), Image.Resampling.LANCZOS)).astype(float)
+    paper = seen[6, 6]
+    far = np.abs(seen - paper).max(axis=2)
+    patches = patches_of(far <= uneven)
+    outside = set(patches[0]) | set(patches[-1]) | set(patches[:, 0]) | set(patches[:, -1])
     if holes is ALL:
-        seen = np.asarray(picture).astype(int)
-        cream = grow(np.abs(seen - seen[6, 6]).max(axis=2) < uneven * .7, -1)
-        holes, points = [], [(int(x), int(y)) for y, x in np.argwhere(cream)[::3]]
-    for x, y in holes:
-        near = [(a, b) for a in range(x - 40, x + 41) for b in range(y - 40, y + 41) if visitor_art.far(px[a, b], px[6, 6]) < uneven * .7]
-        if not near:
-            raise SystemExit(f"No background near the hole at {(x, y)}")
-        points.append(min(near, key=lambda p: abs(p[0] - x) + abs(p[1] - y)))
-    return thin(visitor_art.cut_out(picture, points))
+        outside |= {n for n, size in enumerate(np.bincount(patches.ravel())) if size > 60}
+    else:
+        for x, y in holes:
+            ys, xs = np.nonzero(patches[y - 40:y + 41, x - 40:x + 41])
+            if not len(xs):
+                raise SystemExit(f"No background near the hole at {(x, y)}")
+            near = np.argmin(np.abs(xs - 40) + np.abs(ys - 40))
+            outside.add(patches[y - 40 + ys[near], x - 40 + xs[near]])
+    clear = np.isin(patches, list(outside - {0}))
+    # On the rim a pixel is part outline, part paper: take the paper out. The outline is the darkest colour beside it.
+    darkest = np.asarray(Image.fromarray(seen.astype(np.uint8)).filter(ImageFilter.MinFilter(5))).astype(float)
+    ink = np.maximum(1, np.abs(darkest - paper).max(axis=2))
+    rim = grow(grow(clear, 1), 2) & ~clear
+    share = np.where(clear, 0, np.where(rim, np.minimum(1, far / ink), 1))
+    share[share <= .02] = 0
+    pure = (seen - (1 - share[..., None]) * paper) / np.maximum(share, .02)[..., None]
+    colour = np.where(rim[..., None], pure, seen)
+    return thin(Image.fromarray(np.dstack([colour, share * 255]).clip(0, 255).round().astype(np.uint8), "RGBA"))
 
 
 def sizes(piece):

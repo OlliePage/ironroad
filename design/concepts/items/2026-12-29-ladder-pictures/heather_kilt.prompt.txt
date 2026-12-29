@@ -1,0 +1,6 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-29 02:14
+item-id: heather_kilt
+status: waits in Image Playground's gallery for somebody to save it with Share; not in the repository and not in the app
+prompt: Painted fantasy role-playing game inventory icon of one pleated kilt laid out flat, floating on plain flat light cream with no cast shadow, with a bold even very dark brown outline around the whole kilt. It faces the front, empty, nobody in it. Broad sharp pleats, narrower at the waist and wider at the hem, in a large simple check of muted heather purple and moss green with thin dark lines. Two mid-brown leather straps with small iron buckles at the waist on one side, and one plain iron kilt pin near the lower corner. No pouch, no legs, no shirt. Clean mildly stylised painting with calm smooth material fields, only 3 to 4 broad light and shade groups, soft light from the upper left, matte worn materials. No sparkle, no glow, no lettering, no numbers, no floor, no border.

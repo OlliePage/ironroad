@@ -1,0 +1,6 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-29 02:14
+item-id: mug_of_raw_eggs
+status: waits in Image Playground's gallery for somebody to save it with Share; not in the repository and not in the app
+prompt: Painted fantasy role-playing game inventory icon of one chipped mug full of raw eggs, floating on plain flat light cream with no cast shadow, with a bold even very dark brown outline around the mug and the eggs. Seen from the front and slightly above. A squat reddish brown earthenware mug with one handle on the right and one chip in its rim, filled to the top with clear raw egg and three round deep yellow yolks. One yolk is sliding over the front of the rim. Two halves of one white eggshell lie against the foot of the mug. Clean mildly stylised painting with calm smooth material fields, only 3 to 4 broad light and shade groups, soft light from the upper left, matte worn materials. No sparkle, no glow, no lettering, no numbers, no floor, no border.

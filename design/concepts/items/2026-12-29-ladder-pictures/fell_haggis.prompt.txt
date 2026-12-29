@@ -1,0 +1,6 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-29 02:22
+item-id: fell_haggis
+status: waits in Image Playground's gallery for somebody to save it with Share; not in the repository and not in the app
+prompt: Painted fantasy role-playing game inventory icon of one whole cooked Scottish haggis on a board, floating on plain flat light cream with no cast shadow, with a bold even very dark brown outline around the haggis and the board. Seen from the front and slightly above. One plump round meat pudding like a very fat short sausage, in a smooth tight warm brown skin with small darker specks and one soft highlight, pinched together at both ends and tied there with pale string. It sits on a small thick round wooden board. One small sprig of purple heather lies beside it on the board. It is food, not a cloth sack. Not cut open, no sauce. Clean mildly stylised painting with calm smooth material fields, only 3 to 4 broad light and shade groups, soft light from the upper left. No sparkle, no glow, no lettering, no numbers, no floor, no border.

@@ -1,31 +1,39 @@
 # Which pictures to save from Image Playground
 
 Made in the night of 28 to 29 December 2026. They wait in Image Playground's own gallery on this Mac, because an agent may not
-press Share. **14 to save.** The list runs as the pictures lie in the gallery: the newest first, from left to right and then
+press Share. **21 to save.** The list runs as the pictures lie in the gallery: the newest first, from left to right and then
 down. A stack counts as one place.
 
 | Place | Made at | Piece | What it shows | What to do |
 |---|---|---|---|---|
-| 1 | 02:13 | Basalt Tower Shield | A tall **stone** slab with two riveted bands | **Save** |
-| 2 | 02:12 | Iron Plate Targe | A round **leather** shield with brass studs and knotwork | **Save** |
-| 3 | 02:09 | Bumper-Plate Buckler | A blue-grey weight plate with a steel hub and two leather straps | **Save** |
-| 4 | 02:06 | Linen Wrist-Wraps | Two rolls of pale cloth, one with a loose strip | **Save** |
-| 5 | 02:05 | Hobnailed Boots | Two brown boots, one on its side with nails in the sole | **Save** |
-| 6 | 02:01 | Linen Vest | A pale sleeveless vest with one square patch | **Save** |
-| 7 | 02:00 | Wheelwright's Axle | Two spoked cartwheels on an iron axle with a gold band | **Save** |
-| 8 | 01:59 | Larch Caber | A pale tree trunk with an iron hoop and a rope grip | **Save** |
-| 9 | 01:58 | Hex-Bar Halberd | A **six-sided** iron frame you can look through, with one axe blade | **Save** |
-| 10 | 01:57 | Skipping-Rope Lash | A **tan** cord with one big loop and two handles | **Save** |
-| 11 | 01:56 | try for the halberd | A thick nut with a **round** hole | May go |
-| 12 | 01:54 | tries for the halberd | A **square** iron frame with hooks. Two in one stack ("+1") | May go |
-| 13 | 01:50 | tries for the lash | A nearly **black** cord. Two in one stack ("+1") | May go |
-| 14 | 01:46 | try for a map | Woods, a river and a lake from above | May go |
-| 15 | 01:45 | try for a map | A valley between mountains | May go |
-| 16 | 01:43 | Sandbag Cosh | A stitched bag on a brown handle, tied with rope | **Save** |
-| 17 | 01:42 | Chalked Hatchet | A hatchet whose lower half is **white**, alone and not in a stack | **Save** |
-| 18 | 01:41 | tries for the hatchet | A white hand on the handle. Two in one stack ("+1") | May go |
-| 19 | 01:41 | Lodestone Barbell | Black mace with **gold** rims and gold wire on the grip | **Save** |
-| 20 | 01:39 | Star-Iron Barbell | Black mace with pale crossing lines and a **red** grip. Two in one stack ("+1") | **Save** the second: the one with **no shadow**. The first is a try |
+| 1 | 02:22 | Oxblood Draught | A green glass bottle of red with a horn stopper | **Save** |
+| 2 | 02:22 | Fell Haggis | A **reddish brown** speckled pudding with heather on a round board | **Save** |
+| 3 | 02:19 | Fell Haggis, first try | A **grey** sack tied with string on a round board | May go |
+| 4 | 02:18 | Roast Hen and Barley | A grey tin with a chicken leg on barley | **Save** |
+| 5 | 02:17 | Kipper | A golden smoked fish on brown paper | **Save** |
+| 6 | 02:16 | Bowl of Porridge | A wooden bowl of oats with a spoon | **Save** |
+| 7 | 02:14 | Mug of Raw Eggs | A red clay mug with yolks and two eggshells | **Save** |
+| 8 | 02:14 | Heather Kilt | A purple and green pleated kilt with two straps | **Save** |
+| 9 | 02:13 | Basalt Tower Shield | A tall **stone** slab with two riveted bands | **Save** |
+| 10 | 02:12 | Iron Plate Targe | A round **leather** shield with brass studs and knotwork | **Save** |
+| 11 | 02:09 | Bumper-Plate Buckler | A blue-grey weight plate with a steel hub and two leather straps | **Save** |
+| 12 | 02:06 | Linen Wrist-Wraps | Two rolls of pale cloth, one with a loose strip | **Save** |
+| 13 | 02:05 | Hobnailed Boots | Two brown boots, one on its side with nails in the sole | **Save** |
+| 14 | 02:01 | Linen Vest | A pale sleeveless vest with one square patch | **Save** |
+| 15 | 02:00 | Wheelwright's Axle | Two spoked cartwheels on an iron axle with a gold band | **Save** |
+| 16 | 01:59 | Larch Caber | A pale tree trunk with an iron hoop and a rope grip | **Save** |
+| 17 | 01:58 | Hex-Bar Halberd | A **six-sided** iron frame you can look through, with one axe blade | **Save** |
+| 18 | 01:57 | Skipping-Rope Lash | A **tan** cord with one big loop and two handles | **Save** |
+| 19 | 01:56 | try for the halberd | A thick nut with a **round** hole | May go |
+| 20 | 01:54 | tries for the halberd | A **square** iron frame with hooks. Two in one stack ("+1") | May go |
+| 21 | 01:50 | tries for the lash | A nearly **black** cord. Two in one stack ("+1") | May go |
+| 22 | 01:46 | try for a map | Woods, a river and a lake from above | May go |
+| 23 | 01:45 | try for a map | A valley between mountains | May go |
+| 24 | 01:43 | Sandbag Cosh | A stitched bag on a brown handle, tied with rope | **Save** |
+| 25 | 01:42 | Chalked Hatchet | A hatchet whose lower half is **white**, alone and not in a stack | **Save** |
+| 26 | 01:41 | tries for the hatchet | A white hand on the handle. Two in one stack ("+1") | May go |
+| 27 | 01:41 | Lodestone Barbell | Black mace with **gold** rims and gold wire on the grip | **Save** |
+| 28 | 01:39 | Star-Iron Barbell | Black mace with pale crossing lines and a **red** grip. Two in one stack ("+1") | **Save** the second: the one with **no shadow**. The first is a try |
 
 What lies below these is older and is not part of this list.
 

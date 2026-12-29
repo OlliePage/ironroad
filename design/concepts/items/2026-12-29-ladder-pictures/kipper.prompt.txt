@@ -1,0 +1,6 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-29 02:17
+item-id: kipper
+status: waits in Image Playground's gallery for somebody to save it with Share; not in the repository and not in the app
+prompt: Painted fantasy role-playing game inventory icon of one smoked herring, floating on plain flat light cream with no cast shadow, with a bold even very dark brown outline around the fish and the paper. One whole herring, split open and flattened, seen from above and lying on a diagonal, its head end at the lower left and its forked tail at the upper right. Golden brown smoked flesh with a pale line of backbone and fine ribs, and bronze brown skin at the edges. It lies on one small crumpled sheet of pale brown paper. No plate, no lemon. Clean mildly stylised painting with calm smooth material fields, only 3 to 4 broad light and shade groups, soft light from the upper left, matte worn materials. No sparkle, no glow, no lettering, no numbers, no floor, no border.
