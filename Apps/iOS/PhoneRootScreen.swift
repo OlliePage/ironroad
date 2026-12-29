@@ -389,7 +389,7 @@ struct PhoneRootScreen: View {
                                             isActive: shell.isShowingJourney && !shellOverlayVisible && scenePhase == .active,
                                             onTapRoad: { touched in
                                                 guard journey.phase == .idle, fight.phase == .idle,
-                                                      let node = journey.region.node(atLegIndex: touched ?? journey.displayedLeg + 1)
+                                                      let node = WorldMapRegion.lowlands.node(atLegIndex: touched ?? journey.displayedLeg + 1)
                                                 else { return }
                                                 Task { await journey.tap(node) }
                                             },
