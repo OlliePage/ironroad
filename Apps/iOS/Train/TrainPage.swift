@@ -1,18 +1,29 @@
 import IronroadCore
 import SwiftUI
 
-/// TRAIN: a routine to start and the ones to choose from. How many columns it
-/// has is its own width's business, so a window made narrow keeps its place.
+/// TRAIN: what there is to start, from the same list the week is planned with.
+/// On a wide iPad the one that is ticked stands open beside it.
 struct TrainPage: View {
     let store: LiveWorkoutStore
     let place: TrainPlace
     /// Where the levels in reach get how far off they are.
     @ObservedObject var skills: SkillGridViewModel
+    /// The week's own store, which has what each routine would pay. Nil where there is no forecast.
+    var forecast: XPForecastPhoneStore?
     let openWorkout: () -> Void
 
     @Environment(\.shellLayout) private var shellLayout
     @Environment(\.pageIsInFront) private var isInFront
     @State private var isStarting = false
+    /// What START begins, once it has been read.
+    @State private var begun: Begun?
+
+    struct Begun { let start: LiveWorkoutStore.Start, payload: TrainStartPayload }
+
+    /// As wide as an iPad's page has to be for the list and the workout beside it.
+    private static let twoColumns: CGFloat = 760
+
+    private var isPad: Bool { shellLayout.style == .pad }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -26,16 +37,16 @@ struct TrainPage: View {
                 // Before what was read last: START could do nothing, and say nothing.
                 if store.homeProblem == .notConnected {
                     ScrollView { PhoneConnectPrompt() }
-                } else if let home = store.home, home.parts[.lift] {
+                } else if isPad, place.isPageOpenInTrain {
+                    opened(proxy.size)
+                } else if isPad, place.isEveryExerciseOpen {
+                    EveryExercisePage(store: store, place: place, isPad: true, openWorkout: openWorkout)
+                } else if let home = store.home {
                     page(home, in: proxy.size)
-                } else if place.exercises != nil, shellLayout.style == .pad {
-                    exercisesPage
-                } else if let openExercises {
-                    ScrollView { TrainExercisesTile(isPad: shellLayout.style == .pad, open: openExercises) }
                 }
             }
         }
-        .refreshable { await store.refreshRoutines() }
+        .refreshable { await refresh() }
         .task(id: waitsForSignal) {
             // The signal comes back by itself, so the page does too.
             while waitsForSignal {
@@ -43,99 +54,103 @@ struct TrainPage: View {
                 await store.refreshHome()
             }
         }
-        .task(id: routineRead) {
-            if let id = routineRead.routineID { await store.read(routineID: id) }
+        .onChange(of: First(plan: model?.opensExercise, isRead: model != nil, records: records), initial: true) { _, first in
+            if first.isRead { place.follow(first.plan, records: first.records) }
+        }
+        .task(id: reading) {
+            guard let start = reading.start, let payload = await store.read(start) else { return }
+            begun = Begun(start: start, payload: payload)
+        }
+        // Its XP is for today, whichever day of the week was planned last.
+        .task(id: Pricing(isInFront: isInFront, asOf: forecast?.week?.asOf, connection: forecast?.connection)) {
+            guard isInFront, let forecast, forecast.connection != nil else { return }
+            await forecast.loadLibrary(for: forecast.today, refresh: false)
         }
         .overlay(alignment: .bottom) {
-            if !place.isRoutineOpen || shellLayout.style == .pad {
-                // On iPhone the bar with the player's Health lies over the foot of the page.
-                UndoStrip(store: store.routines, update: store.updateWords).padding(.bottom, shellLayout.style == .pad ? 10 : 34)
+            if !place.isPageOpen || isPad {
+                // Over START, which stands at the foot of the page.
+                UndoStrip(store: store.routines).padding(.bottom, isPad ? 10 : place.footInset(store) + 68)
             }
-        }
-        // Deleted here, or on another device while it was open.
-        .onChange(of: store.routines.page == nil) { _, isGone in
-            if isGone, place.isRoutineOpen { place.closeRoutine(store) }
         }
         .containerIdentifier("train.page")
     }
 
-    /// Nil where there is no exercise to start, and while a workout is going: there is one at a time.
-    private var openExercises: (() -> Void)? {
-        let records = store.home?.parts[.run] == true && place.run.source != nil
-        let lifts = store.home?.parts[.lift] == true && canMake
-        guard records || lifts, store.workout == nil else { return nil }
-        return { place.exercises = .ten }
-    }
-
-    private var exercisesPage: some View { ExercisesPage(store: store, place: place, isPad: true, openWorkout: openWorkout) }
+    private struct First: Equatable { let plan: TrainPlannedToday?, isRead: Bool, records: Bool }
+    private struct Pricing: Equatable { let isInFront: Bool, asOf: Date?, connection: XPForecastPhoneStore.Connection? }
 
     private var waitsForSignal: Bool { isInFront && store.homeProblem == .noSignal }
+    private var records: Bool { store.home?.parts[.run] == true && place.run.source != nil }
+    /// Switched on for each player by the server, whether they may run or not.
+    private var stretches: Bool { store.home?.parts[.stretch] == true && place.run.source != nil }
 
-    /// The routine on the card or on its own page. Read as it comes in front, so
+    /// The routines from Hevy again, and then what each would pay.
+    private func refresh() async {
+        await store.refreshRoutines()
+        if let forecast, forecast.connection != nil { await forecast.loadLibrary(for: forecast.today, refresh: false) }
+    }
+
+    /// Nil on a server where no lift can be done.
+    private var model: ChooserModel? { store.home.flatMap { $0.parts[.lift] ? place.chooser(store, forecast, $0) : nil } }
+
+    /// What is ticked, or the routine on its own page. Read as it comes in front, so
     /// that START has it on the device when the gym has no signal, and again when
     /// a problem is over, or a page opened with no signal would stay empty.
-    private struct RoutineRead: Equatable {
-        let routineID: String?
+    private struct Reading: Equatable {
+        let start: LiveWorkoutStore.Start?
         let hasProblem: Bool
     }
 
-    private var routineRead: RoutineRead {
-        RoutineRead(routineID: isInFront ? store.home.flatMap { Self.chosen(in: $0, place: place)?.routineID } : nil,
-                    hasProblem: isInFront && store.homeProblem != nil)
-    }
-
-    /// The chosen routine, or the suggested one until a row is tapped.
-    static func chosen(in home: TrainHomePayload, place: TrainPlace) -> TrainRoutineCard? {
-        if let id = place.chosenRoutineID, id != home.suggested?.routineID,
-           let card = home.routines.first(where: { $0.routineID == id }) { return card }
-        return home.suggested ?? home.routines.first
+    private var reading: Reading {
+        let opened = place.isRoutineOpen && place.planningDay == nil ? place.openedRoutineID.map(LiveWorkoutStore.Start.routine) : nil
+        return Reading(start: isInFront ? opened ?? model?.start : nil, hasProblem: isInFront && store.homeProblem != nil)
     }
 
     @ViewBuilder
     private func page(_ home: TrainHomePayload, in size: CGSize) -> some View {
-        let layout = TrainPageLayout.make(size: size, widestList: 340)
-        let chosen = Self.chosen(in: home, place: place)
-        if place.isRoutineOpen, shellLayout.style == .pad {
-            routine(layout)
-        } else if place.exercises != nil, shellLayout.style == .pad {
-            exercisesPage
-        } else if place.isRoutineListOpen, shellLayout.style == .pad {
-            RoutineListPage(routines: home.routines, newIDs: store.newRoutineIDs, canMake: canMake, isPad: true, open: open, make: { place.makeRoutine(store) },
-                            close: { place.isRoutineListOpen = false })
-        } else if layout.columns == 2 {
-            PadTrainPage(home: home, newIDs: store.newRoutineIDs, chosen: chosen, snapshots: skills.snapshots, layout: layout, start: start, choose: choose, open: open,
-                         startEmpty: startEmpty(home), openList: openList, openExercises: openExercises)
+        let model = model
+        if isPad, size.width >= Self.twoColumns {
+            PadTrainPage(store: store, place: place, home: home, model: model, begun: begun, snapshots: skills.snapshots, listWidth: min(392, (size.width * 0.46).rounded(.down)),
+                         showsExercise: records && place.list == .exercises && store.workout == nil, open: { place.open($0, store) }) {
+                chooser(home, model, isTight: true)
+            }
+        } else if place.lookedAtID != nil {
+            // The window was made narrow with it open.
+            HevyVersionBesideList(store: store, place: place).padding(.bottom, isPad ? 0 : place.footInset(store))
         } else {
-            TrainScreen(home: home, newIDs: store.newRoutineIDs, chosen: chosen, snapshots: skills.snapshots,
-                        sizes: size.width < 500 ? .phone : .pad, start: start, choose: choose, open: open,
-                        startEmpty: startEmpty(home), openList: openList, openExercises: openExercises)
+            chooser(home, model, isTight: false).padding(.bottom, isPad ? 0 : place.footInset(store))
         }
+    }
+
+    private func chooser(_ home: TrainHomePayload, _ model: ChooserModel?, isTight: Bool) -> some View {
+        TrainChooser(store: store, place: place, forecast: forecast, model: model, isTight: isTight, hasHeader: isPad, records: records, stretches: stretches,
+                     // Beside the page's own title where that has the room.
+                     make: store.canMakeRoutines && !shellLayout.titleHoldsSwitch ? { place.makeRoutine(store) } : nil,
+                     startEmpty: startEmpty(home), refresh: { Task { await refresh() } }, press: press)
     }
 
     /// On iPad a routine is this page's own. On iPhone it has the screen (`RoutineHost`).
     @ViewBuilder
-    private func routine(_ layout: TrainPageLayout) -> some View {
-        if let page = store.routines.page {
-            let shelf = RoutineShelf(store.home, page.document)
+    private func opened(_ size: CGSize) -> some View {
+        let layout = TrainPageLayout.make(size: size, widestList: 340)
+        if let past = place.pastPage {
+            PastWorkoutPage(store: store, page: past, button: place.button(store), margin: 0,
+                            press: { place.pressPast($0, store) }, close: { place.closeRoutine(store) })
+                .frame(maxWidth: 620)
+                .frame(maxWidth: .infinity)
+        } else if let page = store.routines.page {
+            let shelf = RoutineShelf(store.home, page.document), button = place.button(store)
             if layout.columns == 2 {
                 PadTrainRoutine(store: store.routines, own: store.exerciseList, place: place, page: page, shelf: shelf, exercises: store.exerciseList.exercises, layout: layout,
-                                start: { place.startRoutine(store) }, close: { place.closeRoutine(store) })
+                                button: button, close: { place.closeRoutine(store) })
             } else {
                 RoutinePage(store: store.routines, own: store.exerciseList, place: place, page: page, shelf: shelf, exercises: store.exerciseList.exercises, showsName: false, margin: 0,
-                            start: { place.startRoutine(store) }, close: { place.closeRoutine(store) })
+                            button: button, close: { place.closeRoutine(store) })
             }
         }
     }
 
-    private var canMake: Bool { !store.exerciseList.exercises.isEmpty }
-    private var openList: (() -> Void)? { canMake ? { place.isRoutineListOpen = true } : nil }
-
-    private func choose(_ routineID: String) { place.chosenRoutineID = routineID }
-
-    private func open(_ routineID: String) { place.openRoutine(routineID, store) }
-
     private func startEmpty(_ home: TrainHomePayload) -> (() -> Void)? {
-        guard home.routines.isEmpty, home.suggested == nil, !store.exerciseList.exercises.isEmpty else { return nil }
+        guard home.routines.isEmpty, home.suggested == nil, store.canMakeRoutines else { return nil }
         return {
             begin {
                 let isNew = store.workout == nil
@@ -146,7 +161,17 @@ struct TrainPage: View {
     }
 
     /// START, or back to the workout that is already going.
-    private func start(_ routineID: String) { begin { try await store.start(routineID: routineID) } }
+    private func press(_ model: ChooserModel) {
+        place.leaveLook(store)
+        if let kind = model.startsExercise, store.workout == nil {
+            place.run.setUp(kind)
+            if case .pastSession(let id)? = model.ticked.first, let session = forecast?.pastSessions?.sessions.first(where: { $0.id == id }) {
+                place.run.race(from: session.occurredAt)
+            }
+        } else if let start = model.start {
+            begin { try await store.start(start) }
+        }
+    }
 
     private func begin(_ start: @escaping () async throws -> Void) {
         guard !isStarting else { return }
@@ -157,6 +182,20 @@ struct TrainPage: View {
             guard (try? await start()) != nil else { return }
             openWorkout()
         }
+    }
+}
+
+extension TrainPlace {
+    /// What START keeps clear of at the foot of an iPhone's page: the bar with
+    /// the player's Health, or the one of a workout that was shrunk.
+    func footInset(_ store: LiveWorkoutStore) -> CGFloat {
+        PhoneShellOverlayLayout.resourceOverlap + 6 + max(0, (store.workout == nil ? 0 : barHeight) - PhoneShellOverlayLayout.resourceHeight)
+    }
+
+    /// The list as TRAIN has it: what is planned for today is ticked, or else the routine left longest.
+    func chooser(_ store: LiveWorkoutStore, _ forecast: XPForecastPhoneStore?, _ home: TrainHomePayload) -> ChooserModel {
+        ChooserModel(way: .training, home: home, library: forecast?.libraryForToday, past: forecast?.pastSessions, ticked: ticked, search: search,
+                     newIDs: store.newRoutineIDs, now: store.now, calendar: forecast?.calendar ?? XPForecastCalendar(timeZone: .current))
     }
 }
 

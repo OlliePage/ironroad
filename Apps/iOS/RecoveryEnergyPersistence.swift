@@ -300,14 +300,7 @@ actor RecoveryEnergyPersistence {
             .appendingPathComponent("energy-\(Self.scopeToken(scope)).json")
     }
 
-    static func scopeToken(_ value: String) -> String {
-        var hash: UInt64 = 14_695_981_039_346_656_037
-        for byte in value.utf8 {
-            hash ^= UInt64(byte)
-            hash &*= 1_099_511_628_211
-        }
-        return String(hash, radix: 16)
-    }
+    static func scopeToken(_ value: String) -> String { PlayerTraces.token(value) }
 }
 
 /// Acknowledges only the facts captured by the successful PUT. Bookkeeping

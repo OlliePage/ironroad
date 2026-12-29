@@ -10,8 +10,10 @@ import UIKit
 enum RunRecording {
     /// For Apple opening the app again after a crash, before any page is up.
     private(set) static weak var current: LiveRun?
-    /// The gym machine a row is joined to. It has no radio until its list is opened.
+    /// The gym machine a workout is joined to. It has no radio until its list is opened.
     private(set) static var machine: MachineSession?
+    /// Which medals run along was changed here. The Watch runs with the same ones.
+    private(set) static var medalsSwitched: () -> Void = {}
 
     /// An iPad is propped up beside a treadmill, not carried.
     static var measures: Bool { UIDevice.current.userInterfaceIdiom == .phone }
@@ -23,25 +25,26 @@ enum RunRecording {
         heart.strap = strap
         let machine = MachineSession(link: machineLink(), known: KnownMachines(), log: MachineRawLogFile())
         self.machine = machine
+        medalsSwitched = { [weak settings] in settings?.sendConfigurationToWatch() }
         let run = LiveRun(.init(
             client: { settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) } },
             scope: { settings.accountScope },
             recorder: recorder,
             distance: { kind, file in
-                if kind.isOnRowingMachine, machine.isHeld {
+                if kind.machine != nil, machine.isHeld(for: kind.machine) {
                     machine.record(besideRoute: file)
                     return machine
                 }
                 return kind.isMeasured && measures ? GPSDistanceSource(routeFile: file, activity: kind.activity) : nil
             },
-            rejoin: { machine.resume($0) },
+            rejoin: { machine.resume($0, for: $1) },
             heart: { heart },
             heartReference: { cardio.maximumHeartRate.map { .init(maximumHeartRate: $0, restingHeartRate: cardio.restingHeartRate) } },
             prepare: { kind in
                 await recorder.ask(for: kind)
                 if kind.isMeasured, measures { await GPSDistanceSource.ask() }
             },
-            timeAlert: LocalRestAlert(request: TimeAlert.request, category: TimeAlert.category), askForAlerts: askForAlerts, timeIsUp: { ring() },
+            timeAlert: LocalRestAlert(request: TimeAlert.request, category: TimeAlert.category), askForAlerts: askForAlerts, timeIsUp: { ring() }, passed: { tap(for: $0) },
             claim: { inbox.claimResult(workoutID: $0) }, release: { inbox.releaseClaim(workoutID: $0) },
             trial: .shared))
         current = run
@@ -60,6 +63,18 @@ enum RunRecording {
     private static func ring() {
         guard UIApplication.shared.applicationState != .background else { return }
         AudioServicesPlayAlertSound(1007)
+    }
+
+    /// Heavy and twice when the ghost goes past the player, and once and light when they go past it. Away from the screen the panel's alert does it.
+    private static func tap(for turn: GhostTurn) {
+        guard UIApplication.shared.applicationState == .active else { return }
+        guard turn == .itPassed else { return UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+        let heavy = UIImpactFeedbackGenerator(style: .heavy)
+        heavy.impactOccurred()
+        Task {
+            try? await Task.sleep(for: .milliseconds(220))
+            heavy.impactOccurred()
+        }
     }
 }
 

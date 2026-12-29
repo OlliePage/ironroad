@@ -112,6 +112,26 @@ public enum PrayerCredit {
     }
 }
 
+// MARK: - A day's finds
+
+extension PrayerCredit {
+    /// How much of a sitting's draw its day has not had yet, from 0 to 1. All
+    /// of a London day's sittings share one set of finds, so that three of ten
+    /// minutes find no more than one of thirty. `drawnXP` is what the day's
+    /// other sittings were already drawn for.
+    ///
+    /// Every row of the chest and the clue scroll grows with the XP and stops
+    /// at `GearDropTable.fullSizeBaseXP`, so a sitting's share of the way there
+    /// is its share of every chance. The Barbell and the pilot's gear grow far
+    /// beyond a day of sitting, and a pet goes by all the XP a skill has had:
+    /// for those, short sittings never found more.
+    public static func undrawnShare(ofSittingXP xp: Double, afterDrawing drawnXP: Double) -> Double {
+        let full = GearDropTable.fullSizeBaseXP
+        guard xp > 0, drawnXP.isFinite, drawnXP >= 0 else { return xp > 0 ? 1 : 0 }
+        return (min(drawnXP + xp, full) - min(drawnXP, full)) / min(xp, full)
+    }
+}
+
 // MARK: - Every device's sittings together
 
 extension PrayerCredit {

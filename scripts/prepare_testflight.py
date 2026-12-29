@@ -6,6 +6,7 @@ All relocatable output stays on the approved SSD. Xcode account signing may
 contact Apple. The explicit upload mode uses an existing private API key.
 """
 import argparse
+import fnmatch
 import json
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timezone
@@ -47,6 +48,17 @@ BUNDLES = {
 }
 # Only a developer build uses these; project.yml leaves them out of a Release build.
 DEVELOPER_FOLDERS = ('Bakes', 'DemoFixtures')
+DEVELOPER_FILES = ('AvatarProof*', 'forecast-20*.json')
+# What a key looks like: its name, a few bytes that are quick to look for, and its whole shape.
+# The app says "IRONROAD1." and "irk1_" itself, so only something long enough to be a key counts.
+KEY_SHAPES = (
+    ('a setup code', b'IRONROAD1.', rb'IRONROAD1\.[A-Za-z0-9_-]{40,}'),
+    ("a player's own key", b'irk1_', rb'irk1_[A-Za-z0-9_-]{16,}'),
+    ('a private key', b'PRIVATE KEY-----', rb'-----BEGIN [A-Z ]*PRIVATE KEY-----\s+[A-Za-z0-9+/]{40,}'),
+    ('a Fly token', b'FlyV1 ', rb'FlyV1 [A-Za-z0-9+/=_,-]{20,}'),
+    ('a Fly token', b'fm2_', rb'fm2_[A-Za-z0-9+/=_-]{20,}'),
+    ("the server's keys", b'Key"', rb'"(?:readKey|appWriteKey|notificationWriteKey|watchKey)"\s*:\s*"[^"]+"'),
+)
 
 
 def build_number(value):
@@ -103,9 +115,11 @@ def check_storage(minimum_free=MINIMUM_FREE):
         raise UpdateError('Insufficient external space for TestFlight (60 GiB required for native preparation).')
 
 
-def export_options():
+def export_options(for_friends=False):
+    # Apple never lets an internal-only build out to a tester outside the team, so an ordinary
+    # release cannot reach a friend by mistake.
     return dict(method='app-store-connect', destination='export', signingStyle='automatic',
-                teamID=TEAM, testFlightInternalTestingOnly=True,
+                teamID=TEAM, testFlightInternalTestingOnly=not for_friends,
                 manageAppVersionAndBuildNumber=False, uploadSymbols=True)
 
 
@@ -131,7 +145,55 @@ def signed_entitlements(bundle):
     return plistlib.loads(captured_command(['codesign', '--display', '--entitlements', ':-', bundle], timeout=30))
 
 
-def audit(app, revision, number, *, distribution=False, signed=signed_entitlements):
+def refuse_keys(app):
+    """Whoever holds the app holds what is in it, so no file of it may hold a key. Says which file
+    and what kind, and never the key."""
+    for path in sorted(app.rglob('*')):
+        if not path.is_file() or path.is_symlink():
+            continue
+        data = path.read_bytes()
+        for name, sign, shape in KEY_SHAPES:
+            if sign in data and re.search(shape, data):
+                raise UpdateError(f'App contains {name}: {path.relative_to(app)}')
+
+
+def require_privacy_policy(info):
+    """Apple wants the policy at a public address for a build outside the team."""
+    if not re.fullmatch(r'https://[^\s/]+\.[^\s]+', str(info.get('IronroadPrivacyPolicy') or '').strip()):
+        raise UpdateError('Friends can have no build until the privacy policy is public: publish it, and put its '
+                          'address in project.yml at IronroadPrivacyPolicy.')
+
+
+def check_source(source, for_friends=False):
+    """Before the archive, in under a second: what `audit` would otherwise refuse after it.
+
+    Xcode copies every file on a target's lists but those that EXCLUDED_SOURCE_FILE_NAMES names."""
+    project = source / 'Ironroad.xcodeproj/project.pbxproj'
+    read = subprocess.run(['plutil', '-convert', 'json', '-o', '-', project], capture_output=True)
+    if read.returncode:
+        raise UpdateError('Could not read the Xcode project: ' + str(project))
+    objects = json.loads(read.stdout)['objects']
+    def matches(name, patterns):
+        return any(fnmatch.fnmatchcase(name, pattern) for pattern in patterns)
+    for target in objects.values():
+        if target['isa'] != 'PBXNativeTarget' or '.bundle.' in target['productType']:
+            continue
+        release = next(objects[each] for each in objects[target['buildConfigurationList']]['buildConfigurations']
+                       if objects[each]['name'] == 'Release')
+        left_out = release['buildSettings'].get('EXCLUDED_SOURCE_FILE_NAMES', '').split()
+        for phase in (objects[each] for each in target['buildPhases']):
+            if phase['isa'] not in ('PBXResourcesBuildPhase', 'PBXCopyFilesBuildPhase'):
+                continue
+            for item in phase['files']:
+                name = Path(objects.get(objects[item].get('fileRef'), {}).get('path', '')).name
+                if matches(name, DEVELOPER_FILES + DEVELOPER_FOLDERS) and not matches(name, left_out):
+                    raise UpdateError(f"A release would carry {name} in {target['name']}, which only a developer build "
+                                      'uses. Name it in project.yml at EXCLUDED_SOURCE_FILE_NAMES.')
+    if for_friends:
+        require_privacy_policy(plistlib.loads((source / 'Apps/iOS/Info.plist').read_bytes()))
+
+
+def audit(app, revision, number, *, distribution=False, signed=signed_entitlements, for_friends=False):
     if any(path.name == 'BundledWorlds.json' or path.name.startswith('.env')
            or path.suffix.lower() in {'.p8', '.p12', '.pfx', '.key', '.xctest'}
            for path in app.rglob('*')):
@@ -139,6 +201,10 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
     for folder in DEVELOPER_FOLDERS:
         if (app / folder).exists():
             raise UpdateError(f'App contains {folder}, which only a developer build uses.')
+    for pattern in DEVELOPER_FILES:
+        for path in app.rglob(pattern):
+            raise UpdateError(f'App contains {path.relative_to(app)}, which only a developer build uses.')
+    refuse_keys(app)
     actual = {str(path.relative_to(app)) for pattern in ('*.app', '*.appex') for path in app.rglob(pattern)}
     if actual != set(BUNDLES) - {''}:
         raise UpdateError('Embedded app/extension inventory differs from the six expected bundles.')
@@ -173,6 +239,9 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
         if relative == 'Watch/Ironroad.app' and (not str(info.get('NSLocationWhenInUseUsageDescription') or '').strip()
                                                 or 'location' not in (info.get('UIBackgroundModes') or [])):
             raise UpdateError('A run\'s route is not switched on in the Watch app: location.')
+        # Apple asks for it of an app that taps the wrist during a workout.
+        if relative == 'Watch/Ironroad.app' and 'audio' not in (info.get('UIBackgroundModes') or []):
+            raise UpdateError('Taps with the wrist down are not switched on in the Watch app: audio.')
         if not relative.startswith('Watch/') and keeps_awake:
             raise UpdateError('Only a Watch app may have workout-processing: ' + identifier)
         if not relative.startswith('Watch/') and info.get('UIDeviceFamily') != [1, 2]:
@@ -182,6 +251,8 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
                 if not isinstance(info.get(key), str) or not info[key].strip():
                     raise UpdateError(f'Missing Health purpose string: {identifier} {key}')
         if identifier == MAIN_ID:
+            if for_friends:
+                require_privacy_policy(info)
             if any(words in info['NSHealthUpdateUsageDescription'] for words in ('only reads', 'never changes your records')):
                 raise UpdateError('The Health purpose string says Ironroad only reads, and it saves lifts and runs.')
             if not str(info.get('NSLocationWhenInUseUsageDescription') or '').strip():
@@ -220,7 +291,7 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
                 raise UpdateError('Watch shared Keychain group missing: ' + identifier)
         records.append(identifier)
     return dict(version=version, buildNumber=number, revision=revision,
-                bundles=records, productionPushVerified=distribution)
+                bundles=records, productionPushVerified=distribution, forFriends=for_friends)
 
 
 def logged_command(arguments, **kwargs):
@@ -233,7 +304,8 @@ def storage_snapshot(run):
                 internalFreeBytes=shutil.disk_usage('/').free)
 
 
-def prepare(run, number, execute=logged_command, inspect=audit, *, gate=None, resume=False):
+def prepare(run, number, execute=logged_command, inspect=audit, *, gate=None, resume=False,
+            for_friends=False):
     """Only local export. Every externally signed product is audited after export.
 
     `gate(source, revision, cancel)` is the release test gate. It runs beside the archive build and
@@ -243,7 +315,8 @@ def prepare(run, number, execute=logged_command, inspect=audit, *, gate=None, re
         prior = json.loads((run / 'receipt.json').read_text())
         shutil.copyfile(run / 'receipt.json', run / 'receipt-before-resume.json')
     receipt = dict(phase='starting', buildNumber=prior.get('buildNumber', number), uploadPerformed=False, directory=str(run),
-                   storageBefore=storage_snapshot(run))
+                   forFriends=for_friends, storageBefore=storage_snapshot(run))
+    audience = dict(for_friends=True) if for_friends else {}
     if prior.get('revision'):
         receipt['revision'] = prior['revision']
     if prior.get('archiveSHA256'):
@@ -286,6 +359,7 @@ def prepare(run, number, execute=logged_command, inspect=audit, *, gate=None, re
         if (source / 'Secrets').exists() or (source / '.env').exists():
             raise UpdateError('Clean archive source unexpectedly contains local credentials.')
         execute([source / 'scripts/regenerate-project.sh', '--check'], cwd=source)
+        check_source(source, for_friends)
         for name in ('DerivedData', 'packages', 'module-cache'):
             (run / name).mkdir(exist_ok=resume)
         PACKAGE_CACHE.mkdir(parents=True, exist_ok=True)
@@ -319,11 +393,11 @@ def prepare(run, number, execute=logged_command, inspect=audit, *, gate=None, re
                 raise
             phase('auditing archive')
         app = run / 'Ironroad.xcarchive/Products/Applications/Ironroad.app'
-        inspect(app, revision, number)
+        inspect(app, revision, number, **audience)
         if not export_retry:
             checkpoint = tree_digest(run / 'Ironroad.xcarchive')
         options = run / 'ExportOptions.plist'
-        options.write_bytes(plistlib.dumps(export_options()))
+        options.write_bytes(plistlib.dumps(export_options(for_friends)))
         phase('exporting', archiveSHA256=checkpoint)
         execute(['xcodebuild', '-exportArchive', '-archivePath', run / 'Ironroad.xcarchive',
                  '-exportPath', run / 'export', '-exportOptionsPlist', options,
@@ -337,9 +411,11 @@ def prepare(run, number, execute=logged_command, inspect=audit, *, gate=None, re
         apps = list((extracted / 'Payload').glob('*.app'))
         if len(apps) != 1:
             raise UpdateError('Expected exactly one exported phone app.')
-        result = inspect(apps[0], revision, number, distribution=True)
+        result = inspect(apps[0], revision, number, distribution=True, **audience)
         phase('prepared', audit=result, archive=str(run / 'Ironroad.xcarchive'), ipa=str(ipas[0]),
-              nextAction='Owner uploads the same archive with Xcode Organizer: TestFlight Internal Only; preserve version/build.')
+              nextAction='Owner uploads the same archive with Xcode Organizer: '
+                         + ('App Store Connect, not Internal Only' if for_friends else 'TestFlight Internal Only')
+                         + '; preserve version/build.')
     except BaseException as error:
         phase('failed', failedPhase=receipt.get('phase'), error=str(error))
         raise
@@ -364,6 +440,8 @@ def main(argv=None):
                         help='upload: build and test now, but send nothing to Apple until this release\'s server is live')
     parser.add_argument('--skip-app-check', metavar='REASON',
                         help='upload: leave out the simulator tests, for a recorded reason such as a broken simulator')
+    parser.add_argument('--for-friends', action='store_true',
+                        help='prepare or upload: a build that Ollie may also give to friends. It is given to nobody here.')
     parser.add_argument('--build-number', help='New integer checked against App Store Connect; prompts by default.')
     args = parser.parse_args(argv)
     try:
@@ -373,6 +451,8 @@ def main(argv=None):
             raise UpdateError('--after-server and --skip-app-check are available only with upload.')
         if args.skip_app_check is not None and not args.skip_app_check.strip():
             raise UpdateError('--skip-app-check needs a reason.')
+        if args.for_friends and args.mode not in ('prepare', 'upload'):
+            raise UpdateError('--for-friends is available only with prepare and upload.')
         if args.mode == 'trim':
             if args.build_number or args.resume:
                 raise UpdateError('trim takes only --apply.')
@@ -388,7 +468,8 @@ def main(argv=None):
                 raise UpdateError('Upload selects a new build number automatically; timeout must be positive.')
             import testflight_upload
             return testflight_upload.main(sys.modules[__name__], args.resume, timeout=args.processing_timeout,
-                                          after_server=args.after_server, skip_app_check=args.skip_app_check)
+                                          after_server=args.after_server, skip_app_check=args.skip_app_check,
+                                          for_friends=args.for_friends)
         if args.resume:
             raise UpdateError('--resume is available only with upload.')
         number = build_number(args.build_number or input('New App Store Connect build number: ').strip())
@@ -403,7 +484,7 @@ def main(argv=None):
         print('Local archive/export only. Automatic signing may contact Apple through your Xcode account.')
         with (run / 'prepare.log').open('a', buffering=1) as log:
             with redirect_stdout(RunOutput(sys.stdout, log)), redirect_stderr(RunOutput(sys.stderr, log)):
-                prepare(run, number)
+                prepare(run, number, for_friends=args.for_friends)
         print('Prepared; not uploaded. Receipt:', run / 'receipt.json')
         return 0
     except (UpdateError, OSError, ValueError, subprocess.SubprocessError, EOFError) as error:

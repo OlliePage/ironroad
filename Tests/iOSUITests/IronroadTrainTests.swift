@@ -38,7 +38,7 @@ final class IronroadTrainTests: XCTestCase {
     private func startWorkout() {
         // A tap on the tab of the page in front closes it.
         if !element("train.page").exists { tap("phone.navigation.train") }
-        tap("train.start")
+        tap("chooser.press")
         XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10), "START did not open the workout")
     }
 
@@ -121,7 +121,7 @@ final class IronroadTrainTests: XCTestCase {
         waitForRows(6, "still there")
         tap("train.next-exercise")
         waitForRows(0, "the next exercise")
-        app.descendants(matching: .any).matching(identifier: "train.exercise").element(boundBy: 0).tap()
+        app.descendants(matching: .any)["train.exercise.finished"].firstMatch.tap()
         waitForRows(6, "opened again")
         XCTAssertFalse(app.buttons["train.next-exercise"].waitForNonExistence(timeout: 3), "It went on by itself")
         app.buttons.matching(identifier: "train.correct").element(boundBy: 5).tap()
@@ -209,10 +209,10 @@ final class IronroadTrainTests: XCTestCase {
         }
         tap("train.discard.keep")
         tap("train.finish.save")
-        words("train.finish.note", are: "Sends when there is signal")
+        words("train.finish.note", are: "1 workout not sent yet. It goes when there is signal.")
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2)
-        words("train.finish.note", are: "Sends when there is signal")
+        words("train.finish.note", are: "1 workout not sent yet. It goes when there is signal.")
         photograph("finish-saved-turned")
         done()
         tap("phone.navigation.adventure-log")
@@ -237,14 +237,13 @@ final class IronroadTrainTests: XCTestCase {
         return words.map { $0.filter { !"\u{2060}\u{FFFC}".contains($0) } }
     }
 
-    /// The routine with a comma in its own name, chosen into the card.
+    /// The routine with a comma in its own name, ticked.
     private func chooseTheLongName(_ name: String) {
         if !element("train.page").exists { tap("phone.navigation.train") }
-        XCTAssertTrue(element("train.routine.shoulders").waitForExistence(timeout: 20))
-        tap("train.routine.shoulders")
+        app.routineRow("shoulders").tap()
         XCTAssertTrue(wordsWithDrawnCommas().contains("Shoulders Arms and a Bit of Core"))
         photograph(name)
-        tap("train.routine.push-a")
+        app.routineRow("push-a").tap()
     }
 
     func testChoosingARoutineOnIPadMovesNothing() throws {
@@ -252,11 +251,12 @@ final class IronroadTrainTests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         launch()
         chooseTheLongName("ipad-long-name")
+        for id in ["pull-b", "push-a"] { app.routineRow(id).tap() }
         // Another routine changes the card beside the list, and moves nothing in the list.
-        let rows = { ["push-a", "pull-b", "legs", "shoulders"].map { self.element("train.routine.\($0)").frame } }
+        let rows = { ["push-a", "pull-b", "legs", "shoulders"].map { self.element("chooser.row.routine.\($0)").frame } }
         let stood = rows()
         for (id, name) in [("shoulders", "Shoulders"), ("pull-b", "Pull B"), ("push-a", "Push A")] {
-            tap("train.routine.\(id)")
+            tap("chooser.row.routine.\(id)")
             XCTAssertTrue(app.staticTexts["train.card.title"].label.hasPrefix(name), name)
             XCTAssertEqual(rows(), stood, "Choosing \(name) moved the list")
             XCTAssertFalse(element("train.workout").exists, "Choosing \(name) started it")

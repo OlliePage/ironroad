@@ -32,6 +32,7 @@ extension WatchTrain {
                     await hub.reread([.history, .skills, .results])
                 }
             },
+            read: { try? await keys.client?.workout(id: $0) },
             obstacle: { keys.obstacle },
             askForKey: { await keys.ask() }))
         train.run = WatchRun.live(settings: settings, notifications: notifications, hub: hub, session: session, keys: keys,
@@ -68,7 +69,8 @@ extension WatchRun {
             obstacle: { keys.obstacle },
             sendRecord: record.send,
             isLifting: isLifting,
-            healthIsOff: { WatchWorkoutSession.isRefused }), session: session, live: .init(
+            healthIsOff: { WatchWorkoutSession.isRefused },
+            medals: { settings.medalSwitches?.medals($0) ?? [] }), session: session, live: .init(
             client: { keys.client },
             scope: { settings.accountScope },
             recorder: recorder,

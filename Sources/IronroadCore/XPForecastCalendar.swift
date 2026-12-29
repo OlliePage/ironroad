@@ -92,17 +92,19 @@ public struct XPForecastCalendar: Sendable {
     }
 
     /// How a day tile reads. A day is done once something finished on it and
-    /// nothing is still ahead on it, and then shows only what was earned. A
-    /// past day with a plan that never happened is a plain past day.
+    /// nothing is still ahead on it, and then shows only what was earned. A past
+    /// day whose plan was not done is missed, and stays so
+    /// (docs/product/2026-12-28-no-soft-landings.md).
     public enum DayState: Sendable, Equatable {
         case done
+        case missed
         case past
         case planned
         case free
     }
 
-    public func state(of day: Day, today: Date, hasActual: Bool, plannedCount: Int) -> DayState {
-        guard canPlan(day, today: today) else { return hasActual ? .done : .past }
+    public func state(of day: Day, today: Date, hasActual: Bool, plannedCount: Int, missedCount: Int = 0) -> DayState {
+        guard canPlan(day, today: today) else { return hasActual ? .done : missedCount > 0 ? .missed : .past }
         if plannedCount > 0 { return .planned }
         return hasActual ? .done : .free
     }

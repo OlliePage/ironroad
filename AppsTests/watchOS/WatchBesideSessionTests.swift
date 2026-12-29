@@ -54,10 +54,10 @@ private final class HelpingBench {
     }
 
     /// The iPhone says how its workout stands.
-    func hear(id: String = HelpingBench.id, rest: BesideState.Rest? = nil, records: Int = 0, overtakes: Int = 0, ended: Bool = false) {
+    func hear(id: String = HelpingBench.id, rest: BesideState.Rest? = nil, records: Int = 0, overtakes: Int = 0, overtaken: Int? = nil, ended: Bool = false) {
         revision += 1
         session.hear(BesideState(workoutID: id, revision: revision, kind: .lift, startedAt: WatchTrainPractice.instant, rest: rest, next: "Bench Press",
-                                 records: records, overtakes: overtakes, ended: ended))
+                                 records: records, overtakes: overtakes, overtaken: overtaken, ended: ended))
     }
 
     func helping() async throws {
@@ -136,6 +136,29 @@ struct WatchBesideSessionTests {
         await refused.settle()
         #expect(!wasAllowed && !refused.helper.isHelping && refused.session.mirrored == 0)
         #expect(refused.session.discarded == 1 && refused.session.finished == 0)
+    }
+
+    @Test("Health's question is open for two minutes: once it is answered the iPhone is found, and the heart has its thirty seconds from then")
+    func slowQuestion() async throws {
+        let bench = HelpingBench()
+        bench.session.whileAsked = { await bench.pass(120) }
+        try await bench.helping()
+        #expect(bench.session.mirrored == 1 && bench.helper.state?.workoutID == HelpingBench.id)
+        #expect(!bench.helper.heartIsMissing(at: bench.now + 29) && bench.helper.heartIsMissing(at: bench.now + 30))
+    }
+
+    @Test("Apple never says whether the iPhone has the session: the Watch looks again, and goes by itself if it hears nothing")
+    func silentMirror() async throws {
+        let bench = HelpingBench()
+        bench.session.mirrorIsSilent = true
+        let asking = Task { await bench.helper.asked(nil) }
+        defer { asking.cancel() }
+        for _ in 0..<400 where bench.session.mirrored == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(bench.helper.isHelping && bench.session.mirrored == 1)
+        await bench.pass(15.1)
+        #expect(bench.session.mirrored == 2)
+        await bench.pass(885)
+        #expect(!bench.helper.isHelping && bench.session.discarded == 1 && bench.session.finished == 0)
     }
 
     @Test("Closed in the middle, the app opens again and throws away what was left. It does not touch a workout of the player's own")
@@ -266,7 +289,22 @@ struct WatchBesideSessionTests {
         #expect(bench.haptics.isEmpty)
     }
 
-    @Test("A record and an overtake are each felt once, and those from before it joined are not")
+    @Test("The iPhone's own notice of a rest is silent here only where this Watch taps for that rest")
+    func iPhonesNotice() async throws {
+        let bench = HelpingBench()
+        await bench.train.becameActive()
+        // Not helping, or helping and out of reach since before the rest: the notice is the only word of it.
+        #expect(!bench.train.taps(for: RestAlert.category, at: bench.now))
+        try await bench.helping()
+        #expect(!bench.train.taps(for: RestAlert.category, at: bench.now))
+        bench.hear(rest: .init(startedAt: bench.now, endsAt: bench.now + 60))
+        await bench.pass(60.1)
+        #expect(bench.haptics == [.restOver] && bench.train.taps(for: RestAlert.category, at: bench.now))
+        // It never hears how long a run was to be.
+        #expect(!bench.train.taps(for: TimeAlert.category, at: bench.now))
+    }
+
+    @Test("A record, going past and being passed are each felt once, and those from before it joined are not")
     func records() async throws {
         let bench = HelpingBench()
         _ = await bench.helper.asked(nil)
@@ -275,6 +313,8 @@ struct WatchBesideSessionTests {
         bench.hear(records: 4, overtakes: 1)
         bench.hear(records: 4, overtakes: 3)
         #expect(bench.haptics == [.record, .overtake])
+        bench.hear(records: 4, overtakes: 3, overtaken: 90)
+        #expect(bench.haptics == [.record, .overtake, .overtaken])
     }
 
     // MARK: - The heart
@@ -295,6 +335,38 @@ struct WatchBesideSessionTests {
         #expect(bench.pulses.map(\.beatsPerMinute) == [118, 120] && bench.helper.pulse(at: bench.now) == 120)
         await bench.pass(11)
         #expect(bench.helper.pulse(at: bench.now) == nil)
+    }
+
+    @Test("The five zones add up to the clock, and a Watch that came late counts from when it came", arguments: [0.0, 600.0])
+    func zones(late: Double) async throws {
+        let bench = HelpingBench()
+        bench.practice.heartReference = WatchHeartReference(maximum: 180, resting: 55)
+        _ = await bench.helper.asked(WorkoutRecordingKind(activity: .rowing, isIndoor: true))
+        bench.session.hear(BesideState(workoutID: HelpingBench.id, kind: .row, startedAt: bench.now - late, metres: 400, race: .init(metresPerSecond: 4)))
+        await bench.settle()
+        for beats in [106, 134, 147, 158] {
+            await bench.beat(beats)
+            await bench.pass(20)
+        }
+        let seconds = bench.helper.zoneSeconds(at: bench.now), clock = try #require(bench.helper.state).activeSeconds(at: bench.now)
+        #expect(clock == late + 80 && abs(seconds.reduce(0, +) - 80) < 0.01)
+        // Each heart rate's time is in its own zone, not in the one before it.
+        #expect(seconds.map { $0.rounded() } == [20, 20, 20, 20, 0])
+        #expect(bench.helper.road.instant(at: bench.now)?.you == 412)
+        bench.hear(ended: true)
+        #expect(bench.helper.road.instant(at: bench.now) == nil)
+    }
+
+    @Test("A beat that is handed over late begins its zone at its own second")
+    func lateBeat() async throws {
+        let bench = HelpingBench()
+        try await bench.helping()
+        await bench.beat(110)
+        await bench.pass(20)
+        bench.session.latest = WatchPulse(beatsPerMinute: 170, at: bench.now)
+        bench.practice.now += 40
+        await bench.settle()
+        #expect(bench.helper.zoneSeconds(at: bench.now) == [20, 0, 0, 40, 0])
     }
 
     @Test("With no leave to read the heart it helps all the same: clock, rest, and the word that there is none")

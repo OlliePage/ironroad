@@ -68,8 +68,15 @@ private struct PadDiaryList: View {
                         }
                         .frame(height: 22)
                         .padding(.trailing, 2)
-                        .padding(.bottom, 8)
+                        if let score = DiariesPresentation.score(book) {
+                            AchievementScoreView(row: score, size: PadPanes.Size.body, small: PadPanes.Size.small)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 9)
+                                .stoneSurface(PadDiaryInk.tile, border: IronroadStyle.phoneBronze.opacity(0.35),
+                                              cornerRadius: 7, seed: 3_440)
+                        }
                     }
+                    .padding(.bottom, 8)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headHeight = $0 }
                     ForEach(rows) { row in
                         PadDiaryTile(row: row, isShown: row.id == shown, joins: !layout.isStacked) { place.open(row.id) }

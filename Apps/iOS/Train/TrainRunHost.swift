@@ -26,6 +26,9 @@ protocol RunSource: AnyObject, Observable {
     var win: MedalWin? { get }
     var owesClimb: Bool { get }
     func climbStarted()
+    /// The winner's page of a saved run's race is still to be shown.
+    var owesRace: Bool { get }
+    func raceSeen()
     var actions: RunActions { get }
     /// The last change is not on the disk, or the disk could not be read.
     var problem: String? { get }
@@ -36,27 +39,55 @@ protocol RunSource: AnyObject, Observable {
     /// What joins a gym machine. Nil where nothing can.
     var machine: MachineSession? { get }
     var race: RaceActions { get }
-    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async
+    /// Metres on the machine that may be somebody else's, which only the player can say (`LiveRun.unclaimed`).
+    var unclaimed: Double? { get }
+    func say(isOurs: Bool)
+    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], planID: String?) async
+    /// The guided list, from its first.
+    func startStretches() async
     func answer(_ answer: ActivityAnswer)
     /// Reads the run before this one.
     func readBefore() async
     /// Follows a saved run to its result.
     func settle() async
     var settles: String { get }
+    /// Where this run's route is kept on this device, whether there is one yet or not.
+    var routeFile: URL? { get }
 }
 
 extension RunSource {
     var win: MedalWin? { nil }
     var owesClimb: Bool { false }
     func climbStarted() {}
+    var owesRace: Bool { false }
+    func raceSeen() {}
     var problem: String? { nil }
     var settles: String { "" }
+    var routeFile: URL? { nil }
     var measures: Bool { true }
     var race: RaceActions { RaceActions() }
     func runsToRace(_ activity: ActivityType) -> RunsToRace? { nil }
     var machine: MachineSession? { nil }
+    func startStretches() async {}
+    var unclaimed: Double? { nil }
+    func say(isOurs: Bool) {}
     func readBefore() async {}
     func settle() async {}
+}
+
+/// What a run shows: its road, its map or its figures alone.
+enum RunView: String {
+    case road, map, figures
+
+    private static let key = "ironroad.train.run-view"
+
+    /// The one used last. Before there was a map, only whether it was the road was kept.
+    static func kept(in defaults: UserDefaults) -> RunView {
+        if let view = defaults.string(forKey: key).flatMap(RunView.init(rawValue:)) { return view }
+        return defaults.object(forKey: "ironroad.train.run-shows-road") as? Bool == false ? .figures : .road
+    }
+
+    func keep(in defaults: UserDefaults) { defaults.set(rawValue, forKey: Self.key) }
 }
 
 /// What is open of a run: the page before START, and the run itself.
@@ -65,41 +96,92 @@ final class RunDesk {
     /// Nil where nothing can record one. There is then no way in.
     var source: (any RunSource)?
     var aim = RunAim() {
-        // One machine takes one app, so it is not kept for a run.
-        didSet { if !aim.kind.isOnRowingMachine { source?.machine?.letGo() } }
+        // One machine takes one app, so it is not kept for anything else.
+        didSet { if aim.kind.machine != oldValue.kind.machine { source?.machine?.letGo() } }
     }
+    /// Stretch is what is chosen, and not `aim`.
+    private(set) var isStretching = false
     private(set) var isSettingUp = false
     /// The page's question or panel is open from the first (contract).
     @ObservationIgnored var isChoosing = false
     /// So is History, in this order.
     @ObservationIgnored var history: RunHistoryList.Order?
-    /// Whether a run shows its road or its numbers. It opens on the one used last.
-    var showsRoad = UserDefaults.standard.object(forKey: "ironroad.train.run-shows-road") as? Bool ?? true {
-        didSet { defaults.set(showsRoad, forKey: "ironroad.train.run-shows-road") }
+    /// So is the list of machines.
+    @ObservationIgnored var findsMachine = false
+    /// It opens on the one used last.
+    var view = RunView.kept(in: .standard) { didSet { view.keep(in: defaults) } }
+    /// Where there is no map its choice stays in mind, and the road is shown.
+    var showsRoad: Bool {
+        get { view != .figures }
+        set { view = newValue ? .road : .figures }
     }
+    @ObservationIgnored let map = RunMap()
     /// Those to race, by what is done. They are read again at every set-up.
     @ObservationIgnored private var toRace: [ActivityType: RunsToRace] = [:]
     @ObservationIgnored private var isStarting = false
     /// What was set before has been read. Until then `aim` is nobody's choice, and may not be kept.
     @ObservationIgnored private var hasRead = false
     @ObservationIgnored private let defaults = UserDefaults.standard
+    /// Today's plan that `aim` was set from. It is that one's for as long as it is the same exercise.
+    @ObservationIgnored private var plan: TrainPlannedToday?
+    /// RACE IT AGAIN was pressed on the finish. Its page opens as the finish is left.
+    private(set) var again: Rematch?
     /// Whether the server lets this player join a machine.
     var offersMachines = false
 
     var isOpen: Bool { isSettingUp || source?.stage != nil }
 
     /// The page of one exercise, over everything.
-    func setUp(_ kind: WorkoutRecordingKind) {
+    func setUp(_ kind: WorkoutRecordingKind, plan: TrainPlannedToday? = nil) {
         guard source != nil else { return }
         toRace = [:]
-        choose(kind)
+        choose(kind, plan: plan)
         isSettingUp = true
     }
 
-    /// The same exercise beside the list. Each opens at what was set for it last.
-    func choose(_ kind: WorkoutRecordingKind) {
+    /// The run done at `date` is the one to race, where it can be.
+    func race(from date: Date) {
+        guard hasGhosts, let runs, let run = runs.runs.first(where: { abs($0.startedAt.timeIntervalSince(date)) < 1 }) else { return }
+        runs.pick(run)
+    }
+
+    /// The next one is against the same ghost and as far.
+    func raceAgain(_ body: RunBody, against result: RaceResult) {
+        let next = Rematch(body, against: result)
+        runs(for: body.kind)?.raceAgain(next)
+        again = next
+    }
+
+    /// The finish has been left.
+    func openAgain() {
+        guard let next = again else { return }
+        again = nil
+        setUp(next.kind)
+    }
+
+    /// The same exercise beside the list. Each opens at what was set for it last,
+    /// or at what is planned for today. A race to be run again is as far as it was.
+    func choose(_ kind: WorkoutRecordingKind, plan: TrainPlannedToday? = nil) {
         openLast()
+        isStretching = false
         aim.kind = kind
+        self.plan = plan
+        let again = runs(for: kind)?.rematch.flatMap { $0.kind == kind ? $0.target : nil }
+        if let target = plan?.exercise?.target ?? again { aim.target = target }
+    }
+
+    /// Stretch, over everything.
+    func setUpStretches() {
+        guard source != nil else { return }
+        chooseStretches()
+        isSettingUp = true
+    }
+
+    /// The same beside the list.
+    func chooseStretches() {
+        openLast()
+        isStretching = true
+        source?.machine?.letGo()
     }
 
     /// The exercise that was done last, until another is chosen.
@@ -108,16 +190,16 @@ final class RunDesk {
         (aim, hasRead) = (.kept(in: defaults), true)
     }
 
-    /// Only what is drawn on its way can be raced, and only by what measures it: what goes along, or a rowing machine that is joined.
+    /// Only what is drawn on its way can be raced, and only by what measures it: what goes along, or a machine that is joined.
     var hasGhosts: Bool {
         guard runs != nil else { return false }
-        if aim.kind.isOnRowingMachine { return machine?.isHeld == true }
+        if let kind = aim.kind.machine { return machine?.isHeld(for: kind) == true && aim.kind.hasRoad }
         return source?.measures == true && aim.kind.isMeasured && aim.kind.hasRoad
     }
     var runs: RunsToRace? { runs(for: aim.kind) }
 
-    /// Offered before a row on a machine, where the server has it switched on.
-    var machine: MachineSession? { offersMachines && aim.kind.isOnRowingMachine ? source?.machine : nil }
+    /// Offered before anything done on a machine, where the server has it switched on.
+    var machine: MachineSession? { offersMachines && aim.kind.machine != nil ? source?.machine : nil }
 
     func runs(for kind: WorkoutRecordingKind) -> RunsToRace? {
         if let kept = toRace[kind.activity] { return kept }
@@ -128,6 +210,29 @@ final class RunDesk {
         return made
     }
 
+    var hasRoute: Bool { source?.routeFile.map { FileManager.default.fileExists(atPath: $0.path) } ?? false }
+
+    func updateMap(at now: Date, size: CGSize, scale: CGFloat) async {
+        guard let source, let body = source.reading(at: now)?.body else { return }
+        let raced = body.race?.race.ghost?.runID
+        let past = raced == nil ? nil : runs(for: body.kind)?.runs.first { $0.id == raced }
+        await map.update(body, at: now, routeFile: source.routeFile, ghostRun: past, size: size, scale: scale)
+    }
+
+    /// Every other second for as long as whoever asks has the map on the screen, with the screen at rest in between.
+    func followMap(still: Date?, size: CGSize, scale: CGFloat) async {
+        guard size.width > 0, size.height > 0 else { return }
+        while !Task.isCancelled {
+            let began = ContinuousClock.now
+            await updateMap(at: still ?? .now, size: size, scale: scale)
+            // A long new route takes longer, and is then drawn less often.
+            let next = began + max(Duration.seconds(2), (ContinuousClock.now - began) * 4), now = still ?? Date.now
+            guard !Task.isCancelled else { return }
+            if let body = source?.reading(at: now)?.body { await map.show(body, at: now, width: size.width, isStill: still != nil) }
+            do { try await Task.sleep(until: next, clock: .continuous) } catch { return }
+        }
+    }
+
     func close() {
         isSettingUp = false
         source?.machine?.letGo()
@@ -136,20 +241,29 @@ final class RunDesk {
     func start() {
         guard let source, !isStarting else { return }
         isStarting = true
-        aim.keep(in: defaults)
+        if !isStretching { aim.keep(in: defaults) }
         Task {
-            await source.start(aim, against: hasGhosts ? runs?.ghost : nil, medals: hasGhosts ? runs?.medalGhosts ?? [] : [])
+            if isStretching {
+                await source.startStretches()
+            } else {
+                await source.start(aim, against: hasGhosts ? runs?.ghost : nil, medals: hasGhosts ? runs?.medalGhosts ?? [] : [],
+                                   planID: plan?.exercise?.kind == aim.kind ? plan?.planID : nil)
+            }
             isStarting = false
             // Where it could not start, the page stays and says why.
-            if source.stage != nil { isSettingUp = false }
+            if source.stage != nil {
+                runs?.forgetRematch()
+                isSettingUp = false
+            }
         }
     }
 
     #if DEBUG
-    func show(_ aim: RunAim, isChoosing: Bool) {
+    /// `isAlone` is off for a page beside TRAIN's list.
+    func show(_ aim: RunAim, isChoosing: Bool, isAlone: Bool = true) {
         (self.aim, hasRead) = (aim, true)
         self.isChoosing = isChoosing
-        isSettingUp = true
+        isSettingUp = isAlone
     }
     #endif
 }
@@ -165,6 +279,7 @@ struct TrainRunHost: ViewModifier {
     /// Everything a paid workout changes, read again.
     let refresh: () async -> Void
     let finishClosed: (WorkoutOutcomePayload) -> Void
+    let openTrain: () -> Void
 
     @Environment(LiveRun.self) private var live: LiveRun?
     @Environment(LiveWorkoutStore.self) private var train: LiveWorkoutStore?
@@ -180,11 +295,19 @@ struct TrainRunHost: ViewModifier {
                     Group {
                         if let stage = source.stage {
                             page(source, stage)
+                        } else if desk.isStretching {
+                            StretchPage(refusals: source.refusals(for: .stretching), isPad: isPad, start: desk.start, back: desk.close)
                         } else {
                             ExercisePage(desk: desk, source: source, isPad: isPad)
                         }
                     }
                     .background(IronroadStyle.background.ignoresSafeArea())
+                    // It has no way past but an answer. RESUME on the Lock Screen and the Watch still goes on.
+                    .overlay {
+                        FinishSheet(isOpen: source.unclaimed != nil, width: isPad ? 520 : nil, putAway: {}) {
+                            MachineQuestion(metres: source.unclaimed ?? 0, answer: { source.say(isOurs: $0) })
+                        }
+                    }
                     .overlay(alignment: .top) {
                         if let words = source.problem { TrainNotice(words: words, isPad: isPad) }
                     }
@@ -194,9 +317,14 @@ struct TrainRunHost: ViewModifier {
                 }
             }
             .animation(.easeOut(duration: 0.2), value: desk.isOpen)
+            // Its finish leads back to TRAIN, whichever page the run was opened over. One
+            // taken up again after the app was closed stands over Home.
+            .onChange(of: desk.source?.stage?.isFinish == true) { _, isFinish in
+                if !isFinish, desk.source?.stage == nil { openTrain() }
+            }
             .task {
                 if desk.source == nil, let live, live.canRecord {
-                    desk.source = LiveRunSource(live, client: client, inbox: inbox, refresh: refresh)
+                    desk.source = LiveRunSource(live, client: client, inbox: inbox, refresh: refresh, lifts: train)
                 }
             }
             // Switched on for each player by the server.
@@ -215,9 +343,13 @@ struct TrainRunHost: ViewModifier {
             switch stage {
             case .finish(let saved): finish(source, read(.now), saved)
             case .going, .paused:
-                if last.body.race != nil {
+                if last.body.stretches != nil {
+                    StretchScreen(read: read, isPad: isPad, actions: source.actions)
+                } else if last.body.race != nil {
                     TrainRunRacePages(read: read, isPad: isPad, runs: desk.runs(for: last.body.kind),
                                       showsRoad: Binding(get: { desk.showsRoad }, set: { desk.showsRoad = $0 }), actions: source.actions, race: source.race)
+                        // The map is of a distance. With none there is no way to it.
+                        .environment(last.body.metres == nil ? nil : desk)
                 } else if isPad {
                     PadTrainRun(isPaused: stage == .paused, read: read, actions: source.actions)
                 } else if stage == .paused {
@@ -236,15 +368,21 @@ struct TrainRunHost: ViewModifier {
         actions.leave = {
             let shown = result?.outcome
             // Left before its forge was struck: it is not shown another time.
-            if let shown { inbox.finishForge(shown.id, identity: inbox.presentationIdentity) }
+            if let shown { inbox.finishPour(shown.id, identity: inbox.presentationIdentity) }
             leave()
             if let shown { finishClosed(shown) }
+            desk.openAgain()
         }
+        let runs = desk.runs(for: reading.body.kind), race = runs?.finish(of: reading.body, at: reading.now)
         return TrainRunFinish(reading: reading, saved: saved, result: result, win: source.win, owesClimb: source.owesClimb,
-                              climbStarted: source.climbStarted, isPad: isPad, services: services, actions: actions,
+                              climbStarted: source.climbStarted, race: race, owesRace: source.owesRace, raceSeen: source.raceSeen,
+                              raceAgain: { desk.raceAgain(reading.body, against: $0) }, isPad: isPad, services: services, actions: actions,
                               answer: source.answer, seen: { outcome in
-            inbox.finishForge(outcome.id, identity: inbox.presentationIdentity)
+            inbox.finishPour(outcome.id, identity: inbox.presentationIdentity)
         }, asksToDiscard: desk.isChoosing)
+        .environment(desk)
+        // The server keeps how it went, and this device who won.
+        .task(id: saved == .no) { if saved != .no { runs?.keep(raceOf: reading.body, at: reading.now) } }
         .task(id: result?.outcome.id) {
             guard let result else { return }
             await inbox.didRenderCanonical(.init(outcome: result.outcome, identity: inbox.presentationIdentity))

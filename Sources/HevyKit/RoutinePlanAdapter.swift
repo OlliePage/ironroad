@@ -47,11 +47,13 @@ public enum RoutinePlanAdapter {
         public let energyAssumption: XPForecast.Assumption
         public let equipmentBoosts: [EquipmentXPBoost]
         public let outfit: [WornOutfitPiece]
+        /// Everything worn from the bag, for the gear a run or a swim counts.
+        public let worn: [WornSlot: ItemID]
 
         public init(sessionID: String, plannedAt: Date, version: ScoringVersion, bodyMassKilograms: Double?,
                     energyMultiplier: Double, energyAssumption: XPForecast.Assumption,
                     equipmentBoosts: [EquipmentXPBoost] = [], outfit: [WornOutfitPiece] = [], bonusWeekend: BonusWeekend? = nil,
-                    startsAt: Date? = nil) {
+                    startsAt: Date? = nil, worn: [WornSlot: ItemID] = [:]) {
             self.sessionID = sessionID
             self.plannedAt = plannedAt
             self.startsAt = startsAt
@@ -62,6 +64,7 @@ public enum RoutinePlanAdapter {
             self.energyAssumption = energyAssumption
             self.equipmentBoosts = equipmentBoosts
             self.outfit = outfit
+            self.worn = worn
         }
     }
 
@@ -164,8 +167,9 @@ public enum RoutinePlanAdapter {
             // Flexibility is assumed to be the first of its day.
             let score = try? ActivityScoring.score(row.record.evidence(), version: context.version)
             if let score, score.baseXP > 0, !score.skillShares.isEmpty {
-                activities.append(.init(key: "a\(row.sourceExerciseIndex)", title: title, baseXPBySkill: score.skillShares))
-                if row.record.activity == .yoga || row.record.activity == .pilates { usesFlexibility = true }
+                activities.append(.init(key: "a\(row.sourceExerciseIndex)", title: title, baseXPBySkill: score.skillShares,
+                                        activity: row.record.activity))
+                if row.record.activity.isFlexibility { usesFlexibility = true }
                 estimatedIndices.insert(row.sourceExerciseIndex)
             } else {
                 notEstimated.append(.init(exerciseTitle: title,
@@ -307,7 +311,7 @@ public enum RoutinePlanAdapter {
             exerciseTitles: titles,
             sourceCoordinatesByExerciseID: coordinates,
             bodyMassExerciseIDs: bodyMassExerciseIDs,
-            unweightedExercises: unweightedExercises, bonusWeekend: context.bonusWeekend, startsAt: context.startsAt
+            unweightedExercises: unweightedExercises, bonusWeekend: context.bonusWeekend, startsAt: context.startsAt, worn: context.worn
         )
     }
 
@@ -316,7 +320,8 @@ public enum RoutinePlanAdapter {
     /// exactly as a recorded one would be. A heart-rate score can only reuse
     /// its own recorded figure (the samples never leave the phone), so it
     /// carries `.heartRateEffortRepeated`. Evidence the scorer refuses, or a
-    /// version with no activity rules, is "not estimated" with its reason.
+    /// version with no activity rules, is "not estimated" with its reason; one
+    /// planned with neither a distance nor a time says that.
     public static func plannedSession(activity evidence: ActivityEvidence, title: String,
                                       context: Context) -> XPForecast.PlannedSession {
         var assumptions: [XPForecast.Assumption] = [context.energyAssumption]
@@ -324,20 +329,20 @@ public enum RoutinePlanAdapter {
         var notEstimated: [XPForecast.NotEstimated] = []
         let score = context.version.activity == nil ? nil : try? ActivityScoring.score(evidence, version: context.version)
         if let score, score.baseXP > 0, !score.skillShares.isEmpty {
-            activities.append(.init(key: "a0", title: title, baseXPBySkill: score.skillShares))
+            activities.append(.init(key: "a0", title: title, baseXPBySkill: score.skillShares, activity: evidence.activity))
             if score.method == .heartRateFallback { assumptions.append(.heartRateEffortRepeated) }
-            if evidence.activity == .yoga || evidence.activity == .pilates { assumptions.append(.flexibilityFirstOfDay) }
+            if evidence.activity.isFlexibility { assumptions.append(.flexibilityFirstOfDay) }
         } else {
-            notEstimated.append(.init(exerciseTitle: title,
-                                      reason: score?.explanation.message ?? ActivityScoreCopy.noEvidenceRecorded.message,
-                                      sourceExerciseIndex: 0))
+            let explanation = score?.explanation
+            let reason = explanation == .noEvidenceRecorded ? noTarget : (explanation ?? .noEvidenceRecorded).message
+            notEstimated.append(.init(exerciseTitle: title, reason: reason, sourceExerciseIndex: 0))
         }
         return XPForecast.PlannedSession(
             id: context.sessionID, title: title, plannedAt: context.plannedAt, scoringVersion: context.version.id,
             exercises: [], bodyMassKilograms: context.bodyMassKilograms ?? unusedBodyMass, activities: activities,
             energyMultiplier: context.energyMultiplier,
             coverage: .init(exerciseCount: 1, estimatedExerciseCount: activities.isEmpty ? 0 : 1, notEstimated: notEstimated),
-            assumptions: assumptions, bonusWeekend: context.bonusWeekend, startsAt: context.startsAt)
+            assumptions: assumptions, bonusWeekend: context.bonusWeekend, startsAt: context.startsAt, worn: context.worn)
     }
 
     /// One entry per exercise and reason instead of one per set, so a
@@ -381,6 +386,9 @@ public enum RoutinePlanAdapter {
 
     /// The reason an exercise with no planned sets is not estimated.
     public static let noSetsPlanned = XPForecast.NotEstimated.Kind.noSetsPlanned.shortLine
+
+    /// The reason a run or a swim with no target is not estimated.
+    public static let noTarget = "No distance or time set"
 
     private struct Position: Hashable {
         let exercise: Int

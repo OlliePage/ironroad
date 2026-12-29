@@ -1,0 +1,51 @@
+{
+ "board": "74c2c63f5f470baf68b9c62308085834a21b0213cf9d5a1aa13bb7561c3dde0c",
+ "source": "f35b91706e7bccd780212365b52e85a62a2528215e65b449fe05993cf6731c48",
+ "photo": "07a3d9e88516a23d49ffe22ef1a9f6a2f5f24f4e9b07f139b4484343b8f53815",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of rowing",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "matches-run-done": {
+   "verdict": "match",
+   "note": "Picture: the picture at the left and the XP at the right, \"XP waiting\" and the three buttons, as on PadRunDone.",
+   "asked": "The page matches PadRunDone by its ids \"picture-left-xp-right\", \"xp-waiting\", \"three-buttons\" and \"keep-going-returns\"."
+  },
+  "river-picture": {
+   "verdict": "match",
+   "note": "Picture: you in the boat on the river, whole and in the middle, with no ghost, badge or map.",
+   "asked": "The picture is you in the boat on the river, whole and in the middle of it, with no ghost, no badge and no map."
+  },
+  "title": {
+   "verdict": "match",
+   "note": "Code: \"Rowing machine\" (RunCopy.rowingMachine).",
+   "asked": "The gold title under the picture reads \"Rowing machine\"."
+  },
+  "rowing-figures": {
+   "verdict": "match",
+   "note": "Code: whole metres with a comma in yellow, the time and \"Pace /500 m\" (test \"A row is typed in metres, with its pace for 500 m\").",
+   "asked": "The figures are 5,000 m, 22:40 Time and 2:16 \"Pace /500 m\", the distance in yellow."
+  },
+  "last-time-metres": {
+   "verdict": "match",
+   "note": "Code: the fourth figure is metres with a sign over \"Last time\", green with a plus, never seconds, and absent with no earlier one (tests \"Four figures, and nothing about sets\", \"With no run before it there is no Last time\").",
+   "asked": "The fourth figure is \"+44 m\" over \"Last time\", green with a plus because this one was quicker. The gap is always in metres, never in seconds."
+  },
+  "rowing-skills": {
+   "verdict": "match",
+   "note": "Code: Endurance, Back, Hamstrings and Core, by what each is paid, each with its picture (RunFinish.rows; test \"The skills of a run are always in the game's order\").",
+   "asked": "The skills paid are Endurance, Back, Hamstrings and Core, in that order, each with its drawn picture."
+  },
+  "typed-if-no-machine": {
+   "verdict": "match",
+   "note": "Code: with no machine it asks for the metres, and SAVE WORKOUT waits for them (79e1750d9; RunFinish.canSave; test \"With no distance Save waits and no XP is shown, but for a gym bike, and the page always asks how far\").",
+   "asked": "With no machine joined the page asks for the metres before it can be saved."
+  },
+  "pour": {
+   "verdict": "match",
+   "note": "Code: the lifting finish's own WorkoutPourPlan: 0.3 s still, one skill at a time from the top at up to 1.2 s, a banner for each skill that rose, about 8 s at most (WorkoutPourPlanTests: theRowsPourFromTheTopDown, elevenSkillsStayShort). Here that is a banner for Back and then for Core. Not filmed.",
+   "asked": "SAVE WORKOUT plays the same pour as PadRunDone (\"save-pours\"): one skill at a time from the top, with a banner for Back and then for Core, the two that rose."
+  }
+ }
+}

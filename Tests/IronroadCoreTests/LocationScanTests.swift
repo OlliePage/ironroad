@@ -2,7 +2,7 @@ import Foundation
 import Testing
 
 /// Where a player has been never leaves their device. Only three files can ask
-/// Apple where that is, and the package, which the server is built from, has no
+/// Apple where that is, one more reads back what they saved, and the package, which the server is built from, has no
 /// word for it.
 @Suite("Location scan")
 struct LocationScanTests {
@@ -17,15 +17,23 @@ struct LocationScanTests {
         return found
     }
 
-    @Test("Only the run recorder, its GPS and the Watch's own route ask Apple where the player is")
+    @Test("Only the run recorder, its GPS, the Watch's own route and the map of an old one know Apple's places")
     func location() throws {
-        #expect(try files(in: "Apps", naming: "import CoreLocation") == ["AppleWorkoutRecorder.swift", "GPSDistanceSource.swift", "WatchRouteReader.swift"])
+        #expect(try files(in: "Apps", naming: "import CoreLocation") == ["AppleWorkoutRecorder.swift", "GPSDistanceSource.swift", "HealthRouteReader.swift", "WatchRouteReader.swift"])
         #expect(try files(in: "Sources", naming: "atitude").isEmpty)
         #expect(try files(in: "Sources", naming: "CoreLocation").isEmpty)
     }
 
-    @Test("A place in degrees goes nowhere but into the route's own file and Apple's route")
+    @Test("A place in degrees goes nowhere but into the route's own file and Apple's route, and comes back only as metres")
     func degrees() throws {
-        #expect(try files(in: "Apps", naming: "atitude") == ["AppleWorkoutRecorder.swift", "GPSDistanceSource.swift", "RouteFile.swift", "WatchRouteReader.swift"])
+        // The last makes up a route in the sea for the drawings to be compared with, and no released app has it.
+        #expect(try files(in: "Apps", naming: "atitude") == [
+            "AppleWorkoutRecorder.swift", "GPSDistanceSource.swift", "HealthRouteReader.swift", "RouteFile.swift", "WatchRouteReader.swift",
+            "TrainRunProof.swift"
+        ])
+        let madeUp = try String(contentsOf: Self.root.appendingPathComponent("Apps/iOS/Train/TrainRunProof.swift"), encoding: .utf8)
+        #expect(madeUp.hasPrefix("#if DEBUG\n") && madeUp.hasSuffix("\n#endif\n"))
+        #expect(madeUp.components(separatedBy: "\n#").count == 2, "the whole file is inside the one #if")
+        #expect(madeUp.components(separatedBy: "atitude").count == 2 && madeUp.contains("RoutePlace(latitude: 56, longitude: 3)"))
     }
 }

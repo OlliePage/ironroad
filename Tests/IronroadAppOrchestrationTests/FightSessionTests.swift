@@ -122,6 +122,8 @@ struct FightSessionTests {
             var playing = session
             try playing.flee()
             #expect(playing.state.plays == [.run])
+            #expect(playing.staminaSpentFleeing == session.fleeStaminaCost)
+            #expect(playing.used.isEmpty)
         }
     }
 
@@ -382,13 +384,13 @@ struct FightSessionTests {
             }
             let unmet = try traitLine(.undiscovered)
             #expect(unmet.lean == FightCopy.lean(species.lean), "\(species.id.rawValue)")
-            #expect(unmet.weakness == (weakness ? species.weakness.cardLabel : nil), "\(species.id.rawValue)")
+            #expect(unmet.weakness == (weakness ? species.weakness?.cardLabel : nil), "\(species.id.rawValue)")
             #expect(unmet.resistances == (resistances ? species.resistances.map(\.cardLabel) : nil),
                     "\(species.id.rawValue)")
             // One fight teaches both, and no Prayer level takes them back.
             for state in RevealState.allCases where state != .undiscovered {
                 let met = try traitLine(state)
-                #expect(met.weakness == species.weakness.cardLabel, "\(species.id.rawValue) \(state)")
+                #expect(met.weakness == species.weakness?.cardLabel, "\(species.id.rawValue) \(state)")
                 #expect(met.resistances == species.resistances.map(\.cardLabel), "\(species.id.rawValue) \(state)")
             }
         }

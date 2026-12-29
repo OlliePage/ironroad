@@ -1,0 +1,6 @@
+{
+ "name-whole": {
+  "verdict": "match",
+  "note": "The largest of five sizes at which the whole name has room in two lines. WatchBesideScreenTests has it at 162 points wide."
+ }
+}

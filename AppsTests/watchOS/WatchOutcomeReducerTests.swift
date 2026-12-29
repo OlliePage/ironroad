@@ -860,6 +860,11 @@ struct WatchOutcomeFactsTests {
         #expect(WatchOutcomeFeedback.haptic(for: try watchZeroOutcome()) == .none)
         #expect(WatchOutcomeFeedback.haptic(for: try watchOrdinaryOutcome()) == .success)
         #expect(WatchOutcomeFeedback.haptic(for: try watchLevelOutcome()) == .levelUp)
+        // Chest climbs back to 4; Triceps was never at 2, until it was.
+        #expect(WatchOutcomeFeedback.haptic(for: try watchLevelOutcome(bests: [.chest: 6])) == .levelUp)
+        let regained = try watchLevelOutcome(bests: [.chest: 6, .triceps: 2])
+        #expect(WatchOutcomeFeedback.haptic(for: regained) == .success)
+        #expect(WatchLevelUpGain.gains(in: .outcome(regained)).map(\.congratulations) == ["Back to level 4", "Back to level 2"])
     }
 
     @Test("Schema two level-up haptic includes an actual collateral skill increase")
@@ -868,6 +873,35 @@ struct WatchOutcomeFactsTests {
         #expect(outcome.skillAwards.allSatisfy { $0.levelAfter == $0.levelBefore })
         #expect(outcome.progression?.levelIncreases.map(\.skill) == [.endurance])
         #expect(WatchOutcomeFeedback.haptic(for: outcome) == .levelUp)
+    }
+
+    @Test("A skill reaching 99 has the largest of the Watch's three taps")
+    func ninetyNineHaptic() throws {
+        let outcome = try watchCurrentStatsOutcome(enduranceXP: Double(LevelCurve.xp(forLevel: 99)))
+        #expect(outcome.progression?.levelIncreases.map(\.levelAfter) == [99])
+        #expect(WatchOutcomeFeedback.haptic(for: outcome) == WatchOutcomeHaptic(.large))
+    }
+
+    @Test("A won pet has the largest tap, with a level or without, and a corrected workout none")
+    func wonPetHaptic() throws {
+        for outcome in [try watchOrdinaryOutcome(), try watchLevelOutcome(), try watchZeroOutcome()] {
+            #expect(WatchOutcomeFeedback.haptic(for: outcome) != WatchOutcomeHaptic(.large))
+            #expect(WatchOutcomeFeedback.haptic(for: watchOutcomeCopy(outcome, seenAt: nil, petWins: [.chest])) == WatchOutcomeHaptic(.large))
+        }
+        #expect(WatchOutcomeFeedback.haptic(for: .correction(try watchCorrection())) == .none)
+    }
+
+    @Test("A lamp taps by its size, and one found to have landed already does not tap again")
+    func lampHaptics() {
+        func rub(_ grade: LampGrade, duplicate: Bool = false) -> LampSpendResponse {
+            .init(requestID: "rub", itemID: grade.itemID.rawValue, skill: .chest, quantity: 1, xpByLamp: [12],
+                  levelBefore: 40, levelAfter: 40, bag: .init(stacks: [], worn: [], coins: 0), duplicate: duplicate)
+        }
+        for (grade, size) in [(LampGrade.lesser, CelebrationSize.small), (.greater, .medium), (.radiant, .large)] {
+            #expect(WatchOutcomeFeedback.haptic(for: rub(grade), isCheck: false) == WatchOutcomeHaptic(size))
+            #expect(WatchOutcomeFeedback.haptic(for: rub(grade), isCheck: true) == WatchOutcomeHaptic(size))
+        }
+        #expect(WatchOutcomeFeedback.haptic(for: rub(.radiant, duplicate: true), isCheck: true) == .none)
     }
 
     @Test("Raw workout XP is separate from signed and collateral current Stats")
@@ -991,6 +1025,18 @@ struct WatchOutcomeFactsTests {
         #expect(WatchOutcomeFeedback.haptic(for: outcome) == .success)
         let followsTheSentence = try summaryPicture(watchRowOnlyOutcome(earned: "744")) != summaryPicture(outcome)
         #expect(followsTheSentence)
+    }
+
+    @Test("A result that won a pet names it, one line a pet")
+    @MainActor
+    func wonPets() throws {
+        let outcome = try watchOrdinaryOutcome()
+        func picture(_ pets: [Skill]) throws -> Data { try summaryPicture(watchOutcomeCopy(outcome, seenAt: nil, petWins: pets)) }
+        // Each line makes the summary taller.
+        let sizes = try [[], [.chest], [.chest, .back]].map { try picture($0).count }
+        #expect(sizes == sizes.sorted() && Set(sizes).count == 3)
+        let namesTheSkill = try picture([.chest]) != picture([.back])
+        #expect(namesTheSkill)
     }
 
     /// A result keeps the words it was stored with, which say that its box waits. The player may
@@ -1358,7 +1404,7 @@ func watchLevelOutcome(
         actionTitle: "View levels",
         route: .workoutOutcome
     ),
-    seenAt: Date? = nil
+    seenAt: Date? = nil, bests: [Skill: Int] = [:]
 ) throws -> WorkoutOutcomePayload {
     try WorkoutOutcomePayload(
         id: id,
@@ -1384,7 +1430,7 @@ func watchLevelOutcome(
                 totalXPBefore: 0,
                 totalXPAfter: 374.10689745911264,
                 levelBefore: 1,
-                levelAfter: 4
+                levelAfter: 4, bestLevelBefore: bests[.chest]
             ),
             .init(
                 skill: .triceps,
@@ -1392,7 +1438,7 @@ func watchLevelOutcome(
                 totalXPBefore: 0,
                 totalXPAfter: 123.45527616150717,
                 levelBefore: 1,
-                levelAfter: 2
+                levelAfter: 2, bestLevelBefore: bests[.triceps]
             )
         ],
         reward: nil,
@@ -1484,7 +1530,8 @@ func watchOutcomeCopy(
     _ outcome: WorkoutOutcomePayload,
     seenAt: Date?,
     occurredAt: Date? = nil,
-    finalizedAt: Date? = nil
+    finalizedAt: Date? = nil,
+    petWins: [Skill]? = nil
 ) -> WorkoutOutcomePayload {
     WorkoutOutcomePayload(
         schemaVersion: outcome.schemaVersion,
@@ -1503,18 +1550,20 @@ func watchOutcomeCopy(
         reward: outcome.reward,
         presentation: outcome.presentation,
         seenAt: seenAt,
-        progression: outcome.progression
+        progression: outcome.progression,
+        petWins: petWins ?? outcome.petWins
     )
 }
 
 func watchCurrentStatsOutcome(
     id: String = watchEventID(20),
-    collateralIncrease: Bool = true
+    collateralIncrease: Bool = true,
+    enduranceXP: Double = 100
 ) throws -> WorkoutOutcomePayload {
     let rows = Skill.allCases.map { skill in
         let before: Double = skill == .chest ? 40 : (skill == .prayer ? 100 : 0)
         let after: Double = skill == .chest ? 45
-            : (skill == .endurance && collateralIncrease ? 100 : 0)
+            : (skill == .endurance && collateralIncrease ? enduranceXP : 0)
         return WorkoutOutcomeSkillProgression(
             skill: skill, totalXPBefore: before, totalXPAfter: after,
             levelBefore: LevelCurve.level(forXP: Int(before)),

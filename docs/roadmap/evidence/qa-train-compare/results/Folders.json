@@ -1,0 +1,34 @@
+{
+ "heading": {
+  "verdict": "match",
+  "note": "The small words over the routine's name, by the arrow."
+ },
+ "rows": {
+  "verdict": "match",
+  "note": "One row a folder with its drawing, name and count, \"1 routine\" in the singular."
+ },
+ "where": {
+  "verdict": "match",
+  "note": "\"No folder\" last. The one it is in has the gold edge and the tick."
+ },
+ "new-folder": {
+  "verdict": "match",
+  "note": "Dashed, as wide as the rows."
+ },
+ "no-button": {
+  "verdict": "match",
+  "note": "None, and nothing to confirm."
+ },
+ "moves": {
+  "verdict": "match",
+  "note": "A press moves it and goes back. An empty folder is not listed. KeptRoutineLibraryTests has that."
+ },
+ "makes": {
+  "verdict": "match",
+  "note": "The name is asked for in place, and the routine goes in."
+ },
+ "stays": {
+  "verdict": "match",
+  "note": "KeptRoutineLibraryTests and SQLiteRoutineLibraryTests have it."
+ }
+}

@@ -372,7 +372,8 @@ public struct LiveWorkoutScorer: Sendable {
         guard !base.isEmpty else { return nil }
         // No drink: that is for lifting, and is spent on it.
         let factor = (player.trainingMultiplier ?? 1) * (player.comebackMultiplier ?? 1) * player.energyMultiplier
-        let graded = try WorkoutScoring.grade(baseXPBySkill: base, version: version, totalsBefore: totals, creditedMultiplier: factor)
+        let graded = try WorkoutScoring.grade(baseXPBySkill: base, version: version, totalsBefore: totals, creditedMultiplier: factor,
+                                              gear: player.skillGear?.multipliers(in: activity.type) ?? [:])
         let memory = graded.rawMuscleMemoryBonus.mapValues { $0 * factor }
         return (graded.progressionBeforeEnergy.mapValues { $0 * factor }.merging(memory, uniquingKeysWith: +), memory)
     }
@@ -444,7 +445,9 @@ public struct LiveWorkoutScorer: Sendable {
 
 private extension [Skill: Double] {
     func less(_ other: Self) -> Self { merging(other.mapValues(-)) { $0 + $1 } }
+}
 
+extension [Skill: Double] {
     /// Always added in the same order. A dictionary has none, and the same figures
     /// added in another can differ in the last place, as if something had been earned.
     var total: Double { Skill.allCases.reduce(0) { $0 + (self[$1] ?? 0) } }

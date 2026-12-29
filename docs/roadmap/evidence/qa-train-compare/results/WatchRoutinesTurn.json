@@ -1,0 +1,22 @@
+{
+ "rest-as-routines": {
+  "verdict": "match",
+  "note": "Picture: heading, cards, stone, edges and button are WatchRoutines' own, with the arrows part of the way round. Its pictures and arrows are mended with that page's."
+ },
+ "list-still-there": {
+  "verdict": "match",
+  "note": "Nothing takes the place of the list while it is read, and its cards can be pressed."
+ },
+ "arrows-turn": {
+  "verdict": "match",
+  "note": "The button dips to 0.86 in 0.15 s and is back by 0.45 s, while the arrows go round once a second."
+ },
+ "turns-until-answer": {
+  "verdict": "match",
+  "note": "They turn for as long as the answer is waited for, and stop with it, upright."
+ },
+ "only-arrows": {
+  "verdict": "match",
+  "note": "Only the arrows are turned. The button behind them is not."
+ }
+}

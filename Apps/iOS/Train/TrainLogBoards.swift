@@ -30,7 +30,7 @@ extension TrainFixture.Board {
     /// Saved, and its result is here.
     var isPaid: Bool {
         [.rush, .rushUp, .finish, .rushDone, .rushDoneTwoBests, .rushDoneRecords, .rushDonePlain, .rushNine,
-         .padRush, .padRushUp, .padRushDone, .padRushDoneRecords, .padRushNarrow].contains(self)
+         .padRush, .padRushUp, .padRushDone, .padRushDoneRecords, .padRushNarrow, .petUp, .petDone, .padPetDone].contains(self)
     }
 
     /// What the server paid, where the finish shows it.
@@ -38,6 +38,7 @@ extension TrainFixture.Board {
         switch self {
         case .rushNine: .init(outcome: TrainLogBoards.fullBodyResult, pours: true)
         case .rushDonePlain: .init(outcome: TrainLogBoards.pushAResult(hasChest: false), pours: true)
+        case .petUp, .petDone, .padPetDone: .init(outcome: TrainLogBoards.pushAResult(hasChest: true, pets: [.chest]), pours: true)
         default: isPaid ? .init(outcome: TrainLogBoards.pushAResult(hasChest: true), pours: true) : nil
         }
     }
@@ -46,7 +47,7 @@ extension TrainFixture.Board {
     var collected: WorkoutDetailPayload? {
         switch self {
         case .rushNine: TrainLogBoards.fullBody
-        case .rushDone: TrainLogBoards.pushA(bench: "Bench Press (Barbell)", bests: 1)
+        case .rushDone, .petUp, .petDone: TrainLogBoards.pushA(bench: "Bench Press (Barbell)", bests: 1)
         case .rushDoneTwoBests: TrainLogBoards.pushA(bests: 2)
         case .rushDoneRecords, .padRushDoneRecords: TrainLogBoards.pushARecords
         case .rushDonePlain: TrainLogBoards.pushA(bests: 0)
@@ -55,10 +56,10 @@ extension TrainFixture.Board {
     }
 
     /// What is left once Push A has taken its 18.
-    var energy: Int { self == .logRow || self == .logDetail ? 82 : 100 }
+    var energy: Int { [.logRow, .logDetail, .medalLog, .medalPage].contains(self) ? 82 : 100 }
 
     /// The three that Push A earned are in the purse.
-    var coins: Int64 { [.logRow, .logDetail, .padRushDone, .padRushDoneRecords, .padRushNarrow].contains(self) ? 15 : 12 }
+    var coins: Int64 { [.logRow, .logDetail, .medalLog, .medalPage, .padRushDone, .padRushDoneRecords, .padRushNarrow, .padPetDone].contains(self) ? 15 : 12 }
 
     /// What is open there, as `--ironroad-open=` would name it.
     var logWords: [String]? {
@@ -182,7 +183,8 @@ enum TrainLogBoards {
 
     /// Each skill's XP from this workout and what it came to: a level, and how far through it.
     /// `carried`: XP left over from the last forge. Nil is a result with no receipt.
-    static func result(_ title: String, hasChest: Bool, _ awards: [(skill: Skill, xp: Double, after: Double)], carried: Double? = 0) -> WorkoutOutcomePayload {
+    static func result(_ title: String, hasChest: Bool, _ awards: [(skill: Skill, xp: Double, after: Double)], carried: Double? = 0,
+                       pets: [Skill] = [], levels: Int = 0) -> WorkoutOutcomePayload {
         let total = awards.reduce(0) { $0 + $1.xp }
         // In the server's order. The finish has its own.
         let paid = Skill.allCases.compactMap { skill in awards.first { $0.skill == skill } }.map { award in
@@ -196,13 +198,17 @@ enum TrainLogBoards {
             energyXP: .init(status: .applied, tier: .freshLegs, multiplierNumerator: 11, multiplierDenominator: 10), totalXP: total,
             totalLevelBefore: 600, totalLevelAfter: 600 + paid.reduce(0) { $0 + $1.levelAfter - $1.levelBefore }, skillAwards: paid,
             reward: hasChest ? .sealed(dropID: "ironroad-push-a", clueCasket: false) : nil,
-            presentation: .init(contentVersion: 1, category: .workoutSummary, categoryIdentifier: .workoutSummary, title: title, body: "XP earned.",
+            presentation: levels > 0
+                ? .init(contentVersion: 1, category: .levelUp, categoryIdentifier: .levelUp, title: "\(levels) levels gained!", body: "XP earned.",
+                        iconToken: .skill(.chest), actionIdentifier: .viewLevels, actionTitle: "View levels", route: .workoutOutcome)
+                : .init(contentVersion: 1, category: .workoutSummary, categoryIdentifier: .workoutSummary, title: title, body: "XP earned.",
                                 iconToken: .skill(.chest), actionIdentifier: .viewWorkout, actionTitle: "View workout", route: .workoutOutcome),
-            seenAt: nil, kinetics: carried.flatMap { try? Kinetics.forge(xp: total, bankedUnits: Int64($0) * Kinetics.unitsPerXP) })
+            seenAt: nil, kinetics: carried.flatMap { try? Kinetics.forge(xp: total, bankedUnits: Int64($0) * Kinetics.unitsPerXP) }, petWins: pets)
     }
 
-    static func pushAResult(hasChest: Bool) -> WorkoutOutcomePayload {
-        result("Push A", hasChest: hasChest, [(.chest, 4_078, 185_689), (.triceps, 5_155, 112_200), (.shoulders, 3_217, 158_818)])
+    /// - Parameter levels: for a result outside TRAIN, which leads with them.
+    static func pushAResult(hasChest: Bool, pets: [Skill] = [], levels: Int = 0) -> WorkoutOutcomePayload {
+        result("Push A", hasChest: hasChest, [(.chest, 4_078, 185_689), (.triceps, 5_155, 112_200), (.shoulders, 3_217, 158_818)], pets: pets, levels: levels)
     }
 
     /// Squat, bench press, row, plank and a kilometre on the treadmill.

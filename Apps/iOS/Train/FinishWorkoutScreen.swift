@@ -23,10 +23,13 @@ struct FinishWorkoutScreen: View {
     @State private var isPutAway = false
     @State private var questionHeight = AlreadyInLogQuestion.cardSize.height
     @Environment(\.workoutMoment) private var moment
+    @Environment(\.openBodyWeight) private var openBodyWeight
+    @Environment(LiveRun.self) private var run: LiveRun?
 
     private var sizes: FinishSizes { isPad ? .pad : .phone }
     private var page: FinishPresentation {
-        FinishPresentation(finish: finish, saved: store.saved, isSaved: store.isSaved, hasWaited: hasWaited, device: DeviceWords.kind)
+        FinishPresentation(finish: finish, saved: store.saved, isSaved: store.isSaved, hasWaited: hasWaited, device: DeviceWords.kind,
+                           unsent: max(1, NotSentYetNotice.count(store, run)))
     }
     private var question: AlreadyInLogPayload? {
         if !isPutAway, case .alreadyInLog(let there)? = store.saved { there } else { nil }
@@ -153,33 +156,55 @@ struct FinishWorkoutScreen: View {
             // Nothing takes the place of the buttons, and nothing above them moves.
             Color.clear.frame(height: isPad ? sizes.save + 12 + sizes.keep : sizes.save + 24 + sizes.keep + sizes.discard)
         case .saved(let words, let note):
-            VStack(spacing: 0) {
-                VStack(spacing: 0) {
-                    PhoneLogIcon.journal.frame(width: sizes.book, height: sizes.book)
-                    Text(words)
-                        .font(IronroadStyle.gameFont(size: sizes.saved))
-                        .foregroundStyle(IronroadStyle.cream)
-                        .padding(.top, sizes.savedTop)
-                        .accessibilityIdentifier("train.finish.saved")
-                    if let note {
-                        IronroadStyle.wordsText(note, size: sizes.note)
-                            .font(IronroadStyle.gameFont(size: sizes.note))
-                            .foregroundStyle(IronroadStyle.muted)
-                            .padding(.top, sizes.noteTop)
-                            .accessibilityIdentifier("train.finish.note")
-                    }
-                }
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.bottom, 8)
-                .padding(.top, -sizes.bookRise)
-                .frame(minHeight: sizes.ending, alignment: .top)
+            ending(words, note, height: sizes.ending) {
                 Button(WorkoutLogCopy.done, action: leave)
                     .buttonStyle(TrainStartButtonStyle(height: sizes.done, text: sizes.doneText))
                     .accessibilityIdentifier("train.finish.done")
             }
-            .padding(.bottom, isPad ? 0 : 4)
+        case .needsWeight:
+            // The second button takes its height from the words, so that the skills stay where they are.
+            ending(WorkoutLogCopy.saved, WorkoutLogCopy.waitingForWeight, height: sizes.ending - (isPad ? 0 : 12 + sizes.keep)) {
+                let give = Button(WorkoutLogCopy.giveYourWeight) { openBodyWeight() }
+                    .buttonStyle(TrainStartButtonStyle(height: sizes.done, text: sizes.doneText))
+                    .accessibilityIdentifier("train.finish.give-weight")
+                let done = Button(WorkoutLogCopy.doneOnWatch, action: leave)
+                    .buttonStyle(TrainQuietButtonStyle(height: isPad ? sizes.done : sizes.keep, text: sizes.keepText))
+                    .accessibilityIdentifier("train.finish.done")
+                if isPad {
+                    HStack(spacing: 12) { give; done }
+                } else {
+                    VStack(spacing: 12) { give; done }
+                }
+            }
         }
+    }
+
+    /// What became of it, over the way out. `height` is from the top of the book to the buttons.
+    private func ending(_ words: String, _ note: String?, height: CGFloat, @ViewBuilder buttons: () -> some View) -> some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 0) {
+                PhoneLogIcon.journal.frame(width: sizes.book, height: sizes.book)
+                Text(words)
+                    .font(IronroadStyle.gameFont(size: sizes.saved))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .padding(.top, sizes.savedTop)
+                    .accessibilityIdentifier("train.finish.saved")
+                if let note {
+                    IronroadStyle.wordsText(note, size: sizes.note)
+                        .font(IronroadStyle.gameFont(size: sizes.note))
+                        .foregroundStyle(IronroadStyle.muted)
+                        .padding(.top, sizes.noteTop)
+                        .accessibilityIdentifier("train.finish.note")
+                }
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.bottom, 8)
+            .padding(.top, -sizes.bookRise)
+            .frame(minHeight: height, alignment: .top)
+            buttons()
+        }
+        .padding(.bottom, isPad ? 0 : 4)
     }
 
     @ViewBuilder
@@ -236,7 +261,7 @@ struct FinishWorkoutScreen: View {
     @ViewBuilder
     private var asked: some View {
         if place.panel == .discard {
-            DiscardQuestion(count: finish.workout.setsDone, isCard: isPad, keep: { place.panel = nil }, discard: discard)
+            DiscardQuestion(count: finish.workout.setsDone, xp: page.total, isCard: isPad, keep: { place.panel = nil }, discard: discard)
         } else if let question {
             AlreadyInLogQuestion(there: question, now: store.now, isCard: isPad, answer: answer)
         }
@@ -295,7 +320,7 @@ private struct FinishPour<List: View>: View {
 
     var body: some View {
         WorkoutPourScreen(model: model, services: services, isPad: isPad, contentPadding: contentPadding, words: words, hasList: true,
-                          ended: { inbox.finishForge(model.outcome.id, identity: inbox.presentationIdentity) }, close: leave, list: list)
+                          ended: { inbox.finishPour(model.outcome.id, identity: inbox.presentationIdentity) }, close: leave, list: list)
             .task { await inbox.didRenderCanonical(.init(outcome: model.outcome, identity: inbox.presentationIdentity)) }
     }
 }
@@ -345,7 +370,9 @@ struct FinishSheet<Content: View>: View {
 
 /// "Discard 16 sets?"
 struct DiscardQuestion: View {
-    let title: String, detail: String, keepWords: String
+    let title: String
+    let detail: String
+    let keepWords: String
     let isCard: Bool
     /// A run's buttons are flat, as `RunDoneDiscard` draws them.
     let isFlat: Bool
@@ -358,8 +385,9 @@ struct DiscardQuestion: View {
         (self.isCard, self.isFlat, self.keep, self.discard) = (isCard, isFlat, keep, discard)
     }
 
-    init(count: Int, isCard: Bool, keep: @escaping () -> Void, discard: @escaping () -> Void) {
-        self.init(title: WorkoutLogCopy.discard(sets: count), detail: WorkoutLogCopy.cannotBeBroughtBack(count), keepWords: WorkoutLogCopy.keep(count),
+    /// - Parameter xp: what they would have paid, as it is written. Nil where nobody can say.
+    init(count: Int, xp: String?, isCard: Bool, keep: @escaping () -> Void, discard: @escaping () -> Void) {
+        self.init(title: WorkoutLogCopy.discard(sets: count), detail: WorkoutLogCopy.goes(count, xp: xp), keepWords: WorkoutLogCopy.keep(count),
                   isCard: isCard, keep: keep, discard: discard)
     }
 
@@ -372,7 +400,7 @@ struct DiscardQuestion: View {
                 .foregroundStyle(IronroadStyle.cream)
                 .frame(height: isCard ? 32 : 34)
                 .padding(.top, isCard ? 26 : 12)
-            Text(detail)
+            IronroadStyle.wordsText(detail, size: isCard ? 21 : 20)
                 .font(IronroadStyle.gameFont(size: isCard ? 21 : 20))
                 .foregroundStyle(IronroadStyle.muted)
                 .frame(height: 24)

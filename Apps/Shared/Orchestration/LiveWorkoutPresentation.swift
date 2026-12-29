@@ -24,7 +24,7 @@ struct LiveWorkoutPresentation {
         let mark: String
         let kind: String
         let state: State
-        /// Last time's set, or by how much this one beat it. Nil when there was none.
+        /// Last time's set, or by how much this one beat it or fell short of it. Nil when there was none.
         let last: String?
         let beatsLast: Bool
         let load: String?
@@ -32,6 +32,7 @@ struct LiveWorkoutPresentation {
         let xp: XP
         /// It beat a record, and has the rosette.
         var hasRecord = false
+        var fallsShort = false
     }
 
     // MARK: - An exercise
@@ -80,13 +81,15 @@ struct LiveWorkoutPresentation {
         let inPanel = workout.correcting ?? workout.current
         return zip(block.rows, marks).map { row, mark in
             let reference = LiveWorkout.RowReference(block: block.id, row: row.id), last = last(reference)
-            let beaten = row.loggedAt == nil || reference == inPanel ? nil : SetComparison.line(row.set, last: last, kind: kind)
+            let isDone = row.loggedAt != nil && reference != inPanel
+            let beaten = isDone ? SetComparison.line(row.set, last: last, kind: kind) : nil
+            let short = isDone ? SetComparison.fall(row.set, last: last, kind: kind) : nil
             return Row(id: reference, mark: mark, kind: row.set.kind,
                        state: reference == inPanel ? .current : row.loggedAt != nil ? .logged : .toDo,
-                       last: beaten ?? last.flatMap { Self.lastWords($0, kind: kind) }
+                       last: beaten ?? short ?? last.flatMap { Self.lastWords($0, kind: kind) }
                            ?? (own?.isFirstTime == true && own?.lastSets.isEmpty == true ? WorkoutLogCopy.firstTime : nil),
                        beatsLast: beaten != nil, load: Self.load(row.set, kind: kind), count: Self.count(row.set, kind: kind),
-                       xp: xp(row, own), hasRecord: !records.hits(for: row.id).isEmpty)
+                       xp: xp(row, own), hasRecord: !records.hits(for: row.id).isEmpty, fallsShort: short != nil)
         }
         .filter { kind != .distance || $0.state != .toDo }
     }
@@ -202,10 +205,14 @@ struct LiveWorkoutPresentation {
     /// workout has earned. The level itself stays as it is until Save.
     func level(_ block: LiveWorkout.Block) -> HoldLevel? {
         guard let skill = figures(block)?.mainSkill else { return nil }
-        let before = workout.figures.player.totalsBefore.first { $0.skill == skill.rawValue }
+        return Self.level(skill, of: workout.figures.player, earning: reading?.xpBySkill[skill] ?? 0)
+    }
+
+    static func level(_ skill: Skill, of player: TrainPlayerFigures, earning xp: Double) -> HoldLevel {
+        let before = player.totalsBefore.first { $0.skill == skill.rawValue }
         let totals = SkillTotals(skill: skill, earned: before?.earned ?? 0, granted: before?.granted ?? 0,
                                  decayed: before?.decayed ?? 0, muscleMemory: before?.muscleMemory ?? 0)
-        let level = totals.level, now = totals.total + max(0, reading?.xpBySkill[skill] ?? 0)
+        let level = totals.level, now = totals.total + max(0, xp)
         guard level < LevelCurve.maximumLevel else { return HoldLevel(skill: skill, level: level, progress: 1, xpToGo: WorkoutLogCopy.topLevel) }
         let from = Double(LevelCurve.xp(forLevel: level)), next = Double(LevelCurve.xp(forLevel: level + 1)), left = (next - now).rounded(.up)
         guard left > 0 else {
@@ -344,19 +351,20 @@ enum SetHitMotion {
         time < landing ? 0 : min(1, (((time - landing) / countStep).rounded(.down)) / Double(steps))
     }
 
-    /// The total as it is drawn while a set's XP joins it: by whole XP, and
-    /// never past the workout's own figure, or it would fall as it comes to rest.
+    /// The total as it is drawn while a set's XP joins it, or leaves it: by whole XP, and
+    /// never past the workout's own figure, or it would turn back as it comes to rest.
     static func total(_ before: Double, gain: Double, at time: Double) -> Double {
-        let part = counted(time)
-        return part < 1 ? before + min(gain, (gain * part).rounded()) : before + gain
+        let part = counted(time), moved = (gain * part).rounded()
+        return before + (part >= 1 ? gain : gain < 0 ? max(gain, moved) : min(gain, moved))
     }
 
     /// The total swells as the plate lands on it.
     static func swell(_ time: Double) -> Double {
         let part = (time - landing) / swellTime
         guard part > 0, part < 1 else { return 1 }
-        let up = part < 0.35 ? part / 0.35 : 1 - (part - 0.35) / 0.65
-        return 1 + 0.13 * up * (2 - up)
+        // Both ways it begins fast and ends slowly, so it has settled as the count ends.
+        let left = part < 0.35 ? 1 - part / 0.35 : 1 - (part - 0.35) / 0.65
+        return 1 + 0.13 * (part < 0.35 ? 1 - left * left : left * left)
     }
 
     /// How bright the new row still is, 1 to 0.

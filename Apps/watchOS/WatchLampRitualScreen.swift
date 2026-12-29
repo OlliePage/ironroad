@@ -30,6 +30,7 @@ struct WatchLampRitualScreen: View {
     private var totals: [Skill: Double] {
         Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.totalXP) })
     }
+    private func best(_ skill: Skill) -> Int? { skills.snapshots.first { $0.skill == skill }?.peakLevel }
     private var levelsLive: Bool {
         LampSpendPresentation.levelsAreLive(lastReadStartedAt: skills.lastSuccessfulReadStartedAt,
                                             neededSince: max(levelsNeededSince, store.settledAt ?? .distantPast))
@@ -82,6 +83,9 @@ struct WatchLampRitualScreen: View {
                         id: "watch.lamp.check-result") {
                     Task {
                         await store.checkResult()
+                        if case .confirmed(let response) = store.status {
+                            SystemWatchHaptics().play(WatchOutcomeFeedback.haptic(for: response, isCheck: true))
+                        }
                         await readAgain()
                     }
                 }
@@ -191,7 +195,7 @@ struct WatchLampRitualScreen: View {
                     .font(IronroadStyle.gameFont(size: 17)).foregroundStyle(LampStyle.cream)
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .frame(width: 106, height: 19, alignment: .leading)
-                Text(option.preview.map(LampRitualCopy.watchCardDetail) ?? option.detail)
+                Text(option.preview.map { LampRitualCopy.watchCardDetail($0, best: best(option.skill)) } ?? option.detail)
                     .font(.system(size: 11.3, weight: .heavy))
                     .foregroundStyle(option.isAvailable ? IronroadStyle.figure : LampStyle.muted)
                     .lineLimit(1).minimumScaleFactor(0.6)
@@ -278,7 +282,8 @@ struct WatchLampRitualScreen: View {
             gate.reset()
             heldSkill = nil
             switch store.status {
-            case .confirmed: WKInterfaceDevice.current().play(.success)
+            case .confirmed(let response):
+                SystemWatchHaptics().play(WatchOutcomeFeedback.haptic(for: response, isCheck: false))
             case .notSent, .refused, .pending: WKInterfaceDevice.current().play(.failure)
             default: break
             }
@@ -352,7 +357,7 @@ struct WatchLampRitualScreen: View {
             .lineLimit(1).minimumScaleFactor(0.5).frame(width: 124).position(x: 138, y: 141)
             .accessibilityIdentifier("watch.lamp.reward")
         Text(LampRitualCopy.watchReached(skill: response.skill, xp: response.xp, levelBefore: response.levelBefore,
-                                         levelAfter: response.levelAfter))
+                                         levelAfter: response.levelAfter, best: response.bestLevelBefore))
             .font(.system(size: 12.5, weight: .heavy)).foregroundStyle(LampStyle.cream)
             .lineLimit(1).minimumScaleFactor(0.6).frame(width: 190).position(x: 102.5, y: 176)
         if response.duplicate {

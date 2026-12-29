@@ -68,8 +68,8 @@ final class PhoneDiaryStore: ObservableObject {
     private let restoreCall: TaskAction
     private let claimCall: Claim
     private let seenCall: Seen
-    /// Whether the player has Health-derived activity switched on — the
-    /// same gate `CardioAwardStore.enabled` is, so diary outings ask for no
+    /// Whether the player signed in now has Health-derived activity switched
+    /// on (`CardioAwardStore.isOnForThisPlayer`), so diary outings ask for no
     /// permission of their own (review finding: "the same Health
     /// permissions pattern the app already uses").
     private let healthEnabled: @MainActor () -> Bool
@@ -172,12 +172,15 @@ final class PhoneDiaryStore: ObservableObject {
             if let cached = try? await persistence.load(scope: scope), accepts(owner, scope: scope) {
                 // The pages may be read offline, but only the server knows
                 // which notices another device has already celebrated.
-                book = cached.removingNotices(Set(cached.notices.map(\.taskID)))
+                book = cached.removingNotices(Set(cached.unseenIDs))
                 if availability == .unknown { availability = .available }
             }
         }
 
+        // Taken together: read after a wait, the key that sends could be the
+        // next player's.
         guard let connection = settings.configuration else { return }
+        let writeKey = settings.appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines)
         let configurationVersion = settings.configurationVersion
         isLoading = true
         lastRefreshedAt = now()
@@ -192,10 +195,10 @@ final class PhoneDiaryStore: ObservableObject {
             // finding 2): uploading on a guess would risk sending outings a
             // server with the feature off has nowhere to put.
             await uploadHealthOutingsIfNeeded(
-                scope: scope, connection: connection, evidenceSince: payload.evidenceSince,
+                scope: scope, connection: connection, writeKey: writeKey, evidenceSince: payload.evidenceSince,
                 owner: owner, configurationVersion: configurationVersion)
             if payload.wantsOlderOutings == true, accepts(owner, scope: scope, configurationVersion: configurationVersion) {
-                sendOlderOutings(scope: scope, connection: connection, before: payload.evidenceSince)
+                sendOlderOutings(scope: scope, connection: connection, writeKey: writeKey, before: payload.evidenceSince)
             }
         } catch SkillsAPIError.diariesDisabled {
             guard accepts(owner, scope: scope, configurationVersion: configurationVersion) else { return }
@@ -346,8 +349,8 @@ final class PhoneDiaryStore: ObservableObject {
     /// acknowledgement only means the same notices show again next time.
     @discardableResult
     func markNoticesSeen() async -> Bool {
-        guard let book, !book.notices.isEmpty else { return true }
-        return await markNoticesSeen(taskIDs: book.notices.map(\.taskID))
+        guard let book, !book.unseenIDs.isEmpty else { return true }
+        return await markNoticesSeen(taskIDs: book.unseenIDs)
     }
 
     /// Marks a specific subset of notices as seen: the diary celebration
@@ -379,10 +382,16 @@ final class PhoneDiaryStore: ObservableObject {
         }
     }
 
-    private func sendOlderOutings(scope: String, connection: (url: URL, key: String), before evidenceSince: Date?) {
+    /// Health is read for the player signed in now, and its outings are sent
+    /// under their name, only while their own switch is on.
+    private func readsHealth(for scope: String) -> Bool {
+        scope == currentScope && healthEnabled()
+    }
+
+    private func sendOlderOutings(scope: String, connection: (url: URL, key: String), writeKey: String, before evidenceSince: Date?) {
         guard olderOutingsTask == nil else { return }
         olderOutingsTask = Task { [weak self] in
-            await self?.uploadOlderOutingsOnce(scope: scope, connection: connection, before: evidenceSince)
+            await self?.uploadOlderOutingsOnce(scope: scope, connection: connection, writeKey: writeKey, before: evidenceSince)
             self?.olderOutingsTask = nil
         }
     }
@@ -391,20 +400,21 @@ final class PhoneDiaryStore: ObservableObject {
     /// to race and rank (Ollie, 28 December 2026). They pay no XP and tick
     /// nothing: only a server that keeps them out of the diaries asks for them.
     /// It is told when each was, how far and how long, and nothing else.
-    private func uploadOlderOutingsOnce(scope: String, connection: (url: URL, key: String), before evidenceSince: Date?) async {
-        guard healthEnabled(), await !outingLedger.hasSentOlder(scope: scope) else { return }
-        let writeKey = settings.appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !writeKey.isEmpty else { return }
+    private func uploadOlderOutingsOnce(
+        scope: String, connection: (url: URL, key: String), writeKey: String, before evidenceSince: Date?
+    ) async {
+        guard !writeKey.isEmpty, await outingLedger.canSendOlder(scope: scope), readsHealth(for: scope) else { return }
         let until = evidenceSince ?? now().addingTimeInterval(-30 * 86_400)
         guard let found = try? await health.outings(since: .distantPast, until: until) else { return }
-        let older = found.filter { Self.racedKinds.contains($0.kind) && ($0.distanceMetres ?? 0) > 0 }
+        let raced = found.filter { Self.racedKinds.contains($0.kind) && ($0.distanceMetres ?? 0) > 0 }
             .map { DiaryOutingPayload(id: $0.id, kind: $0.kind, startedAt: $0.startedAt, endedAt: $0.endedAt,
                                       durationSeconds: $0.durationSeconds, distanceMetres: $0.distanceMetres, ascentMetres: nil) }
             .filter { $0.validate(now: now()) == nil }
         // Health never says it refused, so finding none is asked again.
-        guard !older.isEmpty else { return }
+        guard !raced.isEmpty, let own = try? await outingLedger.claimOlder(raced.map(\.id), scope: scope) else { return }
+        let older = raced.filter { own.contains($0.id) }
         for start in stride(from: 0, to: older.count, by: 50) {
-            guard scope == currentScope, healthEnabled(),
+            guard readsHealth(for: scope),
                   (try? await submitOutingsCall(connection.url, connection.key, writeKey,
                                                 Array(older[start..<min(start + 50, older.count)]))) != nil
             else { return } // The next refresh starts again, and what arrived is only a repeat.
@@ -416,7 +426,9 @@ final class PhoneDiaryStore: ObservableObject {
 
     /// Uploads the Health activities the Hills, Water and Mobility diaries
     /// need (spec §4, plan Task 9), in batches of 50, skipping any outing
-    /// already recorded in the ledger.
+    /// already recorded in the ledger. An outing belongs to the player it was
+    /// read for, so one whose turn has not come when another player signs in
+    /// waits for its own to come back.
     ///
     /// Review N2: the server refuses a whole batch the instant any one
     /// outing in it fails validation (`SQLiteDiaryStore.recordOutings`
@@ -430,12 +442,10 @@ final class PhoneDiaryStore: ObservableObject {
     /// the specific refused outing is isolated and quarantined, so every
     /// other outing in the batch still gets through this same visit.
     private func uploadHealthOutingsIfNeeded(
-        scope: String, connection: (url: URL, key: String), evidenceSince: Date?,
+        scope: String, connection: (url: URL, key: String), writeKey: String, evidenceSince: Date?,
         owner: Int, configurationVersion: Int
     ) async {
-        guard healthEnabled() else { return }
-        let writeKey = settings.appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !writeKey.isEmpty else { return }
+        guard readsHealth(for: scope), !writeKey.isEmpty else { return }
         let until = now()
         let since = evidenceSince ?? until.addingTimeInterval(-30 * 86_400)
         guard since < until else { return }
@@ -446,12 +456,12 @@ final class PhoneDiaryStore: ObservableObject {
         } catch {
             return
         }
-        guard !outings.isEmpty else { return }
+        guard !outings.isEmpty,
+              let toSend = try? await outingLedger.claim(outings.map(\.id), scope: scope) else { return }
 
-        let alreadySent = (try? await outingLedger.sentIDs(scope: scope)) ?? []
         var unsent: [DiaryOutingPayload] = []
         var invalid: [String] = []
-        for outing in outings where !alreadySent.contains(outing.id) {
+        for outing in outings where toSend.contains(outing.id) {
             if outing.validate(now: now()) != nil {
                 invalid.append(outing.id)
             } else {
@@ -471,9 +481,10 @@ final class PhoneDiaryStore: ObservableObject {
         // which the next refresh retries from the ledger's state).
         func submit(_ batch: [DiaryOutingPayload]) async -> Bool {
             guard !batch.isEmpty else { return true }
+            guard readsHealth(for: scope) else { return false }
             do {
-                _ = try await submitOutingsCall(connection.url, connection.key, writeKey, batch)
-                try? await outingLedger.record(batch.map(\.id), scope: scope)
+                let receipt = try await submitOutingsCall(connection.url, connection.key, writeKey, batch)
+                try? await outingLedger.record(batch.map(\.id), refused: Set(receipt.conflicts), scope: scope)
                 recordedAny = true
                 return true
             } catch SkillsAPIError.invalidRequest where batch.count > 1 {

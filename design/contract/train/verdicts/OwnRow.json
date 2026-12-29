@@ -1,0 +1,26 @@
+{
+ "board": "fb3869b37c6770a36ae5c21c7725f753ea5dd4ce8c7d3639beb7d26976db418b",
+ "source": "babca90c6dbf2a2b3aa3101ae3f282c0a6ea6bcb64385350bf03e6ce23ac8839",
+ "photo": "4fa45e007bf42d8c5c75357205a1982dcddaec1511b137b946f4046df7015fed",
+ "commit": "eea754530",
+ "builtBy": "the own-exercise builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "pencil": {
+   "verdict": "match",
+   "note": "Read. A button of its own before the ring that opens the page that corrects; the rest of the row chooses. IronroadTrainOwnExerciseTests.",
+   "asked": "A small pencil stands before its ring. The pencil opens the page that corrects it; the rest of the row chooses it."
+  },
+  "own-row": {
+   "verdict": "match",
+   "note": "Seen. The drawn dumbbell, \"Zercher Carry\" and \"New to you\" in a row like the others.",
+   "asked": "Its row is like any other, with the drawn dumbbell for its picture and 'New to you' under its name."
+  },
+  "only-own": {
+   "verdict": "match",
+   "note": "Seen. The others in the list have none.",
+   "asked": "No other row has a pencil."
+  }
+ }
+}

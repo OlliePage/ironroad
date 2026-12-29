@@ -45,9 +45,18 @@ for _ in $(seq 60); do
 done
 curl --fail --silent --output /dev/null "$url/health" || give_up "The server did not start."
 
-workout=$(python3 -c 'import json; print(json.load(open("qa/fixtures/full-body-a.json"))["id"])')
+# The sample is from September 2026, and levels fade. It is sent as if it ended an hour ago.
+sample=$(python3 -c '
+import datetime, json
+workout = json.load(open("qa/fixtures/full-body-a.json"))
+end = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=1)
+start = end - datetime.timedelta(minutes=75)
+workout["start_time"], workout["end_time"] = (t.strftime("%Y-%m-%dT%H:%M:%S+00:00") for t in (start, end))
+workout["created_at"] = workout["updated_at"] = end.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+print(json.dumps(workout))')
+workout=$(printf '%s' "$sample" | python3 -c 'import json, sys; print(json.load(sys.stdin)["id"])')
 send --request PUT --data-binary @qa/fixtures/exercise-templates.json "$url/dev/hevy/exercise-templates" \
-    && send --data-binary @qa/fixtures/full-body-a.json "$url/dev/hevy/workouts" \
+    && printf '%s' "$sample" | send --data-binary @- "$url/dev/hevy/workouts" \
     && send --data "{\"workoutId\":\"$workout\"}" "$url/webhooks/hevy" \
     || give_up "The sample workout was refused."
 

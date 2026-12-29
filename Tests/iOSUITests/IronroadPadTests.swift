@@ -56,7 +56,7 @@ final class IronroadPadTests: XCTestCase {
 
     // MARK: - Every page, turned and dragged on
 
-    private func routine(_ id: String) -> XCUIElement { element("phone.forecast.picker.routine.\(id)") }
+    private func routine(_ id: String) -> XCUIElement { element("chooser.row.routine.\(id)") }
 
     /// Picked up as a finger does it: held until it lifts, then let go once it is over the place.
     private func drag(_ from: XCUIElement, to: XCUIElement, line: UInt = #line) {
@@ -83,6 +83,12 @@ final class IronroadPadTests: XCTestCase {
         drag(routine("r-push-a"), to: element("phone.forecast.plan.day.11"))
         wasAsked("Letting go over Sunday did not add the routine")
         tap("pad.plan.back")
+        // The first way out of a week with something in it plays its forecast.
+        let forecast = app.buttons["phone.forecast.reveal.continue"].firstMatch
+        see(forecast, "The first forecast did not play")
+        isTrue("The first forecast does not end") { forecast.isEnabled }
+        forecast.tap()
+        isGone(forecast, "The first forecast stayed")
         drag(element("phone.forecast.day.8"), to: element("phone.forecast.day.11"))
         wasAsked("Letting go over Sunday on Home did not move the session")
 
@@ -185,8 +191,8 @@ final class IronroadPadTests: XCTestCase {
         try server.connect(app, in: self)
         turn(.landscapeLeft)
         tap("phone.navigation.train")
-        tap("train.routine.r-legs-a")
-        tap("train.start")
+        app.routineRow("r-legs-a").tap()
+        tap("chooser.press")
         see(element("train.workout"), "START did not open the workout")
 
         log(8, rows: 1)

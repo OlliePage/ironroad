@@ -40,7 +40,8 @@ extension XPForecastService {
             schemaVersion: 1, scoringVersion: context.version.id, instant: instant, bodyMassKilograms: context.bodyMass,
             energyMultiplier: context.energyMultiplier, trainingMultiplier: weekend == nil ? nil : BonusWeekend.multiplier,
             comebackMultiplier: comeback, drinkMultiplier: drink,
-            flexibilityMinutesEarlierToday: context.flexibilityMinutesEarlierToday, totalsBefore: scoring.totalsBefore), scoring)
+            flexibilityMinutesEarlierToday: context.flexibilityMinutesEarlierToday, totalsBefore: scoring.totalsBefore,
+            skillGear: context.skillGear.isEmpty ? nil : context.skillGear), scoring)
     }
 
     /// The levels each of `routines` would bring if it were done now, in the
@@ -60,12 +61,27 @@ extension XPForecastService {
         }
     }
 
-    /// The routine of the first plan still ahead today.
-    func routineIDPlannedToday(at instant: Date, timeZone: String, for user: UserID) async throws -> String? {
+    /// The plans still ahead today, the first first, each with what it pays in
+    /// the week: its changes on it, beside the others. What a Whetstone adds is
+    /// not in it, as it is not in the figure the workout itself runs up and is
+    /// paid, but on a line of its own there. With none planned the player's
+    /// history is not read.
+    func plannedToday(at instant: Date, timeZone: String, energy: RecoveryEnergyXPTier?, for user: UserID) async throws
+        -> [(plan: XPForecastPlanRecord, xp: Double?)] {
         let calendar = XPForecastCalendar(timeZone: try Self.zone(timeZone))
         let tomorrow = calendar.end(of: calendar.day(containing: instant))
-        return try await stillAhead(try await store.plans(for: user).filter { $0.kind == .routine }, at: instant,
-                                    calendar: calendar, for: user)
-            .filter { $0.doneAt < tomorrow }.min { $0.plan.plannedAt < $1.plan.plannedAt }?.plan.routineID
+        let today = try await stillAhead(at: instant, calendar: calendar, for: user).filter { $0.doneAt < tomorrow }
+            .sorted { ($0.plan.plannedAt, $0.plan.createdAt, $0.plan.id) < ($1.plan.plannedAt, $1.plan.createdAt, $1.plan.id) }
+        guard let last = today.map(\.doneAt).max() else { return [] }
+        let context = try await planningContext(asOf: instant, energy: energy, for: user)
+        // Those Hevy has not told us of leave a gap in the figure, never the tab empty.
+        let ids = Set(today.flatMap { $0.plan.snapshot.exercises ?? [] }.compactMap(\.exerciseTemplateID)).sorted()
+        let known = ids.isEmpty ? [:] : try await templates.knownTemplates(forIDs: ids, for: user)
+        let sessions = plannedSessions(today, templates: known, context: context)
+        let paid = try XPForecast.forecast(state: context.state, sessions: sessions, horizon: last).sessions
+        return today.map { next in
+            let session = paid.first { $0.id == next.plan.id }
+            return (next.plan, session.flatMap { $0.coverage.estimatedExerciseCount == 0 ? nil : $0.xp - $0.whetstoneXP })
+        }
     }
 }

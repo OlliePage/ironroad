@@ -1,0 +1,26 @@
+{
+ "board": "ba0780c149a96158d70abb14a9050fd0d7b41cf473335d5921606c0b947f4552",
+ "source": "afe9f13627ab6631e7d3efdd5056ee5b9374c89d07a485e54b9091e11eb70f3c",
+ "photo": "333da5d9d2d63ba13008c6ccb491d2d1426460ad093e67113723db81abf97f19",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "no-gap": {
+   "verdict": "match",
+   "note": "Picture: no heart, number or zone, the figures and splits have moved up, no 0 and no dash. The strip and the switch came with slice 7 (RunPlain: strip-here-too).",
+   "asked": "With no heart rate there is no heart, number or zone, and the figures and splits have moved up into the place. No figure reads 0 or a dash."
+  },
+  "three-figures": {
+   "verdict": "match",
+   "note": "Code: Time, Pace /km and Average, with the pace green when it is as quick as the average (test \"The figures on the way, from a steady run\"). These tests ran green on the M5 at 4b2bba648.",
+   "asked": "Under the distance stand '23:28' Time, '4:55' Pace /km in green and '5:37' Average."
+  },
+  "split-colours": {
+   "verdict": "match",
+   "note": "Picture: only kilometre 4 is green, the others amber.",
+   "asked": "A kilometre as fast as this run's average is green, bar and time together, and a slower one amber: only kilometre 4 is green."
+  }
+ }
+}

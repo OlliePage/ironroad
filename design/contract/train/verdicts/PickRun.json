@@ -1,0 +1,41 @@
+{
+ "board": "4fb372909262619391ed478bf851a4faab0b1b85e987649f8dab3017a5d5771f",
+ "source": "1fd7473f4e8e711615c413aa8ad313e53d99f33bf7ead1151a94144770577b46",
+ "photo": "eda9e46883f753a8278b219b7872fffe1868e7634e72c47ecf21384a21211e5b",
+ "commit": "eea754530",
+ "builtBy": "race builder",
+ "checkedBy": "independent checker of the race and its medals",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "marker": {
+   "verdict": "match",
+   "note": "As asked, at the left edge.",
+   "asked": "The ghost is out of sight, so a marker joined to the left edge reads \"9 December\" with \"+67 m\" in green beneath it, an arrow pointing left and the small pale figure."
+  },
+  "caption": {
+   "verdict": "match",
+   "note": "As asked.",
+   "asked": "The line under the chart reads \"9 December, 5:50 /km\"."
+  },
+  "one-runner": {
+   "verdict": "match",
+   "note": "As asked.",
+   "asked": "Only your own runner is in the scene. No pale figure and no badge is over the road."
+  },
+  "chart-all-green": {
+   "verdict": "match",
+   "note": "Green from end to end.",
+   "asked": "The chart line is above the dotted line for its whole length and filled green, ending in a gold square. None of it is amber."
+  },
+  "amber-pace": {
+   "verdict": "differs",
+   "note": "Amber, and Km 2 is green, but the pace reads 5:53 and not 5:54. The page is right: it tells the last thirty seconds of the example race. The example is mended for the next build (5064ab740).",
+   "asked": "The pace 5:54 is amber because it is slower than the ghost's 5:50, even though you are in front. Every colour is judged against the ghost being raced: Km 2 at 5:43 is quicker than 5:50, so it is green. The board leaves it amber, which is a slip in the drawing."
+  },
+  "rest-as-run": {
+   "verdict": "match",
+   "note": "As on Run.",
+   "asked": "Everything else matches Run: scene, you, xp-line, strip, distance, figures and controls."
+  }
+ }
+}

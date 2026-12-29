@@ -1,40 +1,30 @@
 import IronroadCore
 import SwiftUI
 
-/// The sizes the boards give TRAIN: `TrainHome` on iPhone, `PadTrainHome` on iPad.
+/// The sizes the boards give TRAIN's cards and tiles, on iPhone and on iPad.
 struct TrainSizes {
     let cardPadding: EdgeInsets
     let title: CGFloat, facts: CGFloat, skill: CGFloat, skillGap: CGFloat
-    let factsGap: CGFloat, picture: CGFloat, pictureInset: CGFloat, pictureCorner: CGFloat, pictureGaps: (top: CGFloat, bottom: CGFloat)
-    let start: CGFloat, startText: CGFloat, lastTime: CGFloat, lastTimeGap: CGFloat
+    let factsGap: CGFloat, start: CGFloat, startText: CGFloat
     let heading: CGFloat, headingGaps: (top: CGFloat, bottom: CGFloat)
     let tile: CGFloat, tileGap: CGFloat, tilePadding: CGFloat, tileIcon: CGFloat, level: CGFloat, levelXP: CGFloat, bar: CGFloat
     let barInset: (side: CGFloat, foot: CGFloat)
-    let row: CGFloat, rowGap: CGFloat, rowPicture: CGFloat, rowFacts: CGFloat
-    /// `words` is above and below a row's words, whose picture needs none.
-    let rowInset: (leading: CGFloat, trailing: CGFloat, words: CGFloat), rowWordsGap: CGFloat
 
     // A board's inset starts inside its border. Here the border is drawn over
     // the inset, so each inset at a side holds the border as well.
     static let phone = TrainSizes(
         cardPadding: EdgeInsets(top: 14, leading: 17, bottom: 20, trailing: 17),
         title: 34, facts: 17, skill: 34, skillGap: 2, factsGap: 4,
-        picture: 60, pictureInset: 3, pictureCorner: 6, pictureGaps: (11, 14),
-        start: 62, startText: 28, lastTime: 17, lastTimeGap: 9,
+        start: 62, startText: 28,
         heading: 20, headingGaps: (12, 6),
-        tile: 66, tileGap: 8, tilePadding: 10, tileIcon: 34, level: 25, levelXP: 14, bar: 5, barInset: (4, 3),
-        row: 56, rowGap: 6, rowPicture: 48, rowFacts: 17,
-        rowInset: (9, 13, 4), rowWordsGap: 1)
+        tile: 66, tileGap: 8, tilePadding: 10, tileIcon: 34, level: 25, levelXP: 14, bar: 5, barInset: (4, 3))
 
     static let pad = TrainSizes(
         cardPadding: EdgeInsets(top: 22, leading: 25, bottom: 20, trailing: 25),
         title: 46, facts: 22, skill: 56, skillGap: 6, factsGap: 4,
-        picture: 118, pictureInset: 5, pictureCorner: 8, pictureGaps: (18, 20),
-        start: 80, startText: 36, lastTime: 22, lastTimeGap: 14,
+        start: 80, startText: 36,
         heading: 26, headingGaps: (22, 12),
-        tile: 104, tileGap: 12, tilePadding: 16, tileIcon: 62, level: 42, levelXP: 21, bar: 7, barInset: (5, 5),
-        row: 84, rowGap: 8, rowPicture: 64, rowFacts: 17,
-        rowInset: (9, 15, 12), rowWordsGap: 3)
+        tile: 104, tileGap: 12, tilePadding: 16, tileIcon: 62, level: 42, levelXP: 21, bar: 7, barInset: (5, 5))
 }
 
 /// The browns TRAIN is painted in, from the boards.
@@ -92,77 +82,6 @@ struct TrainStartButtonStyle: ButtonStyle {
             .overlay { shape.strokeBorder(IronroadStyle.figure, lineWidth: 2) }
             .offset(y: configuration.isPressed ? 2 : 0)
             .contentShape(shape)
-    }
-}
-
-/// The routine that START begins, with its muscles, its exercises and what it
-/// paid last time.
-struct TrainRoutineBigCard: View {
-    let card: TrainRoutineCard
-    let sizes: TrainSizes
-    let start: () -> Void
-    /// A tap on the card, not on START, opens the routine's own page.
-    var open: (() -> Void)?
-
-    private var skills: [Skill] { card.skills.prefix(3).compactMap(Skill.init(rawValue:)) }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: 10) {
-                VStack(alignment: .leading, spacing: sizes.factsGap) {
-                    IronroadStyle.wordsText(card.title, size: sizes.title)
-                        .foregroundStyle(IronroadStyle.figure)
-                        .accessibilityIdentifier("train.card.title")
-                    IronroadStyle.wordsText(WorkoutLogCopy.size(sets: card.setCount, minutes: card.minutes), size: sizes.facts)
-                        .foregroundStyle(IronroadStyle.muted)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                HStack(spacing: sizes.skillGap) {
-                    ForEach(skills, id: \.self) { SkillIcon(skill: $0).frame(width: sizes.skill, height: sizes.skill) }
-                }
-            }
-            pictures
-                .padding(.top, sizes.pictureGaps.top)
-                .padding(.bottom, sizes.pictureGaps.bottom)
-            Button(WorkoutLogCopy.start, action: start)
-                .buttonStyle(TrainStartButtonStyle(height: sizes.start, text: sizes.startText))
-                .accessibilityIdentifier("train.start")
-            if let xp = card.lastXP {
-                IronroadStyle.numberText(WorkoutLogCopy.lastTime(XPFormat.whole(xp)), size: sizes.lastTime)
-                    .font(IronroadStyle.gameFont(size: sizes.lastTime))
-                    .foregroundStyle(IronroadStyle.muted)
-                    .padding(.top, sizes.lastTimeGap)
-            }
-        }
-        .padding(sizes.cardPadding)
-        .background {
-            RoundedRectangle(cornerRadius: 8).fill(TrainPalette.card.opacity(0.93))
-                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(TrainPalette.edge) }
-        }
-        .contentShape(Rectangle())
-        .onTapGesture { open?() }
-        .containerIdentifier("train.card")
-    }
-
-    /// The first five of its exercises, in the routine's order.
-    private var pictures: some View {
-        HStack(spacing: 0) {
-            // Always five places, so that fewer pictures stand together at the left, not spread across the card.
-            ForEach(0..<5, id: \.self) { index in
-                if index > 0 { Spacer(minLength: 4) }
-                let isShown = index < card.templateIDs.count
-                TrainExerciseArt(templateID: isShown ? card.templateIDs[index] : nil, staysInside: true)
-                    .padding(sizes.pictureInset)
-                    // Smaller where five would not fit, as on an iPad held upright.
-                    .frame(maxWidth: sizes.picture)
-                    .aspectRatio(1, contentMode: .fit)
-                    .background(TrainPalette.picture, in: RoundedRectangle(cornerRadius: sizes.pictureCorner))
-                    .overlay { RoundedRectangle(cornerRadius: sizes.pictureCorner).strokeBorder(TrainPalette.edge) }
-                    .opacity(isShown ? 1 : 0)
-                    .layoutPriority(1)
-            }
-        }
     }
 }
 
@@ -344,62 +263,5 @@ private struct TrainRecordTile: View {
 
     private func line(_ words: String) -> some View {
         IronroadStyle.numberText(words, size: text).font(IronroadStyle.gameFont(size: text))
-    }
-}
-
-/// TRAIN in one column: the routine to start, what it brings, and the others.
-struct TrainScreen: View {
-    let home: TrainHomePayload
-    let newIDs: Set<String>
-    let chosen: TrainRoutineCard?
-    let snapshots: [SkillSnapshot]
-    let sizes: TrainSizes
-    let start: (String) -> Void
-    let choose: (String) -> Void
-    let open: (String) -> Void
-    /// Nil where there are routines, or no exercises to choose from.
-    let startEmpty: (() -> Void)?
-    /// The page of all the routines. Nil on a server with no exercises to make one from.
-    let openList: (() -> Void)?
-    var openExercises: (() -> Void)?
-
-    private static let card = "card"
-
-    var body: some View {
-        ScrollViewReader { scroll in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    if let startEmpty { EmptyWorkoutCard(sizes: sizes, start: startEmpty).padding(.bottom, 8) }
-                    if let chosen {
-                        TrainRoutineBigCard(card: chosen, sizes: sizes, start: { start(chosen.routineID) },
-                                            open: { open(chosen.routineID) })
-                            .id(Self.card)
-                        TrainInReach(levels: chosen.inReach, record: chosen.recordInReach, snapshots: snapshots, sizes: sizes)
-                    }
-                    if chosen != nil { tiles }
-                    let others = home.routines.filter { $0.routineID != chosen?.routineID }
-                    TrainRoutineList(routines: others, newIDs: newIDs, chosenID: nil, isEmpty: home.routines.isEmpty, sizes: sizes) { id in
-                        choose(id)
-                        // The card is above: from far down the list a tap would seem to do nothing.
-                        withAnimation(.easeInOut(duration: 0.28)) { scroll.scrollTo(Self.card, anchor: .top) }
-                    }
-                    .padding(.top, chosen == nil ? 0 : 9)
-                    // With no routine, where they come from stands by the card, as drawn, and the tiles follow.
-                    if chosen == nil { tiles }
-                }
-            }
-            .scrollIndicators(.hidden)
-        }
-    }
-
-    @ViewBuilder
-    private var tiles: some View {
-        if openExercises != nil || openList != nil {
-            HStack(spacing: sizes.tileGap) {
-                if let openExercises { TrainExercisesTile(isPad: sizes.start > 62, open: openExercises) }
-                if let openList { TrainRoutinesTile(isPad: sizes.start > 62, open: openList) }
-            }
-            .padding(.top, sizes.tileGap)
-        }
     }
 }

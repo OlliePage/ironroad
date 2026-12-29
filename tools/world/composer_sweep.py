@@ -47,7 +47,7 @@ from pathlib import Path
 _TOOLS_WORLD = Path(__file__).resolve().parent
 sys.path.insert(0, str(_TOOLS_WORLD))
 
-from ironroad_world import GENERATOR_VERSION, contract, document, graph  # noqa: E402
+from ironroad_world import contract, document, graph  # noqa: E402
 from ironroad_world.composer import (  # noqa: E402
     _camera_position, _segment_hits_cylinder, compose, place_region,
 )
@@ -58,7 +58,10 @@ from ironroad_world.weather import light_for_hour, weather_for_day  # noqa: E402
 from parity_sweep import LEVEL_VECTORS, PROFILES  # noqa: E402
 
 REPO = _TOOLS_WORLD.parent.parent
-OUTPUT = REPO / "assets" / "world" / "parity" / GENERATOR_VERSION / "composer-sweep.json"
+# The regions composed are generator 1.0.0's. The composer has not changed since,
+# and reads a den's and a gather's stage as it reads every other node's.
+GENERATOR = "1.0.0"
+OUTPUT = REPO / "assets" / "world" / "parity" / GENERATOR / "composer-sweep.json"
 
 _PROP_FIELDS = (
     "kind", "band", "class", "asset", "s_mm", "u_mm", "footprint_mm", "height_mm",
@@ -314,7 +317,7 @@ def build() -> dict:
     with ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as pool:
         regions = list(pool.map(_region_entry, _cells()))
     return {
-        "generator": GENERATOR_VERSION,
+        "generator": GENERATOR,
         "about": "Regenerate with `python tools/world/composer_sweep.py`; see its docstring.",
         "level_vectors": {k: list(v) for k, v in LEVEL_VECTORS.items()},
         "profiles": COMPOSER_PROFILES,

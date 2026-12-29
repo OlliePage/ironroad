@@ -51,9 +51,15 @@ public struct LoggedWorkoutSubmission: Codable, Sendable, Equatable {
     /// The player has been told this one is already in the Log and wants both.
     public let keepBoth: Bool
     public let exercises: [Exercise]
+    /// The plan it was started from, which it settles. Sent only for one that
+    /// `GET /train` named, for an older server refuses a key it does not know.
+    public let planID: String?
+    /// The exercises and sets planned at START and not done. Missing where all were, so that an older server, which
+    /// refuses a key it does not know, is sent nothing new for those (`withoutLeftOut`).
+    public let leftOut: [LeftOutLift]?
 
     public init(schemaVersion: Int, id: String, routineID: String?, title: String, startedAt: Date, endedAt: Date,
-                keepBoth: Bool, exercises: [Exercise]) {
+                keepBoth: Bool, exercises: [Exercise], planID: String? = nil, leftOut: [LeftOutLift]? = nil) {
         self.schemaVersion = schemaVersion
         self.id = id
         self.routineID = routineID
@@ -62,10 +68,21 @@ public struct LoggedWorkoutSubmission: Codable, Sendable, Equatable {
         self.endedAt = endedAt
         self.keepBoth = keepBoth
         self.exercises = exercises
+        self.planID = planID
+        self.leftOut = leftOut
+    }
+
+    /// The bytes of the same workout for a server that does not know `leftOut`. Nil where it has none.
+    public static func withoutLeftOut(_ body: Data) -> Data? {
+        guard let sent = try? APIJSONCoding.decode(Self.self, from: body), sent.leftOut != nil else { return nil }
+        return try? APIJSONCoding.encode(Self(
+            schemaVersion: sent.schemaVersion, id: sent.id, routineID: sent.routineID, title: sent.title, startedAt: sent.startedAt,
+            endedAt: sent.endedAt, keepBoth: sent.keepBoth, exercises: sent.exercises, planID: sent.planID))
     }
 }
 
 public enum LoggedWorkoutLimits {
+    public static let planIDBytes = 64
     public static let exercises = 40
     public static let setsPerExercise = 30
     public static let sets = 500
@@ -116,6 +133,13 @@ public enum LoggedWorkouts {
         func isWhole(_ text: String) -> Bool { !text.utf8.contains(0) }
         try require(isWhole(submission.title), "title")
         try require(isWhole(submission.routineID ?? ""), "routineID")
+        if let planID = submission.planID {
+            try require(isWhole(planID) && (1...LoggedWorkoutLimits.planIDBytes).contains(planID.utf8.count), "planID")
+        }
+        if let leftOut = submission.leftOut {
+            try require(leftOut.count <= LoggedWorkoutLimits.exercises
+                        && leftOut.allSatisfy { $0.isPossible && isWhole($0.templateID) && isWhole($0.title) }, "leftOut")
+        }
         for exercise in submission.exercises {
             try require(!exercise.templateID.isEmpty && isWhole(exercise.templateID), "templateID")
             try require(isWhole(exercise.title), "title")
@@ -133,7 +157,7 @@ public enum LoggedWorkouts {
         return LoggedWorkoutSubmission(
             schemaVersion: submission.schemaVersion, id: submission.id, routineID: submission.routineID,
             title: submission.title, startedAt: submission.startedAt, endedAt: endedAt, keepBoth: submission.keepBoth,
-            exercises: submission.exercises)
+            exercises: submission.exercises, planID: submission.planID, leftOut: submission.leftOut)
     }
 
     /// Two lifting workouts that share at least half the shorter one's time are
@@ -159,13 +183,17 @@ public struct LoggedWorkoutReceipt: Codable, Sendable, Equatable {
     public let state: State
     public let duplicate: Bool
     public let resultID: String?
+    /// It is `pending` until the player has said what they weigh, and nothing
+    /// else will bring its XP. Missing otherwise, and from an older server.
+    public let needsWeight: Bool?
 
-    public init(schemaVersion: Int, workoutID: String, state: State, duplicate: Bool, resultID: String?) {
+    public init(schemaVersion: Int, workoutID: String, state: State, duplicate: Bool, resultID: String?, needsWeight: Bool? = nil) {
         self.schemaVersion = schemaVersion
         self.workoutID = workoutID
         self.state = state
         self.duplicate = duplicate
         self.resultID = resultID
+        self.needsWeight = needsWeight
     }
 }
 

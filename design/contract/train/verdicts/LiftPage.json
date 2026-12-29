@@ -1,0 +1,52 @@
+{
+ "board": "9bdf0dabbf5b55e601aa79834b859e091fe27b7d21eacf0533bdeb76d0bdf051",
+ "source": null,
+ "photo": "b6a326a103be33c1d4c035b6133415d391f38acaf446591f8b5da5fc00b497ec",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 4",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "name-whole": {
+   "verdict": "agreed",
+   "note": "Whole, on two lines, but it breaks after GRIP: REVERSE GRIP, then TRICEPS PUSHDOWN, though the first line has room for TRICEPS. The app leaves the break to iOS. Accepted by Claude under those words.",
+   "ollieSaid": "28 December 2026, 23:16: \"you can decide and ship\"",
+   "asked": "The lift's name is at the top in yellow capitals of 22 points beside its picture. A long one takes a second line and is whole: 'REVERSE GRIP TRICEPS' and 'PUSHDOWN' here."
+  },
+  "words": {
+   "verdict": "match",
+   "note": "\"An estimate, from 40 kg x 9\" on the one-rep max alone, the gain and its day on one line, and the most reps with no set under it. LiftRecordCopyTests has them.",
+   "asked": "'An estimate, from 40 kg × 9' stands on the one-rep max alone. The gain and its day share a line, '+1.3 kg on 3 Dec'. The most reps say 'Most reps at 41.25 kg' and '6 reps', with no set beneath."
+  },
+  "sets-whole": {
+   "verdict": "match",
+   "note": "Each weight and set is held together, so it goes to the next line whole.",
+   "asked": "Neither a weight nor a set is broken over two lines: '40 kg × 9' goes to the next line in one piece."
+  },
+  "one-best-gone": {
+   "verdict": "match",
+   "note": "The four records take its place. An older server's lift, which has none, still gets it. LiftRecordsTests has the older answer.",
+   "asked": "The single BEST E1RM tile is not on this page. A server that sends no records still gets it, and the page is then as it was."
+  },
+  "history-below": {
+   "verdict": "match",
+   "note": "Count, volume, then \"HISTORY\" with each workout's sets, the newest first. LiftRecordsTests has the order.",
+   "asked": "Scrolled down, the page has LIFETIME COUNT, LIFETIME VOLUME and HISTORY with every workout's sets, the newest first."
+  },
+  "four-tiles": {
+   "verdict": "match",
+   "note": "RECORDS over four tiles of one width, two in a row and 10 apart, in the drawn order.",
+   "asked": "Under the name, 'RECORDS' heads four tiles of equal width, two in a row and 10 apart: best one-rep max, best weight, most reps at a weight, biggest set."
+  },
+  "all-in-sight": {
+   "verdict": "match",
+   "note": "The fourth tile ends 23 points above the pill.",
+   "asked": "All four records can be read as the page opens, with no scroll. What the lift was done, its volume and its history come after them."
+  },
+  "tile": {
+   "verdict": "match",
+   "note": "Rosette 28, name 16 in cream, figure 25 in yellow, muted lines of 15. \"one-rep\" was broken at its hyphen: mended after this photograph.",
+   "asked": "Each tile has the drawn blue rosette, 28 points, beside its name in cream at 16, then the figure in yellow at 25, then muted lines of 15 for the set it came from and what it was beaten by."
+  }
+ }
+}

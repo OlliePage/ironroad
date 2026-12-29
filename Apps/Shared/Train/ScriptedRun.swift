@@ -107,8 +107,10 @@ final class ScriptedRecorder: WorkoutRecorder {
     var answer: WorkoutRecorderSave?
     var loss: WorkoutRecorderState.Loss?
     var canRecover = false
-    /// Never answers Finish.
+    /// Does not answer Finish while this is so.
     var hangs = false
+    /// Nor START, nor whether it still has a session.
+    var hangsAtStart = false
     private var startedAt = Date.distantPast
     private(set) var workoutID = ""
 
@@ -117,6 +119,7 @@ final class ScriptedRecorder: WorkoutRecorder {
         self.workoutID = workoutID
         startedAt = at
         state = loss.map(WorkoutRecorderState.lost) ?? .running
+        while hangsAtStart { try? await Task.sleep(for: .milliseconds(5)) }
     }
 
     func pause(at: Date) {
@@ -132,18 +135,19 @@ final class ScriptedRecorder: WorkoutRecorder {
     func finish(_ figures: RecordedFigures, at: Date) async -> WorkoutRecorderSave {
         asked.append("finish")
         finished = figures
-        while hangs { try? await Task.sleep(for: .milliseconds(20)) }
         state = .idle
+        while hangs { try? await Task.sleep(for: .milliseconds(20)) }
         return answer ?? .saved(.init(id: Self.healthID, start: figures.clock.startedAt, end: at))
     }
 
-    func discard() async {
+    func discard(workoutID: String) async {
         asked.append("discard")
-        state = .idle
+        if ["", workoutID].contains(self.workoutID) { state = .idle }
     }
 
     func recover() async -> Bool {
         asked.append("recover")
+        while hangsAtStart { try? await Task.sleep(for: .milliseconds(5)) }
         if canRecover { state = .running }
         return canRecover
     }

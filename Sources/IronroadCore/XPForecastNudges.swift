@@ -90,12 +90,14 @@ public enum XPForecastNudges {
     // MARK: A training day, or the day Power rises
 
     /// Today's nudge from a forecast covering today. Nil when nothing is
-    /// planned for the rest of today or today is already trained.
-    public static func sessionDay(today: XPForecastPayload, at now: Date, calendar: XPForecastCalendar) -> XPForecastNudge? {
+    /// planned for the rest of today, or when today is already trained and none
+    /// of its plans is among those `waiting` for a workout of their own.
+    public static func sessionDay(today: XPForecastPayload, waiting: Set<String> = [], at now: Date,
+                                  calendar: XPForecastCalendar) -> XPForecastNudge? {
         let day = calendar.day(containing: now)
         let key = dayString(day)
-        guard !today.actualDays.contains(where: { $0.day == key }) else { return nil }
-        let sessions = today.sessions.filter { $0.day == key && $0.plannedAt >= now }
+        let isTrained = today.actualDays.contains { $0.day == key }
+        let sessions = today.sessions.filter { $0.day == key && $0.plannedAt >= now && (!isTrained || waiting.contains($0.planID)) }
         guard let first = sessions.first else { return nil }
         let morning = earlyEnough(trainingDayTime, before: first.plannedAt, on: day, calendar: calendar)
 
@@ -134,36 +136,51 @@ public enum XPForecastNudges {
     // MARK: A session slipped
 
     /// Yesterday's planned session was not done. `with` forecasts the week
-    /// with it moved to today, `without` as it stands. Nil when yesterday is
-    /// in an earlier week (a missed Sunday cannot count towards this one).
-    public static func slipped(planID: String, title: String, missedOn missed: Date, with: XPForecastPayload,
+    /// with it moved to today, `without` as it stands. `others` were missed the
+    /// same day. A missed Sunday is told like any other day, and that the week it
+    /// was planned for ended without it.
+    public static func slipped(planID: String, title: String, others: [String] = [], missedOn missed: Date, with: XPForecastPayload,
                                without: XPForecastPayload, at now: Date,
-                               calendar: XPForecastCalendar) -> XPForecastNudge? {
-        guard calendar.weekOffset(of: missed, from: now) == 0 else { return nil }
+                               calendar: XPForecastCalendar) -> XPForecastNudge {
+        let isLastWeeks = calendar.weekOffset(of: missed, from: now) != 0
         let today = calendar.day(containing: now)
         let moved = with.sessions.first { $0.planID == planID }
-        let body: String
+        let doIt = others.isEmpty ? "Do it today" : "Do \(title) today"
+        var body: String
         var ups: [XPForecastLevelUpPayload] = []
         if let power = with.nextPower, let reached = power.reachedAt,
            calendar.weekOffset(of: reached, from: now) == 0,
            (without.nextPower?.reachedAt).map({ $0 > reached || (without.nextPower?.power ?? 0) < power.power }) ?? true {
             if power.planID == planID {
-                body = "Fit it in today and it takes Power to \(power.power)."
+                body = "\(doIt) and it takes Power to \(power.power)."
             } else {
-                body = "Fit it in today and Power \(power.power) still lands on \(weekday(reached, calendar: calendar))."
+                body = "\(doIt) and Power \(power.power) still lands on \(weekday(reached, calendar: calendar))."
             }
         } else if let moved, !moved.levelUps.isEmpty {
             ups = leading(moved.levelUps, limit: 3)
             body = moved.levelUps.count == 1
-                ? "Fit it in today and \(name(moved.levelUps[0].skill)) still levels."
-                : "Fit it in today and \(countWord(moved.levelUps.count, capitalised: false)) skills still level."
+                ? "\(doIt) and \(name(moved.levelUps[0].skill)) still levels."
+                : "\(doIt) and \(countWord(moved.levelUps.count, capitalised: false)) skills still level."
         } else {
-            body = "Fit it in today and it still counts this week."
+            body = isLastWeeks ? "" : "\(doIt) and it still counts this week."
+        }
+        if isLastWeeks {
+            let ended = "Last week ended without \(others.isEmpty ? "it" : "them")."
+            body = body.isEmpty ? ended : ended + " " + body
         }
         return XPForecastNudge(
             kind: .sessionSlipped, sendAt: at(slippedTime, on: today, calendar: calendar),
-            day: dayString(today), planID: planID, title: "\(title) can still count", body: body,
+            day: dayString(today), planID: planID, title: "You missed \(list(others + [title]))", body: body,
             leadSkill: ups.first.flatMap { Skill(rawValue: $0.skill) }, levelUps: ups)
+    }
+
+    /// Today's nudge, and what yesterday's plan was left with. A day with its
+    /// own session has no other word of it.
+    public static func telling(_ nudge: XPForecastNudge, missed titles: [String]) -> XPForecastNudge {
+        guard !titles.isEmpty else { return nudge }
+        return XPForecastNudge(
+            kind: nudge.kind, sendAt: nudge.sendAt, day: nudge.day, planID: nudge.planID, title: nudge.title,
+            body: "\(nudge.body) You missed \(list(titles)) yesterday.", leadSkill: nudge.leadSkill, levelUps: nudge.levelUps)
     }
 
     /// The instant a moved session is planned for today: the time of day it

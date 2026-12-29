@@ -63,7 +63,7 @@ struct SQLiteFightStoreTests {
                 speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: seed, at: openedAt, for: user
             ))
             let played = try Self.play(ticket)
-            _ = try await store.submit(fightID: ticket.fightID, plays: played.plays,
+            _ = try await store.finish(fightID: ticket.fightID, plays: played.plays,
                                        fingerprint: try played.log.fingerprint(), at: submittedAt, for: user)
             bag = try await store.bag(for: user)
             seed += 1
@@ -99,7 +99,7 @@ struct SQLiteFightStoreTests {
         #expect(try await store.hasOpenFight(for: .owner) == true)
         #expect(try await store.hasOpenFight(for: other) == false)
         let played = try Self.play(ticket)
-        _ = try await store.submit(fightID: ticket.fightID, plays: played.plays,
+        _ = try await store.finish(fightID: ticket.fightID, plays: played.plays,
             fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner)
         #expect(try await store.hasOpenFight(for: .owner) == false)
     }
@@ -140,7 +140,7 @@ struct SQLiteFightStoreTests {
         try #require(drops.contains { $0.itemID == ItemCatalog.coins })
         let nonCoinDrops = drops.filter { $0.itemID != ItemCatalog.coins }
 
-        let submission = try await store.submit(
+        let submission = try await store.finish(
             fightID: ticket.fightID, plays: played.plays,
             fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner
         )
@@ -159,7 +159,7 @@ struct SQLiteFightStoreTests {
         #expect(!result.bag.stacks.contains { $0.itemID == ItemCatalog.coins })
 
         // The fight is over: another way of playing it is refused.
-        let again = try await store.submit(
+        let again = try await store.finish(
             fightID: ticket.fightID, plays: [.run],
             fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner
         )
@@ -187,7 +187,7 @@ struct SQLiteFightStoreTests {
         ))
         let secondPlay = try Self.play(second)
         #expect(secondPlay.log.outcome == .knockedOut)
-        let submission = try await store.submit(
+        let submission = try await store.finish(
             fightID: second.fightID, plays: secondPlay.plays,
             fingerprint: try secondPlay.log.fingerprint(), at: Self.submittedAt, for: .owner
         )
@@ -217,21 +217,21 @@ struct SQLiteFightStoreTests {
             at: Self.openedAt, for: .owner
         ))
         let played = try Self.play(ticket)
-        #expect(try await store.submit(fightID: 99, plays: played.plays, fingerprint: "0",
+        #expect(try await store.finish(fightID: 99, plays: played.plays, fingerprint: "0",
                                        at: Self.submittedAt, for: .owner) == .rejected(.notFound))
-        #expect(try await store.submit(fightID: ticket.fightID, plays: [.play(.attack(7))], fingerprint: "0",
+        #expect(try await store.finish(fightID: ticket.fightID, plays: [.play(.attack(7))], fingerprint: "0",
                                        at: Self.submittedAt, for: .owner) == .rejected(.invalidPlays))
-        #expect(try await store.submit(fightID: ticket.fightID, plays: Array(played.plays.dropLast()),
+        #expect(try await store.finish(fightID: ticket.fightID, plays: Array(played.plays.dropLast()),
                                        fingerprint: "0", at: Self.submittedAt, for: .owner) == .rejected(.invalidPlays))
-        #expect(try await store.submit(fightID: ticket.fightID, plays: played.plays,
+        #expect(try await store.finish(fightID: ticket.fightID, plays: played.plays,
                                        fingerprint: "0000000000000000", at: Self.submittedAt, for: .owner)
             == .rejected(.replayMismatch))
-        #expect(try await store.submit(fightID: ticket.fightID, plays: played.plays,
+        #expect(try await store.finish(fightID: ticket.fightID, plays: played.plays,
                                        fingerprint: try played.log.fingerprint(), at: Self.submittedAt,
                                        for: try UserID("someone_else")) == .rejected(.notFound))
         #expect(try await store.records(for: .owner).isEmpty)
         // Nothing was consumed or closed by the rejections: the correct submission still lands.
-        guard case .accepted(let result) = try await store.submit(
+        guard case .accepted(let result) = try await store.finish(
             fightID: ticket.fightID, plays: played.plays,
             fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner
         ) else { Issue.record("the correct submission should be accepted after rejections"); return }
@@ -262,7 +262,7 @@ struct SQLiteFightStoreTests {
                 at: Self.openedAt, for: .owner
             ))
             let played = try Self.play(ticket)
-            _ = try await store.submit(fightID: ticket.fightID, plays: played.plays,
+            _ = try await store.finish(fightID: ticket.fightID, plays: played.plays,
                                        fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner)
             breadBefore = try await store.bag(for: .owner).stacks.first { $0.itemID == "bread" }?.quantity ?? 0
             seed += 1
@@ -285,7 +285,7 @@ struct SQLiteFightStoreTests {
             try #require(state.turn < 1_000)
         }
         let log = try FightEngine.run(input: ticket.input, plays: state.plays)
-        let submission = try await store.submit(
+        let submission = try await store.finish(
             fightID: ticket.fightID, plays: state.plays,
             fingerprint: try log.fingerprint(), at: Self.submittedAt, for: .owner
         )
@@ -312,7 +312,7 @@ struct SQLiteFightStoreTests {
                 at: Self.openedAt, for: .owner
             ))
             let played = try Self.play(ticket)
-            _ = try await store.submit(fightID: ticket.fightID, plays: played.plays,
+            _ = try await store.finish(fightID: ticket.fightID, plays: played.plays,
                                        fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner)
             if case .won(let drops) = played.log.outcome {
                 weapon = drops.map(\.itemID).first { ItemCatalog.item($0)?.kind == .weapon }
@@ -361,7 +361,7 @@ struct SQLiteFightStoreTests {
             at: Self.submittedAt, for: .owner
         ))
         let secondPlay = try Self.play(second)
-        guard case .accepted(let result) = try await store.submit(
+        guard case .accepted(let result) = try await store.finish(
             fightID: second.fightID, plays: secondPlay.plays,
             fingerprint: try secondPlay.log.fingerprint(), at: Self.submittedAt, for: .owner
         ) else { Issue.record("expected acceptance"); return }
@@ -397,7 +397,7 @@ struct SQLiteFightStoreTests {
                 at: Self.openedAt, for: .owner
             ))
             let played = try Self.play(ticket)
-            _ = try await store.submit(fightID: ticket.fightID, plays: played.plays,
+            _ = try await store.finish(fightID: ticket.fightID, plays: played.plays,
                                        fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner)
             if case .won(let drops) = played.log.outcome {
                 weapon = drops.map(\.itemID).first { ItemCatalog.item($0)?.kind == .weapon }
@@ -420,56 +420,84 @@ struct SQLiteFightStoreTests {
         #expect(try await store.bag(for: .owner).worn == worn.worn)
     }
 
-    @Test("The pile merges duplicate items across two open piles, summed")
-    func pileMergesAcrossOpenPiles() async throws {
+    /// Lost at level one, with the plays that lost it.
+    private static func fall(
+        _ store: SQLiteFightStore
+    ) async throws -> (result: FightResultPayload, plays: [FightPlay]) {
+        let ticket = try #require(try await store.openFresh(
+            speciesID: "reeve", levelsBySkill: uniform(1), seed: 8, at: submittedAt, for: .owner
+        ))
+        let played = try play(ticket)
+        let submission = try await store.finish(
+            fightID: ticket.fightID, plays: played.plays, fingerprint: try played.log.fingerprint(),
+            at: submittedAt, for: .owner
+        )
+        guard case .accepted(let result) = submission, result.outcome == .knockedOut else { throw NotLost() }
+        return (result, played.plays)
+    }
+
+    private struct NotLost: Error {}
+
+    private static func farm(_ store: SQLiteFightStore) async throws -> BagPayload {
+        try await farmPurse(store, above: CombatRules.default.keptItemsOnDeath,
+                            openedAt: submittedAt, submittedAt: submittedAt, for: .owner)
+    }
+
+    @Test("Falling again takes the pile left behind for good, even when nothing new falls")
+    func aSecondFallTakesTheFirstPile() async throws {
         let store = try Self.makeStore()
-        // Two knock-outs without recovering between, through real fights:
-        // two open piles that can share an item.
-        try await Self.farmPurse(
-            store, above: CombatRules.default.keptItemsOnDeath,
-            openedAt: Self.openedAt, submittedAt: Self.submittedAt, for: .owner
-        )
+        _ = try await Self.farm(store)
+        let first = try await Self.fall(store).result
+        try #require(!first.dropped.isEmpty)
+        #expect(first.lostForGood == nil)
 
-        let firstKO = try #require(try await store.openFresh(
-            speciesID: "reeve", levelsBySkill: Self.uniform(1), seed: 8,
-            at: Self.submittedAt, for: .owner
-        ))
-        let firstKOPlay = try Self.play(firstKO)
-        guard case .accepted(let firstResult) = try await store.submit(
-            fightID: firstKO.fightID, plays: firstKOPlay.plays,
-            fingerprint: try firstKOPlay.log.fingerprint(), at: Self.submittedAt, for: .owner
-        ) else { Issue.record("expected acceptance"); return }
-        try #require(!firstResult.dropped.isEmpty)
+        // Three things left, so all three are kept and nothing falls.
+        let second = try await Self.fall(store).result
+        #expect(second.dropped.isEmpty)
+        #expect(second.lostForGood == first.dropped)
+        #expect(try await store.pile(at: Self.submittedAt, for: .owner) == .empty)
 
-        try await Self.farmPurse(
-            store, above: CombatRules.default.keptItemsOnDeath,
-            openedAt: Self.submittedAt, submittedAt: Self.submittedAt, for: .owner
-        )
+        // Asked for before the second fall, and arriving after it.
+        #expect(try await store.recoverPile(at: Self.submittedAt, for: .owner) == .empty)
+        #expect(try await Set(store.bag(for: .owner).stacks) == Set(second.kept))
+    }
 
-        let secondKO = try #require(try await store.openFresh(
-            speciesID: "reeve", levelsBySkill: Self.uniform(1), seed: 8,
-            at: Self.submittedAt, for: .owner
-        ))
-        let secondKOPlay = try Self.play(secondKO)
-        guard case .accepted(let secondResult) = try await store.submit(
-            fightID: secondKO.fightID, plays: secondKOPlay.plays,
-            fingerprint: try secondKOPlay.log.fingerprint(), at: Self.submittedAt, for: .owner
-        ) else { Issue.record("expected acceptance"); return }
-        try #require(!secondResult.dropped.isEmpty)
+    @Test("There is one pile, the last, and whatever is sent twice or late, everything is in the bag, in the pile or gone")
+    func onePileAtATime() async throws {
+        let store = try Self.makeStore()
+        _ = try await Self.farm(store)
+        let first = try await Self.fall(store)
+        let carried = try await Self.farm(store)
+        let second = try await Self.fall(store)
+        try #require(!first.result.dropped.isEmpty && !second.result.dropped.isEmpty)
+        #expect(second.result.lostForGood == first.result.dropped)
 
-        _ = try #require(
-            Set(firstResult.dropped.map(\.itemID)).intersection(secondResult.dropped.map(\.itemID)).first,
-            "the two knock-outs should share a dropped item"
-        )
-
-        var expected: [ItemID: Int] = [:]
-        for stack in firstResult.dropped { expected[stack.itemID, default: 0] += stack.quantity }
-        for stack in secondResult.dropped { expected[stack.itemID, default: 0] += stack.quantity }
-
-        // No rot yet: both piles were dropped at Self.submittedAt.
         let pile = try await store.pile(at: Self.submittedAt, for: .owner)
-        #expect(Set(pile.remaining.map(\.itemID)).count == pile.remaining.count)
-        #expect(Dictionary(uniqueKeysWithValues: pile.remaining.map { ($0.itemID, $0.quantity) }) == expected)
+        #expect(pile.fightID == second.result.fightID)
+        #expect(pile.piles?.map(\.fightID) == [second.result.fightID])
+        #expect(pile.remaining == second.result.dropped)
+
+        // The first fight's plays arrive again: answered as before, and nothing moves.
+        for fall in [first, second, first] {
+            let again = try await store.finish(
+                fightID: fall.result.fightID, plays: fall.plays, fingerprint: fall.result.fingerprint,
+                at: Self.submittedAt, for: .owner
+            )
+            #expect(again == .accepted(fall.result))
+        }
+        #expect(try await store.pile(at: Self.submittedAt, for: .owner) == pile)
+        #expect(try await Set(store.bag(for: .owner).stacks) == Set(second.result.kept))
+
+        // Fetched, the bag is what it was before the second fall, and no more.
+        #expect(try await store.recoverPile(at: Self.submittedAt, for: .owner) == pile)
+        #expect(try await store.recoverPile(at: Self.submittedAt, for: .owner) == .empty)
+        #expect(try await Set(store.bag(for: .owner).stacks) == Set(carried.stacks))
+
+        // Fetched in time, it is not lost again by the next fall.
+        let third = try await Self.fall(store).result
+        #expect(third.lostForGood == nil)
+        let (nowOnTheRoad, before) = (third.dropped.map(\.quantity), second.result.dropped.map(\.quantity))
+        #expect(nowOnTheRoad.reduce(0, +) == before.reduce(0, +))
     }
 
     @Test("At the Protect Item prayer level a knock-out keeps four items, with nothing lit")
@@ -491,7 +519,7 @@ struct SQLiteFightStoreTests {
         let played = try Self.play(ticket)
         try #require(played.log.outcome == .knockedOut)
         #expect(!played.log.events.contains { if case .prayerLit = $0 { true } else { false } })
-        guard case .accepted(let result) = try await store.submit(
+        guard case .accepted(let result) = try await store.finish(
             fightID: ticket.fightID, plays: played.plays,
             fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner
         ) else { Issue.record("expected acceptance"); return }
@@ -512,7 +540,7 @@ struct SQLiteFightStoreTests {
             try db.execute(sql: "UPDATE fight SET rules_version = 1 WHERE id = ?", arguments: [ticket.fightID])
         }
         let played = try Self.play(ticket)
-        let submission = try await store.submit(
+        let submission = try await store.finish(
             fightID: ticket.fightID, plays: played.plays,
             fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner
         )
@@ -542,7 +570,7 @@ struct SQLiteFightStoreTests {
                 // Decision 10: the next seed cannot open until this fight ends.
                 try Self.fightOn(&state)
                 let log = try FightEngine.run(input: ticket.input, plays: state.plays)
-                _ = try await store.submit(fightID: ticket.fightID, plays: state.plays,
+                _ = try await store.finish(fightID: ticket.fightID, plays: state.plays,
                                            fingerprint: try log.fingerprint(), at: Self.submittedAt, for: .owner)
             }
             seed += 1
@@ -550,7 +578,7 @@ struct SQLiteFightStoreTests {
         let result = try #require(fled, "no immediate flee in 500 seeds")
 
         let bagBefore = try await store.bag(for: .owner)
-        let submission = try await store.submit(
+        let submission = try await store.finish(
             fightID: result.ticket.fightID, plays: result.plays,
             fingerprint: try result.log.fingerprint(), at: Self.submittedAt, for: .owner
         )
@@ -580,7 +608,7 @@ struct SQLiteFightStoreTests {
                 at: Self.openedAt, for: .owner
             ))
             let played = try Self.play(ticket)
-            _ = try await store.submit(fightID: ticket.fightID, plays: played.plays,
+            _ = try await store.finish(fightID: ticket.fightID, plays: played.plays,
                                        fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner)
             breadBefore = try await store.bag(for: .owner).stacks.first { $0.itemID == "bread" }?.quantity ?? 0
             seed += 1
@@ -614,7 +642,7 @@ struct SQLiteFightStoreTests {
             )
         }
         let bagBefore = try await store.bag(for: .owner)
-        let submission = try await store.submit(
+        let submission = try await store.finish(
             fightID: ticket.fightID, plays: state.plays,
             fingerprint: try log.fingerprint(), at: Self.submittedAt, for: .owner
         )
@@ -636,7 +664,7 @@ struct SQLiteFightStoreTests {
                                  seed: 1, at: date, for: .owner)
         }
         await #expect(throws: SQLiteFightStoreError.invalidDate) {
-            try await store.submit(fightID: 1, plays: [], fingerprint: "0", at: date, for: .owner)
+            try await store.finish(fightID: 1, plays: [], fingerprint: "0", at: date, for: .owner)
         }
         await #expect(throws: SQLiteFightStoreError.invalidDate) {
             try await store.wear(itemID: nil, slot: .weapon, levelsBySkill: [:], at: date, for: .owner)
@@ -663,7 +691,7 @@ struct SQLiteFightStoreTests {
             )
         }
         await #expect(throws: SQLiteFightStoreError.corruptRow(ticket.fightID)) {
-            try await store.submit(fightID: ticket.fightID, plays: [], fingerprint: "0",
+            try await store.finish(fightID: ticket.fightID, plays: [], fingerprint: "0",
                                    at: Self.submittedAt, for: .owner)
         }
     }
@@ -715,11 +743,11 @@ struct SQLiteFightStoreTests {
             speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 8, at: Self.openedAt, for: .owner
         ))
         let winPlay = try Self.play(win)
-        #expect(try await store.submit(fightID: win.fightID, plays: winPlay.plays, fingerprint: "0000000000000000",
+        #expect(try await store.finish(fightID: win.fightID, plays: winPlay.plays, fingerprint: "0000000000000000",
                                        at: Self.submittedAt, for: .owner) == .rejected(.replayMismatch))
-        #expect(try await store.openEncounter(for: .owner) == win, "a rejected submission ends nothing")
+        #expect(try await store.openEncounter(for: .owner)?.fightID == win.fightID, "a rejected submission ends nothing")
         #expect(try await store.hasOpenFight(for: .owner) == true)
-        guard case .accepted(let won) = try await store.submit(
+        guard case .accepted(let won) = try await store.finish(
             fightID: win.fightID, plays: winPlay.plays, fingerprint: try winPlay.log.fingerprint(),
             at: Self.submittedAt, for: .owner
         ) else { Issue.record("expected the win to be accepted"); return }
@@ -731,7 +759,7 @@ struct SQLiteFightStoreTests {
         ))
         let deathPlay = try Self.play(death)
         try #require(deathPlay.log.outcome == .knockedOut)
-        _ = try await store.submit(fightID: death.fightID, plays: deathPlay.plays,
+        _ = try await store.finish(fightID: death.fightID, plays: deathPlay.plays,
                                    fingerprint: try deathPlay.log.fingerprint(), at: Self.submittedAt, for: .owner)
         #expect(try await store.openEncounter(for: .owner) == nil, "a death ends it")
         #expect(try await store.hasOpenFight(for: .owner) == false)
@@ -763,7 +791,7 @@ struct SQLiteFightStoreTests {
         #expect(reason == "rules_retired")
         #expect(outcome == nil, "abandoned, never a death")
         let played = try Self.play(old)
-        #expect(try await store.submit(fightID: old.fightID, plays: played.plays,
+        #expect(try await store.finish(fightID: old.fightID, plays: played.plays,
                                        fingerprint: try played.log.fingerprint(), at: Self.submittedAt,
                                        for: .owner) == .rejected(.staleRules))
     }
@@ -805,7 +833,7 @@ struct SQLiteFightStoreTests {
         ))
         #expect(preview.character.hitPoints == 264)
         guard case .opened(let ticket) = try await store.open(
-            speciesID: "moor_bandit", levelsBySkill: Self.uniform(50), bodyMassKilograms: 120, rules: .v5,
+            speciesID: "moor_bandit", onLeg: nil, levelsBySkill: Self.uniform(50), bodyMassKilograms: 120, rules: .v5,
             seed: 7, at: Self.openedAt, for: .owner
         ) else { Issue.record("expected a fresh v5 fight"); return }
         #expect(ticket.input.rulesVersion == 5)
@@ -843,7 +871,7 @@ struct SQLiteFightStoreTests {
             #expect(preview.character == ticket.input.character)
 
             let played = try Self.play(ticket)
-            let submission = try await store.submit(
+            let submission = try await store.finish(
                 fightID: ticket.fightID, plays: played.plays,
                 fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner
             )
@@ -868,7 +896,7 @@ struct SQLiteFightStoreTests {
             #expect(ticket.input.weapon == weapon.id)
             #expect(ticket.input.character.maxHitByAttack == weapon.moves.map { _ in 40 }, "\(weapon.id.rawValue)")
             let played = try Self.play(ticket)
-            let submission = try await store.submit(fightID: ticket.fightID, plays: played.plays,
+            let submission = try await store.finish(fightID: ticket.fightID, plays: played.plays,
                                                     fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner)
             guard case .accepted = submission else {
                 Issue.record("\(weapon.id.rawValue): \(submission)")
@@ -932,7 +960,7 @@ struct SQLiteFightStoreTests {
         }
         #expect(reason == "unreadable")
         #expect(outcome == nil, "abandoned, never a death")
-        #expect(try await store.submit(fightID: old.fightID, plays: [.run], fingerprint: "0000000000000000",
+        #expect(try await store.finish(fightID: old.fightID, plays: [.run], fingerprint: "0000000000000000",
                                        at: Self.submittedAt, for: .owner) == .rejected(.abandoned))
     }
 
@@ -952,7 +980,7 @@ struct SQLiteFightStoreTests {
         }
         #expect(try await store.openEncounter(for: .owner) == nil)
         #expect(try await store.hasOpenFight(for: .owner) == false)
-        #expect(try await store.submit(fightID: ticket.fightID, plays: played.plays,
+        #expect(try await store.finish(fightID: ticket.fightID, plays: played.plays,
                                        fingerprint: try played.log.fingerprint(), at: Self.submittedAt,
                                        for: .owner) == .rejected(.abandoned))
         #expect(try await store.records(for: .owner).isEmpty)
@@ -1123,17 +1151,17 @@ struct SQLiteFightStoreTests {
 
         let played = try Self.playEveryPrayer(mine)
         let before = try await Self.everyRow(store)
-        #expect(try await store.submit(
+        #expect(try await store.finish(
             fightID: mine.fightID, plays: played.plays, fingerprint: try played.log.fingerprint(),
             at: Self.submittedAt, for: other
         ) == .rejected(.notFound))
         // Nor do the owner's plays pass on the other player's own fight, which has one prayer.
-        #expect(try await store.submit(
+        #expect(try await store.finish(
             fightID: theirs.fightID, plays: played.plays, fingerprint: try played.log.fingerprint(),
             at: Self.submittedAt, for: other
         ) == .rejected(.invalidPlays))
         #expect(try await Self.everyRow(store) == before)
-        guard case .accepted = try await store.submit(
+        guard case .accepted = try await store.finish(
             fightID: mine.fightID, plays: played.plays, fingerprint: try played.log.fingerprint(),
             at: Self.submittedAt, for: .owner
         ) else { Issue.record("the owner's own fight was refused"); return }
@@ -1153,9 +1181,9 @@ struct SQLiteFightStoreTests {
         let fingerprint: String
     }
 
-    /// Opens a fight over a bag of six loaves and plays it to `ending`, so
-    /// that paying it twice would show: the win eats a loaf and drops loot,
-    /// and the knock-out leaves three loaves on the ground.
+    /// Opens a fight over a bag of six loaves and plays it to `ending`, all but
+    /// sending the end, so that paying it twice would show: the win eats a loaf
+    /// and drops loot, and the knock-out leaves three loaves on the ground.
     static func playFight(to ending: Ending, in store: SQLiteFightStore) async throws -> PlayedFight {
         try await store.database.writer.write { db in
             try bagAdjust(db, item: "bread", by: 6, at: openedAt, for: .owner)
@@ -1177,13 +1205,15 @@ struct SQLiteFightStoreTests {
         case (.knockedOut, .knockedOut), (.fled, .fled): break
         default: Issue.record("the fixture no longer ends as \(ending): \(log.outcome)")
         }
+        #expect(try await store.keepPlays(fightID: ticket.fightID, plays: state.plays, at: openedAt, for: .owner)
+            == .kept(state.plays))
         return PlayedFight(fightID: ticket.fightID, plays: state.plays, fingerprint: try log.fingerprint())
     }
 
     static func submit(
         _ fight: PlayedFight, to store: SQLiteFightStore, at date: Date = submittedAt
     ) async throws -> FightSubmission {
-        try await store.submit(
+        try await store.finish(
             fightID: fight.fightID, plays: fight.plays, fingerprint: fight.fingerprint, at: date, for: .owner)
     }
 
@@ -1225,7 +1255,7 @@ struct SQLiteFightStoreTests {
         #expect(try await Self.submit(fewerPlays, to: store) == .rejected(.alreadySubmitted))
         let otherLog = PlayedFight(fightID: fight.fightID, plays: fight.plays, fingerprint: "0000000000000000")
         #expect(try await Self.submit(otherLog, to: store) == .rejected(.alreadySubmitted))
-        #expect(try await store.submit(
+        #expect(try await store.finish(
             fightID: fight.fightID, plays: fight.plays, fingerprint: fight.fingerprint, at: Self.submittedAt,
             for: try UserID("someone_else")) == .rejected(.notFound))
         #expect(try await Self.everyRow(store) == before)
@@ -1292,7 +1322,21 @@ struct SQLiteFightStoreTests {
     }
 }
 
-private extension SQLiteFightStore {
+extension SQLiteFightStore {
+    /// Sends the plays and then the end, as a phone does.
+    func finish(
+        fightID: Int64, plays: [FightPlay], fingerprint: String, at date: Date, for user: UserID
+    ) async throws -> FightSubmission {
+        switch try await keepPlays(fightID: fightID, plays: plays, at: date, for: user) {
+        case .kept, .rejected(.alreadySubmitted):
+            return try await submit(fightID: fightID, plays: plays, fingerprint: fingerprint, at: date, for: user)
+        case .rejected(let rejection):
+            return .rejected(rejection)
+        }
+    }
+}
+
+extension SQLiteFightStore {
     /// The fresh ticket, or nil when the open was refused. Every test that
     /// opens more than one fight resolves each before opening the next.
     func openFresh(

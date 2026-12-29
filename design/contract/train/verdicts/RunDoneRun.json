@@ -1,0 +1,56 @@
+{
+ "board": "0d5f4da3ecefb340c5ada7a365e1c6ab0a654a051bf8761b65ff112ae5a11b88",
+ "source": "a25fd6c4d3df45b395158151628742965e38206b6a85768a3a82da499784ead0",
+ "photo": "df6af9d9dd1ec5f874124ebd80ed2451b798b0dc812fec27c9d619ffe09db60a",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "order": {
+   "verdict": "match",
+   "note": "Picture: road picture, name, four figures, XP, five rows, buttons, all on one screen; the picture fades into the page at 318.",
+   "asked": "From the top: a picture the full width of the screen (about 318 high) fading into the page, the activity's name, four figures, the XP, the skill rows, then the buttons. All of it fits an iPhone 17 Pro without scrolling."
+  },
+  "four-figures": {
+   "verdict": "match",
+   "note": "Picture: 6.00 km gold, 33:28 Time, 5:35 Pace /km, +58 m Last time in #4CE887, in four columns. Code: with no earlier run Last time is left out.",
+   "asked": "Exactly four figures stand in equal columns: 6.00 km in gold, '33:28' Time, '5:35' Pace /km and '+58 m' Last time, with the last in green #4CE887. With no earlier run to compare, Last time is absent and three remain."
+  },
+  "last-time": {
+   "verdict": "match",
+   "note": "Code: the caption is \"Last time\" (RunCopy.lastTime), and the buttons are the lift's own: SAVE WORKOUT, Keep going, Discard.",
+   "asked": "The comparison is labelled 'Last time' and never 'Last run', and no button names the activity."
+  },
+  "xp-waiting": {
+   "verdict": "match",
+   "note": "Measured: 36,426 is 147 wide in gold, as drawn, the biggest text, with 'XP waiting' beneath.",
+   "asked": "'36,426' is the biggest text, about 62 points in gold, with 'XP waiting' beneath."
+  },
+  "rows": {
+   "verdict": "match",
+   "note": "Picture: Endurance first, five rows 40 high with icon, name and level, bar and gain, no bar on an icon.",
+   "asked": "Each skill raised has one row about 40 high: drawn icon, name and level, a green bar in the middle, the gain at the right. Endurance comes first. No bar touches an icon."
+  },
+  "nothing-paid": {
+   "verdict": "match",
+   "note": "Code: \"XP waiting\", muted gains, and levels and bars from the totals before it, until the server's result is here (RunFinish.SkillRow, totalsBefore).",
+   "asked": "The gains are muted, the levels are the old ones and the bars have not moved until SAVE WORKOUT is pressed."
+  },
+  "buttons": {
+   "verdict": "match",
+   "note": "Measured: Discard #FF8A73 on #2B1712; SAVE WORKOUT 60 high with the gold border over Keep going and Discard in one row.",
+   "asked": "SAVE WORKOUT (about 60 high, gold border) stands above Keep going and Discard, which share one row. Discard has red text #ff8a73 on a dark red ground."
+  },
+  "buttons-do": {
+   "verdict": "match",
+   "note": "Code: Finish is a pause, and Keep going is the same run from where it stood, with what was typed cleared (test \"Two minutes reading the finish, and Keep going, are a pause\"; testARunFromTheTileToTheChest). Discard asks once. These tests ran green on the M5 at 4b2bba648.",
+   "asked": "Keep going returns to the run with its distance and time intact. Discard asks once and says what goes."
+  },
+  "place-until-map": {
+   "verdict": "match",
+   "note": "Picture: the pixel-art road with the runner.",
+   "asked": "Until slice 16, and after it whenever there is no route to draw, the picture is pixel art of the road run on. It is never an Apple map, a blank or a plain line on black."
+  }
+ }
+}

@@ -39,6 +39,10 @@ extension WebhookRouter {
             case XPForecastServiceError.invalidRequest(let field): return invalid(field)
             case XPForecastServiceError.routineNotFound:
                 return apiError(.notFound, code: "routine_not_found", message: "That routine is not in your routines.")
+            case XPForecastServiceError.planNotFound:
+                return apiError(.notFound, code: "plan_not_found", message: "That plan was not found.")
+            case XPForecastServiceError.pastSessionNotFound:
+                return apiError(.notFound, code: "past_session_not_found", message: "That session is not one of your recent sessions.")
             default:
                 logger.error("Train \(what) failed", metadata: ["error": .string(String(describing: error))])
                 return trainUnavailable()
@@ -69,18 +73,39 @@ extension WebhookRouter {
             } catch { return failure(error, "start") }
         }
 
-        // A run is paid by the player's own figures, so this needs no exercise
-        // and is there when only running is.
-        players.get("/train/figures", .read) { request, _, caller -> Response in
-            let (service, refusal) = open([.lift, .run, .watchRun], to: caller)
+        // The same for a plan, with the changes made for its day, and for a
+        // workout already done.
+        players.get("/train/plans/:planID", .read) { request, context, caller -> Response in
+            let (service, refusal) = open([.lift], to: caller)
             guard let service else { return refusal }
+            guard let planID = context.parameters.get("planID"), let energy = ForecastQuery(request).energy else { return invalid() }
+            do {
+                return try apiJSONResponse(.ok, try await service.start(planID: planID, energy: energy.value, for: caller.user))
+            } catch { return failure(error, "start") }
+        }
+        players.get("/train/past/:pastSessionID", .read) { request, context, caller -> Response in
+            let (service, refusal) = open([.lift], to: caller)
+            guard let service else { return refusal }
+            // Its colon may be sent as it is or escaped.
+            guard let pastSessionID = context.parameters.get("pastSessionID")?.removingPercentEncoding,
+                  let energy = ForecastQuery(request).energy else { return invalid() }
+            do {
+                return try apiJSONResponse(.ok, try await service.start(pastSessionID: pastSessionID, energy: energy.value, for: caller.user))
+            } catch { return failure(error, "start") }
+        }
+
+        // A run is paid by the player's own figures, so with no exercise named
+        // these are for whoever may record one. An exercise is part of a lift.
+        players.get("/train/figures", .read) { request, _, caller -> Response in
             let query = ForecastQuery(request)
+            let ids = (query.string("ids") ?? "").split(separator: ",").map(String.init)
+            let (service, refusal) = open(ids.isEmpty ? [.lift, .run, .watchRun, .machines, .stretch] : [.lift], to: caller)
+            guard let service else { return refusal }
             guard let energy = query.energy else { return invalid("energy") }
             for field in ["startedAt", "at"] where query.string(field) != nil && query.date(field) == nil { return invalid(field) }
             do {
                 return try apiJSONResponse(.ok, try await service.figures(
-                    ids: (query.string("ids") ?? "").split(separator: ",").map(String.init),
-                    startedAt: query.date("startedAt"), at: query.date("at"), energy: energy.value, for: caller.user))
+                    ids: ids, startedAt: query.date("startedAt"), at: query.date("at"), energy: energy.value, for: caller.user))
             } catch { return failure(error, "figures") }
         }
 
@@ -110,29 +135,31 @@ extension WebhookRouter {
                 let sent = try decodeExactJSON(
                     LoggedWorkoutSubmission.self, from: body,
                     keys: ["schemaVersion", "id", "title", "startedAt", "endedAt", "keepBoth", "exercises"],
-                    optionalKeys: ["routineID"], repeatedKeys: .betweenObjects)
+                    optionalKeys: ["routineID", "planID", "leftOut"], repeatedKeys: .betweenObjects)
                 let workoutID = LoggedWorkouts.workoutID(for: sent.id)
                 // First, or one sent again would be told of the other that the player
                 // chose to keep beside it, or that it is too old now.
                 var recording = try await service.workouts.recording(of: sent.id, body: body, for: user)
                 if recording == nil {
                     let submission = try LoggedWorkouts.validate(sent, now: receivedAt)
-                    if !submission.keepBoth, let there = try await service.workouts.liftInLog(
-                        sharing: DateInterval(start: submission.startedAt, end: submission.endedAt), except: workoutID, for: user) {
-                        return try apiJSONResponse(.conflict, AlreadyInLogPayload(
-                            error: .init(code: "already_in_log", message: "This workout is already in your Log."),
-                            workoutID: there.workoutID, title: there.title, startedAt: there.startedAt, endedAt: there.endedAt))
-                    }
                     recording = try await service.workouts.record(submission, body: body, receivedAt: receivedAt, for: user)
+                }
+                if case .alreadyInLog(let there)? = recording {
+                    return try apiJSONResponse(.conflict, AlreadyInLogPayload(
+                        error: .init(code: "already_in_log", message: "This workout is already in your Log."),
+                        workoutID: there.workoutID, title: there.title, startedAt: there.startedAt, endedAt: there.endedAt))
                 }
                 guard recording != .conflict else {
                     return apiError(.conflict, code: "logged_workout_conflict", message: "A different workout already has this ID.")
                 }
-                let state = await ingest.submitLogged(workoutID: workoutID)
+                let queue = await service.others?.queue(for: user)?.ingest ?? ingest
+                let state = await queue.submitLogged(workoutID: workoutID)
+                let needsWeight = await queue.waitsForWeight(workoutID: workoutID)
                 // It is kept, whatever becomes of finding its result.
                 let resultID = try? await workoutOutcomes?.resultID(ofWorkout: workoutID, for: user)
                 return try apiJSONResponse(.ok, LoggedWorkoutReceipt(
-                    schemaVersion: 1, workoutID: workoutID, state: state, duplicate: recording == .duplicate, resultID: resultID))
+                    schemaVersion: 1, workoutID: workoutID, state: state, duplicate: recording == .duplicate, resultID: resultID,
+                    needsWeight: needsWeight ? true : nil))
             } catch LoggedWorkoutError.invalid(let field) {
                 return apiError(.badRequest, code: "logged_workout_invalid", message: "The workout is not valid.", reason: field)
             } catch is StrictJSONError {

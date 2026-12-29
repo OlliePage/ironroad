@@ -155,7 +155,7 @@ enum TrainBoards {
         return TrainRecordMarks(standing: LiftRecordMarks(group: lift.id, sets: sets, bodyKilograms: load == .load ? nil : bodyKilograms))
     }
 
-    static func payload(_ lifts: [Lift], title: String = "Push A", lastXP: Double? = 11_571, trainingMultiplier: Double? = nil,
+    static func payload(_ lifts: [Lift], id: String = "push-a", title: String = "Push A", lastXP: Double? = 11_571, trainingMultiplier: Double? = nil,
                         levels: [(skill: Skill, level: Int, xpLeft: Int)] = levels, recentSeconds: [Double]? = nil) -> TrainStartPayload {
         let player = TrainPlayerFigures(
             schemaVersion: 1, scoringVersion: 9, instant: TrainFixture.instant, bodyMassKilograms: bodyKilograms, energyMultiplier: 1,
@@ -165,7 +165,7 @@ enum TrainBoards {
                       granted: 0, decayed: 0, muscleMemory: 0)
             })
         return TrainStartPayload(
-            schemaVersion: 1, routineID: "push-a", title: title,
+            schemaVersion: 1, routineID: id, title: title,
             exercises: lifts.map { .init(templateID: $0.id, title: $0.name, notes: $0.note, supersetID: $0.superset, restSeconds: $0.rest,
                                          targets: $0.targets) },
             figures: .init(player: player, exercises: lifts.map { lift in
@@ -193,7 +193,8 @@ enum TrainBoards {
         // The fewer of its muscles one shares, the later a swap offers it.
         func one(_ id: String, _ title: String, _ main: Skill, _ other: [Skill], days: Double? = nil, _ kilograms: Double? = nil, _ count: Int = 10,
                  kind: LiftEntryKind = .weighted) -> TrainExerciseListing {
-            TrainExerciseListing(id: id, title: title, entryKind: kind, mainSkills: [main], otherSkills: other, last: days.map {
+            TrainExerciseListing(id: id, title: title, mark: CanonicalLiftMovements.entry(for: id)?.movement.mark,
+                                 entryKind: kind, mainSkills: [main], otherSkills: other, last: days.map {
                 .init(at: TrainFixture.instant.addingTimeInterval(-$0 * 86_400),
                       sets: sets(3, kilograms, count))
             })
@@ -255,14 +256,6 @@ enum TrainBoards {
         return start.carrying(RoutineDocument(id: "ir-00000000-0000-4000-8000-000000000001", sourceRoutineID: id, title: made.title, titleIsTyped: true, revision: 1,
                                               createdAt: TrainFixture.instant, exercises: made.exercises))
     }
-
-    /// Hevy's newer version of it: a set more of the first, and other exercises at the end.
-    static let hevys: TrainStartPayload = {
-        var first = bench(0.9999)
-        first.targets.append(first.targets[first.targets.count - 1])
-        return payload([first, incline(2_340.0 / 2_253), overhead(1_740.0 / 1_661),
-                        Lift(id: "37FCC2BB", name: "Bicep Curl (Dumbbell)", shares: [(.biceps, 1)], targets: sets(3, 14, 12), last: []), rope])
-    }()
 
     /// A ready-made routine before any weight of it is known.
     static let starter: TrainStartPayload = {
@@ -326,7 +319,7 @@ enum TrainBoards {
             // `-ironroad-train-fact <id>` puts one of the app's own facts on the strip, for its photograph.
             let fact = RestFacts.builtIn.first { $0.id == UserDefaults.standard.string(forKey: "ironroad-train-fact") }
             workout.chooseRestLine(facts: (fact?.text ?? line).map { [RestFact(id: "board", muscle: nil, text: $0)] } ?? [], timeZone: .gmt,
-                                   history: { fact == nil ? WorkoutLogCopy.history($0) : nil })
+                                   history: { fact == nil ? WorkoutLogCopy.history($0, now: TrainFixture.instant) : nil })
             return Scene(workout: workout)
         }
         /// `rested` is how much of the 2:30 has gone.
@@ -369,9 +362,10 @@ enum TrainBoards {
     private static func make(_ lifts: [Lift], _ done: [[Done]], rested: TimeInterval? = 54, payload: TrainStartPayload? = nil,
                              for board: TrainFixture.Board) -> LiveWorkout {
         typealias Board = TrainFixture.Board
-        // On an iPad on its side the boards are two minutes later.
+        // On an iPad on its side the boards are two minutes later, and so are the three with a finished exercise in green.
         let gone: TimeInterval = [Board.padSet, .padCable, .padDumbbell, .padSprint, .padRestTable, .padHoldBefore, .padHoldGetReady, .padHolding, .padHoldLonger,
-                                  .padHoldFirstTime, .padHoldNoPicture, .padOwnWorkout, .padSetRoad, .padSetRiver].contains(board) ? 1_570
+                                  .padHoldFirstTime, .padHoldNoPicture, .padOwnWorkout, .padSetRoad, .padSetRiver,
+                                  .padDoneListed, .padDoneListedTall, .padDoneListedNarrow].contains(board) ? 1_570
             : [.allDone, .padAllDone].contains(board) ? 3_080 : board == .finishEmpty ? 180 : board.isFinish ? 3_100 : 1_450
         var workout = LiveWorkout(payload ?? Self.payload(lifts), id: UUID(), at: TrainFixture.instant.addingTimeInterval(-gone))
         var left = done.joined().count
@@ -475,7 +469,8 @@ enum TrainBoards {
         case .loadMachine: return weighed(make([bench, incline(), overhead(), lateral(), machine], threeDone + [three(15), [Done(10)]]), 67.5)
         case .loadAdded: return weighed(make([bench, incline(), overhead(), lateral(), weightedDip], threeDone + [three(15), [Done(8)]]), 12.5)
         case .loadAssist: return weighed(make([bench, incline(), overhead(), lateral(), assistedDip], threeDone + [three(15), [Done(8)]]), 17.5)
-        case .dumbbell, .padDumbbell: return Scene(workout: make(push, [benchDone, [Done(10)]]))
+        case .dumbbell, .padDumbbell, .padDoneListed, .padDoneListedTall, .padDoneListedNarrow:
+            return Scene(workout: make(push, [benchDone, [Done(10)]]))
         case .cable, .padCable: return Scene(workout: make(push, threeDone + [three(15), [Done(12)]]))
         case .hold:
             let workout = make([bench, incline(), overhead(), plank, rope], threeDone + [[Done(45)]])
@@ -521,7 +516,7 @@ enum TrainBoards {
             workout.finishedAt = TrainFixture.instant
             return Scene(workout: workout, panel: board == .finishDiscard || board == .padFinishDiscard ? .discard : nil)
         case .rush, .rushUp, .finish, .rushDone, .rushDoneTwoBests, .rushDoneRecords, .rushDonePlain,
-             .padRush, .padRushUp, .padRushDone, .padRushDoneRecords, .padRushNarrow:
+             .padRush, .padRushUp, .padRushDone, .padRushDoneRecords, .padRushNarrow, .petUp, .petDone, .padPetDone:
             // Four of its sets beat last time's, or there was no last time.
             let isFirst = board == .rushDonePlain
             var better = incline()

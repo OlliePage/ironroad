@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Triceps Kickback (Dumbbell), Hevy template 6127A3AD
+status: in the app (AD-056)
+prompt: The man of the triceps kickback without the cable, a dumbbell of the standing dumbbell press in his hand.

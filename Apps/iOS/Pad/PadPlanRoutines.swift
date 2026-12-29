@@ -1,8 +1,8 @@
 import IronroadCore
 import SwiftUI
 
-/// "Your routines", always open beside the week on iPad. Tick and Add, or drag
-/// one onto a day. A routine opens in full in the same pane, over the list.
+/// The list for the chosen day, always open beside the week on iPad. Tick and
+/// add, or drag one onto a day. A row opens in full in the same pane, over the list.
 struct PadPlanRoutines: View {
     @Bindable var store: XPForecastPhoneStore
     @Bindable var plan: PlanPlace
@@ -10,6 +10,9 @@ struct PadPlanRoutines: View {
     let isLit: Bool
     let isSearching: FocusState<Bool>.Binding
     let add: () -> Void
+    @Environment(ShellPlace.self) private var place
+    @Environment(LiveWorkoutStore.self) private var live: LiveWorkoutStore?
+    @Environment(\.pageIsInFront) private var isInFront
     /// How much of the list the on-screen keyboard covers.
     @State private var keyboardRoom: CGFloat = 0
 
@@ -22,15 +25,25 @@ struct PadPlanRoutines: View {
 
     private var columns: Int { layout.routines.width - 30 >= PlanPageLayout.twoColumnWidth ? 2 : 1 }
 
+    private var showsPage: Bool { plan.exercise != nil || plan.isEveryExerciseOpen || plan.routinePage != nil || place.train.isPageOpenInPlan }
+
     var body: some View {
         ZStack {
             // It stays under a routine that is open, and keeps its place there.
             list
-                .opacity(plan.routinePage == nil ? 1 : 0)
-                .allowsHitTesting(plan.routinePage == nil)
-            if let page = plan.routinePage {
+                .opacity(showsPage ? 0 : 1)
+                .allowsHitTesting(!showsPage)
+            if let open = plan.exercise {
+                PlanExercisePage(store: store, plan: plan, open: open, desk: place.train.run, isPhone: false).padding(.horizontal, -16)
+            } else if plan.isEveryExerciseOpen, let live {
+                PlanEveryExercise(store: store, live: live, place: place, day: day, isPad: true).padding(.horizontal, -16)
+                    // A day that is over takes nothing more.
+                    .disabled(store.selectedTile?.canPlan == false)
+            } else if place.train.isPageOpenInPlan, let live {
+                PlanRoutinePane(store: live, forecast: store, plan: plan, place: place.train)
+            } else if let page = plan.routinePage {
                 XPForecastRoutineScreen(store: store, page: page, day: day, back: { plan.routinePage = nil }) {
-                    plan.take(page, in: store)
+                    Task { await plan.add(page.pick, to: day, in: store) }
                 }
                 .id(page)
             }
@@ -44,11 +57,19 @@ struct PadPlanRoutines: View {
                 .allowsHitTesting(false)
         }
         .containerIdentifier("pad.plan.routines")
-        .task(id: Reading(day: day, asOf: store.week?.asOf, connection: store.connection)) { await read() }
+        .task(id: Reading(isInFront: isInFront, day: day, asOf: store.week?.asOf, connection: store.connection)) { await read() }
+        // A routine that is open is for whichever day is chosen under it.
+        .onChange(of: day) {
+            if place.train.planningDay != nil { place.train.planningDay = day }
+            // One that is planned stays on its own day.
+            if plan.exercise?.plan == nil { plan.exercise?.day = day }
+        }
     }
 
-    /// What asks for the estimates again: another day, or a plan that has changed.
+    /// What asks for the estimates again: another day, a plan that has changed,
+    /// or coming back from TRAIN, which reads the same routines for today.
     private struct Reading: Equatable {
+        let isInFront: Bool
         let day: Date
         let asOf: Date?
         let connection: XPForecastPhoneStore.Connection?
@@ -57,6 +78,7 @@ struct PadPlanRoutines: View {
     /// The server works out every routine for the day it is asked about, so a
     /// player going from day to day is waited for. What was read stays until then.
     private func read() async {
+        guard isInFront else { return }
         if store.library != nil { try? await Task.sleep(for: .seconds(0.5)) }
         guard !Task.isCancelled else { return }
         let day = day
@@ -65,89 +87,95 @@ struct PadPlanRoutines: View {
     }
 
     private var list: some View {
-        let isBeside = layout.isBeside
+        let isBeside = layout.isBeside, model = store.chooser(for: day, matching: plan.search, home: live?.home), look = store.look(day: day, isTight: isTight)
         let head = isBeside ? AnyLayout(VStackLayout(alignment: .leading, spacing: 11)) : AnyLayout(HStackLayout(spacing: 18))
         return VStack(alignment: .leading, spacing: 11) {
+            let takesExercises = model.takesExercises, showsExercises = takesExercises && plan.list == .exercises
             head {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(XPForecastPlanText.addTo(store.selectedTile?.day.start ?? day, in: store.calendar))
-                        .font(IronroadStyle.font(.body, size: PadPanes.Size.caption)).tracking(1).foregroundStyle(IronroadStyle.muted)
-                        // A day that is over takes nothing more.
-                        .opacity(store.selectedTile?.canPlan == false ? 0 : 1)
-                    Text("Your routines").font(IronroadStyle.gameFont(size: PadPanes.Size.cardTitle)).foregroundStyle(IronroadStyle.figure)
+                ChooserHeader(words: model.topLine, make: showsExercises ? nil : make)
+                    // A day that is over takes nothing more.
+                    .opacity(store.selectedTile?.canPlan == false ? 0 : 1)
+                if takesExercises { ChooserSwitch(list: $plan.list) }
+                if !showsExercises, isBeside || !takesExercises { tally(model) }
+            }
+            if showsExercises {
+                PlanExercises(plan: plan, day: day, live: model.takesLifts ? live : nil)
+                    .disabled(store.selectedTile?.canPlan == false)
+                    .opacity(store.selectedTile?.canPlan == false ? 0.45 : 1)
+            } else {
+                // The switch has its place beside the day where the pane is wide.
+                if !isBeside, takesExercises { tally(model) }
+                HStack(spacing: 8) {
+                    ChooserSearch(search: $plan.search, look: look, focus: isSearching, height: 44) {
+                        Task { await store.loadLibrary(for: day, refresh: true) }
+                    }
+                    if !isBeside { addButton(model).frame(width: 190, height: 44) }
                 }
-                .lineLimit(1)
-                .fixedSize()
-                XPForecastPickerTally(store: store, day: day)
-                    .frame(maxWidth: isBeside ? .infinity : 400)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                if let words = look.updateWords { ChooserUpdateLine(words: words) }
+                folders(model, look)
+                if isBeside { addButton(model).frame(height: 50) }
             }
-            HStack(spacing: 8) {
-                XPForecastPickerSearch(store: store, search: $plan.search, day: day, height: 44, focus: isSearching)
-                if !isBeside { addButton.frame(width: 130, height: 44) }
-            }
-            if store.updateWords != nil { XPForecastUpdateLine(store: store) }
-            folders
-            if isBeside { addButton.frame(height: 50) }
         }
+        .containerIdentifier("chooser")
     }
 
-    private var addButton: some View {
-        PadPlanButton(title: "Add", isPrimary: true,
-                      enabled: store.hasPicked && !store.isSaving && store.selectedTile?.canPlan == true, action: add)
-            .accessibilityIdentifier("phone.forecast.picker.add")
+    private func tally(_ model: ChooserModel) -> some View {
+        ChooserTally(model: model).frame(maxWidth: layout.isBeside ? .infinity : 400)
     }
 
-    @ViewBuilder
-    private var folders: some View {
-        if let library = store.library {
-            let groups = store.pickGroups(matching: plan.search)
-            GeometryReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 8) {
-                        XPForecastLibraryNotice(library: library)
-                        // Nothing has been looked through until the first read is in.
-                        if groups.isEmpty, !plan.search.isEmpty, library.fetchedAt != nil {
-                            Text("No routine\(store.pastSessions == nil ? "" : " or past session") has \u{201C}\(plan.search)\u{201D} in its name")
-                                .font(IronroadStyle.font(.body, size: PadPanes.Size.small)).foregroundStyle(IronroadStyle.muted)
-                                .padding(.vertical, 6)
-                                .accessibilityIdentifier("pad.plan.routines.none")
-                        } else if columns == 1 {
-                            column(groups)
-                        } else {
-                            // By everything that is in them: opening one, or a search, moves no other.
-                            let sides = PlanFolders.columns(store.pickGroups(matching: "").map { ($0.key, $0.rows.count) })
-                            HStack(alignment: .top, spacing: 18) {
-                                column(groups.filter { sides.left.contains($0.key) })
-                                column(groups.filter { sides.right.contains($0.key) })
-                            }
+    private var isTight: Bool { columnWidth < 380 }
+
+    private var make: (() -> Void)? {
+        guard let live, live.canMakeRoutines else { return nil }
+        return { place.train.makeRoutine(live, for: day) }
+    }
+
+    private func addButton(_ model: ChooserModel) -> some View {
+        PadPlanButton(title: model.button, isPrimary: true,
+                      enabled: model.canPress && !store.isSaving && store.selectedTile?.canPlan == true, action: add)
+            .accessibilityIdentifier("chooser.press")
+    }
+
+    private func folders(_ model: ChooserModel, _ look: ChooserLook) -> some View {
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    ChooserNotices(model: model, look: look, search: plan.search)
+                    if columns == 1 {
+                        column(model.groups)
+                    } else {
+                        // By everything that is in them: opening one, or a search, moves no other.
+                        let sides = PlanFolders.columns(everything.map { ($0.id, $0.rows.count) })
+                        HStack(alignment: .top, spacing: 18) {
+                            column(model.groups.filter { sides.left.contains($0.id) })
+                            column(model.groups.filter { sides.right.contains($0.id) })
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .scrollIndicators(.hidden)
-                .contentMargins(.bottom, keyboardRoom, for: .scrollContent)
-                // Putting it away would bring the list down again from under the finger.
-                .scrollDismissesKeyboard(layout.coversDay ? .never : .immediately)
-                .padKeyboardRoom($keyboardRoom)
-                .refreshable { await Task { await store.loadLibrary(for: day, refresh: true) }.value }
-                .onChange(of: library.folders.map(\.routines.count), initial: true) {
-                    let all = store.pickGroups(matching: "")
-                    plan.settleFolders(all.map { ($0.key, $0.rows.count) }, headings: all.count + (store.pastSessions == nil ? 1 : 0),
-                                       height: proxy.size.height * CGFloat(columns))
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-        } else {
-            XPForecastLibraryWait(store: store, day: day)
-            Spacer(minLength: 0)
+            .scrollIndicators(.hidden)
+            .contentMargins(.bottom, keyboardRoom, for: .scrollContent)
+            // Putting it away would bring the list down again from under the finger.
+            .scrollDismissesKeyboard(layout.coversDay ? .never : .immediately)
+            .padKeyboardRoom($keyboardRoom)
+            .refreshable { await Task { await store.loadLibrary(for: day, refresh: true) }.value }
+            .onChange(of: store.library?.folders.map(\.routines.count), initial: true) {
+                let all = everything
+                plan.settleFolders(all.map { ($0.id, $0.rows.count) }, headings: all.count + (store.pastSessions == nil ? 1 : 0),
+                                   height: proxy.size.height * CGFloat(columns))
+            }
         }
     }
 
-    private func column(_ groups: [XPForecastPickGroup]) -> some View {
+    /// The whole list, whatever has been typed.
+    private var everything: [ChooserModel.Group] { store.chooser(for: day).groups }
+
+    private func column(_ groups: [ChooserModel.Group]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(groups) { group in
-                let isOpen = plan.isOpen(folder: group.key, in: store)
-                XPForecastPickHeading(group: group, isOpen: isOpen) { plan.toggle(folder: group.key, in: store) }
+                let isOpen = plan.isOpen(folder: group.id, in: store)
+                ChooserHeading(group: group, isOpen: isOpen) { plan.toggle(folder: group.id, in: store) }
                     .padHover()
                 if let empty = group.empty {
                     XPForecastNoPastSessions(message: empty)
@@ -159,26 +187,57 @@ struct PadPlanRoutines: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func row(_ pick: XPForecastPick) -> some View {
-        let isLifted = plan.target != nil && plan.dragging.map { carries(pick, in: $0) } == true
-        return XPForecastPickRow(store: store, plan: plan, pick: pick, measures: .pane(width: columnWidth))
+    private func row(_ row: ChooserModel.Row) -> some View {
+        let isLifted = plan.target != nil && plan.dragging.map { carries(row.id, in: $0) } == true
+        return ChooserRow(row: row, isTight: isTight, tick: { store.tick(row.id) },
+                          open: { plan.open(row, for: day, live: live, train: place.train) })
             .padHover(cornerRadius: 8)
             .opacity(isLifted ? 0.38 : 1)
-            .planDrag(drag(pick), plan: plan, store: store)
+            .planDrag(drag(row.id), plan: plan, store: store)
             .padding(.bottom, 4)
     }
 
-    private func drag(_ pick: XPForecastPick) -> PlanDrag {
-        switch pick.page {
-        case .routine(let id): .routine(id, picked: store.pickedRoutineIDs, pickedPast: store.pickedPastSessionIDs)
+    private func drag(_ pick: ChooserPick) -> PlanDrag {
+        switch pick {
         case .pastSession(let id): .pastSession(id, picked: store.pickedRoutineIDs, pickedPast: store.pickedPastSessionIDs)
+        // Today's plans are in TRAIN's list only.
+        case .routine(let id), .plan(let id): .routine(id, picked: store.pickedRoutineIDs, pickedPast: store.pickedPastSessionIDs)
         }
     }
 
-    private func carries(_ pick: XPForecastPick, in drag: PlanDrag) -> Bool {
-        switch pick.page {
+    private func carries(_ pick: ChooserPick, in drag: PlanDrag) -> Bool {
+        switch pick {
         case .routine(let id): drag.carries(routineID: id)
         case .pastSession(let id): drag.carries(pastSessionID: id)
+        case .plan: false
         }
+    }
+}
+
+/// The page TRAIN opens for the same row, in the list's own pane.
+private struct PlanRoutinePane: View {
+    let store: LiveWorkoutStore
+    let forecast: XPForecastPhoneStore
+    let plan: PlanPlace
+    let place: TrainPlace
+
+    var body: some View {
+        let close = { place.closeRoutine(store, forecast) }, button = place.button(store, forecast, plan)
+        Group {
+            if let past = place.pastPage {
+                PastWorkoutPage(store: store, page: past, button: button, margin: 0,
+                                press: { place.pressPast($0, store, forecast, plan) }, close: close)
+            } else if let page = store.routines.page {
+                RoutinePage(store: store.routines, own: store.exerciseList, place: place, page: page, shelf: RoutineShelf(store.home, page.document),
+                            exercises: store.exerciseList.exercises, showsName: true, margin: 0, button: button, close: close)
+            } else {
+                VStack(spacing: 20) {
+                    RoutineName(store: store.routines, title: place.routineTitle(store), size: 36, back: close)
+                    TrainProblemNotice(store: store)
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+        .overlay(alignment: .bottom) { UndoStrip(store: store.routines).padding(.bottom, 80) }
     }
 }

@@ -101,6 +101,13 @@ same in both. These differ:
 10. **iPad.** The list is on the right in both. On the left is the week, or the ticked routine with the levels in reach.
 11. **Watch.** Its list keeps its look. It reads the same library, and ticks and starts by rules 1 to 3.
 
+Two rules came of trying it on an iPhone (28 December 2026):
+
+- **While something is typed in the search**, the XP line, the switch and the main button make way for the rows, for the keyboard takes
+  half the page and left them no room. Ticking a row puts the keyboard away and brings them back.
+- **There is one way back.** The arrow beside ADD TO MONDAY 28 goes to the week, and the frame's own Back, which would leave
+  planning altogether, is not shown over it.
+
 ## Exercises
 
 Ollie approved this on 28 December 2026: "Yes", to the drawing in pictures 13 to 18.
@@ -127,7 +134,8 @@ planning offers a run or a swim only by copying a past one. A run can be set by 
     "2.7 km in 15 min". While planning there are none, because the ghost is chosen on the day.
 16. **On the way with a time set,** the clock is the big number, "10:30 of 15 min", with the distance beneath it, and the line fills to the
     flag as the minutes pass. When the time is up it sounds and buzzes once, and carries on until FINISH, so nothing done is lost.
-17. **All exercises** opens the app's list of exercises, and the one picked is the whole workout.
+17. **All exercises** opens the app's list of exercises, and the one picked is the whole workout. While planning, a lift goes into
+    the day at once with last time's sets, which can be changed there like a routine's; a run opens its page, as it does in TRAIN.
 18. **Nothing is saved as a routine.** It goes in the Log and pays XP like any other workout.
 19. **How far is measured where the iPhone can:** a run, a walk, a cycle and a row outdoors. On a treadmill, a gym bike or a rowing machine,
     and for any swim, it keeps the time and asks how far at the end. A distance is never made up. Joining a treadmill or a bike to the

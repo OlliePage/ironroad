@@ -139,7 +139,7 @@ public struct WorldComposer: Sendable {
     }
 
     /// The road frame at `s`, straight on along an apron past either end.
-    private static func frame(on leg: WorldRegion.Leg, sMM: Int) -> WorldVista.Frame {
+    static func frame(on leg: WorldRegion.Leg, sMM: Int) -> WorldVista.Frame {
         let end = min(max(sMM, 0), leg.arcMM)
         let (origin, _, along) = WorldRoad.frame(samples: leg.samples, arc: leg.arcTable, s: end)
         let past = Double(sMM - end)
@@ -275,7 +275,7 @@ public struct WorldComposer: Sendable {
 
     // MARK: Stages (§5)
 
-    private func stage(at id: String) -> WorldVista.Stage {
+    func stage(at id: String) -> WorldVista.Stage {
         let node = region.node(id)
         // The entrance has no road into it, so it takes the start of the road out.
         let (leg, s) = region.givingLeg(id).map { ($0, $0.arcMM) } ?? (region.outgoing(id, kind: "road")[0], 0)
@@ -284,7 +284,7 @@ public struct WorldComposer: Sendable {
             sockets: Self.sockets(of: ["all", WorldRegistry.nodeStages[node.kind]!], on: leg, sMM: s))
     }
 
-    private func shortcutStages(at node: String, gates: [String: WorldGate]) -> [WorldVista.ShortcutStage] {
+    func shortcutStages(at node: String, gates: [String: WorldGate]) -> [WorldVista.ShortcutStage] {
         region.outgoing(node, kind: "shortcut").map { leg in
             WorldVista.ShortcutStage(
                 leg: leg.id, gate: gates[leg.id] ?? .locked, frame: Self.frame(on: leg, sMM: 0),

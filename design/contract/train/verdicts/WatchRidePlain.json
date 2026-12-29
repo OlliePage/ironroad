@@ -1,0 +1,36 @@
+{
+ "board": "1a617e037ea6ed7486e87a94bc779121db3f77cb50cea78e3fce1a8299e7aa9a",
+ "source": "9b8957503c1f61168f920361d003acd1021b405fa6946ab96a57c67a1cea1768",
+ "photo": "0f8a0e7fd61aa111b51464c436c984ae6fab7a347437ff8c20379391a0285f84",
+ "commit": "898af9a63",
+ "builtBy": "the builder of rows and rides on the Watch",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "rest-as-run-plain": {
+   "verdict": "match",
+   "note": "Picture: the bars behind the figures by their time, 4:26, 7:34, 13:50, 1:55 and 0:00, only the fourth in colour, and three figures in one row. Code: nothing moves.",
+   "asked": "Everything else matches WatchRunPlain by its ids: zones-behind, bars-by-time, zone-times, current-zone-lit, nothing-moves, three-figures."
+  },
+  "distance-biggest": {
+   "verdict": "match",
+   "note": "Picture: \"13.9\" with \"km\" is the biggest thing, yellow at the upper left.",
+   "asked": "\"13.9\" with \"km\" is the biggest thing (60-point letters), yellow at the upper left."
+  },
+  "cycling-figures": {
+   "verdict": "match",
+   "note": "Code: 27:45 \"Time\", 35.4 \"km/h\" and \"+54 m\" over \"Ghost\" (WatchRunFigures; test \"A ride is told in km and by its km/h, and slower than the ghost it says so\").",
+   "asked": "The row of three reads 27:45 \"Time\", 35.4 \"km/h\", +54 m \"Ghost\"."
+  },
+  "one-level-on-strip": {
+   "verdict": "match",
+   "note": "Picture: one badge, the winged shoe, just ahead of the square, which covers its left side at 0.7 km of 20.",
+   "asked": "The strip matches WatchRide: one level badge, the winged shoe of Endurance and never a calf, just ahead of the yellow square."
+  },
+  "speed-is-green": {
+   "verdict": "match",
+   "note": "Picture: 35.4 in green. Test: \"A ride is told in km and by its km/h, and slower than the ghost it says so\".",
+   "asked": "The speed is green when you are at or above the ghost's speed and amber when below."
+  }
+ }
+}

@@ -137,7 +137,7 @@ struct TrainShellTests {
                     try windowPicture(shell.host.window).pngData()?.write(to: URL(fileURLWithPath: "\(folder)/finish-\(width)\(asks ? "-discard" : "").png"))
                 }
                 let text = try PageReading(shell.host.window).text.lowercased()
-                for word in asks ? ["discard 16 sets", "brought back", "keep them"] : ["arms and a bit", "16 sets", "xp waiting", "shoulders 54", "keep going"] {
+                for word in asks ? ["discard 16 sets", "goes with them", "keep them"] : ["arms and a bit", "16 sets", "xp waiting", "shoulders 54", "keep going"] {
                     #expect(text.contains(word), "\(width): \(word) in \(text)")
                 }
             }
@@ -214,29 +214,17 @@ struct TrainShellTests {
         }
     }
 
-    /// Measured on the boards `TrainHome` and `PadTrainHome`, at the widths they draw.
-    @Test("TRAIN's card, tiles and rows are as high as the boards draw them")
+    /// As the drawings have them, at the widths they draw.
+    @Test("The tiles of the levels in reach are as high as the boards draw them")
     func boardHeights() throws {
         let home = TrainFixture.home, pushA = try #require(home.suggested)
         func height(_ view: some View, _ width: CGFloat) -> CGFloat {
             UIHostingController(rootView: view.frame(width: width)).sizeThatFits(in: CGSize(width: width, height: 2_000)).height
         }
-        func card(_ sizes: TrainSizes) -> TrainRoutineBigCard { TrainRoutineBigCard(card: pushA, sizes: sizes, start: {}) }
         let skills = SkillGridViewModel.trainReview(TrainFixture.skills).snapshots
-        func column(_ sizes: TrainSizes) -> some View {
-            VStack(spacing: 0) { card(sizes); TrainInReach(levels: pushA.inReach, record: nil, snapshots: skills, sizes: sizes) }
-        }
-        func row(_ id: String, _ sizes: TrainSizes, chosen: String? = nil) -> some View {
-            TrainRoutineList(routines: home.routines.filter { $0.routineID == id }, newIDs: [], chosenID: chosen, isEmpty: false, sizes: sizes) { _ in }
-        }
+        func tiles(_ sizes: TrainSizes) -> some View { TrainInReach(levels: pushA.inReach, record: nil, snapshots: skills, sizes: sizes) }
         for (name, measured, board) in [
-            ("iPhone card", height(card(.phone), 348), 262), ("iPhone card and tiles", height(column(.phone), 348), 366),
-            ("iPhone row", height(row("pull-b", .phone), 348), 56),
-            ("iPad card", height(card(.pad), 684), 386), ("iPad card and tiles", height(column(.pad), 684), 550),
-            ("iPad row", height(row("pull-b", .pad), 340), 84), ("iPad chosen row", height(row("pull-b", .pad, chosen: "pull-b"), 340), 84),
-            ("iPad long row", height(row("shoulders", .pad), 340), 97.5),
-            // Or the rows under it would move when it is chosen.
-            ("iPad chosen long row", height(row("shoulders", .pad, chosen: "shoulders"), 340), 97.5),
+            ("iPhone", height(tiles(.phone), 348), 104), ("iPad", height(tiles(.pad), 684), 164),
         ] as [(String, CGFloat, CGFloat)] {
             #expect(abs(measured - board) <= 0.5, "\(name) is \(measured), not \(board)")
         }
@@ -262,7 +250,7 @@ struct TrainShellTests {
     }
 
     /// The first one here, in a gym with no signal: nothing of it was kept by an earlier START.
-    @Test("The routine on TRAIN's card starts with no signal, though it was never opened here")
+    @Test("The routine TRAIN ticks starts with no signal, though it was never opened here")
     func cardStartsWithNoSignal() async throws {
         var isOffline = false
         let store = Self.store(Self.client(isOffline: { isOffline }))

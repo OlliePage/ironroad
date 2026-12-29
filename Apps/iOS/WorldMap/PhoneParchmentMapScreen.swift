@@ -1,3 +1,4 @@
+import IronroadCore
 import SwiftUI
 
 /// The consulted chart is a read-only view of the journey, not a travel action.
@@ -5,20 +6,36 @@ struct PhoneParchmentMapScreen: View {
     let region: WorldMapRegion
     let avatarLegIndex: Int
     var bossDefeated: Bool? = nil
+    var furthestLeg: Int? = nil
+    var checkpointLeg: Int? = nil
+    var finished = FinishedRegionsPresentation(archive: [])
+    @State private var showsFinished = false
     @State private var zoom: CGFloat = 1
     @State private var pan = CGSize.zero
     @State private var dragStart: CGSize?
-    @State private var selectedNodeID: String?
+    /// A stop's id or a short cut's.
+    @State private var selectedID: String?
     @GestureState private var magnification: CGFloat = 1
 
-    private let ink = Color(red: 0.30, green: 0.21, blue: 0.12)
-    private let paper = Color(red: 0.89, green: 0.80, blue: 0.63)
-    private let seal = Color(red: 0.51, green: 0.23, blue: 0.16)
+    private let ink = ParchmentPaint.ink
+    private let paper = ParchmentPaint.paper
+    private let seal = ParchmentPaint.seal
     private var chart: ParchmentMapProjection {
-        ParchmentMapProjection(region: region, avatarLegIndex: avatarLegIndex, bossDefeated: bossDefeated)
+        ParchmentMapProjection(region: region, avatarLegIndex: avatarLegIndex, bossDefeated: bossDefeated,
+                               furthestLeg: furthestLeg, checkpointLeg: checkpointLeg)
+    }
+    private var isLowlands: Bool { region.id == WorldMapRegion.lowlands.id }
+    private var inspectedShortcut: JourneyRegionPayload.Shortcut? {
+        chart.ways.first { $0.id == selectedID }?.shortcut
     }
     private var inspectedNode: WorldMapNode? {
-        chart.revealedNodes.first { $0.id == selectedNodeID } ?? chart.currentNode
+        guard inspectedShortcut == nil else { return nil }
+        return chart.revealedNodes.first { $0.id == selectedID } ?? chart.currentNode
+    }
+    private var inspected: (title: String, detail: String) {
+        if let shortcut = inspectedShortcut { return (shortcut.verb, chart.detail(for: shortcut)) }
+        guard let node = inspectedNode else { return (region.name, "Position unavailable") }
+        return (chart.title(for: node), chart.detail(for: node))
     }
     private var effectiveZoom: CGFloat { min(2.5, max(1, zoom * magnification)) }
 
@@ -29,12 +46,15 @@ struct PhoneParchmentMapScreen: View {
                 let scale = min(size.width / 900, size.height / 1200)
                 ZStack {
                     Color(red: 0.73, green: 0.60, blue: 0.42).opacity(0.4)
-                    Image("WorldMapParchment")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 900 * scale * effectiveZoom, height: 1200 * scale * effectiveZoom)
-                        .opacity(0.91)
-                        .position(x: size.width / 2 + pan.width, y: size.height / 2 + pan.height)
+                    // It is painted with the Lowlands, and no other region has one yet.
+                    if isLowlands {
+                        Image("WorldMapParchment")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 900 * scale * effectiveZoom, height: 1200 * scale * effectiveZoom)
+                            .opacity(0.91)
+                            .position(x: size.width / 2 + pan.width, y: size.height / 2 + pan.height)
+                    }
 
                     Path { path in
                         for (index, node) in chart.revealedNodes.enumerated() {
@@ -44,8 +64,20 @@ struct PhoneParchmentMapScreen: View {
                     }
                     .stroke(ink.opacity(0.65), style: StrokeStyle(lineWidth: 1.5, dash: [3, 5]))
 
-                    terrainLabel("THE MOOR", at: MapPoint(x: 400, y: 392), in: size)
-                    terrainLabel("WOODLAND", at: MapPoint(x: 212, y: 680), in: size)
+                    // As plain as the road once it is open, and faint until then.
+                    ForEach(chart.ways) { way in
+                        Path { path in
+                            path.move(to: point(way.start, in: size))
+                            path.addQuadCurve(to: point(way.end, in: size), control: point(way.bend, in: size))
+                        }
+                        .stroke(ink.opacity(way.shortcut.isOpen ? 0.65 : 0.3), style: StrokeStyle(lineWidth: 1.5, dash: [3, 5]))
+                        gate(way.shortcut).position(point(way.gate, in: size))
+                    }
+
+                    if isLowlands {
+                        terrainLabel("THE MOOR", at: MapPoint(x: 400, y: 392), in: size)
+                        terrainLabel("WOODLAND", at: MapPoint(x: 212, y: 680), in: size)
+                    }
 
                     ForEach(chart.revealedNodes) { node in
                         if node.kind == .waypoint, node.id != chart.currentNode?.id {
@@ -74,6 +106,15 @@ struct PhoneParchmentMapScreen: View {
                         pan = bounded(pan, in: size)
                     })
                 .overlay(alignment: .bottomTrailing) { controls(in: size).padding(8) }
+                .overlay { if showsFinished, !finished.rows.isEmpty { FinishedRegionsView(page: finished) } }
+                .overlay(alignment: .topTrailing) {
+                    if !finished.rows.isEmpty {
+                        FinishedRegionsTab(
+                            title: showsFinished ? FinishedRegionsPresentation.close : FinishedRegionsPresentation.open
+                        ) { showsFinished.toggle() }
+                        .padding(8)
+                    }
+                }
                 .clipShape(RoundedRectangle(cornerRadius: 6))
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(IronroadStyle.muted.opacity(0.7)))
                 .overlay(alignment: .topLeading) {
@@ -91,10 +132,10 @@ struct PhoneParchmentMapScreen: View {
                     .frame(width: 30, height: 30)
                     .background(seal, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(inspectedNode.map { chart.title(for: $0) } ?? region.name)
+                    Text(inspected.title)
                         .font(IronroadStyle.gameFont(size: 19))
                         .foregroundStyle(IronroadStyle.figure)
-                    Text(inspectedNode.map { chart.detail(for: $0) } ?? "Position unavailable")
+                    Text(inspected.detail)
                         .font(.system(size: 11))
                         .foregroundStyle(IronroadStyle.cream)
                 }
@@ -109,7 +150,7 @@ struct PhoneParchmentMapScreen: View {
                 .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
         }
         .containerIdentifier("phone.route-map.screen")
-        .onChange(of: avatarLegIndex) { _, _ in selectedNodeID = nil }
+        .onChange(of: avatarLegIndex) { _, _ in selectedID = nil }
     }
 
     private func point(_ point: MapPoint, in size: CGSize) -> CGPoint {
@@ -126,30 +167,59 @@ struct PhoneParchmentMapScreen: View {
     }
 
     private func terrainLabel(_ text: String, at location: MapPoint, in size: CGSize) -> some View {
-        Text(text).font(.system(size: 10, weight: .semibold, design: .serif))
-            .foregroundStyle(ink).padding(2).background(paper.opacity(0.6), in: Capsule())
+        written(text, on: 0.6)
             .position(point(location, in: size))
             .allowsHitTesting(false)
+    }
+
+    /// The hand the chart's names are in, on a scrap of its paper.
+    private func written(_ text: String, on backing: Double) -> some View {
+        Text(text).font(.system(size: 10, weight: .semibold, design: .serif))
+            .foregroundStyle(ink).padding(2).background(paper.opacity(backing), in: Capsule())
+    }
+
+    private func mark(_ glyph: String, selected: Bool, isPlayer: Bool = false) -> some View {
+        ZStack {
+            Circle().fill(isPlayer ? seal : paper)
+                .overlay(Circle().stroke(selected ? (isPlayer ? paper : seal) : ink, lineWidth: selected ? 2.5 : 1.5))
+                .frame(width: 27, height: 27)
+            Image(systemName: glyph)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(isPlayer ? paper : ink)
+        }
+    }
+
+    private func gate(_ shortcut: JourneyRegionPayload.Shortcut) -> some View {
+        Button { selectedID = shortcut.id } label: {
+            mark(shortcut.isOpen ? "lock.open.fill" : "lock.fill", selected: shortcut.id == inspectedShortcut?.id)
+                .frame(width: 44, height: 44)
+                .overlay(alignment: .trailing) {
+                    // It ends a point short of the mark.
+                    VStack(alignment: .trailing, spacing: 1) {
+                        ForEach(chart.words(at: shortcut), id: \.self) { written($0, on: 0.8) }
+                    }
+                    // The one long name is set a little smaller, to stay on the sheet.
+                    .lineLimit(1).minimumScaleFactor(0.85)
+                    .frame(width: 116, alignment: .trailing).offset(x: -37)
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("phone.route-map.gate.\(shortcut.id)")
     }
 
     private func landmark(_ node: WorldMapNode) -> some View {
         let isPlayer = node.id == chart.currentNode?.id
         let selected = node.id == inspectedNode?.id
-        return Button { selectedNodeID = node.id } label: {
+        return Button { selectedID = node.id } label: {
             ZStack {
-                Circle().fill(isPlayer ? seal : paper)
-                    .overlay(Circle().stroke(selected ? (isPlayer ? paper : seal) : ink, lineWidth: selected ? 2.5 : 1.5))
-                    .frame(width: 27, height: 27)
-                Image(systemName: isPlayer ? "location.north.fill" : symbol(for: node.kind))
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(isPlayer ? paper : ink)
+                mark(isPlayer ? "location.north.fill" : symbol(for: node.kind), selected: selected, isPlayer: isPlayer)
                 if isPlayer {
                     Text("YOU ARE HERE").font(.system(size: 9, weight: .bold, design: .serif))
                         .foregroundStyle(ink).padding(2).background(paper.opacity(0.9), in: Capsule())
-                        .fixedSize().offset(y: -24)
+                        .fixedSize().offset(y: chart.hasGateAboveTraveller ? 24 : -24)
                 } else if node.kind != .waypoint {
-                    Text(chart.title(for: node)).font(.system(size: 10, weight: .semibold, design: .serif))
-                        .foregroundStyle(ink).padding(2).background(paper.opacity(0.8), in: Capsule())
+                    written(chart.title(for: node), on: 0.8)
                         .fixedSize().offset(x: node.kind == .campfire ? -56 : 55)
                 }
             }
@@ -176,7 +246,7 @@ struct PhoneParchmentMapScreen: View {
                 }
                 chartButton("You", id: "locate", disabled: chart.currentNode == nil) {
                     guard let node = chart.currentNode else { return }
-                    selectedNodeID = node.id; zoom = 2
+                    selectedID = node.id; zoom = 2
                     let p = chart.position(for: node), scale = min(size.width / 900, size.height / 1200) * zoom
                     pan = bounded(CGSize(width: (450 - p.x) * scale, height: (600 - p.y) * scale), in: size)
                 }

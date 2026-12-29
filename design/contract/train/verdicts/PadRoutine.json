@@ -1,0 +1,73 @@
+{
+ "board": "52a228eb80e5a587c0628883bfa6f8764d42dccbf088ed1728ce66b5a7ddfe5a",
+ "source": "d994cd671cda29d182c9ad8d542156d07805bfd576b1e4245f84fcce194b9217",
+ "photo": "bd538d324d9d11bbb053659b6e098e52e169248e34a832bbf265757e18520d8c",
+ "commit": "eea754530",
+ "builtBy": "the routines' builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "name-and-pencil": {
+   "verdict": "match",
+   "note": "Read and measured. Yellow, as typed, the way back before it and the pencil after it. Names of sixty letters, the most allowed, took two lines in its 406 points. The Hevy badge the board has after the pencil was missing on an iPad and is mended on this branch.",
+   "asked": "The routine's name is at the top left in yellow, as typed, with a back arrow before it and a pencil after it. A long name goes to two smaller lines and is never cut."
+  },
+  "rows-with-grip": {
+   "verdict": "match",
+   "note": "Read. A row carried by its grip changes places past a neighbour's middle, and the others move aside in 0.18 s. RoutineStoreTests.drag.",
+   "asked": "Each row has its drawn picture, name, \"4 sets, 80 kg × 8\", its XP and a three-line grip. Dragging by the grip moves the row, and the others make room."
+  },
+  "session-card": {
+   "verdict": "match",
+   "note": "Read. Sets and minutes, the total, and the three skills it pays most, each with a bar (PadTrainRoutine, summary).",
+   "asked": "The card under the rows reads \"16 sets, about 52 min\" and 12,627, then three skill bars: Triceps, Chest, Shoulders."
+  },
+  "start-at-foot": {
+   "verdict": "agreed",
+   "note": "Seen. START is the full width of the left column, \"Delete routine\" is small and red above the card, and on one from Hevy too. \"Move to a folder\" stands beside it.",
+   "ollieSaid": "Yes, keep Delete: any routine can be deleted, wherever it came from (28 December 2026)",
+   "asked": "START is the full-width button at the foot of the left column. \"Delete routine\" is small and red above the card, and is absent on a routine that came from Hevy."
+  },
+  "search-and-muscles": {
+   "verdict": "match",
+   "note": "Read. A search box and all eleven muscles; one pressed is lit and only its own are left, and each letter narrows them.",
+   "asked": "Above the grid are a search box and eleven drawn muscle buttons. Pressing one shows only that muscle's exercises and lights the button; typing narrows the list as you type."
+  },
+  "tap-adds-at-once": {
+   "verdict": "match",
+   "note": "Read. A tap puts it in at the end, a second takes the last of it out with Undo. No ADD (PadTrainRoutine, toggle). RoutineStoreTests.alreadyHere and .undoExercise.",
+   "asked": "Tapping a card adds it to the end of the routine at once and gives the card a green tick and a yellow name. There is no ADD button to press after. Tapping a ticked card takes it out of the routine again: its tick and its row go, and Undo is offered."
+  },
+  "totals-count-up": {
+   "verdict": "match",
+   "note": "Read, not photographed in motion. The total, each skill and its bar take 0.4 s. For an exercise new to the routine it begins when the server has said what that pays.",
+   "asked": "Add an exercise and photograph at 0, 150 and 500 ms. The card's total counts from 12,627 to its new figure in under half a second, with the bars moving with it."
+  },
+  "undo-not-ask": {
+   "verdict": "match",
+   "note": "Read. Nothing is asked. The exercise goes at once, the routine once the server has answered, each with Undo for six seconds. RoutineStoreTests.undoExercise and .delete.",
+   "asked": "Removing an exercise, by its tick or from its sets, or the whole routine, happens at once and shows \"Exercise removed\" or \"Routine deleted\" with Undo for about 6 seconds. It does not ask first."
+  },
+  "hevy-becomes-yours": {
+   "verdict": "match",
+   "note": "Read. These words, at the first change. RoutineStoreTests.ownVersion.",
+   "asked": "Changing a routine that came from Hevy shows \"Your own version now. The one in Hevy stays as it was.\""
+  },
+  "two-sides": {
+   "verdict": "match",
+   "note": "Seen and measured. The routine is 339 wide at the left and the exercises are three across.",
+   "asked": "The routine is down the left (340 wide) and every exercise is on the right (three across), both in view at once inside the framed page."
+  },
+  "cards-drawn": {
+   "verdict": "agreed",
+   "note": "The picture is 96 high and the board's 112. The place for it is 112, and it is drawn at the largest size that keeps each of its pixels whole. The names, \"Last time\" and the ticked card are as drawn. Ollie was asked about swapping; the answers' file takes the same rule for every page.",
+   "asked": "Each exercise card has its own drawn picture (about 112 high), whole and not cropped through a limb, with its name on up to two lines. Beneath a card not ticked is \"Last time 60 kg × 10\", or \"New to you\" if it was never done; a ticked card has its name alone.",
+   "ollieSaid": "28 December 2026, asked \"How big should the exercise pictures be when swapping?\": \"Smaller and sharp\" (docs/product/2026-12-28-owner-answers-train.md, 7)"
+  },
+  "make-your-own-tile": {
+   "verdict": "match",
+   "note": "Code: \"Make your own\" and \"If yours is not here\", with a dashed border, last in the grid.",
+   "asked": "The last tile in the grid has a dashed border and reads \"Make your own\" and \"If yours is not here\"."
+  }
+ }
+}

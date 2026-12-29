@@ -1,10 +1,10 @@
 {
  "board": "d2a9e9f343ca31f891c307364b25e337fd72aad448a754570b7bb8aa29b07d8b",
  "source": "6b61fa10b95f9868bfe224fa4dd004207640bacf8e9cfd54da3f6932d1d49779",
- "photo": "4b90824e9307a017398c0d398269b83dd1127a8221e074491ea8745b0e410ce4",
- "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
- "builtBy": "set table builder",
- "checkedBy": "independent checker of the set table, who also mended what differed",
+ "photo": "85b8c9721fd713dbd171a87d03d0d7e95c03c2fcec6550705e74947d8b507403",
+ "commit": "eea754530",
+ "builtBy": "set table builder, and the builder of any exercise for Swap",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "one-sum": {
@@ -18,14 +18,20 @@
    "asked": "All three rows are green and ticked, say 'First time' and have no XP, before and after the sum. The sum is never split between them."
   },
   "next-invites": {
-   "verdict": "match",
-   "note": "As drawn.",
+   "verdict": "agreed",
+   "note": "Measured: the card, its words, 1,661 and the button are as drawn, but the picture is 64 points and not 58. It is asked for at 58 and drawn at the nearest size that gives every drawn dot a whole number of the screen's (ExercisePicture.swift, WholePixelImage). Accepted by Claude under those words.",
+   "ollieSaid": "28 December 2026, 23:16: \"you can decide and ship\"",
    "asked": "With every set done, the next exercise is in the bronze-edged card under 'Add a set': its 58-point picture, 'Overhead Press', '3 sets, 45 kg', 1,661 in grey and a gold-edged 'NEXT EXERCISE' button 58 high."
   },
   "rest-starts": {
    "verdict": "match",
    "note": "2:30 with the line full.",
    "asked": "The rest starts at 2:30 with its orange line full."
+  },
+  "swap-button": {
+   "verdict": "match",
+   "note": "Picture: Swap at the right of the name, 66 by 40, as drawn.",
+   "asked": "'Swap' is at the right of the name."
   }
  }
 }

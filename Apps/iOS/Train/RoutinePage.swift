@@ -34,8 +34,13 @@ struct RoutineName: View {
     @State private var typed: String?
     @FocusState private var isTyping: Bool
 
+    /// A name of sixty letters, the most there may be, is whole on two lines.
+    static func fitted(_ title: String, size: CGFloat, isPad: Bool) -> CGFloat {
+        title.count > 48 && !isPad ? 20 : title.count > 24 ? 22 : title.count > 16 ? min(28, size) : size
+    }
+
     var body: some View {
-        let shown = typed ?? title, fitted = title.count > 24 ? 22 : title.count > 16 ? min(28, size) : size
+        let shown = typed ?? title, fitted = Self.fitted(title, size: size, isPad: isPad)
         HStack(spacing: 8) {
             RoutineBackButton(action: back)
             // A field takes all the room there is, so on iPad the name itself says how much.
@@ -62,7 +67,10 @@ struct RoutineName: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("train.routine.rename")
-            if isPad { Spacer(minLength: 0) }
+            if isPad {
+                if store.page?.isFromHevy == true { HevyMark() }
+                Spacer(minLength: 0)
+            }
         }
         .frame(minHeight: 50)
         .onChange(of: isTyping) { _, isTyping in typed = isTyping ? title : nil }
@@ -119,16 +127,18 @@ struct RoutinePencil: Shape {
     }
 }
 
-/// How long it is, what it pays, and the skills it raises.
+/// How long it is, what it pays, what it paid last time, and the skills it raises.
 private struct RoutineSummary: View {
     let page: RoutineStore.Page
+    /// Off where it stands beside the name.
+    let showsBadge: Bool
 
     var body: some View {
         let plan = page.plan, skills = Array(plan.skills.prefix(4)), most = skills.first?.xp ?? 0
         VStack(spacing: 6) {
             HStack(spacing: 10) {
                 RoutineSize(page: page, size: 20)
-                if page.isHevys { HevyMark() }
+                if showsBadge, page.isFromHevy { HevyMark() }
                 Spacer(minLength: 0)
                 if plan.total >= 0.5 {
                     CountingXP(xp: plan.total, isPartial: plan.isPartial, unit: " XP", size: 32)
@@ -137,6 +147,13 @@ private struct RoutineSummary: View {
                 }
             }
             .frame(minHeight: 36)
+            if let lastXP = page.start.lastXP {
+                IronroadStyle.numberText(WorkoutLogCopy.lastTime(XPFormat.whole(lastXP)), size: 18)
+                    .font(IronroadStyle.gameFont(size: 18))
+                    .foregroundStyle(IronroadStyle.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("train.routine.last")
+            }
             HStack(spacing: 14) {
                 ForEach(skills, id: \.skill) { skill, xp in
                     VStack(alignment: .leading, spacing: 0) {
@@ -239,6 +256,20 @@ struct RoutineCards<Card: View>: View {
     }
 }
 
+/// What a routine's page is for: START, or a day of the week to add it to.
+struct RoutineButton {
+    let title: String
+    /// It was pressed, and the week has not answered yet.
+    var isBusy = false
+    let press: () -> Void
+}
+
+struct WaitingButton: ViewModifier {
+    let isBusy: Bool
+
+    func body(content: Content) -> some View { content.opacity(isBusy ? 0.45 : 1).disabled(isBusy) }
+}
+
 /// One routine, to start from and to change, in one column. Every change is
 /// kept as it is made.
 struct RoutinePage: View {
@@ -251,7 +282,7 @@ struct RoutinePage: View {
     /// Off where the shell's own title says the name.
     let showsName: Bool
     let margin: CGFloat
-    let start: () -> Void
+    let button: RoutineButton
     let close: () -> Void
 
     private let sizes = RoutineSizes.phone
@@ -273,7 +304,7 @@ struct RoutinePage: View {
                 if showsName {
                     RoutineName(store: store, title: page.document.title, size: 36, back: close)
                 }
-                RoutineSummary(page: page)
+                RoutineSummary(page: page, showsBadge: showsName)
                 if shelf.isNewerInHevy, store.answeredID != page.document.id {
                     NewerInHevyBand { place.showOver(.hevysVersion) }.padding(.top, 6)
                 }
@@ -303,8 +334,9 @@ struct RoutinePage: View {
         }
         .overlay(alignment: .bottom) {
             if !isOpen, !page.document.exercises.isEmpty {
-                Button(WorkoutLogCopy.start, action: start)
+                Button(button.title, action: button.press)
                     .buttonStyle(TrainStartButtonStyle(height: 60, text: 24))
+                    .modifier(WaitingButton(isBusy: button.isBusy))
                     .accessibilityIdentifier("train.start")
                     .padding(EdgeInsets(top: 20, leading: margin, bottom: 8, trailing: margin))
                     .background {
@@ -571,47 +603,54 @@ struct RoutinePanels: ViewModifier {
 }
 
 /// iPhone: a routine has the whole screen, as a workout has, and stands under it.
+/// It is the same page from the week and from TRAIN.
 struct RoutineHost: ViewModifier {
     let store: LiveWorkoutStore
     let place: TrainPlace
+    let forecast: XPForecastPhoneStore
+    let plan: PlanPlace
     let isPhone: Bool
 
     func body(content: Content) -> some View {
-        content.overlay {
-            ZStack {
-                if isPhone, place.isRoutineListOpen {
-                    RoutineListPage(routines: store.home?.routines ?? [], newIDs: store.newRoutineIDs, canMake: !store.exerciseList.exercises.isEmpty,
-                                    open: { place.openRoutine($0, store) }, make: { place.makeRoutine(store) },
-                                    close: { place.isRoutineListOpen = false })
-                        .padding(.top, 2)
-                        .overlay(alignment: .bottom) { UndoStrip(store: store.routines).padding(.horizontal, 16).padding(.bottom, 96) }
-                        .background { IronroadStyle.background.ignoresSafeArea() }
-                        .transition(.move(edge: .trailing))
-                }
-                if isPhone, place.isRoutineOpen {
-                    ZStack(alignment: .top) {
-                        if let page = store.routines.page {
-                            RoutinePage(store: store.routines, own: store.exerciseList, place: place, page: page, shelf: RoutineShelf(store.home, page.document),
-                                        exercises: store.exerciseList.exercises, showsName: true, margin: 16,
-                                        start: { place.startRoutine(store) }, close: { place.closeRoutine(store) })
-                        } else {
-                            // Never read here, and no signal yet.
-                            VStack(spacing: 20) {
-                                RoutineName(store: store.routines, title: place.routineTitle(store), size: 36) { place.closeRoutine(store) }
-                                TrainProblemNotice(store: store)
-                            }
-                            .padding(.horizontal, 16)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                        }
-                    }
-                    .padding(.top, 2)
-                    .overlay(alignment: .bottom) { UndoStrip(store: store.routines).padding(.horizontal, 16).padding(.bottom, 96) }
-                    .background { IronroadStyle.background.ignoresSafeArea() }
-                    .transition(.move(edge: .trailing))
-                }
+        content
+            .onChange(of: plan.isOpen) { _, isOpen in
+                if !isOpen, !isPhone, place.isPageOpenInPlan { place.closeRoutine(store, forecast) }
             }
-            .animation(.easeOut(duration: 0.26), value: place.isRoutineOpen)
-            .animation(.easeOut(duration: 0.26), value: place.isRoutineListOpen)
+            .overlay {
+                ZStack {
+                    if isPhone, place.isPageOpen {
+                        page
+                            .padding(.top, 2)
+                            .overlay(alignment: .bottom) { UndoStrip(store: store.routines).padding(.horizontal, 16).padding(.bottom, 96) }
+                            .background { IronroadStyle.background.ignoresSafeArea() }
+                            .transition(.move(edge: .trailing))
+                    }
+                }
+                .animation(.easeOut(duration: 0.26), value: place.isPageOpen)
+            }
+            // Deleted here, or on another device while it was open.
+            .onChange(of: store.routines.page == nil) { _, isGone in
+                if isGone, place.isRoutineOpen { place.closeRoutine(store) }
+            }
+    }
+
+    @ViewBuilder
+    private var page: some View {
+        let close = { place.closeRoutine(store, forecast) }
+        if let past = place.pastPage {
+            PastWorkoutPage(store: store, page: past, button: place.button(store, forecast, plan), margin: 16,
+                            press: { place.pressPast($0, store, forecast, plan) }, close: close)
+        } else if let page = store.routines.page {
+            RoutinePage(store: store.routines, own: store.exerciseList, place: place, page: page, shelf: RoutineShelf(store.home, page.document),
+                        exercises: store.exerciseList.exercises, showsName: true, margin: 16, button: place.button(store, forecast, plan), close: close)
+        } else {
+            // Never read here, and no signal yet.
+            VStack(spacing: 20) {
+                RoutineName(store: store.routines, title: place.routineTitle(store), size: 36, back: close)
+                TrainProblemNotice(store: store)
+            }
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
     }
 }
@@ -628,32 +667,124 @@ extension TrainPlace {
         panel = .addExercises
     }
 
-    func openRoutine(_ id: String, _ store: LiveWorkoutStore) {
-        chosenRoutineID = id
+    /// A row of the list, in full: from TRAIN, or for `day` of the week.
+    func open(_ row: ChooserModel.Row, _ store: LiveWorkoutStore, for day: Date? = nil) {
+        if isRoutineOpen { closeRoutine(store) }
+        leaveLook(store)
         closeExercise()
+        planningDay = day
+        if case .routine(let id) = row.id {
+            openRoutine(id, store)
+        } else {
+            pastPage = PastPage(start: .init(row.id), title: row.title)
+        }
+    }
+
+    func openRoutine(_ id: String, _ store: LiveWorkoutStore) {
+        openedRoutineID = id
         isRoutineOpen = true
         store.openRoutine(id)
     }
 
     /// By its card until it has been read.
     func routineTitle(_ store: LiveWorkoutStore) -> String {
-        store.routines.page?.document.title ?? store.home.flatMap { TrainPage.chosen(in: $0, place: self)?.title } ?? ""
+        store.routines.page?.document.title ?? store.home?.routines.first { $0.routineID == openedRoutineID }?.title ?? ""
     }
 
     /// Straight to the exercises: it is named by what is put in it.
-    func makeRoutine(_ store: LiveWorkoutStore) {
+    func makeRoutine(_ store: LiveWorkoutStore, for day: Date? = nil) {
         Task {
             guard await store.newRoutine() else { return }
+            lookedAtID = nil
             closeExercise()
+            pastPage = nil
+            openedRoutineID = nil
+            planningDay = day
             panel = .addExercises
             isRoutineOpen = true
         }
     }
 
-    func closeRoutine(_ store: LiveWorkoutStore) {
-        // Its own version has another name than the one it was opened by.
-        if let id = store.routines.page?.document.id { chosenRoutineID = id }
+    /// What the page's button says and does: START, or for a day of the week that is planned.
+    func button(_ store: LiveWorkoutStore, _ forecast: XPForecastPhoneStore? = nil, _ plan: PlanPlace? = nil) -> RoutineButton {
+        guard let planningDay, let forecast, let plan else {
+            return RoutineButton(title: WorkoutLogCopy.start) { self.startRoutine(store) }
+        }
+        return RoutineButton(title: ChooserCopy.add(to: planningDay, in: forecast.calendar), isBusy: isAddingToWeek || forecast.isSaving) {
+            Task { await self.addToWeek(store, forecast, plan) }
+        }
+    }
+
+    func pressPast(_ payload: TrainStartPayload, _ store: LiveWorkoutStore, _ forecast: XPForecastPhoneStore? = nil, _ plan: PlanPlace? = nil) {
+        if planningDay != nil, let forecast, let plan {
+            Task { await addToWeek(store, forecast, plan) }
+        } else if (try? store.start(payload)) != nil {
+            isWorkoutOpen = true
+            closeRoutine(store)
+        }
+    }
+
+    /// "Add to Monday": what is open goes into the week as it is now, whether it
+    /// was ticked in the list or not, and the week is what it goes back to.
+    func addToWeek(_ store: LiveWorkoutStore, _ forecast: XPForecastPhoneStore, _ plan: PlanPlace) async {
+        guard let day = planningDay, let opened = row(store), !isAddingToWeek, !forecast.isSaving else { return }
+        isAddingToWeek = true
+        defer { isAddingToWeek = false }
+        await store.routines.settle()
+        // It may have been left, or be gone from the library, while its last change was on its way.
+        guard row(store) == opened, !forecast.isSaving else { return }
+        keepTick(in: forecast, store)
+        await plan.add(opened, to: day, in: forecast)
+        if row(store) == opened { closeRoutine(store, forecast) }
+    }
+
+    /// The page that is open, by its row in the week's list.
+    private func row(_ store: LiveWorkoutStore) -> ChooserPick? {
+        if case .pastSession(let id)? = pastPage?.start { return .pastSession(id) }
+        return store.routines.page.map { .routine($0.document.id) }
+    }
+
+    /// Its own version has another name than the one it was ticked by in the week's list.
+    private func keepTick(in forecast: XPForecastPhoneStore, _ store: LiveWorkoutStore) {
+        guard let old = openedRoutineID, let new = store.routines.page?.document.id, new != old else { return }
+        if forecast.pickedRoutineIDs.remove(old) != nil { forecast.pickedRoutineIDs.insert(new) }
+    }
+
+    /// The list has one name or the other, by whether it has been read since.
+    private func keepTick(on old: String, as new: String) {
+        if ticked?.contains(.routine(old)) == true { ticked = [.routine(new), .routine(old)] }
+    }
+
+    /// LOOK on the card: Hevy's newer version in its place, and the list and START where they are.
+    func look(at id: String, _ store: LiveWorkoutStore) {
+        lookedAtID = id
+        store.openRoutine(id)
+    }
+
+    /// Back to the card, which has Hevy's name for it once Hevy's was taken.
+    func leaveLook(_ store: LiveWorkoutStore) {
+        guard let old = lookedAtID else { return }
+        lookedAtID = nil
+        if let new = store.routines.page?.document.id, new != old { keepTick(on: old, as: new) }
+        store.routines.close()
+    }
+
+    func closeRoutine(_ store: LiveWorkoutStore, _ forecast: XPForecastPhoneStore? = nil) {
+        // Its own version has another name than the one it was opened by, and a
+        // new one is what the player means to do next.
+        if isRoutineOpen, let id = store.routines.page?.document.id, id != openedRoutineID {
+            if planningDay != nil {
+                if let forecast { keepTick(in: forecast, store) }
+            } else if let opened = openedRoutineID {
+                keepTick(on: opened, as: id)
+            } else {
+                ticked = [.routine(id)]
+            }
+        }
         isRoutineOpen = false
+        openedRoutineID = nil
+        planningDay = nil
+        pastPage = nil
         closeExercise()
         store.routines.close()
     }
@@ -663,7 +794,6 @@ extension TrainPlace {
     func startRoutine(_ store: LiveWorkoutStore) {
         guard let start = store.routines.page?.start, (try? store.start(start)) != nil else { return }
         closeRoutine(store)
-        isRoutineListOpen = false
         isWorkoutOpen = true
     }
 }

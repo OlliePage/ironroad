@@ -87,7 +87,7 @@ struct RunsToRaceTests {
         #expect(runs.alike.map(\.id) == ["run-1"] && runs.offers.first?.item?.id == "run-1")
     }
 
-    @Test("The pace that was set is there next time")
+    @Test("The pace that was set is there next time, for whoever set it")
     func thePace() {
         // Looking at the page sets none, so the pace it opens at still follows your runs.
         _ = open()
@@ -95,6 +95,7 @@ struct RunsToRaceTests {
         let runs = open()
         runs.pace = 325
         #expect(open().pace == 325 && open().ghost?.name == "5:25 /km")
+        #expect(open(as: "somebody else").pace != 325)
     }
 
     @Test("Medals run along once they are switched on, for this player and this kind alone")
@@ -104,6 +105,8 @@ struct RunsToRaceTests {
         let runs = open()
         await runs.refresh()
         #expect(runs.medals?.holders.map(\.effort.id) == ["run-1", "run-4", "run-9"] && runs.medalGhosts.isEmpty)
+        // Whoever you run with wears theirs before any is switched on.
+        #expect(runs.ghost?.kind == .lastTime && runs.ghost?.medal == .gold)
         runs.set(medals: [.silver, .gold])
         #expect(runs.medalGhosts.map(\.medal) == [.gold, .silver])
         #expect(runs.medalGhosts.first?.ghost.track.count == 200 && runs.medalGhosts.last?.ghost.track.isEmpty == true)
@@ -115,6 +118,65 @@ struct RunsToRaceTests {
         #expect(runs.medals?.isElsewhere == true && runs.medalGhosts.count == 2)
         runs.set(medals: [])
         #expect(open().medalsOn.isEmpty)
+    }
+
+    @Test("Who won is kept with the runs, and the same race again waits for its START")
+    func theScoreAndTheNext() async throws {
+        server.runs = [Self.run(4), Self.run(9)]
+        let runs = open()
+        await runs.refresh()
+        func ran(from start: Date, _ seconds: Double) -> RunBody {
+            var body = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: 6_000, startedAt: start, distanceSource: .gps, figures: nil)
+            body.race = RaceState(activity: .running, plannedMetres: 6_000, ghost: runs.ghost)
+            body.reach(6_000, at: start + seconds)
+            body.reachRace(at: start + seconds)
+            body.clock.pause(at: start + seconds)
+            body.finishPressedAt = start + seconds
+            return body
+        }
+        let body = ran(from: Self.now, 2_045)
+        let end = try #require(runs.end(of: body, at: Self.now + 2_045))
+        #expect(end.moment == .ghostWins && end.score == GhostScore(ghost: 1, you: 0) && abs(end.result.gapSeconds + 41) < 0.01)
+        #expect(runs.standing(of: body, at: Self.now + 2_045)?.place == 3)
+        runs.keep(raceOf: body, at: Self.now + 2_045)
+        runs.keep(raceOf: body, at: Self.now + 2_045)
+
+        // The next one, once the app has been closed, has that loss in its score and once only.
+        runs.raceAgain(Rematch(body, against: end.result))
+        let later = open()
+        #expect(later.chosen == .lastTime && later.ghost?.runID == "run-4" && later.rematch?.target == .metres(6_000))
+        let tomorrow = Self.now + 86_400
+        let won = try #require(later.end(of: ran(from: tomorrow, 1_992), at: tomorrow + 1_992))
+        #expect(won.moment == .youWin && won.score == GhostScore(ghost: 1, you: 1))
+        // Somebody else was chosen, so it is off.
+        later.choose(.nobody)
+        #expect(later.rematch == nil && open().rematch == nil && open(as: "somebody else").rematch == nil)
+    }
+
+    @Test("The Watch is told of every switch, with those of each kind of outing, and only this player's")
+    func toldToTheWatch() {
+        var told = 0
+        func open(_ activity: ActivityType, as player: String) -> RunsToRace {
+            RunsToRace(activity: activity, target: .none, services: .init(client: { nil }, scope: { player }, directory: folder, defaults: defaults,
+                                                                         switched: { told += 1 }))
+        }
+        #expect(RunsToRace.switches(in: defaults, scope: "me") == nil)
+        open(.running, as: "me").set(medals: [.silver, .gold])
+        open(.rowing, as: "me").set(medals: [.bronze])
+        open(.running, as: "somebody else").set(medals: [])
+        let mine = RunsToRace.switches(in: defaults, scope: "me")
+        #expect(told == 3 && mine?.medals(.running) == [.gold, .silver] && mine?.medals(.rowing) == [.bronze])
+        #expect(RunsToRace.switches(in: defaults, scope: "somebody else")?.medals(.running).isEmpty == true)
+        // Of any kind of outing, and at the same moment: the Watch has to know which was last.
+        open(.rowing, as: "me").set(medals: [])
+        #expect(RunsToRace.switches(in: defaults, scope: "me")?.isNewer(than: mine) == true && mine?.revision != nil)
+
+        let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false, loadsStoredValues: false, bundledCredentials: { _ in nil },
+                                          phoneProfileWriter: { _ in 0 })
+        let isSaved = settings.save(serverURLString: "https://medals.test", readKey: "read")
+        open(.running, as: settings.accountScope).set(medals: [.gold])
+        let sent = settings.savedWatchApplicationContext.flatMap { WatchConnectionTransfer.parse($0) }
+        #expect(isSaved && sent?.medals?.medals(.running) == [.gold])
     }
 
     @Test("An older run is found in Apple Health by the ID it has there")

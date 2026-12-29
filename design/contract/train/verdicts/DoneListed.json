@@ -1,0 +1,47 @@
+{
+ "board": "7229f7456b6c18c4ef4826e8cddffb1343daabab7a8bafd1209dfabcb9a595cc",
+ "source": "89ddf8eb608acee66ee5df220dea9146bcf97a7a14faa9bd40fa638a0b7ee167",
+ "photo": "115688f1dfc6b14795fbf2212bf5644a2cd68edb68b4a389a965eb34712dde19",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 19",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "green-row": {
+   "verdict": "agreed",
+   "note": "Picture: the band is as drawn, #1B3421, 64 high, as wide as the panel and the last row of the list, with the name in cream and \"Finished\" under it. But its picture is 64 points and not 54, as every exercise's picture in the app is, so that each drawn dot is a whole number of the screen's (WholePixelImage). It sticks out to the left by 5 points. Accepted by Claude under those words.",
+   "ollieSaid": "28 December 2026, 23:16: \"you can decide and ship\"",
+   "asked": "Bench Press, which is finished, is the last row of the list, on a green band (#1B3421) as wide as the set's panel, 64 high and 4 under the row above it. It has its own drawn picture at 54 points, its name in cream and 'Finished' in muted under it."
+  },
+  "paid": {
+   "verdict": "match",
+   "note": "Picture: 7,188 in yellow, as large as the name, and then the green tick.",
+   "asked": "At the right of it '7,188' in yellow, as large as its name, and then the green tick a logged set has."
+  },
+  "under-to-do": {
+   "verdict": "match",
+   "note": "Picture: under Incline Press, \"Set 2 of 3, 28 kg\" and 1,502, and Lateral Raise, \"3 sets, 10 kg\" and 625, both figures in grey.",
+   "asked": "It stands under the exercises still to do: Incline Press, 'Set 2 of 3, 28 kg' and 1,502, and Lateral Raise, '3 sets, 10 kg' and 625, both figures in grey."
+  },
+  "opens": {
+   "verdict": "match",
+   "note": "It is opened at the top and nothing else moves: the next set, the rest and what follows stay, open and shut. Nothing is asked. LiveWorkoutReopenedTests has it.",
+   "asked": "A tap opens it at the top with all its sets ticked. The total, the rest clock, and what the Lock Screen and the Watch call the next set stay as they were, going and coming back. Nothing asks for confirmation."
+  },
+  "put-right": {
+   "verdict": "match",
+   "note": "The set opens at its own figures and is changed where it stands, at its own time, with no rest after it. It is paid once. LiveWorkoutReopenedTests and LiveWorkoutStoreTests have it.",
+   "asked": "A tap on any of its sets opens that set in the panel at its own weight and count. What is chosen there changes the set where it stands: it is still one set, no rest starts, and the total follows it."
+  },
+  "adds-a-set": {
+   "verdict": "match",
+   "note": "The set added is next, rests like any other, and then the workout goes on from where it was. LiveWorkoutReopenedTests has it.",
+   "asked": "'Add a set' there adds one that is logged like any other, and then the workout goes on from where it was."
+  },
+  "any-exercise": {
+   "verdict": "match",
+   "note": "The same rule for each. The longest name, of the player's own exercise, is whole on two lines. LiveWorkoutPresentationTests has both.",
+   "asked": "A superset's partner and an exercise of the player's own are listed by the same rule. A long name takes a second line and is whole."
+  }
+ }
+}

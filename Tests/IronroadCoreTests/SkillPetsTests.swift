@@ -6,90 +6,87 @@ import Testing
 @Suite("Skill pets")
 struct SkillPetsTests {
 
-    @Test("The default xpForCertainty is exactly the level-99 XP")
-    func xpForCertaintyIsLevel99() {
-        #expect(
-            SkillPetConstants.default.xpForCertainty
-                == Double(LevelCurve.xp(forLevel: LevelCurve.maximumLevel))
-        )
+    private let xp99 = Double(LevelCurve.xp(forLevel: LevelCurve.maximumLevel))
+
+    @Test("New sessions roll under the rule that never makes a pet certain")
+    func currentRule() {
+        #expect(SkillPetRules.current == .v2)
+        #expect(SkillPetRules.v2.xpPerPet == xp99)
     }
 
-    /// The spec's table, within one decimal place of a percentage. Computed
-    /// from the real `LevelCurve`, not hand-typed XP figures.
-    @Test("F at the XP of levels 50, 70, 80, 90, 92, 97, 99 matches the spec's table")
+    /// The spec's table, to a tenth of a percentage point, from the real
+    /// `LevelCurve` rather than hand-typed XP.
+    @Test("The chance of having the pet at levels 50 to 99 matches the spec's table")
     func cumulativeProbabilityTable() {
-        let table: [(level: Int, expectedPercent: Double)] = [
-            (50, 0.8),
-            (70, 5.7),
-            (80, 15.2),
-            (90, 41.0),
-            (92, 50.0),
-            (97, 82.0),
-            (99, 100.0)
+        let table: [(level: Int, percent: Double)] = [
+            (50, 0.8), (70, 5.5), (80, 14.1), (90, 33.6), (92, 39.3), (97, 56.0), (99, 63.2)
         ]
-        for (level, expectedPercent) in table {
-            let xp = Double(LevelCurve.xp(forLevel: level))
-            let probability = SkillPets.cumulativeProbability(peakEarnedXP: xp)
-            let roundedPercent = (probability * 1_000).rounded() / 10
-            #expect(
-                abs(roundedPercent - expectedPercent) < 0.05,
-                "level \(level): expected \(expectedPercent)%, got \(roundedPercent)%"
-            )
+        for (level, percent) in table {
+            let probability = SkillPets.cumulativeProbability(peakEarnedXP: Double(LevelCurve.xp(forLevel: level)))
+            let rounded = (probability * 1_000).rounded() / 10
+            #expect(abs(rounded - percent) < 0.05, "level \(level): expected \(percent)%, got \(rounded)%")
         }
     }
 
-    @Test("F is clamped to [0, 1] and 0 for non-finite or non-positive x")
-    func cumulativeProbabilityIsClamped() {
-        #expect(SkillPets.cumulativeProbability(peakEarnedXP: 0) == 0)
-        #expect(SkillPets.cumulativeProbability(peakEarnedXP: -1) == 0)
-        #expect(SkillPets.cumulativeProbability(peakEarnedXP: .nan) == 0)
-        #expect(SkillPets.cumulativeProbability(peakEarnedXP: .infinity) == 0)
-        #expect(
-            SkillPets.cumulativeProbability(
-                peakEarnedXP: SkillPetConstants.default.xpForCertainty * 2
-            ) == 1
-        )
-    }
-
-    @Test("A session that reaches 99 has chance == 1 regardless of before")
-    func reachingCertaintyIsAlwaysAWin() {
-        let certainty = SkillPetConstants.default.xpForCertainty
-        for before in [0.0, 1.0, certainty / 2, certainty - 1] {
-            #expect(
-                SkillPets.chance(peakEarnedXPBefore: before, after: certainty) == 1,
-                "before \(before)"
-            )
+    @Test("Nothing makes a pet certain: not reaching 99, and not twenty times its XP")
+    func neverCertain() {
+        #expect(SkillPets.cumulativeProbability(peakEarnedXP: xp99 * 20) < 1)
+        for before in [0.0, 1.0, xp99 / 2, xp99 - 1] {
+            #expect(SkillPets.chance(peakEarnedXPBefore: before, after: xp99) < 0.64, "before \(before)")
         }
     }
 
-    @Test("chance is 0 for after <= before, non-finite inputs, and before >= xpForCertainty")
-    func chanceIsZeroInDegenerateCases() {
-        let certainty = SkillPetConstants.default.xpForCertainty
-        #expect(SkillPets.chance(peakEarnedXPBefore: 100, after: 100) == 0)
-        #expect(SkillPets.chance(peakEarnedXPBefore: 100, after: 50) == 0)
-        #expect(SkillPets.chance(peakEarnedXPBefore: .nan, after: 100) == 0)
-        #expect(SkillPets.chance(peakEarnedXPBefore: 0, after: .nan) == 0)
-        #expect(SkillPets.chance(peakEarnedXPBefore: .infinity, after: .infinity + 1) == 0)
-        #expect(SkillPets.chance(peakEarnedXPBefore: certainty, after: certainty + 1) == 0)
-        #expect(SkillPets.chance(peakEarnedXPBefore: certainty * 2, after: certainty * 3) == 0)
+    @Test("A session past 99 has the chance the same session has at the start")
+    func sameChanceAtEveryLevel() {
+        let session = 25_000.0
+        let first = SkillPets.chance(peakEarnedXPBefore: 0, after: session)
+        #expect(first > 0)
+        for before in [1_000.0, xp99 / 2, xp99, xp99 * 3] {
+            let chance = SkillPets.chance(peakEarnedXPBefore: before, after: before + session)
+            #expect(abs(chance - first) < 1e-12, "before \(before)")
+        }
     }
 
-    /// This is what makes the running, one-roll-per-session probability
-    /// exact: the chance of *not* winning across two consecutive sessions
-    /// equals the chance of not winning across the combined session.
-    @Test("Telescoping: for a < m < b, (1 - P(a→b)) == (1 - P(a→m)) × (1 - P(m→b))")
-    func telescopingProperty() {
-        let certainty = SkillPetConstants.default.xpForCertainty
+    @Test("A skill's first sessions roll at the odds they had under the old rule")
+    func startsWhereTheOldRuleDid() {
+        for session in [100.0, 1_250, 20_000] {
+            let old = SkillPets.chance(peakEarnedXPBefore: 0, after: session, rules: .v1)
+            let new = SkillPets.chance(peakEarnedXPBefore: 0, after: session)
+            #expect(abs(new - old) / old < 0.001, "a session of \(session) XP")
+        }
+    }
+
+    @Test("The old rule still says what it said: certain at 99, and nothing after it")
+    func oldRule() {
+        #expect(SkillPets.cumulativeProbability(peakEarnedXP: xp99 / 2, rules: .v1) == 0.5)
+        #expect(SkillPets.cumulativeProbability(peakEarnedXP: xp99 * 2, rules: .v1) == 1)
+        #expect(SkillPets.chance(peakEarnedXPBefore: xp99 - 1, after: xp99, rules: .v1) == 1)
+        #expect(SkillPets.chance(peakEarnedXPBefore: xp99, after: xp99 + 1, rules: .v1) == 0)
+    }
+
+    @Test("No XP, no chance, under either rule", arguments: [SkillPetRules.v1, .v2])
+    func degenerateCases(rules: SkillPetRules) {
+        for xp in [0, -1, Double.nan, .infinity] {
+            #expect(SkillPets.cumulativeProbability(peakEarnedXP: xp, rules: rules) == 0)
+        }
+        #expect(SkillPets.chance(peakEarnedXPBefore: 100, after: 100, rules: rules) == 0)
+        #expect(SkillPets.chance(peakEarnedXPBefore: 100, after: 50, rules: rules) == 0)
+        #expect(SkillPets.chance(peakEarnedXPBefore: .nan, after: 100, rules: rules) == 0)
+        #expect(SkillPets.chance(peakEarnedXPBefore: 0, after: .nan, rules: rules) == 0)
+        #expect(SkillPets.chance(peakEarnedXPBefore: .infinity, after: .infinity, rules: rules) == 0)
+    }
+
+    /// The chance of *not* finding it across two sessions in a row is the
+    /// chance of not finding it across the two as one.
+    @Test("Splitting a session in two changes nothing", arguments: [SkillPetRules.v1, .v2])
+    func splittingChangesNothing(rules: SkillPetRules) {
         let triples: [(a: Double, m: Double, b: Double)] = [
-            (0, certainty / 4, certainty / 2),
-            (1_000, 500_000, 4_000_000),
-            (certainty / 3, certainty / 2, certainty * 0.9),
-            (0, 1, 2)
+            (0, xp99 / 4, xp99 / 2), (1_000, 500_000, 4_000_000), (xp99 / 3, xp99 / 2, xp99 * 0.9), (0, 1, 2)
         ]
         for (a, m, b) in triples {
-            let combined = 1 - SkillPets.chance(peakEarnedXPBefore: a, after: b)
-            let first = 1 - SkillPets.chance(peakEarnedXPBefore: a, after: m)
-            let second = 1 - SkillPets.chance(peakEarnedXPBefore: m, after: b)
+            let combined = 1 - SkillPets.chance(peakEarnedXPBefore: a, after: b, rules: rules)
+            let first = 1 - SkillPets.chance(peakEarnedXPBefore: a, after: m, rules: rules)
+            let second = 1 - SkillPets.chance(peakEarnedXPBefore: m, after: b, rules: rules)
             #expect(abs(combined - first * second) < 1e-12, "a=\(a) m=\(m) b=\(b)")
         }
     }

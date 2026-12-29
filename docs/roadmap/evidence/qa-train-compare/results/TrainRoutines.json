@@ -1,0 +1,38 @@
+{
+ "heading": {
+  "verdict": "match",
+  "note": "\"TRAIN NOW\" at 22 in cream with no arrow, and \"+ New routine\" at the right."
+ },
+ "reason": {
+  "verdict": "match",
+  "note": "\"Planned for today\" in gold with the calendar, on that row alone. ChooserModelTests has it."
+ },
+ "start": {
+  "verdict": "match",
+  "note": "START, 56 high, and TRAIN is lit."
+ },
+ "gone": {
+  "verdict": "match",
+  "note": "None of the four is in the app any more."
+ },
+ "ticks-plan": {
+  "verdict": "match",
+  "note": "The first plan that still waits is ticked, its folder is open and the list goes to its row. ChooserModelTests has it."
+ },
+ "one": {
+  "verdict": "match",
+  "note": "A tick takes the last one's place. The reason stays on its own row, and a row never starts anything. ChooserModelTests has it."
+ },
+ "week": {
+  "verdict": "match",
+  "note": "The ticked one counts in place of today's plan. ChooserModelTests has it."
+ },
+ "starts": {
+  "verdict": "match",
+  "note": "START sends the ticked routine or the plan itself, with the changes made for its day. TrainServiceTests has it."
+ },
+ "settles": {
+  "verdict": "match",
+  "note": "The server names only the plans that still wait, so the next one is ticked. TrainServiceTests has it."
+ }
+}

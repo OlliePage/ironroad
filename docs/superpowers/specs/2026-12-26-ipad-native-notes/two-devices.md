@@ -89,6 +89,9 @@ iCloud gives both devices the same records, usually with the same ID, but not al
 - **A weigh-in** with the same time and weight is one weigh-in. A corrected weight is a new one.
 - **Two players on one iPad** share its Health records. An outing pays the first account to send it; the other is told
   it is already recorded and stops sending it.
+- **In the diaries** an outing belongs to the player whose Health switch was on when the app read it, on an iPhone too.
+  The app keeps it for them, even unsent, when another player signs in. The server refuses a second player's copy,
+  unless that player is the one who was paid for the outing.
 - **Deleting** an outing from the Log deletes it for both devices. A copy never brings it back.
 
 ## Visitors

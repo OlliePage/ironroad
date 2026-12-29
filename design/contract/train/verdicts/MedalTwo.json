@@ -1,0 +1,21 @@
+{
+ "board": "c8122c3aa93d1ffbe30247c3c2304b8cceb6d551f23b17ffad9ace5db5b64b92",
+ "source": "199e54dba162cf101ba492e828110f54dbee9d64d342b02811edb8c47aa163e5",
+ "photo": "0f18f5c18132baf6132fea3cd38f465a5ded9345f4afd9eb98e8ddd8768b313e",
+ "commit": "eea754530",
+ "builtBy": "medals builder",
+ "checkedBy": "independent checker of the race and its medals",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "to-win": {
+   "verdict": "differs",
+   "note": "Picture: out of sight below START. MedalOne of d91b908ca has the dashed box with \"To win\". Mended after this photograph (36613ef49), as RidePick of d91b908ca shows: the rows 4 apart, the time at the end of the heading's line, and the medals whole over START.",
+   "asked": "Bronze is a dark coin in a dashed box with \"To win\". It cannot be pressed."
+  },
+  "rest-as-pick": {
+   "verdict": "differs",
+   "note": "Picture: as MedalPick, the medals are out of sight below START. Mended after this photograph (36613ef49), as RidePick of d91b908ca shows: the rows 4 apart, the time at the end of the heading's line, and the medals whole over START.",
+   "asked": "Everything else matches MedalPick."
+  }
+ }
+}

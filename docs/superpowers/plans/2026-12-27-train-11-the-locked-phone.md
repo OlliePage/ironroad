@@ -476,17 +476,17 @@ public struct RunPanelPacing: Sendable {
 - The large figure is the distance; with none, the clock. Beside it, up to three of heart, pace and gap, in that order. A missing one is
   left out, and time takes the end place. While paused the gap is left out, because the ghost runs on (Ollie, 28 December 2026). The clock is `Text(timerInterval:pauseTime:countsDown: false, showsHours: true)`, stopped at
   `pausedAt`. A heart reading is passed only while its source still calls it fresh.
-- An overtake alerts "You're in front", then the ghost's own name and its gap at that moment, "Last time +1 m". Being passed shows
-  in amber with "−"
-  (U+2212) and lights nothing. The adapter reads the Sound switch: off uses `TrainPanelSilent.caf`, because Apple's alert has no
+- An overtake alerts "You are past it", then the ghost's own name and its gap at that moment, "Last time +1 m". Being passed alerts
+  "Your ghost is past you" since 29 December 2026 (Ollie: "your ghost can beat you and thrash you"), and shows in amber with "−"
+  (U+2212). Neither comes within 20 s of the last. The adapter reads the Sound switch: off uses `TrainPanelSilent.caf`, because Apple's alert has no
   silent form.
 - If figures while locked were refused, distance, heart, pace, ghost and strip are nil: time only.
 - An iPad's run has no distance and its app sleeps when locked, so its panel is the clock alone and stays true.
 - The run never waits for the panel. No buttons: none are drawn. "Paused" and "Open Ironroad to carry on" go in `RunCopy`.
 - [ ] Failing tests: ticks at 0, 3, 5 and 9 s update at 0 and 5; a pause at 6 s updates at once; `tookTheLead` in front of the app's own
-  screen updates with no alert; with the app away at a gap of 1 m it alerts "You're in front" / "Last time +1 m"; a second overtake
-  40 s after the alert
-  updates silently and one at 61 s alerts; no ghost never alerts; `staleAt` is 30 s after `writtenAt`, and nil while paused; a stale
+  screen updates with no alert; with the app away at a gap of 1 m it alerts "You are past it" / "Last time +1 m"; a second turn
+  19 s after the alert
+  updates silently and one at 20 s alerts; no ghost never alerts; `staleAt` is 30 s after `writtenAt`, and nil while paused; a stale
   run hides
   pace, heart and gap, keeps "4.18 km" and says "Open Ironroad to carry on"; a stale run with no distance is the clock with no message;
   paused freezes the clock and counts "Paused" upwards; `refusedShowsTimeOnly`; six marks and a 60-character ghost name fit in 2,048 bytes.

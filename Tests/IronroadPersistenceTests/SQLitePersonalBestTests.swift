@@ -126,7 +126,11 @@ import Testing
         let best = try #require(try await store.newBests(workoutIDs: ["new"], historyEnabled: true, for: .owner)["new"]?.first)
         #expect(try await marks() == ["old": nil, "new": best])
         #expect(try await marks(false) == ["old": nil, "new": nil])
-        #expect(try await marks(true, UserID("other")) == ["other-old": nil, "other-new": nil])
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE workout_set SET weight_kg = 110 WHERE workout_id = 'other-new'")
+        }
+        let others = try await marks(true, UserID("other")).compactMapValues { $0 }
+        #expect(others.keys.sorted() == ["other-new"], "nobody but the owner waits for the owner's history")
         try await importer.beginRescan(at: Date(timeIntervalSince1970: 20), for: .owner)
         #expect(try await marks() == ["old": nil, "new": nil], "a rescan may still find an earlier, heavier set")
         try await importer.complete(at: Date(timeIntervalSince1970: 30), for: .owner)
@@ -143,6 +147,55 @@ import Testing
         let tuned = SQLiteLiftRecordsStore(database: database, liftingConstants: constants)
         let tunedPage = try await tuned.liftSessions(.chest, key: "bench press", historyEnabled: true, for: .owner)
         #expect(tunedPage?.sessions.first?.newBest?.estimatedOneRepMaxKilograms == 135)
+    }
+
+    /// Older lifts only ever come from a player's own Hevy, so only one who has
+    /// connected theirs has any to wait for.
+    @Test func anotherPlayersRecordsWaitForNothingButTheirOwnHevy() async throws {
+        let database = try await fixture(), other = try UserID("other")
+        let importer = SQLiteLiftHistoryImportStore(database: database), hevy = SQLiteHevyConnectionStore(database: database)
+        func at(_ seconds: Double) -> Date { Date(timeIntervalSince1970: seconds) }
+        func connect() async throws {
+            _ = try await hevy.save(sealedKey: Data([1]), fingerprint: "f", newestWorkoutIDs: [], at: at(5), for: other)
+        }
+        try await database.writer.write { db in
+            try db.execute(sql: "INSERT INTO account (user_id, local_tag, joined_at) VALUES ('other', ?, 1)",
+                           arguments: [String(repeating: "a", count: 64)])
+            try db.execute(sql: "UPDATE workout_set SET weight_kg = 110 WHERE workout_id = 'other-new'")
+        }
+        /// Whether each place that tells of a record tells of theirs.
+        func told(ownerHasHevy: Bool = true) async throws -> Set<Bool> {
+            let store = SQLiteLiftRecordsStore(database: database, hasHevy: ownerHasHevy)
+            let bests = try await store.newBests(workoutIDs: ["other-new"], historyEnabled: true, for: other)
+            let records = try await store.workoutRecords(workoutIDs: ["other-new"], historyEnabled: true, for: other)
+            let marks = try await store.recordMarks(templateIDs: ["BB"], historyEnabled: true, for: other)
+            let past = try await store.pastSets(templateIDs: ["BB"], historyEnabled: true, for: other)
+            let page = try #require(try await store.liftSessions(.chest, key: "bench press", historyEnabled: true, for: other))
+            return [!bests.isEmpty, !records.isEmpty, !marks.isEmpty, !past.isEmpty, page.sessions.contains { $0.newBest != nil }]
+        }
+        #expect(try await told() == [true], "no Hevy of their own")
+        #expect(try await told(ownerHasHevy: false) == [true])
+
+        try await connect()
+        #expect(try await told() == [false], "their older lifts are still to come")
+        #expect(try await told(ownerHasHevy: false) == [false])
+        let older = try HistoricalWorkout(workoutID: "older", endedAt: at(0.5), exercises: [
+            HistoricalExercise(index: 0, title: "Bench", templateID: "BB",
+                               sets: [.init(index: 0, setType: "normal", weightKilograms: 70, repetitions: 1)])])
+        _ = try await importer.acceptPage([older], page: 1, pageCount: 2, cutoff: at(3), at: at(6), for: other)
+        try await hevy.note(.refused, fingerprint: "f", at: at(7), for: other)
+        #expect(try await told() == [false], "the second page may hold a heavier one")
+        try await hevy.delete(for: other)
+        #expect(try await told() == [true], "nothing more will come")
+
+        try await connect()
+        try await importer.complete(at: at(8), for: other)
+        #expect(try await told() == [true])
+        try await importer.beginRescan(at: at(9), for: other)
+        #expect(try await told() == [false])
+        // The count stops with the key, and has not said why.
+        try await hevy.note(.refused, fingerprint: "f", at: at(10), for: other)
+        #expect(try await told() == [true])
     }
 }
 

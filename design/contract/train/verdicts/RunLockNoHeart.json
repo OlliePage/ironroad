@@ -1,0 +1,21 @@
+{
+ "board": "312eb848d11463c3dd531eb7367b1f4d5f8e7c00d97e2f49c6ef900961271238",
+ "source": "37719cf96c4414d7fe0c2cd018efe540e8f6d187cf544521fa60f0e60df9f7fe",
+ "photo": "3d4ec0f5f7764f793d3a7a8ac7c96de4fb8f56429b1214a499e7f117125db6bc",
+ "commit": "d91b908ca",
+ "builtBy": "the builder of slice 11b",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "panel-same": {
+   "verdict": "match",
+   "note": "Picture: RunLock's panel, dark, rounded and within 160 high, the distance the largest at the top left and the strip across it, all at RunLock's sizes.",
+   "asked": "The panel looks as on the board RunLock: dark, rounded, at most 160 points high, with the distance the largest at the top left and the strip across it."
+  },
+  "left-out": {
+   "verdict": "match",
+   "note": "With no fresh reading there is no \"Heart\". Pace, the gap and the time have the three places. RunPanelPacingTests has it.",
+   "asked": "'Heart' is not there: no zero, no dash and no old reading. Pace, the gap and then the time stand beside the distance."
+  }
+ }
+}

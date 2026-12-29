@@ -6,14 +6,18 @@ struct PhoneSkillGridScreen: View {
     @ObservedObject var settings: ConnectionSettings
     var xpFinalizationRevision = 0
     var showFitnessGuide: () -> Void = {}
+    /// Opens everybody's total levels, or nil where there are none to open.
+    var showFriends: (() -> Void)? = nil
     var refreshAction: (@MainActor () async -> Void)? = nil
 
     var body: some View {
         GeometryReader { proxy in
             let columnCount = 3
             let rowCount = max(1, (viewModel.snapshots.count + columnCount - 1) / columnCount)
+            // The total level is pressed, so it stands clear of the figures' bar.
+            let clear = PhoneShellOverlayLayout.resourceOverlap + 6
             let rowHeight = max(64,
-                (proxy.size.height - 72 - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
+                (proxy.size.height - 72 - clear - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
             ScrollView {
                 VStack(spacing: 8) {
                     if SkillsAPIError.isNotConfiguredMessage(viewModel.errorMessage) {
@@ -53,14 +57,10 @@ struct PhoneSkillGridScreen: View {
                     }
                     .accessibilityIdentifier("phone.skills.grid")
 
-                    FadingHeadline(now: "Total level: \(viewModel.totalLevel)",
-                                   lost: viewModel.levelsToWinBack > 0 ? "\(viewModel.levelsToWinBack) to win back" : nil, size: 16)
-                        .frame(maxWidth: .infinity, minHeight: 24)
-                        .background(Color.black.opacity(0.24))
-                        .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
+                    TotalLevelLine(grid: viewModel, size: 16, height: 24, open: showFriends)
                         .accessibilityIdentifier("phone.skills.total-level")
-
                 }
+                .padding(.bottom, clear)
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
@@ -151,7 +151,7 @@ struct PhoneSkillTile: View {
                 FadingDayStrip(day: day, size: 16).padding(1)
             } else {
                 SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying,
-                                 height: Layout.barHeight + (snapshot.isDecaying ? 1 : 0), showsTrack: snapshot.isDecaying)
+                                 height: Layout.barHeight + (snapshot.isDecaying ? 1 : 0), track: SkillProgressBar.tileTrack)
                     .padding(.horizontal, 5).padding(.bottom, Layout.barBottomInset)
             }
         }
@@ -160,6 +160,31 @@ struct PhoneSkillTile: View {
                 PixelIcon(rows: InterfacePixelArt.pet).frame(width: 12, height: 12).padding(5).padding(.bottom, strip)
             }
         }
+    }
+}
+
+/// The total under the fifteen skills, which opens everybody's.
+struct TotalLevelLine: View {
+    @ObservedObject var grid: SkillGridViewModel
+    let size: CGFloat
+    let height: CGFloat
+    let open: (() -> Void)?
+
+    var body: some View {
+        Button { open?() } label: {
+            HStack(spacing: 7) {
+                FadingHeadline(now: FriendsCopy.totalLevel(grid.totalLevel),
+                               lost: grid.levelsToWinBack > 0 ? "\(grid.levelsToWinBack) to win back" : nil, size: size)
+                if open != nil { PhoneLinkChevron().foregroundStyle(IronroadStyle.muted) }
+            }
+            .frame(maxWidth: .infinity).frame(height: height)
+            .background(Color.black.opacity(0.24))
+            .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
+            // A finger's height, over the gaps above and below the words.
+            .contentShape(Rectangle().inset(by: -10))
+        }
+        .buttonStyle(.plain)
+        .allowsHitTesting(open != nil)
     }
 }
 

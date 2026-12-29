@@ -78,6 +78,12 @@ final class SettingsForm {
     private(set) var setupCodeMessage: String?
     private(set) var setupCodeFailed = false
     var showsDeveloperSettings = false
+    /// What five taps on the build number last asked for on this device, and
+    /// what to say of it while Settings stays open.
+    private var developerChoice: Bool?
+    private(set) var developerNote: String?
+    @ObservationIgnored private var buildNumberTaps = 0
+    @ObservationIgnored private let defaults: UserDefaults
     /// The three keys, hidden by default. They are still three keys and
     /// still separately scoped; nobody should have to look at them.
     var showsIndividualKeys = false
@@ -98,8 +104,10 @@ final class SettingsForm {
 
     @ObservationIgnored private let settings: ConnectionSettings
 
-    init(settings: ConnectionSettings, opens page: SettingsPage? = nil) {
+    init(settings: ConnectionSettings, opens page: SettingsPage? = nil, defaults: UserDefaults = .standard) {
         self.settings = settings
+        self.defaults = defaults
+        developerChoice = defaults.object(forKey: DeveloperSettingsDoor.choiceKey) as? Bool
         weight = WeightEntry()
         cardio = HeartRateEntry()
         signIn = .forThisLaunch(settings: settings)
@@ -109,6 +117,8 @@ final class SettingsForm {
 
     init(keeping old: SettingsForm, opens page: SettingsPage) {
         settings = old.settings
+        defaults = old.defaults
+        developerChoice = old.developerChoice
         chosen = page
         serverURLString = old.serverURLString
         readKey = old.readKey
@@ -164,6 +174,7 @@ final class SettingsForm {
     func putAway() {
         showsDeveloperSettings = false
         showsIndividualKeys = false
+        (buildNumberTaps, developerNote) = (0, nil)
         forgetAnswer()
         signIn.putAway()
         weight.dropUnusedPick()
@@ -224,6 +235,34 @@ final class SettingsForm {
         fill(from: world)
     }
 
+    // MARK: Developer settings
+
+    /// Open, they are always on the page: the welcome sends whoever has a setup code to them.
+    var offersDeveloperSettings: Bool { showsDeveloperSettings || developerDoor.isOpen }
+
+    private var developerDoor: DeveloperSettingsDoor {
+        #if DEBUG
+        let isDeveloperBuild = true
+        #else
+        let isDeveloperBuild = !settings.availableBundledWorlds.isEmpty
+        #endif
+        return DeveloperSettingsDoor(
+            choice: developerChoice, isDeveloperBuild: isDeveloperBuild,
+            isConnectedAnotherWay: !settings.isUnconnected && signedInWorld != .production,
+            knowsTestWorld: settings.remembered(world: .dev) != nil)
+    }
+
+    func tapBuildNumber() {
+        buildNumberTaps += 1
+        guard buildNumberTaps == DeveloperSettingsDoor.tapsToTurn else { return }
+        buildNumberTaps = 0
+        let shows = !developerDoor.isOpen
+        developerChoice = shows
+        defaults.set(shows, forKey: DeveloperSettingsDoor.choiceKey)
+        if !shows { showsDeveloperSettings = false }
+        developerNote = shows ? SettingsCopy.developerShown : SettingsCopy.developerHidden
+    }
+
     // MARK: Signing in with Apple
 
     /// The page's first line.
@@ -231,6 +270,14 @@ final class SettingsForm {
         endedWorld == nil
             ? ConnectionPageLayout.statusLine(connectedURLString: settings.configuration?.url.absoluteString)
             : ConnectionCopy.signInEnded(on: DeviceWords.kind)
+    }
+
+    /// The welcome sent this player here for a setup code. The page also says
+    /// why the server would not let them in, if that is the reason.
+    func openSetupCode(for world: ServerWorld, saying problem: String?) {
+        selectWorld(world.id)
+        signIn.say(problem)
+        showsDeveloperSettings = true
     }
 
     private var signedInWorld: ServerWorld? {

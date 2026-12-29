@@ -14,6 +14,8 @@ struct PadItemFound: View {
     @ObservedObject var store: EquipmentDiscoveryStore
     let size: CGSize
     let revealed: Bool
+    var worn: SmallCelebrationNotice?
+    let equip: () -> Void
     let done: () -> Void
 
     private static let headerHeight: CGFloat = 58
@@ -28,6 +30,14 @@ struct PadItemFound: View {
             }
             .padding(Self.padding)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(alignment: .top) {
+                if let worn {
+                    PhoneSmallCelebrationToast(notice: worn)
+                        .frame(maxWidth: 420)
+                        .padding(.top, 12)
+                        .transition(.opacity)
+                }
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .foregroundStyle(IronroadStyle.cream)
@@ -125,7 +135,7 @@ struct PadItemFound: View {
         HStack(spacing: 12) {
             if store.isLoading || store.isActing { ProgressView().tint(IronroadStyle.figure) }
             if find.quantityOwned > 0 && !find.isEquipped {
-                Button("Equip") { Task { await store.choose(.equip) } }
+                Button("Equip", action: equip)
                     .buttonStyle(CelebrationButtonStyle(kind: .primary))
                     .padHover(cornerRadius: 5)
                     .disabled(store.isActing)

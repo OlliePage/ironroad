@@ -1,0 +1,34 @@
+{
+ "total-biggest": {
+  "verdict": "match",
+  "note": "Picture: \"3,761 XP\" in yellow is the biggest thing on the page."
+ },
+ "head-order": {
+  "verdict": "match",
+  "note": "Picture: \"Push A\" in gold, the total beneath it, and 18:42 small and grey at the right of the same line."
+ },
+ "current-card": {
+  "verdict": "match",
+  "note": "Picture: Bench Press is first, with the brighter and thicker bronze edge."
+ },
+ "set-blocks": {
+  "verdict": "match",
+  "note": "Picture: green, green, yellow, brown."
+ },
+ "next-card": {
+  "verdict": "match",
+  "note": "\"3 sets, 28 kg\" in grey under the name, and no blocks until the first set of it is done."
+ },
+ "card-art": {
+  "verdict": "match",
+  "note": "Picture: the app's own figures with the worked muscle in red, each in a dark frame of 48 points. The figure filled only 32 of its 44 points; mended in WatchTrainStyle.swift (1c4f258d8), so a new photograph is due."
+ },
+ "no-levels": {
+  "verdict": "match",
+  "note": "The page has the name, the XP, the clock and the exercises. No level is worked out for it."
+ },
+ "card-opens": {
+  "verdict": "match",
+  "note": "A card opens that exercise's set, and the actions come after the last card on the same page."
+ }
+}

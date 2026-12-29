@@ -2,12 +2,14 @@ import Foundation
 import IronroadCore
 
 /// The words above the road on the wrist: whoever you race and the metres
-/// between you, or that you have just gone past.
+/// between you, or that one of you has just gone past.
 public enum WatchRunBadge: Equatable, Sendable {
     /// Longer than on the iPhone, because a wrist takes a moment to come up.
     public static let frontSeconds = 3.0
 
     case inFront
+    /// They have just gone past you.
+    case behind
     /// `edge` is the side they went off, when they are off the screen.
     case ghost(name: String, gap: String, isInFront: Bool, edge: JourneyFrame.Side?)
 
@@ -20,23 +22,52 @@ public enum WatchRunBadge: Equatable, Sendable {
             self = .inFront
             return
         }
-        let gap = race.instant(atRaceSeconds: seconds).gap
-        self = .ghost(name: ghost.name, gap: RaceWords.gap(gap), isInFront: gap.rounded() >= 0,
-                      edge: GhostScale.isOnScreen(gap: gap) ? nil : gap > 0 ? .behind : .ahead)
+        if let fell = race.wasPassedAt, (0..<Self.frontSeconds).contains(seconds - fell) {
+            self = .behind
+            return
+        }
+        self.init(name: ghost.name, gap: race.instant(atRaceSeconds: seconds).gap, kit: race.kit)
+    }
+
+    /// From the road itself, where the iPhone does the measuring.
+    public init?(_ instant: RaceInstant, kit: JourneyKit) {
+        if let front = instant.inFrontFor, front < Self.frontSeconds {
+            self = .inFront
+            return
+        }
+        if let behind = instant.behindFor, behind < Self.frontSeconds {
+            self = .behind
+            return
+        }
+        guard let name = instant.name else { return nil }
+        self.init(name: name, gap: instant.gap, kit: kit)
+    }
+
+    private init(name: String, gap: Double, kit: JourneyKit) {
+        self = .ghost(name: name, gap: RaceWords.gap(gap), isInFront: gap.rounded() >= 0,
+                      edge: GhostScale.isOnScreen(gap: gap / kit.metresToOne) ? nil : gap > 0 ? .behind : .ahead)
     }
 }
 
-/// The one moment at which passing somebody is felt. It is told every second,
-/// and says yes once for each time you go past.
+/// The one moment at which going past somebody is felt, or being passed. It is told
+/// every second, and says so once for each time.
 public struct OvertakeTap: Equatable, Sendable {
-    private var told: Double?
+    private var passed: Double?, fell: Double?
 
     public init() {}
 
     /// An old one is only noted: the app was closed when it happened.
-    public mutating func isDue(_ body: RunBody?, at now: Date) -> Bool {
-        guard let body, let passed = body.race?.passedAt, passed != told else { return false }
-        told = passed
-        return !body.clock.isPaused && body.clock.raceSeconds(at: now) - passed < WatchRunBadge.frontSeconds
+    public mutating func due(_ body: RunBody?, at now: Date) -> GhostTurn? {
+        guard let body, let race = body.race else { return nil }
+        let seconds = body.clock.raceSeconds(at: now)
+        func isNew(_ at: Double) -> Bool { seconds - at < WatchRunBadge.frontSeconds }
+        // It goes past you while you stand as well.
+        if let at = race.wasPassedAt, at != fell {
+            fell = at
+            if isNew(at) { return .itPassed }
+        }
+        guard let at = race.passedAt, at != passed else { return nil }
+        passed = at
+        return !body.clock.isPaused && isNew(at) ? .youPassed : nil
     }
 }

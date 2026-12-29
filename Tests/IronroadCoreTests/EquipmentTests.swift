@@ -158,6 +158,20 @@ struct EquipmentTests {
         }
     }
 
+    @Test("A better barbell shows on the page of each skill it raises, and on no other")
+    func barbellEffect() throws {
+        func effects(_ skill: Skill, _ barbell: ItemID) -> [SkillActiveEffectPayload] {
+            EquipmentCatalog.activeEffects(for: skill, equippedItemIDs: [], barbell: barbell)
+        }
+        let quads = try #require(effects(.quads, "blued_steel_barbell").first)
+        #expect(quads.title == "Blued-Steel Barbell" && quads.detail == "+10% Quads XP from barbell lifts")
+        #expect(quads.sourceKind == "equipment")
+        #expect(effects(.back, "blued_steel_barbell").isEmpty && effects(.back, "star_iron_barbell").count == 1)
+        for skill in Skill.allCases {
+            #expect(effects(skill, "lodestone_barbell").count == (skill.isLifting ? 1 : 0), "\(skill.rawValue)")
+        }
+    }
+
     @Test("Unequip encodes explicit null while a missing itemID is rejected")
     func explicitUnequipWireShape() throws {
         let encoded = try JSONEncoder().encode(EquipmentSlotUpdateRequest(itemID: nil))

@@ -26,7 +26,8 @@ public struct LevelPassed: Codable, Sendable, Equatable {
     }
 }
 
-/// The milestones of a run: each level comes up the road once, and once only.
+/// The milestones of a run: each level comes up the road once. One whose XP is
+/// lost again, because the player slowed, is ahead of them once more.
 public struct LevelStones: Codable, Sendable, Equatable {
     public private(set) var passed: [LevelPassed] = []
     /// The nearest first. None is ever behind you.
@@ -44,9 +45,19 @@ public struct LevelStones: Codable, Sendable, Equatable {
         self.stretch = stretch == 1_000 ? nil : stretch
     }
 
+    /// As another device tells them, which has done the counting.
+    init(passed: [LevelPassed], ahead: [LevelAhead], end: Double) {
+        self.init(levels: [:])
+        (self.passed, self.ahead, self.end) = (passed, ahead, end)
+    }
+
     /// `reached` is the level each skill stands at by the XP on screen, in the
     /// order they are shown. A jump over two levels of one skill names the last.
     public mutating func update(metres: Double, ahead: [LevelAhead], reached: [(skill: Skill, level: Int)]) -> [LevelPassed] {
+        for (skill, level) in reached where level < levels[skill] ?? 0 {
+            levels[skill] = level
+            passed.removeAll { $0.skill == skill && $0.level > level }
+        }
         let new = reached.compactMap { skill, level -> LevelPassed? in
             guard let before = levels[skill] else {
                 levels[skill] = level

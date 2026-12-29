@@ -30,6 +30,13 @@ public enum RunCopy {
     /// Of a run that nobody kept the steps of.
     public static let evenPace = "At an even pace"
     public static let ghost = "Ghost", eachKilometre = "/km", each500 = "/500", towardsFaster = "faster"
+    /// Beside a pace on the wrist, where there is no room for "/500 m".
+    static func mark(_ unit: PaceUnit) -> String {
+        switch unit {
+        case .per500Metres: each500
+        case .perKilometre, .per100Metres, .kilometresPerHour: unit.unit
+        }
+    }
     /// Of the heart, 1 to 5.
     public static func zone(_ number: Int) -> String { "Zone \(number)" }
     /// The clock with the wrist down, when the screen is drawn once a minute.
@@ -56,10 +63,11 @@ public enum RunCopy {
     public static func done(_ time: String) -> String { "\(time) done" }
     public static let keepGoing = "Keep going, or press FINISH."
     public static func xp(_ figure: String) -> String { "\(figure) XP" }
-    /// "62 in 820 m": the next level, and how much further it is. In metres however far, so that it counts down. A ride is told "62 in 0.7 km".
+    /// "62 in 820 m": the next level, and how much further it is. In metres however far, so that it counts down.
+    /// A ride is told "62 in 0.7 km", to the nearest tenth as its boards are, and never 0.0.
     public static func next(level: Int, metres: Double, _ activity: ActivityType = .running) -> String {
         if activity == .cycling {
-            let tenths = Int(max(1, (metres / 100 - 1e-6).rounded(.up)))
+            let tenths = Int(max(1, (metres / 100).rounded()))
             return "\(level) in \(tenths / 10).\(tenths % 10) km"
         }
         // Clocks and places are a hair out, and 820 m is not 830.
@@ -73,6 +81,29 @@ public enum RunCopy {
     /// What a bike's own screen shows at the end, if it shows it.
     public static let averageWatts = "Average watts, if shown", wattsHead = "W"
     public static func ahead(_ metres: Int) -> String { metres == 0 ? "0 m" : (metres > 0 ? "+" : "−") + "\(XPFormat.whole(metres)) m" }
+    /// "Stopped at 3.20 of 5 km", or "Stopped at 18:20 of 30:00", for one that ended before its target.
+    public static func stopped(_ short: StoppedShort) -> String { "Stopped at \(howFarItGot(short)) \(ofTarget(short))" }
+    private static func howFarItGot(_ short: StoppedShort) -> String {
+        short.isTime ? WorkoutLogCopy.clock(short.done) : distance(short.done, short.activity)
+    }
+    /// "of 5 km", under how far it went, where that is all there is room for.
+    public static func ofTarget(_ short: StoppedShort) -> String {
+        if short.isTime { return "of \(WorkoutLogCopy.clock(short.target))" }
+        return "of \(short.activity == .rowing ? metres(short.target) : kilometres(short.target / 1_000))"
+    }
+    /// Of one that was left going. `last` and `end` are times of the day.
+    public static func leftGoing(after last: String, until end: String) -> String { "Nothing was measured after \(last), so it ended at \(end)." }
+    public static func leftForADay(_ activity: ActivityType, until end: String) -> String { "No \(outing(activity)) is longer than a day, so it ended at \(end)." }
+    public static func neverMeasured(_ activity: ActivityType) -> String { "Nothing measured this \(outing(activity)), so put the time right if you left it going." }
+    public static let howLongWasIt = "How long was it?"
+    /// On the wrist, where there is room for no more.
+    public static func ended(at time: String) -> String { "Ended at \(time)" }
+    /// "21:42", as this device tells the time.
+    static func timeOfDay(_ instant: Date, calendar: Calendar = .current) -> String {
+        var clock = Date.FormatStyle.dateTime.hour().minute()
+        clock.timeZone = calendar.timeZone
+        return clock.format(instant)
+    }
     /// Both times of a run that was paused.
     public static func bothTimes(_ activity: ActivityType, active: String, all: String) -> String {
         "\(active) \(doing(activity)), \(all) in all"
@@ -93,6 +124,7 @@ public enum RunCopy {
         case .cycling: "ride"
         case .swimming: "swim"
         case .rowing: "row"
+        case .stretching: "stretch"
         default: "run"
         }
     }
@@ -129,10 +161,14 @@ public enum RunCopy {
             kilometresHead, time, pausedHead, pace, average, pause, resume, finishGold, finish, lookingForYou, noPace, paused("0:48"), xp("25,377"),
             next(level: 62, metres: 820), next(level: 62, metres: 1_240), waiting(level: 62), xpWaiting, lastTime, howFarDidYouGo, ahead(58), ahead(-1_200), ahead(0),
             bothTimes(.running, active: "33:48", all: "35:48"), bothTimes(.walking, active: "33:48", all: "35:48"), discard(.running), discard(.walking), discard(.rowing), discard(.cycling), discard(.swimming), bothTimes(.rowing, active: "33:48", all: "35:48"),
+            StoppedShort(.running, target: .metres(5_000), metres: 3_200, activeSeconds: 1_100).map(stopped) ?? "",
+            StoppedShort(.rowing, target: .seconds(1_800), metres: 3_200, activeSeconds: 1_100).map(stopped) ?? "",
+            leftGoing(after: "21:12", until: "21:42"), leftForADay(.running, until: "07:00"), neverMeasured(.cycling), howLongWasIt, ended(at: "21:42"),
             bothTimes(.cycling, active: "33:48", all: "35:48"), bothTimes(.swimming, active: "33:48", all: "35:48"), swimPace, PaceUnit.kilometresPerHour.unit,
             rpm, next(level: 62, metres: 700, .cycling), distance(13_900, .cycling), distance(3_483, .rowing), averageWatts, wattsHead,
             runGold, walkGold, outdoors, indoors, evenPace, ghost, eachKilometre, each500, towardsFaster, zone(4), minutes(1_408), checkDistance, keepIt, later, nextKinetic, forge, forgeTitle, skip, kinetics(1), kinetics(9), towards("1,500"), distance(4_180)]
-        return RunAim.kinds.map(\.name) + RunAim.Choice.allCases.map(title) + own + RunPanelCopy.all + RaceWords.all + ExercisePageCopy.all
+        let theirs: [String] = RunPanelCopy.all + RaceWords.all + GhostWords.all + ExercisePageCopy.all + StretchCopy.all
+        return RunAim.kinds.map(\.name) + RunAim.Choice.allCases.map(title) + own + theirs
     }
 
     public static func registerDisplayStrings() { DisplayCopyRegistry.register(context: "trainRun") { all } }

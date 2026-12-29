@@ -14,7 +14,7 @@
 
 # Audited screens: each remaining site with its own reason.
 Apps/iOS/PhoneAdventureLogScreen.swift: } label: { Label("Delete", systemImage: "trash") } # the swipe-to-delete action's system trash glyph, drawn by iOS's own swipe action
-Apps/iOS/Train/TrainRoutineList.swift: .font(.system(size: size * 9.5 / 34, weight: .bold)) # Hevy's own badge, which the agreed board draws in the system face, not the house one
+Apps/iOS/Train/HevyMark.swift: .font(.system(size: size * 9.5 / 34, weight: .bold)) # Hevy's own badge, which the agreed board draws in the system face, not the house one
 
 ## not yet moved to the house styles; outside the screens the 3 October 2026 audit cleared (PC1)
 Apps/iOS/Fight/FightActionRow.swift: .font(.system(size: 10))
@@ -24,15 +24,12 @@ Apps/iOS/Fight/FightCardView.swift: .font(.system(size: 10))
 Apps/iOS/Fight/FightCardView.swift: .font(.system(size: 9, weight: .bold))
 Apps/iOS/Fight/FightEncounterCard.swift: .font(.system(size: 12))
 Apps/iOS/Fight/FightEncounterCard.swift: .font(.system(size: 12))
-Apps/iOS/Fight/FightEncounterCard.swift: .font(.system(size: 12))
 Apps/iOS/Fight/FightEndingView.swift: .font(.system(size: 11))
 Apps/iOS/Fight/FightEndingView.swift: .font(.system(size: 12))
 Apps/iOS/Fight/FightEndingView.swift: .font(.system(size: 12))
 Apps/iOS/Fight/FightEndingView.swift: .font(.system(size: 12))
 Apps/iOS/Fight/FightEndingView.swift: .font(.system(size: 12))
 Apps/iOS/Fight/FightEndingView.swift: Text(empty).font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
-Apps/iOS/Fight/FightIntentPanel.swift: .font(.system(size: 11))
-Apps/iOS/Fight/FightIntentPanel.swift: .font(.system(size: 12, design: .serif))
 Apps/iOS/Fight/FightIntentPanel.swift: .font(.system(size: 20, weight: .bold))
 Apps/iOS/Fight/FightLoadoutStrip.swift: .font(.system(size: 11))
 Apps/iOS/Fight/FightLoadoutStrip.swift: .font(.system(size: 12, weight: .bold))
@@ -203,7 +200,6 @@ Apps/iOS/SettingsScreen.swift: Image(systemName: icon).font(.system(size: 21, we
 Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: .font(.system(size: 11))
 Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: .font(.system(size: 15, weight: .semibold))
 Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Text("YOU ARE HERE").font(.system(size: 9, weight: .bold, design: .serif))
-Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Text(chart.title(for: node)).font(.system(size: 10, weight: .semibold, design: .serif))
 Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Text(text).font(.system(size: 10, weight: .semibold, design: .serif))
 Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Text(title).font(title == "−" || title == "+" ? .system(size: 22) : IronroadStyle.gameFont(size: 18))
 Apps/iOS/WorldMap/PhoneShellNavigationDepth.swift: .font(.system(size: 12, weight: .black))
@@ -295,7 +291,6 @@ Apps/iOS/Fight/FightIntentPanel.swift: Image(systemName: text.symbol)
 Apps/iOS/Fight/FightLoadoutStrip.swift: Image(systemName: "lock.fill")
 Apps/iOS/Fight/FightLoadoutStrip.swift: Image(systemName: perk.isEarned ? "lock.open.fill" : "lock.fill")
 Apps/iOS/Fight/FightYourPlate.swift: Image(systemName: symbol)
-Apps/iOS/Fight/FightYourPlate.swift: Label("BLOCK \(session.block)", systemImage: "shield.fill")
 Apps/iOS/Fight/FightYourPlate.swift: Label(condition, systemImage: "sun.max.fill")
 Apps/iOS/PhoneDiaryViews.swift: Image(systemName: "checkmark.circle.fill").foregroundStyle(ParchmentInk.doneGreen)
 Apps/iOS/PhoneDiaryViews.swift: Image(systemName: task.isDone ? "checkmark.square.fill" : "square")
@@ -310,7 +305,7 @@ Apps/iOS/SettingsScreen.swift: Label(error, systemImage: "exclamationmark.triang
 Apps/iOS/SettingsScreen.swift: systemImage: "checkmark.circle.fill"
 Apps/iOS/SettingsScreen.swift: systemImage: setupCodeFailed
 Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Image(systemName: "location.fill")
-Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Image(systemName: isPlayer ? "location.north.fill" : symbol(for: node.kind))
+Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Image(systemName: glyph)
 Apps/iOS/WorldMap/WorldMapNodeMarker.swift: Image(systemName: glyph)
 Apps/watchOS/WatchEquipmentScreens.swift: Image(systemName: "shippingbox").foregroundStyle(WatchMasterStyle.muted)
 Apps/watchOS/WatchEquipmentScreens.swift: Image(systemName: entry.assetName).resizable().scaledToFit().scaleEffect(0.55)
@@ -318,6 +313,8 @@ Apps/watchOS/WatchWorkoutOutcomeScreen.swift: Image(systemName: "xmark")
 
 # XP Forecast (merged 5 Oct 2026): its text is in the house styles; what stays is
 # a system glyph or the point size that sizes one, each with its own reason.
+Apps/iOS/Chooser/ChooserRow.swift: Image(systemName: "folder").font(.system(size: 13)).foregroundStyle(Color(hex: 0xC8A060)) # the Hevy routine-folder glyph; no pixel folder exists yet (needs art)
+Apps/iOS/Chooser/ChooserRow.swift: Image(systemName: "folder").font(.system(size: 13)).foregroundStyle(Color(hex: 0xC8A060)) # the same line, counted once for its glyph and once for its size
 Apps/iOS/XPForecast/XPForecastComponents.swift: Image(systemName: "house") # the pager's home button glyph; no pixel house icon exists yet (needs art)
 Apps/iOS/XPForecast/XPForecastComponents.swift: .font(.system(size: 12, weight: .medium)) # sizes the pager's house glyph above, not text
 Apps/iOS/XPForecast/XPForecastComponents.swift: .font(.system(size: 15, weight: .heavy)) # sizes the back button's chevron glyph, not text
@@ -334,12 +331,7 @@ Apps/iOS/XPForecast/XPForecastHomeBlock.swift: .font(.system(size: 13, weight: .
 Apps/iOS/XPForecast/XPForecastHomeBlock.swift: Label("Add to day", systemImage: "plus") # the add button's plus glyph; its words are in the house face (needs a pixel plus)
 Apps/iOS/XPForecast/XPForecastPlanScreen.swift: Label("Add another", systemImage: "plus") # the add button's plus glyph; its words are in the house face (needs a pixel plus)
 Apps/iOS/XPForecast/XPForecastPlanScreen.swift: XPForecastPrimaryButton(title: "Add to day", systemImage: "plus") { # passes the plus glyph to the primary button; its title is in the house face
-Apps/iOS/XPForecast/XPForecastPlanScreen.swift: Image(systemName: "xmark") # the sheet's close button, a system control glyph
-Apps/iOS/XPForecast/XPForecastPlanScreen.swift: .font(.system(size: 14, weight: .heavy)) # sizes the close button's xmark glyph, not text
-Apps/iOS/XPForecast/XPForecastPlanScreen.swift: Image(systemName: "magnifyingglass").foregroundStyle(IronroadStyle.header) # the routine search field's magnifying glass, a system control glyph
 Apps/iOS/XPForecast/XPForecastPlanScreen.swift: Image(systemName: "arrow.clockwise").font(.system(size: 12, weight: .heavy)) # the refresh button's glyph, a system control
 Apps/iOS/XPForecast/XPForecastPlanScreen.swift: Image(systemName: "arrow.clockwise").font(.system(size: 12, weight: .heavy)) # the same line, counted once for its glyph and once for its size
-Apps/iOS/XPForecast/XPForecastPlanScreen.swift: Image(systemName: "folder").font(.system(size: 13)).foregroundStyle(Color(hex: 0xC8A060)) # the Hevy routine-folder glyph; no pixel folder exists yet (needs art)
-Apps/iOS/XPForecast/XPForecastPlanScreen.swift: Image(systemName: "folder").font(.system(size: 13)).foregroundStyle(Color(hex: 0xC8A060)) # the same line, counted once for its glyph and once for its size
 Apps/iOS/XPForecast/XPForecastPlanScreen.swift: Image(systemName: "list.bullet").foregroundStyle(IronroadStyle.muted) # the unselected routine's list glyph; no pixel list icon exists yet (needs art)
 Apps/iOS/XPForecast/XPForecastSessionScreen.swift: Label("Add to day", systemImage: "plus").font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.figure) # the add button's plus glyph; its words are in the house face (needs a pixel plus)

@@ -127,6 +127,9 @@ BUILD_INPUTS = (
     "Dockerfile",
     "fly.toml",
 )
+# What the server program is compiled from, as the Dockerfile copies it. A test or
+# fly.toml changes none of it.
+SERVER_SOURCE = ("Sources", "Apps/Shared/Orchestration", "Package.swift", "Package.resolved", "Dockerfile")
 RELEASE_LIMIT_MINUTES = 20
 LISTENING = "Server started and listening"
 CLEAN_SHUTDOWN = "Shut down cleanly"
@@ -746,6 +749,24 @@ def serving_digest_of(serving):
     return digest
 
 
+def other_settings(serving, settings):
+    """The names of the settings in which the live server differs from these. Fly adds
+    a few of its own."""
+    running = (serving.get("config") or {}).get("env") or {}
+    asked_for = {name for name in running if name != "PRIMARY_REGION" and not name.startswith("FLY_")}
+    return sorted(name for name in settings.keys() | asked_for if running.get(name) != settings.get(name))
+
+
+def settings_commit(serving):
+    """The commit whose fly.toml the live server has its settings from, or None. An
+    image built here has its commit in its tag. It is believed only when the Machine
+    has exactly the settings of that commit."""
+    named = re.fullmatch(r"rehearsed-([0-9a-f]{12})", (serving.get("image_ref") or {}).get("tag") or "")
+    if not named or git("cat-file", "-e", f"{named[1]}:fly.toml", check=False).returncode:
+        return None
+    return None if other_settings(serving, server_settings(named[1])) else named[1]
+
+
 def inventory_digest(state):
     reference = state["image_digest_ref"] or ""
     if "@sha256:" not in reference:
@@ -827,6 +848,7 @@ def inventory(state, options):
         else None,
         canonical_snapshot_retention=retention,
         canonical_auto_backup_enabled=canonical.get("auto_backup_enabled"),
+        settings_commit=settings_commit(serving),
         other_machines_at_inventory=[
             describe(m) for m in machines if m.get("id") != serving.get("id")
         ],
@@ -834,7 +856,12 @@ def inventory(state, options):
     )
     print(
         f"\nServing Machine {serving['id']} (attached to {canonical['id']}), image {digest_ref}, "
-        f"release v{state['release_version']} ({state['release_status']})."
+        f"release v{state['release_version']} ({state['release_status']}). "
+        + (
+            f"Its settings are those of commit {state['settings_commit']}."
+            if state["settings_commit"]
+            else "Which commit its settings are from is not known here."
+        )
     )
     if newest_image and digest not in newest_image:
         print(
@@ -1945,7 +1972,8 @@ def protected_tables(database):
 
 
 def fingerprints(database, tables):
-    """Mirrors table_fingerprint in rehearse-sqlite-migrations.sh."""
+    """Mirrors table_fingerprint in rehearse-sqlite-migrations.sh. Of the
+    exercises this is only the count: `exercise_faults` judges them."""
     existing = set(
         sqlite(database, "SELECT name FROM sqlite_schema WHERE type='table';").split()
     )
@@ -1973,6 +2001,98 @@ def fingerprints(database, tables):
     return values
 
 
+EXERCISES = "exercise_template"
+# The list the server is built with. It writes it into that table at every start.
+EXERCISE_LIST = "Sources/IronroadCore/Content/ExerciseLibrary.swift"
+
+
+def quoted(text):
+    """A text as SQLite's quote() writes it."""
+    return "'" + text.replace("'", "''") + "'"
+
+
+def own_exercises(commit=None):
+    """Ironroad's own exercises as the server writes them, by ID: this
+    checkout's, or those of a commit. Nothing before there was a list."""
+    if commit:
+        text = git("show", f"{commit}:{EXERCISE_LIST}", check=False).stdout
+    else:
+        path = ROOT / EXERCISE_LIST
+        text = path.read_text(encoding="utf-8") if path.exists() else ""
+    if not text:
+        return {}
+    table = re.search(r'let rows = """\n(.*?)\n *"""', text, re.S)
+    found = {}
+    # Read as strictly as ExerciseLibrary itself does, so that nothing is let
+    # through because a line could not be read.
+    for line in table[1].splitlines() if table else [""]:
+        cells = [cell.strip() for cell in line.split("|")]
+        if not 4 <= len(cells) <= 6 or not all(cells[:4]) or quoted(cells[0]) in found:
+            raise RehearsalError(f"{EXERCISE_LIST} cannot be read, at the line {line.strip()!r}.")
+        others = cells[4].split() if len(cells) > 4 else []
+        found[quoted(cells[0])] = {
+            "title": quoted(cells[1]),
+            "type": quoted(cells[2]),
+            "primary_muscle_group": quoted(cells[3]),
+            "secondary_muscle_groups": quoted(json.dumps(others, separators=(",", ":"))),
+            "is_custom": "0",
+            # No date, so that what Hevy says of the exercise takes its place.
+            "fetched_at": "0.0",
+        }
+    return found
+
+
+def exercise_rows(database):
+    """Every row of the exercise table by its ID, each value as quote() writes
+    it, so that nothing is rounded. None if there is no such table."""
+    columns = sqlite(database, f"SELECT name FROM pragma_table_info('{EXERCISES}');").splitlines()
+    if not columns:
+        return None
+    values = ", ".join(f'quote("{column}") AS "{column}"' for column in columns)
+    rows = json.loads(
+        sqlite(database, ".mode json", f"SELECT {values} FROM {EXERCISES};") or "[]", strict=False
+    )
+    found = {row["id"]: row for row in rows}
+    if len(found) != len(rows):
+        raise RehearsalError("Two exercises in the database have the same ID.")
+    return found
+
+
+def exercise_faults(before, after, own):
+    """What one start of a server did to the exercises that it should not have.
+    All that were there must read the same in every column they had. New ones
+    must be Ironroad's `own`, as the list has them, and none of those may be
+    missing afterwards; so a second start has nothing left to add. Says how
+    many and never which, because players name exercises too."""
+    if before is None:
+        return []
+    if after is None:
+        return ["the table is gone"]
+    faults = []
+    gone = before.keys() - after.keys()
+    if gone:
+        faults.append(f"{len(gone)} of {len(before)} exercises are gone")
+    changed = {
+        key: [column for column in row if after[key].get(column) != row[column]]
+        for key, row in before.items()
+        if key in after
+    }
+    columns = sorted({column for names in changed.values() for column in names})
+    if columns:
+        faults.append(f"{sum(map(bool, changed.values()))} exercises read differently ({', '.join(columns)})")
+    new = after.keys() - before.keys()
+    strange = new - own.keys()
+    if strange:
+        faults.append(f"{len(strange)} new exercises are not in Ironroad's own list")
+    wrong = [key for key in new & own.keys() if any(after[key].get(c) != v for c, v in own[key].items())]
+    if wrong:
+        faults.append(f"{len(wrong)} new exercises are not as Ironroad's own list has them")
+    missing = own.keys() - after.keys()
+    if missing:
+        faults.append(f"only {len(own) - len(missing)} of the {len(own)} in Ironroad's own list are there")
+    return faults
+
+
 def pending_outcome_count(database):
     """Read pending rows in the disposable copy without changing its state."""
     return int(sqlite(database,
@@ -1991,8 +2111,19 @@ def server_settings(commit=None):
     return {key: str(value) for key, value in fly_settings(commit).get("env", {}).items()}
 
 
-def boot_environment(path):
+PRACTICE_KEYS = (
+    "HEVY_API_KEY",
+    "HEVY_WEBHOOK_SECRET",
+    "READ_API_KEY",
+    "APP_WRITE_API_KEY",
+    "NOTIFICATION_WRITE_API_KEY",
+)
+
+
+def boot_environment(path, commit=None, keys_from=None):
     """Disposable credentials, and every outbound or background path disabled.
+    `commit` takes the settings of that commit instead of this checkout's, and
+    `keys_from` the practice keys that another such file has already.
 
     PUSH_ENABLED=false builds no APNs client. IRONROAD_IMPORT_INTERVAL_SECONDS=0
     and IRONROAD_RECONCILE_INTERVAL_SECONDS=0 build no Hevy discovery or
@@ -2014,13 +2145,16 @@ def boot_environment(path):
 
     # Preserve the deployed Workout XP policy, including the server default
     # when fly.toml omits it; rehearsal must never silently choose another.
-    values = server_settings() | {
+    values = server_settings(commit) | {
         "HEVY_API_KEY": token(),
         "HEVY_WEBHOOK_SECRET": "Bearer " + token(),
         "BODY_MASS_KG": "80",
         "READ_API_KEY": token(),
         "APP_WRITE_API_KEY": token(),
         "NOTIFICATION_WRITE_API_KEY": token(),
+        # The checks ask with the three keys above, on this copy alone, also once
+        # the live server has retired its own.
+        "IRONROAD_SHARED_KEYS": "true",
         "PUSH_ENABLED": "false",
         "IRONROAD_IMPORT_INTERVAL_SECONDS": "0",
         "IRONROAD_RECONCILE_INTERVAL_SECONDS": "0",
@@ -2033,6 +2167,13 @@ def boot_environment(path):
         "DATABASE_PATH": "/data/ironroad.sqlite",
         "WEBHOOK_ARCHIVE_DIR": "/data/webhook-archive",
     }
+    if values.get("IRONROAD_SIGN_IN", "").lower() == "friends":
+        # The server refuses to start with that and the shared keys together.
+        values["IRONROAD_SIGN_IN"] = "owner"
+    if keys_from:
+        # The copy it will start on belongs to these.
+        had = dict(line.split("=", 1) for line in Path(keys_from).read_text().splitlines())
+        values |= {name: had[name] for name in PRACTICE_KEYS}
     private_file(path, "".join(f"{key}={value}\n" for key, value in values.items()))
     return sorted(values)
 
@@ -2163,12 +2304,26 @@ def connection_tag(key):
 
 def tie_routines_to_practice_key(database, environment):
     """A practice server has a made-up Hevy key, and would take the copy of
-    Hevy's routines for somebody else's. Only ever a private copy of a copy."""
+    Hevy's routines for somebody else's. The server goes by the connection inside
+    the body, and the column only repeats it. Only ever a private copy of a copy."""
     settings = dict(line.split("=", 1) for line in Path(environment).read_text().splitlines())
+    tag = connection_tag(settings["HEVY_API_KEY"])
     with contextlib.closing(sqlite3.connect(database)) as connection, connection:
         connection.execute(
-            "UPDATE xp_forecast_library SET connection = ?", (connection_tag(settings["HEVY_API_KEY"]),)
+            "UPDATE xp_forecast_library SET connection = ?, body_json = json_set(body_json, '$.connection', ?)", (tag, tag)
         )
+
+
+def hevys_routines_kept(database):
+    """How many of Hevy's routines a server that starts on this copy has to list.
+    None have to once Ironroad has a library of its own, which it reads instead."""
+    with contextlib.closing(sqlite3.connect(database)) as connection:
+        tables = {name for (name,) in connection.execute("SELECT name FROM sqlite_schema WHERE type = 'table'")}
+        if "train_library" in tables and connection.execute("SELECT COUNT(*) FROM train_library").fetchone()[0]:
+            return 0
+        return connection.execute(
+            "SELECT COALESCE(MAX(json_array_length(body_json, '$.routines')), 0) FROM xp_forecast_library"
+        ).fetchone()[0]
 
 
 def routine_differences(old, new):
@@ -2237,10 +2392,9 @@ def routines_lost(old, back):
     return missing
 
 
-def boot_on_copy(image, name, data, log_path, record, expected):
-    """Start one server image on a copy of the snapshot, wait until it
-    listens, stop it, then read what it left behind."""
-    tables, before = record["protected_tables"], record["fingerprints_before"]
+def start_on_copy(image, name, data, record, *command):
+    """Start one server image on a copy of the snapshot, with no network. With
+    a command, that instead of the server."""
     run(
         [
             DOCKER,
@@ -2258,8 +2412,18 @@ def boot_on_copy(image, name, data, log_path, record, expected):
             "--mount",
             f"type=bind,source={data},target=/data",
             image,
+            *command,
         ]
     )
+
+
+def boot_on_copy(image, name, data, log_path, record, expected, own=None):
+    """Start one server image on a copy of the snapshot, wait until it
+    listens, stop it, then read what it left behind. `own` is the list of
+    exercises that this server brings; without one it may add none."""
+    tables, before = record["protected_tables"], record["fingerprints_before"]
+    exercises = exercise_rows(data / DATABASE)
+    start_on_copy(image, name, data, record)
 
     def watch(seconds, words=None, pause=POLL_SECONDS):
         """Follow the server until it says `words`, has crashed, has ended or is
@@ -2312,8 +2476,12 @@ def boot_on_copy(image, name, data, log_path, record, expected):
     changed = {
         table: [before[table], after[table]]
         for table in tables
-        if before[table] != "absent" and before[table] != after[table]
+        if table != EXERCISES and before[table] != "absent" and before[table] != after[table]
     }
+    exercises_after = exercise_rows(data / DATABASE)
+    faults = exercise_faults(exercises, exercises_after, own or {})
+    if faults:
+        changed[EXERCISES] = faults
     return {
         "container": name,
         "log": str(log_path),
@@ -2329,7 +2497,7 @@ def boot_on_copy(image, name, data, log_path, record, expected):
         },
         "changed_tables": changed,
         "ledger_last": after_ledger[-1:] or None,
-    } | ({"crash": crash.group(1)} if crash else {})
+    } | ({"exercises": [len(exercises), len(exercises_after or {})]} if exercises is not None else {}) | ({"crash": crash.group(1)} if crash else {})
 
 
 def build_release_image(state, options, head, log=None):
@@ -2601,15 +2769,17 @@ def bootcheck(state, options):
     tables = protected_tables(data / DATABASE)
     before = fingerprints(data / DATABASE, tables)
     record.update(protected_tables=tables, fingerprints_before=before)
-    expected = state["rehearsed_ledger"]
+    expected, own = state["rehearsed_ledger"], own_exercises()
     for boot in (1, 2):
         log_path = directory / f"boot{boot}.log"
-        result = boot_on_copy(image, f"{prefix}-boot{boot}", data, log_path, record, expected)
+        result = boot_on_copy(image, f"{prefix}-boot{boot}", data, log_path, record, expected, own)
         record["pending_outcome_count_after_boot"] = pending_outcome_count(data / DATABASE)
         record["boots"].append({"boot": boot, **result})
         state.update(bootcheck=record)
         for check, ok in result["checks"].items():
             print(f"  boot {boot}: {check:<28} {'pass' if ok else 'FAIL'}")
+        if "exercises" in result:
+            print("  boot {}: exercises in the database  {} before, {} after".format(boot, *result["exercises"]))
         if not all(result["checks"].values()):
             record.update(status="failed", finished_at=now())
             state.update(bootcheck=record)
@@ -2640,15 +2810,33 @@ def gone_from(boot):
     return None
 
 
+def settings_to_go_back_to(state):
+    """For a release that changes only the settings: the commit whose settings
+    production has today, because undoing it means putting those back. None for any
+    other release, which is undone with the settings it brought."""
+    commit, source = state["settings_commit"], state["rehearsal_source"]
+    if not commit or fly_settings(commit) == fly_settings(source):
+        return None
+    if inventory_digest(state) != boot_checked_digest(state):
+        # A changed test is enough to build another image of the same server.
+        if git("diff", "--quiet", commit, source, "--", *SERVER_SOURCE, check=False).returncode:
+            return None
+    return commit
+
+
 def start_previous_image(state, options):
     """Start the image production ran at inventory on a copy of the database
     the release image has upgraded, with the same settings: `fly deploy
-    --image` would take them from this checkout's fly.toml too. Returns what
-    to record."""
-    if inventory_digest(state) == boot_checked_digest(state):
+    --image` would take them from this checkout's fly.toml too. A release that
+    changes only the settings is undone with production's own, so there the
+    image starts with those. Returns what to record."""
+    commit = settings_to_go_back_to(state)
+    if inventory_digest(state) == boot_checked_digest(state) and not commit:
+        known = state["settings_commit"]
         return {
             "status": "same image",
-            "reason": "production already runs this exact image",
+            "reason": "production already runs this exact image"
+            + (", with these settings" if known else ", and which commit its settings are from is not known"),
         }
     record = state["bootcheck"]
     gone = gone_from(record)
@@ -2689,6 +2877,13 @@ def start_previous_image(state, options):
     # The whole folder, as it would find its volume, and its own, so that
     # another try never starts from what this one leaves behind.
     shutil.copytree(upgraded / "data", data)
+    own = {}
+    if commit:
+        own = {"settings_commit": commit, "settings_file": str(directory / "fly.toml")}
+        private_file(own["settings_file"], git("show", f"{commit}:fly.toml", echo=False).stdout)
+        boot_environment(directory / "boot.env", commit, keys_from=upgraded / "boot.env")
+        # Where the server finds its settings.
+        record = record | {"directory": str(directory)}
     try:
         result = boot_on_copy(
             image, f"{prefix}{number}", data, log_path, record, state["rehearsed_ledger"]
@@ -2702,18 +2897,19 @@ def start_previous_image(state, options):
             "status": "failed",
             "reason": f"the copy cannot be read after its image ran: {error}".rstrip("."),
             "log": str(log_path),
+            **own,
         }
     failed = [check for check, ok in result["checks"].items() if not ok]
     if not failed:
-        return {"status": "passed", **result}
+        return {"status": "passed", **own, **result}
     if "crash" in result:
         # No answer until it is known whose fault that was.
-        return {"status": "not run", "reason": f"{crash_words(result['crash'])} (log: {log_path})", **result}
+        return {"status": "not run", "reason": f"{crash_words(result['crash'])} (log: {log_path})", **own, **result}
     if result["checks"]["listened"]:
         reason = "its image starts on the upgraded copy but fails " + ", ".join(failed)
     else:
         reason = f"its image does not start on the upgraded copy (exit code {result['exit_code']})"
-    return {"status": "failed", "reason": reason, **result}
+    return {"status": "failed", "reason": reason, **own, **result}
 
 
 def check_previous_image(state, options):
@@ -2787,12 +2983,15 @@ def check_routines(state):
     data, log_path = private_directory(directory / "data"), directory / "boot.log"
     run([ROOT / "scripts/verify-sqlite-backup.sh", Path(state["download_dir"]) / DATABASE, data / DATABASE])
     tie_routines_to_practice_key(data / DATABASE, upgraded / "boot.env")
+    held = hevys_routines_kept(data / DATABASE)
+    settings = previous.get("settings_file")
     boot_on_copy(
         state["image_digest_ref"],
         f"ironroad-bootcheck-{state['label']}-{record['number']}-today{number}",
         data,
         log_path,
-        record,
+        # With the settings it has today, where those are what the release changes.
+        record | ({"directory": str(Path(settings).parent)} if settings else {}),
         ledger(data / DATABASE),
     )
 
@@ -2804,6 +3003,12 @@ def check_routines(state):
 
     old = answers(log_path)
     found, moved = routine_differences(old, answers(upgraded / "boot1.log"))
+    # Two servers that both leave them out agree, and prove nothing.
+    shown = sum(len(folder["routines"]) for folder in old["forecast/routines"][1]["folders"])
+    if shown < held:
+        raise RehearsalError(
+            f"Today's server lists {shown} routines, and the copy holds {held} of Hevy's, so they have not been compared."
+        )
     lost = routines_lost(old, answers(previous["log"]))
     if lost:
         found.append(f"{lost} routines are missing once today's server is put back")
@@ -2840,7 +3045,7 @@ def flyctl_supports_only_machines():
     return "--only-machines" in text
 
 
-def deploy_command(state, only_machines=True, image=None):
+def deploy_command(state, only_machines=True, image=None, settings=None):
     # --only-machines follows the 9 September precedent: only the serving
     # Machine is updated, so no other Machine can be touched by the deploy.
     # The tag, not the digest reference: flyctl appends the resolved digest,
@@ -2855,6 +3060,8 @@ def deploy_command(state, only_machines=True, image=None):
         "--image",
         image or state["release_image_tag_ref"] or state["release_image_digest_ref"],
     ]
+    if settings:
+        arguments += ["--config", settings]
     if only_machines:
         arguments += ["--only-machines", state["serving_machine"]]
     return shlex.join(arguments + ["--ha=false", "--strategy", "immediate"])
@@ -2896,9 +3103,14 @@ def way_back(state):
             "First stop `make update-after-server` if it is still running, because it uploads the app "
             "once it has seen the new server. "
         )
+        settings = previous.get("settings_file")
+        if settings:
+            brings = f"its own settings, those of commit {previous['settings_commit']}, and leaves"
+        else:
+            brings = "this release's settings, and leaves"
         return (
-            f"Going back to {release} is PROVEN {tested}: its image starts on the upgraded copy "
-            f"and leaves workouts, XP and events as they were.{earlier} {waiting if changed else ''}"
+            f"Going back to {release} is PROVEN {tested}: its image starts on the upgraded copy with "
+            f"{brings} workouts, XP and events as they were.{earlier} {waiting if changed else ''}"
             f"Only to undo the new server, quit Docker and run this "
             f"from this checkout at {boot['source'][:12]}:"
             # A line to itself only once there is a deploy to undo. Until then
@@ -2908,6 +3120,7 @@ def way_back(state):
                 state,
                 only_machines=found[-1:] != [False],
                 image=rehearsal_run_image(state),
+                settings=settings,
             )
         )
     reason = (previous.get("reason") or "the boot check has not got that far").rstrip(".")
@@ -3190,12 +3403,7 @@ def predeploy(state, options):
                     "wait a minute and run this again"
                 )
         settings = server_settings(source)
-        running = (serving.get("config") or {}).get("env") or {}
-        # Fly adds a few of its own.
-        asked_for = {name for name in running if name != "PRIMARY_REGION" and not name.startswith("FLY_")}
-        differing = sorted(
-            name for name in settings.keys() | asked_for if running.get(name) != settings.get(name)
-        )
+        differing = other_settings(serving, settings)
         if differing:
             problems.append(
                 f"the serving Machine's settings are not those of the rehearsed fly.toml: {', '.join(differing)}"

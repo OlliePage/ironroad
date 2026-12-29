@@ -77,11 +77,13 @@ time; slice 1's `TrainService.parts(for:)` and the guard on `GET /train/figures`
 
 ## The page for the first visit
 
-[`docs/operations/train-gym-visit.html`](../../operations/train-gym-visit.html): one page to keep on the iPhone, sent to Ollie as a private page. It lists only what
-no simulator can prove, for the parts that are released, in the order of one visit to a gym: before leaving, a run in the pocket, lifting with the iPhone locked, the iPad,
-the Watch by itself, home with the Watch, and what to send. The iPhone is off for both Watch parts, so they come last and are read first. Each line has a tick, kept on that iPhone, and a button copies which were ticked.
+[`docs/operations/train-gym-visit.html`](../../operations/train-gym-visit.html): one page to keep on the iPhone, sent to Ollie as a private page. Written again on
+29 December for the release with Server v57, because the first visit never happened. Ten things in the order of one visit, from before leaving to home again, each with what to do, what
+should happen, and "Worked" or "Did not", which that iPhone remembers. Four are marked as never tried on the real thing: the gym bike, the Watch on a ride, the treadmill, and
+the medals on the map. A button copies the answers.
 
-**Left off it, with the reason:** machines, the Watch beside the iPhone and the map (not released); everything marked H below (another day, no gym).
+**Left off it, with the reason:** the iPad, the rower and a minute out of the machine's reach (ten things at most; the rower and the reach are below); the medals on
+the Watch (only in a run started on the Watch); planning for tomorrow and everything marked H below (another day, no gym).
 
 ## The page for the second visit
 
@@ -196,8 +198,9 @@ fails the same way, change the adapter, run every recording, one pull request.
 | Distance right but the figure jumps or lags | The gliding between readings, never the saved figure |
 | Over 30 per cent of battery in an hour [ASSUMPTION: the limit is Claude's] | Road at 15 pictures a second instead of 30, on that device |
 
-- [ ] `aReplayedSavePaysOnce` on the practice server: the exact bytes of each saved workout sent twice, and for a run its Health copy after them,
-      leave one award.
+- [x] `aReplayedSavePaysOnce` on the practice server (`TwoPlayersTests`, 28 December, `qa-train-second-player`): the exact bytes of a lift, a run and
+      its track sent twice, and then Health's copy of the run, under the run's own ID and under another. No row of the player's changes after the
+      first sending, and there is one award for each.
 - [ ] A fault on a screen, not an adapter: `capture`, `pair`, a fresh checker's `record`, then `gate --slice` with the slice that built it.
 - [ ] Release the mends together by the runbook. Say to Ollie what works now that did not.
 
@@ -210,7 +213,14 @@ fails the same way, change the adapter, run every recording, one pull request.
 
 ### Task 6: 1.0
 
-- [ ] Claim `qa-train-hands-on`. **Failing tests.** Server: `theOwnerHasEveryPart`; `aSecondPlayerGetsNoLifting`: `parts(for:)` gives a second
+- [x] The two server rules and their tests, on 28 December under a card of their own (`qa-train-second-player`), written and not yet run. Still to do
+      here: photograph TRAIN as that player sees it. **As built:** `aSecondPlayerGetsNoLifting` and `aSecondPlayersRunIsPriced` are steps of
+      `TwoPlayersTests`' `nothingCrosses`, because two players who both have a run and a weight are there already. With `run` on, two more things
+      open to a second player, each only on their own records: the runs to race with their tracks, and medals. The asking for the runs, walks and
+      rides of all the years before Ironroad (`wantsOlderOutings`) stays the owner's, because the privacy policy says Ironroad looks back to the first
+      scored session, or 30 days if there is none. The
+      practice server leaves `lockScreen` off, so the parts there are `run`, `watchRun` and `machines`.
+- [ ] Claim `qa-train-hands-on`. The rules, as they were asked for. Server: `theOwnerHasEveryPart`; `aSecondPlayerGetsNoLifting`: `parts(for:)` gives a second
       player `run`, `lockScreen`, `watchRun` and `machines` true, `lift` and `watch` false, and `POST /train/workouts` and `GET /train/figures`
       with `ids` still answer them 403. `aSecondPlayersRunIsPriced`: `GET /train/figures` with no `ids` answers any player who has `run`,
       `watchRun` or `machines` 200, with their own totals, multipliers and body mass and an empty list, and `RunPreview` gives their run a

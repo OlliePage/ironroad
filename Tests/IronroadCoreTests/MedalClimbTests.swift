@@ -111,9 +111,17 @@ private func near(_ point: MedalClimb.Point, _ x: Double, _ y: Double) -> Bool {
         #expect(try words([350]) == ["Gold, 6 km", "Your first medal at 6 km", "Fastest of 2"])
         #expect(try words([333, 336, 350, 338]) == ["Silver, 6 km", "Up from bronze last time", "Second fastest of 5"])
         #expect(try words([321, 330, 337, 350, 340]) == ["Bronze, 6 km", "Up from fourth last time", "Third fastest of 6"])
-        #expect(try words([336, 350, 333]) == ["Silver, 6 km", "Second fastest of 4", "Second fastest of 4"])
+        #expect(try words([336, 350, 333]) == ["Silver, 6 km", "Down from gold last time", "Second fastest of 4"])
         #expect(try words([336, 337, 338, 339, 340, 341, 342, 343, 344, 344.2, 350, 344.5])[1] == "Fastest of 13")
         #expect(try words([336, 337, 338, 339, 340, 341, 342, 343, 344, 350, 344.5])[1] == "Up from tenth last time")
+    }
+
+    @Test func sayItInOneLineOnAWrist() throws {
+        func short(_ paces: [Double]) throws -> String { MedalWords.short(try win(after: paces), kind: .running) }
+        #expect(try short([333, 336, 350, 338]) == "6 km, up from bronze")
+        #expect(try short([321, 330, 337, 350, 340]) == "6 km, up from fourth")
+        #expect(try short([350]) == "6 km, your first medal")
+        #expect(try short([336, 350, 333]) == "6 km, down from gold")
     }
 
     @Test func nameDistancesAsTheirRacesAre() {

@@ -23,6 +23,12 @@ final class CelebrationFeedback: CelebrationFeedbackPlaying {
         self.defaults = defaults
     }
 
+    /// A level lost: its own dull blow, and with Sound on its own low sound.
+    func levelLost(sound: () -> Void = { LevelLostSpeaker.shared.play() }) {
+        haptics.play(CelebrationHaptics.levelLost)
+        if defaults.bool(forKey: AppSoundPreferenceStore.enabledKey) { sound() }
+    }
+
     func celebrate(_ size: CelebrationSize) {
         haptics.play(CelebrationHaptics.beats(for: size))
         guard defaults.bool(forKey: AppSoundPreferenceStore.enabledKey),

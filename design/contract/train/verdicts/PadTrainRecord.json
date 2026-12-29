@@ -1,0 +1,32 @@
+{
+ "board": "5c0ac93808cff6f6f377a8785468233c90590a6cdaf9dcb34c38ddb11243d22d",
+ "source": null,
+ "photo": "09e99dbf86f42fd9e886b81940d1d1e2f894f0295e595f749f95ff6af8cef47a",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 4",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "three-tiles": {
+   "verdict": "agreed",
+   "note": "Picture: the three tiles are of one width, 104 high and 12 apart, the levels first and the record last. But under them stand two tiles more, Exercises and Routines, which PadTrainHome has not. The TRAIN page is being drawn again as one routine screen, with neither. Accepted by Claude under those words.",
+   "ollieSaid": "28 December 2026, 23:16: \"you can decide and ship\"",
+   "asked": "IN REACH TODAY has three grey tiles of equal width, 104 high and 12 apart: the two levels, then the record. Everything else is as on PadTrainHome."
+  },
+  "record-tile": {
+   "verdict": "match",
+   "note": "Picture: the blue rosette, \"Overhead Press\" in cream on two lines beside it, \"45 × 9\" in yellow beneath, and no bar.",
+   "asked": "The record's tile has the drawn blue rosette, 62 points, with 'Overhead Press' in cream beside it on two lines and '45 × 9' in yellow beneath. It has no bar."
+  },
+  "name-whole": {
+   "verdict": "match",
+   "note": "The tile is never narrower than the longest word. A name too long to stand beside the rosette goes under it.",
+   "asked": "No word of a name is broken or cut. One too long to stand beside the rosette goes under it."
+  },
+  "gone-without": {
+   "verdict": "match",
+   "note": "With no record sent there are the two tiles alone, at the sizes of PadTrainHome.",
+   "asked": "With no record in reach, or a server that names none, there are two tiles, as wide as on PadTrainHome."
+  }
+ }
+}

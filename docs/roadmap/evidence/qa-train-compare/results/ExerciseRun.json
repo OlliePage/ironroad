@@ -1,0 +1,38 @@
+{
+ "heading": {
+  "verdict": "match",
+  "note": "The small words over \"Outdoor run\", or \"Treadmill run\"."
+ },
+ "three": {
+  "verdict": "match",
+  "note": "Three equal parts, the chosen one brown with gold words."
+ },
+ "number": {
+  "verdict": "differs",
+  "note": "\"min\" is as large as \"15\". The picture has it so too: only the line says small."
+ },
+ "usual": {
+  "verdict": "differs",
+  "note": "The words stand at the right end of the line \"Run with\" and not under the number, so that all six rows fit over START."
+ },
+ "who": {
+  "verdict": "match",
+  "note": "The same six for a time as for a distance, each with its line and pace. Last time is chosen."
+ },
+ "pace": {
+  "verdict": "match",
+  "note": "\"2.7 km in 15 min\"."
+ },
+ "steps": {
+  "verdict": "match",
+  "note": "By 5 minutes, and pressing the number types it."
+ },
+ "changes": {
+  "verdict": "match",
+  "note": "Each keeps its own. With No target there is no number, and the rows stay."
+ },
+ "kept": {
+  "verdict": "match",
+  "note": "It is kept for each exercise by itself, a treadmill apart from outdoors."
+ }
+}

@@ -24,6 +24,8 @@ public enum WorkoutLogCopy {
     /// The tab's own (`ShellDestination.train`). The Lock Screen's extension has this file and not that one.
     public static let title = "Train", compactTitle = "TRAIN"
     public static let start = "START"
+    /// Over the list of routines, and why one of them is ticked.
+    public static let trainNow = "TRAIN NOW", plannedForToday = "Planned for today", longestSince = "Longest since you did it"
     public static let inReach = "IN REACH TODAY"
     public static let noRoutines = "Your routines show here"
     public static let noSignal = "No signal"
@@ -82,15 +84,37 @@ public enum WorkoutLogCopy {
 
     /// At the head of the line on the rest road.
     public static func heading(_ kind: RestLine.Kind) -> String { kind == .note ? "Your note" : "Did you know?" }
-    /// The player's own past of the exercise that comes next. Never its name.
-    public static func history(_ past: RestHistory) -> String? {
-        func best(_ when: String, _ set: LoggedSet) -> String? {
-            aim(load: load(set, kind: .weighted), repetitions: set.repetitions).map { "\(when) your best here was \($0)." }
+    /// The player's own past of the exercise that comes next. Never its name. In
+    /// 70 characters, which is what two lines hold, and only what the record can
+    /// show: it knows when a lift was first logged, not first done, and a set
+    /// logged a minute ago may have passed a best or a total. Nil for a fact this
+    /// app does not know.
+    public static func history(_ fact: LiftHistoryFact, now: Date) -> String? {
+        let set = fact.weightKilograms.flatMap { kilograms in
+            fact.repetitions.map { "\(KilogramCopy.liftedKilograms(kilograms)) × \(number($0))" }
         }
-        return switch past {
-        case .yearAgo(let set, let isToday): best(isToday ? "A year ago today" : "A year ago this week", set)
-        case .longGap(let days): "It is \(days) days since you last did this."
-        case .lastTime(let set): best("Last time", set)
+        let day = fact.date.map { RaceWords.day($0, now: now, calendar: FadingNoticeCopy.london) }
+        switch fact.knownKind {
+        case .timesDone: return fact.count.map { "Today is the \($0)th day you have logged this." }
+        case .yearAgo: return set.map { "A year ago \(fact.count == 0 ? "today" : "this week") your best here was \($0)." }
+        case .longGap: return fact.count.map { "It is \($0) days since you last logged this." }
+        case .risingRun: return fact.count.map { "Before today, your best here had gone up \($0) times running." }
+        case .fallingRun: return fact.count.map { "Before today, your best here had gone down \($0) times running." }
+        case .lastTime: return set.map { "Last time your best here was \($0)." }
+        case .bestSet:
+            guard let set, let day else { return nil }
+            return "Before today, your best here was \(set), on \(day)."
+        case .addedSinceFirst:
+            return fact.weightKilograms.map { "Before today, you had added \(KilogramCopy.liftedKilograms($0)) since you first logged this." }
+        case .lostSinceFirst:
+            return fact.weightKilograms.map { "Last time you lifted \(KilogramCopy.liftedKilograms($0)) less than when you first logged this." }
+        case .firstTime:
+            guard let set, let day else { return nil }
+            return "You first logged this on \(day), with \(set)."
+        case .lifetimeWeight:
+            // Never more than was lifted.
+            return fact.weightKilograms.map { "Before today, you had lifted \(KilogramCopy.trimmedDecimal(($0 / 1_000).rounded(.down))) tonnes here." }
+        case nil: return nil
         }
     }
     /// Beside the weight on the rest road: what to do before the next set.
@@ -226,11 +250,56 @@ public enum WorkoutLogCopy {
     public static let saved = "Saved"
     public static func saved(on device: String) -> String { "Saved on this \(device)" }
     public static let sendsWithSignal = "Sends when there is signal"
+    /// Nothing is paid until the player has said what they weigh, which a Watch cannot be told.
+    public static let waitingForWeight = "Waiting for your weight", giveYourWeight = "GIVE YOUR WEIGHT"
+    public static let giveWeightOnPhone = "Give your weight on the iPhone"
+    /// Said in Settings and at the finish, because deleting the app would lose them.
+    public static func notSentYet(_ count: Int) -> String { count == 1 ? "1 workout not sent yet" : "\(count) workouts not sent yet" }
+    private static func goWithSignal(_ count: Int) -> String { "\(count == 1 ? "It goes" : "They go") when there is signal." }
+    public static func notSentYetNote(_ count: Int) -> String { "\(notSentYet(count)). \(goWithSignal(count))" }
+    public static func keepIronroad(_ count: Int) -> String {
+        "\(goWithSignal(count)) Deleting Ironroad before then would lose \(count == 1 ? "it" : "them")."
+    }
     /// Under the total once it is being paid.
     public static let xp = "XP"
-    public static func moreThanLastTime(_ xp: String) -> String { "XP, \(xp) more than last time" }
+    public static func xpOnLastTime(_ gain: Int) -> String { "\(xp), \(onLastTime(gain))" }
+    /// "879 more than last time", "571 less than last time".
+    public static func onLastTime(_ gain: Int) -> String {
+        gain == 0 ? "the same as last time" : "\(XPFormat.whole(gain)) \(gain > 0 ? "more" : "less") than last time"
+    }
+    /// The same where a run stood in the workout. Its XP is in the total above, and last time's figure is of the lifts alone.
+    public static func liftsOnLastTime(_ gain: Int) -> String { "\(xp), lifts \(onLastTime(gain))" }
     /// The prizes beneath the skills: what each is, and a word on it.
     public static let struck = "struck", beatLastTime = "beat last time"
+    /// Under the sets that beat last time's, how many did not reach them.
+    public static func setsShort(_ count: Int) -> String { "\(count) fell short" }
+    /// In the Log, which has no figure above it: "571 XP less than last time", and on the workout's own page the day of it.
+    static func xpInLog(_ gain: Int, day: String? = nil) -> String {
+        let ending = day.map { ", \($0)" } ?? ""
+        return gain == 0 ? "As much XP as last time\(ending)"
+            : "\(XPFormat.whole(gain)) \(xp) \(gain > 0 ? "more" : "less") than last time\(ending)"
+    }
+    /// "4 sets beat last time", with the nought where none did.
+    static func setsBeat(_ count: Int) -> String { "\(sets(count)) \(beatLastTime)" }
+    /// "11 of 16 sets done".
+    static func setsDone(_ count: Int, of planned: Int) -> String { "\(sets(count, of: planned)) done" }
+    /// Over the sets below last time's, and over what was planned and not done.
+    public static let fellShortHead = "Fell short", leftOutHead = "Left out"
+    /// Beside the figures of one that fell short: its place in the table.
+    public static func setName(_ number: Int?) -> String { number.map { "\(setHead) \($0)" } ?? dropSet }
+    /// "80 kg × 6, was 82.5 kg × 8".
+    public static func was(_ set: WorkoutComparison.WorseSet) -> String {
+        let now = target(set.now, kind: set.kind) ?? "", last = target(set.last, kind: set.kind) ?? ""
+        return "\(now), was \(last)"
+    }
+    /// "2 of 4 sets", or "All 3 sets" of one never begun.
+    public static func leftOut(_ lift: LeftOutLift) -> String {
+        lift.done > 0 ? sets(lift.sets, of: lift.planned) : lift.planned == 1 ? sets(1) : "All \(sets(lift.planned))"
+    }
+    /// Of one exercise in the Log's page: "2 sets fell short, 1 set left out".
+    static func shortfall(short: Int, left: Int) -> String {
+        [short > 0 ? "\(sets(short)) fell short" : nil, left > 0 ? "\(sets(left)) left out" : nil].compactMap { $0 }.joined(separator: ", ")
+    }
     public static func newBests(_ count: Int) -> String { "\(count) new bests" }
     public static func records(_ count: Int) -> String { count == 1 ? "1 record" : "\(count) records" }
     /// A record at the finish, in the list by its lift: "Most reps at 82.5 kg".
@@ -294,7 +363,7 @@ public enum WorkoutLogCopy {
         return weekday.format(instant)
     }
 
-    private static func shortDate(_ instant: Date, now: Date, _ calendar: Calendar) -> String {
+    static func shortDate(_ instant: Date, now: Date, _ calendar: Calendar) -> String {
         var day = Date.FormatStyle.dateTime.day().month(.abbreviated)
         if !calendar.isDate(instant, equalTo: now, toGranularity: .year) { day = day.year() }
         day.timeZone = calendar.timeZone
@@ -305,6 +374,10 @@ public enum WorkoutLogCopy {
     /// Of the sets, and of a workout that is to be removed.
     public static func cannotBeBroughtBack(_ count: Int) -> String {
         count == 1 ? "It can't be brought back." : "They can't be brought back."
+    }
+    /// The same where their XP is known: "12,450 XP goes with them."
+    public static func goes(_ count: Int, xp: String?) -> String {
+        xp.map { "\($0) XP goes with \(count == 1 ? "it" : "them")." } ?? cannotBeBroughtBack(count)
     }
     public static func keep(_ count: Int) -> String { count == 1 ? "Keep it" : "Keep them" }
 
@@ -336,6 +409,8 @@ public enum WorkoutLogCopy {
     }
 
     public static func sets(_ count: Int) -> String { count == 1 ? "1 set" : "\(count) sets" }
+    /// "16 of 20 sets" where some were left out, and "16 sets" where none was.
+    public static func sets(_ count: Int, of planned: Int) -> String { count < planned ? "\(count) of \(sets(planned))" : sets(count) }
 
     /// "16 sets, about 52 min", or the sets alone when it has never been done.
     public static func size(sets count: Int, minutes: Int?) -> String {
@@ -426,7 +501,7 @@ public enum WorkoutLogCopy {
     }
 
     static var all: [String] {
-        [nextOnWatch, newRecord, waitingForPhone, noHeartRate, title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp,
+        [nextOnWatch, newRecord, waitingForPhone, noHeartRate, title, compactTitle, start, trainNow, plannedForToday, longestSince, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp,
          finish, finishAll, allSetsDone, change, finished, nextExercise, addSet, startNow, done, typeIt, getIntoPlace, stop, holdLonger, then, topLevel, toGo("893"), levelAtSave(42),
          firstTime, xpWaiting, setHead, lastHead, xpHead,
          kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet, setRemoved,
@@ -435,13 +510,15 @@ public enum WorkoutLogCopy {
          size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4), round(4, of: 6),
          updateToFinish(on: "iPhone"), damagedAndKept(on: "iPhone"), couldNotOpen(on: "iPhone"), couldNotKeep(on: "iPhone"),
          updateToSend(on: "iPhone"), unsentCouldNotBeRead(on: "iPhone"), saveWorkout, keepGoing, keepGoingAlone, discard, noSetsYet, xpOnItsWay,
-         saved, saved(on: "iPhone"), sendsWithSignal, alreadyInLog, keepOne, keepBoth, waitingToBeSent, remove, understood, refusedAsInvalid,
+         saved, saved(on: "iPhone"), sendsWithSignal, waitingForWeight, giveYourWeight, giveWeightOnPhone, notSentYetNote(1), notSentYetNote(2), keepIronroad(1), keepIronroad(2),
+         alreadyInLog, keepOne, keepBoth, waitingToBeSent, remove, understood, refusedAsInvalid,
          refusedAsTooLarge, refusedAsConflict, discard(sets: 1), discard(sets: 16), cannotBeBroughtBack(1), cannotBeBroughtBack(16),
          keep(1), keep(16), minutes(3_100), heading(.note), heading(.fact), advice(.eachSide([20, 10, 1.25])), advice(.add(1.25)),
          advice(.takeOff(10)), advice(.justTheBar), advice(.inEachHand(28)),
          deleteRoutine, routines, newRoutine, anotherRoutine, makeYourOwn, threeToStart, changeAnything, undo, restLabel, addWeight, noExercisesYet, noWeightYet(sets: 3),
          onTheBar(PlateRule.load(15)), onTheBar(PlateRule.load(80.5)),
-         xp, moreThanLastTime("879"), struck, beatLastTime, newBests(2),
+         xp, xpOnLastTime(879), xpOnLastTime(-571), xpOnLastTime(0), onLastTime(-571), struck, beatLastTime, setsShort(3), newBests(2),
+         sets(16, of: 20), goes(16, xp: "12,450"), goes(1, xp: "840"),
          kinetics(3), openTheChest, newOnWatch, saveOnWatch, startOnWatch, discardThis, doneOnWatch, keepOneOnWatch, exercises(1), exercises(5),
          willGo(sets: 16, xp: "12,450"), willGo(sets: 1, xp: nil),
          plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)]
@@ -449,10 +526,19 @@ public enum WorkoutLogCopy {
                 .flatMap { [recordName($0), recordFigure($0), record($0)] }
             + LiftRecordKind.allCases.flatMap { [finishRecord($0, weightKilograms: 82.5), finishRecordNote($0, weightKilograms: 82.5)] }
             + [records(1), records(4), recordInReach(.init(templateID: "", title: "", weightKilograms: 82.5, repetitions: 9))]
+            + besideLastTime
             + RoutineNotice.all.map(routineNotice) + exerciseList + besideTheBody + ownPast
             + [newerInHevy, look, newRow, hevysVersion, keepMine, useHevys, moveToFolder, noFolder, newFolder, nameTheFolder, moveIn, "yours has 3", "not in yours", "changed",
                "Only in yours", update(.init(added: ["a"], updated: 1, newer: 1), problem: false) ?? "",
                update(.init(added: [], updated: 0, newer: 0), problem: false) ?? "", update(nil, problem: true) ?? ""]
+    }
+
+    /// What was better and what was worse, among `all`.
+    private static var besideLastTime: [String] {
+        let now = LoggedSet(kind: "normal", weightKilograms: 80, repetitions: 6), last = LoggedSet(kind: "normal", weightKilograms: 82.5, repetitions: 8)
+        return [liftsOnLastTime(-571), xpInLog(-571), xpInLog(879, day: "8 Dec"), xpInLog(0), setsBeat(0), setsBeat(4), setsDone(11, of: 16),
+                fellShortHead, leftOutHead, shortfall(short: 2, left: 1), setName(3), was(.init(exerciseIndex: 0, title: "", number: 3, kind: .weighted, now: now, last: last)),
+                leftOut(.init(templateID: "", title: "", done: 0, planned: 3)), leftOut(.init(templateID: "", title: "", done: 2, planned: 4))]
     }
 
     /// The records of a lift done with the body and a weight, among `all`.
@@ -463,10 +549,14 @@ public enum WorkoutLogCopy {
         }
     }
 
+    /// Each at about its longest.
     private static var ownPast: [String] {
-        func set(_ kilograms: Double, _ count: Int) -> LoggedSet { LoggedSet(kind: "normal", weightKilograms: kilograms, repetitions: count) }
-        let past: [RestHistory] = [.yearAgo(set(62.5, 8), isToday: true), .yearAgo(set(102.25, 12), isToday: false), .longGap(days: 43), .lastTime(set(80, 8))]
-        return past.compactMap { history($0) }
+        let now = Date(timeIntervalSince1970: 1_798_394_400), day = now.addingTimeInterval(-460 * 86_400)
+        return LiftHistoryFact.Kind.allCases.flatMap { kind in
+            (kind == .yearAgo ? [0, 3] : [150]).compactMap { count in
+                history(LiftHistoryFact(kind, date: day, weightKilograms: kind == .lifetimeWeight ? 1_204_000 : 102.25, repetitions: 12, count: count), now: now)
+            }
+        }
     }
 
     /// Registers this table under `workoutLog`, the same way

@@ -606,6 +606,41 @@ struct SQLiteDiaryStoreTests {
         #expect(task(payloadA, "test.easy.short-run")?.completedAt == nil)
     }
 
+    /// One phone can sign in as two people, and reads the same Health for both.
+    @Test("An outing belongs to the player who was paid for it, or else to the first to send it")
+    func outingBelongsToOnePlayer() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let friend = try UserID("friend"), store = makeStore(database, source: try makeSource())
+        func end(_ number: Int) -> Date { now.addingTimeInterval(Double(-number) * 3_600) }
+        func send(_ number: Int, for user: UserID) async throws -> DiaryOutingReceipt {
+            try await store.recordOutings(.init(outings: [
+                outing(id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa\(number)", kind: .running, endedAt: end(number),
+                       durationSeconds: 900, distanceMetres: 1_500)
+            ]), at: now, for: user)
+        }
+        func pay(_ number: Int, to user: UserID) async throws {
+            let source = HealthSessionTestSupport.endurance
+            _ = try await SQLiteDerivedAwardStore(database: database).record(
+                DerivedAwardRequest(awardID: "derived-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa\(number)", source: source.id,
+                                    skill: .endurance, xp: 500, occurredAt: end(number), formulaVersion: 1),
+                source: source, receivedAt: now, for: user)
+        }
+
+        #expect(try await send(1, for: friend).recorded == 1)
+        let refused = try await send(1, for: .owner)
+        #expect(refused.recorded == 0 && refused.conflicts.count == 1 && refused.newlyCompleted.isEmpty)
+        #expect(try await outingRowCount(database) == 0)
+
+        // Sent under the friend's name by mistake, and still the owner's.
+        #expect(try await send(2, for: friend).recorded == 1)
+        try await pay(2, to: .owner)
+        #expect(try await send(2, for: .owner).recorded == 1)
+
+        try await pay(3, to: .owner)
+        #expect(try await send(3, for: friend).conflicts.count == 1)
+        #expect(try await outingRowCount(database, for: friend) == 2)
+    }
+
     // MARK: - Body mass (Important: the bridge from the store's SQLiteBodyMassProvider to the judge)
 
     @Test("A configured body mass verifies a load-for-repetitions task")
@@ -1154,5 +1189,87 @@ struct SQLiteDiaryStoreTests {
         await #expect(throws: SQLiteDiaryStoreError.corruptClaim) {
             _ = try await store.diaries(at: now, for: .owner)
         }
+    }
+
+    // MARK: - Achievement points
+
+    /// Two Elite tasks, 50 points each: together, the first rank.
+    private func eliteSource() throws -> DiaryCatalogueSource {
+        DiaryCatalogueSource(version: 1, catalogue: try DiaryCatalogue(document: ContentDocument(
+            diaries: [DiaryRow(id: "test", position: 1, name: "Test", motto: "Keep moving forward.", icon: "barbell")],
+            movements: [MovementRow(id: "press", types: "weight_reps", allOf: "press"),
+                        MovementRow(id: "curl", types: "weight_reps", allOf: "curl")],
+            tasks: ([("press", 1), ("curl", 2)] as [(String, Int)]).map { movement, position in
+                DiaryTaskRow(id: "test.elite.\(movement)", diaryID: "test", tier: "elite", position: position,
+                             text: "Log a working set.", checkKind: "log_lift", movement: movement)
+            })))
+    }
+
+    private func rankCount(_ database: IronroadDatabase, for user: UserID = .owner) async throws -> Int {
+        try await database.writer.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM achievement_rank WHERE user_id = ?", arguments: [user.rawValue]) ?? 0
+        }
+    }
+
+    @Test("The score and its rank follow the ticks up and down, and a rank won back has no second page")
+    func achievementScoreAndRank() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, pressLibrary + [("curl", "Curl", "weight_reps", "biceps", false)])
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(100, 5, "normal")])])
+        let store = makeStore(database, source: try eliteSource())
+        let first = AchievementScore.ranks[0]
+
+        let before = try #require(try await store.diaries(at: now, for: .owner).score)
+        #expect(before.points == 50 && before.rank == 0 && before.newRankID == nil)
+        #expect(before.nextRankName == first.name)
+        #expect(try await rankCount(database) == 0)
+
+        // The second lift reaches the first rank. Seeing the tick is not seeing
+        // the rank: it stays new, however often it is read, until it has been shown.
+        try await seedWorkout(database, id: "w2", endedAt: now.addingTimeInterval(60),
+                              exercises: [("curl", [(20, 5, "normal")])])
+        let reached = try #require(try await store.diaries(at: now.addingTimeInterval(120), for: .owner).score)
+        #expect(reached.points == 100 && reached.rankName == first.name && reached.newRankID == "rank.1")
+        #expect(try await store.diaries(at: now.addingTimeInterval(180), for: .owner).score == reached)
+        _ = try await store.acknowledge(.init(taskIDs: ["test.elite.curl"]), at: now.addingTimeInterval(240), for: .owner)
+        #expect(try await store.diaries(at: now.addingTimeInterval(300), for: .owner).score == reached)
+        _ = try await store.acknowledge(.init(taskIDs: ["rank.1"]), at: now.addingTimeInterval(310), for: UserID("friend"))
+        #expect(try await store.diaries(at: now.addingTimeInterval(315), for: .owner).score == reached)
+        #expect(try await store.acknowledge(.init(taskIDs: ["rank.1"]), at: now.addingTimeInterval(320), for: .owner).acknowledged == 1)
+        #expect(try await store.diaries(at: now.addingTimeInterval(330), for: .owner).score?.newRankID == nil)
+
+        try await markDeleted(database, workoutID: "w2", at: now.addingTimeInterval(360))
+        let fallen = try #require(try await store.diaries(at: now.addingTimeInterval(420), for: .owner).score)
+        #expect(fallen.points == 50 && fallen.rank == 0 && fallen.hasFallen && fallen.newRankID == nil)
+
+        // Won back, it has been shown already; and nobody else has it.
+        try await seedWorkout(database, id: "w3", endedAt: now.addingTimeInterval(480),
+                              exercises: [("curl", [(20, 5, "normal")])])
+        let again = try #require(try await store.diaries(at: now.addingTimeInterval(540), for: .owner).score)
+        #expect(again.points == 100 && again.rankName == first.name && !again.hasFallen && again.newRankID == nil)
+        #expect(try await rankCount(database) == 1)
+        let other = try #require(try await store.diaries(at: now.addingTimeInterval(540), for: UserID("friend")).score)
+        #expect(other.points == 0 && other.rank == 0 && !other.hasFallen)
+
+        let paid = try await database.writer.read { db in
+            try [Int.fetchOne(db, sql: "SELECT COUNT(*) FROM bag_item"), Int.fetchOne(db, sql: "SELECT COUNT(*) FROM xp_award")]
+        }
+        #expect(paid == [0, 3])
+    }
+
+    @Test("What was ticked before there were points counts from the first reading, and its rank is shown once")
+    func earlierTicksCount() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, pressLibrary + [("curl", "Curl", "weight_reps", "biceps", false)])
+        try await seedWorkout(database, id: "w1", endedAt: firstDay,
+                              exercises: [("press", [(100, 5, "normal")]), ("curl", [(20, 5, "normal")])])
+        let store = makeStore(database, source: try eliteSource())
+        _ = try await store.diaries(at: now, for: .owner)
+        // As a server from before the points left it.
+        try await database.writer.write { db in try db.execute(sql: "DELETE FROM achievement_rank") }
+
+        let score = try #require(try await store.diaries(at: now.addingTimeInterval(60), for: .owner).score)
+        #expect(score.points == 100 && score.rankName == AchievementScore.ranks[0].name)
+        #expect(score.newRankID == "rank.1")
     }
 }

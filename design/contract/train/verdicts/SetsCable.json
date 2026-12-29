@@ -1,10 +1,10 @@
 {
  "board": "e3cb7faf829b6acbf5ac5dbbc1e753645ecf0e62e43744d63c85fbe633600f7e",
  "source": "bdbb947b751a1ebf3881ed059a699878ecc41db07e55496915859900610237d9",
- "photo": "92c5c04a8543b85143b8772f0ddf773469f11e8ca9bce785fcc92abfddda0895",
- "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
- "builtBy": "set table builder",
- "checkedBy": "independent checker of the set table, who also mended what differed",
+ "photo": "ee619353d9ff973362ae4b2c93a76cccdd3ce4bd95f2df85f69eb57eb3a918f4",
+ "commit": "eea754530",
+ "builtBy": "set table builder, and the builder of records for the rosette",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "cable-picture": {
@@ -28,8 +28,9 @@
    "asked": "The chest marker's ring is green. The triceps marker at the end of the bar is still dull, because the fill has not reached it."
   },
   "last-exercise": {
-   "verdict": "match",
-   "note": "Nothing under Add a set. The third set still to do stands above it, as Main shows a set to come; the board leaves it out.",
+   "verdict": "agreed",
+   "ollieSaid": "28 December 2026, asked \"Show exercises you have finished?\": \"B\", still listed",
+   "note": "Picture: the finished exercises stand there in green, each with its XP and a tick. There is no 'up next' heading. '+ Add exercises' follows them, below this picture.",
    "asked": "This is the last exercise, so nothing is listed under 'Add a set'. The space is left empty, with no 'up next' heading."
   },
   "no-plates": {
@@ -41,6 +42,11 @@
    "verdict": "match",
    "note": "Laid over Main and Hit: heads, columns, rows, panel and foot agree to a point.",
    "asked": "Everything else matches the board Main, and the clock along the foot matches the board Hit."
+  },
+  "rosette-on-fourteen": {
+   "verdict": "match",
+   "note": "Picture: whole over the top edge of 14, 30 points, and over no other cell. 27.5 kg for 14 is the first to beat 40.",
+   "asked": "The record rosette hangs over 14."
   }
  }
 }

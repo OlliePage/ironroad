@@ -2,9 +2,11 @@
 
 from contextlib import closing
 import copy
+import json
 from pathlib import Path
 import sqlite3
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
@@ -33,6 +35,16 @@ def answers():
             "folders": [{"title": "Split", "routines": [routine("Push", 11000.0), routine("Legs", 8000.0)]},
                         {"title": "No folder", "routines": [routine("Mine", 700.0)]}]}],
     }
+
+
+def keep_hevys_copy(database, count):
+    """Hevy's routines as the live server keeps them. It names the key that read
+    them twice, and goes by the one inside `body_json`."""
+    body = {"connection": "the live key", "folders": [], "routines": [{"id": str(number), "weight": 62.5} for number in range(count)]}
+    with closing(sqlite3.connect(database)) as connection, connection:
+        connection.execute("CREATE TABLE xp_forecast_library (user_id TEXT, connection TEXT, body_json TEXT)")
+        connection.execute("INSERT INTO xp_forecast_library VALUES ('owner', 'the live key', ?)", (json.dumps(body),))
+    return body
 
 
 class RoutineComparison(unittest.TestCase):
@@ -97,14 +109,21 @@ class RoutineComparison(unittest.TestCase):
     def test_the_copy_is_tied_to_the_practice_key_as_the_server_does_it(self):
         # `XPForecastService.connectionTag`: 64-bit FNV-1a, in hexadecimal.
         self.assertEqual(rehearsal.connection_tag("a"), "af63dc4c8601ec8c")
+        with tempfile.TemporaryDirectory() as folder:
+            database, environment = Path(folder) / "copy.sqlite", Path(folder) / "boot.env"
+            body = keep_hevys_copy(database, 2)
+            environment.write_text("HEVY_API_KEY=a\n")
+            rehearsal.tie_routines_to_practice_key(database, environment)
+            with closing(sqlite3.connect(database)) as connection:
+                column, kept = connection.execute("SELECT connection, body_json FROM xp_forecast_library").fetchone()
+        self.assertEqual(column, "af63dc4c8601ec8c")
+        self.assertEqual(json.loads(kept), body | {"connection": "af63dc4c8601ec8c"})
 
 
 class RoutinesInTheBootCheck(bootcheck.BootCheckCase):
     def setUp(self):
         super().setUp()
-        with closing(sqlite3.connect(self.download)) as connection, connection:
-            connection.execute("CREATE TABLE xp_forecast_library (user_id TEXT, connection TEXT)")
-            connection.execute("INSERT INTO xp_forecast_library VALUES ('owner', 'the live key')")
+        keep_hevys_copy(self.download, 2)
         rehearsal.State("test").update(compare_routines=True)
         self.host.routines = {bootcheck.OLD_DIGEST: answers(), bootcheck.NEW_DIGEST: answers()}
 
@@ -119,6 +138,27 @@ class RoutinesInTheBootCheck(bootcheck.BootCheckCase):
         # Once it has passed, it is not done again.
         self.step("bootcheck")
         self.assertEqual(len(self.host.booted), 4)
+
+    def test_a_settings_release_is_compared_with_the_settings_of_today(self):
+        new = bootcheck.NEW_DIGEST
+        self.host.registry[bootcheck.TODAY_TAG] = new
+        rehearsal.State("test").update(
+            image_ref={"tag": f"rehearsed-{bootcheck.TODAY}", "digest": new},
+            image_digest_ref=f"registry.fly.io/ironroad@{new}",
+            settings_commit=bootcheck.TODAY,
+        )
+        self.assertIn("3 routines and 1 saved plans compared", self.step("bootcheck"))
+        files = [Path(start[start.index("--env-file") + 1]) for start in self.host.started()]
+        self.assertEqual(["IRONROAD_OLD_SWITCH=true" in file.read_text() for file in files], [False, False, True, True])
+
+    def test_servers_that_leave_out_hevys_routines_prove_nothing(self):
+        # On 28 December both listed one of 35, and so agreed.
+        with closing(sqlite3.connect(self.download)) as connection, connection:
+            connection.execute("DROP TABLE xp_forecast_library")
+        keep_hevys_copy(self.download, 34)
+        with self.assertRaisesRegex(rehearsal.RehearsalError, "lists 3 routines, and the copy holds 34 of Hevy's"):
+            self.step("bootcheck")
+        self.assertNotEqual((rehearsal.State("test")["bootcheck"].get("routines") or {}).get("status"), "passed")
 
     def test_a_lost_plan_stops_the_release(self):
         self.host.routines[bootcheck.NEW_DIGEST]["forecast/plans"][1]["plans"][0]["source"] = "deleted"

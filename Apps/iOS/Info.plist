@@ -33,6 +33,8 @@
 	<false/>
 	<key>IronroadAPSEnvironment</key>
 	<string>$(APS_ENVIRONMENT)</string>
+	<key>IronroadPrivacyPolicy</key>
+	<string></string>
 	<key>IronroadSourceRevision</key>
 	<string>$(IRONROAD_SOURCE_REVISION)</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>

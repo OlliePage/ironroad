@@ -1,0 +1,130 @@
+import IronroadCore
+import SwiftUI
+
+/// The list for now: TRAIN itself on iPhone, and the right-hand column of it on an iPad.
+struct TrainChooser: View {
+    let store: LiveWorkoutStore
+    @Bindable var place: TrainPlace
+    /// The week's own store, which reads the same routines with their XP. Nil where there is no forecast.
+    let forecast: XPForecastPhoneStore?
+    /// Nil on a server where only the ten exercises can be done.
+    let model: ChooserModel?
+    /// Beside the workout it is about, on an iPad.
+    var isTight = false
+    var hasHeader = false
+    /// The ten exercises can be recorded on this device, and on this server.
+    let records: Bool
+    /// So can the guided stretches.
+    let stretches: Bool
+    let make: (() -> Void)?
+    /// An empty workout, for a player with nothing to choose from.
+    let startEmpty: (() -> Void)?
+    let refresh: () -> Void
+    let press: (ChooserModel) -> Void
+
+    /// There is one workout at a time, so none of the others is offered while one is going.
+    private var hasExercises: Bool { store.workout == nil && (records || stretches || !store.exerciseList.exercises.isEmpty) }
+
+    var body: some View {
+        if let model {
+            if model.groups.isEmpty, place.search.isEmpty, place.list == .routines || !hasExercises {
+                VStack(alignment: .leading, spacing: 10) {
+                    if hasHeader { ChooserHeader(words: model.topLine, make: make) }
+                    if hasExercises { ChooserSwitch(list: $place.list) }
+                    ScrollView {
+                        VStack(spacing: 12) {
+                            if let startEmpty { EmptyWorkoutCard(sizes: .phone, start: startEmpty) }
+                            NoRoutines(isHevys: store.home?.fetchedAt != nil)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .scrollIndicators(.hidden)
+                }
+                .containerIdentifier("chooser")
+            } else {
+                ChooserScreen(model: model, look: look, search: $place.search, list: hasExercises ? $place.list : nil,
+                              actions: ChooserActions(
+                                tick: { place.ticked = ChooserModel.tick($0, in: place.ticked ?? [], way: .training) },
+                                open: { place.open($0, store) },
+                                press: { press(model) },
+                                refresh: refresh,
+                                isOpen: { place.isOpen(folder: $0, in: model, forecast) },
+                                toggle: { place.toggle(folder: $0, in: model, forecast) },
+                                make: make, back: nil)) { exercises }
+            }
+        } else if hasExercises {
+            exercises.contentMargins(.bottom, 0, for: .scrollContent).containerIdentifier("chooser")
+        }
+    }
+
+    private var exercises: some View {
+        VStack(spacing: 10) {
+            ScrollView {
+                ExercisesList(chosen: isTight && !place.run.isStretching ? place.run.aim.kind : nil, isPlanned: { model?.planned($0) != nil },
+                              isStretching: isTight && place.run.isStretching, records: records, open: { kind in
+                    let plan = model?.planned(kind)
+                    if isTight { place.run.choose(kind, plan: plan) } else { place.run.setUp(kind, plan: plan) }
+                },
+                              // Beside the list only where the page of an exercise is there too.
+                              stretch: stretches ? { if isTight, records { place.run.chooseStretches() } else { place.run.setUpStretches() } } : nil,
+                              openAll: store.exerciseList.exercises.isEmpty ? nil : { place.isEveryExerciseOpen = true })
+                    .padding(.bottom, isTight ? 0 : 20)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            if isTight, records {
+                Button(WorkoutLogCopy.start, action: place.run.start)
+                    .buttonStyle(TrainStartButtonStyle(height: 60, text: 26))
+                    .accessibilityIdentifier("train.run.start")
+            }
+        }
+    }
+
+    private var look: ChooserLook {
+        ChooserLook(hasHeader: hasHeader, hasPast: forecast?.pastSessions != nil, readAt: forecast?.library?.fetchedAt,
+                    isRefreshing: store.isRefreshingRoutines, updateWords: store.updateWords, isTight: isTight)
+    }
+}
+
+/// The player has none at all, which is not the same as none that a search found.
+private struct NoRoutines: View {
+    /// They have given Ironroad a Hevy, which has none either.
+    let isHevys: Bool
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 8)
+        HStack(spacing: 12) {
+            if isHevys { HevyMark() }
+            Text(WorkoutLogCopy.noRoutines)
+                .font(IronroadStyle.gameFont(size: 20))
+                .foregroundStyle(IronroadStyle.cream)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(minHeight: 58)
+        .background { shape.fill(TrainPalette.card).overlay { shape.strokeBorder(TrainPalette.edge) } }
+        .containerIdentifier("train.no-routines")
+    }
+}
+
+extension ChooserModel {
+    /// What START begins. Nil for a run or a swim, whose own page opens.
+    var start: LiveWorkoutStore.Start? {
+        guard canPress, startsExercise == nil else { return nil }
+        if let startsPlan { return .plan(startsPlan) }
+        return ticked.first.map(LiveWorkoutStore.Start.init)
+    }
+
+    /// The row that is ticked in TRAIN.
+    var tickedRow: Row? { ticked.first.flatMap { pick in groups.lazy.flatMap(\.rows).first { $0.id == pick } } }
+}
+
+extension LiveWorkoutStore.Start {
+    init(_ pick: ChooserPick) {
+        self = switch pick {
+        case .routine(let id): .routine(id)
+        case .pastSession(let id): .pastSession(id)
+        case .plan(let id): .plan(id)
+        }
+    }
+}

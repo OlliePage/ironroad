@@ -1,0 +1,23 @@
+{
+  "images" : [
+    {
+      "filename" : "Item_tidewalker_breeches.png",
+      "idiom" : "universal",
+      "scale" : "1x"
+    },
+    {
+      "filename" : "Item_tidewalker_breeches@2x.png",
+      "idiom" : "universal",
+      "scale" : "2x"
+    },
+    {
+      "filename" : "Item_tidewalker_breeches@3x.png",
+      "idiom" : "universal",
+      "scale" : "3x"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

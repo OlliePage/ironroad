@@ -24,7 +24,7 @@ public struct BesideState: Codable, Equatable, Sendable {
         }
     }
 
-    /// Slices 14 and 15 fill it, for a row or a ride on an iPhone. Nil for all else.
+    /// Of a row or a ride on an iPhone, while it goes (`Race.init(_:at:)`). Nil for all else, and from an older app.
     public struct Race: Codable, Equatable, Sendable {
         public struct Mark: Codable, Equatable, Sendable {
             public let skill: Skill
@@ -40,23 +40,33 @@ public struct BesideState: Codable, Equatable, Sendable {
             }
         }
 
+        /// Where the line under the road ends.
         public let plannedMetres: Double?
+        /// Set before START in place of a distance. The clock then leads.
+        public let plannedSeconds: Double?
         public let metresPerSecond: Double?
+        /// The one speed to be quick by: the ghost's over its whole run, or the player's own with nobody to race.
+        public let usualSpeed: Double?
+        /// Turns of the pedals a minute, from a bike that says.
         public let cadence: Double?
         public let ghostName: String?
         public let ghostMetres: Double?
+        /// Just now, so that it can be drawn until the next message.
         public let ghostMetresPerSecond: Double?
         public let levels: [Mark]
 
         /// Of the levels the four nearest to `metres` are kept, in the order they are reached.
-        public init(plannedMetres: Double? = nil, metresPerSecond: Double? = nil, cadence: Double? = nil, ghostName: String? = nil,
-                    ghostMetres: Double? = nil, ghostMetresPerSecond: Double? = nil, levels: [Mark] = [], at metres: Double = 0) {
+        public init(plannedMetres: Double? = nil, plannedSeconds: Double? = nil, metresPerSecond: Double? = nil, usualSpeed: Double? = nil,
+                    cadence: Double? = nil, ghostName: String? = nil, ghostMetres: Double? = nil, ghostMetresPerSecond: Double? = nil,
+                    levels: [Mark] = [], at metres: Double = 0) {
             self.plannedMetres = plannedMetres?.toTheHundredth
-            self.metresPerSecond = metresPerSecond?.toTheHundredth
+            self.plannedSeconds = plannedSeconds?.toTheHundredth
+            self.metresPerSecond = metresPerSecond?.toTheThousandth
+            self.usualSpeed = usualSpeed?.toTheThousandth
             self.cadence = cadence?.toTheHundredth
             self.ghostName = ghostName?.cut(to: BesideState.longestGhost)
             self.ghostMetres = ghostMetres?.toTheHundredth
-            self.ghostMetresPerSecond = ghostMetresPerSecond?.toTheHundredth
+            self.ghostMetresPerSecond = ghostMetresPerSecond?.toTheThousandth
             let nearest = levels.sorted { abs($0.atMetres - metres) < abs($1.atMetres - metres) }.prefix(BesideState.mostLevels)
             self.levels = nearest.sorted { $0.atMetres < $1.atMetres }
         }
@@ -83,12 +93,14 @@ public struct BesideState: Codable, Equatable, Sendable {
     /// are to be compared and not shown: all they do is go up.
     public let records: Int
     public let overtakes: Int
+    /// How often the ghost has gone past the player, in the same way. Nil from an older app.
+    public let overtaken: Int?
     public let race: Race?
     public let ended: Bool
 
     public init(workoutID: String, revision: Int = 0, kind: Kind, isIndoor: Bool = true, startedAt: Date, pausedAt: Date? = nil,
                 countsFrom: Date? = nil, rest: Rest? = nil, next: String? = nil, metres: Double? = nil, records: Int = 0,
-                overtakes: Int = 0, race: Race? = nil, ended: Bool = false) {
+                overtakes: Int = 0, overtaken: Int? = nil, race: Race? = nil, ended: Bool = false) {
         v = Self.version
         self.workoutID = workoutID
         self.revision = revision
@@ -102,6 +114,7 @@ public struct BesideState: Codable, Equatable, Sendable {
         self.metres = metres?.toTheHundredth
         self.records = records
         self.overtakes = overtakes
+        self.overtaken = overtaken
         self.race = race
         self.ended = ended
     }
@@ -120,6 +133,7 @@ public struct BesideState: Codable, Equatable, Sendable {
         metres = state.metres
         records = state.records
         overtakes = state.overtakes
+        overtaken = state.overtaken
         race = state.race
         self.ended = ended
     }
@@ -177,7 +191,8 @@ extension BesideState {
         default: .run
         }
         self.init(workoutID: run.runID.uuidString.lowercased(), kind: kind, isIndoor: run.isIndoor, startedAt: run.clock.startedAt,
-                  pausedAt: run.clock.pausedAt, countsFrom: run.clock.countsFrom, metres: run.metres, overtakes: overtakes, race: race)
+                  pausedAt: run.clock.pausedAt, countsFrom: run.clock.countsFrom, metres: run.metres, overtakes: overtakes,
+                  overtaken: run.race?.wasPassedAt.map { Int($0) + 1 }, race: race)
     }
 }
 
@@ -206,7 +221,7 @@ public struct BesidePulse: Codable, Equatable, Sendable {
 
 /// What the Watch makes of the messages, in whatever order they come.
 public struct BesideReader: Sendable {
-    public enum Tap: Equatable, Sendable { case record, overtake }
+    public enum Tap: Equatable, Sendable { case record, overtake, overtaken }
 
     /// The newest. Nil until the first has come.
     public private(set) var state: BesideState?
@@ -228,6 +243,7 @@ public struct BesideReader: Sendable {
         guard next.workoutID == before.workoutID, next.revision > before.revision else { return [] }
         state = next
         return (next.records > before.records ? [.record] : []) + (next.overtakes > before.overtakes ? [.overtake] : [])
+            + (next.overtaken ?? 0 > before.overtaken ?? 0 ? [.overtaken] : [])
     }
 }
 
@@ -247,6 +263,8 @@ private extension Date {
 private extension Double {
     /// A figure that is no number would stop the whole message.
     var toTheHundredth: Double { isFinite ? (self * 100).rounded() / 100 : 0 }
+    /// A pace is read to the second, and a hundredth of a metre a second is half of one.
+    var toTheThousandth: Double { isFinite ? (self * 1_000).rounded() / 1_000 : 0 }
 }
 
 private extension String {

@@ -1,0 +1,61 @@
+{
+ "board": "316ad47a4039146b9cac104dc15d1e8094b8a707cbf911009972826a49db2f73",
+ "source": "1fd7473f4e8e711615c413aa8ad313e53d99f33bf7ead1151a94144770577b46",
+ "photo": "5c1bfbafa810c72f212c55450a9c4718505de5bbcb915cfd7af28a0b04b674ad",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "distance-first": {
+   "verdict": "match",
+   "note": "Picture: the way back, TRAIN NOW in cream, \"Outdoor run\" in gold, the three choices with Distance chosen, then \"6 km\" in gold, its digits 27 points tall and the tallest on the page.",
+   "asked": "At the top are the way back, 'TRAIN NOW' in small cream letters and 'Outdoor run' in gold 30-point letters. Beneath are three choices in one box, 'Distance', 'Time' and 'No target', with 'Distance' chosen, and then the distance, '6 km', in gold. It is the biggest thing on the screen. (The picture has 'How far' there; changed on 28 December 2026.)"
+  },
+  "distance-buttons": {
+   "verdict": "match",
+   "note": "Code: minus and plus, 76 by 48, cream on dark brown, each one kilometre a press and going on while held (TrainTargetPicker.swift; test \"A distance, a time or no target, each with its steps\"). These tests ran green on the M5 at 4b2bba648.",
+   "asked": "A minus button at the left and a plus button at the right of the distance, each about 74 by 46 with cream letters on dark brown, change the distance when pressed."
+  },
+  "start": {
+   "verdict": "match",
+   "note": "Measured: 370 by 60 at the foot, gold edge and letters. The only other gold edges are those of the chosen row and the chosen medal.",
+   "asked": "One full-width button reading \"START\" sits at the foot, about 370 by 60, brown with a gold edge and gold letters. It is the only gold button on the screen."
+  },
+  "six-choices": {
+   "verdict": "match",
+   "note": "Picture: under \"Run with\": Last time, Your usual, Your best 6 km, History, Set a pace, Nobody. Code: test theSixRows in GhostRaceTests. These tests ran green on the M5 at 4b2bba648.",
+   "asked": "Under the gold heading \"Run with\" are six rows in this order: Last time, Your usual, Your best 6 km, History, Set a pace, Nobody. (The picture says 5 km; changed on 28 December 2026.)"
+  },
+  "best-by-its-name": {
+   "verdict": "match",
+   "note": "Code: the best at the distance set as soon as one run belongs to it, and else at the nearest that has one, under its own name (GhostRaceTests: \"Your best is at the distance set as soon as one run belongs to it, and else at the nearest that has one\"). These tests ran green on the M5 at 4b2bba648.",
+   "asked": "The third row is the best at the distance set: 'Your best 6 km', 23 July, 5:33. When no run belongs to that distance it is the nearest that has one, under its true name. (The picture is older; changed on 28 December 2026.)"
+  },
+  "row-shape": {
+   "verdict": "differs",
+   "note": "Picture: six rows of 370 by 58, all alike, with no name cut off, but 8 apart. Mended after this photograph (36613ef49), as RidePick of d91b908ca shows: the rows 4 apart, the time at the end of the heading's line, and the medals whole over START.",
+   "asked": "Every row is the same size, about 370 by 58 with 4 between (70 in the picture; changed on 28 December 2026 to leave room for medals): a drawn figure at the left, the name in 25-point letters with a smaller muted line beneath it, and the pace in 32-point letters at the right. No name is cut off."
+  },
+  "one-chosen": {
+   "verdict": "match",
+   "note": "Measured: only \"Last time\" has the gold edge #FFE93F and the lighter fill #2B2417; the others have #1C170F, a brown edge and cream letters.",
+   "asked": "Only one row is chosen: it has a gold edge 2 thick, a slightly lighter brown fill, and its name and pace in gold. The other rows have no gold edge and cream letters. \"Last time\" is chosen when the screen opens."
+  },
+  "ghost-figure": {
+   "verdict": "match",
+   "note": "Picture: the pale pixel runner in the run, usual and pace rows, and the drawn brown book in History.",
+   "asked": "The rows for a past run, the usual and a set pace show the pale running figure drawn in the game's pixel style, not a system symbol. The History row shows a drawn brown leather book instead."
+  },
+  "history-row": {
+   "verdict": "match",
+   "note": "Picture: an arrow and no pace on History; 'Nobody' has 'Just the road', no figure and no pace.",
+   "asked": "History has an arrow at its right edge and no pace. \"Nobody\" has the small line \"Just the road\", no figure and no pace."
+  },
+  "distance-follows": {
+   "verdict": "match",
+   "note": "Code: the line is worked out from the distance above it at every press: \"33:00 for 6 km\" at 5:30 (RaceWords; GhostRaceTests: \"A pace says how far it goes in the time set, and your best is then the one you run most\"). These tests ran green on the M5 at 4b2bba648.",
+   "asked": "Changing the distance changes the \"Set a pace\" line with it: at 6 km and 5:30 it reads \"33:00 for 6 km\"."
+  }
+ }
+}

@@ -38,8 +38,25 @@ Read this before the tasks: where the two differ, this is what the code does.
 
 - **Tasks 1 to 3, 5, 7 and 8** are in the first release. `LiveRecords` stands in `Sources/IronroadCore/Train/` with the pill's
   `RecordLine`, not in `Apps/Shared/Train/`: a line has no weight, since the pill never says one.
-- **Task 4 is not built**, nor is its half of Task 9: nothing has `LiftHistoryFacts`, `history` on the marks or a history line on
-  the rest strip. No card holds it. The words and the table below still stand for whoever takes it up.
+- **Task 4 and its half of Task 9** are built on `sh-train-history-lines`, on top of the line that the first release made on the phone
+  from last time's sets. There is one rule for both, `LiftHistoryFacts`:
+  - The server sends `history` on an exercise's marks, already in the order to say it. An app without it, or a server without it, goes on
+    with last time's sets alone: a year ago, a long gap, last time's best.
+  - **One line a lift in a workout**, as released, with the ID `history:<template ID>`. Not one for each kind: somebody who has lifted for
+    a year has five that are always true, and they would push out every fact about a muscle.
+  - What is news goes first: a round number of days, a year ago to the day, a long gap, a run of rises. The others are nearly always true
+    (a year ago this week, last time, best set, added, first time, tonnes), so they **take turns**: each day the lift is done, the next one
+    leads. "Rarest first" alone would say the same line every week.
+  - **The words changed where the plan's could be false.** The app knows when a lift was first logged, not first done. A set logged today
+    may already have passed a best, a run or a total, so those say "before today". What was added is counted to the last time, not to the
+    best ever, which may be long lost. See the table in Task 4.
+  - A round number of days is said once a set of it is logged, since only then is it today's. Until then the strip has no other line of
+    that lift's, or the round number would never be said. A long gap is said only before a set of it is logged.
+  - With the same lift already done earlier today, nothing is said of a gap or of last time.
+  - No tonnes for a pair of dumbbells: the weight typed is that of one.
+  - Figures read on another day say nothing at all. The app starts a routine with no signal from what it last read, and "last time" may by
+    then be another time. That was wrong in the first release too.
+  - The same words are never said of two lifts in one workout: the second has its next line.
 - **The finish, the tile on TRAIN and the lift's page** (Task 9 without the rest strip, and Task 10) were built together on
   `sh-train-lift-page`, one server field and one release:
   - `FinishTile` keeps `bests(count:)`, "2 new bests", for a server that sends no `records`. Such a server's one best is a
@@ -319,10 +336,11 @@ exercise and set are not on the page with that template, weight and reps.
 ```swift
 public struct LiftHistoryFact: Codable, Sendable, Equatable {
     public let kind: String; public let date: Date?; public let weightKilograms: Double?; public let repetitions: Double?; public let count: Int?
-    public enum Kind: String, CaseIterable { case timesDone, yearAgo, risingRun, longGap, bestSet, addedSinceFirst, firstTime, lifetimeWeight }
+    public enum Kind: String, CaseIterable { case timesDone, yearAgo, longGap, risingRun, lastTime, bestSet, addedSinceFirst, firstTime, lifetimeWeight }
 }
-public enum LiftHistoryFacts {   // rarest first; only facts that are true
-    public static func facts(_ sessions: [LiftSessionPayload], now: Date, calendar: Calendar) -> [LiftHistoryFact]
+public enum LiftHistoryFacts {   // news first, then the others in turns; only facts that are true
+    public static func facts(_ sessions: [LiftSessionPayload], now: Date, countsTonnes: Bool = true) -> [LiftHistoryFact]
+    static func facts(lastSets: [LoggedSet], doneAt: Date, now: Date) -> [LiftHistoryFact]   // the phone's own, for a server without them
 }
 ```
 
@@ -330,19 +348,21 @@ public enum LiftHistoryFacts {   // rarest first; only facts that are true
 `pastSets(templateIDs:historyEnabled:for:) -> [String: [LiftSessionPayload]]`, by template ID and with the same empty default. It
 is the exercise itself, not its movement, or a dumbbell's rest would quote the barbell. Only `weight_reps` exercises have facts.
 The best set of a day is the one with the largest one-rep max. Days are the player's, in Europe/London as every date on a lift's
-page is. Today's own sets are left out, and the lines say "before today", so a record beaten a minute ago cannot make one false.
-Every line must fit slice 3's 70 characters. A fact is sent only when:
+page is. Today's own sets are left out. Every line must fit slice 3's 70 characters. A fact is sent only when:
 
-| Kind | True when | What the strip says (`WorkoutLogCopy`, Task 6) |
+| Kind | True when | What the strip says (`WorkoutLogCopy.history`) |
 |---|---|---|
-| `timesDone` | today is the 10th, 25th, 50th, 75th, 100th, or a later multiple of 50 | "Today is the 50th time you have done this." |
+| `timesDone` | today is the 10th, 25th, 50th, 75th, 100th, or a later multiple of 50 | "Today is the 50th day you have logged this." |
 | `yearAgo` | a day within 3 days of a year ago; `count` is 0 for the very day | "A year ago today your best here was 62.5 kg × 8." or "A year ago this week…" |
-| `risingRun` | the day's best rose at each of the last 3 or more | "Your best here has gone up 4 times running." |
-| `longGap` | 28 days or more since the last | "It is 43 days since you last did this." |
+| `longGap` | 28 days or more since the last | "It is 43 days since you last logged this." |
+| `risingRun` | the day's best rose at each of the last 3 or more | "Before today, your best here had gone up 4 times running." |
+| `fallingRun` | the day's best fell at each of the last 3 or more (`docs/product/2026-12-28-no-soft-landings.md`) | "Before today, your best here had gone down 3 times running." |
+| `lostSinceFirst` | last time's heaviest is below the first day's, 90 days or more after it | "Last time you lifted 7.5 kg less than when you first logged this." |
+| `lastTime` | it has been done before | "Last time your best here was 80 kg × 8." |
 | `bestSet` | 3 days or more on record | "Before today, your best here was 90 kg × 5, on 12 May." |
-| `addedSinceFirst` | the heaviest weight is above the first day's, and 90 days have passed | "Before today, you had added 22.5 kg since your first time." |
-| `firstTime` | 90 days ago or more | "You first did this on 3 March 2023, with 40 kg × 10." |
-| `lifetimeWeight` | 10,000 kg or more | "You have lifted 104 tonnes here so far." |
+| `addedSinceFirst` | last time's heaviest is above the first day's, 90 days or more after it | "Before today, you had added 22.5 kg since you first logged this." |
+| `firstTime` | 90 days ago or more | "You first logged this on 3 March 2023, with 40 kg × 10." |
+| `lifetimeWeight` | 10,000 kg or more, and not a pair of dumbbells | "Before today, you had lifted 104 tonnes here." |
 
 - [ ] Failing tests, one for each row at its edge and just short of it: 9 past days give `timesDone` 10 and 8 give none; 362 and
   368 days ago give `yearAgo` and 361 none; 28 days gives `longGap` and 27 none; no history gives `[]`; two workouts
@@ -475,9 +495,9 @@ public static func inReach(_ sets: [(templateID: String, title: String, weightKi
   One record keeps slice 2's tile: figure, words, name. More give a tile, "4 records", and under the tiles a list by lift in
   workout order: the name on its own line, then each record's words and figure. The page scrolls; nothing is cut. "4 sets beat
   last time" stays.
-- **Rest strip:** the facts of the **next** set's exercise go to slice 3's rule as `history:`, in Task 4's order, each a `RestLine`
-  of kind `.history` with the ID `history:<template ID>:<kind>`, so one shows once for that exercise. The rule already puts them
-  after the note and before a muscle fact, headed "Did you know?" as drawn. A kind this app does not know is left out.
+- **Rest strip:** the facts of the **next** set's exercise go to slice 3's rule as `history:`, in Task 4's order: the first that is true at
+  this rest and whose words have not been said, as one `RestLine` of kind `.history` with the ID `history:<template ID>`. The rule already
+  puts it after the note and before a muscle fact, headed "Did you know?" as drawn. A kind this app does not know is left out.
 - [ ] Failing tests: `inReach` with a mark of 104: 80 kg target 8 gives 80 × 10; target 7 gives nil; 105 kg target 1 gives nil;
   `FinishTile.tiles` for two lifts and four records (`.records(count: 4)`), one record, an old server's single best, and none; the
   strip's order with and without a note, and no line twice. Implement, compare, commit.
@@ -530,8 +550,5 @@ Nothing. The buzz as the light closes is worth a look on the day, with the rest 
   least help, and the most reps at one weight. No biggest set, which would have to count the body and show it. All sets of a lift
   are measured by one body weight, so that a weigh-in is never a record: the player's now on a page and in a workout, and the
   workout's own day's in the Log. A player with no weight has none. Nothing new is stored, and no XP changes.
-- **The rest road's line of history** is made on the phone from last time's sets and their day: a year ago, a gap of 28 days or
-  more, else last time's best. One a lift in a workout, with the ID `history:<template ID>`. Task 4's other five kinds need the
-  server's older sets and are still to come.
 - The XP bonus for a personal best: `pr-personal-record-bonus`, which can now find records.
 - Records for a player with no Hevy history: `sh-train-friends`.

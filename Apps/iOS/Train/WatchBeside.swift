@@ -82,7 +82,8 @@ final class WatchBeside {
     // MARK: - To the Watch
 
     private func follow() {
-        let inHand = store.workout?.id ?? run?.body?.runID
+        // Nor of a stretch, for which it has no page yet (`WorkoutInHand`).
+        let inHand = store.workout?.id ?? run?.body.flatMap { $0.stretches == nil ? $0.runID : nil }
         if inHand != workoutID {
             (workoutID, isTold, hasHelped, wasPaused, began, beatsAtSet) = (inHand, false, false, false, nil, nil)
             // It has been saved or thrown away, and the Watch may go.
@@ -106,7 +107,7 @@ final class WatchBeside {
     /// A tap on the grey heart.
     func askAgain() {
         guard hasHelped, link.state != .helping, link.state != .asking,
-              case .going(let state) = WorkoutInHand(store: store, run: run).standing else { return }
+              case .going(let state) = host.standing else { return }
         Task { [link] in await link.ask(state) }
     }
 

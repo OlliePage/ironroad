@@ -1,0 +1,61 @@
+{
+ "board": "50fd78b7b1a64fdb88e009622a6a52e0e4bc5f33fd75a6effb3d326fae078b13",
+ "source": "88c5b2e7475297760fa780344962957579d080ba3f77105586a007bcd19b601e",
+ "photo": "1588589c69c69f8ff19c0461968fe76e2fdf8dcdf79b3a359237f1310c0e859a",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "picture-left-xp-right": {
+   "verdict": "match",
+   "note": "Measured: the picture is 716 by 554 on this wider iPad (700 drawn) with 'Outdoor run' and the figures beneath; XP, skills and buttons at the right.",
+   "asked": "Left: a picture (about 700 × 554) with the kind of workout in yellow and its figures beneath. Right: the XP, the skills and the buttons."
+  },
+  "distance-is-asked": {
+   "verdict": "match",
+   "note": "Code: every letter typed is scored again at once, and until Save only (TrainRunFinish.swift, LiveRun; test \"What nothing measured is asked for, beginning at the distance that was set\"; testARunOnAnIPadHasItsDistanceTyped sees the XP change). These tests ran green on the M5 at 4b2bba648.",
+   "asked": "When nothing measured the distance the page asks \"How far did you go?\" and takes it typed. The pace and the XP follow what is typed, and it can be corrected before saving."
+  },
+  "xp-waiting": {
+   "verdict": "match",
+   "note": "Code: the total at 104 points, yellow, over \"XP waiting\" (RunFinishSizes, RunCopy.xpWaiting).",
+   "asked": "36,426 is the largest thing on the page (104-point letters, yellow) with \"XP waiting\" under it. Nothing has been paid yet."
+  },
+  "skills-each-a-bar": {
+   "verdict": "match",
+   "note": "Picture: icon, name, level in yellow, green bar and gain on each, nothing touching, old levels.",
+   "asked": "Each skill has its drawn picture, name, level in yellow, a green bar and its gain, for example \"+15,701\". No bar touches or crosses a picture. The levels are still the old ones before saving."
+  },
+  "three-buttons": {
+   "verdict": "match",
+   "note": "Code: SAVE WORKOUT, then Keep going and Discard side by side; none names the activity (WorkoutLogCopy).",
+   "asked": "SAVE WORKOUT with a yellow border, then \"Keep going\" and a red \"Discard\" beneath it, side by side. No button says run, row or ride."
+  },
+  "save-pours": {
+   "verdict": "match",
+   "note": "Code: the lifting finish's own WorkoutPourPlan: 0.3 s still, one skill at a time from the top at up to 1.2 s, a banner for each skill that rose, about 8 s at most (WorkoutPourPlanTests: theRowsPourFromTheTopDown, elevenSkillsStayShort). Here that is a banner for Endurance and then for Calves. Not filmed. These tests ran green on the M5 at 4b2bba648.",
+   "asked": "SAVE WORKOUT plays the lifting finish's own pour (Rush: pour-motion; RushUp: banner-motion). Photograph once a second to the end: gold squares fill one skill at a time from the top, a banner drops for Endurance and then for Calves, the two that rose, their levels turn green, and \"XP waiting\" has become \"XP\". The bars never all fill together."
+  },
+  "keep-going-returns": {
+   "verdict": "match",
+   "note": "Code: Finish is a pause, and Keep going is the same run from where it stood, with what was typed cleared (test \"Two minutes reading the finish, and Keep going, are a pause\"; testARunFromTheTileToTheChest). Discard asks once. These tests ran green on the M5 at 4b2bba648.",
+   "asked": "\"Keep going\" returns to the same run with the same time and distance. Discard asks once before it throws the run away."
+  },
+  "picture-of-the-place": {
+   "verdict": "match",
+   "note": "Picture: the drawn road with the runner, no invented route.",
+   "asked": "The picture is the drawn road with your runner. A finish map (whole loop in red, reached mountains red) is shown only for a real route; an iPad run has none, so the road stands where the board draws its map, and no route is ever invented."
+  },
+  "last-time-in-metres": {
+   "verdict": "match",
+   "note": "Code: the fourth figure is metres with a sign over \"Last time\", green with a plus, never seconds, and absent with no earlier one (tests \"Four figures, and nothing about sets\", \"With no run before it there is no Last time\"). These tests ran green on the M5 at 4b2bba648.",
+   "asked": "The fourth figure is the difference from last time in metres, green and signed, for example \"+58 m\" over \"Last time\". With no earlier run it is absent."
+  },
+  "chest-after": {
+   "verdict": "match",
+   "note": "Code: after the last bar the Kinetics card stands beside the chest over FORGE YOUR EFFORT, and OPEN THE CHEST comes after the forge (TrainRunFinish.swift). This photograph is of the page before saving. The approved spec's words, and the lead's decision of 28 December 2026: docs/superpowers/specs/2026-12-28-medal-ghosts-design.md, line 142, \"The order is now medal, XP, forge, chest.\"",
+   "asked": "After the last bar has filled, one drawn chest and \"OPEN THE CHEST\" take the place of the buttons."
+  }
+ }
+}

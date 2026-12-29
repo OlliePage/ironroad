@@ -175,6 +175,26 @@ private func names(_ holders: [MedalHolder]) -> [String] { holders.map { "\($0.m
         #expect(win([2_000]) == nil)
     }
 
+    @Test func fromGoldDownToSilver() throws {
+        let won = try #require(win([2_010, 2_020, 2_000, 2_005]))
+        #expect(won.medal == .silver && won.story == .downFrom(.gold))
+        #expect(MedalWords.story(won, kind: .running) == "Down from gold last time" && MedalWords.short(won, kind: .running) == "6 km, down from gold")
+    }
+
+    @Test func aRunWithNoMedalHasItsPlace() throws {
+        func standing(_ seconds: [Double]) -> MedalStanding? {
+            Medals(seconds.enumerated().map { effort("\($0)", day: $0, km: 6, seconds: $1) }, kind: .running).standing(ofWorkout: "\(seconds.count - 1)")
+        }
+        let fallen = try #require(standing([2_010, 2_020, 2_030, 2_100, 2_000, 2_050]))
+        #expect(MedalWords.place(fallen, kind: .running) == "5th of 6 at 6 km" && MedalWords.down(fallen) == "Down from gold last time")
+        let slowest = try #require(standing([2_010, 2_020, 2_030, 2_040, 2_050]))
+        #expect(MedalWords.place(slowest, kind: .running) == "Slowest of 5 at 6 km" && MedalWords.down(slowest) == "Down from 4th last time")
+        #expect(standing([2_000]).map { MedalWords.place($0, kind: .running) } == "Your first at 6 km")
+        // It has a medal, and the climb tells of that.
+        #expect(standing([2_010, 2_020, 2_000]) == nil)
+        #expect([1, 2, 3, 4, 11, 12, 21, 102, 113].map(MedalWords.figure) == ["1st", "2nd", "3rd", "4th", "11th", "12th", "21st", "102nd", "113th"])
+    }
+
     @Test func thirdOfThreeHeldNoMedal() throws {
         #expect(try #require(win([2_000, 2_010, 2_020, 1_990])).story == .upFrom(place: 3, medal: nil))
     }
@@ -206,7 +226,7 @@ private func names(_ holders: [MedalHolder]) -> [String] { holders.map { "\($0.m
             let seconds = metres * 0.335, you = metres / whole * width
             let theirs = [Medal.gold: 0.333, .silver: 0.338, .bronze: 0.341].mapValues { seconds / $0 }
             let placed = MarkerStack.place(theirs.map { StripMarker(id: $0, x: $1 / whole * width, gap: metres - $1) },
-                                           you: you, width: width, touching: 17)
+                                           you: you, width: width)
             #expect(placed.count == 3)
             for marker in placed {
                 let real = theirs[marker.id]!
@@ -226,13 +246,58 @@ private func names(_ holders: [MedalHolder]) -> [String] { holders.map { "\($0.m
 
     @Test func thoseWhoHaveFinishedDoNotHideEachOther() {
         let placed = MarkerStack.place([.init(id: "gold", x: 380, gap: -1_600), .init(id: "silver", x: 350, gap: -1_100)],
-                                       you: 285, width: 342, touching: 17)
+                                       you: 285, width: 342)
         #expect(placed == [.init(id: "silver", x: 342, lift: 0), .init(id: "gold", x: 342, lift: -12)])
     }
 
     @Test func theNearestStandsClosestToTheLine() {
         let placed = MarkerStack.place([.init(id: "far", x: 108, gap: -140), .init(id: "near", x: 101, gap: -20), .init(id: "behind", x: 96, gap: 70)],
-                                       you: 100, width: 342, touching: 17)
+                                       you: 100, width: 342)
         #expect(placed == [.init(id: "near", x: 101, lift: -12), .init(id: "behind", x: 96, lift: 12), .init(id: "far", x: 108, lift: -18)])
+    }
+
+    /// Board `MedalWatch`: gold 34 m in front, silver 30 m and bronze 67 m behind, on 164 points for 6 km.
+    @Test func onTheWristTheyStandALittleCloserToTheLine() {
+        let ghosts = [JourneyGhost(metres: 4_272, isMain: true, medal: .silver), JourneyGhost(metres: 4_336, isMain: false, medal: .gold),
+                      JourneyGhost(metres: 4_235, isMain: false, medal: .bronze)]
+        let strip = RunStrip(you: 4_302, ghosts: ghosts, plannedMetres: 6_000, stones: LevelStones(levels: [:]))
+        let places = strip.places(width: 164, by: .init(touching: 17, first: 10, each: 5))
+        #expect(places.map(\.id) == [.silver, .gold, .bronze])
+        #expect(places.map(\.lift) == [10, -10, 15])
+        #expect(strip.ghost == nil, "silver stands for whoever you race")
+    }
+
+    /// The iPhone's map, in points.
+    private let page = MarkerStack.Steps(touching: 20, first: 17, each: 11)
+
+    /// Board `MedalMap` at 4.35 km: gold a step up, silver one down and bronze two.
+    @Test func onThePageTheyStandWhereTheBoardHasThem() {
+        let placed = MarkerStack.place([PagePoint(x: 348.43, y: 153.86), PagePoint(x: 355.26, y: 146.87), PagePoint(x: 357.83, y: 141.73)],
+                                       gaps: [-29.4, 36, 74], you: PagePoint(x: 351.8, y: 151.1), by: page)
+        let board = [(348.43, 136.86), (355.26, 163.87), (357.83, 169.73)]
+        for (one, there) in zip(placed, board) { #expect(abs(one.x - there.0) < 0.01 && abs(one.y - there.1) < 0.01) }
+        let clear = [PagePoint(x: 40, y: 100), PagePoint(x: 100, y: 160)]
+        #expect(MarkerStack.place(clear, gaps: [-150, 45], you: PagePoint(x: 100, y: 100), by: page) == clear)
+    }
+
+    /// The road runs every way, down the page too, where a step up is a step back to you.
+    @Test func onNoRoadIsACoinHidden() {
+        let you = PagePoint(x: 0, y: 0)
+        var toYou = Double.infinity, apart = Double.infinity
+        for turn in stride(from: 0.0, to: 360, by: 30) {
+            let across = cos(turn / 180 * .pi), down = sin(turn / 180 * .pi)
+            for near in stride(from: 0.0, to: 60, by: 1) {
+                for further in stride(from: 0.0, to: 60, by: 3) {
+                    for side in [-1.0, 1] {
+                        let roads = [near, near + further].map { PagePoint(x: across * $0, y: down * $0) }
+                        let placed = MarkerStack.place(roads, gaps: [side * (near + 1), side * (near + further + 2)], you: you, by: page)
+                        toYou = min(toYou, placed[0].distance(to: you), placed[1].distance(to: you))
+                        apart = min(apart, placed[0].distance(to: placed[1]))
+                    }
+                }
+            }
+        }
+        // More than half your square, and enough of a coin's edge to see that there are two.
+        #expect(toYou > 11 && apart > 3.6, "\(toYou) from you, \(apart) from each other")
     }
 }

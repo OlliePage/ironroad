@@ -36,28 +36,32 @@ public struct SQLiteCollectionLogStore: CollectionLogStore {
     public func collectionLog(for user: UserID) async throws -> CollectionLogPayload {
         let (templates, statistics) = try await database.writer.read { db in
             (
-                try readLibrary(from: db),
+                try readLibrary(from: db, for: user),
                 try readStatistics(
                     epleyRepetitionDivisor: epleyRepetitionDivisor, from: db, for: user
                 )
             )
         }
         return CollectionLog.build(
-            templates: templates,
+            templates: templates.filter { statistics[$0.id] != nil || !ExerciseLibrary.replacedIDs.contains($0.id) },
             statistics: statistics,
             constants: constants
         )
     }
 }
 
-private func readLibrary(from db: Database) throws -> [CollectionLogTemplate] {
+/// Somebody else's custom exercises are left out, and out of the count of those
+/// that do not count (`SQLiteLiftRecordsStore.isVisibleTemplate`).
+private func readLibrary(from db: Database, for user: UserID) throws -> [CollectionLogTemplate] {
     let rows = try Row.fetchAll(
         db,
         sql: """
             SELECT id, title, primary_muscle_group, is_custom
             FROM exercise_template
+            WHERE \(SQLiteLiftRecordsStore.isVisibleTemplate)
             ORDER BY id
-            """
+            """,
+        arguments: SQLiteLiftRecordsStore.visibleTemplateArguments(for: user)
     )
     return rows.map { row in
         let id: String = row["id"]

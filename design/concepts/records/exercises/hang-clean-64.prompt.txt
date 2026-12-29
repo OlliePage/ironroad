@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-28
+subject: Hang Clean, Hevy template BD4E7E53
+status: in the app (AD-056)
+prompt: Caught high: the bar and arms of the front squat, on the legs of the clean and press with the knees a little bent.

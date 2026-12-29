@@ -61,6 +61,9 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         var doneBefore: Int?
         /// It joined with no figures, so its rest may still come with them.
         var awaitsRest: Bool?
+        /// The working sets this place had at START. Another exercise done in it takes them over, and taking a set out
+        /// does not lower them. Nil for one added on the day, and in an older draft.
+        var planned: Int?
 
         public init(id: UUID, templateID: String, title: String, notes: String?, supersetID: Int?, restSeconds: Int,
                     rows: [SetRow]) {
@@ -77,6 +80,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         /// How far it is in its superset.
         var round: Int { loggedCount + (doneBefore ?? 0) }
         var firstLeft: SetRow? { rows.first { $0.loggedAt == nil } }
+        var workingSets: Int { rows.count { !$0.set.isWarmUp } }
+        var workingSetsDone: Int { rows.count { $0.loggedAt != nil && !$0.set.isWarmUp } }
         /// Nothing in it is left to do, and something was done. One with no
         /// sets at all is not finished.
         public var isFinished: Bool { firstLeft == nil && loggedCount > 0 }
@@ -131,6 +136,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
 
     public let id: UUID
     public let routineID: String?
+    /// The plan it was started from. Optional, as older drafts have none.
+    public let planID: String?
     public let title: String
     public let startedAt: Date
     /// What this routine paid last time.
@@ -159,21 +166,26 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     /// The line for the rest that is running (`chooseRestLine`).
     public internal(set) var restLine: RestLine?
     /// Every line this workout has shown, by its ID, so that none comes twice.
+    /// One of the player's past is here by its words too.
     public internal(set) var linesShown: [String]?
     /// The records already said, by set and kind, with their figures. Optional,
     /// as a draft of an earlier version has none.
     var announced: [String: Double]?
     public var figures: TrainFiguresPayload
-    /// The XP figure on screen, which never falls because of a sum done again.
+    /// The XP figure on screen. It falls when what the workout pays falls. Only the sum of a lift never done before,
+    /// opened again, is not lost but waited for (`LiveWorkoutStore.change`).
     public var shownXP: Double
     /// The exercises that joined on the day and whose figures have not come from
     /// the server. Optional, as older drafts have none.
     public internal(set) var unpriced: Set<String>?
+    /// The exercises planned at START and since taken out, which are left out all the same. Optional, as older drafts have none.
+    var takenOut: [LeftOutLift]?
     public var finishedAt: Date? { didSet { if finishedAt != nil { (hold, reopened) = (nil, nil) } } }
 
     public init(_ start: TrainStartPayload, id: UUID, at: Date, makeID: () -> UUID = UUID.init) {
         self.id = id
         routineID = start.routineID.isEmpty ? nil : start.routineID
+        planID = start.planID
         title = start.title
         startedAt = at
         lastXP = start.lastXP
@@ -182,7 +194,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         blocks = start.exercises.map { exercise in
             let known = start.figures.exercises.first { $0.templateID == exercise.templateID }
             let isDistance = known?.entryKind == .distance
-            return Block(
+            var block = Block(
                 id: makeID(), templateID: exercise.templateID, title: exercise.title, notes: exercise.notes,
                 supersetID: exercise.supersetID, restSeconds: exercise.restSeconds ?? Self.usualRest,
                 rows: exercise.targets.enumerated().map { index, planned in
@@ -197,6 +209,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
                     return SetRow(id: makeID(), target: target,
                                   set: target.with { $0.distanceMetres = metres; $0.durationSeconds = nil }.possible)
                 })
+            block.planned = block.workingSets
+            return block
         }
         front = blocks.first?.id
     }
@@ -242,10 +256,37 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
 
     /// The sets done, as the exercises' own lines count them: warm-ups only
     /// where there is nothing else.
-    public var setsDone: Int {
-        let done = blocks.flatMap(\.rows).filter { $0.loggedAt != nil }
-        let working = done.count { !$0.set.isWarmUp }
+    public var setsDone: Int { Self.countedSets(blocks.flatMap(\.rows).filter { $0.loggedAt != nil }.map(\.set)) }
+
+    static func countedSets(_ done: [LoggedSet]) -> Int {
+        let working = done.count { !$0.isWarmUp }
         return working == 0 ? done.count : working
+    }
+
+    /// Those and the ones left out.
+    public var setsPlanned: Int { setsDone + leftOut.reduce(0) { $0 + $1.sets } }
+
+    /// What was planned at START, or put on the page since, and is not done, by exercise. An exercise or a set the player
+    /// took out was planned as much as one they never came to.
+    public var leftOut: [LeftOutLift] {
+        var order: [String] = [], found: [String: (title: String, done: Int, onPage: Int, planned: Int)] = [:]
+        func add(_ id: String, _ title: String, done: Int, onPage: Int, planned: Int) {
+            guard let known = found[id] else {
+                order.append(id)
+                found[id] = (title, done, onPage, planned)
+                return
+            }
+            found[id] = (known.title, known.done + done, known.onPage + onPage, known.planned + planned)
+        }
+        for block in blocks {
+            add(block.templateID, block.title, done: block.workingSetsDone, onPage: block.workingSets, planned: block.planned ?? 0)
+        }
+        for lift in takenOut ?? [] { add(lift.templateID, lift.title, done: 0, onPage: 0, planned: lift.planned) }
+        return order.compactMap { id in
+            guard let lift = found[id] else { return nil }
+            let left = LeftOutLift(templateID: id, title: lift.title, done: lift.done, planned: max(lift.onPage, lift.planned))
+            return left.sets > 0 ? left : nil
+        }
     }
 
     var lastLoggedAt: Date? { blocks.flatMap(\.rows).compactMap(\.loggedAt).max() }
@@ -534,9 +575,11 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
                                               supersetID: block.supersetID, sets: sets)
         }
         guard !exercises.isEmpty else { return nil }
+        let leftOut = leftOut
         return LoggedWorkoutSubmission(
             schemaVersion: LoggedWorkouts.schemaVersion, id: id.uuidString.lowercased(), routineID: routineID, title: title,
-            startedAt: startedAt(finishedAt: finishedAt), endedAt: endedAt(finishedAt: finishedAt), keepBoth: keepBoth, exercises: exercises)
+            startedAt: startedAt(finishedAt: finishedAt), endedAt: endedAt(finishedAt: finishedAt), keepBoth: keepBoth, exercises: exercises,
+            planID: planID, leftOut: leftOut.isEmpty ? nil : Array(leftOut.prefix(LoggedWorkoutLimits.exercises)))
     }
 }
 

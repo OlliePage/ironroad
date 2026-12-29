@@ -158,7 +158,8 @@ The rosette takes the place of the set's number. On a failure or drop set the le
 rosette takes the tick's place, so neither fact is lost.
 
 **Quiet rules.** One thing at a time. Nothing covers the current set. No response to a warm-up
-beyond its XP. After a set that falls short, only its XP. Never urge a heavy single. Sound follows
+beyond its XP. A set that falls short of last time's says by how much, in amber: "−1 rep"
+([no soft landings](../../product/2026-12-28-no-soft-landings.md)). Never urge a heavy single. Sound follows
 the existing Sound switch, which is off by default.
 
 ## Levels wait until the workout is saved
@@ -166,9 +167,11 @@ the existing Sound switch, which is off by default.
 **Ollie:** during the workout XP only gathers; levels land once it is submitted, because a player
 may discard it and nobody should have a level taken back.
 
-- During a workout, every total is a preview and says so by being called XP waiting at the finish. A live figure never
-  ticks down: a heavier set can lower what a lift's earlier sets pay, and a run pays less as it slows, so the figure holds
-  and the finish shows the true total.
+- During a workout, every total is a preview and says so by being called XP waiting at the finish. A live figure falls
+  when what the workout pays falls: a heavier set can lower what a lift's earlier sets pay, and a run pays less as the player
+  slows or stands. What a set cost is shown as what one brings is. A run's level is ahead again when its XP is lost. Nothing is
+  lost, and so nothing falls, while the sum of a first-time lift is only being done again, for ten seconds with no new metres,
+  or while a machine is out of reach (28 December 2026, [no soft landings](../../product/2026-12-28-no-soft-landings.md)).
 - **A lift done for the first time** has no history to judge effort by, so each set's figure would move with the next one.
   **Ollie** chose: each set ticks and flashes, marked as a first time, and one sum arrives when the last planned set is
   logged or another exercise is opened.

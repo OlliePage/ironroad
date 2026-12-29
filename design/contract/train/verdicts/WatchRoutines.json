@@ -1,0 +1,61 @@
+{
+ "board": "b2c72a865bb9ba853de5eaaf86c24ea6ea1f5c8d18f71ccc4839414ac3b9dc7c",
+ "source": "0c5e2af453a5ac42614434d56f50dba717acd9d6f52670b2dcdb8aa61be84992",
+ "photo": "de4160c965528ddac7e1ff05165f3a4ee2acf98d6be44f25bb32b9cdf3f8b81d",
+ "commit": "eea754530",
+ "builtBy": "the builder of lifting from the Watch",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "heading": {
+   "verdict": "match",
+   "note": "\"Routines\" in gold at 23 points, at the top left.",
+   "asked": "The heading reads \"Routines\" in gold at the top left, just below the level of the clock."
+  },
+  "card-order": {
+   "verdict": "match",
+   "note": "Picture: one card across for each, picture at the left, then name, exercises, and the XP or \"New\".",
+   "asked": "Each routine is one card across the screen (194 by 66 points): exercise picture on the left; on the right the name, then \"5 exercises\", then the XP or \"New\"."
+  },
+  "xp-says-xp": {
+   "verdict": "match",
+   "note": "\"12,627 XP\", with its letters always.",
+   "asked": "The figure on a card says what it is: \"12,627 XP\" in yellow, never a bare number."
+  },
+  "card-art": {
+   "verdict": "match",
+   "note": "Picture: the app's own figures with the worked muscle in red in a dark frame. They were smaller than drawn; mended in WatchTrainStyle.swift (1c4f258d8), so a new photograph is due.",
+   "asked": "Each card shows the app's own drawn figure doing the routine's first exercise, with the worked muscle in red, in a dark inset frame. No plain icon or empty square for these four."
+  },
+  "stone-and-bronze": {
+   "verdict": "match",
+   "note": "Picture: dark cracked stone, brown cards with thin bronze edges, the first brighter and thicker.",
+   "asked": "The page sits on dark cracked stone and the cards are brown with thin bronze edges, the first card's edge brighter and thicker. It is not plain black with flat boxes."
+  },
+  "names-wrap": {
+   "verdict": "match",
+   "note": "A name of more than 13 letters is set at 17 points on two lines, whole.",
+   "asked": "\"Day 1: Upper (Strength)\" takes two lines in slightly smaller type, whole, with no dots and nothing cut."
+  },
+  "refresh-button": {
+   "verdict": "match",
+   "note": "Picture: the round button with two curved arrows at the bottom right, the list fading beneath. Its arrows were larger than drawn; mended in 7c787c60c.",
+   "asked": "A round button (38 points) with two curved arrows floats at the bottom right over the list, which fades to dark beneath it."
+  },
+  "reads-on-opening": {
+   "verdict": "match",
+   "note": "The list is asked for each time the page opens, and the one it had stays until the answer comes.",
+   "asked": "A routine made on the iPhone or iPad is already in the list the next time the page opens, without pressing refresh."
+  },
+  "old-list-stays": {
+   "verdict": "match",
+   "note": "An answer that does not come leaves the list as it was, and the five first routines are kept whole on the Watch, so they start with no signal. WatchTrainTests has it.",
+   "asked": "With no signal, pressing refresh leaves the last list in place and a routine can still be started."
+  },
+  "card-starts": {
+   "verdict": "match",
+   "note": "A card starts its routine.",
+   "asked": "Tapping a card leads to starting that routine."
+  }
+ }
+}

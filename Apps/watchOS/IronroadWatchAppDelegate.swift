@@ -98,7 +98,7 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
                 userInfo, categoryIdentifier: categoryIdentifier
             )
             return handled ? .newData : .noData
-        case .bonusWeekend, .planNudge:
+        case .bonusWeekend, .planNudge, .visitor:
             return .noData
         case .outcome:
             // Nobody taps a silent push, whether the app is active or the wrist is down.
@@ -118,12 +118,14 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         guard !WatchCelebrationOutcomeProof.isRequested && !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { completionHandler([]); return }
         #endif
         if TrainAlert.categories.contains(notification.request.content.categoryIdentifier) {
-            // The rest's or the run's own page is in front, and it taps the wrist.
-            completionHandler([])
+            // Once, by whichever knows of it: the page in front, or else this notice.
+            let isTapped = Self.train?.taps(for: notification.request.content.categoryIdentifier, at: Date()) ?? true
+            completionHandler(isTapped ? [] : [.banner, .list, .sound])
             return
         }
         if notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory
             || notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.bonusWeekend.rawValue
+            || notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.visitorArrival.rawValue
             || notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.planNudge.rawValue {
             completionHandler([.banner, .list])
             return
@@ -171,7 +173,13 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         if response.notification.request.content.categoryIdentifier
             == WorkoutOutcomeCategoryIdentifier.planNudge.rawValue {
             completionHandler()
-            Task { @MainActor in WatchForecastNudgeSelection.shared.receive() }
+            Task { @MainActor in WatchNoticePageSelection.shared.receive(.forecastToday) }
+            return
+        }
+        if response.notification.request.content.categoryIdentifier
+            == WorkoutOutcomeCategoryIdentifier.visitorArrival.rawValue {
+            completionHandler()
+            Task { @MainActor in WatchNoticePageSelection.shared.receive(.tab(.quests)) }
             return
         }
         if response.notification.request.content.categoryIdentifier

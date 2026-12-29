@@ -46,8 +46,9 @@ struct LiveWorkoutStoreTests {
                     return answer(404, Data(#"{"error":{"code":"routine_not_found","message":"No."}}"#.utf8))
                 case .answers, .gone: break
                 }
-                return answer(200, url.path == "/train" ? try APIJSONCoding.encode(LiveWorkoutStoreTests.home)
-                    : try APIJSONCoding.encode(LiveWorkoutStoreTests.start(url.lastPathComponent, version: version)))
+                if url.path == "/train" { return answer(200, try APIJSONCoding.encode(LiveWorkoutStoreTests.home)) }
+                let id = url.lastPathComponent, start = LiveWorkoutStoreTests.start("push-a", version: version, plan: url.path.contains("/plans/") ? id : nil)
+                return answer(200, try APIJSONCoding.encode(start.planID == nil ? LiveWorkoutStoreTests.start(id, version: version) : start))
             })
         }
 
@@ -77,8 +78,9 @@ struct LiveWorkoutStoreTests {
     ])
 
     /// A lift with a best, one never done before, a hold and a run.
-    nonisolated private static func start(_ routineID: String, version: Int = 9) -> TrainStartPayload {
-        let lift = LoggedSet(kind: "normal", weightKilograms: 80, repetitions: 8)
+    /// A plan of it is 5 kg heavier for the day.
+    nonisolated private static func start(_ routineID: String, version: Int = 9, plan: String? = nil) -> TrainStartPayload {
+        let lift = LoggedSet(kind: "normal", weightKilograms: plan == nil ? 80 : 85, repetitions: 8)
         func figures(_ id: String, _ kind: LiftEntryKind, _ skill: Skill, best: Double?,
                      activity: TrainExerciseFigures.Activity? = nil) -> TrainExerciseFigures {
             TrainExerciseFigures(templateID: id, title: id, entryKind: kind, activity: activity,
@@ -101,7 +103,7 @@ struct LiveWorkoutStoreTests {
                     figures("press", .weighted, .chest, best: 100), figures("fly", .weighted, .chest, best: nil),
                     figures("hold", .timed, .core, best: 80),
                     figures("run", .distance, .quads, best: nil, activity: .init(type: .running, countsDistance: true)),
-                ]), lastXP: 4_000)
+                ]), lastXP: 4_000, planID: plan)
     }
 
     private func started(_ device: Device) async throws -> LiveWorkoutStore {
@@ -304,7 +306,20 @@ struct LiveWorkoutStoreTests {
         #expect(store.strip == [])
     }
 
-    @Test("The figure on screen never falls by a sum done again, only by the player taking something back")
+    @Test("A lap so slow that the run pays less brings the figure on screen down, and says by how much")
+    func itFalls() async throws {
+        let device = Device(), store = try await started(device), run = try block(store, 3).id
+        store.log(.repetitions(8))
+        store.change { $0.bringForward(run) }
+        store.log(.distance(metres: 400, seconds: 90))
+        let fast = try #require(store.workout?.shownXP)
+        store.log(.distance(metres: 100, seconds: 200))
+        let shown = try #require(store.workout?.shownXP), hit = try #require(store.hit), second = try row(store, 3, 1)
+        #expect(shown == store.reading?.total && shown < fast)
+        #expect(hit.row == second && hit.total == fast && abs(hit.gain - (shown - fast)) < 0.001)
+    }
+
+    @Test("A sum that is only done again is not lost, and what the player takes back is")
     func shownXP() async throws {
         let device = Device(), store = try await started(device)
         let press = try block(store, 0).id, fly = try block(store, 1).id
@@ -528,6 +543,24 @@ struct LiveWorkoutStoreTests {
         await #expect(throws: SkillsAPIError.self) { try await store.start(routineID: "push-a") }
     }
 
+    @Test("Today's plan starts with no signal, with the day's own weights, and the finished workout names it")
+    func aPlanStartsWithNoSignal() async throws {
+        let device = Device(), before = device.store()
+        await before.read(routineID: "push-a")
+        let read = await before.read(.plan("plan-1"))
+        #expect(read?.planID == "plan-1")
+        device.server = .noSignal
+        let store = device.store()
+        try await store.start(.plan("plan-1"))
+        #expect(store.workout?.planID == "plan-1")
+        #expect(store.workout?.blocks.first?.rows.first?.set.weightKilograms == 85)
+        #expect(try device.draft().body.planID == "plan-1")
+        // The routine by itself is still as it is kept.
+        store.discard()
+        try await store.start(routineID: "push-a")
+        #expect(store.workout?.planID == nil && store.workout?.blocks.first?.rows.first?.set.weightKilograms == 80)
+    }
+
     @Test("On a weak signal START soon goes by what was kept, and waits longer only with nothing kept")
     func weakSignal() async throws {
         let device = Device(), store = device.store()
@@ -607,13 +640,14 @@ struct LiveWorkoutStoreTests {
         #expect(try files.unsent(scope: "one").workouts == [asked])
         #expect(try files.unsent(scope: "two").workouts == [])
         // One of a newer app is told of (`SaveWorkoutTests.unreadable`) and not touched.
-        let newer = try #require(device.kept.first).deletingLastPathComponent().appendingPathComponent("unsent-new.json")
+        let newer = try #require(device.kept.first { $0.lastPathComponent.hasPrefix("unsent-") }).deletingLastPathComponent()
+            .appendingPathComponent("unsent-new.json")
         try Data(#"{"schemaVersion":2}"#.utf8).write(to: newer)
         #expect(try files.unsent(scope: "one").workouts == [asked])
         #expect(FileManager.default.fileExists(atPath: newer.path))
     }
 
-    @Test("None of it goes into a backup")
+    @Test("None of it goes into a backup while it is in hand")
     func noBackup() async throws {
         let device = Device()
         _ = try await started(device)
@@ -621,6 +655,9 @@ struct LiveWorkoutStoreTests {
         #expect(try folder.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)
         // The account's name is not the folder's.
         #expect(folder.lastPathComponent.count == 64)
+        let other = device.folder.appendingPathExtension("other")
+        try FileManager.default.restoreBackup(of: device.folder, to: other)
+        #expect(try FileManager.default.subpathsOfDirectory(atPath: other.path).isEmpty)
     }
 
     // MARK: - Switched off
@@ -648,5 +685,18 @@ struct LiveWorkoutStoreTests {
         store.load()
         #expect(store.workout == going && store.reading == nil && store.strip == [])
         #expect(try contents() == before)
+    }
+}
+
+extension FileManager {
+    /// What an iPhone filled from a backup of `folder` has: all that iOS was not told to leave out.
+    func restoreBackup(of folder: URL, to other: URL) throws {
+        try createDirectory(at: other, withIntermediateDirectories: true)
+        for item in try contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isExcludedFromBackupKey, .isDirectoryKey]) {
+            let values = try item.resourceValues(forKeys: [.isExcludedFromBackupKey, .isDirectoryKey])
+            guard values.isExcludedFromBackup != true else { continue }
+            let copy = other.appendingPathComponent(item.lastPathComponent)
+            if values.isDirectory == true { try restoreBackup(of: item, to: copy) } else { try copyItem(at: item, to: copy) }
+        }
     }
 }

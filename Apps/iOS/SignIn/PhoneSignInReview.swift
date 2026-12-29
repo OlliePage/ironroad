@@ -33,7 +33,8 @@ extension PhoneSignIn.Services {
             return PhoneSignIn.Services(
                 askApple: { _ in AppleNote(identityToken: "review-note", user: "review-user") },
                 hasLeftApple: { _ in false },
-                post: { _ in { path, _, _ in await server.answer(path) } })
+                post: { _ in { path, _, _ in await server.answer(path) } },
+                canBeDeleted: { _, _ in true })
         }
 
         private actor ReviewServer {
@@ -52,6 +53,8 @@ extension PhoneSignIn.Services {
                     return (200, Data((#"{"schemaVersion":1,"status":"signedIn","accountTag":""# + tag
                         + #"","readKey":"irk1_review-read","appWriteKey":"irk1_review-write","#
                         + #""notificationWriteKey":"irk1_review-notice"}"#).utf8))
+                case "/account/delete":
+                    return (202, Data(#"{"schemaVersion":1,"status":"deleting","appleHasForgotten":false}"#.utf8))
                 default:
                     return (204, Data())
                 }

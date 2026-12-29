@@ -1,0 +1,10 @@
+{
+ "name-whole": {
+  "verdict": "match",
+  "note": "The tile is never narrower than the longest word. A name too long to stand beside the rosette goes under it."
+ },
+ "gone-without": {
+  "verdict": "match",
+  "note": "With no record sent there are the two tiles alone, at the sizes of PadTrainRoutines."
+ }
+}

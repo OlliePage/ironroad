@@ -194,6 +194,8 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
             """, arguments: [user.rawValue, user.rawValue]) == true)
         let baseAwards = try readBaseEarnedXP(workoutID: workoutID, for: user, from: db)
         let bonusAwards = try readStoredMuscleMemoryXP(workoutID: workoutID, for: user, from: db)
+        // Only of the skills that rose: a level climbed back to is not a new one.
+        let bests = Dictionary(uniqueKeysWithValues: zip(beforeTotals, afterTotals).filter { $1.level > $0.level }.map { ($0.0.skill, $0.0.peakLevel) })
         var awards: [WorkoutOutcomeSkillAward] = []
         var totalXP = 0.0
         var traceTotalXP = 0.0
@@ -226,7 +228,7 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                     skill: skill, xpAwarded: awardedXP,
                     totalXPBefore: before.total, totalXPAfter: after.total,
                     levelBefore: before.level, levelAfter: after.level,
-                    muscleMemoryBonusXP: terminalEnergy.multiplier.applying(to: bonusXP)
+                    muscleMemoryBonusXP: terminalEnergy.multiplier.applying(to: bonusXP), bestLevelBefore: bests[skill]
                 ))
             }
         }
@@ -409,11 +411,11 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
         )
         try trigger(.afterReceipt)
 
-        guard let stored = try readStoredWorkoutOutcome(eventID: shell.eventID, for: user, from: db) else {
+        guard let stored = try readStoredWorkoutOutcome(eventID: shell.eventID, for: user, from: db, bests: bests) else {
             throw SQLiteWorkoutOutcomeFinalizerError.invalidEvent(workoutID: workoutID)
         }
         let levelNotices = try LevelUpNotificationContent.notices(for: stored)
-        try insertWorkoutLevelUpNotices(levelNotices, finalizedAt: finalizedAt,
+        try insertWorkoutLevelUpNotices(levelNotices, bests: bests, finalizedAt: finalizedAt,
             deliveryCreationEnabled: deliveryCreationEnabled && preferences.levelUps,
             deliveryIDGenerator: deliveryIDGenerator, apnsIDGenerator: apnsIDGenerator, in: db, for: user)
 
@@ -607,7 +609,8 @@ private func storedSource(
 func readStoredWorkoutOutcome(
     eventID: String,
     for user: UserID,
-    from db: Database
+    from db: Database,
+    bests knownBests: [Skill: Int]? = nil
 ) throws -> WorkoutOutcomePayload? {
     guard let row = try Row.fetchOne(
         db,
@@ -699,6 +702,8 @@ func readStoredWorkoutOutcome(
             """,
         arguments: [eventID, user.rawValue]
     )
+    // Kept with the notice of each raised skill, which the finalizer has yet to write when it reads its own receipt.
+    let bests = try knownBests ?? readLevelBestsBefore(eventID: eventID, for: user, from: db)
     let awards = try awardRows.map { awardRow in
         guard let skill = Skill(rawValue: awardRow["skill"] as String) else {
             throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(
@@ -712,7 +717,7 @@ func readStoredWorkoutOutcome(
             totalXPAfter: awardRow["total_xp_after"],
             levelBefore: awardRow["level_before"],
             levelAfter: awardRow["level_after"],
-            muscleMemoryBonusXP: awardRow["muscle_memory_bonus_xp"]
+            muscleMemoryBonusXP: awardRow["muscle_memory_bonus_xp"], bestLevelBefore: bests[skill]
         )
     }
     let finalizedAt: Double = row["finalized_at"]
@@ -768,7 +773,8 @@ func readStoredWorkoutOutcome(
         kinetics: try readKineticsReceipt(workoutID: row["source_workout_id"], in: db, for: user),
         bonusWeekend: try readBonusWeekend(workoutID: row["source_workout_id"], in: db, for: user),
         comeback: try readComeback(sourceID: row["source_workout_id"], in: db, for: user),
-        petWins: try readAcceptedWorkoutPetWins(workoutID: row["source_workout_id"], for: user, from: db)
+        petWins: try readAcceptedWorkoutPetWins(workoutID: row["source_workout_id"], for: user, from: db),
+        brokenGear: try readBrokenGear(workoutID: row["source_workout_id"], in: db, for: user)
     )
     do {
         return try outcome.validated()
@@ -784,10 +790,16 @@ func readStoredWorkoutOutcome(
 /// therefore expose the same causal evidence after retries and soft deletion,
 /// without re-rolling or inferring a win from current collection differences.
 /// Called only by the terminal outcome reader, never for pending shells.
+///
+/// A run, ride or row inside the workout is paid under an id of its own and has
+/// no result of its own, so a pet it won is named here. One that Apple Health
+/// had sent first (`linked`) was announced then, as `readActivitiesForNotice` has it.
 private func readAcceptedWorkoutPetWins(workoutID: String, for user: UserID, from db: Database) throws -> [Skill] {
     let values = try String.fetchAll(db, sql: """
-        SELECT skill FROM skill_pet WHERE user_id = ? AND source_workout_id = ?
-        """, arguments: [user.rawValue, workoutID])
+        SELECT skill FROM skill_pet WHERE user_id = ? AND (source_workout_id = ? OR source_workout_id IN (
+            SELECT activity_id FROM activity_record
+            WHERE user_id = ? AND source = 'hevy' AND source_workout_id = ? AND link_state IN ('founding', 'separated')))
+        """, arguments: [user.rawValue, workoutID, user.rawValue, workoutID])
     let skills = try values.map { raw -> Skill in
         guard let skill = Skill(rawValue: raw) else {
             throw SQLiteWorkoutOutcomeFinalizerError.invalidEvent(workoutID: workoutID)

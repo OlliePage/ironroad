@@ -1,0 +1,71 @@
+{
+ "board": "bcfac35ea4a68192a5d4a5736f73f8ae8faea3c3444a4d8675afc6c80a576a31",
+ "source": "c4fc9604baa9eb85d48e69bd56a80582261a69123cb5462f7f6844a6db0be963",
+ "photo": "6320c02cb1ee3b50add1b50d01384ce879485ca344a64fa4c18d358fd51436e7",
+ "commit": "eea754530",
+ "builtBy": "race builder",
+ "checkedBy": "independent checker of the race and its medals",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "badge": {
+   "verdict": "match",
+   "note": "\"Last time +14 m\". GhostRaceTests.theGapHasItsSign.",
+   "asked": "A dark badge over the ghost's head reads \"Last time\" in pale blue with \"+14 m\" in green beside it, in 20-point letters. It is the name chosen before the run, whole however long, and the gap counts live. The gap is not repeated on the chart."
+  },
+  "xp-line": {
+   "verdict": "match",
+   "note": "As asked. The total falls as the run's worth does: RunDistanceTests.falls.",
+   "asked": "Just under the scene, \"25,377 XP\" is in gold at the left and \"62 in 820 m\" in green at the right, on one line. The XP climbs as you run and falls when the run pays less, as when you stand still."
+  },
+  "stride": {
+   "verdict": "match",
+   "note": "Twelve drawings to 2.2 m, 0.65 s at 4:55: JourneyFrameTests.aStrideTakesItsOwnLengthOfRoad and aGhostBesideYouIsOutOfStep. Not filmed.",
+   "asked": "Photograph at 0, 110, 220, 330, 440 and 550 ms. Each picture shows different arms and legs, one full stride taking about 0.66 seconds. The foot on the ground moves back with the road and does not slide, and the ghost is out of step with you."
+  },
+  "scene": {
+   "verdict": "match",
+   "note": "As asked. The sun is out of sight at this place, because it goes by with the hills.",
+   "asked": "A painted scene fills the full width of the top 318 of the screen: mountains and a low sun, a stone wall, grass and a stony brown road, ending in a thin bronze line. It is painted pixel art, not flat colour or a gradient."
+  },
+  "you": {
+   "verdict": "match",
+   "note": "In the middle, both feet at the road.",
+   "asked": "Your runner is a full-colour pixel figure about 144 by 112 in the middle of the scene, both feet level with the road, and stays in that place all run while the ghost moves around it."
+  },
+  "ghost": {
+   "verdict": "match",
+   "note": "As asked, one drawing out of step.",
+   "asked": "The ghost is the same running figure, in pale grey-blue and see-through, just behind you to the left. It is drawn as a person and stands on the same road."
+  },
+  "strip": {
+   "verdict": "match",
+   "note": "As asked, the rings 32 across.",
+   "asked": "One strip shows the whole run: gold up to your gold square, dark after it, a tick at each kilometre and an amber flag at the end. The level already reached is a drawn calf in a green ring; the one ahead is a drawn winged shoe in a brown ring, both about 32 across."
+  },
+  "distance": {
+   "verdict": "match",
+   "note": "57 tall.",
+   "asked": "The distance \"4.18\" is the biggest thing on the screen, in gold 92-point letters (figures about 58 tall) at the left, with a small \"km\" after it."
+  },
+  "figures": {
+   "verdict": "differs",
+   "note": "Places, sizes and colours as asked, but the pace reads 5:03 and not 4:55. The page is right: it tells the last thirty seconds of the example race. The example is mended for the next build (baa9f570a).",
+   "asked": "Below are three equal figures in 36-point letters with small muted words beneath: 23:28 \"Time\", 4:55 \"Pace /km\", 5:26 \"Km 4\". Pace and the last kilometre are green when as fast as the ghost and amber when slower; time stays cream."
+  },
+  "chart": {
+   "verdict": "match",
+   "note": "As asked, 357 wide.",
+   "asked": "A chart about 358 by 152 shows the whole run as a curving line: amber and filled below a dotted line while behind, green and filled above it when in front, with a gold square at now. Beneath it: \"Last time, 5:38 /km\"."
+  },
+  "controls": {
+   "verdict": "match",
+   "note": "As asked.",
+   "asked": "A small switch is at the top right of the scene, road first and \"12\" last, with the road part filled brown. At the foot are two equal buttons 60 high: plain \"Pause\" at the left, gold-edged \"FINISH\" at the right."
+  },
+  "heart": {
+   "verdict": "differs",
+   "note": "Picture: the heart is 29 across for 46. Mended after this photograph (93c61c5d0); RunMap of c34e4e720 has it at its size. The beats and the five bars are as drawn.",
+   "asked": "Right of the distance is a drawn red heart about 46 across with the heart rate in cream 62-point letters. Beneath are five bars side by side, taller the longer you have been in that zone, with the current zone in full colour and the others dimmed."
+  }
+ }
+}

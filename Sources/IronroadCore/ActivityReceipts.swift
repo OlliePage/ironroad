@@ -10,14 +10,14 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
     case measured, estimated
     case recordedInHevy, recordedInHealth, recordedInBoth
     case recordedInIronroad, recordedInIronroadAndHealth
-    case hevy, appleHealth
+    case ironroad, hevy, appleHealth
     case revisedLinked, revisedConfirmedSame, revisedSeparated, revisedCorrection, revisedAfterDeletion
-    case revisedFullerReading
+    case revisedFullerReading, revisedAfterDataDeletion, deletedByPlayer
     case questionPrompt, questionDetail, questionDetailIronroad, questionDetailTwoApps, answerSame, answerSeparate
     case findsPending, findsSealed, noFinds
     case time, totalTime, distance, averageSpeed, averagePace, averagePower
     case workingTitle, workingTotal, energyMultiplier, fromHeartRate, flexibilityCurve
-    case levelsHeldBefore, neglectBonus, energyLeavesHealthAlone, figuresRounded
+    case levelsHeldBefore, neglectBonus, gearWornThen, energyLeavesHealthAlone, figuresRounded
     case fromThisActivity
 
     public var message: String {
@@ -29,6 +29,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
         case .recordedInBoth: "Recorded in Hevy and Apple Health, and counted once"
         case .recordedInIronroad: "Recorded in Ironroad"
         case .recordedInIronroadAndHealth: "Recorded in Ironroad and Apple Health, and counted once"
+        case .ironroad: "Ironroad"
         case .hevy: "Hevy"
         case .appleHealth: "Apple Health"
         case .revisedLinked: "Updated when the other app's recording of this activity arrived"
@@ -37,6 +38,8 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
         case .revisedCorrection: "Corrected once under the activity rules introduced in September 2026"
         case .revisedAfterDeletion: "Updated when you deleted an earlier recording that day"
         case .revisedFullerReading: "Updated when a fuller Apple Health reading arrived"
+        case .revisedAfterDataDeletion: "Updated when you deleted the other app's recording"
+        case .deletedByPlayer: "You deleted this from your Ironroad record"
         case .questionPrompt: "Same activity?"
         case .questionDetail: "Hevy and Apple Health both recorded something like this. It counts once until you choose."
         case .questionDetailIronroad: "Ironroad and Apple Health both recorded something like this. It counts once until you choose."
@@ -60,6 +63,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
         case .levelsHeldBefore: "Levels are the ones you held just before this activity."
         case .neglectBonus:
             "A muscle more than 10 levels below your lifting average earns a neglect bonus until it closes the gap."
+        case .gearWornThen: "Gear counts as you wore it when this activity arrived."
         case .energyLeavesHealthAlone: "Energy does not change XP from Apple Health."
         case .figuresRounded:
             "Figures here are rounded, so they can differ slightly from the rows above or from working it out by hand."
@@ -96,6 +100,7 @@ extension ActivityReceiptCopy {
     static func multiplied(_ line: String, byNeglectBonus multiplier: String) -> String {
         "\(line), × \(multiplier) neglect bonus"
     }
+    static func multiplied(_ line: String, byGear multiplier: String) -> String { "\(line), × \(multiplier) for your gear" }
 
     static func wholeShare(skill: String) -> String { "\(skill): all of it" }
     static func partShare(skill: String, percent: String, xp: String) -> String { "\(skill): \(percent) (\(xp) XP)" }
@@ -119,6 +124,7 @@ extension ActivityReceiptCopy {
             multiplied(wholeShare(skill: Skill.endurance.displayName), by: "1.405", forLevel: 21),
             multiplied(partShare(skill: Skill.quads.displayName, percent: "33%", xp: "3,821"), by: "2.62", forLevel: 42),
             multiplied(wholeShare(skill: Skill.quads.displayName), byNeglectBonus: "1.701"),
+            multiplied(wholeShare(skill: Skill.endurance.displayName), byGear: "1.206"),
             rememberedLine(skill: Skill.endurance.displayName)
         ]
     }
@@ -307,8 +313,9 @@ public enum ActivityReceipts {
     }
 
     /// The app's name alone, for a row too narrow for `recordedLine`.
-    public static func appName(for app: ActivitySource) -> String {
+    public static func appName(for app: LogBadge) -> String {
         switch app {
+        case .ironroad: ActivityReceiptCopy.ironroad.message
         case .hevy: ActivityReceiptCopy.hevy.message
         case .health: ActivityReceiptCopy.appleHealth.message
         }

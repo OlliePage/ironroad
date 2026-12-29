@@ -28,6 +28,16 @@ extension SkillsAPIClient {
         try await read(["train", "routines", routineID], [], energy: energy, patience: patience)
     }
 
+    /// The same for a plan, with the changes made for its day.
+    func trainStart(planID: String, energy: RecoveryEnergyXPTier?, patience: TimeInterval? = nil) async throws -> TrainStartPayload {
+        try await read(["train", "plans", planID], [], energy: energy, patience: patience)
+    }
+
+    /// The same for a workout already done, to do it again.
+    func trainStart(pastSessionID: String, energy: RecoveryEnergyXPTier?) async throws -> TrainStartPayload {
+        try await read(["train", "past", pastSessionID], [], energy: energy)
+    }
+
     /// The figures each set is priced with, for one instant of a workout.
     func trainFigures(ids: [String], startedAt: Date, at: Date,
                       energy: RecoveryEnergyXPTier?) async throws -> TrainFiguresPayload {
@@ -53,7 +63,18 @@ extension SkillsAPIClient {
 
     /// Sends a finished workout as the exact bytes it was kept as, so that a
     /// second try is the same workout to the server.
+    /// One that names what was left out is sent again without that to a server
+    /// that refuses it for no field it can name, as one from before 29 December
+    /// 2026 does, and to one that has had it that way already.
     func saveLoggedWorkout(body: Data) async throws -> LoggedWorkoutReceipt {
+        do { return try await sendLoggedWorkout(body: body) } catch let refusal as LoggedWorkoutRefusal
+            where refusal == .invalid(reason: nil) || refusal == .conflict {
+            guard let plain = LoggedWorkoutSubmission.withoutLeftOut(body) else { throw refusal }
+            return try await sendLoggedWorkout(body: plain)
+        }
+    }
+
+    private func sendLoggedWorkout(body: Data) async throws -> LoggedWorkoutReceipt {
         var request = try writeRequest(path: ["train", "workouts"], method: "POST", body: nil as LoggedWorkoutSubmission?)
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = body

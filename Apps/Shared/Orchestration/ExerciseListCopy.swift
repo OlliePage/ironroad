@@ -10,9 +10,22 @@ extension WorkoutLogCopy {
     static let swap = "Swap", swapExercise = "Swap exercise", cancel = "Cancel", sameMuscles = "Works the same muscles"
     /// The Watch adds one at a time.
     static let addExercise = "Add exercise"
-    static let allExercises = "All exercises", exercisesHead = "Exercises", trainNow = "TRAIN NOW", addExercises = "Add exercises", search = "Search", laterToday = "Later today: do it now"
+    static let allExercises = "All exercises", exercisesHead = "Exercises", addExercises = "Add exercises", search = "Search", laterToday = "Later today: do it now"
     static let inThisRoutine = "In this routine", newToYou = "New to you", workout = "Workout", emptyWorkout = "EMPTY WORKOUT"
     static func add(_ count: Int) -> String { "ADD \(count)" }
+    /// The buttons under the muscles.
+    static func equipment(_ equipment: ExerciseEquipment) -> String {
+        switch equipment {
+        case .barbell: "Barbell"
+        case .dumbbell: "Dumbbell"
+        case .machine: "Machine"
+        case .cable: "Cable"
+        case .bodyweight: "Body weight"
+        case .kettlebell: "Kettlebell"
+        case .band: "Band"
+        case .other: "Other"
+        }
+    }
 
     /// One of the player's own: the way to it at the end of the list, and its page.
     static let makeOwn = "Make your own", notHere = "If yours is not here", makeThisOwn = "Make this your own exercise"
@@ -60,12 +73,16 @@ extension WorkoutLogCopy {
     }
 
     static var exerciseList: [String] {
-        [swap, swapExercise, cancel, sameMuscles, allExercises, exercisesHead, trainNow, addExercise, addExercises, search, laterToday, inThisRoutine, newToYou, workout, emptyWorkout, add(2),
-         makeOwn, notHere, makeThisOwn, ownExercise, name, whatItWorks, whatYouCount, mainOneFirst, addOne, saveOne, removeExercise,
-         lastDone(Date(timeIntervalSince1970: 1_798_394_400), now: Date(timeIntervalSince1970: 0), calendar: .current)]
-            + OwnExercise.Counted.allCases.map(counted) + OwnExerciseProblem.allCases.map(ownExerciseProblem)
-            + LiftEntryKind.allCases.compactMap { kind in
-                best(.init(kind: "normal", weightKilograms: 12.5, repetitions: 8, durationSeconds: 45, distanceMetres: 1_200), kind: kind).map(lastTimeWas)
-            }
+        var lines: [String] = [
+            swap, swapExercise, cancel, sameMuscles, allExercises, exercisesHead, addExercise, addExercises, search, laterToday, inThisRoutine, newToYou,
+            workout, emptyWorkout, add(2), makeOwn, notHere, makeThisOwn, ownExercise, name, whatItWorks, whatYouCount, mainOneFirst, addOne, saveOne, removeExercise,
+            lastDone(Date(timeIntervalSince1970: 1_798_394_400), now: Date(timeIntervalSince1970: 0), calendar: .current),
+        ]
+        lines += ExerciseEquipment.allCases.map(equipment)
+        lines += OwnExercise.Counted.allCases.map(counted) + OwnExerciseProblem.allCases.map(ownExerciseProblem)
+        lines += LiftEntryKind.allCases.compactMap { kind in
+            best(.init(kind: "normal", weightKilograms: 12.5, repetitions: 8, durationSeconds: 45, distanceMetres: 1_200), kind: kind).map(lastTimeWas)
+        }
+        return lines
     }
 }

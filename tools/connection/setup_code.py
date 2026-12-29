@@ -47,7 +47,7 @@ def read_env(path: pathlib.Path) -> dict[str, str]:
     return values
 
 
-def encode(url: str, read_key: str, app_write_key: str, notification_write_key: str) -> str:
+def encode(url: str, read_key: str, app_write_key: str, notification_write_key: str, account_tag: str = "") -> str:
     payload: dict[str, object] = {"v": VERSION, "u": url, "r": read_key}
     # Omitted rather than empty, matching the Swift encoder: an absent key and
     # a blank one mean the same thing and the code is shorter for it.
@@ -55,6 +55,9 @@ def encode(url: str, read_key: str, app_write_key: str, notification_write_key: 
         payload["a"] = app_write_key
     if notification_write_key:
         payload["n"] = notification_write_key
+    # Whose keys these are, for one player's own. The shared keys have no tag.
+    if account_tag:
+        payload["t"] = account_tag
     raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
     return PREFIX + base64.urlsafe_b64encode(raw).decode().rstrip("=")
 

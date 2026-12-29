@@ -9,10 +9,13 @@ struct PhoneSignInSection: View {
 
     var body: some View {
         Section {
-            if signIn.isWaitingToReplace {
-                Text(ConnectionCopy.replaceTitle).font(IronroadStyle.font(.body))
-                Text(ConnectionCopy.signInReplaceHint(on: DeviceWords.kind)).font(IronroadStyle.font(.body))
-                Button(ConnectionCopy.replaceAction) { if signIn.replace() == .signedIn { onSignedIn() } }
+            ForEach(signIn.farewell, id: \.self) {
+                Text($0).font(IronroadStyle.font(.body)).accessibilityIdentifier("phone.settings.account-deleted")
+            }
+            if let question = signIn.question {
+                Text(question.title).font(IronroadStyle.font(.body))
+                ForEach(question.lines, id: \.self) { Text($0).font(IronroadStyle.font(.body)) }
+                Button(question.action) { if signIn.replace() == .signedIn { onSignedIn() } }
                     .settingsRowButton()
                     .accessibilityIdentifier("phone.settings.sign-in.confirm-replacement")
                 Button(SettingsCopy.cancel) { Task { await signIn.keepCurrentConnection() } }
@@ -67,7 +70,18 @@ struct PhoneSignedInSection: View {
                 Text(ConnectionCopy.signedIn).font(IronroadStyle.font(.body))
                     .accessibilityIdentifier("phone.settings.signed-in")
             }
-            if signIn.asksToSignOut {
+            if signIn.asksToDelete {
+                Text(ConnectionCopy.deleteTitle).font(IronroadStyle.font(.body))
+                Text(ConnectionCopy.deleteHint).font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.muted)
+                Button(ConnectionCopy.deleteAction) { Task { await signIn.deleteAccount() } }
+                    .settingsRowButton()
+                    .disabled(signIn.isAsking)
+                    .accessibilityIdentifier("phone.settings.delete-account.confirm")
+                Button(SettingsCopy.cancel) { signIn.asksToDelete = false }
+                    .settingsRowButton(.quiet)
+                    .disabled(signIn.isAsking)
+                    .accessibilityIdentifier("phone.settings.delete-account.cancel")
+            } else if signIn.asksToSignOut {
                 Text(ConnectionCopy.signOutTitle(on: DeviceWords.kind)).font(IronroadStyle.font(.body))
                 Text(ConnectionCopy.signOutHint).font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.muted)
                 Button(ConnectionCopy.signOut) { Task { await signIn.signOut() } }
@@ -80,6 +94,12 @@ struct PhoneSignedInSection: View {
                 Button(ConnectionCopy.signOut) { signIn.asksToSignOut = true }
                     .settingsRowButton(.quiet)
                     .accessibilityIdentifier("phone.settings.sign-out")
+                    .task(id: hasEnded) { await signIn.findOutWhetherDeletable() }
+                if signIn.canDelete, !hasEnded {
+                    Button(ConnectionCopy.deleteAccount) { signIn.asksToDelete = true }
+                        .settingsRowButton(.quiet)
+                        .accessibilityIdentifier("phone.settings.delete-account")
+                }
             }
             // With a way back in above, that is where a problem is said.
             if !hasEnded, let problem = signIn.problem {

@@ -1,0 +1,10 @@
+{
+  "waits": {
+    "verdict": "match",
+    "note": "Seen. \"Name\", no muscle lit, \"kg and reps\" lit, ADD faded."
+  },
+  "nothing-moves": {
+    "verdict": "match",
+    "note": "Seen beside RoutineOwn. Everything is in the same place."
+  }
+}

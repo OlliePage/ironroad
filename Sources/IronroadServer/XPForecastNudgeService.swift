@@ -41,10 +41,15 @@ public struct XPForecastNudgePlanner: Sendable {
         let todayKey = XPForecastNudges.dayString(today)
         let tomorrow = calendar.end(of: today)
         func open(_ sendAt: Date) -> Bool { sendAt <= now && now < sendAt.addingTimeInterval(Self.window) }
-        func forecast(_ from: Date, _ to: Date, moving: (planID: String, to: Date)? = nil) async throws -> XPForecastPayload {
+        func forecast(_ from: Date, _ to: Date, moving: (planID: String, to: Date)? = nil, only: Set<String>? = nil) async throws -> XPForecastPayload {
             // Energy is only known on the phone; the nudge assumes Normal.
             try await forecasts.nudgeForecast(from: from, to: to, timeZone: zone.identifier, energy: nil, moving: moving,
-                                              for: user)
+                                              only: only, for: user)
+        }
+        // What the calendar calls missed is what a nudge does.
+        let yesterday = calendar.day(containing: today.start.addingTimeInterval(-3_600))
+        func missedYesterday() async throws -> [XPForecastEndedPlanPayload] {
+            try await forecasts.endedPlans(from: yesterday.start, to: today.start, at: now, calendar: calendar, for: user).filter { !$0.isDone }
         }
         var due: [XPForecastNudge] = []
 
@@ -61,36 +66,35 @@ public struct XPForecastNudgePlanner: Sendable {
             }
         }
 
-        // A training day, or the day Power rises.
+        // A training day, or the day Power rises. Once today has been trained,
+        // only for what the screens still have ahead.
         if plans.contains(where: { $0.plannedAt >= now && $0.plannedAt < tomorrow }),
-           try await !alreadyRecorded(.trainingDay, todayKey), try await !alreadyRecorded(.powerDay, todayKey),
-           let nudge = XPForecastNudges.sessionDay(today: try await forecast(today.start, tomorrow), at: now,
-                                                   calendar: calendar),
-           open(nudge.sendAt) {
-            due.append(nudge)
+           try await !alreadyRecorded(.trainingDay, todayKey), try await !alreadyRecorded(.powerDay, todayKey) {
+            var day = try await forecast(today.start, tomorrow), waiting: Set<String> = []
+            if !day.actualDays.isEmpty {
+                waiting = Set(try await forecasts.stillAhead(at: now, calendar: calendar, for: user).map(\.plan.id))
+                day = try await forecast(today.start, tomorrow, only: waiting)
+            }
+            if let nudge = XPForecastNudges.sessionDay(today: day, waiting: waiting, at: now, calendar: calendar), open(nudge.sendAt) {
+                let missed = try await missedYesterday().map(\.title)
+                due.append(XPForecastNudges.telling(nudge, missed: missed))
+            }
         }
 
         // Yesterday's session slipped. Not when today has its own session:
-        // the training-day nudge already speaks for today.
-        let yesterday = calendar.day(containing: today.start.addingTimeInterval(-3_600))
-        let missed = plans.filter { $0.plannedAt >= yesterday.start && $0.plannedAt < today.start }
-        if let slipped = missed.last,
-           open(XPForecastNudges.at(XPForecastNudges.slippedTime, on: today, calendar: calendar)),
+        // the training-day nudge says so as well as speaking for today.
+        if open(XPForecastNudges.at(XPForecastNudges.slippedTime, on: today, calendar: calendar)),
            !plans.contains(where: { $0.plannedAt >= today.start && $0.plannedAt < tomorrow }),
            try await !alreadyRecorded(.sessionSlipped, todayKey),
            let week = calendar.week(containing: now).first, let weekLast = calendar.week(containing: now).last {
-            let trained = try await forecast(yesterday.start, tomorrow).actualDays
-                .contains { $0.day == XPForecastNudges.dayString(yesterday) }
-            if !trained {
+            let missed = try await missedYesterday()
+            if let last = missed.last, let slipped = plans.first(where: { $0.id == last.planID }) {
                 let weekEnd = calendar.end(of: weekLast)
                 let movedTo = XPForecastNudges.movedInstant(of: slipped.plannedAt, to: now, calendar: calendar)
                 let without = try await forecast(week.start, weekEnd)
                 let with = try await forecast(week.start, weekEnd, moving: (slipped.id, movedTo))
-                if let nudge = XPForecastNudges.slipped(planID: slipped.id, title: slipped.routineTitle,
-                                                        missedOn: slipped.plannedAt, with: with, without: without,
-                                                        at: now, calendar: calendar) {
-                    due.append(nudge)
-                }
+                due.append(XPForecastNudges.slipped(planID: slipped.id, title: last.title, others: missed.dropLast().map(\.title),
+                                                    missedOn: slipped.plannedAt, with: with, without: without, at: now, calendar: calendar))
             }
         }
         return due

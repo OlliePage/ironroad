@@ -106,6 +106,10 @@ final class CardioAwardStore: ObservableObject {
     /// refresh skills and the Adventure Log exactly as it does after an
     /// Energy finalisation.
     @Published private(set) var awardRevision = 0
+    /// Nothing here says what this player lets Apple Health count: the app was
+    /// put back, or this is another iPhone. All four switches are off then, and
+    /// outings, sittings, nights and weigh-ins would go uncounted in silence.
+    @Published private(set) var asksAboutHealth = false
 
     private let settings: ConnectionSettings
     private let persistence: CardioAwardPersistence
@@ -158,7 +162,7 @@ final class CardioAwardStore: ObservableObject {
         }
         self.submitHealthActivity = submitHealthActivity ?? { url, readKey, appWriteKey, body in
             try await SkillsAPIClient(baseURL: url, readKey: readKey, appWriteKey: appWriteKey)
-                .submitHealthActivity(body: body)
+                .submitHealthActivity(body: body, isRecordedHere: false)
         }
         self.now = now
         self.permitsRefresh = permitsRefresh
@@ -180,26 +184,59 @@ final class CardioAwardStore: ObservableObject {
     /// Returns only the classification already durably scored for this account.
     /// Raw Health evidence is reread on demand and remains on this phone.
     func randomEventEvidence(since arrival: Date) async throws -> [RandomEventEvidence] {
+        try await savedOutings(since: arrival) { record, workoutID in
+            record.skill == .endurance && Self.acceptedClaimID(record, workoutID: workoutID) != nil
+        } onItsWay: { $0.skill == .endurance }
+            .map { RandomEventEvidence(workout: $0.workout, skill: .endurance, awardID: $0.awardID) }
+    }
+
+    /// The same for a visitor who asks for minutes of `skill`.
+    func visitorSittings(of skill: Skill, since arrival: Date) async throws -> [RandomEventHealthProof.Sitting] {
+        try await savedOutings(since: arrival) { record, _ in
+            record.visitorSkill == skill && record.state == .recorded && record.visitorSkillPaid == true
+        } onItsWay: { $0.visitorSkill == skill }
+            .map { outing in
+                .init(awardID: outing.awardID, skill: skill, start: outing.workout.start, end: outing.workout.end,
+                      seconds: outing.workout.activeSeconds ?? outing.workout.duration)
+            }
+    }
+
+    /// The outings since the arrival that are paid, or on their way and right
+    /// all the same, read from Health again.
+    private func savedOutings(
+        since arrival: Date, paid: (CardioAwardWorkoutRecord, String) -> Bool,
+        onItsWay: (CardioAwardWorkoutRecord) -> Bool
+    ) async throws -> [(workout: RecordedCardioWorkout, awardID: String)] {
         guard permitsWork, document.enabled, activeScope == currentScope else { return [] }
         let scope = currentScope
-        let records = document.workoutsByID.filter {
-            $0.value.start >= arrival && $0.value.skill == .endurance
-                && ($0.value.state == .queued || awaitsAnswer($0.value)
-                    || Self.acceptedClaimID($0.value, workoutID: $0.key) != nil)
+        let records = document.workoutsByID.filter { workoutID, record in
+            guard record.start >= arrival else { return false }
+            if record.state == .queued || awaitsAnswer(record) { return onItsWay(record) }
+            return paid(record, workoutID)
         }
         let workouts = try await healthKit.workouts(ids: Set(records.keys))
         guard permitsWork, activeScope == scope, currentScope == scope else { return [] }
         return workouts.compactMap { workout in
-            guard let record = records[workout.id], let skill = record.skill,
+            guard let record = records[workout.id],
                   let awardID = RandomEventHealthProof.claimID(savedAwardID: record.awardID, workoutID: workout.id),
                   record.start == workout.start, record.end == workout.end else { return nil }
-            return RandomEventEvidence(workout: workout, skill: skill, awardID: awardID)
+            return (workout, awardID)
         }
     }
 
     var acceptedRandomEventAwardIDs: Set<String> {
         guard permitsWork, activeScope == currentScope else { return [] }
         return Set(document.workoutsByID.compactMap { Self.acceptedClaimID($0.value, workoutID: $0.key) })
+    }
+
+    /// What the server has said of an outing claimed for a visitor who asks for minutes.
+    func visitorStanding(of awardID: String) -> RandomEventHealthProof.Standing {
+        let workoutID = String(awardID.dropFirst(DerivedAwardConstants.awardIDPrefix.count))
+        guard permitsWork, activeScope == currentScope, let record = document.workoutsByID[workoutID],
+              record.state == .recorded || record.state == .skipped,
+              RandomEventHealthProof.claimID(savedAwardID: record.awardID, workoutID: workoutID) == awardID
+        else { return .onItsWay }
+        return record.state == .recorded && record.visitorSkillPaid == true ? .paid : .answeredWithoutPay
     }
 
     /// Whether the server has answered this claim's outing without paying it:
@@ -240,6 +277,10 @@ final class CardioAwardStore: ObservableObject {
         guard permitsWork, activeScope == currentScope else { return nil }
         return document.enabled
     }
+
+    /// For reading Health on this player's behalf. `enabled` will not do: it is
+    /// the last player's until this one's choice has been read.
+    var isOnForThisPlayer: Bool { settledChoice == true }
 
     func start() async {
         guard permitsWork else { return }
@@ -331,6 +372,19 @@ final class CardioAwardStore: ObservableObject {
                 errorMessage = "Health workouts were disabled, but the local setting couldn't be saved."
             }
         }
+    }
+
+    /// The player has seen what Apple Health can count, whatever they chose.
+    /// False when that could not be written down.
+    func healthWasAsked() async -> Bool {
+        guard permitsWork else { return false }
+        await acquireOperation()
+        defer { releaseOperation() }
+        guard permitsWork, await switchScopeIfNeeded() else { return false }
+        var candidate = document
+        candidate.healthIsUnasked = nil
+        do { try await commitIfChanged(candidate) } catch { return false }
+        return true
     }
 
     /// A maximum heart rate set by hand, or nil to return to Health's
@@ -627,6 +681,7 @@ final class CardioAwardStore: ObservableObject {
                         record.state = .queued
                         record.awardID = submission.submissionID
                         record.skill = activityScore.skillShares.max(by: { $0.value < $1.value })?.key
+                        record.visitorSkill = RandomEventOuting.mainSkill(paying: activityScore.skillShares)
                         record.xp = activityScore.baseXP
                         record.note = nil
                         record.maximumHeartRate = maximumHeartRate
@@ -1037,6 +1092,9 @@ final class CardioAwardStore: ObservableObject {
             record.randomEventAwardAccepted = receipt.map {
                 RandomEventHealthProof.isAccepted($0, submissionID: submissionID)
             } ?? false
+            let paidSkill = receipt.flatMap { RandomEventHealthProof.paidSkill($0, submissionID: submissionID) }
+            record.visitorSkill = paidSkill ?? record.visitorSkill
+            record.visitorSkillPaid = paidSkill != nil
             record.updatedAt = instant
             candidate.workoutsByID[workoutID] = record
         }
@@ -1059,6 +1117,12 @@ final class CardioAwardStore: ObservableObject {
 
     // MARK: - Scope, commits and publication
 
+    private func freshDocument(for scope: String) -> CardioAwardLocalDocument {
+        var fresh = CardioAwardLocalDocument(activationAt: now())
+        if scope != RecoveryEnergyScopeIdentity.unconfigured { fresh.healthIsUnasked = true }
+        return fresh
+    }
+
     private func switchScopeIfNeeded(force: Bool = false) async -> Bool {
         guard permitsWork else { return false }
         let scope = currentScope
@@ -1075,12 +1139,12 @@ final class CardioAwardStore: ObservableObject {
                 document = stored
                 errorMessage = nil
             case .missing:
-                let replacement = CardioAwardLocalDocument(activationAt: now())
+                let replacement = freshDocument(for: scope)
                 try await persistence.save(replacement, scope: scope)
                 document = replacement
                 errorMessage = nil
             case .quarantined:
-                let replacement = CardioAwardLocalDocument(activationAt: now())
+                let replacement = freshDocument(for: scope)
                 try await persistence.save(replacement, scope: scope)
                 document = replacement
                 errorMessage = "Health workout records restarted because their saved data couldn't be read. The invalid file was preserved; XP already recorded by the server is unchanged."
@@ -1163,6 +1227,7 @@ final class CardioAwardStore: ObservableObject {
         restingHeartRate = document.restingHeartRate
         restingHeartRateSource = document.restingHeartRateSource
         settings.publishHeartReference(.init(maximum: maximumHeartRate, resting: restingHeartRate))
+        asksAboutHealth = document.healthIsUnasked == true && healthKit.isHealthDataAvailable
     }
 
     private static func resolvedState(

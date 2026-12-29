@@ -12,9 +12,11 @@ struct SettingsScreen: View {
     let lockScreenPanel: TrainPanelHost?
     let nearbyHeart: NearbyHeart?
     let hevySwitch: PhoneHevySwitchStore?
+    let hevyConnection: PhoneHevyConnectionStore?
     let workoutHistory: PhoneAdventureLogViewModel?
     /// False for a player who has no TRAIN yet.
     let logsHere: Bool
+    let friends: FriendsStore?
     let bodyMassStore: PhoneBodyMassStore?
     let bodyMassHealthSyncStore: BodyMassHealthSyncStore?
     let skillModel: SkillGridViewModel?
@@ -55,8 +57,10 @@ struct SettingsScreen: View {
         lockScreenPanel: TrainPanelHost? = nil,
         nearbyHeart: NearbyHeart? = nil,
         hevySwitch: PhoneHevySwitchStore? = nil,
+        hevyConnection: PhoneHevyConnectionStore? = nil,
         workoutHistory: PhoneAdventureLogViewModel? = nil,
-        logsHere: Bool = true
+        logsHere: Bool = true,
+        friends: FriendsStore? = nil
     ) {
         self.settings = settings
         self.energyStore = energyStore
@@ -67,8 +71,10 @@ struct SettingsScreen: View {
         self.lockScreenPanel = lockScreenPanel
         self.nearbyHeart = nearbyHeart
         self.hevySwitch = hevySwitch
+        self.hevyConnection = hevyConnection
         self.workoutHistory = workoutHistory
         self.logsHere = logsHere
+        self.friends = friends
         self.bodyMassStore = bodyMassStore
         self.bodyMassHealthSyncStore = bodyMassHealthSyncStore
         self.skillModel = skillModel
@@ -105,6 +111,7 @@ struct SettingsScreen: View {
     var list: SettingsList {
         var missing: Set<SettingsPage> = []
         if bodyMassStore == nil { missing.insert(.bodyWeight) }
+        if friends == nil { missing.insert(.name) }
         if energyStore == nil { missing.insert(.sleep) }
         if cardioStore == nil { missing.insert(.everyWorkoutCounts) }
         if prayerStore == nil { missing.insert(.mindfulness) }
@@ -119,6 +126,7 @@ struct SettingsScreen: View {
         NavigationStack(path: Bindable(form).phonePath) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
+                    NotSentYetNotice(isPad: false)
                     ForEach(list.sections) { section in
                         settingsHeading(section.title)
                         VStack(spacing: 0) {
@@ -139,10 +147,17 @@ struct SettingsScreen: View {
                         Text("IRONROAD").font(IronroadStyle.gameFont(size: 17))
                         Text(AppBuildInfo.current.versionLabel).font(IronroadStyle.font(.body, size: 16))
                         Text("Build \(AppBuildInfo.current.sourceLabel)").font(IronroadStyle.font(.body, size: 14))
+                        Text(SettingsCopy.fontCredit).font(IronroadStyle.font(.body, size: 14))
                     }
                     .foregroundStyle(IronroadStyle.muted)
                     .padding(.horizontal, 4)
+                    .contentShape(Rectangle())
+                    .onTapGesture { form.tapBuildNumber() }
                     .accessibilityIdentifier("phone.settings.app-version")
+                    if let note = form.developerNote {
+                        Text(note).font(IronroadStyle.font(.body, size: 14))
+                            .foregroundStyle(IronroadStyle.muted).padding(.horizontal, 4)
+                    }
                 }
                 .padding(14)
                 .frame(maxWidth: 520)
@@ -169,8 +184,8 @@ struct SettingsScreen: View {
     @ViewBuilder
     private func rowView(_ row: SettingsRow) -> some View {
         switch row {
-        case .page(.sleep): if let energyStore { SettingsEnergySection(energyStore: energyStore) }
-        case .page(.mindfulness): if let prayerStore { SettingsPrayerSection(store: prayerStore) }
+        case .page(.sleep): if let energyStore { SettingsEnergySection(energyStore: energyStore, settings: settings, refresh: refreshWorkoutProgress) }
+        case .page(.mindfulness): if let prayerStore { SettingsPrayerSection(store: prayerStore, settings: settings, refresh: refreshWorkoutProgress) }
         case .page(.decay):
             if let decayPauseStore {
                 SettingsDecayPauseSection(store: decayPauseStore)
@@ -201,12 +216,14 @@ struct SettingsScreen: View {
     func detail(of page: SettingsPage) -> String {
         switch page {
         case .bodyWeight: SettingsCopy.bodyWeightDetail
+        case .name: friends?.friends?.name ?? SettingsCopy.nameDetail
         case .everyWorkoutCounts: logsHere ? SettingsCopy.workoutsDetail : WorkoutLogCopy.appleHealth
         case .notifications: SettingsCopy.notificationsDetail
         case .connection:
             SettingsCopy.connectionDetail(
                 canRead: settings.configuration != nil,
                 canWrite: settings.writeConfiguration != nil && settings.notificationWriteConfiguration != nil)
+        case .privacy: PrivacyCopy.detail
         case .diagnostics: SettingsCopy.diagnosticsDetail
         case .whatsNew: ReleaseLog.current.releases.first?.displayDate ?? SettingsCopy.nothingReleased
         default: ""
@@ -219,7 +236,15 @@ struct SettingsScreen: View {
         case .bodyWeight:
             if let bodyMassStore {
                 PhoneBodyMassScreen(store: bodyMassStore, healthSync: bodyMassHealthSyncStore,
-                                    refresh: refreshWorkoutProgress, entry: form.weight)
+                                    refresh: refreshWorkoutProgress, entry: form.weight, settings: settings)
+            }
+        case .name:
+            if let friends {
+                PhoneSettingsPage(title: page.title, identifier: "phone.settings.player-name.screen", isTitleLarge: true) {
+                    FriendNameForm(store: friends)
+                        .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
+                }
+                .contentMargins(.horizontal, 18, for: .scrollContent)
             }
         case .everyWorkoutCounts:
             if let cardioStore {
@@ -227,6 +252,11 @@ struct SettingsScreen: View {
                     EveryWorkoutCounts(health: cardioStore, hevy: hevySwitch, log: workoutHistory, logsHere: logsHere)
                         .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
                     SettingsCardioSection(store: cardioStore, entry: form.cardio)
+                    Section {
+                        DataDeletionControl(.healthWorkouts, settings: settings, deleted: refreshWorkoutProgress)
+                        if let hevySwitch { HevyDataDeletion(hevy: hevySwitch, settings: settings, deleted: refreshWorkoutProgress) }
+                    }
+                    .listRowBackground(IronroadStyle.inset)
                 }
                 .contentMargins(.horizontal, 18, for: .scrollContent)
             }
@@ -234,6 +264,10 @@ struct SettingsScreen: View {
             if let fadingSpeedStore, let skillModel { PhoneFadingSpeedScreen(store: fadingSpeedStore, skills: skillModel) }
         case .notifications: notificationPage
         case .connection: connectionPage
+        case .privacy:
+            PhoneSettingsPage(title: page.title, identifier: "phone.settings.privacy.screen") {
+                Section { PrivacyWords(size: 18).padding(.vertical, 6) }.listRowBackground(IronroadStyle.inset)
+            }
         case .diagnostics:
             if let skillModel, let syncStatus {
                 ScrollView {
@@ -291,10 +325,12 @@ struct SettingsScreen: View {
                     Text(form.status)
                         .font(IronroadStyle.font(.body))
                         .accessibilityIdentifier("phone.settings.connection.status")
+                        .task(id: settings.configurationVersion) { await hevyConnection?.refresh() }
                 }
                 .listRowBackground(IronroadStyle.inset)
                 if let world = form.worldToSignInTo { signInSection(world) }
                 if settings.isSignedIn { PhoneSignedInSection(hasEnded: form.endedWorld != nil, signIn: form.signIn) }
+                if let hevyConnection { PhoneHevyConnectionSection(store: hevyConnection) }
                 if let world = form.selectedBundledWorld {
                     Section {
                         if form.connectionLayout.showsWorldPicker {
@@ -314,6 +350,7 @@ struct SettingsScreen: View {
                     }
                     .listRowBackground(IronroadStyle.inset)
                 }
+                if form.offersDeveloperSettings {
                 Section {
                     Button {
                         form.showsDeveloperSettings.toggle()
@@ -396,6 +433,7 @@ struct SettingsScreen: View {
                     }
                 }
                 .listRowBackground(IronroadStyle.inset)
+                }
             if form.showsDeveloperSettings {
                 Section {
                     HStack {
@@ -748,6 +786,9 @@ struct SettingsPreferenceLabel: View {
 
 private struct SettingsEnergySection: View {
     @ObservedObject var energyStore: RecoveryEnergyStore
+    let settings: ConnectionSettings
+    /// Run once the server has deleted something.
+    let refresh: () async -> Void
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -790,6 +831,7 @@ private struct SettingsEnergySection: View {
                 if let error = energyStore.errorMessage {
                     Text(error).foregroundStyle(.red)
                 }
+                DataDeletionControl(.energy, settings: settings, deleted: refresh)
             }
             .font(IronroadStyle.font(.body))
             .foregroundStyle(IronroadStyle.muted)
@@ -1074,6 +1116,8 @@ struct PhoneSettingsPage<Content: View>: View {
                             .foregroundStyle(IronroadStyle.figure)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity)
+                            // Below the list's own rounded corners, which cut its first and last letters.
+                            .padding(.top, 20)
                             .padding(.bottom, 18)
                             .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
                     }
@@ -1089,6 +1133,7 @@ struct PhoneSettingsPage<Content: View>: View {
                     .font(IronroadStyle.font(.body, size: 17))
                     .foregroundStyle(IronroadStyle.cream)
                     .listSectionSpacing(14)
+                    .contentMargins(.top, isTitleLarge ? 12 : nil, for: .scrollContent)
                     .scrollContentBackground(.hidden)
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         Color.clear.frame(height: keyboardOverlap).allowsHitTesting(false)
@@ -1160,7 +1205,7 @@ extension View {
     func phoneKeyboardField(_ id: String) -> some View { modifier(PhoneKeyboardField(id: id)) }
 }
 
-private extension View {
+extension View {
     func settingsSurface() -> some View {
         background(IronroadStyle.inset.opacity(0.88))
             .overlay { RoundedRectangle(cornerRadius: 3).stroke(IronroadStyle.phoneBronze.opacity(0.5), lineWidth: 1) }

@@ -78,19 +78,20 @@ struct SQLiteJourneyGatherTests {
         }
     }
 
-    // MARK: The golden bare patch (Task 3, `.owner` at leg 4 ordinal 1)
+    // MARK: The golden bare patch (Task 3, `guest` at leg 4 ordinal 1)
 
-    @Test("A bare gather writes a row with no items and credits nothing — the golden yield for .owner at leg 4 ordinal 1")
+    @Test("A bare gather writes a row with no items and credits nothing — the golden yield for a guest at leg 4 ordinal 1")
     func bareGatherWritesRowWithNoItemsAndCreditsNothing() async throws {
-        let (database, store) = try await makeFundedStore()
-        // `.owner`'s own real roll at the crossing (leg 4), the very first
+        let guest = try UserID("guest")
+        let (database, store) = try await makeFundedStore(for: guest)
+        // A guest's own real roll at the crossing (leg 4), the very first
         // spend (ordinal 1): every entry in `orchard` independently misses.
-        // This value moves only if `.owner`'s raw value, the
+        // This value moves only if the guest's raw value, the
         // "gather:<region>:<leg>" stream name, or `GatherTables.orchard`'s
         // own entries move — any of which is a deliberate recalibration, not
         // an accident. "The patch was bare" is still a recorded gather.
         guard case .spent(let response) = try await store.spend(
-            regionID: "lowlands", toLeg: 4, ordinal: 1, at: end, for: .owner
+            regionID: "lowlands", toLeg: 4, ordinal: 1, at: end, for: guest
         ) else {
             Issue.record("Expected the spend to succeed")
             return
@@ -108,7 +109,7 @@ struct SQLiteJourneyGatherTests {
                     SELECT table_id, items_json FROM journey_gather
                     WHERE user_id = ? AND region_id = 'lowlands' AND leg = 4 AND spend_ordinal = 1
                     """,
-                arguments: [UserID.owner.rawValue]
+                arguments: [guest.rawValue]
             )
         }
         #expect(row?["table_id"] == "orchard")
@@ -119,7 +120,7 @@ struct SQLiteJourneyGatherTests {
         #expect(decoded == [])
 
         let bagRows = try await database.writer.read { db in
-            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM bag_item WHERE user_id = ?", arguments: [UserID.owner.rawValue])
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM bag_item WHERE user_id = ?", arguments: [guest.rawValue])
         }
         #expect(bagRows == 0)
     }
@@ -300,7 +301,7 @@ struct SQLiteJourneyGatherTests {
 
     @Test("A second user's gather at the same leg is invisible to, and independent of, the first")
     func secondUsersGatherIsInvisibleAndIndependent() async throws {
-        let other = try UserID("other-user")
+        let other = try UserID("guest")
         let database = try IronroadDatabase.inMemory()
         try await insertWorkout(database, workoutID: "w-owner", user: .owner, baseXP: Self.generousBaseXP, endedAt: end)
         try await finalizeApplied(database, workoutID: "w-owner", user: .owner, numerator: 1, denominator: 1, at: end)
@@ -308,9 +309,9 @@ struct SQLiteJourneyGatherTests {
         try await finalizeApplied(database, workoutID: "w-other", user: other, numerator: 1, denominator: 1, at: end)
         let store = SQLiteJourneyStore(database: database)
 
-        // `.owner`'s own roll at leg 4 ordinal 1 is bare (see the golden
-        // test above); `other-user`'s is not — two different users draw
-        // independently even at the exact same leg and ordinal.
+        // The guest's own roll at leg 4 ordinal 1 is bare (see the golden test
+        // above); `.owner`'s is not — two different users draw independently
+        // even at the exact same leg and ordinal.
         guard case .spent(let ownerResponse) = try await store.spend(
             regionID: "lowlands", toLeg: 4, ordinal: 1, at: end, for: .owner
         ) else {
@@ -323,8 +324,8 @@ struct SQLiteJourneyGatherTests {
             Issue.record("Expected other's spend to succeed")
             return
         }
-        #expect(ownerResponse.arrivals.last?.outcome?.gather?.items.isEmpty == true)
-        #expect(otherResponse.arrivals.last?.outcome?.gather?.items.isEmpty == false)
+        #expect(ownerResponse.arrivals.last?.outcome?.gather?.items.isEmpty == false)
+        #expect(otherResponse.arrivals.last?.outcome?.gather?.items.isEmpty == true)
 
         let ownerRows = try await database.writer.read { db in
             try Int.fetchOne(
@@ -344,11 +345,11 @@ struct SQLiteJourneyGatherTests {
         let ownerBag = try await database.writer.read { db in
             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM bag_item WHERE user_id = ?", arguments: [UserID.owner.rawValue])
         }
-        #expect(ownerBag == 0)
+        #expect((ownerBag ?? 0) > 0)
         let otherBag = try await database.writer.read { db in
             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM bag_item WHERE user_id = ?", arguments: [other.rawValue])
         }
-        #expect((otherBag ?? 0) > 0)
+        #expect(otherBag == 0)
     }
 
     // MARK: recentGathers on the read side (fixer item 8)
@@ -441,10 +442,10 @@ struct SQLiteJourneyGatherTests {
         }
     }
 
-    private func makeFundedStore() async throws -> (IronroadDatabase, SQLiteJourneyStore) {
+    private func makeFundedStore(for user: UserID = .owner) async throws -> (IronroadDatabase, SQLiteJourneyStore) {
         let database = try IronroadDatabase.inMemory()
-        try await insertWorkout(database, workoutID: "w1", user: .owner, baseXP: Self.generousBaseXP, endedAt: end)
-        try await finalizeApplied(database, workoutID: "w1", user: .owner, numerator: 1, denominator: 1, at: end)
+        try await insertWorkout(database, workoutID: "w1", user: user, baseXP: Self.generousBaseXP, endedAt: end)
+        try await finalizeApplied(database, workoutID: "w1", user: user, numerator: 1, denominator: 1, at: end)
         let store = SQLiteJourneyStore(database: database)
         return (database, store)
     }

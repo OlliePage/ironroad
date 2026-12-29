@@ -15,19 +15,22 @@ public struct TrainService: Sendable {
     let workouts: any LoggedWorkoutStore
     let ownRoutines: (any OwnRoutineStore)?
     let ownExercises: (any OwnExerciseStore)?
-    private let history: any WorkoutHistoryStore
-    private let templates: PlayerExerciseTemplates
+    let history: any WorkoutHistoryStore
+    let templates: PlayerExerciseTemplates
     private let library: (any TrainExerciseStore)?
     private let countsHistory: Bool
     private let records: (any LiftRecordsStore)?
     private let historyEnabled: Bool
     let on: Set<TrainPart>
+    /// Where the lifts of anybody but the server's own player are scored. Nil
+    /// on a server with nowhere to.
+    let others: OthersLifts?
     private let now: @Sendable () -> Date
 
     public init(forecasts: XPForecastService, workouts: any LoggedWorkoutStore, history: any WorkoutHistoryStore,
                 templates: PlayerExerciseTemplates, library: (any TrainExerciseStore)? = nil, countsHistory: Bool = false,
                 parts: Set<TrainPart>, ownRoutines: (any OwnRoutineStore)? = nil, ownExercises: (any OwnExerciseStore)? = nil,
-                records: (any LiftRecordsStore)? = nil, historyEnabled: Bool = false,
+                records: (any LiftRecordsStore)? = nil, historyEnabled: Bool = false, others: OthersLifts? = nil,
                 now: @escaping @Sendable () -> Date = Date.init) {
         self.forecasts = forecasts
         self.workouts = workouts
@@ -40,11 +43,26 @@ public struct TrainService: Sendable {
         self.records = records
         self.historyEnabled = historyEnabled
         on = parts
+        self.others = others
         self.now = now
     }
 
-    /// Only the owner may train here until friends can (`sh-train-friends`).
-    public func parts(for user: UserID) -> TrainParts { TrainParts(user == .owner ? on : []) }
+    /// What needs nowhere to score a lift. A server without that for anybody but
+    /// its own player refuses the others, and never scores one as the owner.
+    private static let withoutLifting: Set<TrainPart> = [.run, .lockScreen, .watchRun, .machines]
+
+    /// Whatever is on is for everybody who has been let in (Ollie, 28 December
+    /// 2026). What a player gets out of it is worked out from their own weight,
+    /// bests and totals.
+    public func parts(for user: UserID) -> TrainParts {
+        TrainParts(user == .owner || others != nil ? on : on.intersection(Self.withoutLifting))
+    }
+
+    /// Whether a player's phone is asked for the runs, walks and rides of all the
+    /// years before Ironroad. The owner's alone: the privacy policy tells everybody
+    /// that Ironroad looks back to their first scored session, or 30 days if there
+    /// is none (`docs/product/2026-12-22-privacy-policy.md`).
+    func wantsOlderOutings(of user: UserID) -> Bool { user == .owner && on.contains(.run) }
 
     // MARK: Routines
 
@@ -68,7 +86,7 @@ public struct TrainService: Sendable {
 
     /// The one reader of a player's routines: Hevy's, their own, and, for a
     /// player with neither, the ready-made ones they have not deleted.
-    private func routines(for user: UserID) async throws -> (all: [Routine], fetchedAt: Date?, standing: [String: String]) {
+    func routines(for user: UserID) async throws -> (all: [Routine], fetchedAt: Date?, standing: [String: String]) {
         let library = try await forecasts.currentLibrary(for: user)
         let all = (library?.library.folders ?? []).flatMap { folder in
             folder.routines.map { routine -> Routine in
@@ -140,13 +158,23 @@ public struct TrainService: Sendable {
                                                    historyEnabled: historyEnabled, for: user) ?? [:]
         var cards: [TrainRoutineCard] = []
         for (entry, levels) in zip(startable, levels) {
-            cards.append(try await card(entry, document: document(of: entry, templates: templates, last: last), templates: templates,
+            cards.append(try await self.card(entry, document: document(of: entry, templates: templates, last: last), templates: templates,
                                         inReach: Array(levels.prefix(2)),
                                         recordInReach: Self.recordInReach(entry, templates: templates, last: last, marks: marks), for: user))
         }
 
-        let planned = try await forecasts.routineIDPlannedToday(at: instant, timeZone: timeZone, for: user)
-        let suggested = cards.first(where: { $0.routineID == planned.map { standing[$0] ?? $0 } })
+        let today = try await forecasts.plannedToday(at: instant, timeZone: timeZone, energy: energy, for: user)
+        func card(of plan: XPForecastPlanRecord) -> TrainRoutineCard? {
+            plan.kind == .routine ? cards.first { $0.routineID == standing[plan.routineID] ?? plan.routineID } : nil
+        }
+        let planned = today.map { plan, xp in
+            let current = card(of: plan)
+            return TrainPlannedToday(planID: plan.id, routineID: current?.routineID, title: current?.title ?? plan.snapshot.title ?? "Routine", xp: xp,
+                                     plannedAt: plan.plannedAt, pastSessionID: plan.kind == .pastSession ? plan.routineID : nil,
+                                     exercise: plan.pastSession?.exercise)
+        }
+        // What an older app opens on: only ever a routine.
+        let suggested = today.first(where: { $0.plan.kind == .routine }).flatMap { card(of: $0.plan) }
             ?? cards.filter({ $0.lastDoneAt != nil }).min(by: { $0.lastDoneAt! < $1.lastDoneAt! }) ?? cards.first
         // One just made here stands first, for that is why it was made. Hevy's
         // that were never done keep the library's order, after the rest.
@@ -155,7 +183,8 @@ public struct TrainService: Sendable {
         }
         let order = cards.enumerated().sorted { (place($1.element), $0.offset) < (place($0.element), $1.offset) }
         return TrainHomePayload(schemaVersion: 1, parts: parts, suggested: suggested, routines: order.map(\.element),
-                                problem: fetchedAt == nil ? "library_unavailable" : nil, fetchedAt: fetchedAt, folders: Self.folders(of: startable))
+                                problem: fetchedAt == nil ? "library_unavailable" : nil, fetchedAt: fetchedAt, folders: Self.folders(of: startable),
+                                planned: planned)
     }
 
     /// In the library's order.
@@ -226,6 +255,52 @@ public struct TrainService: Sendable {
         return try await start(entry, rests: all.map(\.routine), energy: energy, for: user)
     }
 
+    /// A plan as it was planned: its routine as the library has it now, with the
+    /// day's changes moved onto it as "Update" moves them. Once the routine has
+    /// gone, the plan's own copy.
+    public func start(planID: String, energy: RecoveryEnergyXPTier?, for user: UserID) async throws -> TrainStartPayload {
+        guard let plan = try await forecasts.store.plans(for: user).first(where: { $0.id == planID }) else {
+            throw XPForecastServiceError.planNotFound
+        }
+        // A run or a swim has no sets to start.
+        guard plan.pastSession?.activity == nil else { throw XPForecastServiceError.invalidRequest("planID") }
+        let (all, _, standing) = try await routines(for: user), rests = all.map(\.routine)
+        if plan.kind == .routine, let entry = all.first(where: { $0.routine.id == standing[plan.routineID] ?? plan.routineID }) {
+            let changes = RoutinePlanAdapter.overrides(plan.overrides, movedFrom: plan.snapshot, to: entry.routine)
+            return try await start(entry, changes: changes, planID: plan.id, rests: rests, energy: energy, for: user)
+        }
+        // A lift by itself is no routine's, though one may have its name.
+        let source = plan.kind == .pastSession && plan.pastSession?.templateID == nil
+            ? try await routine(ofPast: plan.routineID, title: plan.snapshot.title, in: all, for: user) : nil
+        return try await start(Self.copy(plan.snapshot, countingAs: source), countingAs: source, changes: plan.overrides, planID: plan.id,
+                               rests: rests, energy: energy, for: user)
+    }
+
+    /// A past workout again: its exercises, sets and repetitions, with the
+    /// weights last lifted.
+    public func start(pastSessionID: String, energy: RecoveryEnergyXPTier?, for user: UserID) async throws -> TrainStartPayload {
+        let past = try await forecasts.pastSession(id: pastSessionID, at: now(), for: user)
+        guard case .workout(let workout) = past.content else { throw XPForecastServiceError.invalidRequest("pastSessionID") }
+        let all = try await routines(for: user).all
+        let source = try await routine(ofPast: past.id, title: past.title, in: all, for: user)
+        return try await start(Self.copy(workout, countingAs: source), countingAs: source, rests: all.map(\.routine), energy: energy, for: user)
+    }
+
+    /// What was planned or done, as a routine of no library.
+    private static func copy(_ routine: HevyRoutine, countingAs source: Routine?) -> Routine {
+        Routine(routine: HevyRoutine(title: routine.title, exercises: routine.exercises), folder: nil, source: .hevy, names: source?.names ?? [])
+    }
+
+    /// The routine a past workout is a "last time" of, by the rule of `runs(of:)`.
+    private func routine(ofPast pastSessionID: String, title: String?, in all: [Routine], for user: UserID) async throws -> Routine? {
+        let workoutID = String(pastSessionID.dropFirst(XPForecastPastSession.workoutID("").count))
+        guard LoggedWorkouts.isLoggedHere(workoutID: workoutID) else {
+            return all.first { $0.names.contains { !$0.title.isEmpty && $0.title == title } }
+        }
+        guard let routineID = try await workouts.stored(workoutID: workoutID, for: user)?.submission.routineID else { return nil }
+        return all.first { $0.names.contains { $0.id == routineID } }
+    }
+
     /// Hevy's newer version of a routine the player has changed too, as START
     /// would begin it. Nil when none waits.
     func hevysVersion(of routineID: String, energy: RecoveryEnergyXPTier?, for user: UserID) async throws -> HevyVersionPayload? {
@@ -235,26 +310,42 @@ public struct TrainService: Sendable {
         return HevyVersionPayload(revision: sent.revision ?? "", start: try await start(theirs, rests: all.map(\.routine), energy: energy, for: user))
     }
 
-    private func start(_ entry: Routine, rests others: [HevyRoutine], energy: RecoveryEnergyXPTier?, for user: UserID) async throws -> TrainStartPayload {
-        let routine = entry.routine
+    /// `changes` are a plan's, by the places `entry` has its exercises in.
+    /// `source` is the routine that a copy with no ID of its own counts as.
+    private func start(_ entry: Routine, countingAs source: Routine? = nil, changes: [RoutinePlanOverride] = [], planID: String? = nil,
+                       rests others: [HevyRoutine], energy: RecoveryEnergyXPTier?, for user: UserID) async throws -> TrainStartPayload {
+        let routine = entry.routine, isCopy = routine.id == nil, title = routine.title ?? "Routine"
         let templates = try await templates(of: [routine], for: user)
-        let exercises = (routine.exercises ?? []).filter { $0.exerciseTemplateID != nil }
-        let ids = Self.unique(exercises.compactMap(\.exerciseTemplateID))
+        let places = (routine.exercises ?? []).enumerated().filter { $0.element.exerciseTemplateID != nil }
+        let ids = Self.unique(places.compactMap(\.element.exerciseTemplateID)), rests = Self.rests([routine] + others)
         let last = try await workouts.lastSets(templateIDs: ids, for: user)
-        let figures = try await figures(ids: ids, templates: templates, last: last, rests: Self.rests([routine] + others),
+        let figures = try await figures(ids: ids, templates: templates, last: last, rests: rests,
                                         startedAt: nil, at: now(), energy: energy, for: user)
         let runs = try await runs(of: entry, for: user)
+        let exercises = places.map { index, exercise -> TrainStartPayload.Exercise in
+            let id = exercise.exerciseTemplateID ?? "", kind = OfferedSets.kind(templates[id])
+            let offered = OfferedSets.targets(exercise, own: entry.document?.exercises[index], kind: kind, last: last[id]?.offered)
+            return .init(templateID: id, title: exercise.title ?? templates[id]?.title ?? "Exercise", notes: exercise.notes,
+                         supersetID: Self.whole(exercise.supersetID),
+                         restSeconds: Self.whole(exercise.restSeconds) ?? (isCopy ? rests[id] : nil),
+                         targets: OfferedSets.changed(offered, by: changes.filter { $0.exerciseIndex == index }, kind: kind,
+                                                      holdSeconds: forecasts.scoringVersion.lifting.holdSecondsPerRepetition))
+        }
         return TrainStartPayload(
-            schemaVersion: 1, routineID: routine.id ?? "", title: routine.title ?? "Routine",
-            exercises: exercises.enumerated().map { index, exercise in
-                let id = exercise.exerciseTemplateID ?? ""
-                return .init(templateID: id, title: exercise.title ?? templates[id]?.title ?? "Exercise", notes: exercise.notes,
-                             supersetID: Self.whole(exercise.supersetID), restSeconds: Self.whole(exercise.restSeconds),
-                             targets: OfferedSets.targets(exercise, own: entry.document?.exercises[index], kind: OfferedSets.kind(templates[id]),
-                                                          last: last[id]?.offered))
-            },
+            schemaVersion: 1, routineID: routine.id ?? source?.routine.id ?? "", title: title, exercises: exercises,
             figures: figures, lastXP: try await xp(of: runs.first, for: user),
-            document: document(of: entry, templates: templates, last: last), recentSeconds: Self.lengths(runs))
+            document: isCopy ? Self.page(of: exercises, title: title, at: now()) : document(of: entry, templates: templates, last: last),
+            recentSeconds: Self.lengths(runs), planID: planID)
+    }
+
+    /// A copy as a page shows it. It has no ID, so that it can never be saved
+    /// over the routine it counts as, and its weights are those it starts with.
+    private static func page(of exercises: [TrainStartPayload.Exercise], title: String, at instant: Date) -> RoutineDocument {
+        RoutineDocument(id: "", title: title, createdAt: instant, exercises: exercises.map { exercise in
+            .init(templateID: exercise.templateID, title: exercise.title, notes: exercise.notes,
+                  restSeconds: exercise.restSeconds ?? LiveWorkout.usualRest, supersetID: exercise.supersetID,
+                  sets: exercise.targets.map { .init(set: $0, weightTypedAt: instant) })
+        })
     }
 
     // MARK: Figures
@@ -275,9 +366,12 @@ public struct TrainService: Sendable {
     private func figures(ids: [String], templates: [String: HevyExerciseTemplate], last: [String: TrainLastSets], rests: [String: Int],
                          startedAt: Date?, at instant: Date, energy: RecoveryEnergyXPTier?, for user: UserID) async throws
         -> TrainFiguresPayload {
+        let templates = try await self.templates.shown(templates, to: user)
         let (player, scoring) = try await forecasts.scoringFigures(for: ids, templates: templates, startedAt: startedAt, at: instant,
                                                                    energy: energy, for: user)
         let marks = try await records?.recordMarks(templateIDs: Set(ids), historyEnabled: historyEnabled, for: user) ?? [:]
+        let past = try await records?.pastSets(templateIDs: Set(ids.filter { OfferedSets.kind(templates[$0]) == .weighted }),
+                                               historyEnabled: historyEnabled, for: user) ?? [:]
         return TrainFiguresPayload(player: player, exercises: ids.map { id in
             // An exercise nobody can look up is kept, with nothing to score it by.
             let template = templates[id]
@@ -291,8 +385,22 @@ public struct TrainService: Sendable {
                 rollingBest: scoring.rollingBests.first { $0.exerciseID == id },
                 modifiers: scoring.modifiers.filter { $0.exerciseID == id },
                 lastSets: last[id]?.sets ?? [], lastDoneAt: last[id]?.doneAt, restSeconds: rests[id],
-                marks: marks[id].map { TrainRecordMarks(standing: $0) })
+                marks: Self.marks(standing: marks[id], history: past[id].map { sessions in
+                    LiftHistoryFacts.facts(sessions, now: startedAt ?? instant,
+                                           countsTonnes: Self.isTypedWhole(id, title: template?.title, mark: movement?.mark))
+                }))
         })
+    }
+
+    private static func marks(standing: LiftRecordMarks?, history: [LiftHistoryFact]?) -> TrainRecordMarks? {
+        standing == nil && history == nil ? nil : TrainRecordMarks(standing: standing, history: history)
+    }
+
+    /// Whether the weight typed is all that is lifted. Of a pair of dumbbells it
+    /// is one of them, and of an exercise the player made nobody can say.
+    private static func isTypedWhole(_ id: String, title: String?, mark: String?) -> Bool {
+        if OwnExerciseID.isOwn(id) { return false }
+        return LiftKit.of(templateID: id, title: title ?? id, mark: mark, entryKind: .weighted) != .dumbbells || LiftKit.isOneDumbbell(templateID: id)
     }
 
     // MARK: Every exercise

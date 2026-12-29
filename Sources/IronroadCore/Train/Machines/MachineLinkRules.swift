@@ -3,6 +3,15 @@ import Foundation
 /// Why Bluetooth cannot be used.
 public enum MachineBlock: String, Sendable { case bluetoothOff, notAllowed, notSupported }
 
+/// Why a machine that was picked is not joined.
+public enum MachineMiss: String, Sendable {
+    case noAnswer
+    /// It is a machine, and not for this exercise.
+    case otherKind
+    /// It answered, and shares none of its figures.
+    case noFigures
+}
+
 public enum MachineLinkState: Equatable, Sendable {
     case idle
     case looking(since: Date)
@@ -26,7 +35,7 @@ public enum MachineLinkInput: Equatable, Sendable {
     /// Joined, and its figures are on their way.
     case linked(UUID)
     /// It could not be joined, or has none of the figures.
-    case failed(UUID)
+    case failed(UUID, MachineMiss)
     case dropped(UUID)
     /// The app was opened again part way through a workout with this machine.
     case resume(UUID)
@@ -40,7 +49,12 @@ public enum MachineLinkInput: Equatable, Sendable {
 public enum MachineLinkCommand: Equatable, Sendable {
     /// Makes the radio, which is when Apple asks the player's permission.
     case startRadio
-    case look, stopLooking
+    /// Looks for every machine there is, for the list.
+    case look
+    /// Looks for one that was joined, also with the phone locked, where Apple
+    /// finds only what says that it is a gym machine.
+    case lookAgain
+    case stopLooking
     /// Joins a machine that was just heard.
     case join(UUID)
     /// Asks for a machine by its ID, heard or not.
@@ -88,7 +102,7 @@ public enum MachineLinkRules {
         case .ready: (.looking(since: now), [.look])
         case .blocked(let block): (.blocked(block), [])
         case .picked(let id): (.joining(id, since: now), [.stopLooking, .join(id)])
-        case .resume(let id): (.reconnecting(id, since: now), [.rejoin(id), .look])
+        case .resume(let id): (.reconnecting(id, since: now), [.rejoin(id), .lookAgain])
         case .close, .letGo: (.idle, [.stopLooking])
         default: nil
         }
@@ -97,7 +111,7 @@ public enum MachineLinkRules {
     private static func joining(_ mine: UUID, _ since: Date, _ input: MachineLinkInput, _ now: Date) -> Step? {
         switch input {
         case .linked(mine): (.joined(mine), [])
-        case .failed(mine), .dropped(mine): (.looking(since: now), [.leave(mine), .look])
+        case .failed(mine, _), .dropped(mine): (.looking(since: now), [.leave(mine), .look])
         case .tick where hasWaited(since, now): (.looking(since: now), [.leave(mine), .look])
         case .blocked(let block): (.blocked(block), [])
         case .letGo: (.idle, [.leave(mine)])
@@ -109,7 +123,7 @@ public enum MachineLinkRules {
         switch input {
         // Both at once: a Concept2 monitor can stay silent after a drop, and
         // then looking alone never finds it.
-        case .dropped(mine), .failed(mine): (.reconnecting(mine, since: now), [.rejoin(mine), .look])
+        case .dropped(mine), .failed(mine, _): (.reconnecting(mine, since: now), [.rejoin(mine), .lookAgain])
         case .blocked: (.reconnecting(mine, since: now), [])
         case .letGo: (.idle, [.leave(mine)])
         default: nil
@@ -120,7 +134,9 @@ public enum MachineLinkRules {
         switch input {
         case .linked(mine): (.joined(mine), [.stopLooking])
         case .heard(mine): (.reconnecting(mine, since: since), [.join(mine)])
-        case .ready: (.reconnecting(mine, since: now), [.rejoin(mine), .look])
+        // It answered without its figures. Let go of, it can be asked afresh.
+        case .failed(mine, let miss) where miss != .noAnswer: (.reconnecting(mine, since: now), [.leave(mine), .lookAgain])
+        case .ready: (.reconnecting(mine, since: now), [.rejoin(mine), .lookAgain])
         case .tick where hasWaited(since, now): (.reconnecting(mine, since: now), [.rejoin(mine)])
         case .letGo: (.idle, [.stopLooking, .leave(mine)])
         default: nil

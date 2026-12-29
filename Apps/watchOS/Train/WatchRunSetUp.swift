@@ -66,7 +66,7 @@ struct WatchRunSetUp: View {
                     PaceUnit.perKilometre.figure(value)
                 }
             } else {
-                let offer = run.offers(aim.kind.activity).first { $0.row == races.chosen }, shape = RoundedRectangle(cornerRadius: scale(12))
+                let offer = run.chosenOffer(aim.kind.activity), shape = RoundedRectangle(cornerRadius: scale(12))
                 VStack(spacing: scale(2)) {
                     Text(offer?.name ?? RaceWords.nobody).font(IronroadStyle.gameFont(size: scale(20))).foregroundStyle(JourneyScene.ghostName)
                     if let pace = offer?.secondsPerKilometre {
@@ -135,7 +135,7 @@ private struct WatchRunWith: View {
         HStack(spacing: scale(6)) {
             VStack(alignment: .leading, spacing: scale(1)) {
                 Text(offer.name).font(IronroadStyle.gameFont(size: scale(20))).foregroundStyle(WatchTrainColour.cream)
-                IronroadStyle.wordsText(offer.detail, size: scale(14)).font(IronroadStyle.gameFont(size: scale(14))).foregroundStyle(WatchTrainColour.quiet)
+                WatchTrainLine(words: offer.detail, sizes: [14, 12, 10], scale: scale).foregroundStyle(WatchTrainColour.quiet)
                 // A run that nobody kept the steps of goes at its average.
                 if offer.item?.hasTrack == false {
                     Text(RunCopy.evenPace).font(IronroadStyle.gameFont(size: scale(14))).foregroundStyle(WatchTrainColour.quiet)
@@ -153,13 +153,13 @@ private struct WatchRunWith: View {
 
 /// RUN and WALK, above the routines.
 struct WatchRunButtons: View {
-    let run: WatchRun
+    let open: (ActivityType) -> Void
     let scale: WatchBoardScale
 
     var body: some View {
         HStack(spacing: scale(8)) {
-            Button(RunCopy.runGold) { run.open(.running) }.accessibilityIdentifier("watch.run.open.run")
-            Button(RunCopy.walkGold) { run.open(.walking) }.accessibilityIdentifier("watch.run.open.walk")
+            Button(RunCopy.runGold) { open(.running) }.accessibilityIdentifier("watch.run.open.run")
+            Button(RunCopy.walkGold) { open(.walking) }.accessibilityIdentifier("watch.run.open.walk")
         }
         .buttonStyle(WatchTrainButtonStyle(look: .gold, scale: scale, width: 93, height: 46))
         .padding(.bottom, scale(2))

@@ -409,6 +409,65 @@ struct OwnRoutineLibraryTests {
         #expect(document.exercises[0].restSeconds == RoutineEdits.newRest)
     }
 
+    @Test("A workout logged here starts again as the routine it was done from, whatever that is called now, and as none once it is deleted")
+    func aPastWorkoutOfARoutine() async throws {
+        let world = try await World()
+        try await world.done("Something else", routineID: "push", at: Self.days(-1), minutes: 45)
+        let past = try #require(try await world.forecasts.pastSessions(
+            plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: "UTC", energy: nil, for: .owner).sessions.first).id
+        func start() async throws -> TrainStartPayload { try await world.train.start(pastSessionID: past, energy: nil, for: .owner) }
+        #expect(try await start().routineID == "push")
+        let own = try await world.change("push") { $0.title = "Push, mine" }
+        let again = try await start()
+        #expect(again.routineID == own.id && again.title == "Something else" && again.recentSeconds == [2_700])
+
+        // A plan made under the old ID is named by the new one, and by none once the routine has gone.
+        let plan = try await world.forecasts.createPlan(
+            .init(routineID: "push", plannedAt: Self.now.addingTimeInterval(3_600), timeZone: "UTC"), for: .owner).id
+        #expect(try await world.home().planned?.map(\.routineID) == [own.id])
+        try await world.delete(own.id)
+        #expect(try await start().routineID.isEmpty)
+        let home = try await world.home()
+        #expect(home.planned?.map(\.planID) == [plan] && home.planned?.first?.routineID == nil && home.planned?.first?.title == "Push, mine")
+        let copy = try await world.train.start(planID: plan, energy: nil, for: .owner)
+        #expect(copy.routineID.isEmpty && copy.exercises.map(\.targets.count) == [3])
+    }
+
+    @Test("Ready-made routines are in planning too, for a player with none who may lift, and one can be planned and started")
+    func threeToStartInPlanningToo() async throws {
+        let world = try await World(nil)
+        var forecasts = world.forecasts
+        #expect(try await world.library().folders.isEmpty, "with TRAIN off there are none")
+        forecasts.offersStarters = { $0 == .owner }
+        func library(_ user: UserID = .owner) async throws -> XPForecastRoutineLibraryPayload {
+            try await forecasts.library(plannedAt: Self.now.addingTimeInterval(3_600), weekStart: nil, weekEnd: nil, timeZone: "UTC", energy: nil, for: user)
+        }
+        let offered = try await library(), routines = offered.folders.flatMap(\.routines)
+        #expect(offered.folders.map(\.folderID) == [nil] && routines.map(\.id) == ["starter-push", "starter-pull", "starter-legs"])
+        #expect(routines.allSatisfy { $0.isFromHevy == false && $0.isNewerInHevy == false && $0.exerciseCount == 4 && $0.estimate != nil })
+        #expect(try await library(UserID("friend")).folders.isEmpty)
+        #expect(try await forecasts.routineDetail(
+            routineID: "starter-push", planID: nil, plannedAt: nil, timeZone: "UTC", energy: nil, for: .owner).exercises.map(\.sets.count) == [4, 3, 3, 3])
+
+        // An hour apart: two for the same moment, made in the same moment, come in no order.
+        func plan(_ id: String, inHours hours: Double) async throws -> XPForecastPlanPayload {
+            try await forecasts.createPlan(.init(routineID: id, plannedAt: Self.now.addingTimeInterval(hours * 3_600), timeZone: "UTC"), for: .owner)
+        }
+        let push = try await plan("starter-push", inHours: 1)
+        _ = try await plan("starter-legs", inHours: 2)
+        #expect(push.source == .current && push.routineTitle == "Push")
+        #expect(try await world.home().planned?.map(\.routineID) == ["starter-push", "starter-legs"])
+        let start = try await world.train.start(planID: push.id, energy: nil, for: .owner)
+        #expect(start.planID == push.id && start.routineID == "starter-push" && start.exercises.map(\.targets.count) == [4, 3, 3, 3])
+
+        // Once there is a routine of their own the ready-made ones go, and what was planned from them stays.
+        let own = try await world.change("starter-legs") { $0.exercises.removeLast() }
+        #expect(try await library().folders.flatMap(\.routines).map(\.id) == [own.id])
+        #expect(try await forecasts.plans(timeZone: "UTC", for: .owner).plans.map(\.source) == [.current, .current])
+        #expect(try await world.home().planned?.map(\.routineID) == [nil, nil])
+        #expect(try await world.train.start(planID: push.id, energy: nil, for: .owner).exercises.map(\.targets.count) == [4, 3, 3, 3])
+    }
+
     @Test("Ready-made routines are for a player with none, and one deleted stays away")
     func starters() async throws {
         #expect(try await World().home().routines.map(\.source) == ["hevy", "hevy"])

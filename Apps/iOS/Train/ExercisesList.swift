@@ -1,13 +1,19 @@
 import IronroadCore
 import SwiftUI
 
-/// The ten exercises there are to record by themselves, and the way to every other.
+/// The ten exercises there are to record by themselves, the guided stretches, and the way to every other.
 struct ExercisesList: View {
     /// The one that is open beside it, on an iPad.
     var chosen: WorkoutRecordingKind?
+    /// Whether one is planned by itself for today.
+    var isPlanned: (WorkoutRecordingKind) -> Bool = { _ in false }
+    /// Stretch is what is open beside it.
+    var isStretching = false
     /// False where this device cannot record one, and then there are only the others.
     var records = true
     let open: (WorkoutRecordingKind) -> Void
+    /// Nil where it is not switched on, and then there is no such row.
+    var stretch: (() -> Void)?
     /// Nil until the list of every exercise has been read.
     let openAll: (() -> Void)?
 
@@ -19,7 +25,12 @@ struct ExercisesList: View {
             if records {
                 ForEach(WorkoutRecordingKind.exercises, id: \.self) { kinds in row(kinds) }
             }
-            if let openAll { every(openAll) }
+            if let stretch {
+                alone(StretchCopy.stretch, id: "train.exercises.stretch", isChosen: isStretching, open: stretch) {
+                    TrainExerciseArt(templateID: Stretch.hamstring.pictureTemplateID, staysInside: true).padding(2)
+                }
+            }
+            if let openAll { alone(WorkoutLogCopy.allExercises, id: "train.exercises.all", open: openAll) { ListMark() } }
         }
         .containerIdentifier("train.exercises")
     }
@@ -32,7 +43,15 @@ struct ExercisesList: View {
                 .lineLimit(1).fixedSize()
                 .frame(maxWidth: .infinity, alignment: .leading)
             ForEach(kinds, id: \.self) { kind in
-                Button(kind.choice) { open(kind) }
+                Button { open(kind) } label: {
+                    VStack(spacing: 0) {
+                        Text(kind.choice)
+                        if isPlanned(kind) {
+                            Text(ChooserCopy.plannedToday).font(IronroadStyle.gameFont(size: 13)).foregroundStyle(IronroadStyle.figure)
+                                .accessibilityIdentifier("train.exercises.planned")
+                        }
+                    }
+                }
                     .buttonStyle(ExerciseKindButtonStyle(isChosen: kind == chosen))
                     .accessibilityIdentifier("train.exercises.\(kind.activity.rawValue).\(kind.isIndoor ? "indoor" : "outdoor")")
             }
@@ -40,22 +59,24 @@ struct ExercisesList: View {
         .modifier(ExerciseRowCard())
     }
 
-    private func every(_ open: @escaping () -> Void) -> some View {
-        Button(action: open) {
+    /// A row with no two kinds to choose from: all of it opens.
+    private func alone<Picture: View>(_ name: String, id: String, isChosen: Bool = false, open: @escaping () -> Void,
+                                      @ViewBuilder picture: () -> Picture) -> some View {
+        let well = picture()
+        return Button(action: open) {
             HStack(spacing: 8) {
-                ExerciseWell {
-                    ListMark()
-                }
-                Text(WorkoutLogCopy.allExercises).font(IronroadStyle.gameFont(size: Self.words)).foregroundStyle(IronroadStyle.cream)
+                ExerciseWell { well }
+                Text(name).font(IronroadStyle.gameFont(size: Self.words)).foregroundStyle(isChosen ? IronroadStyle.figure : IronroadStyle.cream)
+                    .lineLimit(1)
                 Spacer(minLength: 0)
                 TrainChevron().stroke(IronroadStyle.muted, lineWidth: 2.5).frame(width: 14, height: 7).rotationEffect(.degrees(-90))
                     .padding(.trailing, 6)
             }
-            .modifier(ExerciseRowCard())
+            .modifier(ExerciseRowCard(isChosen: isChosen))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("train.exercises.all")
+        .accessibilityIdentifier(id)
     }
 
     private func picture(_ kind: WorkoutRecordingKind) -> some View {
@@ -88,12 +109,17 @@ private struct ExerciseWell<Content: View>: View {
 }
 
 private struct ExerciseRowCard: ViewModifier {
+    var isChosen = false
+
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 8)
         content
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: ExercisesList.rowHeight, maxHeight: ExercisesList.rowHeight)
-            .background { shape.fill(TrainPalette.card).overlay { shape.strokeBorder(TrainPalette.edge, lineWidth: 2) } }
+            .background {
+                shape.fill(isChosen ? TrainPalette.chosenRow : TrainPalette.card)
+                    .overlay { shape.strokeBorder(isChosen ? IronroadStyle.figure : TrainPalette.edge, lineWidth: 2) }
+            }
     }
 }
 
@@ -112,29 +138,5 @@ private struct ExerciseKindButtonStyle: ButtonStyle {
                     .overlay { shape.strokeBorder(isChosen ? IronroadStyle.figure : TrainPalette.quietEdge, lineWidth: isChosen ? 2 : 1) }
             }
             .contentShape(shape)
-    }
-}
-
-/// The way in, on TRAIN.
-struct TrainExercisesTile: View {
-    let isPad: Bool
-    let open: () -> Void
-
-    var body: some View {
-        Button(action: open) {
-            VStack(spacing: 4) {
-                ExercisePictureImage(assetName: "ExerciseRunner").frame(width: isPad ? 76 : 58, height: isPad ? 76 : 58)
-                Text(WorkoutLogCopy.exercisesHead).font(IronroadStyle.gameFont(size: isPad ? 24 : 20)).foregroundStyle(IronroadStyle.cream)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: isPad ? 140 : 112)
-            .background {
-                let shape = RoundedRectangle(cornerRadius: 8)
-                shape.fill(TrainPalette.card.opacity(0.93)).overlay { shape.strokeBorder(TrainPalette.edge) }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("train.exercises.open")
     }
 }

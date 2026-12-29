@@ -1,0 +1,27 @@
+{
+ "board": "e5d1818b921f0871fc5a064f93d7b71443c8b8d57d131ab40ded58d079c170a7",
+ "source": "6c603d110b4805a69c81d582f0ed911fd7c84712d0935418ef2ebea32fded8d7",
+ "photo": "49b291f78a7386f6f519c597b346603cb20d21fe41e75afdbaa98dc6c0da5ad8",
+ "commit": "eea754530",
+ "builtBy": "the own-exercise builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "keyboard-over": {
+   "verdict": "agreed",
+   "note": "Nothing moves. The last key is blue with a tick and does not say \"done\": iOS 27 draws the key so for an app that asks for \"done\", as this one does. Accepted by Claude under those words.",
+   "ollieSaid": "28 December 2026, 23:16: \"you can decide and ship\"",
+   "asked": "The keyboard comes over the foot of the page and moves nothing. Its last key says done."
+  },
+  "muscle-closes": {
+   "verdict": "match",
+   "note": "Read. A tap on a muscle puts the keyboard away.",
+   "asked": "A tap on a muscle puts the keyboard away."
+  },
+  "name-in-sight": {
+   "verdict": "match",
+   "note": "Seen. The name and all eleven muscles are above the keyboard. The hint under them is behind its row of suggestions.",
+   "asked": "The name being typed and the muscles are both in sight above it."
+  }
+ }
+}

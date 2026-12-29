@@ -11,11 +11,20 @@ final class WorkoutOutbox {
         case scored(workoutID: String, resultID: String?)
         /// The server has it and its XP is still to come.
         case pending(workoutID: String)
+        /// The server has it, and pays it once the player has said what they weigh.
+        case needsWeight(workoutID: String)
         /// It goes by itself, as the bytes it was kept as.
         case waitingForSignal
         case alreadyInLog(AlreadyInLogPayload)
         /// The server will never take it: one of `UnsentWorkout`'s reasons.
         case setAside(String)
+
+        init(_ receipt: LoggedWorkoutReceipt) {
+            self = switch receipt.state {
+            case .scored: .scored(workoutID: receipt.workoutID, resultID: receipt.resultID)
+            case .pending: receipt.needsWeight == true ? .needsWeight(workoutID: receipt.workoutID) : .pending(workoutID: receipt.workoutID)
+            }
+        }
     }
 
     /// A phone's clock that runs fast names an end the server's clock has not
@@ -97,8 +106,7 @@ final class WorkoutOutbox {
             try? services.files.removeUnsent(id: unsent.id, scope: asked)
             if asked == scope {
                 workouts.removeAll { $0.id == unsent.id }
-                answers[unsent.id] = receipt.state == .scored ? .scored(workoutID: receipt.workoutID, resultID: receipt.resultID)
-                    : .pending(workoutID: receipt.workoutID)
+                answers[unsent.id] = Saved(receipt)
             }
             return true
         } catch LoggedWorkoutRefusal.alreadyInLog(let there) {
@@ -157,7 +165,7 @@ final class WorkoutOutbox {
         guard let sent = try? APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: unsent.body),
               let body = try? APIJSONCoding.encode(LoggedWorkoutSubmission(
                 schemaVersion: sent.schemaVersion, id: sent.id, routineID: sent.routineID, title: sent.title, startedAt: sent.startedAt,
-                endedAt: sent.endedAt, keepBoth: true, exercises: sent.exercises)) else { return nil }
+                endedAt: sent.endedAt, keepBoth: true, exercises: sent.exercises, planID: sent.planID, leftOut: sent.leftOut)) else { return nil }
         unsent.body = body
         unsent.question = nil
         guard (try? add(unsent)) != nil else { return nil }

@@ -1,0 +1,21 @@
+{
+ "board": "3d8bb7ee80e3d128607733f3f74d1d2ee0f9728ed9953e616c98688f4a4b682f",
+ "source": "21f31e0a55c29accb14727c1198c55b6d014ce269291cf6c02ba8cb624535111",
+ "photo": "3b6b69f6a0dc465853a6951e9eb1d4bbff7b09088169d6e766d4339c6df15735",
+ "commit": "eea754530",
+ "builtBy": "the own-exercise builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "waits": {
+   "verdict": "match",
+   "note": "Seen. \"Name\", no muscle lit, \"kg and reps\" lit, ADD faded.",
+   "asked": "The name box says 'Name', no muscle is lit and 'kg and reps' is. ADD is faded and does nothing."
+  },
+  "nothing-moves": {
+   "verdict": "match",
+   "note": "Seen beside RoutineOwn. Everything is in the same place.",
+   "asked": "Everything stands where it does on RoutineOwn."
+  }
+ }
+}

@@ -136,29 +136,39 @@ class PhoneTests(unittest.TestCase):
             with self.subTest(summary=summary, tree=tree), self.assertRaises(SystemExit):
                 check_train.require_one_pass(summary, tree, TEST)
 
-    def test_only_a_train_simulator_is_used(self):
-        """The app on it is removed and its keychain emptied, so it must be one a slice made for itself."""
-        for name in ('qa-train-routines iPhone', 'sh-train-run iPad', 'nt-train-lock-screen iPhone', 'qa-journeys-ipad-watch iPad'):
-            check_train.require_train_simulator(name)
+    def test_only_a_cards_own_simulator_is_used(self):
+        """The app on it is removed and its keychain emptied, so it must be one a roadmap card made for itself."""
+        for name in ('qa-train-routines iPhone', 'sh-train-run iPad', 'qa-practice-server-command QA iPhone 2'):
+            check_train.require_own_simulator(name)
         for name in ('iPhone 17 Pro', 'Ironroad sign-in iPhone', 'my qa-train-routines iPhone'):
-            with self.subTest(name=name), self.assertRaises(SystemExit) as refusal:
-                check_train.require_train_simulator(name)
-            for prefix in ('qa-train-', 'sh-train-', 'nt-train-', 'qa-journeys-'):
-                self.assertIn(prefix, str(refusal.exception))
+            with self.subTest(name=name), self.assertRaises(SystemExit):
+                check_train.require_own_simulator(name)
 
     def test_the_routines_of_another_file_are_the_ones_sent(self):
         short = REPOSITORY / 'qa/practice/short-rests.json'
-        world = Mock(put_templates=Mock(), now=Mock(return_value=NOW))
+        world = Mock(now=Mock(return_value=NOW), credentials=dict(read='r', write='w'))
         world.put_routines = lambda library: practice_world.PracticeWorld.put_routines(world, library)
         world.seed = lambda **asked: practice_world.PracticeWorld.seed(world, weeks=0, **asked)
-        options = Mock(routines=short, routine=None, no_routines=False)
+        options = Mock(routines=short, routine=None, player='trained', walking=False, before=None)
         with patch('check_train.prepare_simulator'), patch('check_train.Control', MagicMock()), patch('check_train.Lifts'), patch('check_train.run_test') as run, \
                 tempfile.TemporaryDirectory() as folder:
-            options.output_prefix = Path(folder) / 'run'
+            options.output_prefix, options.derived_data = Path(folder) / 'run', Path(folder)
             check_train.phone(world, options)
         library = json.loads(short.read_text())
         world.expect.assert_any_call('/dev/hevy/routines', 'PUT', library, key='webhook')
-        self.assertEqual(run.call_args.args[1], library['routines'][0])
+        self.assertEqual(run.call_args.args[0]['TEST_RUNNER_IRONROAD_PRACTICE_ROUTINE_ID'], library['routines'][0]['id'])
+
+    def test_a_failure_says_where_and_never_the_key(self):
+        """Xcode writes what a test was typing into the line that says it failed."""
+        typed = "/x/Tests/PracticeServer.swift:70: error: -[T t] : Failed to type 'IRONROAD1.c2VjcmV0'\n"
+        def failed(*_, stdout, **__):
+            stdout.write('Test Case started\n' + typed)
+            return Mock(returncode=65)
+        with tempfile.TemporaryDirectory() as folder, patch('subprocess.run', side_effect=failed), \
+                patch('check_train.xcode_command', return_value=[]), self.assertRaises(SystemExit) as refusal:
+            check_train.run_test({}, Mock(test=TEST), Path(folder) / 'log', Path(folder) / 'bundle', Path(folder))
+        self.assertIn("PracticeServer.swift:70: Failed to type '<key>", str(refusal.exception))
+        self.assertNotIn('c2VjcmV0', str(refusal.exception))
 
     def test_the_control_needs_its_key(self):
         world, lifts = Mock(), Mock()
@@ -171,27 +181,46 @@ class PhoneTests(unittest.TestCase):
         self.assertEqual(check_train.control_status(world, lifts, 'right', 'right', '/check', dict(ironroad=1, hevy=0)), 204)
         lifts.check.assert_called_once_with(ironroad=1, hevy=0)
 
+    def test_an_update_keeps_what_the_app_before_it_kept(self):
+        world, lifts, more = Mock(), Mock(), check_train.installs('ONE', Path('old.app'), Path('new.app'))
+        with patch('subprocess.run') as run:
+            for path in ('/app/before', '/app/update'):
+                self.assertEqual(check_train.control_status(world, lifts, 'right', 'right', path, {}, more), 204)
+        self.assertEqual([call.args[0][2:] for call in run.call_args_list],
+                         [['uninstall', 'ONE', check_train.APP], ['install', 'ONE', 'old.app'], ['install', 'ONE', 'new.app']])
+        self.assertEqual(check_train.installs('ONE', None, Path('new.app')), {})
+
     def test_a_workout_paid_twice_or_not_as_shown_is_refused(self):
         world, rows = Mock(), [dict(id='h1-r')]
         world.expect.side_effect = lambda _: dict(workouts=rows)
         world.total_xp.return_value = 100.0
         lifts = check_train.Lifts(world, {})
-        rows += [dict(id='ironroad-1')]
+        rows += [dict(id='ironroad-1'), dict(id='activity-health-1')]
         world.total_xp.return_value = 350.4
-        lifts.check(ironroad=1, hevy=0, shown=250)
+        lifts.check(ironroad=1, hevy=0, outings=1, shown=250)
         world.require_health.assert_called_once_with()
-        for asked in (dict(ironroad=1, hevy=0, shown=248), dict(ironroad=1, hevy=1), dict(ironroad=2, hevy=0)):
+        for asked in (dict(ironroad=1, hevy=0, outings=1, shown=248), dict(ironroad=1, hevy=1, outings=1), dict(ironroad=2, hevy=0, outings=1),
+                      dict(ironroad=1, hevy=1), dict(ironroad=1, hevy=0, outings=2)):
             with self.subTest(asked=asked), self.assertRaises(SystemExit):
                 lifts.check(**asked)
 
-    def test_the_lock_screens_panel_is_on_only_when_asked_for(self):
+    def test_a_level_that_is_not_the_servers_is_refused(self):
+        world = Mock(**{'total_xp.return_value': 0.0})
+        world.expect.side_effect = lambda path: dict(workouts=[]) if path == '/workouts' else dict(skills=[dict(level=40), dict(level=2)])
+        lifts = check_train.Lifts(world, {})
+        lifts.check(ironroad=0, hevy=0, level=42)
+        with self.assertRaises(SystemExit):
+            lifts.check(ironroad=0, hevy=0, level=41)
+
+    def test_what_the_live_server_has_off_is_on_only_when_asked_for(self):
         arguments = ['check_train.py', 'phone', '--server', 's', '--certificate', 'c', '--key', 'k', '--test', 'T/t',
                      '--simulator', 'u', '--derived-data', 'd', '--output-prefix', 'o']
-        for asked, settings in (([], None), (['--panel'], dict(IRONROAD_TRAIN_PARTS='lift,lockScreen'))):
+        for asked, settings in (([], {}), (['--panel'], dict(IRONROAD_TRAIN_PARTS='lift,lockScreen')),
+                                (['--player', 'fading'], dict(DECAY_DIGEST_ENABLED='true'))):
             before = {value: signal.getsignal(value) for value in (signal.SIGTERM, signal.SIGHUP)}
             try:
                 with self.subTest(asked=asked), patch('sys.argv', arguments + asked), patch('check_train.phone'), \
-                        patch('check_train.PracticeWorld', return_value=MagicMock()) as world:
+                        patch('check_train.runnable'), patch('check_train.PracticeWorld', return_value=MagicMock()) as world:
                     check_train.main()
                     self.assertEqual(world.call_args.args[3], settings)
             finally:
@@ -209,7 +238,7 @@ class StoppedTests(unittest.TestCase):
             signal.signal(signal.SIGHUP, signal.SIG_DFL)   # As in a terminal, however these tests were started.
             try:
                 with self.subTest(signal=number.name), patch('sys.argv', arguments), \
-                        patch('check_train.PracticeWorld', return_value=world), \
+                        patch('check_train.runnable'), patch('check_train.PracticeWorld', return_value=world), \
                         patch('check_train.play', side_effect=lambda *_: os.kill(os.getpid(), number)):
                     with self.assertRaises(SystemExit):
                         check_train.main()

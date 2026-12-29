@@ -138,6 +138,16 @@ func readItemLog(from db: Database, for user: UserID, mixingEnabled: Bool = fals
         try addCount(made.quantity, itemID: made.itemID.rawValue, into: &counts)
     }
 
+    // The capes given at level 99 are written straight to the bag, as nothing
+    // was rolled for them. The bag keeps an item's row at 0 once it has gone,
+    // so a cape that a lost fight took is still one that was won.
+    for row in try Row.fetchAll(
+        db, sql: "SELECT item_id FROM bag_item WHERE user_id = ?", arguments: [user.rawValue]
+    ) {
+        let itemID = ItemID(rawValue: row["item_id"])
+        if SkillCapes.itemIDs.contains(itemID) { counts[itemID.rawValue] = 1 }
+    }
+
     // Pets: bridged from `skill_pet`, ownership only — a pet is
     // never re-rolled once won, and never shown until its source
     // workout's Energy outcome is terminal, matching

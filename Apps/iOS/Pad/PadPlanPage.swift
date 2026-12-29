@@ -10,6 +10,7 @@ struct PadPlanPage: View {
     let initialDay: Date
     let close: () -> Void
     @Environment(ShellPlace.self) private var place
+    @Environment(LiveWorkoutStore.self) private var live: LiveWorkoutStore?
     @Environment(\.shellOpenDestination) private var openDestination
     @FocusState private var isSearching: Bool
     /// The routines' pane is lit for a moment, by a button that leads there.
@@ -55,16 +56,19 @@ struct PadPlanPage: View {
         }
         .padKeyboardRoom($keyboardRoom)
         // The keyboard would stay over the routine that was found.
-        .onChange(of: plan.routinePage) { if plan.routinePage != nil { isSearching = false } }
+        .onChange(of: showsRoutine) { if showsRoutine { isSearching = false } }
         .padPageKeys(openDestination == .home && !plan.showsReveal) { keys }
         .containerIdentifier("pad.plan")
-        .xpForecastReveal(store: store, plan: plan, isReady: plan.isOnPad, finish: close)
         .task { await arrive() }
         .onChange(of: store.week?.asOf) { plan.forgetMissingSession(in: store.week) }
     }
 
+    private var showsRoutine: Bool { plan.exercise != nil || plan.isEveryExerciseOpen || plan.routinePage != nil || place.train.isPageOpenInPlan }
+
     private func arrive() async {
         let isNew = plan.arriveOnPad(scope: store.connection?.scope)
+        // Ticked for a week that was left, perhaps for another day.
+        if isNew { store.ticked = [] }
         #if DEBUG
         store.pickedRoutineIDs.formUnion(plan.ticksOnArrival)
         #endif
@@ -100,8 +104,8 @@ struct PadPlanPage: View {
             } else {
                 Spacer(minLength: 0)
             }
-            PadPlanButton(title: "Save", enabled: plan.canSave(in: store)) {
-                if store.showsRevealOnSave { showReveal() } else { close() }
+            PadPlanButton(title: "Save", enabled: plan.canPlayForecast(in: store)) {
+                if store.showsFirstForecast { showReveal() } else { close() }
             }
             .frame(width: layout.saveWidth)
             .accessibilityIdentifier("phone.forecast.plan.save")
@@ -140,11 +144,15 @@ struct PadPlanPage: View {
     private var keys: some View {
         Button("Search routines") {
             plan.routinePage = nil
+            plan.exercise = nil
+            plan.isEveryExerciseOpen = false
+            plan.list = .routines
+            if place.train.isPageOpenInPlan, let live { place.train.closeRoutine(live, store) }
             isSearching = true
         }
         .keyboardShortcut("f")
         Button("Add") { addPicked() }.keyboardShortcut(.return, modifiers: [])
-            .disabled(plan.routinePage != nil)
+            .disabled(showsRoutine)
     }
 }
 

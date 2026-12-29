@@ -1,17 +1,15 @@
 import IronroadCore
 import SwiftUI
 
-/// What has just become of a routine, with the way back where there is one, or
-/// what an update of them all brought. It goes by itself.
+/// What has just become of a routine, with the way back where there is one. It
+/// goes by itself.
 struct UndoStrip: View {
     let store: RoutineStore
-    var update: String?
 
     private var notice: NoticeStrip.Notice? {
-        if let notice = store.notice {
-            return .init(id: notice.id, words: WorkoutLogCopy.routineNotice(notice.kind), undo: notice.canUndo ? { Task { await store.undo() } } : nil)
+        store.notice.map { notice in
+            .init(id: notice.id, words: WorkoutLogCopy.routineNotice(notice.kind), undo: notice.canUndo ? { Task { await store.undo() } } : nil)
         }
-        return update.map { NoticeStrip.Notice(id: $0, words: $0, undo: nil, identifier: "train.routines.update") }
     }
 
     var body: some View { NoticeStrip(notice: notice) }

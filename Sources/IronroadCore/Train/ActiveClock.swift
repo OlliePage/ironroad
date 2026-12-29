@@ -44,6 +44,46 @@ public struct ActiveClock: Codable, Sendable, Equatable {
         (runningSince, self.pausedAt) = (latest, nil)
     }
 
+    /// The time since then was no pause after all, as far as the pause it is in goes.
+    public mutating func countAfterAll(from: Date) {
+        if let pausedAt, from >= pausedAt {
+            reach(from)
+            if from > pausedAt { ended.append(DateInterval(start: pausedAt, end: from)) }
+            (runningSince, self.pausedAt) = (from, nil)
+        } else if let index = ended.lastIndex(where: { $0.start <= from && from < $0.end }) {
+            let pause = ended.remove(at: index)
+            before += pause.end.timeIntervalSince(from)
+            if from > pause.start { ended.insert(DateInterval(start: pause.start, end: from), at: index) }
+        }
+    }
+
+    /// This pause ended then, and another began: Finish was pressed over it.
+    public mutating func pauseAfresh(from: Date) {
+        guard let pausedAt, from > pausedAt else { return }
+        ended.append(DateInterval(start: pausedAt, end: from))
+        self.pausedAt = from
+    }
+
+    /// The same clock as it stood at an instant that may be long past, and
+    /// stopped there. Within a pause it had stopped already.
+    public func stopped(at end: Date) -> ActiveClock {
+        var clock = self
+        clock.latest = max(startedAt, end)
+        clock.ended = ended.filter { $0.end <= clock.latest }
+        let pause = ended.first { $0.start < clock.latest && clock.latest < $0.end }?.start ?? pausedAt
+        let stop = min(clock.latest, pause ?? clock.latest)
+        clock.before = stop.timeIntervalSince(startedAt) - clock.ended.reduce(0) { $0 + $1.duration }
+        (clock.runningSince, clock.pausedAt) = (nil, stop)
+        return clock
+    }
+
+    /// When so much active time had gone by.
+    public func instant(ofActive seconds: Double) -> Date {
+        var at = startedAt.addingTimeInterval(seconds)
+        for pause in ended where pause.start < at { at.addTimeInterval(pause.duration) }
+        return at
+    }
+
     /// Every pause up to an instant, for Apple Health to leave out.
     public func pauses(until end: Date) -> [DateInterval] {
         let all = ended + (pausedAt.map { $0 < end ? [DateInterval(start: $0, end: end)] : [] } ?? [])

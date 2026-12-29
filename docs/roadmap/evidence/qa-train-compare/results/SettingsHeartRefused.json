@@ -1,0 +1,10 @@
+{
+ "refused-words": {
+  "verdict": "match",
+  "note": "\"Bluetooth is off for Ironroad in the Settings app.\" in the grey of every second line."
+ },
+ "stays-on": {
+  "verdict": "match",
+  "note": "The switch stays on, and the app looks again each time it comes to the front."
+ }
+}

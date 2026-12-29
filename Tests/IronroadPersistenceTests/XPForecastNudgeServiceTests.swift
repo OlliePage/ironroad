@@ -178,7 +178,7 @@ struct XPForecastNudgeServiceTests {
         #expect(nudge.body.hasPrefix("Two sessions as planned: "))
     }
 
-    @Test("A planned session not done is nudged the next morning as one that can still count")
+    @Test("A planned session not done is nudged the next morning as one that was missed")
     func slipped() async throws {
         let fixture = try await fixture()
         fixture.clock.set(instant("2026-10-10T07:05:00Z")) // Saturday 08:05 London; Friday's legs not done
@@ -186,8 +186,25 @@ struct XPForecastNudgeServiceTests {
         let nudge = try #require(try await fixture.nudges().first)
         #expect(nudge.kind == "sessionSlipped")
         #expect(nudge.day == "2026-10-10")
-        #expect(nudge.title == "Legs A can still count")
-        #expect(nudge.body.hasPrefix("Fit it in today and "))
+        #expect(nudge.title == "You missed Legs A")
+        #expect(nudge.body.hasPrefix("Do it today and "))
+    }
+
+    @Test("Nor is one that was finished after midnight")
+    func finishedAfterMidnight() async throws {
+        let fixture = try await fixture()
+        let legs = try #require(try await fixture.forecasts.store.plans(for: .owner).first { $0.plannedAt == instant("2026-10-09T09:00:00Z") })
+        try await SQLiteAccountStore(database: fixture.database).prepareOwner(readKey: "the owner's read key", at: fixture.clock.now)
+        // Saturday 00:20 in London.
+        let end = instant("2026-10-09T23:20:00Z"), set = LoggedSet(kind: "normal", weightKilograms: 112.5, repetitions: 8)
+        let sent = LoggedWorkoutSubmission(
+            schemaVersion: 1, id: UUID().uuidString.lowercased(), routineID: "legs", title: "Legs A", startedAt: end.addingTimeInterval(-3_600),
+            endedAt: end, keepBoth: false, exercises: [.init(templateID: "SQUAT", title: "Squat", supersetID: nil, sets: [set])], planID: legs.id)
+        _ = try await SQLiteLoggedWorkoutStore(database: fixture.database)
+            .record(sent, body: APIJSONCoding.encode(sent), receivedAt: end, for: .owner)
+        try await score(fixture.database, id: LoggedWorkouts.workoutID(for: sent.id), template: "SQUAT", weight: 112.5, at: end)
+        fixture.clock.set(instant("2026-10-10T07:05:00Z"))
+        #expect(try await fixture.tick() == 0)
     }
 
     @Test("A session that was trained is not called slipped")
@@ -238,11 +255,25 @@ struct XPForecastNudgeServiceTests {
         #expect(try await fixture.tick() == 0)
     }
 
+    @Test("The evening's session is still nudged after the morning's workout, and one already done is not")
+    func trainedOnceStillHasTheEvening() async throws {
+        func sent(planned: [(String, String)]) async throws -> [String] {
+            let fixture = try await fixture()
+            for (routine, time) in planned { try await fixture.plan(routine, at: time) }
+            try await score(fixture.database, id: "early", template: "BENCH", weight: 80, at: instant("2026-10-10T06:15:00Z"))
+            fixture.clock.set(instant("2026-10-10T06:35:00Z"))
+            _ = try await fixture.tick()
+            return try await fixture.nudges().map(\.title)
+        }
+        #expect(try await sent(planned: [("push", "2026-10-10T06:00:00Z"), ("light", "2026-10-10T09:00:00Z")]) == ["Light bench today"])
+        // Done before its time: nothing is left to say.
+        #expect(try await sent(planned: [("light", "2026-10-10T09:00:00Z")]).isEmpty)
+    }
+
     @Test("A workout that earned nothing changes no nudge", arguments: [
-        // Before a morning nudge, before Power's evening, and either side of a slipped session's.
+        // Before a morning nudge, before Power's evening, and the morning after a missed session.
         (at: "2026-10-08T06:35:00Z", workoutEnd: "2026-10-08T05:30:00Z"),
         (at: "2026-10-12T16:05:00Z", workoutEnd: "2026-10-12T11:00:00Z"),
-        (at: "2026-10-10T07:05:00Z", workoutEnd: "2026-10-09T10:00:00Z"),
         (at: "2026-10-10T07:05:00Z", workoutEnd: "2026-10-10T06:00:00Z")
     ])
     func unpaidWorkoutChangesNothing(at time: String, workoutEnd: String) async throws {
@@ -259,6 +290,32 @@ struct XPForecastNudgeServiceTests {
         #expect(expected.count == 1)
         let after = try await sent(afterWorkout: true)
         #expect(after == expected)
+    }
+
+    @Test("A workout that earned nothing still did yesterday's session, as the calendar says")
+    func unpaidWorkoutWasDone() async throws {
+        let fixture = try await fixture()
+        try await score(fixture.database, id: "unpaid", template: "CUSTOM", weight: 20, at: instant("2026-10-09T10:00:00Z"))
+        fixture.clock.set(instant("2026-10-10T07:05:00Z"))
+        #expect(try await fixture.tick() == 0)
+    }
+
+    @Test("A missed Sunday is told on Monday: by itself, or with Monday's own session")
+    func missedSunday() async throws {
+        func monday(_ week: Int, at time: String) async throws -> (kind: String, day: String, title: String, body: String) {
+            let fixture = try await fixture()
+            try await fixture.plan("light", at: week == 0 ? "2026-10-11T09:00:00Z" : "2026-10-18T09:00:00Z")
+            fixture.clock.set(instant(time))
+            #expect(try await fixture.tick() == 1)
+            return try #require(try await fixture.nudges().first)
+        }
+        // Monday 12 October has Push A in the evening, which raises Power.
+        let training = try await monday(0, at: "2026-10-12T16:05:00Z")
+        #expect(training.kind == "powerDay" && training.body.hasSuffix(" You missed Light bench yesterday."))
+        // Monday 19 October has nothing.
+        let alone = try await monday(1, at: "2026-10-19T07:05:00Z")
+        #expect(alone.kind == "sessionSlipped" && alone.title == "You missed Light bench")
+        #expect(alone.body.hasPrefix("Last week ended without it."))
     }
 
     @Test("With push off a nudge is recorded but nothing is queued, so no backlog follows later")

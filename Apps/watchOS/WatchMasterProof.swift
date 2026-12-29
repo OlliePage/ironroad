@@ -20,7 +20,7 @@ enum WatchMasterProof {
             watchProfileLoader: { _ in .missing }, watchProfileWriter: { _ in 0 })
         _ = settings.applyTransferredContext(.init(configuration: .init(serverURL: ServerWorld.dev.defaultURLString,
             readKey: "watch-master-fixture-only", notificationWriteKey: "", connectivityGeneration: 1),
-            snapshot: RecoveryEnergyPreviewFixtures.moonRestoration), freshDelivery: true)
+            snapshot: WatchTrainProof.state == nil ? RecoveryEnergyPreviewFixtures.moonRestoration : RecoveryEnergyPreviewFixtures.noHistory), freshDelivery: true)
         return settings
     }
     /// The lamp ritual review (`--watch-lamp-ritual-review`): reads stamped with
@@ -44,7 +44,8 @@ enum WatchMasterProof {
         return ([0, 1, 5][place % 3], Date().addingTimeInterval(Double([1, 9, 12, 5][place % 4]) * 86_400))
     }
     static var skillsPayload: SkillsPayload {
-        let levels = [30,29,1,14,12,1,lampRitualReview ? 27 : 24,20,1,1,14,1,1,1,1]
+        // The boards of Train have 55 on the strip.
+        let levels: [Int] = WatchTrainProof.state == nil ? [30,29,1,14,12,1,lampRitualReview ? 27 : 24,20,1,1,14,1,1,1,1] : Skill.allCases.map { _ in 55 }
         return .init(skills: zip(Skill.allCases, levels).map { skill, starting in
             let xp = xp(level: starting, progress: lampRitualReview && skill == .quads ? 0.985 : 0.62)
                 + (LampRitualReviewServer.shared.awarded[skill] ?? 0)
@@ -123,13 +124,23 @@ enum WatchMasterProof {
                     skill: nil, target: 12, progress: 8, issuedAt: date.addingTimeInterval(-86_400), completedAt: nil,
                     completedWorkoutID: nil, reward: [.init(itemID: "casket", quantity: 1)])], completed: [])
             })
+        let arrival = Date().addingTimeInterval(-86_400), departure = Date().addingTimeInterval(300_000)
+        let visitor = RandomEventPayload(id: 1, visitorID: .roadwarden, templateID: .distanceOuting,
+            params: RandomEventParameters(skill: .endurance, target: 8_000), conditionText: "Cover 8 km in one outing",
+            pitch: .atLevel, targetLevel: 40, lampGrade: .standard, cosmeticAlreadyOwned: false,
+            arrivedAt: arrival, departsAt: departure, completedAt: nil, reward: [], rewardWorkoutID: nil)
+        let visits = WatchScopedRead(settings: settings,
+            cache: ReadSnapshotCache<RandomEventsPayload>.init(kind: "visits", rootURL: root, validate: WatchResourceValidation.visits),
+            validate: WatchResourceValidation.visits, now: { date }, request: { _, _ in
+                RandomEventsPayload(enabled: true, active: visitor, completed: [])
+            })
         let results = WatchResultStore(settings: settings, rootURL: root, request: { _, _ in
             if let inbox = try await WatchOutingProof.inbox { return inbox }
             return try APIJSONCoding.decode(WorkoutOutcomeListPayload.self,
                 from: Data(#"{"schemaVersion":1,"items":[],"outcomes":[],"unseenCount":0,"hasMore":false}"#.utf8))
         }, requestOne: { _, _, _ in nil })
         return WatchWorkoutHub(settings: settings, notifications: notifications, skills: skills, history: history,
-            source: source, results: results, equipment: equipment, bag: bag, character: character, journey: journey, quests: quests,
+            source: source, results: results, equipment: equipment, bag: bag, character: character, journey: journey, quests: quests, visits: visits,
             actions: WatchBoxProof.actions(settings: settings),
             outings: WatchOutingProof.store(settings), drops: { _, _ in await WatchBoxProof.drops() },
             // The hub reads everything again every half minute, which would hide a lamp page that forgets to.
@@ -197,7 +208,8 @@ enum WatchMasterProof {
         case "resources": [.resources]
         case "move", "kinetics": [.journey]
         case "history": [.tab(.adventureLog)]
-        case "skill", "levelup", "item", "receipt", "notification", "forge", "entry": [.proof(screen!)]
+        case "skill", "levelup", "item", "receipt", "notification", "forge", "entry",
+             "levels-lost-one", "levels-lost-many": [.proof(screen!)]
         default: []
         }
     }

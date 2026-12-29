@@ -30,7 +30,6 @@ public struct SQLiteXPForecastStore: XPForecastStore {
         let resolver = bodyMassResolver, mixing = mixingEnabled
         return try await database.writer.read { db in
             let (stream, _) = try readProjectionStream(from: db, for: user, bodyMassResolver: resolver)
-            let units = try bankedKineticsUnits(in: db, for: user)
             var titles: [String: String] = [:]
             for row in try Row.fetchAll(db, sql: "SELECT workout_id, title FROM workout_log WHERE user_id = ?",
                                         arguments: [user.rawValue]) {
@@ -46,8 +45,7 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                 stream: stream,
                 rawDecayPauses: try rawPauseIntervals(in: db, for: user),
                 decaySpeeds: try decaySpeeds(in: db, for: user),
-                kineticsWallet: KineticsWallet(balance: units / Kinetics.unitsPerCoin,
-                                               remainderUnits: units % Kinetics.unitsPerCoin),
+                kineticsWallet: try kineticsWallet(in: db, for: user),
                 bodyMassKilograms: try resolver(db, date, user),
                 equippedItemIDs: Array(try readEquipmentState(from: db, includePending: true, for: user).equippedItemIDs),
                 wornItems: try bagReadWorn(db, for: user),
@@ -56,6 +54,7 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                 comebackGapStartedAt: comebackGap?.startedAt,
                 paidComebackGaps: comebackGap?.paidGaps ?? [],
                 waitingDrink: mixing ? try readWaitingDrink(in: db, for: user) : nil,
+                whetstonesLeft: try readWhetstonesLeft(in: db, for: user),
                 flexibilityMinutesEarlierToday: try flexibilityMinutesEarlier(
                     than: date, excludingActivityID: nil, in: db, for: user))
         }
@@ -119,13 +118,19 @@ public struct SQLiteXPForecastStore: XPForecastStore {
         }
     }
 
+    public func usualSpeed(of kind: WorkoutRecordingKind, for user: UserID) async throws -> Double? {
+        try await database.writer.read { try readUsualSpeed(of: kind, in: $0, for: user) }
+    }
+
     public func pastSessions(from: Date, to: Date, for user: UserID) async throws -> [XPForecastPastSession] {
         try await database.writer.read { db in
             var sessions: [XPForecastPastSession] = []
             // Workouts, not activities' or legacy Health awards' own rows,
             // which keep no exercises.
             let workouts = try Row.fetchAll(db, sql: """
-                SELECT workout_id, title, ended_at FROM workout_log w
+                SELECT w.workout_id, w.title, w.ended_at, l.routine_id, json_extract(CAST(l.body AS TEXT), '$.planID') AS plan_id
+                FROM workout_log w
+                LEFT JOIN logged_workout l ON l.workout_id = w.workout_id AND l.user_id = w.user_id
                 WHERE w.user_id = ? AND w.deleted_at IS NULL AND w.ended_at >= ? AND w.ended_at <= ?
                   AND w.workout_id NOT LIKE 'activity-%' AND w.workout_id NOT LIKE 'derived-%'
                   AND EXISTS (SELECT 1 FROM workout_exercise e WHERE e.user_id = w.user_id AND e.workout_id = w.workout_id)
@@ -157,7 +162,8 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                 sessions.append(XPForecastPastSession(
                     id: XPForecastPastSession.workoutID(workoutID), title: title,
                     occurredAt: Date(timeIntervalSince1970: row["ended_at"]),
-                    content: .workout(XPForecastPastSession.routine(workoutID: workoutID, title: title, exercises: exercises))))
+                    content: .workout(XPForecastPastSession.routine(workoutID: workoutID, title: title, exercises: exercises)),
+                    planID: row["plan_id"], routineID: row["routine_id"]))
             }
             // Activities only Health recorded, priced by the record that pays
             // them. One touched by a workout-app record is that workout's
@@ -165,7 +171,10 @@ public struct SQLiteXPForecastStore: XPForecastStore {
             // pays nothing and is not a session of its own.
             let activities = try Row.fetchAll(db, sql: """
                 SELECT a.activity_id, a.activity_type, a.occurred_at, a.method,
-                       r.active_seconds, r.elapsed_seconds, r.distance_metres, r.average_watts, r.heart_rate_base_xp
+                       r.active_seconds, r.elapsed_seconds, r.distance_metres, r.average_watts, r.heart_rate_base_xp,
+                       (SELECT p.plan_id FROM activity_record p
+                        WHERE p.user_id = a.user_id AND p.activity_id = a.activity_id AND p.link_state <> 'pending'
+                          AND p.plan_id IS NOT NULL ORDER BY p.recorded_at, p.record_id LIMIT 1) AS plan_id
                 FROM activity a
                 JOIN activity_record r ON r.user_id = a.user_id AND r.record_id = a.scored_record_id
                 WHERE a.user_id = ? AND a.occurred_at >= ? AND a.occurred_at <= ?
@@ -187,7 +196,7 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                     heartRateBaseXP: row["heart_rate_base_xp"], method: method)
                 sessions.append(XPForecastPastSession(
                     id: XPForecastPastSession.activityID(row["activity_id"]), title: activity.title,
-                    occurredAt: Date(timeIntervalSince1970: row["occurred_at"]), content: .activity(activity)))
+                    occurredAt: Date(timeIntervalSince1970: row["occurred_at"]), content: .activity(activity), planID: row["plan_id"]))
             }
             return sessions
         }

@@ -1,0 +1,51 @@
+{
+ "board": "62fc5adf87c511b1b6a8cfd44aee7c61202c269b9d032fb8f629a4007b10b19e",
+ "source": "d994cd671cda29d182c9ad8d542156d07805bfd576b1e4245f84fcce194b9217",
+ "photo": "41e26b54be108f54efb13a5c5af42d9dbb88f5b5c5b22a46de85edf1f91e8a02",
+ "commit": "eea754530",
+ "builtBy": "the own-exercise builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "three-questions": {
+   "verdict": "match",
+   "note": "Read. The name, \"What does it work?\", \"What do you count?\", in that order.",
+   "asked": "The page asks three things in this order: the name, \"What does it work?\" and \"What do you count?\"."
+  },
+  "main-and-second": {
+   "verdict": "match",
+   "note": "Read. Bright yellow for the main one, bronze for the others, and that line under them. OwnExerciseFormTests has which is the main one.",
+   "asked": "The first tile tapped becomes the main one (yellow border), later ones second (bronze border), and the two look different at a glance. The line beneath reads \"Tap the main one first, then any others.\""
+  },
+  "count-choices": {
+   "verdict": "match",
+   "note": "Read. \"kg and reps\", \"Reps\" and \"Time\", the one chosen on brown #77502B.",
+   "asked": "The three choices are \"kg and reps\", \"Reps\" and \"Time\", with the chosen one filled in brown."
+  },
+  "add-waits": {
+   "verdict": "match",
+   "note": "Read. At 38 in 100 and it takes no tap until there is a name and a muscle. OwnExerciseFormTests.",
+   "asked": "ADD runs the width of the right-hand side at the foot. It is dim and does nothing until there is a name and a main muscle."
+  },
+  "add-puts-it-in": {
+   "verdict": "match",
+   "note": "Read. It joins the routine at the end, and its card has the tick. IronroadTrainOwnExerciseTests makes one in a workout; no test makes one here.",
+   "asked": "Pressing ADD returns to PadRoutine with the new exercise at the end of the routine at the left, ticked in the list."
+  },
+  "routine-stays-left": {
+   "verdict": "match",
+   "note": "Seen beside PadRoutine. The left is the same. The right is \"Your own exercise\" with Cancel at its top right.",
+   "asked": "The routine stays down the left exactly as on PadRoutine. Only the right-hand side changes to \"Your own exercise\", with Cancel at its top right."
+  },
+  "name-box": {
+   "verdict": "match",
+   "note": "Seen. The drawn dumbbell and \"Zercher Carry\".",
+   "asked": "The name box carries a drawn dumbbell beside what is typed, and \"Zercher Carry\" is shown in the player's own capitals."
+  },
+  "muscle-tiles": {
+   "verdict": "match",
+   "note": "Seen. Eleven drawn pictures with their names, six in the first row.",
+   "asked": "Eleven drawn muscle tiles, six in the first row, each a muscle picture with its name under it."
+  }
+ }
+}

@@ -41,7 +41,7 @@ struct PhoneWorkoutMedals: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBronze, cornerRadius: 5, seed: 3_420)
+            .stoneSurface(IronroadStyle.well, border: IronroadStyle.phoneBronze, cornerRadius: 5, seed: 3_420)
         }
     }
 }

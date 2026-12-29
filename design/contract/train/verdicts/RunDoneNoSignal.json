@@ -1,0 +1,26 @@
+{
+ "board": "78da6783c04864f425a6769a77a7e7851fdc9f2350c58dd5139d089422d6ef77",
+ "source": "fee73863a5244f27e6d0473bd6a373a6dda00e9679f4602182e1f218fd23c649",
+ "photo": "ba786873fb490a1c5aa7020947568eb73e8ab806cf76623f99425499591c4731",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "nothing-paid": {
+   "verdict": "match",
+   "note": "Code: \"XP waiting\", muted gains, and levels and bars from the totals before it, until the server's result is here (RunFinish.SkillRow, totalsBefore). With no signal there is no result (testARealRunIsKeptAndPaid). These tests ran green on the M5 at 4b2bba648.",
+   "asked": "It still says 'XP waiting', the gains are muted and no bar has moved."
+  },
+  "saved-words": {
+   "verdict": "match",
+   "note": "Code: \"Saved on this iPhone\" over \"Sends when there is signal\" (WorkoutLogCopy.saved, sendsWithSignal; testARealRunIsKeptAndPaid). These tests ran green on the M5 at 4b2bba648.",
+   "asked": "'Saved on this iPhone' in cream with 'Sends when there is signal' muted beneath."
+  },
+  "done": {
+   "verdict": "match",
+   "note": "Picture: one gold DONE where the three buttons were.",
+   "asked": "One gold button, DONE, takes the place of the three."
+  }
+ }
+}

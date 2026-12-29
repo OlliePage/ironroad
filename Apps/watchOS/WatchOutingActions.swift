@@ -7,7 +7,7 @@ import IronroadCore
 extension WatchActions: WatchOutingSending {
     func sendOuting(_ body: Data) async -> WatchOutingSendResult {
         let result: WatchActionResult<HealthActivityReceiptPayload, WatchOutingSendResult> = await send { way in
-            try await way.client.submitHealthActivity(body: body)
+            try await way.client.submitHealthActivity(body: body, isRecordedHere: false)
         } refused: { _, answer in
             switch answer?.status {
             case 409: .alreadyHeld

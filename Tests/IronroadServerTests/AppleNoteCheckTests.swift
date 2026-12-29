@@ -133,8 +133,8 @@ struct AppleNoteCheckTests {
     @Test("The nonce Apple signs is the address, a line feed and the ticket's nonce, hashed")
     func nonceExample() {
         #expect(AppleNoteCheck.expectedNonce(
-            address: "https://ironroad.fly.dev", nonce: "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
-        ) == "ce02ab5d2881d49698bc3514092e0bea9b4bebb007d1a90d6589700ec9ea6ef4")
+            address: "https://ironroad.example.com", nonce: "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+        ) == "39bf4b7de9bbe706bd5f89f44d222dee53a70588c9379770e17e6268901ad538")
     }
 
     // MARK: - The header

@@ -42,8 +42,12 @@ public struct GearDropTable: Sendable, Equatable {
         self.entries = entries.sorted { $0.itemID.rawValue < $1.itemID.rawValue }
     }
 
-    /// The weapons and armour, which every workout rolls for.
+    /// The weapons and armour that every workout rolls for.
     public static let builtIn = builtInTables.gear
+
+    /// The Prayer and Endurance gear (`SkillGearRules`). A session rolls only
+    /// for the pieces that `found(inSessionEarning:activity:)` leaves it.
+    public static let builtInSkillGear = builtInTables.skillGear
 
     /// The weapons and armour with the mixing ingredients beside them, rolled
     /// for only while mixing is switched on. A workout keeps the rolls it was
@@ -53,7 +57,7 @@ public struct GearDropTable: Sendable, Equatable {
     /// Decoded once from the compiled content, without `ContentChecker`, the
     /// way `ItemCatalog.all` is (the checker reads the catalogue, so calling
     /// it from here could recurse during static initialisation).
-    private static let builtInTables: (gear: GearDropTable, withIngredients: GearDropTable) = {
+    private static let builtInTables: (gear: GearDropTable, skillGear: GearDropTable, withIngredients: GearDropTable) = {
         guard let data = BuiltInContent.json.data(using: .utf8) else {
             preconditionFailure("GearDropTable.builtIn: BuiltInContent.json is not valid UTF-8")
         }
@@ -61,14 +65,26 @@ public struct GearDropTable: Sendable, Equatable {
             let document = try JSONDecoder().decode(ContentDocument.self, from: data)
             let gearKinds: Set<String> = [ItemKind.weapon.rawValue, ItemKind.armour.rawValue]
             let gearIDs = Set(document.items.filter { gearKinds.contains($0.kind) }.map(\.id))
+            let skillGearIDs = Set(SkillGearRules.live.itemIDs.map(\.rawValue))
+            let everyWorkout = document.gearDrops.filter { !skillGearIDs.contains($0.itemID) }
             func table(_ rows: [GearDropRow]) -> GearDropTable {
                 GearDropTable(entries: rows.map { GearDropEntry(itemID: ItemID(rawValue: $0.itemID), oneIn: $0.oneIn) })
             }
-            return (table(document.gearDrops.filter { gearIDs.contains($0.itemID) }), table(document.gearDrops))
+            return (table(everyWorkout.filter { gearIDs.contains($0.itemID) }),
+                    table(document.gearDrops.filter { skillGearIDs.contains($0.itemID) }), table(everyWorkout))
         } catch {
             preconditionFailure("GearDropTable.builtIn: BuiltInContent.json failed to decode: \(error)")
         }
     }()
+
+    /// This table with only the skill gear that a session can find
+    /// (`SkillGearRules.isFound`), and everything else in it.
+    public func found(inSessionEarning baseXPBySkill: [Skill: Double], activity: ActivityType?) -> GearDropTable {
+        GearDropTable(entries: entries.filter { entry in
+            guard let piece = SkillGearRules.live.piece(entry.itemID) else { return true }
+            return SkillGearRules.live.isFound(piece, inSessionEarning: baseXPBySkill, activity: activity)
+        })
+    }
 
     /// Smaller workouts scale the chance down in proportion; bigger ones are
     /// capped at the full-size chance.

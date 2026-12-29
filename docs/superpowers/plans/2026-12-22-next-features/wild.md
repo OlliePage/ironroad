@@ -1,6 +1,8 @@
 # Lane `wild`: something steps onto the road
 
-Node: `fi-wild-encounters`. No migration expected (say so if you find one is needed). The world is hidden from players outside DEBUG builds.
+Node: `fi-wild-encounters`. **Built on 28 December 2026** with the way back to a dropped pile, which changed two things here: that needed a migration (`v109-fight-leg`, the leg a fight was on, because the walk log cannot tell two fights on one walk apart), and `Apps/iOS` was edited.
+
+No migration expected (say so if you find one is needed). The world is hidden from players outside DEBUG builds.
 
 Rules on record: `docs/product/2026-09-03-fights-monsters-and-loot.md`, "Wild encounters": on each leg spent the world rolls once per encounter window at a rate set by the leg's biome; engage or pass; passing is free and the encounter is gone; the roll is keyed to the spend log
 entry (region seed, leg id, spend ordinal) so replay reproduces it. `docs/world/world-contract.md` about 833: the rate is the `encounter ‰` of the leg's biome, recorded per generator version so a region keeps the rates it was generated under. The node summary in

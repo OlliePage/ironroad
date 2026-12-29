@@ -1,0 +1,41 @@
+{
+ "board": "0faafec071ae9e813ea336a9c128e95d7164b79f1ba7a7b0d4738dac0247ff3e",
+ "source": "a25fd6c4d3df45b395158151628742965e38206b6a85768a3a82da499784ead0",
+ "photo": "31609510f710bbe1262374abf0b9005534223e77c9252d15766e5f536e73a94f",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of rowing, and the finish and Save builder",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "rest-as-before": {
+   "verdict": "match",
+   "note": "Picture: beside RunDoneRow of the same build, the picture, the name, the four figures and the four rows stand where they stood.",
+   "asked": "The picture, the name, the four figures and the rows stand exactly where they stood before saving (RunDoneRow). Only what is named here has changed."
+  },
+  "caption-xp": {
+   "verdict": "match",
+   "note": "Picture: \"XP\" under 24,208, where RunDoneRow has \"XP waiting\".",
+   "asked": "The caption under the total now reads 'XP' and no longer 'XP waiting'."
+  },
+  "levels": {
+   "verdict": "match",
+   "note": "Picture: Back 57 and Core 45 are green; Endurance 61, its bar almost full, and Hamstrings 49 are gold.",
+   "asked": "Back 57 and Core 45 are green #4CE887 because they rose; Endurance 61 stays gold with its bar almost full, and Hamstrings 49 stays gold."
+  },
+  "gains-gold": {
+   "verdict": "match",
+   "note": "Picture: all four gains are gold.",
+   "asked": "All the gains have turned from muted to gold."
+  },
+  "chest": {
+   "verdict": "match",
+   "note": "Picture: the Kinetics card stands beside the chest over FORGE YOUR EFFORT, and OPEN THE CHEST comes after the forge. The approved spec's words, and the lead's decision of 28 December 2026: docs/superpowers/specs/2026-12-28-medal-ghosts-design.md, line 142, \"The order is now medal, XP, forge, chest.\"",
+   "asked": "SAVE WORKOUT, Keep going and Discard have gone. In their place stand the drawn wooden chest, about 76 wide, and one button beneath, OPEN THE CHEST, which opens the chest page the game already has. With no chest to open there is only 'Done'."
+  },
+  "pour-same": {
+   "verdict": "match",
+   "note": "Code: the lifting finish's own WorkoutPourPlan: 0.3 s still, one skill at a time from the top at up to 1.2 s, a banner for each skill that rose, about 8 s at most (WorkoutPourPlanTests: theRowsPourFromTheTopDown, elevenSkillsStayShort). Here that is a banner for Back and then for Core. Not filmed.",
+   "asked": "Save plays the lifting finish's own pour, as after a run (RunSavedRun: pour-motion): one skill at a time, with a banner for Back and then one for Core, the two that rose."
+  }
+ }
+}
