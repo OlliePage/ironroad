@@ -57,12 +57,15 @@ struct TrainRunPaused: View {
     @ViewBuilder
     static func heart(_ page: RunNumbers, isHeld: Bool = false) -> some View {
         if let now = page.beats {
-            let across: CGFloat = isHeld ? 38 : 46
-            VStack(alignment: .trailing, spacing: 6) {
+            let across: CGFloat = isHeld ? 38 : 46, size: CGFloat = isHeld ? 52 : 62
+            // Over the first of the zones, as on the boards, and with room for three figures whatever it says:
+            // the heart does not step aside from 99 to 100.
+            VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     // The board's heart fills its frame, and an icon is drawn a little smaller than its own.
                     SkillIcon(skill: .conditioning).scaleEffect(1 / Skill.conditioning.iconScale).frame(width: across, height: across)
-                    RunBigFigure(words: now, size: isHeld ? 52 : 62, id: "train.run.beats").foregroundStyle(IronroadStyle.cream)
+                    RunBigFigure(words: now, size: size, id: "train.run.beats").foregroundStyle(IronroadStyle.cream)
+                        .frame(minWidth: size * 1.3125, alignment: .leading)
                 }
                 .frame(height: isHeld ? 42 : 50)
                 if !page.zones.isEmpty {

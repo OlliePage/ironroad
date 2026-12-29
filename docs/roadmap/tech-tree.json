@@ -13685,6 +13685,20 @@
       "updated": "2026-12-28"
     },
     {
+      "id": "qa-train-plan-mends",
+      "area": "quality",
+      "title": "Planning, routines and pet banners as drawn",
+      "status": "active",
+      "size": "S",
+      "summary": "What a checker found different between the agreed drawings and the built screens of planning, the routine list and the pet banners, mended.",
+      "session": "claude/qa-train-plan-mends — mending what the checker found in planning, the routine list and the pet banners",
+      "depends": [
+        "qa-train-compare"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "qa-train-pad-mends",
       "area": "quality",
       "title": "Train on iPad and Watch as drawn",

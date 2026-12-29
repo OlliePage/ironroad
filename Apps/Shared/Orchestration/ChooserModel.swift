@@ -258,6 +258,23 @@ public struct ChooserModel: Equatable, Sendable {
     }
 }
 
+/// Where the list stands as it opens. The row TRAIN ticks is in sight, and whatever is first in sight is whole.
+public enum ChooserOpening {
+    /// The heading or the row to have at the head of the list, or nil for its own top, which it leaves only when `pick` would not be
+    /// whole from there. `window` is what is in sight at a time, and `places` are from the list's top.
+    public static func head<Spot: Hashable>(for pick: Spot, among places: [Spot: ClosedRange<CGFloat>], window: CGFloat) -> Spot? {
+        guard let row = places[pick], row.upperBound > window else { return nil }
+        let enough = places.filter { $0.value.lowerBound >= row.upperBound - window && $0.value.lowerBound <= row.lowerBound }
+        return enough.min { $0.value.lowerBound < $1.value.lowerBound }?.key ?? pick
+    }
+
+    /// How much longer than `length` the list has to be for `head` to come to the top.
+    public static func short<Spot: Hashable>(of head: Spot?, among places: [Spot: ClosedRange<CGFloat>], window: CGFloat, length: CGFloat) -> CGFloat {
+        guard let top = head.flatMap({ places[$0]?.lowerBound }) else { return 0 }
+        return max(0, top + window - length)
+    }
+}
+
 /// The words round the list, which are the same for both ways in.
 public enum ChooserCopy {
     public static let selected = "SELECTED", inReach = "In reach"

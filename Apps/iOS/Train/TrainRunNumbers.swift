@@ -227,17 +227,27 @@ struct RunLead: View {
     var body: some View {
         HStack(alignment: .lastTextBaseline, spacing: 10) {
             if page.isTimed {
-                RunBigFigure(words: page.clock, size: 92, id: "train.run.clock").foregroundStyle(IronroadStyle.figure)
+                figure(page.clock, size: 92, id: "train.run.clock")
                 if let whole = page.ofTime { RunOfTime(words: whole, size: 22) }
             } else {
                 // Whole metres and a ride's kilometres have more figures than a run's: 84 on the boards `Row` and `Ride`, 92 on `Run`.
-                RunBigFigure(words: page.distance ?? "", size: page.unit == .per500Metres || page.unit == .kilometresPerHour ? 84 : 92, id: "train.run.distance")
-                    .foregroundStyle(IronroadStyle.figure)
+                figure(page.distance ?? "", size: page.unit == .per500Metres || page.unit == .kilometresPerHour ? 84 : 92, id: "train.run.distance")
                 Text(page.distanceHead).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.muted).fixedSize()
             }
         }
         // The room under a line's letters, which the boards do not leave.
         .offset(y: 10)
+    }
+
+    /// 9:59 fits at full size and 10:00 is drawn smaller. It hangs from the same place in a line as high as before, as on the board
+    /// `RunTimed`, so nothing beside it moves.
+    private func figure(_ words: String, size: CGFloat, id: String) -> some View {
+        ZStack(alignment: .topLeading) {
+            Text(verbatim: "0").font(IronroadStyle.gameFont(size: size)).fixedSize().hidden()
+            RunBigFigure(words: words, size: size, id: id).foregroundStyle(IronroadStyle.figure)
+        }
+        // The house face stands three quarters of the way down its line.
+        .alignmentGuide(.lastTextBaseline) { _ in size * 0.75 }
     }
 }
 

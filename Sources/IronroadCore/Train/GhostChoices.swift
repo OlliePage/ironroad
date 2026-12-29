@@ -36,7 +36,7 @@ public enum GhostChoices {
                                 secondsPerKilometre: usual, item: nil))
         }
         // The only run there is would be both the last and the best.
-        if history.count > 1, let kind = MedalKind(activity, isIndoor: isIndoor), let best = best(history, plannedMetres: target.metres, kind: kind) {
+        if history.count > 1, let kind = MedalKind(activity, isIndoor: isIndoor), let best = best(history, target: target, kind: kind) {
             offers.append(.init(row: .best, name: RaceWords.best(best.distance, kind: kind),
                                 detail: RaceWords.day(best.item.startedAt, now: now, calendar: calendar),
                                 secondsPerKilometre: best.item.secondsPerKilometre, item: best.item))
@@ -109,9 +109,9 @@ public enum GhostChoices {
         return runs.reduce(0) { $0 + $1.raceSeconds } / runs.reduce(0) { $0 + $1.distanceMetres } * 1_000
     }
 
-    /// The medals at the distance set, or at the nearest that has any. Nil before the first run.
-    public static func medals(from history: [RunHistoryItem], plannedMetres: Double?, kind: MedalKind) -> MedalOffer? {
-        ranks(history, kind).offer(planned: plannedMetres)
+    /// The medals at the distance that is set, or that the time stands for, or at the nearest that has any. Nil before the first run.
+    public static func medals(from history: [RunHistoryItem], target: WorkoutTarget, kind: MedalKind) -> MedalOffer? {
+        ranks(history, kind).offer(for: target, usualPace: usual(history))
     }
 
     /// The medals that newer runs took, by the ID of the run that had them.
@@ -132,8 +132,8 @@ public enum GhostChoices {
     }
 
     /// One run at the distance set is the best there, though it takes two for a medal.
-    private static func best(_ history: [RunHistoryItem], plannedMetres: Double?, kind: MedalKind) -> (distance: Double, item: RunHistoryItem)? {
-        guard let best = ranks(history, kind).best(planned: plannedMetres),
+    private static func best(_ history: [RunHistoryItem], target: WorkoutTarget, kind: MedalKind) -> (distance: Double, item: RunHistoryItem)? {
+        guard let best = ranks(history, kind).best(for: target, usualPace: usual(history)),
               let item = history.first(where: { $0.id == best.effort.id }) else { return nil }
         return (best.distance, item)
     }

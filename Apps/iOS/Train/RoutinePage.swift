@@ -338,10 +338,11 @@ struct RoutinePage: View {
                     .buttonStyle(TrainStartButtonStyle(height: 60, text: 24))
                     .modifier(WaitingButton(isBusy: button.isBusy))
                     .accessibilityIdentifier("train.start")
-                    .padding(EdgeInsets(top: 20, leading: margin, bottom: 8, trailing: margin))
+                    // The cards fade over 20 and are gone 12 above it: 32, 60 and 8 are the 100 of its ground.
+                    .padding(EdgeInsets(top: 32, leading: margin, bottom: 8, trailing: margin))
                     .background {
                         LinearGradient(stops: [.init(color: IronroadStyle.background.opacity(0), location: 0),
-                                               .init(color: IronroadStyle.background, location: 0.26)], startPoint: .top, endPoint: .bottom)
+                                               .init(color: IronroadStyle.background, location: 0.2)], startPoint: .top, endPoint: .bottom)
                             .ignoresSafeArea(edges: .bottom)
                     }
             }

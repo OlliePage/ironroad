@@ -2,6 +2,7 @@ import Foundation
 import IronroadCore
 import SwiftUI
 import Testing
+import UIKit
 
 @testable import Ironroad
 
@@ -64,6 +65,18 @@ struct WorkoutPourScreenTests {
     }
 
     /// A workout of nothing but a row is paid under an id of the row's own.
+    /// An iPhone's page is 402 wide, with 12 at each side of the banner.
+    @Test("The banner of a won pet says each of its two sentences on one line, whichever pet it is")
+    func petBannerOnOneLine() throws {
+        func font(_ size: CGFloat) throws -> UIFont { try #require(UIFont(name: try #require(IronroadStyle.runeScapeFontName), size: size)) }
+        func width(_ words: String, _ font: UIFont) -> CGFloat { (words as NSString).size(withAttributes: [.font: font]).width }
+        let room = PourBanner.room(in: 402 - 24, isPad: false), title = try font(PourBanner.titleSize(isPad: false))
+        for pet in Skill.allCases {
+            #expect(width(PetWinPresentation.title(pet), title) <= room, "\(pet)")
+        }
+        #expect(width(PetWinPresentation.note(pets: 1), try font(PourBanner.wordsSize(isPad: false))) <= room)
+    }
+
     @Test("A workout with no XP of its own still names the pet it won")
     func onlyAPet() {
         func model(_ pets: [Skill]) -> WorkoutPourModel {
