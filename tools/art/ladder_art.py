@@ -63,7 +63,7 @@ PIECES = {
     "wolf_chewed_boot": ([], 45),
     "drowned_hymnal": ([], 30),
     "gilded_laurel": ([], 30),
-    "belted_plaid": (ALL, 30),
+    "belted_plaid": (ALL, 95),
     "moor_cudgel": ([], 30),
     "rusted_dirk": ([], 30),
     "pitch_torch": ([], 30),
