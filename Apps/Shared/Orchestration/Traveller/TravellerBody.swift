@@ -73,6 +73,10 @@ struct TravellerWardrobe: Sendable {
         things = try Dictionary(uniqueKeysWithValues: Set(names + Self.campThings).map { ($0, try TravellerModel(read($0))) })
     }
 
+    /// Whether the body has a face. The stand-in has none, and shows it only
+    /// from behind. A face comes painted, on a picture laid over the skin.
+    var hasFace: Bool { body.materials.contains { $0.picture != nil } }
+
     /// Whether there is a finished model by this name.
     func has(_ name: String) -> Bool { things[name] != nil }
 
@@ -145,7 +149,7 @@ struct TravellerWardrobe: Sendable {
         return finishes.compactMap { finish in
             triangles[finish].map { corners in
                 let material = switch finish {
-                case .skin(let marked): dress.build.skin(marked: marked)
+                case .skin(let marked): dress.build.skin(marked: marked, under: body.materials[piece.material].picture)
                 case .painted(let stuff): stuff.paint
                 }
                 return Self.part(piece, owner: "body", material, positions: grown, normals: normals, triangles: corners)
@@ -240,7 +244,9 @@ struct TravellerWardrobe: Sendable {
         }
         return TravellerFigureMesh.Part(
             name: piece.name, owner: owner, material: material, positions: kept.map { positions[$0] },
-            normals: kept.map { normals[$0] }, onPicture: piece.onPicture.isEmpty ? [] : kept.map { piece.onPicture[$0] },
+            normals: kept.map { normals[$0] },
+            // Skin painted as something else has no picture, and shows its grain.
+            onPicture: piece.onPicture.isEmpty || material.picture == nil ? [] : kept.map { piece.onPicture[$0] },
             grain: kept.map { Self.grain(at: piece.positions[$0]) },
             joints: piece.joints.isEmpty ? [] : kept.map { piece.joints[$0] },
             weights: piece.weights.isEmpty ? [] : kept.map { piece.weights[$0] }, triangles: renumbered)

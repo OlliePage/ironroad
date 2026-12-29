@@ -6575,7 +6575,7 @@
       "id": "fi-former-self-art",
       "area": "fights",
       "title": "Your former self, drawn in what you wore",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "Your former self fights today as the plain silhouette, because the traveller has never been drawn in the fight's style. Once that drawing exists (ch-fight-treatment), draw it as the opponent, facing the player, in the gear the fight keeps for that day. The fight already carries the weapon; it needs the armour pieces by slot as well, which the worn gear record holds. No new creature art.",
       "depends": [
@@ -6585,7 +6585,8 @@
       "evidence": [
         "docs/superpowers/specs/2026-12-28-former-self-design.md"
       ],
-      "updated": "2026-12-28"
+      "updated": "2026-12-29",
+      "session": "claude/fi-former-self-art — your former self drawn live from the fight's own traveller: the body and kit of that day, facing you"
     },
     {
       "id": "fi-former-self-party",

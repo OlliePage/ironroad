@@ -132,20 +132,23 @@ final class TravellerFigure {
 
     /// The same figure in whatever light it is in now.
     private func light() throws {
-        var isFight = false
-        if case .fight = treatment { isFight = true }
+        let isFight = treatment.isFight
         for drawn in [body].compactMap(\.self) + Array(carried.values) {
             let thing = ObjectIdentifier(drawn)
             guard let made = surfaces[thing], let mesh = drawn.model?.mesh else { continue }
             drawn.model?.materials = try made.map { try materials.material($0, treatment) }
             // The ground darkens under them even where the sun casts nothing.
             drawn.components.set(GroundingShadowComponent(castsShadow: !isFight))
-            if isFight, outlines[thing] == nil {
-                let ink = try materials.outline()
-                let outline = ModelEntity(mesh: mesh, materials: made.map { _ in ink })
-                if !drawn.jointNames.isEmpty { outline.jointTransforms = drawn.jointTransforms }
-                drawn.addChild(outline)
-                outlines[thing] = outline
+            if isFight {
+                let ink = try materials.outline(treatment)
+                if let outline = outlines[thing] {
+                    outline.model?.materials = made.map { _ in ink }
+                } else {
+                    let outline = ModelEntity(mesh: mesh, materials: made.map { _ in ink })
+                    if !drawn.jointNames.isEmpty { outline.jointTransforms = drawn.jointTransforms }
+                    drawn.addChild(outline)
+                    outlines[thing] = outline
+                }
             }
             outlines[thing]?.isEnabled = isFight
         }

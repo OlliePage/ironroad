@@ -18,15 +18,43 @@ public struct FormerSelf: Codable, Sendable, Equatable {
     /// by the fight: they are the score it is remembered by.
     public let totalLevel: Int
     public let totalLevelNow: Int
+    /// The armour of that day by the slot it was worn in, and the level of each
+    /// skill by its name: what it is drawn in, and the body it is drawn with.
+    /// The fight reads neither. Nil in a fight opened before they were kept.
+    ///
+    /// The keys are plain words because both ends must write a fight's input
+    /// alike for its fingerprint: a dictionary with any other key is written as
+    /// a list, in whatever order it happens to be in.
+    public let armour: [String: ItemID]?
+    public let levels: [String: Int]?
 
     public init(
-        character: CombatStatistics, weapon: ItemID?, armourDefence: Int, totalLevel: Int, totalLevelNow: Int
+        character: CombatStatistics, weapon: ItemID?, armourDefence: Int, totalLevel: Int, totalLevelNow: Int,
+        armour: [String: ItemID]? = nil, levels: [String: Int]? = nil
     ) {
         self.character = character
         self.weapon = weapon
         self.armourDefence = armourDefence
         self.totalLevel = totalLevel
         self.totalLevelNow = totalLevelNow
+        self.armour = armour
+        self.levels = levels
+    }
+
+    // MARK: What it looks like
+
+    /// The body those levels had made, and not today's.
+    public var body: AvatarChannels? {
+        levels.map { levels in
+            AvatarChannels(levels: levels.reduce(into: [:]) { known, level in
+                if let skill = Skill(rawValue: level.key) { known[skill] = level.value }
+            })
+        }
+    }
+
+    /// Everything it had on, with the weapon in its hand, slot by slot.
+    public var kit: [ItemID]? {
+        armour.map { armour in armour.sorted { $0.key < $1.key }.map(\.value) + [weapon].compactMap(\.self) }
     }
 
     /// How wild the winner's party is, from 0 to 1, as `RaceResult.joy` is for a
