@@ -69,12 +69,27 @@ struct MaxHitTests {
     @Test("The design's worked check: Anvil Hammerfall tops out at 28, or 42 with a critical")
     func workedCheck() throws {
         let hammerfall = try #require(Self.anvil.moves.first { $0.name == "Hammerfall" })
-        let ceiling = MaxHit.ceiling(of: hammerfall, species: Self.anvil)
+        let ceiling = MaxHit.ceiling(of: hammerfall, species: Self.anvil, rules: .v6)
         #expect(ceiling.withoutCritical == 28)
         #expect(ceiling.maximum == 42)
-        #expect(ceiling.rulesVersion == CombatRules.default.schemaVersion)
+        #expect(ceiling.rulesVersion == CombatRules.v6.schemaVersion)
         #expect(ceiling.hits == 1)
         #expect(ceiling.condition == nil)
+    }
+
+    @Test("Under v7 a heavy move's ceiling is what it does with no Block up, and says so; a lighter move's is as it was")
+    func unguardedCeiling() {
+        for species in SpeciesRegistry.all {
+            let heavy = species.moves[species.heaviestMoveIndex]
+            for move in species.moves {
+                let before = MaxHit.ceiling(of: move, species: species, rules: .v6)
+                let now = MaxHit.ceiling(of: move, species: species, rules: .v7)
+                let times = move == heavy ? 3 : 1
+                #expect(now.withoutCritical == before.withoutCritical * times, "\(species.id.rawValue) \(move.name)")
+                #expect(now.condition == (move == heavy ? "unguarded" : nil), "\(species.id.rawValue) \(move.name)")
+            }
+            #expect(MaxHit.ceiling(of: species, rules: .v7).condition == "unguarded")
+        }
     }
 
     @Test("Each step truncates in the engine's order, so a critical scales the already rounded hit")

@@ -522,6 +522,8 @@ public struct FightState: Sendable, Equatable {
             return heaviestOrOther(enemyTurn % rounds == 0)
         case .heaviestFirst:
             return heaviestOrOther(enemyTurn == 1)
+        case .heaviestFirstThenEvery(let rounds):
+            return heaviestOrOther((enemyTurn - 1) % rounds == 0)
         }
     }
 
@@ -550,15 +552,17 @@ public struct FightState: Sendable, Equatable {
             events.append(.negated(move: move.name))
             return
         }
+        let arithmetic = DamageArithmetic(rules: rules)
+        let isHeavy = intent == species.heaviestMoveIndex
         let result = resolve(
             power: move.power,
             attackerMaxHit: move.maxHit ?? species.maxHit,
             attackerAccuracy: species.accuracy,
             defenderDefence: input.character.defence,
             defenderRating: input.character.defence + input.armourDefence,
-            multipliersPercent: DamageArithmetic(rules: rules)
-                .enemyMultipliersPercent(defenceBuffPercent: activeBuffPercent(.defence)),
-            alwaysLands: rules.heavyMoveAlwaysLands && intent == species.heaviestMoveIndex
+            multipliersPercent: arithmetic.enemyMultipliersPercent(
+                defenceBuffPercent: activeBuffPercent(.defence), isUnguardedHeavy: isHeavy && block == 0),
+            alwaysLands: rules.heavyMoveAlwaysLands && isHeavy
         )
         var damage = result.damage
         var absorbed = 0

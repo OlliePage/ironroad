@@ -24,10 +24,11 @@ public struct DamageArithmetic: Sendable, Equatable {
         )
     }
 
-    /// The enemy's one multiplier: the player's defence potions and lit
-    /// prayers cut its hits, never below nothing.
-    public func enemyMultipliersPercent(defenceBuffPercent: Int) -> [Int] {
-        [max(0, 100 - defenceBuffPercent)]
+    /// The enemy's multipliers: the player's defence potions and lit prayers
+    /// cut its hits, never below nothing, and a heavy move lands harder on
+    /// somebody with no Block up.
+    public func enemyMultipliersPercent(defenceBuffPercent: Int, isUnguardedHeavy: Bool = false) -> [Int] {
+        [max(0, 100 - defenceBuffPercent), isUnguardedHeavy ? rules.unguardedHeavyPercent : 100]
     }
 
     /// The character's two multipliers: the type chart against the enemy's
@@ -80,10 +81,11 @@ public struct MaxHitCeiling: Codable, Sendable, Equatable {
         self.condition = condition
     }
 
-    /// The same figures, true only where `condition` holds.
+    /// The same figures, true only where `condition` holds as well as their own.
     func conditional(_ condition: String?) -> MaxHitCeiling {
-        MaxHitCeiling(rulesVersion: rulesVersion, maximum: maximum, withoutCritical: withoutCritical,
-                      hits: hits, condition: condition)
+        let all = [self.condition, condition].compactMap(\.self)
+        return MaxHitCeiling(rulesVersion: rulesVersion, maximum: maximum, withoutCritical: withoutCritical,
+                             hits: hits, condition: all.isEmpty ? nil : all.joined(separator: " "))
     }
 }
 
@@ -92,15 +94,16 @@ public struct MaxHitCeiling: Codable, Sendable, Equatable {
 public enum MaxHit {
     /// An enemy move of `power` from an attacker with these statistics. Under
     /// rules v2 every enemy move is one unconditional hit: enemies carry no
-    /// damage buffs and no move strikes twice.
+    /// damage buffs and no move strikes twice. Under v7 a heavy move's figures
+    /// are what it does to somebody with no Block up, and say so.
     public static func ceiling(
-        power: Int, attackerMaxHit: Int, attackerAccuracy: Int, rules: CombatRules = .default
+        power: Int, attackerMaxHit: Int, attackerAccuracy: Int, isHeavy: Bool = false, rules: CombatRules = .default
     ) -> MaxHitCeiling {
         let arithmetic = DamageArithmetic(rules: rules)
         func top(critical: Bool) -> Int {
             arithmetic.damage(
                 power: power, attackerMaxHit: attackerMaxHit,
-                multipliersPercent: arithmetic.enemyMultipliersPercent(defenceBuffPercent: 0),
+                multipliersPercent: arithmetic.enemyMultipliersPercent(defenceBuffPercent: 0, isUnguardedHeavy: isHeavy),
                 variancePercent: DamageArithmetic.topVariancePercent,
                 critical: critical, defenderRating: 0
             )
@@ -110,7 +113,8 @@ public enum MaxHit {
         return MaxHitCeiling(
             rulesVersion: rules.schemaVersion,
             maximum: canCrit ? top(critical: true) : ordinary,
-            withoutCritical: ordinary
+            withoutCritical: ordinary,
+            condition: isHeavy && rules.unguardedHeavyPercent > 100 ? "unguarded" : nil
         )
     }
 
@@ -157,7 +161,8 @@ public enum MaxHit {
     }
 
     public static func ceiling(of move: EnemyMove, species: Species, rules: CombatRules = .default) -> MaxHitCeiling {
-        ceiling(power: move.power, attackerMaxHit: move.maxHit ?? species.maxHit, attackerAccuracy: species.accuracy, rules: rules)
+        ceiling(power: move.power, attackerMaxHit: move.maxHit ?? species.maxHit, attackerAccuracy: species.accuracy,
+                isHeavy: move == species.moves[species.heaviestMoveIndex], rules: rules)
     }
 
     /// The creature's: the highest of its moves'. A creature with no moves
@@ -167,7 +172,8 @@ public enum MaxHit {
         return MaxHitCeiling(
             rulesVersion: rules.schemaVersion,
             maximum: moves.map(\.maximum).max() ?? 0,
-            withoutCritical: moves.map(\.withoutCritical).max() ?? 0
+            withoutCritical: moves.map(\.withoutCritical).max() ?? 0,
+            condition: moves.max { $0.maximum < $1.maximum }?.condition
         )
     }
 }

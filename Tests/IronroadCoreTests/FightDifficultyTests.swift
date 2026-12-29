@@ -46,16 +46,21 @@ struct FightDifficultyTests {
         }.reduce(.init(), +)
     }
 
-    @Test("Careless play loses, to the smallest creature, at every level and in the best gear there is")
-    func carelessLoses() throws {
-        for kit in [FightPlayer.Kit.shop, .best] {
-            for (name, species) in [("bosses", Self.bosses), ("the rest", Self.lesser)] {
-                let (all, each) = try Self.pool(.careless, species, kit: kit)
-                let won = each.filter { $0.value.wins > 0 }.map { "\($0.key) \($0.value.wins)" }.sorted()
-                #expect(all.share <= 0.01, "\(kit) against \(name): \(all.wins) of \(all.fights), \(won)")
-            }
+    @Test("Careless play loses to everything, the smallest creature too, at every level: one win in a hundred at most",
+          arguments: SpeciesRegistry.all)
+    func carelessLoses(species: Species) throws {
+        for level in CreatureStrength.v7.rowLevels where level >= CreatureStrength.v7.ownLevel(of: species) {
+            let tally = try FightPlayer.careless.meets(.creature(species), level: level, seeds: 1...100, rules: Self.rules)
+            #expect(tally.share <= 0.01, "level \(level): \(tally.wins) of \(tally.fights)")
         }
-        #expect(try Self.formerSelf(.careless, ahead: 0).share <= 0.01)
+    }
+
+    @Test("Nor does the best gear there is save it")
+    func carelessLosesInTheBestGear() throws {
+        let (all, each) = try Self.pool(.careless, SpeciesRegistry.all, kit: .best)
+        let won = each.filter { $0.value.wins > 0 }.map { "\($0.key) \($0.value.wins)" }.sorted()
+        #expect(all.share <= 0.01, "\(all.wins) of \(all.fights), \(won)")
+        #expect(try Self.formerSelf(.careless, ahead: -Self.softness).share <= 0.01)
     }
 
     @Test("Careful play loses the first meeting with a boss about nine times in ten")
@@ -92,13 +97,17 @@ struct FightDifficultyTests {
         #expect(all.share <= 0.95, "\(all.wins) of \(all.fights)")
     }
 
-    @Test("Whoever has gone soft loses most of the time to who they were")
-    func goneSoft() throws {
-        let first = try Self.formerSelf(.first, ahead: Self.softness)
-        let known = try Self.formerSelf(.tenth, ahead: Self.softness)
-        #expect(first.share <= 0.15, "first: \(first.wins) of \(first.fights)")
-        #expect(known.share <= 0.40, "known: \(known.wins) of \(known.fights)")
-        #expect(try known.share < Self.formerSelf(.tenth, ahead: 0).share)
+    @Test("Who you were thrashes you once you have gone soft, and falls to you once you are stronger and play well")
+    func formerSelf() throws {
+        let soft = try Self.formerSelf(.tenth, ahead: Self.softness)
+        let even = try Self.formerSelf(.tenth, ahead: 0)
+        let stronger = try Self.formerSelf(.tenth, ahead: -Self.softness)
+        #expect(soft.share <= 0.15, "soft: \(soft.wins) of \(soft.fights)")
+        #expect(stronger.share >= 0.75, "stronger: \(stronger.wins) of \(stronger.fights)")
+        #expect(soft.share < even.share && even.share < stronger.share)
+        // Whoever knows it never does worse than a stranger.
+        #expect(try Self.formerSelf(.first, ahead: 0).share <= even.share)
+        #expect(try Self.formerSelf(.first, ahead: Self.softness).share <= 0.15)
     }
 
     @Test("Broken gear is felt: broken armour halves a careful player's wins, and bare hands win nothing")
@@ -112,8 +121,8 @@ struct FightDifficultyTests {
 
     /// What the shop dressed a player in when the numbers were set. A new item
     /// that changes it changes every share above, so it is measured again:
-    /// `IRONROAD_FIGHT_SWEEP='{"tries":[{}]}' swift test --filter FightSweepTests`
-    /// prints the shares and these lines.
+    /// `IRONROAD_FIGHT_SWEEP='{}' swift test --filter FightSweepTests` prints the
+    /// shares and these lines.
     static let kitMeasured: [Int: [String]] = [:]
 
     @Test("The shop's gear is what the numbers were set with", .enabled(if: !FightDifficultyTests.kitMeasured.isEmpty))
@@ -167,9 +176,39 @@ struct FightDifficultyTests {
         let card = try #require(page.records.first { $0.speciesID == "anvil" }?.card)
         #expect(card.hitPoints == met.hitPoints && met.hitPoints > anvil.hitPoints)
         #expect(card.ceiling?.maximum == MaxHit.ceiling(of: met, rules: Self.rules).maximum)
-        #expect(card.ceiling?.condition == "at your level now")
+        // The figure is the heavy blow's with no Block up, and the page says so.
+        #expect(card.ceiling?.condition == "unguarded at your level now")
+        let ordinary = try #require(card.moves.indices.first { $0 != met.heaviestMoveIndex })
+        #expect(card.moves[ordinary].ceiling?.condition == "at your level now")
         let older = Compendium.build(records: [counts], fightingLevel: 90, rules: .v6)
         #expect(older == Compendium.build(records: [counts], rules: .v6))
+    }
+
+    @Test("A fight opens with a heavy blow, which with no Block up lands three times as hard and ends it, within the Max Hit shown")
+    func openingBlow() throws {
+        for species in SpeciesRegistry.all {
+            let input = FightPlayer.careless.input(against: .creature(species), level: 70, rules: Self.rules)
+            let met = try #require(input.opponent(rules: Self.rules))
+            let ceiling = MaxHit.ceiling(of: met.moves[met.heaviestMoveIndex], species: met, rules: Self.rules)
+            /// What the opening blow does before Block takes its part.
+            func blow(guarded: Bool) throws -> Int {
+                var state = try FightState(input: input)
+                #expect(state.intent == met.heaviestMoveIndex && state.pendingTell != nil)
+                if guarded { try state.apply(.play(.block)) }
+                return try state.apply(.endTurn).reduce(0) { sum, event in
+                    switch event {
+                    case .attacked(actor: .enemy, _, _, let damage, _, _): sum + damage
+                    case .blocked(let absorbed): sum + absorbed
+                    default: sum
+                    }
+                }
+            }
+            let answered = try blow(guarded: true)
+            let taken = try blow(guarded: false)
+            // The same rolls three times over, but for what whole numbers drop.
+            #expect((answered * 3...answered * 3 + 9).contains(taken), "\(species.id.rawValue): \(answered), then \(taken)")
+            #expect(taken <= ceiling.maximum && taken >= input.character.hitPoints, "\(species.id.rawValue): \(taken)")
+        }
     }
 
     @Test("A heavy blow never misses, and Stone Skin answers one of them a fight")

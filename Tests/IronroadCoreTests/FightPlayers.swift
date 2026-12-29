@@ -165,15 +165,15 @@ enum FightPlayer: String, CaseIterable {
         return Set(weapons + armour(at: level, kit: .shop, with: nil)).map(\.rawValue).sorted()
     }
 
-    struct NeverEnded: Error {}
+    /// A fight still going after this many turns has not been won.
+    private static let longest = 200
 
     func play(_ state: inout FightState) throws {
         switch self {
         case .careless:
-            while !state.isOver {
+            while !state.isOver, state.turn <= Self.longest {
                 try Self.attack(&state, knowingTypes: false)
                 if !state.isOver { try state.apply(.endTurn) }
-                if state.turn > 1_000 { throw NeverEnded() }
             }
         case .first: try Self.careful(&state, known: false)
         case .tenth: try Self.careful(&state, known: true)
@@ -222,7 +222,8 @@ enum FightPlayer: String, CaseIterable {
         let armour = state.input.armourDefence
         let full = character.hitPoints
         let heavy = species.heaviestMoveIndex
-        /// The most a move takes off this body with no Block and no critical.
+        /// The most a move takes off this body with no critical, before what
+        /// Block absorbs. Both players always guard a heavy one.
         func top(_ index: Int) -> Int {
             arithmetic.damage(
                 power: species.moves[index].power, attackerMaxHit: species.moves[index].maxHit ?? species.maxHit,
@@ -232,6 +233,14 @@ enum FightPlayer: String, CaseIterable {
         }
         let heavyBlow = top(heavy)
         let ordinaryBlow = species.moves.indices.filter { $0 != heavy }.map(top).max() ?? 0
+        /// Turns from one heavy blow to the next. Nil when no other ever comes.
+        let rounds: Int? = switch species.pattern {
+        case .heaviestEvery(let every), .heaviestFirstThenEvery(let every): every
+        case .uniform, .cycle: 2
+        case .heaviestFirst: nil
+        }
+        /// What a turn costs this body on average, with every heavy blow guarded.
+        let usual = rounds.map { (ordinaryBlow * ($0 - 1) + max(0, heavyBlow - state.blockValue)) / $0 } ?? ordinaryBlow
         let stoneSkinChi = PrayerRegistry.prayer(PrayerRegistry.stoneSkin, rules: rules)?.cost ?? 0
         let knowsStoneSkin = state.input.prayersUnlocked.contains(PrayerRegistry.stoneSkin)
         var stoneSkins = 0
@@ -263,8 +272,7 @@ enum FightPlayer: String, CaseIterable {
             }
         }
 
-        while !state.isOver {
-            if state.turn > 1_000 { throw NeverEnded() }
+        while !state.isOver, state.turn <= longest {
             let coming = state.intent == heavy
             if state.chi - held() >= 2, can(chiToStamina, state) { try state.apply(.play(chiToStamina)) }
 
@@ -295,7 +303,10 @@ enum FightPlayer: String, CaseIterable {
                 let chance = max(rules.minimumHitChancePercent, min(
                     rules.maximumHitChancePercent, rules.baseHitChancePercent + character.accuracy - species.defence))
                 let each = Double(landed * chance) / 100
-                if Double(state.enemyHitPoints) <= each * Double(state.stamina / move.staminaCost) * 0.8 {
+                // It bets everything on a finish more warily when the answer to
+                // a miss is an unguarded heavy blow.
+                let odds = coming ? 0.6 : 0.8
+                if Double(state.enemyHitPoints) <= each * Double(state.stamina / move.staminaCost) * odds {
                     try attack(&state, knowingTypes: true)
                 }
                 if state.isOver { return }
@@ -305,28 +316,40 @@ enum FightPlayer: String, CaseIterable {
             case .uniform: true
             case .cycle: !coming
             case .heaviestEvery(let rounds): (state.turn + 1) % rounds == 0
+            case .heaviestFirstThenEvery(let rounds): state.turn % rounds == 0
             case .heaviestFirst: false
             }
             var blow = 0
             if coming {
                 blow = heavyBlow - state.blockValue
                 let needed = mealsToStand(at: Double(state.characterHitPoints), after: blow, state)
+                // It saves Stone Skin for a heavy blow it could not stand, but
+                // not for one that will never come: a former self has only one.
                 if can(stoneSkin, state),
-                   needed > 1 || state.stamina < rules.blockStaminaCost + needed * rules.consumableStaminaCost {
+                   rounds == nil || needed > 1 || state.stamina < rules.blockStaminaCost + needed * rules.consumableStaminaCost {
                     try state.apply(.play(stoneSkin))
                     stoneSkins += 1
                     blow = 0
                 } else if state.stamina >= rules.blockStaminaCost {
                     try state.apply(.play(.block))
                 } else {
-                    blow = heavyBlow
+                    blow = heavyBlow * rules.unguardedHeavyPercent / 100
                 }
             } else if state.intent != nil {
-                blow = ordinaryBlow
-                if heavyNext, ordinaryBlow <= state.blockValue, character.defence >= 50,
-                   state.stamina >= rules.blockStaminaCost {
+                // A critical of a light blow is cheap to be ready for. One of a
+                // former self's, whose every blow is a turn's attacks, ends it.
+                blow = ordinaryBlow * rules.critMultiplierPercent / 100
+                let saved = min(ordinaryBlow, state.blockValue)
+                // Block is worth its Stamina when it keeps more than the turns
+                // that Stamina would have shortened the fight by, or when a full
+                // Block may stagger it out of the heavy blow coming next.
+                let shortens = usual * rules.blockStaminaCost
+                let keepsMore = character.staminaRegen > rules.blockStaminaCost
+                    && saved * character.staminaRegen > shortens
+                let mayStagger = heavyNext && ordinaryBlow <= state.blockValue && character.defence >= 50
+                if keepsMore || mayStagger, state.stamina >= rules.blockStaminaCost {
                     try state.apply(.play(.block))
-                    blow = 0
+                    blow = max(0, blow - state.blockValue)
                 }
             }
             try eat(&state, until: blow)

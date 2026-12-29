@@ -121,6 +121,9 @@ public struct CombatRules: Sendable, Equatable {
     public let creatureStrength: CreatureStrength?
     /// A creature's heavy move cannot miss: it is answered or it is taken.
     public let heavyMoveAlwaysLands: Bool
+    /// What a creature's heavy move does to somebody with no Block up, as a
+    /// share of what it does to somebody who guards. Answer it or fall.
+    public let unguardedHeavyPercent: Int
     /// How often Stone Skin can be played in one fight. Nil is no limit.
     public let stoneSkinsPerFight: Int?
 
@@ -196,6 +199,7 @@ public struct CombatRules: Sendable, Equatable {
         protectItemPrayerLevel: Int = 30,
         creatureStrength: CreatureStrength? = nil,
         heavyMoveAlwaysLands: Bool = false,
+        unguardedHeavyPercent: Int = 100,
         stoneSkinsPerFight: Int? = nil,
         keptItemsOnDeath: Int = 3,
         protectItemBonus: Int = 1,
@@ -239,6 +243,7 @@ public struct CombatRules: Sendable, Equatable {
         precondition(buffDurationTurns > 0)
         precondition(0 < redemptionThresholdPercent && redemptionThresholdPercent < 100)
         precondition(0 < redemptionHealPercent && redemptionHealPercent <= 100)
+        precondition(unguardedHeavyPercent >= 100)
         precondition((stoneSkinsPerFight ?? 0) >= 0)
         precondition(keptItemsOnDeath >= 0 && protectItemBonus >= 0 && pileRotIntervalDays > 0)
         precondition(killedRepeatedlyThreshold >= 1)
@@ -302,6 +307,7 @@ public struct CombatRules: Sendable, Equatable {
         self.protectItemPrayerLevel = protectItemPrayerLevel
         self.creatureStrength = creatureStrength
         self.heavyMoveAlwaysLands = heavyMoveAlwaysLands
+        self.unguardedHeavyPercent = unguardedHeavyPercent
         self.stoneSkinsPerFight = stoneSkinsPerFight
         self.keptItemsOnDeath = keptItemsOnDeath
         self.protectItemBonus = protectItemBonus
@@ -372,15 +378,16 @@ public struct CombatRules: Sendable, Equatable {
         prayersAreCards: true
     )
     /// v6 made hard (qa-fights-hard, fi-fights-souls): creatures rise
-    /// with the traveller, a heavy move always lands, and Stone Skin works once
-    /// a fight. `FightDifficultyTests` holds how often it is won. Not frozen
+    /// with the traveller and open with their heavy move, that move always lands,
+    /// three times as hard on somebody with no Block up, and Stone Skin works
+    /// once a fight. `FightDifficultyTests` holds how often it is won. Not frozen
     /// yet: no fight has been opened under it.
     public static let v7 = hard(.v7)
     /// v7 with other numbers, for a test that looks for them. Nothing else
     /// calls it: the numbers a fight is played by are `v7`'s.
     static func hard(
         _ strength: CreatureStrength, superEffectivePercent: Int = 150, notVeryEffectivePercent: Int = 50,
-        stoneSkinsPerFight: Int = 1
+        unguardedHeavyPercent: Int = 300, stoneSkinsPerFight: Int = 1
     ) -> CombatRules {
         CombatRules(
             schemaVersion: 7,
@@ -397,6 +404,7 @@ public struct CombatRules: Sendable, Equatable {
             prayersAreCards: true,
             creatureStrength: strength,
             heavyMoveAlwaysLands: true,
+            unguardedHeavyPercent: unguardedHeavyPercent,
             stoneSkinsPerFight: stoneSkinsPerFight
         )
     }

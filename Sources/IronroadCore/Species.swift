@@ -42,6 +42,9 @@ public enum EnemyPattern: Codable, Sendable, Equatable {
     /// The heaviest move as the fight opens, and a uniform draw among the rest
     /// from then on. Only a former self's.
     case heaviestFirst
+    /// The heaviest move as the fight opens and on every `rounds`-th round after
+    /// it, a uniform draw among the rest between: every creature's under rules v7.
+    case heaviestFirstThenEvery(rounds: Int)
 }
 
 public struct DropEntry: Codable, Sendable, Equatable {
