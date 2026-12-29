@@ -120,18 +120,20 @@ struct SQLiteJourneyRegions: Sendable {
 
 /// The first fight the player won against `species` in a region, or anywhere
 /// when `regionID` is nil. A knock-out or a Flee is no win, so it leaves the
-/// creature standing.
-func fightWon(_ db: Database, against species: SpeciesID, in regionID: String?, for user: UserID) throws -> Int64? {
+/// creature standing. `before` leaves out a fight opened then or later.
+func fightWon(
+    _ db: Database, against species: SpeciesID, in regionID: String?, before: Double? = nil, for user: UserID
+) throws -> Int64? {
     try Int64.fetchOne(
         db,
         sql: """
             SELECT id FROM fight
             WHERE user_id = ? AND species_id = ? AND outcome = 'won'
-                AND (? IS NULL OR COALESCE(region_id, ?) = ?)
+                AND (? IS NULL OR COALESCE(region_id, ?) = ?) AND (? IS NULL OR opened_at < ?)
             ORDER BY id LIMIT 1
             """,
         arguments: [
-            user.rawValue, species.rawValue, regionID, SQLiteJourneyStore.firstRegionID, regionID
+            user.rawValue, species.rawValue, regionID, SQLiteJourneyStore.firstRegionID, regionID, before, before
         ]
     )
 }

@@ -31,11 +31,11 @@ struct SQLiteLoggedWorkoutStoreTests {
         /// Keeps a workout as the route does: the bytes, and the accepted times.
         @discardableResult
         func log(_ letter: Character, _ start: Double, _ end: Double, routineID: String? = nil, title: String = "Upper",
-                 endedAt: Date? = nil, for user: UserID = .owner) async throws -> LoggedWorkoutRecording {
+                 endedAt: Date? = nil, keepBoth: Bool = false, for user: UserID = .owner) async throws -> LoggedWorkoutRecording {
             let sent = submission(letter, start, end, routineID: routineID, title: title)
             let accepted = LoggedWorkoutSubmission(
                 schemaVersion: 1, id: sent.id, routineID: sent.routineID, title: sent.title, startedAt: sent.startedAt,
-                endedAt: endedAt ?? sent.endedAt, keepBoth: false, exercises: sent.exercises)
+                endedAt: endedAt ?? sent.endedAt, keepBoth: keepBoth, exercises: sent.exercises)
             return try await store.record(accepted, body: APIJSONCoding.encode(sent), receivedAt: at(end), for: user)
         }
 
@@ -148,6 +148,20 @@ struct SQLiteLoggedWorkoutStoreTests {
         #expect(try await found(400, 460) == nil)
     }
 
+    @Test("Of two devices that send one lift at the same moment, only the first gets in")
+    func twoDevicesAtOnce() async throws {
+        let world = try world()
+        async let phone = world.log("1", 0, 60)
+        async let watch = world.log("2", 1, 61)
+        let answers = try await [phone, watch]
+        #expect(answers.filter { $0 == .recorded }.count == 1)
+        #expect(answers.contains { if case .alreadyInLog = $0 { true } else { false } })
+        #expect(try await world.store.unclaimed(for: .owner).count == 1)
+        // The player may still want both, and another player's lift is nothing to do with it.
+        #expect(try await world.log("3", 2, 62, keepBoth: true) == .recorded)
+        #expect(try await world.log("4", 0, 60, for: Self.friend) == .recorded)
+    }
+
     @Test("What is deleted, or is not a lift, is not a lift in the Log", arguments: [
         ("deleted", true, true), ("activity-1", false, true), ("derived-1", false, true), ("bare", false, false),
     ])
@@ -174,7 +188,7 @@ struct SQLiteLoggedWorkoutStoreTests {
         // A lift Hevy recorded is not one logged here.
         try await world.score("hevy", 0, 60)
         #expect(try await mark("copy", 0, 60) == false)
-        try await world.log("1", 0, 60)
+        try await world.log("1", 0, 60, keepBoth: true)
         #expect(try await mark("copy", 40, 100) == false)
         #expect(try await mark("copy", 0, 60, for: Self.friend) == false)
         #expect(try await repeats() == [:])

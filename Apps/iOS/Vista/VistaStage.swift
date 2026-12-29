@@ -1,0 +1,331 @@
+import CoreGraphics
+import Foundation
+import IronroadCore
+import Observation
+import RealityKit
+import simd
+
+/// The 3D road as RealityKit draws it: the ground, everything standing on it,
+/// the light, the camera and the traveller.
+///
+/// Told which stop the traveller has been confirmed at, it shows the way there.
+/// It asks nothing of the journey and tells it nothing.
+@available(iOS 27.0, *)
+@MainActor
+@Observable
+final class VistaStage {
+    /// How dark the picture is: before the first scene, and between the first
+    /// steps of a long walk and the last.
+    private(set) var veil = 1.0
+    private(set) var sky: EnvironmentResource?
+    private(set) var fault: String?
+    /// Whether the traveller is on the way somewhere, so that a tap may hurry them.
+    private(set) var isWalking = false
+    /// Off the screen or behind a page, nothing moves and nothing is worked out.
+    @ObservationIgnored var isActive = true {
+        didSet { root.isEnabled = isActive }
+    }
+
+    @ObservationIgnored let root = Entity()
+    @ObservationIgnored private let camera = Entity()
+    @ObservationIgnored private let sun = Entity()
+    @ObservationIgnored private let glow = Entity()
+    @ObservationIgnored private let traveller = Entity()
+
+    @ObservationIgnored private let loader = VistaMeshLoader()
+    @ObservationIgnored private var materials: VistaMaterials?
+    @ObservationIgnored private var world: VistaWorld?
+    @ObservationIgnored private var stop: Int
+    @ObservationIgnored private var travel = VistaTravel(standingAtMM: 0)
+    @ObservationIgnored private var follow: VistaFollow?
+    @ObservationIgnored private var viewport = WorldViewport.approved
+    @ObservationIgnored private let clock: () -> VistaHour
+
+    /// The scene around the traveller, and the one a long walk will come out at.
+    @ObservationIgnored private var here: VistaWorld.Picture?
+    @ObservationIgnored private var ahead: VistaWorld.Picture?
+    @ObservationIgnored private var isWorking = false
+
+    private struct Land {
+        let entity: Entity
+        let water: ModelEntity?
+        let ground: ModelEntity
+        let growth: [WorldGroundTile.Scatter]
+    }
+
+    private struct Standing {
+        let entity: Entity
+        let thing: WorldThing
+    }
+
+    @ObservationIgnored private var lands: [WorldGroundTile.ID: Land] = [:]
+    @ObservationIgnored private var things: [String: Standing] = [:]
+    @ObservationIgnored private var growth: [Entity] = []
+    @ObservationIgnored private var look: VistaLook?
+
+    /// A new scene is asked for each time the traveller has gone this far.
+    private static let refreshMM = 2_000
+    /// Beyond this the ground in view may not have been drawn yet.
+    private static let coverMM = 6_000
+
+    init(stop: Int, clock: @escaping () -> VistaHour = { VistaHour(Date()) }) {
+        self.stop = stop
+        self.clock = clock
+        for entity in [camera, sun, glow, traveller] { root.addChild(entity) }
+        camera.components.set(PerspectiveCameraComponent(
+            near: 0.5, far: 140, fieldOfViewInDegrees: 40, fieldOfViewOrientation: .vertical))
+    }
+
+    // MARK: From outside
+
+    /// Lays the region out. Everything after this follows from `show(stop:)`.
+    func open(_ region: WorldRegion) async {
+        guard world == nil else { return }
+        do {
+            let world = try await Task.detached(priority: .userInitiated) { try VistaWorld(region: region) }.value
+            travel = VistaTravel(standingAtMM: world.route.alongMM(stop: stop))
+            dress()
+            self.world = world
+        } catch {
+            fault = "\(error)"
+        }
+    }
+
+    /// The traveller is now confirmed at a stop.
+    func show(stop: Int) {
+        self.stop = stop
+        guard let world else { return }
+        if travel.go(toMM: world.route.alongMM(stop: stop)) { follow = nil }
+    }
+
+    func show(size: CGSize) {
+        guard size.width >= 1, size.height >= 1 else { return }
+        viewport = WorldViewport(width: Int(size.width), height: Int(size.height))
+    }
+
+    /// Ends the walk at once. Returns whether there was one.
+    @discardableResult
+    func hurry() -> Bool {
+        guard travel.hurry() else { return false }
+        follow = nil
+        return true
+    }
+
+    // MARK: Each frame
+
+    func tick(_ delta: TimeInterval) {
+        guard isActive, let world else { return }
+        // After a pause the world goes on from where it was.
+        let seconds = min(max(delta, 0), 0.1)
+        let farEndIsReady = ahead != nil && ahead?.alongMM == travel.walk?.resumesAtMM
+        let jumped = travel.advance(seconds: seconds, farEndIsReady: farEndIsReady)
+        let moment = travel.moment
+        if jumped { follow = nil }
+        if jumped || !covers(here, moment), covers(ahead, moment) {
+            here = ahead
+            ahead = nil
+            clearAway()
+        }
+        if place(moment, in: world, seconds: Float(seconds)) { work(moment, in: world) }
+        let dark = covers(here, moment) ? moment.veil : 1
+        if dark != veil { veil = dark }
+        if isWalking != (travel.walk != nil) { isWalking.toggle() }
+    }
+
+    /// Whether a picture shows everything that can be seen from here.
+    private func covers(_ picture: VistaWorld.Picture?, _ moment: VistaWalk.Moment) -> Bool {
+        picture.map { abs($0.alongMM - moment.alongMM) <= Self.coverMM } ?? false
+    }
+
+    private func place(_ moment: VistaWalk.Moment, in world: VistaWorld, seconds: Float) -> Bool {
+        let place = world.route.place(alongMM: moment.alongMM)
+        guard let standing = try? world.composer.traveller(leg: place.leg, sMM: place.sMM),
+              let wanted = try? world.composer.camera(leg: place.leg, sMM: place.sMM)
+        else {
+            fault = "nowhere to stand at \(moment.alongMM)"
+            return false
+        }
+        traveller.transform = Transform(matrix: VistaMeshLoader.place(standing.position, standing.facing))
+        // Two steps to each cycle of the walk (§2.10).
+        let step = abs(sin(moment.steppedMetres / 1.28 * 2 * .pi))
+        traveller.position.y += Float(0.03 * step * min(1, moment.metresPerSecond / VistaWalk.pace))
+
+        var follow = follow ?? VistaFollow(at: wanted)
+        follow.advance(to: wanted, seconds: seconds)
+        self.follow = follow
+        camera.look(at: follow.aim, from: follow.eye, relativeTo: nil)
+        return true
+    }
+
+    // MARK: The scene around
+
+    /// One piece of work at a time, the far end of a walk before anything near.
+    private func work(_ moment: VistaWalk.Moment, in world: VistaWorld) {
+        guard !isWorking else { return }
+        let time = clock()
+        let farEnd = travel.walk.flatMap { walk in
+            walk.cutSeconds.map { travel.elapsed < $0 } == true ? walk.resumesAtMM : nil
+        }
+        let wantsFarEnd = farEnd != nil && ahead?.alongMM != farEnd
+        let isStale = here.map { abs($0.alongMM - moment.alongMM) >= Self.refreshMM || $0.time != time || $0.look != look } ?? true
+        guard wantsFarEnd || isStale else { return }
+        isWorking = true
+        let along = wantsFarEnd ? farEnd ?? moment.alongMM : moment.alongMM
+        let (drawn, viewport) = (Set(lands.keys), viewport)
+        Task {
+            defer { isWorking = false }
+            do {
+                let picture = try await world.picture(
+                    alongMM: along, time: time, viewport: viewport, stops: [], without: drawn)
+                // The far end is in the same air until the picture is there.
+                if !wantsFarEnd || materials == nil { try await light(picture.look) }
+                try await draw(picture)
+                if wantsFarEnd { ahead = picture } else { here = picture }
+                clearAway()
+                try await regrow()
+            } catch {
+                fault = "\(error)"
+            }
+        }
+    }
+
+    private func draw(_ picture: VistaWorld.Picture) async throws {
+        guard let materials else { return }
+        for ground in picture.ground where lands[ground.tile.id] == nil {
+            let entity = Entity()
+            entity.position = ground.tile.origin
+            let land = ModelEntity(mesh: try ground.land.resource(), materials: [materials.land])
+            entity.addChild(land)
+            let water = try ground.water.map { ModelEntity(mesh: try $0.resource(), materials: [materials.water]) }
+            if let water {
+                water.components.set(DynamicLightShadowComponent(castsShadow: false))
+                entity.addChild(water)
+            }
+            root.addChild(entity)
+            lands[ground.tile.id] = Land(entity: entity, water: water, ground: land, growth: ground.tile.scatter)
+        }
+        for thing in picture.scene.things {
+            if let standing = things[thing.id] {
+                if standing.thing.veils != thing.veils { showThrough(standing.entity, thing.veils) }
+                things[thing.id] = Standing(entity: standing.entity, thing: thing)
+            } else {
+                let entity = await loader.entity(for: thing, materials: materials)
+                showThrough(entity, thing.veils)
+                root.addChild(entity)
+                things[thing.id] = Standing(entity: entity, thing: thing)
+            }
+        }
+    }
+
+    /// What stands between the camera and the traveller is seen through.
+    private func showThrough(_ entity: Entity, _ veils: Bool) {
+        if veils {
+            entity.components.set(OpacityComponent(opacity: 0.3))
+        } else {
+            entity.components.remove(OpacityComponent.self)
+        }
+    }
+
+    /// Takes away what neither the scene here nor the one ahead has any use for.
+    private func clearAway() {
+        let pictures = [here, ahead].compactMap { $0?.scene }
+        guard !pictures.isEmpty else { return }
+        for id in VistaChange(from: Set(lands.keys), to: pictures.flatMap(\.tiles)).remove { lands.removeValue(forKey: id)?.entity.removeFromParent() }
+        for id in VistaChange(from: Set(things.keys), to: pictures.flatMap(\.things).map(\.id)).remove { things.removeValue(forKey: id)?.entity.removeFromParent() }
+    }
+
+    @ObservationIgnored private var grownTiles: Set<WorldGroundTile.ID> = []
+
+    /// Growth is drawn a kind at a time over all the ground there is, so it is
+    /// made again whenever the ground changes.
+    private func regrow() async throws {
+        guard grownTiles != Set(lands.keys), let materials else { return }
+        grownTiles = Set(lands.keys)
+        var fresh: [Entity] = []
+        for (asset, places) in Dictionary(grouping: lands.values.flatMap(\.growth), by: \.asset) {
+            if let entity = try await loader.growth(asset, places, materials: materials) { fresh.append(entity) }
+        }
+        growth.forEach { $0.removeFromParent() }
+        fresh.forEach { root.addChild($0) }
+        growth = fresh
+    }
+
+    // MARK: Light
+
+    private func light(_ new: VistaLook) async throws {
+        guard new != look else { return }
+        var key = DirectionalLightComponent()
+        key.color = .init(cgColor: new.keyColour.cgColor)
+        key.intensity = new.keyLux
+        sun.components.set(key)
+        sun.look(at: new.keyDirection, from: .zero, relativeTo: nil)
+        if new.castsShadows {
+            // As far as the picture reaches; it never sees the edge of it.
+            sun.components.set(DirectionalLightComponent.Shadow(
+                shadowProjection: .automatic(maximumDistance: 45), depthBias: 1))
+        } else {
+            sun.components.remove(DirectionalLightComponent.Shadow.self)
+        }
+        let environment = try await EnvironmentResource(equirectangular: new.skyPicture(), options: .init())
+        glow.components.set(VirtualEnvironmentProbeComponent(
+            source: .single(.init(environment: environment, intensityExponent: new.skyExponent))))
+        sky = environment
+        if materials == nil || look?.haze != new.haze { try redress(VistaMaterials(haze: new.haze)) }
+        look = new
+    }
+
+    private func redress(_ new: VistaMaterials) throws {
+        materials = new
+        for land in lands.values {
+            land.ground.model?.materials = [new.land]
+            land.water?.model?.materials = [new.water]
+        }
+        for standing in things.values { loader.redress(standing.entity, asset: standing.thing.asset, materials: new) }
+        for entity in growth { loader.redress(entity, asset: entity.name, materials: new) }
+        for part in traveller.children { loader.redress(part, asset: "traveller", materials: new) }
+    }
+
+    // MARK: The traveller
+
+    /// Two plain blocks, the size of a person with a pack: the pack shows which
+    /// way they face. `ch-realitykit` puts the character here.
+    private func dress() {
+        guard traveller.children.isEmpty else { return }
+        for (width, height, back, up, colour) in [
+            (0.24, 1_800, 0.0, 0.0, WorldTint(176, 128, 92)), (0.17, 520, -0.28, 0.95, WorldTint(96, 66, 40)),
+        ] as [(Float, Int, Float, Float, WorldTint)] {
+            let mesh = loader.block(halfWidth: width, heightMM: height, colour: colour)
+            let part = ModelEntity(mesh: mesh, materials: materials.map { [$0.block] } ?? [])
+            part.position = SIMD3(0, up, back)
+            traveller.addChild(part)
+        }
+    }
+}
+
+extension WorldTint {
+    var cgColor: CGColor {
+        CGColor(srgbRed: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255, alpha: 1)
+    }
+}
+
+extension VistaLook {
+    enum PictureFault: Error { case notMade }
+
+    /// The whole sky as one small picture, wrapped round the world.
+    func skyPicture() throws -> CGImage {
+        let (width, height) = (64, 32)
+        var bytes: [UInt8] = []
+        bytes.reserveCapacity(width * height * 4)
+        for row in 0..<height {
+            let tint = sky(at: cos(Double.pi * (Double(row) + 0.5) / Double(height)))
+            for _ in 0..<width { bytes += [UInt8(tint.red), UInt8(tint.green), UInt8(tint.blue), 255] }
+        }
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB), let data = CGDataProvider(data: Data(bytes) as CFData),
+              let image = CGImage(
+                width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4, space: space,
+                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue), provider: data, decode: nil,
+                shouldInterpolate: true, intent: .defaultIntent)
+        else { throw PictureFault.notMade }
+        return image
+    }
+}

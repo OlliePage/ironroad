@@ -42,9 +42,10 @@ struct PracticeServer {
 
     /// That so many workouts have come into the Log since the test began, that
     /// the server's health report is well, and that the skills gained the XP
-    /// the app showed. The runner prints what was wrong.
-    func check(ironroad: Int, hevy: Int, shown: Int? = nil) async throws {
-        try await ask("/check", ["ironroad": ironroad, "hevy": hevy].merging(shown.map { ["shown": $0] } ?? [:]) { $1 })
+    /// and stand at the total level the app showed. The runner prints what was wrong.
+    func check(ironroad: Int = 0, hevy: Int = 0, outings: Int = 0, shown: Int? = nil, level: Int? = nil) async throws {
+        let asked: [String: Int?] = ["ironroad": ironroad, "hevy": hevy, "outings": outings, "shown": shown, "level": level]
+        try await ask("/check", asked.compactMapValues { $0 })
     }
 
     private func ask(_ path: String, _ values: [String: Int] = [:]) async throws {
@@ -75,17 +76,22 @@ struct PracticeServer {
         // The grouped Settings overview (13 September) keeps the connection
         // form on its own page; a full setup code there connects and opens Home.
         let page = screen.element("phone.settings.connection.screen")
-        // The setup code sits at the top of Connection and connects on
-        // Return; a full code then moves on to Home with no Save step.
+        // The setup code is under Developer settings and connects on Return; a
+        // full code then moves on to Home with no Save step.
+        let developer = screen.element("phone.settings.developer-disclosure")
         let code = app.textFields["phone.settings.setup-code"].firstMatch
         if UIDevice.current.userInterfaceIdiom == .pad {
             // Settings opens beside Connection while there is none.
+            guard developer.waitForExistence(timeout: 15) else { throw Failure.connectionControlUnavailable }
+            developer.tap()
             guard code.waitForExistence(timeout: 15) else { throw Failure.connectionControlUnavailable }
         } else {
             let connection = screen.button("phone.settings.connection")
             try screen.reveal(connection, in: overview)
             connection.tap()
             guard page.waitForExistence(timeout: 15) else { throw Failure.connectionControlUnavailable }
+            try screen.reveal(developer, in: page)
+            developer.tap()
             try screen.reveal(code, in: page)
         }
         code.tap()
@@ -141,6 +147,26 @@ struct PracticeServer {
 
 @MainActor
 extension XCUIApplication {
+    /// Whether the latest workout on Home has that much XP, as soon as it has been read from the server.
+    func homeSays(_ xp: Int) -> Bool {
+        let latest = descendants(matching: .any).matching(identifier: "phone.home.latest-workout").firstMatch
+        let end = Date().addingTimeInterval(40)
+        while Date() < end {
+            let words = latest.exists ? latest.label.filter { $0 != "," } : ""
+            if words.split(whereSeparator: { !$0.isNumber }).contains(where: { $0 == "\(xp)" }) { return true }
+            sleep(1)
+        }
+        return false
+    }
+
+    /// What the Skills page says under its skills: "Total level: 312".
+    func totalLevel() throws -> Int {
+        buttons["phone.navigation.skills"].firstMatch.tap()
+        let words = staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Total level: '")).firstMatch
+        XCTAssertTrue(words.waitForExistence(timeout: 20), "The Skills page has no total level")
+        return try XCTUnwrap(Int(words.label.filter(\.isNumber)))
+    }
+
     /// Scrolls its page until it lies clear of the tabs. A tap on what they cover lands on a tab instead.
     func bringIntoView(_ identifier: String) {
         func its(_ name: String) -> XCUIElement { descendants(matching: .any).matching(identifier: name).firstMatch }
