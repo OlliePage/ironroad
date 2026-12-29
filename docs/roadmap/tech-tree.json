@@ -15748,18 +15748,19 @@
       "id": "sh-train-stretches",
       "area": "shell",
       "title": "Guided stretches that pay Flexibility",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "A guided list of stretches that pays Flexibility, which Ollie agreed on 27 December 2026. After version 1.0.",
       "depends": [
         "sh-train-holds"
       ],
       "evidence": [
+        "docs/operations/2026-12-29-night-1-note.md",
         "docs/superpowers/specs/2026-12-27-train-in-ironroad-design.md"
       ],
-      "updated": "2026-12-28",
+      "updated": "2026-12-29",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-stretches — Writing the plan, the boards and the code for a guided stretch session"
+      "branch": "claude/pl-v59-second-deploy"
     },
     {
       "id": "sh-train-friends",
