@@ -184,6 +184,8 @@ enum TrainFixture {
         case .runPause, .ridePause, .rowPause, .padRowPause, .padRunPause, .padRidePause: 0.4
         case .medalPause: 64
         case .runGhost, .rideGhost, .rowGhost, .runNear, .padRunGhost: 42
+        // As dark, and the question has long since risen.
+        case .machineWho, .padMachineWho: 42
         // Of the climb: each with its medal in the sky.
         case .medalBronze: 2
         case .medalSilver: 2.9
