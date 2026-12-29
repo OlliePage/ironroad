@@ -784,10 +784,16 @@ func readStoredWorkoutOutcome(
 /// therefore expose the same causal evidence after retries and soft deletion,
 /// without re-rolling or inferring a win from current collection differences.
 /// Called only by the terminal outcome reader, never for pending shells.
+///
+/// A run, ride or row inside the workout is paid under an id of its own and has
+/// no result of its own, so a pet it won is named here. One that Apple Health
+/// had sent first (`linked`) was announced then, as `readActivitiesForNotice` has it.
 private func readAcceptedWorkoutPetWins(workoutID: String, for user: UserID, from db: Database) throws -> [Skill] {
     let values = try String.fetchAll(db, sql: """
-        SELECT skill FROM skill_pet WHERE user_id = ? AND source_workout_id = ?
-        """, arguments: [user.rawValue, workoutID])
+        SELECT skill FROM skill_pet WHERE user_id = ? AND (source_workout_id = ? OR source_workout_id IN (
+            SELECT activity_id FROM activity_record
+            WHERE user_id = ? AND source = 'hevy' AND source_workout_id = ? AND link_state IN ('founding', 'separated')))
+        """, arguments: [user.rawValue, workoutID, user.rawValue, workoutID])
     let skills = try values.map { raw -> Skill in
         guard let skill = Skill(rawValue: raw) else {
             throw SQLiteWorkoutOutcomeFinalizerError.invalidEvent(workoutID: workoutID)

@@ -304,14 +304,14 @@ struct TrainRunHost: ViewModifier {
         actions.leave = {
             let shown = result?.outcome
             // Left before its forge was struck: it is not shown another time.
-            if let shown { inbox.finishForge(shown.id, identity: inbox.presentationIdentity) }
+            if let shown { inbox.finishPour(shown.id, identity: inbox.presentationIdentity) }
             leave()
             if let shown { finishClosed(shown) }
         }
         return TrainRunFinish(reading: reading, saved: saved, result: result, win: source.win, owesClimb: source.owesClimb,
                               climbStarted: source.climbStarted, isPad: isPad, services: services, actions: actions,
                               answer: source.answer, seen: { outcome in
-            inbox.finishForge(outcome.id, identity: inbox.presentationIdentity)
+            inbox.finishPour(outcome.id, identity: inbox.presentationIdentity)
         }, asksToDiscard: desk.isChoosing)
         .environment(desk)
         .task(id: result?.outcome.id) {
