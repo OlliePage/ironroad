@@ -126,6 +126,23 @@ python -m ironroad_pets build                      # into assets/pets
 python -m ironroad_pets sheet --out sheet.png fox  # in the approved picture, and in each of its postures
 ```
 
+## Draw the creatures of the fights
+
+`ironroad_creatures` draws who the traveller fights, one picture for each thing they do, seen as the fight sees them
+(`docs/art/fight-treatment.md`). A creature has a page of its own (`wolf.py`): the pets' skeleton with a jaw, its flesh,
+the colour of its coat, and its postures by the names the fight gives them (`FightPosture`). The flesh is laid anew over
+the bones of each posture, and every lock of hair is a stroke of its own, lit in three bands and inked. Nothing is
+downloaded, and no picture model has a part in it.
+
+```
+cd tools/world
+python -m ironroad_creatures draw fell_wolf              # all seven, into the app's pictures: about two minutes
+python -m ironroad_creatures draw --to /tmp fell_wolf drawn   # one of them, to look at
+```
+
+The app shows a creature by `Species.art` and the posture after it (`CreatureDrawing.swift`); one with no drawings is a
+plain shape. `design/reviews/2026-12-29-fell-wolf/` has the wolf beside what stood there before it, and what it still lacks.
+
 ## The Swift port and the parity sweeps
 
 `Sources/IronroadCore/World/` is the app's port of `generate` (with the road

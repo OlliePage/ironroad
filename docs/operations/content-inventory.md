@@ -6,7 +6,7 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 | | How many | Words | Numbers | Where it comes from | Picture |
 |---|---|---|---|---|---|
 | Items | 137 | 134 of 137 | all | 134 of 137 | 90 of 137 |
-| Creatures | 18 | all | all | all | 0 of 18 |
+| Creatures | 18 | all | all | all | 1 of 18 |
 | Places | 20 | all | all | all | 0 of 20 |
 | Exercises | 438 | all | all | all | 395 of 438 |
 | Skills | 15 | all | all | all | all |
@@ -26,7 +26,7 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 
 ### Two drawings per creature over a blockout (`fi-creature-art`)
 
-- **18 without a picture.** Each needs two drawings: standing, and wound up to strike. Bog Zombie, Dark Wizard, Drowned Knight, Fell Wolf, Grove Sprite, Hart Stalker, Iron Golem, Moor Bandit, Quarry Ghoul, The Anvil, The Ash King, The Cairn Wight, The Drowned Abbot, The Drowned Warden, The Iron Reeve, The Moss Witch, The Pale Hart, The Quarry King.
+- **17 without a picture.** Each needs two drawings: standing, and wound up to strike. Bog Zombie, Dark Wizard, Drowned Knight, Grove Sprite, Hart Stalker, Iron Golem, Moor Bandit, Quarry Ghoul, The Anvil, The Ash King, The Cairn Wight, The Drowned Abbot, The Drowned Warden, The Iron Reeve, The Moss Witch, The Pale Hart, The Quarry King.
 
 ### The Whetstone (`it-charged-items`)
 
@@ -66,6 +66,7 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 | Pictures of items | 174 | Made for us with an image tool | an image tool, from prompts we wrote and kept; approved piece by piece from September to October 2026 |
 | Diary and visitor rewards, the food and the draughts | 48 | Ours | eleven recoloured by script from the approved item pictures, and five drawn by script, 29 December 2026 (AD-058, AD-060) |
 | The things beside the 3D road | 16 | Ours | modelled and painted by script, 29 December 2026 (AD-062) |
+| The fell wolf in the fights | 7 | Ours | modelled and drawn by script, 29 December 2026 (AD-067) |
 | Five visitors, and the ring, the sash and the scarf | 14 | Made for us with an image tool | Apple Image Playground in its Any Style, which is Apple's own and not ChatGPT's, from words we wrote and kept, 28 and 29 December 2026; the scarf is cut from the llama's painting |
 | Six recoloured leather and plate pieces | 18 | Ours | recoloured by script from the approved item pictures (AD-048) |
 | The Ironbound Barbell | 3 | Given to us by Ollie | cut from the icon Ollie gave us on 2 September 2026 |

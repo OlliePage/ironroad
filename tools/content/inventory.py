@@ -202,7 +202,7 @@ def creatures() -> list[Thing]:
                       and block.count("EnemyMove(") >= 2 and "drops:" in block,
                       source=words_in(FIGHTS, name))
         # Two drawings each: standing, and wound up to strike.
-        thing.picture = art if drawn(art) and drawn(f"{art}_windup") else ""
+        thing.picture = art if drawn(art) and drawn(f"{art}_drawn") else ""
         out.append(thing)
     return out
 

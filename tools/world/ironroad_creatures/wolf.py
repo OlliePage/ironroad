@@ -62,7 +62,7 @@ def _pair(*left: Meat) -> list[Meat]:
     def other(p):
         return (-p[0], p[1], p[2])
     return [m for f in left for m in (f, Meat(f.joint[:-1] + "R" if f.joint.endswith("L") else f.joint, other(f.start), other(f.end), f.thick,
-                                              f.wide, f.deep, f.soft, f.limb.replace("_L", "_R"), f.hair, other(f.lie)))]
+                                              f.wide, f.deep, f.soft, f.limb.replace("_L", "_R"), hair=f.hair, lie=other(f.lie), rise=f.rise))]
 
 
 FLESH = [
@@ -211,18 +211,19 @@ POSES = {
         "pet_hips": (-7, 0, 0), "pet_chest": (2, 0, 0), "pet_neck": (-16, -12, 0), "pet_head": (22, -18, 4), "pet_jaw": (46, 0, 0), "pet_lip": (22, 0, 0),
         "pet_ear_L": (-34, 50, -10), "pet_ear_R": (-44, 0, 16), "pet_tail_1": (-40, 6, 0), "pet_tail_2": (-26, 0, 0), "pet_tail_3": (-16, 0, 0)},
         paws=_braced(FL=((0.07, 0, 0.17), 0, 0), FR=((-0.07, 0, 0.06), 0, 0), HL=((0.05, 0, -0.02), -12, 0), HR=((-0.05, 0, 0.10), -12, 0))),
-    # Pounce: "The wolf drops its haunches."
-    "pounce": Pose(place=(0, -0.440, -0.12), turns={
+    # Pounce: "The wolf drops its haunches." All of it is 11 cm to the left on the
+    # stage, so that the tail it holds out behind is inside the drawing.
+    "pounce": Pose(place=(-0.096, -0.440, -0.067), turns={
         "pet_hips": (-31, 0, 0), "pet_spine": (8, 0, 0), "pet_chest": (12, 0, 0), "pet_neck": (34, -10, 0), "pet_head": (-22, -12, 0), "pet_jaw": (4, 0, 0), "pet_lip": (2, 0, 0),
         "pet_ear_L": (-66, 0, -24), "pet_ear_R": (-66, 0, 24), "pet_tail_1": (58, -22, 0), "pet_tail_2": (6, -14, 0), "pet_tail_3": (-4, -8, 0)},
-        paws=_braced(FL=((0.06, 0, 0.17), 0, 0), FR=((-0.06, 0, 0.05), 0, 0), HL=((0.09, 0, 0.25), -66, 0), HR=((-0.09, 0, 0.30), -66, 0))),
+        paws=_braced(FL=((-0.036, 0, 0.223), 0, 0), FR=((-0.156, 0, 0.103), 0, 0), HL=((-0.006, 0, 0.303), -66, 0), HR=((-0.186, 0, 0.353), -66, 0))),
     # The leap at its longest, jaws first.
     "strike": Pose(place=(0, 0.06, 0.16), turns={
         "pet_hips": (-9, 0, 0), "pet_chest": (-4, 0, 0), "pet_neck": (24, -8, 0), "pet_head": (-22, -10, 0), "pet_jaw": (38, 0, 0), "pet_lip": (18, 0, 0),
         "pet_ear_L": (-66, 0, -20), "pet_ear_R": (-66, 0, 20), "pet_tail_1": (40, -26, 0), "pet_tail_2": (10, -16, 0), "pet_tail_3": (-10, -8, 0)},
         paws={"FL": ((0.03, 0.44, 0.56), 0, 44), "FR": ((-0.03, 0.30, 0.44), 0, 44), "HL": ((0.02, 0.0, -0.34), 38, 0), "HR": ((-0.02, 0.0, -0.22), 32, 0)}),
     # Hit: thrown back on its haunches, the head wrenched round, one paw off the ground.
-    "reel": Pose(place=(0, -0.13, -0.20), turns={
+    "reel": Pose(place=(0, -0.20, -0.20), turns={
         "pet_hips": (-13, 6, 5), "pet_spine": (0, 8, 4), "pet_chest": (2, 10, 6), "pet_neck": (-8, 20, 12), "pet_head": (6, 22, 24), "pet_jaw": (24, 0, 0), "pet_lip": (11, 0, 0),
         "pet_ear_L": (-56, 0, -20), "pet_ear_R": (-56, 0, 20), "pet_tail_1": (10, -10, 0), "pet_tail_2": (-20, -8, 0), "pet_tail_3": (-20, 0, 0)},
         paws={"FL": ((0.08, 0.22, 0.10), 0, 60), "FR": ((-0.05, 0, 0.10), 0, 0), "HL": ((0.08, 0, 0.06), -18, 0), "HR": ((-0.07, 0, 0.16), -18, 0)}),

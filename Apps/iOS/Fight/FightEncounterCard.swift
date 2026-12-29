@@ -34,8 +34,9 @@ struct FightEncounterCard: View {
                 .tracking(1)
                 .foregroundStyle(IronroadStyle.header)
             FormerSelfPortrait(former: encounter.formerSelf, height: 108) {
-                PixelIcon(rows: FightPixelArt.enemySilhouette)
-                    .foregroundStyle(revealState == .undiscovered ? IronroadStyle.inset : IronroadStyle.subdued)
+                CreaturePicture(
+                    art: species.art, tint: revealState == .undiscovered ? IronroadStyle.inset : IronroadStyle.subdued,
+                    isUnknown: revealState == .undiscovered)
             }
             Text(traitLine)
                 .font(IronroadStyle.gameFont(size: 11))

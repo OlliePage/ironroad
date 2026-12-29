@@ -126,6 +126,19 @@
       ]
     },
     {
+      "what": "The fell wolf in the fights",
+      "paths": [
+        "Apps/iOS/CreatureAssets.xcassets/species_*"
+      ],
+      "right": "ours",
+      "from": "modelled and drawn by script, 29 December 2026 (AD-067)",
+      "evidence": [
+        "tools/world/ironroad_creatures/wolf.py",
+        "tools/world/ironroad_creatures/brush.py",
+        "tools/world/README.md"
+      ]
+    },
+    {
       "what": "Five visitors, and the ring, the sash and the scarf",
       "paths": [
         "Apps/iOS/RoadwardenAssets.xcassets/Visitor*",

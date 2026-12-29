@@ -250,13 +250,25 @@ struct FightPassageTests {
         #expect(FightPassage.holds(.windUp(.heavy)) == .drawn && FightPassage.holds(.staggered) == .jolted)
 
         // Drawn all the way back, and through to the traveller as the bar drops.
-        let bears = try Self.first("its blow, and nothing else") {
-            $0.passage.splashes.map(\.over) == [.character] && $0.passage.splashes[0].hit && !$0.after.isOver
-        }.passage
+        let blow = try Self.first("its heavy blow, and nothing else") {
+            $0.before.enemyPose == .windUp(.heavy)
+                && $0.passage.splashes.map(\.over) == [.character] && $0.passage.splashes[0].hit && !$0.after.isOver
+        }
+        let bears = blow.passage
         let strikes = try #require(bears.opponentPosture.steps.first { $0.value == .struck })
         #expect(abs(strikes.ends - bears.splashes[0].at) < 1e-9)
         let drawn = bears.moment(at: strikes.at).opponentBearing
         #expect(drawn.from == .drawn && drawn.part == 0)
+
+        // A creature's lighter move goes in from the drawing that gave it away,
+        // and never by way of the heavier one's.
+        let light = try Self.first("its light blow, and nothing else") {
+            $0.before.enemyPose == .windUp(.strike)
+                && $0.passage.splashes.map(\.over) == [.character] && $0.passage.splashes[0].hit && !$0.after.isOver
+        }.passage
+        let goesIn = try #require(light.opponentPosture.steps.firstIndex { $0.value == .struck })
+        let way = [light.opponentPosture.first] + light.opponentPosture.steps[..<goesIn].map(\.value)
+        #expect(way.allSatisfy { $0 == .readied })
 
         // Struck, it is thrown back, and is then as ready as it was.
         let hit = try Self.first("a blow that ends nothing") { played in

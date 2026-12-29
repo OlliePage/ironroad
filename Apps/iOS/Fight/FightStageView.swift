@@ -1,6 +1,5 @@
 import IronroadCore
 import SwiftUI
-import UIKit
 
 /// The place, with the traveller near and to the left and the opponent further
 /// away to the upper right, as in `design/style/fight.png`. Where they are and
@@ -38,9 +37,9 @@ struct FightStageView: View {
                         standing: size.height * FightMarks.opponentHeight,
                         nearness: FightMarks.nearness(forward: moment.opponent.forward),
                         lift: size.height * moment.opponent.lift
-                    ) { drawing(moment.opponent, size) }
+                    ) { drawing(moment, size) }
                 } else {
-                    drawing(moment.opponent, size)
+                    drawing(moment, size)
                 }
             }
             .position(opponent)
@@ -57,21 +56,29 @@ struct FightStageView: View {
         .offset(x: size.width * moment.nudge.x, y: size.height * moment.nudge.y)
     }
 
-    /// An opponent with no body: a drawing that leans, grows and fades. Its
-    /// middle is the ground it stands on.
-    private func drawing(_ place: FightPlace, _ size: CGSize) -> some View {
-        let box = point(FightMarks.opponentBox, size)
+    /// An opponent with no body. One with a drawing for each thing it does shows
+    /// that; one without leans, grows and fades. Its middle is the ground it
+    /// stands on.
+    private func drawing(_ moment: FightMoment, _ size: CGSize) -> some View {
+        let posture = moment.opponentBearing.to
+        let isPosed = CreaturePicture.isPosed(species.art)
+        let place = isPosed ? moment.opponent.posed(posture) : moment.opponent
+        let box = point(isPosed ? FightMarks.creatureBox : FightMarks.opponentBox, size)
+        let aside = isPosed ? size.width * FightMarks.creatureAside : 0
         return ZStack {
-            Ellipse()
-                .fill(IronroadStyle.lagging.opacity(0.28 * place.opacity))
-                .frame(width: size.width * 0.42, height: size.height * 0.10)
-                .blur(radius: 6)
-            enemyFigure
+            // A creature with drawings has its own shade under it.
+            if !isPosed {
+                Ellipse()
+                    .fill(IronroadStyle.lagging.opacity(0.28 * place.opacity))
+                    .frame(width: size.width * 0.42, height: size.height * 0.10)
+                    .blur(radius: 6)
+            }
+            CreaturePicture(art: species.art, posture: posture)
                 .frame(width: box.x, height: box.y, alignment: .bottom)
                 .scaleEffect(place.scale, anchor: .bottom)
                 .rotationEffect(.degrees(place.lean), anchor: .bottom)
                 .opacity(place.opacity)
-                .offset(y: -box.y / 2 - size.height * place.lift)
+                .offset(x: aside, y: -box.y / 2 - size.height * place.lift)
         }
     }
 
@@ -84,16 +91,6 @@ struct FightStageView: View {
             colors: [IronroadStyle.inset, IronroadStyle.background, IronroadStyle.phoneRail.opacity(0.7)],
             startPoint: .top, endPoint: .bottom
         )
-    }
-
-    @ViewBuilder
-    private var enemyFigure: some View {
-        if UIImage(named: species.art) != nil {
-            Image(species.art).resizable().scaledToFit()
-        } else {
-            PixelIcon(rows: FightPixelArt.enemySilhouette)
-                .foregroundStyle(IronroadStyle.subdued)
-        }
     }
 }
 

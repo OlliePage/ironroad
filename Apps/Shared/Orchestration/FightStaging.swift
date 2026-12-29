@@ -15,6 +15,12 @@ enum FightMarks {
     static let opponentHeight = travellerHeight * furtherAway
     /// What an opponent's drawing stands in, on its mark.
     static let opponentBox = SIMD2(0.42, 0.76)
+    /// The same for a creature with a drawing for each thing it does. They all
+    /// have the room that its longest leap needs, so it stands clear of the edges.
+    static let creatureBox = SIMD2(0.56, 0.83)
+    /// How far to the right of the mark the middle of that is, so that its jaws
+    /// are short of the traveller's weapon while it waits.
+    static let creatureAside = 0.04
     /// The point the camera closes in on: the ground between them.
     static let between = SIMD2(0.40, 0.90)
 

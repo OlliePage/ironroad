@@ -28,8 +28,8 @@ struct FightPassage: Sendable, Equatable {
     private(set) var traveller: FightTrack<FightPlace>
     private(set) var posture: FightTrack<FightPosture>
     private(set) var opponent: FightTrack<FightPlace>
-    /// What an opponent with a body does with it. A creature is a drawing, and
-    /// shows none of this.
+    /// What an opponent with a body does with it. Of a creature it says which
+    /// drawing to show (`CreatureDrawing`).
     private(set) var opponentPosture: FightTrack<FightPosture>
     private(set) var closeness: FightTrack<Double>
 
@@ -165,8 +165,8 @@ struct FightPassage: Sendable, Equatable {
         }
     }
 
-    /// How an opponent waits on its mark, by what it is about to do. It stands
-    /// in for the drawings of `fi-creature-art`, which will show it themselves.
+    /// How an opponent waits on its mark, by what it is about to do. A creature
+    /// with a drawing for each thing it does shows it by those instead.
     static func stands(_ pose: FightSession.EnemyPose) -> FightPlace {
         let pose = FightSession.StagePose.placeholder(for: pose)
         return FightPlace(lean: pose.leanDegrees, scale: pose.scale, opacity: pose.opacity)
@@ -341,7 +341,10 @@ struct FightPassage: Sendable, Equatable {
         opponent.go(to: ready, at: now, over: blow.ready)
         opponent.go(to: striking, at: now + blow.ready, over: blow.approach, .gathering)
         opponent.go(to: Self.stands(staggers ? .staggered : .idle), at: lands + held, over: blow.back)
-        opponentHolds(.drawn, at: now, over: blow.ready)
+        // A body draws its weapon right back for any blow. A creature's drawings
+        // belong each to one move, so it strikes from the one that gave it away.
+        let isLight = session.formerSelf == nil && blow == .light
+        opponentHolds(isLight ? .readied : .drawn, at: now, over: blow.ready)
         opponentHolds(.struck, at: now + blow.ready, over: blow.approach, .gathering)
         opponentHolds(staggers ? .jolted : .guarding, at: lands + held, over: blow.back)
 
