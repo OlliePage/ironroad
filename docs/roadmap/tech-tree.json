@@ -17332,16 +17332,18 @@
       "id": "in-train-heart-trace",
       "area": "ingest",
       "title": "A ride's heart rate is kept on the iPhone",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Every heart-rate reading of a ride is kept, on the iPhone alone, and becomes a road that a ghost can be raced on.",
-      "session": "claude/in-train-heart-trace — Task 1: the speed rule and the trace",
       "depends": [
         "sh-train-watch-beside"
       ],
-      "evidence": [],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/802"
+      ],
       "updated": "2026-12-29",
-      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/in-train-heart-trace"
     },
     {
       "id": "pl-open-sign-up",
