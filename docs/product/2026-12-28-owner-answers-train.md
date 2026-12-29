@@ -113,3 +113,17 @@ bronze now, by 0:30". Asked which: **"B"**. The lines stay.
 
 When first asked in words, Ollie said: "I don't know what you mean by your question. You have to show me." A question about a screen comes with
 the two pictures, side by side.
+
+## Routines are dragged into folders (29 December 2026)
+
+Ollie: "if there is a routine that's outside of a folder, maybe it makes sense to be able to put it inside of a folder. And the modern way of
+actually doing that is just holding on to the routine row and dragging it into a folder so it becomes within that."
+
+- Hold a routine's row on the routines list and it lifts. The folders close up so that all of them can be seen, and the one under the finger
+  lights up. Let go and the routine is in it. "+ New folder" and "No folder" take a routine too.
+- "Move to a folder" stays at the foot of a routine's page, as the second way.
+- It holds for every routine, the ready-made Push, Pull and Legs as well.
+
+Asked "When a new player keeps one of the three, should the other two stay?": **"yes"**. Until now all three left the list as soon as the player
+had a routine of their own, so putting Push in a folder would have lost Pull and Legs. Now each stays until the player deletes it. This takes
+the place of "They leave once you have one of your own" in `docs/superpowers/specs/2026-12-27-train-in-ironroad-design.md`.

@@ -441,8 +441,8 @@ Routines tile opens the list. The screens are in [sheet 08](../../../design/conc
 - **Not in the list?** Make your own exercise: a name, the muscles it works (main one first), and whether it is counted
   in kg and reps, reps or time. The main muscle earns in full and the others a third, as for every exercise.
   This needs a server change: today a custom exercise is not scored until it has been reviewed.
-- **No routines yet:** three ready-made ones (Push, Pull, Legs) instead of an empty page. They leave once you have
-  one of your own.
+- **No routines yet:** three ready-made ones (Push, Pull, Legs) instead of an empty page. Once you have changed,
+  moved or planned one, the other two stay until you delete them (Ollie, 29 December 2026).
 - **iPad:** the routine stays on the left; the right is the exercise list, or the sets of the exercise you tap.
 - **Watch:** nothing new. A routine made here is in the Watch's list the next time it opens. Routines are not edited there.
 
