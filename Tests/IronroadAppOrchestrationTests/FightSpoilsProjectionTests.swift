@@ -25,4 +25,15 @@ struct FightSpoilsProjectionTests {
         #expect(FightSpoilsProjection.visible(drops) == drops)
         #expect(FightSpoilsProjection.visible([]).isEmpty)
     }
+
+    /// The server rolls for armour itself and holds back what the old tables
+    /// name, so the phone's own log is right only until it has answered.
+    @Test func theServersListIsShownOnceItHasAnswered() {
+        let played: [ItemStack] = [.init(itemID: "leather_jerkin", quantity: 1), .init(itemID: "bread", quantity: 2)]
+        let credited: [ItemStack] = [.init(itemID: "bread", quantity: 2), .init(itemID: "leather_hood", quantity: 1)]
+        let result = FightResultPayload(fightID: 1, outcome: .won(drops: credited), turns: 3, fingerprint: "", kept: [], dropped: [],
+                                        bag: .empty)
+        #expect(FightSpoilsProjection.visible(played, credited: result) == credited)
+        #expect(FightSpoilsProjection.visible(played, credited: nil) == played)
+    }
 }

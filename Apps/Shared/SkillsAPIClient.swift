@@ -99,6 +99,9 @@ enum FightOpenResult: Sendable, Equatable {
     case opened(FightTicketPayload)
     case encounterOpen
     case bossDefeated
+    /// 404: nothing of that kind waits there, for a fight or a knock-out since
+    /// has ended the walk it was met on.
+    case notMet
 }
 
 /// `GET /fights/open` answers 400 for exactly one reason, that the open fight
@@ -275,6 +278,8 @@ struct SkillsAPIClient: Sendable {
             return .encounterOpen
         } catch SkillsAPIError.fightRetired {
             return .bossDefeated
+        } catch SkillsAPIError.server(status: 404) {
+            return .notMet
         }
     }
 

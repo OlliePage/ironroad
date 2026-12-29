@@ -25,8 +25,10 @@ public struct JourneyCamp: Sendable, Equatable {
         public let name: String
         public let left: Int
         public let thousandths: Int64
-        public let canAfford: Bool
+        /// What the player holds and is short of. Nil when they can pay.
+        public let shortfall: String?
 
+        public var canAfford: Bool { shortfall == nil }
         public var title: String { GearWearCopy.named(name, left: left) }
         public var isBroken: Bool { left == 0 }
     }
@@ -52,10 +54,12 @@ public struct JourneyCamp: Sendable, Equatable {
             return Food(id: item.id, name: item.name, quantity: stack.quantity, heals: item.heals)
         }.sorted { ($1.heals, $0.name) < ($0.heals, $1.name) }
         // A piece this app does not know has no name or picture here.
+        let held = worn?.kineticsThousandths ?? 0
         gear = (worn?.pieces ?? []).compactMap { piece in
-            ItemCatalog.item(piece.itemID).map {
-                Piece(id: $0.id, name: $0.name, left: piece.left, thousandths: piece.repairThousandths,
-                      canAfford: piece.repairThousandths <= worn?.kineticsThousandths ?? 0)
+            let price = piece.repairThousandths
+            return ItemCatalog.item(piece.itemID).map {
+                Piece(id: $0.id, name: $0.name, left: piece.left, thousandths: price,
+                      shortfall: price > held ? GearWearCopy.paying(price, from: held) : nil)
             }
         }.sorted { ($0.left, $0.name) < ($1.left, $1.name) }
         kineticsThousandths = gear.isEmpty ? nil : worn?.kineticsThousandths

@@ -96,7 +96,10 @@ struct JourneyCampPage: View {
     @ViewBuilder
     private func gear(_ camp: JourneyCamp) -> some View {
         heading(JourneyCampCopy.gear)
-        words(camp.kineticsThousandths.map(GearWearCopy.holding) ?? JourneyCampCopy.nothingWorn, IronroadStyle.muted)
+        // A piece that costs more than that says so itself.
+        if camp.gear.allSatisfy(\.canAfford) {
+            words(camp.kineticsThousandths.map(GearWearCopy.holding) ?? JourneyCampCopy.nothingWorn, IronroadStyle.muted)
+        }
         if let said {
             words(said.line, said.isRefusal ? IronroadStyle.decayText : IronroadStyle.cream)
                 .accessibilityIdentifier("phone.journey.camp.repair.said")
@@ -106,6 +109,7 @@ struct JourneyCampPage: View {
                 VStack(alignment: .leading, spacing: 6) {
                     words(piece.title, GearWear.isLow(piece.left) ? IronroadStyle.lagging : IronroadStyle.cream, size: 16)
                     if piece.isBroken { words(GearWearCopy.broken, IronroadStyle.muted, size: 14) }
+                    if let short = piece.shortfall { words(short, IronroadStyle.decayText, size: 14) }
                     button(for: piece)
                 }
             }

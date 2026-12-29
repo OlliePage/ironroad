@@ -92,10 +92,10 @@ struct FightRouteTests {
             recordCounts
         }
 
-        static let beatenFormerSelf = FormerSelfRecordPayload(
-            totalLevel: 512, totalLevelNow: 553, beatenAt: Date(timeIntervalSince1970: 1_809_172_800))
+        static let formerSelf = FormerSelfRecordPayload(
+            ending: .lost, totalLevel: 553, totalLevelNow: 512, date: Date(timeIntervalSince1970: 1_809_172_800))
 
-        func formerSelves(for user: UserID) async throws -> [FormerSelfRecordPayload] { [Self.beatenFormerSelf] }
+        func formerSelves(for user: UserID) async throws -> [FormerSelfRecordPayload] { [Self.formerSelf] }
     }
 
     /// Every player weighs `kilograms`, as the seven-day average reports it.
@@ -110,8 +110,24 @@ struct FightRouteTests {
         }
     }
 
+    /// Every player has walked `biomes`, and nothing more is asked.
+    private struct WalkedJourney: JourneyStore {
+        let biomes: Set<String>
+        func walkedBiomes(for user: UserID) async throws -> Set<String> { biomes }
+        func state(for user: UserID) async throws -> JourneyStatePayload {
+            JourneyStatePayload(balance: 0, position: 0, regionID: "lowlands", spendable: 0)
+        }
+        func regionDocument(for user: UserID) async throws -> String { "{}" }
+        func spend(regionID: String, fromLeg: Int?, toLeg: Int, by shortcuts: [String], ordinal: Int64, at date: Date,
+                   for user: UserID) async throws -> JourneySpendResult {
+            Issue.record("no fight route walks")
+            return .unknownRegion
+        }
+    }
+
     private func makeApplication(
-        fights: (any FightStore)?, bodyMass: (any BodyMassStore)? = nil, xpStore: any SkillXPStore = InMemorySkillXPStore()
+        fights: (any FightStore)?, bodyMass: (any BodyMassStore)? = nil, journey: (any JourneyStore)? = nil,
+        xpStore: any SkillXPStore = InMemorySkillXPStore()
     ) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
@@ -128,6 +144,7 @@ struct FightRouteTests {
             appWriteAPIKey: Self.writeKey,
             bodyMass: bodyMass,
             fights: fights,
+            journey: journey,
             seedGenerator: { 0xDEAD_BEEF },
             now: { Self.instant }
         ))
@@ -335,7 +352,20 @@ struct FightRouteTests {
                 let compendium = try Self.decode(response.body, as: CompendiumPayload.self)
                 #expect(compendium.encounteredCount == 1)
                 #expect(compendium.records.first { $0.speciesID == "anvil" }?.revealState == .killedRepeatedly)
-                #expect(compendium.formerSelves == [RecordingFightStore.beatenFormerSelf])
+                #expect(compendium.formerSelves == [RecordingFightStore.formerSelf])
+            }
+        }
+    }
+
+    @Test("The records say what a land follows once it has been walked, and not a word before",
+          arguments: [[], ["lowland_moor"]] as [Set<String>])
+    func recordsExplainWalkedLand(biomes: Set<String>) async throws {
+        let application = makeApplication(fights: RecordingFightStore(), journey: WalkedJourney(biomes: biomes))
+        try await application.test(.router) { client in
+            try await client.execute(uri: "/fights/records", method: .get,
+                                     headers: [.authorization: Self.readKey]) { response in
+                let compendium = try Self.decode(response.body, as: CompendiumPayload.self)
+                #expect(compendium.biomes?.map(\.name) == (biomes.isEmpty ? [] : ["Lowland moor"]))
             }
         }
     }
@@ -591,9 +621,26 @@ struct FightRouteTests {
 
     // MARK: End to end over the real store
 
-    private static func sqliteFights() throws -> SQLiteFightStore {
+    private static func sqliteFights(opensOnlyWhatWasMet: Bool = false) throws -> SQLiteFightStore {
         let database = try IronroadDatabase.inMemory()
-        return SQLiteFightStore(database: database, equipment: SQLiteEquipmentStore(database: database))
+        return SQLiteFightStore(
+            database: database, equipment: SQLiteEquipmentStore(database: database), opensOnlyWhatWasMet: opensOnlyWhatWasMet
+        )
+    }
+
+    @Test("What was not met on the road answers 404 and opens nothing")
+    func whatWasNotMetIsRefused() async throws {
+        try await makeApplication(fights: try Self.sqliteFights(opensOnlyWhatWasMet: true)).test(.router) { client in
+            try await client.execute(uri: "/fights", method: .post, headers: Self.encounterAware,
+                                     body: ByteBuffer(string: #"{"speciesID":"moor_bandit","leg":7}"#)) { response in
+                #expect(response.status == .notFound)
+                let code = try Self.errorCode(response.body)
+                #expect(code == "species_not_met")
+            }
+            try await client.execute(uri: "/fights/open", method: .get, headers: Self.encounterAware) { response in
+                #expect(response.status == .notFound)
+            }
+        }
     }
 
     /// The first attack while Stamina allows, after every prayer that would do something.

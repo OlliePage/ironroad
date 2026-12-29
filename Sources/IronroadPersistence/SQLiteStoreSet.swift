@@ -237,7 +237,7 @@ public struct SQLiteStoreSet: Sendable {
         self.devicePushRegistrations = SQLiteDevicePushRegistrationStore(database: database)
         self.notificationOutbox = SQLiteProgressionNotificationOutbox(database: database)
         self.fights = SQLiteFightStore(database: database, equipment: self.equipment, outfits: outfits,
-            regionTiersEnabled: regionTiersEnabled, bodyMassResolver: datedBodyMassResolver)
+            regionTiersEnabled: regionTiersEnabled, opensOnlyWhatWasMet: true, bodyMassResolver: datedBodyMassResolver)
         self.skillDecay = SQLiteSkillDecayStore(database: database, bodyMassResolver: datedBodyMassResolver)
         self.decayDigest = SQLiteDecayDigestStore(database: database, enabled: decayDigestEnabled,
             deliveryCreationEnabled: deliveryCreationEnabled, bodyMassResolver: datedBodyMassResolver)

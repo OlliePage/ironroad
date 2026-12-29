@@ -597,7 +597,8 @@ private struct Step: Sendable {
                 storeInstanceID: "phone-of-\(mine.user)", ledgerRevision: 2, workoutCursor: cursor["last"],
                 computedAt: AccountDataFixture.day(0), evidenceStatus: .complete))
         }),
-        Step("POST /fights", or: [409, 410], body: { _, _ in try wire(FightOpenRequest(speciesID: "reeve")) }),
+        // Nobody here has just walked up to a reeve, so nobody may fight one.
+        Step("POST /fights", or: [404, 409, 410], body: { _, _ in try wire(FightOpenRequest(speciesID: "reeve")) }),
         // No fight is won by saying so. What matters is whose it looks for.
         Step("POST /fights/{fightID}/plays", or: [400, 409, 410, 422], parts: {
             [try $0.first("SELECT CAST(MAX(id) AS TEXT) FROM fight WHERE user_id = :user")]

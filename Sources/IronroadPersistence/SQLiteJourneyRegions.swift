@@ -149,6 +149,7 @@ struct SQLiteJourneyRegions: Sendable {
                 """,
             arguments: [SQLiteJourneyStore.firstRegionID, user.rawValue]
         )
+        let pauses = try rawPauseIntervals(in: db, for: user)
         var lost: [String: [ItemStack]] = [:]
         let piles = Dictionary(grouping: rows) { row -> Int64 in row["fight_id"] }
         for (_, pile) in piles.sorted(by: { $0.key < $1.key }) {
@@ -157,9 +158,10 @@ struct SQLiteJourneyRegions: Sendable {
             let dropped = pile.map { ItemStack(itemID: ItemID(rawValue: $0["item_id"]), quantity: $0["quantity"]) }
             var saved: [ItemID: Int] = [:]
             if let recoveredAt {
+                let pickedUp = Date(timeIntervalSince1970: recoveredAt)
                 let left = PileRot.remaining(
-                    dropped: dropped, droppedAt: Date(timeIntervalSince1970: droppedAt),
-                    now: Date(timeIntervalSince1970: recoveredAt))
+                    dropped: dropped, droppedAt: Date(timeIntervalSince1970: droppedAt), now: pickedUp,
+                    pauses: SkillDecay.effectiveIntervals(pauses, rules: .default, now: pickedUp))
                 for stack in left { saved[stack.itemID, default: 0] += stack.quantity }
             }
             var region = lost[regionID] ?? []

@@ -42,9 +42,9 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
     /// node then offers no fight, and `POST /fights` refuses one. Optional on
     /// the wire for the same reason; nil also for a region with no known boss.
     public let bossDefeated: Bool?
-    /// What the latest walk met in the wild, in leg order: for a client whose
-    /// spend answer was lost, as `recentGathers` is. Optional on the wire for
-    /// the same reason; nil also when that walk met nothing.
+    /// What the latest walk met in the wild and has not fought, in leg order:
+    /// for a client whose spend answer was lost, as `recentGathers` is.
+    /// Optional on the wire for the same reason; nil also when there is none.
     public let recentEncounters: [JourneyRecentEncounterPayload]?
     /// What `regionID` looks like, when it is a region a beaten boss opened
     /// (`wd-region-tiers`). Absent in the Lowlands, which every phone can draw
@@ -61,6 +61,10 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
     /// Which document `GET /journey/region` holds now: what the 3D road is
     /// drawn from, in the Lowlands as anywhere. Optional on the wire.
     public let regionDocument: JourneyRegionDocumentKey?
+    /// The fight still open. Nobody walks on until it is won, lost or fled, so
+    /// a client shows it before anything else on the road. Optional on the wire
+    /// for the same reason; nil also when no fight is open.
+    public let openFight: JourneyOpenFightPayload?
 
     public init(
         balance: Int, position: Int, regionID: String, spendable: Int,
@@ -69,7 +73,8 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
         lastSpendOrdinal: Int64? = nil, movePointsPerLeg: Int? = nil,
         bossDefeated: Bool? = nil, recentEncounters: [JourneyRecentEncounterPayload]? = nil,
         region: JourneyRegionPayload? = nil, furthestLeg: Int? = nil,
-        archive: [JourneyArchivedRegionPayload]? = nil, regionDocument: JourneyRegionDocumentKey? = nil
+        archive: [JourneyArchivedRegionPayload]? = nil, regionDocument: JourneyRegionDocumentKey? = nil,
+        openFight: JourneyOpenFightPayload? = nil
     ) {
         self.balance = balance
         self.position = position
@@ -86,6 +91,7 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
         self.furthestLeg = furthestLeg
         self.archive = archive
         self.regionDocument = regionDocument
+        self.openFight = openFight
     }
 }
 
@@ -260,6 +266,17 @@ public struct JourneyRecentGatherPayload: Codable, Sendable, Equatable {
         self.spendOrdinal = spendOrdinal
         self.items = items
         self.occurredAt = occurredAt
+    }
+}
+
+/// A fight that has been opened and has not ended, and the leg it is on.
+public struct JourneyOpenFightPayload: Codable, Sendable, Equatable {
+    public let speciesID: String
+    public let leg: Int
+
+    public init(speciesID: String, leg: Int) {
+        self.speciesID = speciesID
+        self.leg = leg
     }
 }
 

@@ -669,7 +669,9 @@ passed the server's replay (a fingerprint mismatch is refused at submit), so the
 fingerprint proof. The strong player has done `full-body-a` sixty times. Running away unlocks at
 Endurance 50, which neither captured session trains: four Apple Health runs of 20 km in 100
 minutes, sent to `POST /activities/health` for days in the past, gave a fresh ledger 59 on
-25 December 2026, and that is the runner.
+25 December 2026, and that is the runner. The server opens a fight only with what the latest
+walk met, and the app's own journey is a local one here, so `practice_world.py` writes a walk to
+the den down for each of the three (since 29 December 2026; not run yet).
 
 ## Letting a level fall
 

@@ -9,7 +9,7 @@ public enum SQLiteFightStoreError: Error, Equatable {
 }
 
 /// Why an encounter closed without a win, a death or a Flee: the vocabulary
-/// of `fight.abandoned_reason`. Neither is a penalty; an abandoned fight has
+/// of `fight.abandoned_reason`. None is a penalty; an abandoned fight has
 /// no outcome, so it is never a death and never a compendium count.
 enum FightAbandonment: String {
     /// Left open by the phone before encounters were enforced (v45).
@@ -19,6 +19,9 @@ enum FightAbandonment: String {
     /// Its stored input no longer decodes or names a species the registry
     /// knows, so it can be neither resumed nor replayed.
     case unreadable = "unreadable"
+    /// Something met on a walk and never fought before the next one. The row
+    /// is written closed, and only for the bestiary to count it by.
+    case walkedPast = "walked_past"
 }
 
 /// Fights, the bag and the pile share one type because a submission writes
@@ -27,9 +30,14 @@ public struct SQLiteFightStore: FightStore, Sendable {
     let database: IronroadDatabase
     let equipment: any EquipmentStore
     let rules: CombatRules
-    /// A lost fight never takes these pieces.
+    /// The outfits a won fight may leave a piece of (`FightGearOdds`). Nil
+    /// where gear does not count for XP.
     let outfits: OutfitLadder?
     let regions: SQLiteJourneyRegions
+    let gearRoll: @Sendable () -> Double
+    /// Whether a creature must have been met on the road to be fought, as it
+    /// must in the game (`SQLiteStoreSet`). Off, a test fights what it likes.
+    let opensOnlyWhatWasMet: Bool
     /// What the player weighed on a date, for a former self's hit points.
     let bodyMassResolver: ProjectionBodyMassResolver
 
@@ -40,6 +48,8 @@ public struct SQLiteFightStore: FightStore, Sendable {
         outfits: OutfitLadder? = nil,
         // `IRONROAD_REGION_TIERS`. Give `SQLiteJourneyStore` the same.
         regionTiersEnabled: Bool = false,
+        gearRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
+        opensOnlyWhatWasMet: Bool = false,
         bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil }
     ) {
         self.database = database
@@ -47,6 +57,8 @@ public struct SQLiteFightStore: FightStore, Sendable {
         self.rules = rules
         self.outfits = outfits
         self.regions = SQLiteJourneyRegions(enabled: regionTiersEnabled, constants: .default)
+        self.gearRoll = gearRoll
+        self.opensOnlyWhatWasMet = opensOnlyWhatWasMet
         self.bodyMassResolver = bodyMassResolver
     }
 
@@ -81,6 +93,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
                     return .bossDefeated
                 }
             }
+            if opensOnlyWhatWasMet, try !journey.onCurrentRoad(db, for: user).waits(speciesID, onLeg: leg, db, for: user) { return .notMet }
             let input = try snapshotInput(db, speciesID: speciesID, levelsBySkill: levelsBySkill,
                                           bodyMassKilograms: bodyMassKilograms, seed: seed, rules: rules, for: user)
             // Nil only for a former self the latest walk did not meet.
@@ -116,8 +129,8 @@ public struct SQLiteFightStore: FightStore, Sendable {
         return try journey.standing(db, in: regionID, for: user).position
     }
 
-    /// Only for where the traveller stands, which no constant decides, and for
-    /// the former self the latest walk met.
+    /// Only for where the traveller stands and what waits on their road, the
+    /// former self the latest walk met included.
     private var journey: SQLiteJourneyStore {
         SQLiteJourneyStore(database: database, regionTiersEnabled: regions.enabled, bodyMassResolver: bodyMassResolver)
     }
@@ -242,7 +255,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 db,
                 sql: """
                     SELECT input_json, submitted_at, rules_version, abandoned_at,
-                        choices_json, fingerprint, result_json
+                        choices_json, fingerprint, result_json, opened_at, leg
                     FROM fight WHERE id = ? AND user_id = ?
                     """,
                 arguments: [fightID, user.rawValue]
@@ -309,6 +322,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
 
             var kept: [ItemStack] = []
             var dropped: [ItemStack] = []
+            var lostForGood: [ItemStack]?
             // What the caller sees in the accepted `FightResultPayload`.
             // Equal to `log.outcome` for every outcome except `.won`, whose
             // drops are filtered below.
@@ -324,14 +338,21 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 // replay, keep matching (see `DropRoll.swift`). Nothing
                 // past this point credits it, records it in `fight_drop`,
                 // or shows it to the player.
-                var creditedDrops: [ItemStack] = []
-                for drop in drops where drop.itemID != ItemCatalog.coins {
+                //
+                // Outfit pieces go the same way where they count for lifting
+                // XP. The species tables still name some, at rates from before
+                // they counted; `FightGearOdds` decides those finds instead.
+                let withheld = (outfits?.itemIDs ?? []).union([ItemCatalog.coins])
+                var creditedDrops = drops.filter { !withheld.contains($0.itemID) }
+                if let find = try gearFind(db, from: input.speciesID, openedAt: row["opened_at"], leg: row["leg"], for: user) {
+                    creditedDrops.append(ItemStack(itemID: find, quantity: 1))
+                }
+                for drop in creditedDrops {
                     try adjust(db, item: drop.itemID, by: drop.quantity, at: date, for: user)
                     try db.execute(
                         sql: "INSERT INTO fight_drop (fight_id, user_id, item_id, quantity) VALUES (?, ?, ?, ?)",
                         arguments: [fightID, user.rawValue, drop.itemID.rawValue, drop.quantity]
                     )
-                    creditedDrops.append(drop)
                 }
                 responseOutcome = .won(drops: creditedDrops)
             case .knockedOut:
@@ -339,10 +360,8 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 // Protect Item is a perk of the prayer level, never lit in a fight.
                 let protectItem = input.character.prayer >= storedRules.protectItemPrayerLevel
                 let bag = try readStacks(db, for: user).map { ItemStack(itemID: $0.itemID, quantity: $0.quantity) }
-                // Where gear counts for XP, no fight takes any that raises it.
-                let gear = outfits.map { $0.itemIDs.union(SkillGearRules.live.itemIDs) } ?? []
-                let resolution = DeathResolver.resolve(bag: bag, protectItem: protectItem,
-                                                       alwaysKept: gear, rules: storedRules)
+                let resolution = DeathResolver.resolve(bag: bag, protectItem: protectItem, rules: storedRules)
+                lostForGood = try readFallenPile(db, at: date, for: user)?.items
                 kept = resolution.kept
                 dropped = resolution.dropped
                 for stack in dropped {
@@ -360,9 +379,12 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 outcomeName = "fled"
             }
 
+            let isLostToFormerSelf = input.speciesID == FormerSelf.speciesID && log.outcome == .knockedOut
             let result = FightResultPayload(
                 fightID: fightID, outcome: responseOutcome, turns: log.turns, fingerprint: computed,
-                kept: kept, dropped: dropped, bag: try readBag(db, for: user), broken: broken.isEmpty ? nil : broken
+                kept: kept, dropped: dropped, lostForGood: lostForGood, bag: try readBag(db, for: user),
+                broken: broken.isEmpty ? nil : broken,
+                formerSelfLeg: try isLostToFormerSelf ? journey.onCurrentRoad(db, for: user).formerSelfLegAfterLoss(db, for: user) : nil
             )
             // Only time orders a knock-out against a walk, and at the same
             // instant the knock-out comes last (`Journey.standing`). Never
@@ -390,6 +412,35 @@ public struct SQLiteFightStore: FightStore, Sendable {
         }
     }
 
+    /// The outfit piece this win leaves, if any. Rolled here and nowhere else,
+    /// on the server's own chance: the phone holds the fight's seed, so a roll
+    /// taken from that could be read before the fight and tried again.
+    ///
+    /// Each creature the road holds is rolled for once: on the first win
+    /// against it, where it stands, since the walk that met it.
+    private func gearFind(
+        _ db: Database, from speciesID: SpeciesID, openedAt: Double, leg: Int?, for user: UserID
+    ) throws -> ItemID? {
+        // Asked before this win opens the next region, so the road is still the
+        // one that was fought on.
+        let road = try regions.current(db, for: user)
+        guard let outfits, let leg, let species = SpeciesRegistry.species(speciesID),
+              let walk = try journeyLastWalk(db, by: openedAt, for: user),
+              let step = walk.steps.first(where: { $0.to == leg }),
+              Journey.roadHolds(species, regionID: walk.regionID, leg: leg, from: step.from, ordinal: walk.ordinal,
+                                constants: road.constants)
+        else { return nil }
+        let wins = try Double.fetchAll(
+            db,
+            sql: "SELECT opened_at FROM fight WHERE user_id = ? AND species_id = ? AND leg = ? AND outcome = 'won'",
+            arguments: [user.rawValue, speciesID.rawValue, leg]
+        )
+        guard try !wins.contains(where: { try journeyLastWalk(db, by: $0, for: user)?.ordinal == walk.ordinal }) else {
+            return nil
+        }
+        return FightGearOdds.proposed.find(from: species, in: outfits, findRoll: gearRoll(), pickRoll: gearRoll())
+    }
+
     public func hasOpenFight(for user: UserID) async throws -> Bool? {
         try await database.writer.read { db in
             try fightOpenEncounter(db, for: user) != nil
@@ -402,15 +453,16 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 db,
                 sql: """
                     SELECT species_id,
-                        COUNT(*) AS fought,
+                        COUNT(submitted_at) AS fought,
                         SUM(CASE WHEN outcome = 'won' THEN 1 ELSE 0 END) AS killed,
-                        SUM(CASE WHEN outcome = 'knocked_out' THEN 1 ELSE 0 END) AS killed_you
+                        SUM(CASE WHEN outcome = 'knocked_out' THEN 1 ELSE 0 END) AS killed_you,
+                        SUM(CASE WHEN submitted_at IS NULL THEN 1 ELSE 0 END) AS walked_past
                     FROM fight
-                    WHERE user_id = ? AND submitted_at IS NOT NULL
+                    WHERE user_id = ? AND (submitted_at IS NOT NULL OR abandoned_reason = ?)
                     GROUP BY species_id
                     ORDER BY species_id
                     """,
-                arguments: [user.rawValue]
+                arguments: [user.rawValue, FightAbandonment.walkedPast.rawValue]
             )
             var records: [SpeciesRecordCounts] = []
             for row in rows {
@@ -429,7 +481,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 records.append(SpeciesRecordCounts(
                     speciesID: SpeciesID(rawValue: speciesID),
                     fought: row["fought"], killed: row["killed"], killedYou: row["killed_you"],
-                    dropsSeen: drops
+                    dropsSeen: drops, walkedPast: row["walked_past"]
                 ))
             }
             return records
@@ -441,16 +493,24 @@ public struct SQLiteFightStore: FightStore, Sendable {
             try Row.fetchAll(
                 db,
                 sql: """
-                    SELECT input_json, submitted_at FROM fight
-                    WHERE user_id = ? AND species_id = ? AND outcome = 'won' ORDER BY id
+                    SELECT input_json, outcome, COALESCE(submitted_at, opened_at) AS ended_at FROM fight
+                    WHERE user_id = ? AND species_id = ? AND (outcome IS NOT NULL OR abandoned_reason = ?)
+                    ORDER BY id
                     """,
-                arguments: [user.rawValue, FormerSelf.speciesID.rawValue]
-            ).compactMap { row in
+                arguments: [user.rawValue, FormerSelf.speciesID.rawValue, FightAbandonment.walkedPast.rawValue]
+            ).compactMap { row -> FormerSelfRecordPayload? in
                 let input = try APIJSONCoding.decode(FightInput.self, from: Data((row["input_json"] as String).utf8))
-                return input.formerSelf.map {
-                    FormerSelfRecordPayload(totalLevel: $0.totalLevel, totalLevelNow: $0.totalLevelNow,
-                                            beatenAt: Date(timeIntervalSince1970: row["submitted_at"]))
+                guard let former = input.formerSelf else { return nil }
+                let ending: FormerSelfRecordPayload.Ending
+                switch row["outcome"] as String? {
+                case "won": ending = .won
+                case "knocked_out": ending = .lost
+                case "fled": ending = .fled
+                default: ending = .walkedPast
                 }
+                return FormerSelfRecordPayload(ending: ending, totalLevel: former.totalLevel,
+                                               totalLevelNow: former.totalLevelNow,
+                                               date: Date(timeIntervalSince1970: row["ended_at"]))
             }
         }
     }
@@ -511,97 +571,68 @@ extension SQLiteFightStore: BagStore {
     public func pile(at date: Date, for user: UserID) async throws -> PilePayload {
         guard date.timeIntervalSince1970.isFinite else { throw SQLiteFightStoreError.invalidDate }
         return try await database.writer.read { db in
-            try readPile(db, at: date, for: user)
+            try readFallenPile(db, at: date, for: user).map { PilePayload($0) } ?? .empty
         }
     }
 
-    /// Takes only the piles the traveller has reached (`FallenPilePayload`). A
-    /// retry finds them gone and answers with nothing.
+    /// Only once the traveller has reached it (`FallenPilePayload`). A retry
+    /// finds it gone and answers with nothing.
     public func recoverPile(at date: Date, for user: UserID) async throws -> PilePayload {
         guard date.timeIntervalSince1970.isFinite else { throw SQLiteFightStoreError.invalidDate }
         return try await database.writer.write { db in
-            let found = try readFallenPiles(db, at: date, for: user).filter(\.isReached)
-            let pile = Self.together(found)
-            for stack in pile.remaining {
+            guard let pile = try readFallenPile(db, at: date, for: user), pile.isReached else { return .empty }
+            for stack in pile.items {
                 try adjust(db, item: stack.itemID, by: stack.quantity, at: date, for: user)
             }
-            for fallen in found {
-                try db.execute(
-                    sql: "UPDATE pile_item SET recovered_at = ? WHERE user_id = ? AND fight_id = ? AND recovered_at IS NULL",
-                    arguments: [date.timeIntervalSince1970, user.rawValue, fallen.fightID]
-                )
-            }
-            return pile
+            try db.execute(
+                sql: "UPDATE pile_item SET recovered_at = ? WHERE user_id = ? AND fight_id = ? AND recovered_at IS NULL",
+                arguments: [date.timeIntervalSince1970, user.rawValue, pile.fightID]
+            )
+            return PilePayload(pile)
         }
     }
 
-    func readPile(_ db: Database, at date: Date, for user: UserID) throws -> PilePayload {
-        Self.together(try readFallenPiles(db, at: date, for: user))
-    }
-
-    /// Every pile still on the road, oldest first, each rotted from its own
-    /// drop time. One the road has taken whole is not listed.
-    /// Neither is one on a road the traveller has finished: beating its boss
-    /// closed that road for good, with whatever was left on it.
-    private func readFallenPiles(_ db: Database, at date: Date, for user: UserID) throws -> [FallenPilePayload] {
+    /// What fell at the latest knock-out, rotted since, less the days the
+    /// pause toggle held it (invariant 17 of the world map document). Nil once
+    /// it has been picked up or the road has taken all of it.
+    ///
+    /// Only the latest: a knock-out takes for good whatever still lay there
+    /// from the one before, even if nothing falls this time. That is told by
+    /// the fights themselves, so no late or repeated request can bring an
+    /// older pile back. Nil too on a road the traveller has finished: beating
+    /// its boss closed it for good, with whatever was left on it.
+    private func readFallenPile(_ db: Database, at date: Date, for user: UserID) throws -> FallenPilePayload? {
         let rows = try Row.fetchAll(
             db,
             sql: """
                 SELECT pile.fight_id, pile.item_id, pile.quantity, pile.dropped_at,
                     fight.species_id, fight.opened_at, fight.region_id, fight.leg
                 FROM pile_item pile JOIN fight ON fight.id = pile.fight_id
-                WHERE pile.user_id = ? AND pile.recovered_at IS NULL
-                ORDER BY pile.dropped_at, pile.id
+                WHERE pile.user_id = :user AND pile.recovered_at IS NULL AND pile.fight_id = (
+                    SELECT MAX(id) FROM fight WHERE user_id = :user AND outcome = 'knocked_out'
+                )
+                ORDER BY pile.id
                 """,
-            arguments: [user.rawValue]
+            arguments: ["user": user.rawValue]
         )
-        // The query is already ordered by dropped_at, so a fight's first
-        // appearance in `rows` fixes the order.
-        var fightOrder: [Int64] = []
-        var groups: [Int64: [Row]] = [:]
-        for row in rows {
-            let fightID: Int64 = row["fight_id"]
-            if groups[fightID] == nil { fightOrder.append(fightID) }
-            groups[fightID, default: []].append(row)
-        }
-
-        guard !fightOrder.isEmpty else { return [] }
-        let regionID = try regions.current(db, for: user).regionID
-        let position = try journey.standing(db, in: regionID, for: user).position
-        var piles: [FallenPilePayload] = []
-        for fightID in fightOrder {
-            let group = groups[fightID]!
-            let droppedAt = Date(timeIntervalSince1970: group[0]["dropped_at"])
-            let dropped = group.map { ItemStack(itemID: ItemID(rawValue: $0["item_id"]), quantity: $0["quantity"]) }
-            let items = PileRot.remaining(dropped: dropped, droppedAt: droppedAt, now: date, rules: rules)
-            guard !items.isEmpty else { continue }
-            let place = try fightPlace(
-                db, regionID: group[0]["region_id"], openedAt: group[0]["opened_at"], leg: group[0]["leg"], for: user
-            )
-            guard place.regionID == regionID else { continue }
-            piles.append(FallenPilePayload(
-                fightID: fightID, speciesID: group[0]["species_id"], regionID: place.regionID, leg: place.leg,
-                isReached: position >= place.leg, droppedAt: droppedAt,
-                nextLossAt: PileRot.nextLoss(droppedAt: droppedAt, now: date, rules: rules), items: items
-            ))
-        }
-        return piles
-    }
-
-    /// `piles`, oldest first, as one answer: a stack an item, in the order
-    /// they fell. `fightID`, `speciesID` and `droppedAt` are the latest's.
-    private static func together(_ piles: [FallenPilePayload]) -> PilePayload {
-        guard let latest = piles.last else { return .empty }
-        var itemOrder: [ItemID] = []
-        var totals: [ItemID: Int] = [:]
-        for stack in piles.flatMap(\.items) {
-            if totals[stack.itemID] == nil { itemOrder.append(stack.itemID) }
-            totals[stack.itemID, default: 0] += stack.quantity
-        }
-        return PilePayload(
-            fightID: latest.fightID, speciesID: latest.speciesID, droppedAt: latest.droppedAt,
-            remaining: itemOrder.map { ItemStack(itemID: $0, quantity: totals[$0]!) },
-            piles: piles.sorted { ($0.leg, $0.fightID) < ($1.leg, $1.fightID) }
+        guard let first = rows.first else { return nil }
+        let droppedAt = Date(timeIntervalSince1970: first["dropped_at"])
+        let pauses = SkillDecay.effectiveIntervals(try rawPauseIntervals(in: db, for: user), rules: .default, now: date)
+        let items = PileRot.remaining(
+            dropped: rows.map { ItemStack(itemID: ItemID(rawValue: $0["item_id"]), quantity: $0["quantity"]) },
+            droppedAt: droppedAt, now: date, pauses: pauses, rules: rules
+        )
+        guard !items.isEmpty else { return nil }
+        let place = try fightPlace(
+            db, regionID: first["region_id"], openedAt: first["opened_at"], leg: first["leg"], for: user
+        )
+        guard try place.regionID == regions.current(db, for: user).regionID else { return nil }
+        return FallenPilePayload(
+            fightID: first["fight_id"], speciesID: first["species_id"], regionID: place.regionID, leg: place.leg,
+            isReached: try journey.standing(db, in: place.regionID, for: user).position >= place.leg,
+            droppedAt: droppedAt,
+            nextLossAt: PileRot.nextLoss(droppedAt: droppedAt, now: date, pauses: pauses, rules: rules),
+            isHeld: try decayIsPaused(at: date, in: db, for: user) ? true : nil, items: items
         )
     }
 }
@@ -694,6 +725,20 @@ func bagAdjust(_ db: Database, item: ItemID, by delta: Int, at date: Date, for u
 /// encounter's board still counts on.
 func fightOpenEncounter(_ db: Database, for user: UserID) throws -> FightTicket? {
     try openFightRows(db, for: user).lazy.compactMap(resumableTicket).first
+}
+
+/// The fight `fightOpenEncounter` would resume, as the road tells of it. Shared
+/// with `SQLiteJourneyStore`, which lets nobody walk while there is one.
+func fightOnTheRoad(_ db: Database, for user: UserID) throws -> JourneyOpenFightPayload? {
+    guard let open = try fightOpenEncounter(db, for: user),
+          let row = try Row.fetchOne(
+              db, sql: "SELECT region_id, opened_at, leg FROM fight WHERE user_id = ? AND id = ?",
+              arguments: [user.rawValue, open.fightID]
+          ) else { return nil }
+    let place = try fightPlace(
+        db, regionID: row["region_id"], openedAt: row["opened_at"], leg: row["leg"], for: user
+    )
+    return JourneyOpenFightPayload(speciesID: open.species.id.rawValue, leg: place.leg)
 }
 
 /// Whether the player has beaten `boss` in `regionID` (`fi-bosses`). Shared

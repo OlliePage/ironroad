@@ -114,6 +114,7 @@ struct JourneyWalkTests {
 
     private final class MemoryPendingStore: JourneyPendingSpendStore {
         var pendingSpend: JourneyPendingSpend?
+        var untoldWalk: JourneyUntoldWalk?
         init(_ pending: JourneyPendingSpend? = nil) { pendingSpend = pending }
     }
 
@@ -138,7 +139,7 @@ struct JourneyWalkTests {
             send: { _ in heldWhenSent = store.pendingSpend; return self.spent(position: 4) },
             read: { Issue.record("a successful spend needs no read"); throw Unreachable() }
         )
-        #expect(heldWhenSent == JourneyPendingSpend(ordinal: 7, toLeg: 4),
+        #expect(heldWhenSent == JourneyPendingSpend(ordinal: 7, toLeg: 4, fromLeg: 2),
                 "an app killed while the request is in flight must still know its ordinal")
         guard case .walked(let after, _) = outcome else { Issue.record("expected a walk, got \(outcome)"); return }
         #expect(after.position == 4 && after.lastSpendOrdinal == 7)
@@ -157,6 +158,68 @@ struct JourneyWalkTests {
         friends.pendingSpend = JourneyPendingSpend(ordinal: 1, toLeg: 1)
         friends.pendingSpend = nil
         #expect(UserDefaultsJourneyPendingSpendStore(player: "owner", defaults: defaults).pendingSpend == unsure)
+
+        let untold = JourneyUntoldWalk(ordinal: 7, fromLeg: 2, toLeg: 4)
+        UserDefaultsJourneyPendingSpendStore(player: "owner", defaults: defaults).untoldWalk = untold
+        #expect(friends.untoldWalk == nil)
+        #expect(UserDefaultsJourneyPendingSpendStore(player: "owner", defaults: defaults).untoldWalk == untold)
+    }
+
+    // MARK: A walk paid for and not shown
+
+    @Test("A walk whose answer was lost keeps where it set out from, and one kept by an earlier build still opens")
+    func pendingSpendsBecomeUntoldWalks() throws {
+        let pending = JourneyPendingSpend(ordinal: 7, toLeg: 9, fromLeg: 6)
+        let landed = state(position: 9, spendable: 6, lastSpendOrdinal: 7)
+        #expect(JourneyUntoldWalk(pending, landedIn: landed) == JourneyUntoldWalk(ordinal: 7, fromLeg: 6, toLeg: 9))
+        // Not landed; used by another device's walk; knocked out since.
+        for elsewhere in [(6, 6), (8, 7), (2, 7), (9, 8)] as [(Int, Int64)] {
+            let read = state(position: elsewhere.0, spendable: 6, lastSpendOrdinal: elsewhere.1)
+            #expect(JourneyUntoldWalk(pending, landedIn: read) == nil)
+        }
+
+        let older = try JSONDecoder().decode(JourneyPendingSpend.self, from: Data(#"{"ordinal":7,"toLeg":9}"#.utf8))
+        #expect(older == JourneyPendingSpend(ordinal: 7, toLeg: 9))
+        #expect(JourneyUntoldWalk(older, landedIn: landed) == nil)
+    }
+
+    @Test("What is still to be met on a walk not shown is met; what was fought, and what a fall or a later walk ended, is not")
+    func untoldWalksMeetWhatIsLeft() {
+        let walk = JourneyUntoldWalk(ordinal: 7, fromLeg: 5, toLeg: 9)
+        let met = JourneyRecentEncounterPayload(leg: 7, speciesID: "reeve", spendOrdinal: 7)
+        func read(position: Int = 9, ordinal: Int64 = 7, met: [JourneyRecentEncounterPayload]? = nil) -> JourneyStatePayload {
+            JourneyStatePayload(balance: 7, position: position, regionID: "lowlands", spendable: 7,
+                                lastSpendOrdinal: ordinal, recentEncounters: met)
+        }
+        func fights(_ walk: JourneyUntoldWalk, _ read: JourneyStatePayload) -> [Int] {
+            walk.steps(in: read, region: region).filter(\.isEncounter).map(\.leg)
+        }
+        #expect(fights(walk, read(met: [met])) == [7, 8], "the creature on the road, and the den")
+        #expect(walk.steps(in: read(met: [met]), region: region).map(\.leg) == [6, 7, 8, 9])
+        #expect(fights(walk.walked(to: 7), read()) == [8])
+        #expect(walk.walked(to: 3) == walk, "it never goes back")
+        #expect(walk.walked(to: 8).steps(in: read(), region: region).isEmpty, "with nothing left to meet it is not walked again")
+        #expect(walk.steps(in: read(position: 2), region: region).isEmpty)
+        #expect(walk.steps(in: read(ordinal: 8), region: region).isEmpty)
+    }
+
+    @Test("A walk refused because a fight is open leaves no ordinal behind, and brings the fight with it")
+    func anOpenFightClosesTheRoad() async throws {
+        #expect(try JourneySpendReply.read(status: 409, body: Data(#"{"error":{"code":"encounter_open"}}"#.utf8)).get() == .fightOpen)
+        let store = MemoryPendingStore()
+        let fight = JourneyOpenFightPayload(speciesID: "moor_bandit", leg: 1)
+        let outcome = await JourneySpender.walk(
+            JourneyWalkPlan(fromLeg: 2, destination: try node(4), cost: 2),
+            state: state(position: 2, spendable: 9, lastSpendOrdinal: 6), region: region, store: store,
+            send: { _ in .fightOpen },
+            read: {
+                JourneyStatePayload(balance: 9, position: 2, regionID: "lowlands", spendable: 9,
+                                    lastSpendOrdinal: 6, openFight: fight)
+            }
+        )
+        guard case .fightOpen(let after) = outcome else { Issue.record("expected the open fight, got \(outcome)"); return }
+        #expect(after?.openFight == fight)
+        #expect(store.pendingSpend == nil)
     }
 
     @Test("A failure that leaves the outcome unknown keeps the ordinal, and the retry reuses it for any destination")
@@ -168,7 +231,7 @@ struct JourneyWalkTests {
             send: { _ in throw Unreachable() }, read: { read }
         )
         guard case .unanswered = outcome else { Issue.record("expected no answer, got \(outcome)"); return }
-        #expect(store.pendingSpend == JourneyPendingSpend(ordinal: 7, toLeg: 4))
+        #expect(store.pendingSpend == JourneyPendingSpend(ordinal: 7, toLeg: 4, fromLeg: 2))
 
         var sent: [JourneySpendRequest] = []
         _ = await JourneySpender.walk(
@@ -228,7 +291,7 @@ struct JourneyWalkTests {
             send: { _ in .wrongOrdinal }, read: { throw Unreachable() }
         )
         guard case .unanswered = outcome else { Issue.record("expected no answer, got \(outcome)"); return }
-        #expect(store.pendingSpend == JourneyPendingSpend(ordinal: 7, toLeg: 9))
+        #expect(store.pendingSpend == JourneyPendingSpend(ordinal: 7, toLeg: 9, fromLeg: 6))
     }
 
     @Test("A used ordinal spent by another device is not reported as this walk landing")
@@ -474,55 +537,57 @@ struct JourneyWalkTests {
 
     private static let dropped = Date(timeIntervalSince1970: 1_788_270_000)
 
-    private func fallen(_ legs: [Int: [ItemStack]], in regionID: String = "lowlands") -> PilePayload {
-        let piles = legs.sorted { $0.key < $1.key }.map { leg, items in
-            FallenPilePayload(
-                fightID: Int64(leg), speciesID: "reeve", regionID: regionID, leg: leg, isReached: false,
-                droppedAt: Self.dropped, nextLossAt: Self.dropped.addingTimeInterval(Double(leg) * 86_400), items: items
-            )
-        }
-        return PilePayload(fightID: 1, speciesID: "reeve", droppedAt: Self.dropped, remaining: [], piles: piles)
+    private func fallen(
+        onLeg leg: Int, _ items: [ItemStack] = [ItemStack(itemID: "bread", quantity: 1)], isHeld: Bool? = nil
+    ) -> PilePayload {
+        PilePayload(FallenPilePayload(
+            fightID: 1, speciesID: "reeve", regionID: "lowlands", leg: leg, isReached: false,
+            droppedAt: Self.dropped, nextLossAt: Self.dropped.addingTimeInterval(86_400), isHeld: isHeld, items: items
+        ))
     }
 
-    @Test("The map tells of every pile in reach as one, and otherwise of the nearest ahead")
-    func whichPileIsTold() throws {
-        let bread = ItemStack(itemID: "bread", quantity: 1), stew = ItemStack(itemID: "stew", quantity: 2)
-        let payload = fallen([4: [bread], 6: [bread, stew], 8: [stew]])
-
+    @Test("The map tells how far on the pile is, and that one behind the traveller is in reach")
+    func whereThePileIs() throws {
+        let payload = fallen(onLeg: 4, isHeld: true)
         let ahead = try #require(JourneyPile(in: payload, regionID: "lowlands", position: 2))
-        #expect(ahead.leg == 4 && ahead.legsAhead == 2 && !ahead.isInReach)
-        #expect(ahead.items == [bread])
-
-        let reached = try #require(JourneyPile(in: payload, regionID: "lowlands", position: 6))
-        #expect(reached.leg == 4 && reached.isInReach)
-        #expect(reached.items == [ItemStack(itemID: "bread", quantity: 2), stew])
-        #expect(reached.nextLossAt == Self.dropped.addingTimeInterval(4 * 86_400), "whichever loses something first")
-
-        let after = payload.leaving(regionID: "lowlands", reachedBy: 6)
-        #expect(JourneyPile(in: after, regionID: "lowlands", position: 6)?.leg == 8)
+        #expect(ahead.leg == 4 && ahead.legsAhead == 2 && !ahead.isInReach && ahead.isHeld)
+        #expect(ahead.items == payload.remaining)
+        for position in [4, 6] {
+            #expect(JourneyPile(in: payload, regionID: "lowlands", position: position)?.isInReach == true)
+        }
         #expect(JourneyPile(in: payload, regionID: "elsewhere", position: 6) == nil)
         #expect(JourneyPile(in: .empty, regionID: "lowlands", position: 6) == nil)
     }
 
-    @Test("A walk stops at the first pile it comes to, before anything waiting there, and only once")
+    @Test("A walk stops at the pile it comes to, before anything waiting there")
     func walkStopsAtThePile() throws {
-        let bread = ItemStack(itemID: "bread", quantity: 1)
         let steps = JourneyArrivalSteps.passThrough(from: 6, to: 9, region: region)
         func stopping(_ payload: PilePayload?) -> [JourneyArrivalStep] {
             JourneyArrivalSteps.stopping(steps, atPileIn: payload, regionID: region.id)
         }
-        let atTheDen = stopping(fallen([8: [bread], 9: [bread]]))
+        let atTheDen = stopping(fallen(onLeg: 8))
         #expect(atTheDen.map(\.leg) == [7, 8, 8, 9])
         guard case .pile(let pile) = atTheDen[1].show else { Issue.record("expected the pile, got \(atTheDen[1])"); return }
-        #expect(pile.isInReach && pile.items == [ItemStack(itemID: "bread", quantity: 2)])
+        #expect(pile.isInReach && pile.items == [ItemStack(itemID: "bread", quantity: 1)])
         #expect(atTheDen[2].show == .encounter(speciesID: "moor_bandit"))
         #expect(atTheDen[3].show == nil)
 
-        #expect(stopping(fallen([7: [bread]])).map(\.leg) == [7, 8, 9], "a leg with nothing else on it is not stood on twice")
+        #expect(stopping(fallen(onLeg: 7)).map(\.leg) == [7, 8, 9], "a leg with nothing else on it is not stood on twice")
         // Left behind before, or still further on: the walk does not stop.
-        #expect(stopping(fallen([5: [bread]])) == steps)
-        #expect(stopping(fallen([11: [bread]])) == steps)
+        #expect(stopping(fallen(onLeg: 5)) == steps)
+        #expect(stopping(fallen(onLeg: 11)) == steps)
         #expect(stopping(nil) == steps)
+    }
+
+    @Test("The words before a fight name all of the pile, and the dearest thing in it goes next")
+    func whatIsAtStake() throws {
+        let payload = fallen(onLeg: 4, [ItemStack(itemID: "bread", quantity: 1), ItemStack(itemID: "iron_maul", quantity: 2)])
+        let pile = try #require(JourneyPile(in: payload, regionID: "lowlands", position: 2))
+        let maul = ItemCatalog.name(of: "iron_maul"), bread = ItemCatalog.name(of: "bread")
+        #expect(JourneyPileCopy.atStake(pile, place: "The Orchard")
+            == "You left \(bread), 2 × \(maul) at The Orchard. Fall here and it is gone for good.")
+        #expect(JourneyPileCopy.nextLoss(pile, now: Self.dropped.addingTimeInterval(-86_400)) == "The road takes \(maul) in 2 days.")
+        #expect(JourneyPileCopy.nextLoss(pile, now: Self.dropped) == "The road takes \(maul) within a day.")
     }
 
     // MARK: A beaten boss stays dead (fi-bosses)
@@ -753,11 +818,14 @@ struct JourneyWalkTests {
         let gated = JourneyWalkPlan(fromLeg: 0, destination: WorldMapNode(
             id: "far", kind: .waypoint, legIndex: 30, position: MapPoint(x: 0, y: 0)), cost: 9, shortcuts: gates)
         let far = JourneyPile(leg: 8, legsAhead: 6, items: [], nextLossAt: Self.dropped)
-        let next = JourneyPile(leg: 8, legsAhead: 1, items: [], nextLossAt: Self.dropped)
+        let next = JourneyPile(leg: 8, legsAhead: 1, items: [ItemStack(itemID: "bread", quantity: 2)],
+                               nextLossAt: Self.dropped, isHeld: true)
         let samples = JourneyWalkCopy.staticCopy + JourneyPileCopy.staticCopy + [
             JourneyPileCopy.place(far, name: "The Moor"),
             JourneyPileCopy.place(next, name: "The Moor"),
             JourneyPileCopy.nextLoss(far, now: Self.dropped),
+            JourneyPileCopy.nextLoss(next, now: Self.dropped),
+            JourneyPileCopy.atStake(next, place: "The Moor"),
             JourneyPileCopy.nextLoss(far, now: Self.dropped.addingTimeInterval(-200_000)),
             JourneyWalkCopy.confirmTitle(destination: "The Pedlar"),
             JourneyWalkCopy.cannotAfford(affordableLegs: 2, destination: "The Pedlar"),

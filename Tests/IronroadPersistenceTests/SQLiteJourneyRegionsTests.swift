@@ -300,7 +300,7 @@ struct SQLiteJourneyRegionsTests {
         #expect(arrived.balance == 50 - open.fromLeg * 2 - open.cost)
         #expect(arrived.arrivals.map(\.leg) == Array(1..<open.fromLeg + 1) + [open.toLeg])
         // Its row alone says so too, for a phone that lost the answer.
-        let walked = try await world.database.writer.read { db in try journeyLastWalk(db, for: .owner)?.arrivals }
+        let walked = try await world.database.writer.read { db in try journeyLastWalk(db, for: .owner)?.steps.map(\.to) }
         #expect(walked == arrived.arrivals.map(\.leg))
     }
 

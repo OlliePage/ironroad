@@ -2716,7 +2716,7 @@
       "title": "Death, the pile and the walk back",
       "status": "dark",
       "size": "M",
-      "summary": "Keep three items, four at the Protect Item prayer level, drop the rest at the stage, respawn at the last campfire, rot. The engine, the store and the routes are built, and the fight's last screen shows what was kept and what was left. The map shows where the pile lies, a walk stops at it, and it can be picked up once the traveller has come that far again (built with fi-wild-encounters, not yet compiled). The pile is still ordered by the old coin price until wd-move-point-economy prices items in Kinetics.",
+      "summary": "Keep the three dearest things, four at the Protect Item prayer level, worn or carried; the outfit falls with the rest (Ollie's rule of 29 December: no soft landings). Respawn at the last campfire; the pile rots, the dearest first; a second fall before it is fetched takes it for good, and the page says so before the fight. The engine, the store and the routes are built, and the fight's last screen shows what was kept and what was left. The map shows where the pile lies, a walk stops at it, and it can be picked up once the traveller has come that far again (all built with fi-wild-encounters, not yet compiled). The pile is still ordered by the old coin price until wd-move-point-economy prices items in Kinetics.",
       "depends": [
         "fi-core"
       ],
@@ -2732,22 +2732,24 @@
       "id": "fi-compendium",
       "area": "fights",
       "title": "Compendium and bestiary cards",
-      "status": "paused",
+      "status": "active",
       "size": "M",
-      "summary": "Four reveal states derived from the registry, with creature idle/wind-up drawings as cards. Learned move information and true versioned Max Hit ceilings, not raw offensive scaling stats; retrospective biome explanation after discovery only. The server half is built: the states, the route, the phone's call and the true Max Hit; one kill reveals everything about a boss, five about anything else. The words and rules of every card are built and tested too. Left: the screen, which needs a Mac; the creature drawings (fi-creature-art), with a plain silhouette until then; and the line that explains a biome once it has appeared (decision 34), which the server does not send yet.",
+      "summary": "Four reveal states derived from the registry, with creature idle/wind-up drawings as cards. Learned move information and true versioned Max Hit ceilings, not raw offensive scaling stats; retrospective biome explanation after discovery only. The bestiary is written on iPhone and iPad, in the Log's Collections under the pets, and so is the line saying what a land follows once it has been walked (decision 34). It is there only while the world is open. Each creature's card keeps the score: won, lost, fled and walked past; and every meeting with a former self is listed with its margin and date. A plain silhouette stands for every creature until they are drawn (fi-creature-art).",
       "depends": [
         "fi-core",
         "fi-bestiary-max-hit"
       ],
       "evidence": [
         "Apps/Shared/Orchestration/BestiaryPresentation.swift",
+        "Apps/iOS/PhoneBestiaryScreen.swift",
         "Sources/IronroadCore/FightPayloads.swift",
         "Tests/IronroadAppOrchestrationTests/BestiaryPresentationTests.swift",
+        "design/concepts/bestiary/README.md",
         "docs/product/2026-09-03-fights-monsters-and-loot.md"
       ],
-      "updated": "2026-12-22",
-      "branch": "claude/compassionate-meitner-1sjk5z",
-      "pauseReason": "Every card's words and rules are built and tested. The screen needs a Mac: it goes in the Log's Collections tab and can be drawn from BestiaryPresentation.preview."
+      "updated": "2026-12-28",
+      "branch": "claude/fi-compendium",
+      "session": "claude/fi-compendium — The bestiary's screen in the Log's Collections, and the server's line about a biome"
     },
     {
       "id": "fi-gathering",
@@ -2818,7 +2820,7 @@
       "title": "Wild encounters",
       "status": "active",
       "size": "S",
-      "summary": "The per-leg roll off the spend-log entry that interrupts the walk with a lesser species of the biome, reproducible on replay; built: every leg walked rolls once, except the road to a den or a boss, on a walk's answer and again on the next read.",
+      "summary": "The per-leg roll off the spend-log entry that interrupts the walk with a lesser species of the biome, reproducible on replay; built: every leg walked rolls once, except the road to a den or a boss, on a walk's answer and again on the next read. A walk whose answer was lost, or that the app was closed in, still shows what it met; a fight left open is the first thing on the road and closes it until it is won, lost or fled; and only what the walk met can be fought.",
       "depends": [
         "fi-core",
         "wd-nodes"
@@ -6328,7 +6330,7 @@
       "id": "fi-progression-loot-sources",
       "area": "fights",
       "title": "Fight and boss progression loot policy",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "E6 later: normal fights and bosses are loot sources; decide future-workout-XP gear eligibility and encounter gating while retaining no direct combat XP. Ollie 24 Sep: monsters and bosses may drop gear that boosts workout XP, as well as workouts; this reverses the 4 Sep fight design's rule. Still no direct combat XP. The same answer asks for the fights and item documents to be amended first, and no kill odds are on record for gear that raises XP.",
       "depends": [
@@ -6338,7 +6340,8 @@
         "docs/product/2026-09-24-owner-answers.md",
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28",
+      "session": "claude/fi-progression-loot-sources — what fights may drop that raises workout XP, how often, and the server's roll for it"
     },
     {
       "id": "fi-aura-sight",
@@ -6387,7 +6390,7 @@
       "title": "Your former self: a boss built from your own record",
       "status": "active",
       "size": "M",
-      "summary": "A boss on the road that is your own traveller as you were 90 days ago, with the hit points, accuracy, defence, armour and weapon of that day. Once a region, on the last leg before its boss that does not end at a den, and only when your total level has risen since. Beating it gives the margin, on the ending and in the bestiary, and no loot. The first can be met on 24 March 2027, 90 days after the server began to keep what each player wears. Ollie approved the idea on 3 October 2026; Claude answered its open questions on 28 December and Ollie may change them. It stands as the plain silhouette until fi-former-self-art.",
+      "summary": "A boss on the road that is your own traveller as you were 90 days ago, with the hit points, accuracy, defence, armour and weapon of that day. It is there whether you have grown since or not, at everything it had, and most often beats you if you are the weaker: then it cheers, you lose what any boss would cost you, and it stands on the road again. On the last leg before a region's boss that does not end at a den, until it is beaten there. The bestiary keeps the score, with every win, loss and one walked past. Beating it gives the margin and no loot. The first can be met on 24 March 2027, 90 days after the server began to keep what each player wears. Ollie approved the idea on 3 October 2026; On 28 December Ollie settled that a weaker player meets it and loses; Claude answered the rest, and Ollie may change it. It stands as the plain silhouette until fi-former-self-art.",
       "depends": [
         "fi-bosses",
         "fi-e2e",
@@ -6406,7 +6409,7 @@
       "title": "Your former self, drawn in what you wore",
       "status": "designed",
       "size": "S",
-      "summary": "Your former self fights today as the plain silhouette, because the traveller has never been drawn in the fight's style. Once that drawing exists (ch-fight-treatment), draw it as the opponent, facing the player, in the gear the fight keeps for that day. The fight already carries the weapon; it needs the armour pieces by slot as well, which the worn gear record holds. No new creature art.",
+      "summary": "Your former self fights today as the plain silhouette, because the traveller has never been drawn in the fight's style. Once that drawing exists (ch-fight-treatment), draw it as the opponent, facing the player, in the gear the fight keeps for that day, and with its weapon raised for the cheer when it wins. The fight already carries the weapon; it needs the armour pieces by slot as well, which the worn gear record holds. No new creature art.",
       "depends": [
         "fi-former-self",
         "ch-fight-treatment"
@@ -13319,7 +13322,7 @@
       "title": "Lifting outfits, and gear counts for XP",
       "status": "live",
       "size": "L",
-      "summary": "The gear engine goes on by default (Ollie, 22 December: something built and switched off is forgotten). Four full lifting outfits become real items: Leather, Ironbound, Plate and Blackiron, each piece asking for a level in any lifting skill, with its XP bonus shown in the app and explained in the guide. Existing players start with nothing on (Ollie). Runs, rows and rides pay leg, back and core skills at the same quarter rate as sets, so they keep today's worth beside lifting. A lost fight never takes an outfit piece. Players feel it once this is merged and deployed, which comes after the December release. Before that it needs a build in Xcode. The cap on very long sets is in (pr-neglect-bonus-on). Ollie approved the six recoloured pictures on 22 December.",
+      "summary": "The gear engine goes on by default (Ollie, 22 December: something built and switched off is forgotten). Four full lifting outfits become real items: Leather, Ironbound, Plate and Blackiron, each piece asking for a level in any lifting skill, with its XP bonus shown in the app and explained in the guide. Existing players start with nothing on (Ollie). Runs, rows and rides pay leg, back and core skills at the same quarter rate as sets, so they keep today's worth beside lifting. A lost fight never took an outfit piece until 29 December 2026 (fi-death); fights are still closed. Players feel it once this is merged and deployed, which comes after the December release. Before that it needs a build in Xcode. The cap on very long sets is in (pr-neglect-bonus-on). Ollie approved the six recoloured pictures on 22 December.",
       "depends": [
         "it-progression-contracts",
         "it-catalogue"

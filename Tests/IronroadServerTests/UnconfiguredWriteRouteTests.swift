@@ -100,6 +100,10 @@ private struct NeverCalledJourneyStore: JourneyStore {
         Issue.record("journey.regionDocument should not be reached with an unconfigured write key")
         return "{}"
     }
+    func walkedBiomes(for user: UserID) async throws -> Set<String> {
+        Issue.record("journey.walkedBiomes should not be reached with an unconfigured write key")
+        return []
+    }
 }
 
 private struct NeverCalledDerivedAwardStore: DerivedAwardStore {

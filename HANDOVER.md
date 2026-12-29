@@ -462,7 +462,8 @@ a quarter of today's XP with a smaller level bonus, four real outfits (Leather,
 Ironbound, Plate, Blackiron) multiply it by up to 7, and each workout rolls once
 for a piece. Ollie chose both that it ships switched on and that existing players
 start with nothing on. Runs, rides and rows pay leg, back and core skills at the
-same quarter rate, and a lost fight never takes an outfit piece. Deploy the server
+same quarter rate. A lost fight takes outfit pieces like anything else since
+29 December 2026 (`fi-death`); fights are still closed. Deploy the server
 and release the app build on the same day. To stop it, set
 `IRONROAD_GEAR_ENGINE=false`; do not put an older server back once it has scored a
 workout, because that server refuses version 9. `ironroad-server rescore --to 9`
@@ -1509,7 +1510,9 @@ Runtime implementation merged in PR #70 and the backend is live as Fly v9: durab
 substantial equipment-led growth, genuinely random workout loot (including
 gear → more XP → better future loot), skill equip requirements and no forced
 upgrades/pet guarantees. Regular fights and bosses also drop loot later;
-direct combat XP remains excluded and their XP-gear eligibility is still open.
+direct combat XP remains excluded. Their XP gear is the lifting outfits, once for
+each creature a walk meets (built 28 December 2026 behind the closed fights; the
+odds wait for Ollie: `docs/superpowers/specs/2026-12-28-fight-gear-design.md`).
 A new personal best should earn an XP bump; the supported Hevy API exposes no
 documented record marker, so the planned fallback needs a separate historical
 records baseline. Exact new numbers have not been selected.
@@ -2082,7 +2085,8 @@ until a later plan.
 
 **Three standing rules.** A fight reads no session, day or Energy (`FightInput`
 carries no `Date` and no balance; `FightPropertyTests.restDayPlayer` holds it).
-No ledger-side item drops from a fight, and fighting never writes XP. No state
+No ledger-side item drops from a fight, and fighting never writes XP; a win may
+leave a lifting outfit piece, which raises later workouts. No state
 pokes: replay is the only dev route, and there is no kill, grant or drop-table
 override.
 

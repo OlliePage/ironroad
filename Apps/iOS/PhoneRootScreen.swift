@@ -22,6 +22,8 @@ struct PhoneRootScreen: View {
     @StateObject private var randomEvents: PhoneRandomEventStore
     @StateObject private var bagStore: PhoneBagStore
     @StateObject private var petStore: PhonePetStore
+    /// Nil while the world is closed, and then nothing says there is one.
+    @State private var bestiary: PhoneBestiaryStore?
     @StateObject private var itemLogStore: PhoneItemLogStore
     /// Owned by the app, which installs the Watch relay on it at launch.
     @ObservedObject private var lampSpends: PhoneLampSpendBook
@@ -219,6 +221,8 @@ struct PhoneRootScreen: View {
         _randomEvents = StateObject(wrappedValue: randomEvents ?? PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
+        _bestiary = State(initialValue: Self.previewsWorld
+            ? PhoneBestiaryStore(settings: settings, demo: runsLiveRefreshes ? nil : BestiaryPresentation.preview) : nil)
         _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
         _lampSpends = ObservedObject(wrappedValue: lampSpends)
         #if DEBUG
@@ -285,6 +289,7 @@ struct PhoneRootScreen: View {
                 journeyStore = PhoneJourneyStore.demo(at: leg)
             }
         #endif
+        journeyStore.fight = coordinator
         _journey = StateObject(wrappedValue: journeyStore)
 
         var initialShell = ShellOverlayPresentation()
@@ -896,6 +901,7 @@ struct PhoneRootScreen: View {
         shellPresentation
         .environment(place)
         .environment(liveWorkout)
+        .environment(bestiary)
         .environment(\.openConnection, { openConnection() })
         .environment(\.signInHasEnded, settings.signInHasEnded)
         .onChange(of: settings.configurationVersion) {
@@ -1894,21 +1900,25 @@ struct PhoneRootScreen: View {
                 .background(Color.black.opacity(0.5))
         case .encounter(let encounter, let reveal):
             FightEncounterCard(encounter: encounter, revealState: reveal,
+                               atStake: journey.pile.map { JourneyPileCopy.atStake($0, place: journey.title(ofLeg: $0.leg)) },
                                fight: { Task { await fight.fight() } }, walkOn: { fight.cancelEncounter() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.6))
         case .submitting(let session):
-            FightEndingView(session: session, result: nil, isSubmitting: true, failure: nil, wakes: wakes,
+            FightEndingView(session: session, result: nil, isSubmitting: true, failure: nil,
+                            wakes: wakes, place: { journey.title(ofLeg: $0) },
                             retry: {}, dismiss: {})
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.6))
         case .submitFailed(let session, let message):
-            FightEndingView(session: session, result: nil, isSubmitting: false, failure: message, wakes: wakes,
+            FightEndingView(session: session, result: nil, isSubmitting: false, failure: message,
+                            wakes: wakes, place: { journey.title(ofLeg: $0) },
                             retry: { fight.retrySubmit() }, dismiss: { fight.dismissEnding() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.6))
         case .ended(let session, let result):
-            FightEndingView(session: session, result: result, isSubmitting: false, failure: nil, wakes: wakes,
+            FightEndingView(session: session, result: result, isSubmitting: false, failure: nil,
+                            wakes: wakes, place: { journey.title(ofLeg: $0) },
                             retry: {}, dismiss: { fight.dismissEnding() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.6))
@@ -2234,19 +2244,16 @@ private struct PhoneJourneyWalkBridge: ViewModifier {
                     Task { await journey.encounterClosed() }
                 }
             }
-            .onChange(of: fight.phase) { closed, phase in
-                guard phase == .idle, journey.waitingEncounter != nil else { return }
-                Task { await journey.encounterClosed(knockedOut: closed.isKnockOut) }
-            }
             // A knock-out moves the avatar on the server and a win can close the
             // region's boss, so the journey is read again while the ending still
             // covers the map. A result whose answer was lost may have been
             // recorded all the same. Closing the card reads once more, because
             // the connection that lost the answer may have lost that read too.
-            .onChange(of: fight.phase) { _, phase in
+            .onChange(of: fight.phase) { closed, phase in
                 guard readsJourney else { return }
                 switch phase {
-                case .ended, .submitFailed, .idle: Task { await journey.refresh() }
+                case .idle: Task { await journey.fightClosed(closed) }
+                case .ended, .submitFailed: Task { await journey.refresh() }
                 default: break
                 }
             }

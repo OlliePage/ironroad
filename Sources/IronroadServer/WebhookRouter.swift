@@ -2128,6 +2128,9 @@ public enum WebhookRouter {
                     // read any 409 here as an encounter to go and resume.
                     return apiError(.gone, code: "boss_defeated",
                         message: "You have already beaten this boss.")
+                case .notMet:
+                    return apiError(.notFound, code: "species_not_met",
+                        message: "Nothing of that kind waits there.")
                 }
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
@@ -2256,8 +2259,11 @@ public enum WebhookRouter {
             }
             do {
                 let records = try await fights.records(for: caller.user)
+                let walked = try await journey?.walkedBiomes(for: caller.user) ?? []
                 let formerSelves = try await fights.formerSelves(for: caller.user)
-                return try apiJSONResponse(.ok, Compendium.build(records: records, formerSelves: formerSelves))
+                return try apiJSONResponse(.ok, Compendium.build(
+                    records: records, walkedBiomes: walked, outfits: outfits, formerSelves: formerSelves
+                ))
             } catch {
                 logger.error("Could not read fight records", metadata: ["error": .string(String(describing: error))])
                 return apiError(.serviceUnavailable, code: "service_unavailable",
@@ -2624,6 +2630,9 @@ public enum WebhookRouter {
                 case .invalidLeg:
                     return apiError(.badRequest, code: "invalid_leg",
                         message: "That leg cannot be reached from here.")
+                case .fightOpen:
+                    return apiError(.conflict, code: "encounter_open",
+                        message: "Finish the fight that is still open first.")
                 }
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
