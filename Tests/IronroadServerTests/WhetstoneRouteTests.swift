@@ -76,8 +76,9 @@ struct WhetstoneRouteTests {
     func use() async throws {
         let store = RecordingStore(.used(Self.used))
         try await send(store) { response in
+            let answer = try Self.decode(response.body, as: WhetstoneUseResponse.self)
             #expect(response.status == .ok)
-            #expect(try Self.decode(response.body, as: WhetstoneUseResponse.self) == Self.used)
+            #expect(answer == Self.used)
         }
         let calls = await store.calls
         #expect(calls.map(\.request) == [WhetstoneUseRequest(requestID: Self.requestID, skill: .chest)])
@@ -87,8 +88,9 @@ struct WhetstoneRouteTests {
     @Test("The list needs only the read key")
     func list() async throws {
         try await send(RecordingStore(.conflict), uri: "/bag/whetstones", body: nil, key: Self.readKey) { response in
+            let answer = try Self.decode(response.body, as: WhetstonesPayload.self)
             #expect(response.status == .ok)
-            #expect(try Self.decode(response.body, as: WhetstonesPayload.self) == Self.listed)
+            #expect(answer == Self.listed)
         }
     }
 
@@ -102,8 +104,9 @@ struct WhetstoneRouteTests {
     ] as [(WhetstoneUseResult?, Int, String)])
     func refusals(result: WhetstoneUseResult?, status: Int, code: String) async throws {
         try await send(RecordingStore(result)) { response in
+            let answer = try Self.decode(response.body, as: ErrorEnvelope.self)
             #expect(response.status.code == status)
-            #expect(try Self.decode(response.body, as: ErrorEnvelope.self).error.code == code)
+            #expect(answer.error.code == code)
         }
     }
 
@@ -113,8 +116,9 @@ struct WhetstoneRouteTests {
         let extra = #"{"requestID":"\#(Self.requestID)","skill":"chest","quantity":2}"#
         for body in [Self.body(requestID: "whetstone-1"), Self.body(skill: "wings"), extra, "{}"] {
             try await send(store, body: body) { response in
+                let answer = try Self.decode(response.body, as: ErrorEnvelope.self)
                 #expect(response.status == .badRequest)
-                #expect(try Self.decode(response.body, as: ErrorEnvelope.self).error.code == "whetstone_request_invalid")
+                #expect(answer.error.code == "whetstone_request_invalid")
             }
         }
         try await send(store, key: Self.readKey) { response in #expect(response.status == .unauthorized) }

@@ -136,15 +136,18 @@ public struct OpenedRegion: Sendable, Equatable {
     public func constants(from base: Journey.Constants) -> Journey.Constants {
         var kinds: [Int: JourneyNodeKind] = [:]
         var gathers: [Int: String] = [:]
+        var dens: [Int: SpeciesID] = [:]
         for (leg, stop) in payload.stops.enumerated() {
             kinds[leg] = JourneyNodeKind(rawValue: stop.kind) ?? .waypoint
             gathers[leg] = stop.gatherTableID
+            if kinds[leg] == .den { dens[leg] = stop.speciesID.map(SpeciesID.init(rawValue:)) }
         }
         var road = base
         road.movePointsPerLeg = movePointsPerLeg
         road.regionLegCounts = [id: payload.stops.count]
         road.regionNodeKinds = [id: kinds]
         road.regionGatherTables = [id: gathers]
+        road.regionDens = [id: dens]
         road.regionLegsGoneRound = [id: Set((payload.shortcuts ?? []).flatMap(\.skippedLegs))]
         road.regionBosses = [:]
         if let boss = payload.stops.last?.speciesID { road.regionBosses = [id: SpeciesID(rawValue: boss)] }
