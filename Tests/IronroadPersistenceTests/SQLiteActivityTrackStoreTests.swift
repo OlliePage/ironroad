@@ -412,6 +412,10 @@ struct SQLiteActivityTrackStoreTests {
         #expect(try await world.history().items.count == 2)
         try await world.database.writer.write { db in try db.execute(sql: "UPDATE workout_log SET deleted_at = 1") }
         #expect(try await world.history().items.isEmpty)
+        // Its track may still be on its way. It is taken, so that no device sends it for ever, and shown nowhere.
+        #expect(try await world.save(1, hoursAgo: 1) == .recorded)
+        #expect(try await world.history().items.isEmpty)
+        #expect(try await world.store.track(recordID: "health-" + Self.uuid(1), for: .owner) == nil)
     }
 
     @Test("Medals are given for each set by itself, to the workout it is in, and a ride indoors is another kind")

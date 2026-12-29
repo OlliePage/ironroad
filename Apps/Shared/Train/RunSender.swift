@@ -30,6 +30,9 @@ final class RunSender {
     /// A phone's clock that runs fast names an end the server's has not come
     /// to, which it refuses. After a day it is refused for something else.
     private static let longestWait: TimeInterval = 86_400
+    /// The run is paid by then, so its track and its place in the diary are not
+    /// asked about for ever. The server takes no lift older than this either.
+    private static let longestAfterwards = LoggedWorkoutLimits.age
     static let invalid = "invalid", conflict = "conflict"
 
     private let services: RunSending
@@ -146,9 +149,11 @@ final class RunSender {
                 } catch SkillsAPIError.transport {
                     note(.track, .noSignal, of: run.body)
                     return false
-                } catch {
+                } catch where mayAskAgain(run) {
                     note(.track, .serverError, of: run.body)
                     return true
+                } catch {
+                    note(.track, .dropped, of: run.body)
                 }
                 guard let next = write(run, .trackSent, scope) else { return true }
                 run = next
@@ -162,10 +167,10 @@ final class RunSender {
                     } catch SkillsAPIError.transport {
                         note(.diary, .noSignal, of: run.body)
                         return false
-                    } catch SkillsAPIError.unauthorised {
+                    } catch SkillsAPIError.unauthorised where mayAskAgain(run) {
                         note(.diary, .serverError, of: run.body)
                         return true
-                    } catch SkillsAPIError.server(let status) where status == 408 || status == 429 || status >= 500 {
+                    } catch SkillsAPIError.server(let status) where (status == 408 || status == 429 || status >= 500) && mayAskAgain(run) {
                         note(.diary, .serverError, of: run.body)
                         return true
                     } catch {
@@ -181,6 +186,10 @@ final class RunSender {
                 return true
             }
         }
+    }
+
+    private func mayAskAgain(_ run: RunDraft) -> Bool {
+        services.now().timeIntervalSince(run.body.end(at: services.now())) < Self.longestAfterwards
     }
 
     private func setAside(_ run: RunDraft, _ reason: String, _ scope: String) -> Bool {
