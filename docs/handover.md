@@ -11,7 +11,7 @@ Conditioning levels at 9:55 and lost them all at 10:16, because anything over 60
 - **The app sends the time beside the outing** (`X-Ironroad-Target` on `POST /activities/health`), because the track that also says
   it comes after the outing is paid. The server keeps it in `activity_record.planned_seconds`, so every later re-pricing uses it.
 - **Preview and server share the rule** through `ActivityEvidence.plannedSeconds`. Never work it out in a second place.
-- **What is stamped 6 to 10 keeps its XP.** The 60 seconds are our choice, not Ollie's ruling; another figure is a new version.
+- **What is stamped 6 to 10 keeps its XP.** Ollie chose the 60 seconds on 29 December 2026; another figure is a new version.
 
 **ONE VERSION NUMBER, 2026-12-29 (`pl-one-version`).** Ollie saw three numbers for one release: 0.2.0 in TestFlight, a
 build number, and "Server v60" in What's new. Now it is version 60 in all of them. Rules in "One version number" in
