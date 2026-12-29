@@ -246,7 +246,7 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
         guard !gone.ids.isEmpty || (gone.routines ?? 0) > 0 || hasLibrary else {
             throw gone.unsure > 0 ? PlayerDataRefusal.notSureYet : .nothingThere
         }
-        if kind == .hevy, try hevySwitch(in: db, for: user).isOn { throw PlayerDataRefusal.hevyIsOn }
+        if kind == .hevy, try canReadHevy(in: db, for: user) { throw PlayerDataRefusal.hevyIsOn }
 
         let visible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
         let taken = try takeOutRecords(found.records, at: now, in: db, for: user)

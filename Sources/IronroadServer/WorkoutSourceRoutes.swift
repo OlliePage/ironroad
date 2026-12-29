@@ -12,6 +12,8 @@ public protocol WorkoutSourceStore: Sendable {
     /// Remembers that a workout finished while Hevy was off, so nothing later
     /// takes it for one that was missed.
     func leaveOut(workoutID: String, endedAt: Date, at date: Date, for user: UserID) async throws
+    /// Whether anything of a player's came from Hevy and has not been deleted.
+    func keepsHevys(for user: UserID) async throws -> Bool
 }
 
 extension WebhookRouter {
@@ -38,7 +40,9 @@ extension WebhookRouter {
         players.get("/workout-sources", .read) { _, _, caller -> Response in
             guard let sources else { return unavailable() }
             do {
-                guard try await hasHevy(caller) else { return try apiJSONResponse(.ok, WorkoutSourcesPayload(hevy: nil)) }
+                guard try await hasHevy(caller) else {
+                    return try await apiJSONResponse(.ok, WorkoutSourcesPayload(hevy: nil, keepsHevys: sources.keepsHevys(for: caller.user)))
+                }
                 return try await apiJSONResponse(.ok, payload(sources.hevy(for: caller.user)))
             } catch {
                 logger.error("Could not read the workout sources")
