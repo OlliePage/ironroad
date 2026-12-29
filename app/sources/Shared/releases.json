@@ -5,6 +5,7 @@
       "date": "2026-12-29",
       "label": "Version 68",
       "notes": [
+        "On iPad, the list in Train now stays still when you tick a routine.",
         "Your row on the Total level page now shows the name you chose instead of You.",
         "Stop a row early and the distance in the heading now has a proper comma.",
         "Your Watch now joins a workout on your iPad by itself, with your iPhone at home.",

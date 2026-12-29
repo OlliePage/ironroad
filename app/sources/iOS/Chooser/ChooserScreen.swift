@@ -396,7 +396,8 @@ struct ChooserTally: View {
                     if model.xp != nil { Text("XP").font(IronroadStyle.font(.label, size: 15)).tracking(1.2).foregroundStyle(IronroadStyle.muted) }
                 }
                 // Its line is kept when there is nothing to say, or a tick would move the rows under the finger.
-                Group {
+                // A stack, because an empty group has no frame to keep.
+                ZStack(alignment: .leading) {
                     if !model.inReach.isEmpty {
                         reach
                     } else if model.notEstimated > 0 {

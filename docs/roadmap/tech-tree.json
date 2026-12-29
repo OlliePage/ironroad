@@ -3615,6 +3615,22 @@
       "releaseExemption": "Something Ollie asked for on 29 December 2026; the game's release does not wait for it."
     },
     {
+      "id": "sh-full-run-faults",
+      "area": "shell",
+      "title": "What version 68's full test run found",
+      "status": "branch",
+      "size": "S",
+      "summary": "The iPad's list of routines stays still when one is ticked, and the test of a workout with no signal reaches what it is there to check.",
+      "depends": [
+        "sh-train-watch-second-screen"
+      ],
+      "evidence": [
+        "app/tests/iOSUITests/IronroadJourneyTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/full-run-faults"
+    },
+    {
       "id": "sh-leaderboard",
       "area": "shell",
       "title": "Ranked on total level",
