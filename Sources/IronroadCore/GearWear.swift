@@ -142,10 +142,11 @@ public enum GearWearCopy {
     /// At the end of the session that broke it.
     public static func broke(_ name: String) -> String { "Your \(name) broke." }
 
-    /// One of a piece's own facts.
+    /// One of a piece's own facts. It counts the times and names no workout:
+    /// a sitting wears Prayer gear, and gear's words never name training.
     public static func lifetime(_ use: GearWear.Use) -> String {
         switch use {
-        case .workout: "Breaks after \(GearWear.lifetime(use)) sessions that it adds XP to"
+        case .workout: "Breaks after adding XP \(GearWear.lifetime(use)) times"
         case .fight: "Breaks after \(GearWear.lifetime(use)) fights"
         }
     }
@@ -169,7 +170,7 @@ public enum GearWearCopy {
     }
 
     /// The guide's paragraph.
-    public static let guide = "Every piece starts at 100 and breaks at 0, after \(GearWear.lifetime(.workout)) sessions that it adds XP to. It works in full until then. A broken piece comes off, and stays off until you repair it with Kinetics."
+    public static let guide = "Every piece starts at 100 and breaks at 0, once it has added XP \(GearWear.lifetime(.workout)) times. It works in full until then. A broken piece comes off, and stays off until you repair it with Kinetics."
 
     public static func refusal(_ refusal: GearRepairRefusal) -> String {
         switch refusal {
