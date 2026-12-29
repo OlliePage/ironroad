@@ -22,6 +22,23 @@ public struct PlayerHevyStores: Sendable {
     }
 }
 
+/// One gate for each player. Somebody with a Hevy of their own has two queues,
+/// that one's and the lifts they log in Ironroad, and no two of their workouts
+/// may be scored at once, whichever queue each is in.
+private final class ScoringGates: @unchecked Sendable {
+    private let lock = NSLock()
+    private var gates: [UserID: ScoringSerializationGate] = [:]
+
+    func gate(for player: UserID) -> ScoringSerializationGate {
+        lock.withLock {
+            if let gate = gates[player] { return gate }
+            let gate = ScoringSerializationGate()
+            gates[player] = gate
+            return gate
+        }
+    }
+}
+
 /// Makes what reads and scores one player's Hevy. The owner's set and every
 /// other player's come from here, so that both keep the same rules.
 struct HevyAssembly: Sendable {
@@ -36,6 +53,7 @@ struct HevyAssembly: Sendable {
     let meter: UsageMeter?
     let now: @Sendable () -> Date
     let logger: Logger
+    private let gates = ScoringGates()
 
     func scoring(
         for player: UserID, with own: PlayerHevyStores, templates: any ExerciseTemplateProviding, runner: any BackgroundRunner,
@@ -61,7 +79,7 @@ struct HevyAssembly: Sendable {
         } else {
             diaryMaterialise = nil
         }
-        let processor = ScoringWorkoutProcessor(
+        var processor = ScoringWorkoutProcessor(
             fetchWorkout: fetchToScore,
             templates: templates,
             scoreStore: own.workoutScores,
@@ -92,6 +110,7 @@ struct HevyAssembly: Sendable {
             logger: logger,
             diaryMaterialise: diaryMaterialise
         )
+        processor.serialization = gates.gate(for: player)
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: settings.webhookSecret),
             ledger: own.ingestLedger,

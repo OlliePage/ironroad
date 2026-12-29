@@ -148,14 +148,14 @@ extension FirstRunNoProPage {
         FirstRunPadPage(step: .noHevyPro) { canvas in
             let layout = canvas.isWide ? AnyLayout(HStackLayout(spacing: 14)) : AnyLayout(VStackLayout(spacing: 14))
             layout {
-                cards { skill, name, answer, counts in
+                cards { skill, name in
                     VStack(spacing: canvas(16)) {
-                        icon(skill, counts: counts, size: canvas(256))
+                        SkillIcon(skill: skill).frame(width: canvas(256), height: canvas(256))
                         FirstRunPadLine(name, size: canvas(44, atLeast: 27))
-                        FirstRunPadLine(answer, size: canvas(36, atLeast: 24), colour: colour(counts))
+                        FirstRunPadLine(FirstRunCopy.noProCounts, size: canvas(36, atLeast: 24), colour: IronroadStyle.progress)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .firstRunCard(edge: edge(counts))
+                    .firstRunCard(edge: IronroadStyle.progress)
                 }
             }
             .padding(14)

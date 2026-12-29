@@ -882,6 +882,14 @@ struct PhoneRootScreen: View {
               prayer: prayerStore, energy: energyStore, bodyMassSync: bodyMassHealthSync, hevy: hevyConnection)
     }
 
+    /// Lifts, runs, Apple Health and Hevy all leave their result with the bell.
+    private var hasShownSession: Bool {
+        // TRAIN keeps other things from coming up by themselves, but it is where a lift leaves the player.
+        allows(.diary) && canPresentDiaryCelebration(on: shell.openDestination == .train ? nil : shell.openDestination)
+            && liveWorkout.workout == nil && !outcomeInbox.isHeldByWorkout && outcomeInbox.claimedResult == nil
+            && outcomeInbox.notifications.contains { $0.workoutOutcome != nil }
+    }
+
     // Keep layout and lifecycle as separate expressions so the complete shell
     // remains tractable for the SwiftUI type checker as services are added.
     var body: some View {
@@ -896,7 +904,7 @@ struct PhoneRootScreen: View {
         }
         .modifier(workoutLifecycle)
         .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame,
-                                    openConnection: openConnection(to:saying:)))
+                                    openConnection: openConnection(to:saying:), mayAskForAlerts: hasShownSession))
         .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }
         .onChange(of: showsTrain, initial: true) { _, shows in
             keyboard?.showsTrain = shows

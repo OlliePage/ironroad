@@ -68,7 +68,7 @@ struct AccountScopeScanTests {
         "UsageRecordingService": "counts each player's use of the server",
         "RecoveryEnergyCheckService": "one round of everybody's workouts, and each names its player",
         "RecoveryEnergyXPTimeoutService": "one round of everybody's workouts, and each names its player",
-        "FailedWorkoutRetryService": "lifts, which only the owner can send until sh-train-friends",
+        "FailedWorkoutRetryService": "one for the server's own player, and one that goes through `OthersLifts` for everybody else",
         "HevyPlayersService": "goes through everybody who has given the key to their own Hevy",
         "WorkoutImportService": "reads one player's Hevy, and `HevyPlayersService` makes one for each",
         "WorkoutReconciliationService": "one player's Hevy, as above", "LiftHistoryImportService": "one player's Hevy, as above",

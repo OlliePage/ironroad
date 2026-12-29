@@ -10,6 +10,9 @@ public struct ServerStores: Sendable {
     public let ingestLedger: any IngestLedger
     public let skillXP: any SkillXPStore
     public let workoutScores: any WorkoutScoreStore
+    /// What scores the workouts of anybody but the server's own player. Nil
+    /// keeps lifting in Train to that one (`TrainService.parts(for:)`).
+    public let hevyStores: (@Sendable (UserID) -> PlayerHevyStores)?
     public let exerciseTemplates: any ExerciseTemplateProviding
     public let workoutHistory: any WorkoutHistoryStore
     public let skillLedger: any SkillLedgerStore
@@ -150,8 +153,6 @@ public struct ServerStores: Sendable {
     /// The keys players have given to their own Hevy. Nil, or a server with no
     /// secret to seal them with, takes nobody's.
     public let hevyConnections: (any HevyConnectionStore)?
-    /// What scores the workouts of a player who has given one.
-    public let hevyStores: (@Sendable (UserID) -> PlayerHevyStores)?
     public let signIns: (any SignInStore)?
     /// `POST /account/delete`, and finishing what one began. Without it nobody
     /// can delete their account from the app.
@@ -166,6 +167,7 @@ public struct ServerStores: Sendable {
         ingestLedger: any IngestLedger,
         skillXP: any SkillXPStore,
         workoutScores: any WorkoutScoreStore,
+        hevyStores: (@Sendable (UserID) -> PlayerHevyStores)? = nil,
         exerciseTemplates: any ExerciseTemplateProviding,
         workoutHistory: any WorkoutHistoryStore,
         skillLedger: any SkillLedgerStore,
@@ -225,8 +227,7 @@ public struct ServerStores: Sendable {
         ownExercises: (any OwnExerciseStore)? = nil,
         trainExercises: (any TrainExerciseStore)? = nil,
         workoutSources: (any WorkoutSourceStore)? = nil,
-        hevyConnections: (any HevyConnectionStore)? = nil,
-        hevyStores: (@Sendable (UserID) -> PlayerHevyStores)? = nil
+        hevyConnections: (any HevyConnectionStore)? = nil
     ) {
         self.projection = projection
         self.bodyMass = bodyMass
@@ -247,7 +248,6 @@ public struct ServerStores: Sendable {
         self.trainExercises = trainExercises
         self.workoutSources = workoutSources
         self.hevyConnections = hevyConnections
-        self.hevyStores = hevyStores
         self.collectionLog = collectionLog
         self.liftRecords = liftRecords
         self.liftHistoryImport = liftHistoryImport
@@ -269,6 +269,7 @@ public struct ServerStores: Sendable {
         self.ingestLedger = ingestLedger
         self.skillXP = skillXP
         self.workoutScores = workoutScores
+        self.hevyStores = hevyStores
         self.exerciseTemplates = exerciseTemplates
         self.workoutHistory = workoutHistory
         self.skillLedger = skillLedger

@@ -153,7 +153,7 @@ extension WebhookRouter {
                 guard recording != .conflict else {
                     return apiError(.conflict, code: "logged_workout_conflict", message: "A different workout already has this ID.")
                 }
-                let state = await ingest.submitLogged(workoutID: workoutID)
+                let state = await (service.others?.queue(for: user) ?? ingest).submitLogged(workoutID: workoutID)
                 // It is kept, whatever becomes of finding its result.
                 let resultID = try? await workoutOutcomes?.resultID(ofWorkout: workoutID, for: user)
                 return try apiJSONResponse(.ok, LoggedWorkoutReceipt(

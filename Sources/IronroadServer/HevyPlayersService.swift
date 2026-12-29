@@ -153,7 +153,8 @@ struct PlayerHevyWork: Sendable {
     func run() async throws {
         do {
             // The set before this one has stopped, so what it left is nobody's.
-            let recovered = try await scoring.ingest.recoverPendingWorkouts()
+            // `OthersLifts` may be scoring a lift logged here at this moment.
+            let recovered = try await scoring.ingest.recoverPendingWorkouts(where: { !LoggedWorkouts.isLoggedHere(workoutID: $0) })
             if !recovered.isEmpty {
                 logger.warning("Scheduled a player's interrupted workout ingests", metadata: [
                     "account": .string(user.rawValue), "count": .stringConvertible(recovered.count)

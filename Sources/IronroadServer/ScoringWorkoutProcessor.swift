@@ -606,7 +606,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     private let outfits: OutfitLadder?
     private let drawOutfit: @Sendable (OutfitLadder) -> OutfitDraw
     private let logger: Logger
-    private let serialization = ScoringSerializationGate()
+    /// Two processors of one player's must share one (`HevyAssembly.gates`).
+    var serialization = ScoringSerializationGate()
     /// `nt-diary-notices`: re-runs diary materialisation for this workout's
     /// owner after the score commit returns — never inside it, so a diary
     /// hiccup can never roll back or delay XP. `nil` (every existing call
@@ -1301,7 +1302,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
 /// A small FIFO async mutex. Actor methods are otherwise re-entrant at each
 /// suspension point, so an actor-based processor alone would not protect the
 /// read-calculate-commit sequence above.
-private actor ScoringSerializationGate {
+actor ScoringSerializationGate {
     private var isLocked = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
 

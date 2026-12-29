@@ -17,6 +17,8 @@ public struct SQLiteStoreSet: Sendable {
     public let ingestLedger: SQLiteIngestLedger
     public let skillXP: SQLiteSkillXPStore
     public let workoutScores: SQLiteWorkoutScoreStore
+    /// The two stores that are tied to one player, for anybody but `user`.
+    private let hevyStores: @Sendable (UserID) -> PlayerHevyStores
     public let exerciseTemplates: SQLiteExerciseTemplateCache
     public let workoutHistory: SQLiteWorkoutHistoryStore
     public let skillLedger: SQLiteSkillLedgerStore
@@ -90,8 +92,6 @@ public struct SQLiteStoreSet: Sendable {
     public let ownExercises: SQLiteOwnExerciseStore
     public let workoutSources: SQLiteWorkoutSourceStore
     public let hevyConnections: SQLiteHevyConnectionStore
-    /// The two stores that are tied to one player, for anybody but `user`.
-    private let hevyStores: @Sendable (UserID) -> PlayerHevyStores
     private let templatesOf: @Sendable (UserID, @escaping HevyCalls.FetchExerciseTemplates) -> SQLiteExerciseTemplateCache
 
     public init(
@@ -379,6 +379,7 @@ public struct SQLiteStoreSet: Sendable {
             ingestLedger: ingestLedger,
             skillXP: skillXP,
             workoutScores: workoutScores,
+            hevyStores: hevyStores,
             exerciseTemplates: exerciseTemplates,
             workoutHistory: workoutHistory,
             skillLedger: skillLedger,
@@ -438,8 +439,7 @@ public struct SQLiteStoreSet: Sendable {
             ownExercises: ownExercises,
             trainExercises: trainExercises,
             workoutSources: workoutSources,
-            hevyConnections: hevyConnections,
-            hevyStores: hevyStores
+            hevyConnections: hevyConnections
         )
     }
 }

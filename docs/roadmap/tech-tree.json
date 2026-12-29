@@ -14854,9 +14854,9 @@
       "id": "sh-train-friends",
       "area": "shell",
       "title": "Friends who do not use Hevy",
-      "status": "designed",
+      "status": "active",
       "size": "M",
-      "summary": "A friend with no Hevy account logs lifts in Ironroad and is scored from their own body weight. Waits for sign-in.",
+      "summary": "A friend with no Hevy account logs lifts in Ironroad and is scored from their own body weight. On for everybody who has been let in; who that is stays with sign-in.",
       "depends": [
         "sh-train-log-iphone",
         "pl-auth"
@@ -14864,8 +14864,9 @@
       "evidence": [
         "docs/superpowers/specs/2026-12-27-train-in-ironroad-design.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-friends — Everybody let in logs lifts in Ironroad, each scored by their own weight; tests written, not run yet"
     },
     {
       "id": "sh-train-result-claim",

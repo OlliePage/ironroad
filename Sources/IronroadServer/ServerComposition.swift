@@ -215,6 +215,7 @@ public struct ServerComposition {
     public let runner: DetachedBackgroundRunner
     public let recoveredWorkoutIDs: [String]
     public let workoutImport: WorkoutImportService?
+    let othersLifts: OthersLifts?
 
     public static func build(
         stores: ServerStores,
@@ -385,6 +386,18 @@ public struct ServerComposition {
             && settings.workoutReconciliationInterval > .zero
         // One for the report route and the heartbeat below.
         let players = stores.signIns.map { store in { @Sendable () async throws -> [UserID] in try await store.players() } }
+
+        // The lifts everybody else logs here. What comes from a Hevy of their
+        // own has another queue, in `HevyPlayersService`.
+        let othersLifts = stores.hevyStores.map { own in
+            OthersLifts(servers: player, everybody: EveryPlayer(player, open: players), workouts: stores.loggedWorkouts,
+                        runner: runner, logger: logger) { other in
+                assembly.scoring(for: other, with: own(other), templates: playerTemplates.provider(for: other), runner: runner,
+                                 fetchWorkout: { throw LoggedWorkoutNotStored(workoutID: $0) }).ingest
+            }
+        }
+        try await othersLifts?.recover()
+
         let monitoring = stores.monitoring.map {
             MonitoringReportBuilder(
                 store: $0,
@@ -443,7 +456,7 @@ public struct ServerComposition {
                                  templates: playerTemplates, library: stores.trainExercises,
                                  countsHistory: settings.liftHistoryImportEnabled, parts: trainParts, ownRoutines: stores.ownRoutines,
                                  ownExercises: stores.ownExercises,
-                                 records: stores.liftRecords, historyEnabled: settings.liftHistoryImportEnabled, now: now)
+                                 records: stores.liftRecords, historyEnabled: settings.liftHistoryImportEnabled, others: othersLifts, now: now)
         }
         // Planning offers the ready-made routines to whom TRAIN does.
         var planning = xpForecast
@@ -532,6 +545,11 @@ public struct ServerComposition {
             services.append(UsageRecordingService(meter: meter, store: usage, now: now, logger: logger))
         }
         services.append(failedRetryService)
+        if let othersLifts {
+            services.append(FailedWorkoutRetryService(
+                interval: settings.failedIngestRetryInterval, retry: { try await othersLifts.retry() },
+                sleep: { try await Task.sleep(for: $0) }, logger: logger))
+        }
         if let pushDelivery {
             services.append(pushDelivery)
         }
@@ -650,7 +668,8 @@ public struct ServerComposition {
             services: services,
             runner: runner,
             recoveredWorkoutIDs: recoveredWorkoutIDs,
-            workoutImport: workoutImport
+            workoutImport: workoutImport,
+            othersLifts: othersLifts
         )
     }
 }
