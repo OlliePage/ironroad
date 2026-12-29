@@ -3828,6 +3828,21 @@
       "releaseExemption": "Tests only: players receive nothing from it."
     },
     {
+      "id": "pl-v60-last-mends",
+      "area": "platform",
+      "title": "Version 60's last test",
+      "status": "active",
+      "size": "S",
+      "summary": "The journey through the closed fight guards before it ends its first turn, as the harder rules ask.",
+      "session": "claude/pl-v60-last-mends — the journey guards first",
+      "depends": [
+        "fi-fights-souls"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29",
+      "releaseExemption": "Tests only: players receive nothing from it."
+    },
+    {
       "id": "pl-notification-scoping",
       "area": "platform",
       "title": "Scope the five notification stores",

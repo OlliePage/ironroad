@@ -913,6 +913,8 @@ final class IronroadJourneyTests: XCTestCase {
         see("phone.fight.screen")
         check(!button("phone.navigation.map").exists, "The Map can be opened in a fight")
         let turn = words("phone.fight.turn")
+        // Whoever ends the first turn without a guard is knocked out by the heavy blow that opens the fight.
+        tap("phone.fight.card.block")
         tap("phone.fight.end-turn")
         read("phone.fight.turn", "!= '\(turn)'")
         tap("phone.navigation.bag")
