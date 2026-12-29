@@ -27,7 +27,7 @@ public struct OutingSigns: Codable, Sendable, Equatable {
     public init(startedAt: Date) { at = startedAt }
 
     /// The total as it stands.
-    public mutating func reach(_ total: Double, at now: Date) {
+    mutating func reach(_ total: Double, at now: Date) {
         let gain = total - metres
         guard gain >= Self.leg else { return }
         if gain >= now.timeIntervalSince(at) * Self.slowest {
@@ -41,10 +41,10 @@ public struct OutingSigns: Codable, Sendable, Equatable {
     }
 
     /// Pedals that turn, or a heart at work.
-    public mutating func saw(at now: Date) { saw(from: now, to: now) }
+    mutating func saw(at now: Date) { saw(from: now, to: now) }
 
     /// A press says that the player is there, and nothing of whether anything measures them.
-    public mutating func pressed(at now: Date) { if last != nil { saw(at: now) } }
+    mutating func pressed(at now: Date) { if last != nil { saw(at: now) } }
 
     private mutating func saw(from: Date, to now: Date) {
         guard let last, from.timeIntervalSince(last) > Self.longestTail else {
@@ -60,7 +60,7 @@ public struct OutingSigns: Codable, Sendable, Equatable {
     }
 
     /// A pause has ended, and none of it counts.
-    public mutating func waited(from pausedAt: Date, to now: Date) {
+    mutating func waited(from pausedAt: Date, to now: Date) {
         let pause = max(0, now.timeIntervalSince(pausedAt))
         last = last?.addingTimeInterval(pause)
         (backSince, backUntil) = (nil, nil)
@@ -107,6 +107,24 @@ public struct LeftGoing: Codable, Sendable, Equatable {
 }
 
 extension RunBody {
+    /// What tells that it goes on. Its metres tell it too, by themselves (`reach`).
+    public enum Sign: Sendable {
+        /// Pedals turned, or a heart was at work.
+        case atWork(Date)
+        /// A button was pressed.
+        case pressed(Date)
+        /// A pause ended.
+        case waited(from: Date, to: Date)
+    }
+
+    public mutating func saw(_ sign: Sign) {
+        switch sign {
+        case .atWork(let now): signs?.saw(at: now)
+        case .pressed(let now): signs?.pressed(at: now)
+        case .waited(let pausedAt, let now): signs?.waited(from: pausedAt, to: now)
+        }
+    }
+
     /// Finish. One that was left going ended before it.
     public mutating func finish(at now: Date) {
         clock.pause(at: now)

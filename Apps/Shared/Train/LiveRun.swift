@@ -401,7 +401,7 @@ final class LiveRun {
             if isPaused { turns.pause(at: at) } else { turns.take(cadence, at: at) }
             next.turns = turns
         }
-        if !isPaused, (reading.cadence ?? 0) > 0 || (reading.watts ?? 0) > 0 { next.signs?.saw(at: at) }
+        if !isPaused, (reading.cadence ?? 0) > 0 || (reading.watts ?? 0) > 0 { next.saw(.atWork(at)) }
         body = next
     }
 
@@ -437,7 +437,7 @@ final class LiveRun {
         let now = over.map { min($0, now) } ?? now
         next.clock.reach(now)
         next.zones.add(next.clock.activeSeconds(at: now) - next.zones.seconds.reduce(0, +), zone: zone(next, at: now))
-        if !next.clock.isPaused, isAtWork(next, at: now) { next.signs?.saw(at: now) }
+        if !next.clock.isPaused, isAtWork(next, at: now) { next.saw(.atWork(now)) }
         body = next
         showPreview()
         let worth: RunPreviewFigures? = if case .figures(let figures) = preview { figures } else { nil }
@@ -610,7 +610,7 @@ final class LiveRun {
 
     /// A press that is no answer to the question.
     private func isHere() {
-        body?.signs?.pressed(at: now)
+        body?.saw(.pressed(now))
         if distance?.isInDoubt != true { distance?.pressed(at: now) }
     }
 
@@ -653,7 +653,7 @@ final class LiveRun {
 
     private func goOn(_ event: TrialEvent.Session) {
         let at = now
-        if let pausedAt = body?.clock.pausedAt { body?.signs?.waited(from: pausedAt, to: at) }
+        if let pausedAt = body?.clock.pausedAt { body?.saw(.waited(from: pausedAt, to: at)) }
         body?.clock.resume(at: at)
         // Out of the pose for as long as it stood, and so back into place first.
         if let active = body?.clock.activeSeconds(at: at) { body?.stretches?.getReady(at: active) }
