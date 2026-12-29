@@ -53,6 +53,30 @@ enum FightEncounter: Equatable {
     }
 }
 
+/// A fight the server has not said is over, as far as it has been played. Every
+/// play is written down as it is made, so that closing the app gives back no
+/// turn, and an app that closed at the end does not play it to another one.
+struct FinishedFight: Codable, Equatable {
+    let fightID: Int64
+    let plays: [FightPlay]
+}
+
+/// One for each account, because the server has one open fight for each.
+@MainActor
+struct FinishedFightFile {
+    let defaults: UserDefaults
+    let scope: () -> String
+
+    private var key: String { "ironroad.fight.finished.\(scope())" }
+
+    func load() -> FinishedFight? {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(FinishedFight.self, from: $0) }
+    }
+
+    func save(_ fight: FinishedFight) { defaults.set(try? JSONEncoder().encode(fight), forKey: key) }
+    func clear() { defaults.removeObject(forKey: key) }
+}
+
 /// Owns the fight's phase and its network calls: the open-encounter check,
 /// the preview, the seed on Fight, then the submit. Everything in between is
 /// `FightSession`, offline.
@@ -77,6 +101,14 @@ final class PhoneFightCoordinator: ObservableObject {
             default: false
             }
         }
+
+        /// It went wrong, so the server may still hold a fight as open.
+        var mayHaveLeftAFightOpen: Bool {
+            switch self {
+            case .submitFailed, .failed: true
+            default: false
+            }
+        }
     }
 
     @Published private(set) var phase: Phase = .idle
@@ -84,6 +116,7 @@ final class PhoneFightCoordinator: ObservableObject {
     private var leg: Int?
 
     private let makeClient: (() throws -> SkillsAPIClient)?
+    private let finished: FinishedFightFile?
     private let isDemo: Bool
 
     convenience init(settings: ConnectionSettings) {
@@ -93,16 +126,18 @@ final class PhoneFightCoordinator: ObservableObject {
                   write.url == read.url
             else { throw SkillsAPIError.writeNotConfigured }
             return SkillsAPIClient(baseURL: read.url, readKey: read.key, appWriteKey: write.key)
-        })
+        }, finished: FinishedFightFile(defaults: .standard, scope: { ReadRequestIdentity.current(settings).scope }))
     }
 
-    init(makeClient: @escaping () throws -> SkillsAPIClient) {
+    init(makeClient: @escaping () throws -> SkillsAPIClient, finished: FinishedFightFile? = nil) {
         self.makeClient = makeClient
+        self.finished = finished
         isDemo = false
     }
 
     private init(demo session: FightSession) {
         makeClient = nil
+        finished = nil
         isDemo = true
         phase = .fighting(session)
     }
@@ -140,12 +175,9 @@ final class PhoneFightCoordinator: ObservableObject {
         phase = .opening(speciesID: speciesID)
         do {
             let client = try client()
-            if let open = try await client.openEncounter() {
-                let reveal = await revealState(of: open.species.id, client: client)
-                guard case .opening = phase else { return }
-                phase = .encounter(.resuming(open), reveal)
-                return
-            }
+            if let open = try await client.openEncounter() { return await show(open, client: client) }
+            // Nothing is open, so the server has whatever was waiting.
+            finished?.clear()
             let preview = try await client.fightPreview(speciesID: speciesID)
             let reveal = await revealState(of: preview.species.id, client: client)
             guard case .opening = phase else { return }
@@ -155,8 +187,41 @@ final class PhoneFightCoordinator: ObservableObject {
         }
     }
 
-    /// Fight on a fresh card issues the seed; on a resuming card it restarts
-    /// the open encounter from turn one with its original seed and board.
+    /// The road has said that a fight is still open. It is the first thing the
+    /// traveller faces, and they walk nowhere until it ends.
+    func resume(_ open: JourneyOpenFightPayload) async {
+        guard case .idle = phase else { return }
+        leg = open.leg
+        phase = .opening(speciesID: open.speciesID)
+        do {
+            let client = try client()
+            if let ticket = try await client.openEncounter() { return await show(ticket, client: client) }
+            // It has ended since the road was read.
+            finished?.clear()
+            phase = .idle
+        } catch {
+            phase = .failed(message(for: error))
+        }
+    }
+
+    /// The card of a fight already open, or its end if it was over when the app
+    /// closed or the signal went.
+    private func show(_ open: FightTicketPayload, client: SkillsAPIClient) async {
+        let reveal = await revealState(of: open.species.id, client: client)
+        guard case .opening = phase else { return }
+        if let left = try? continued(open, reveal: reveal), left.isOver { return await submit(left) }
+        phase = .encounter(.resuming(open), reveal)
+    }
+
+    /// The fight as far as this phone had taken it.
+    private func continued(_ ticket: FightTicketPayload, reveal: RevealState) throws -> FightSession {
+        if let kept = finished?.load(), kept.fightID == ticket.fightID,
+           let left = try? FightSession(ticket: ticket, revealState: reveal, replaying: kept.plays) { return left }
+        return try FightSession(ticket: ticket, revealState: reveal)
+    }
+
+    /// Fight on a fresh card issues the seed; on a resuming card it goes on
+    /// where the traveller left it, with its original seed and board.
     func fight() async {
         guard case .encounter(let encounter, let reveal) = phase else { return }
         switch encounter {
@@ -174,6 +239,8 @@ final class PhoneFightCoordinator: ObservableObject {
                 case .bossDefeated:
                     // Beaten on another device, or by a win whose answer was lost.
                     phase = .failed("You have already beaten this boss.")
+                case .notMet:
+                    phase = .failed("It is not on the road any more.")
                 case .encounterOpen:
                     // Another device, or an earlier launch, opened one first:
                     // show that encounter rather than start this one.
@@ -181,9 +248,7 @@ final class PhoneFightCoordinator: ObservableObject {
                         phase = .failed("A fight is still open. Try again in a moment.")
                         return
                     }
-                    let openReveal = await revealState(of: open.species.id, client: client)
-                    guard case .opening = phase else { return }
-                    phase = .encounter(.resuming(open), openReveal)
+                    await show(open, client: client)
                 }
             } catch {
                 phase = .failed(message(for: error))
@@ -191,16 +256,21 @@ final class PhoneFightCoordinator: ObservableObject {
         }
     }
 
-    /// Walk On from a fresh card writes nothing. Later on a resuming card
-    /// leaves the encounter open on the server, so it is back on the next den.
+    /// Walk On from a fresh card writes nothing. A fight already open cannot be
+    /// walked away from: it ends by a win, a loss or a Flee.
     func cancelEncounter() {
-        if case .encounter = phase { phase = .idle }
+        if case .encounter(.preview, _) = phase { phase = .idle }
         if case .failed = phase { phase = .idle }
+    }
+
+    /// Somebody else has signed in on this phone: this fight is not theirs.
+    func leave() {
+        phase = .idle
     }
 
     private func start(_ ticket: FightTicketPayload, reveal: RevealState) {
         do {
-            phase = .fighting(try FightSession(ticket: ticket, revealState: reveal))
+            phase = .fighting(try continued(ticket, reveal: reveal))
         } catch {
             phase = .failed(message(for: error))
         }
@@ -230,6 +300,7 @@ final class PhoneFightCoordinator: ObservableObject {
             return
         }
         phase = .fighting(session)
+        finished?.save(FinishedFight(fightID: session.fightID, plays: session.state.plays))
         if session.isOver {
             Task { await submit(session) }
         }
@@ -248,9 +319,23 @@ final class PhoneFightCoordinator: ObservableObject {
             let result = try await client().submitFight(
                 fightID: session.fightID, plays: request.plays, fingerprint: request.fingerprint
             )
+            // Left while it was being sent, what is kept is now another player's.
+            guard case .submitting = phase else { return }
+            finished?.clear()
             phase = .ended(session, result)
         } catch {
+            guard case .submitting = phase else { return }
+            if Self.isFinal(error) { finished?.clear() }
             phase = .submitFailed(session, message(for: error))
+        }
+    }
+
+    /// The server has read this fight and will never take it, so it is not sent for ever.
+    private static func isFinal(_ error: any Error) -> Bool {
+        if error is FightNotRecorded { return true }
+        return switch error as? SkillsAPIError {
+        case .conflict?, .replayMismatch?, .fightRetired?, .server(status: 404)?: true
+        default: false
         }
     }
 

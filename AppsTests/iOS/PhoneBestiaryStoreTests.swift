@@ -8,7 +8,7 @@ import Testing
 struct PhoneBestiaryStoreTests {
     private static let met = Compendium.build(records: [
         SpeciesRecordCounts(speciesID: "moor_bandit", fought: 2, killed: 1, killedYou: 0, dropsSeen: [])
-    ], walkedRegionIDs: ["lowlands"])
+    ], walkedBiomes: ["lowland_moor"])
 
     private let root = FileManager.default.temporaryDirectory.appendingPathComponent("bestiary-\(UUID().uuidString)")
 

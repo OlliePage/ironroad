@@ -2,8 +2,8 @@ import IronroadCore
 import SwiftUI
 
 /// The third section of Log > Collections: a place for every creature, then
-/// the former selves beaten and the lands walked so far. A creature not yet met
-/// is a dark shape that does not open.
+/// every meeting with a former self and the lands walked so far. A creature
+/// never fought is a dark shape that does not open.
 struct PhoneBestiarySection: View {
     let store: PhoneBestiaryStore
     let open: (BestiaryPresentation.Card) -> Void
@@ -60,7 +60,7 @@ private struct PhoneCreatureCard: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
                 .background(IronroadStyle.inset.opacity(0.7), in: RoundedRectangle(cornerRadius: 4))
-            Text(slot.card?.name ?? "??")
+            Text(slot.card?.name ?? slot.walkedPast ?? "??")
                 .font(IronroadStyle.gameFont(size: 14))
                 .foregroundStyle(isMet ? IronroadStyle.figure : IronroadStyle.muted)
                 .multilineTextAlignment(.center)
@@ -76,7 +76,7 @@ private struct PhoneCreatureCard: View {
     }
 }
 
-/// What stands under the creatures: a line for each former self beaten, then
+/// What stands under the creatures: the score with the former selves met, then
 /// each kind of land walked and what it follows. Neither is there before its
 /// first, so that nothing says there are any to find.
 struct PhoneBestiaryNotes: View {

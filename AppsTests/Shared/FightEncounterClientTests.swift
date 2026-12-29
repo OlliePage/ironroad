@@ -50,6 +50,13 @@ struct FightEncounterClientTests {
         #expect(try await makeClient(stub).openFight(speciesID: "anvil") == .bossDefeated)
     }
 
+    @Test("A 404 when opening is a creature that is not there to fight")
+    func openFightReadsWhatWasNotMet() async throws {
+        let stub = FightServerStub()
+        await stub.reply("POST", "/api/fights", status: 404)
+        #expect(try await makeClient(stub).openFight(speciesID: "reeve", leg: 7) == .notMet)
+    }
+
     @Test("The open encounter is read with the write key; 404 is nothing open; other failures still throw")
     func openEncounterReadsNotFoundAsNothing() async throws {
         let stub = FightServerStub()

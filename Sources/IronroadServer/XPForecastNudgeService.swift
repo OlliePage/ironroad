@@ -86,7 +86,9 @@ public struct XPForecastNudgePlanner: Sendable {
            let week = calendar.week(containing: now).first, let weekLast = calendar.week(containing: now).last {
             let trained = try await forecast(yesterday.start, tomorrow).actualDays
                 .contains { $0.day == XPForecastNudges.dayString(yesterday) }
-            if !trained {
+            // Finished after midnight, its XP is today's.
+            let late = try await forecasts.store.pastSessions(from: today.start, to: now, for: user).contains { $0.planID == slipped.id }
+            if !trained, !late {
                 let weekEnd = calendar.end(of: weekLast)
                 let movedTo = XPForecastNudges.movedInstant(of: slipped.plannedAt, to: now, calendar: calendar)
                 let without = try await forecast(week.start, weekEnd)

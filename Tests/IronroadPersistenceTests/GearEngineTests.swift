@@ -138,7 +138,7 @@ private struct Player {
     }
 
     /// Loses a fight with `stacks` in the bag and Leather on.
-    func loseFight(ladder: OutfitLadder?, carrying stacks: [ItemStack]) async throws -> FightResultPayload {
+    func loseFight(carrying stacks: [ItemStack]) async throws -> FightResultPayload {
         try await database.writer.write { db in
             let leather = OutfitLadder.live.pieces(in: .early).map { (ItemStack(itemID: $0.id, quantity: 1), $0.slot?.rawValue) }
             for (stack, slot) in leather + stacks.map({ ($0, nil) }) {
@@ -146,7 +146,7 @@ private struct Player {
                                arguments: [UserID.owner.rawValue, stack.itemID.rawValue, stack.quantity, slot])
             }
         }
-        let store = SQLiteFightStore(database: database, equipment: SQLiteEquipmentStore(database: database), outfits: ladder)
+        let store = SQLiteFightStore(database: database, equipment: SQLiteEquipmentStore(database: database), outfits: .live)
         guard case .opened(let ticket) = try await store.open(
             speciesID: "reeve", levelsBySkill: SQLiteFightStoreTests.uniform(1), seed: 8, at: today, for: .owner
         ) else { throw FightNotLost() }
@@ -646,23 +646,18 @@ struct GearEngineTests {
 
     // MARK: Lost fights
 
-    @Test("A lost fight never takes an outfit piece, worn or spare, and still takes the rest")
+    @Test("A lost fight keeps the three dearest things, worn or carried, and takes the rest of the outfit off the body")
     func lostFight() async throws {
         let loot = [ItemStack(itemID: "plate_cuirass", quantity: 2), ItemStack(itemID: "stew", quantity: 5)]
         let leather = Set(OutfitLadder.live.pieces(in: .early).map(\.id))
 
-        let result = try await Player().loseFight(ladder: .live, carrying: loot)
-        #expect(result.dropped == [ItemStack(itemID: "stew", quantity: 2)])
-        #expect(result.bag.stacks.contains(loot[0]))
-        #expect(Set(result.bag.worn.map(\.itemID)) == Set(leather.map(\.rawValue)))
-
-        // Prayer and Endurance gear is as safe, and does not use up a place among the three dearest things.
-        let robes = ItemStack(itemID: "abbey_robe", quantity: 2)
-        let robed = try await Player().loseFight(ladder: .live, carrying: loot + [robes])
-        #expect(robed.dropped == result.dropped && robed.bag.stacks.contains(robes))
-
-        let engineOff = try await Player().loseFight(ladder: nil, carrying: loot)
-        #expect(!leather.isDisjoint(with: engineOff.dropped.map(\.itemID)), "with the engine off, fights work as before")
+        let result = try await Player().loseFight(carrying: loot)
+        #expect(result.kept.map(\.quantity).reduce(0, +) == CombatRules.default.keptItemsOnDeath)
+        #expect(result.kept.contains(loot[0]))
+        let fallen = leather.intersection(result.dropped.map(\.itemID))
+        #expect(fallen.count >= leather.count - 1, "one place of the three is left for all five pieces")
+        #expect(Set(result.bag.worn.map(\.itemID)) == Set(leather.subtracting(fallen).map(\.rawValue)),
+                "a piece is on the body or in the pile, never both")
     }
 
     @Test("The composed server scores with the outfits it is given, and as today without them", arguments: [true, false])

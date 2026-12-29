@@ -1,3 +1,4 @@
+import Foundation
 import IronroadCore
 
 /// What the bestiary shows: a slot for every creature and, for each one met, a
@@ -11,7 +12,7 @@ public struct BestiaryPresentation: Sendable, Equatable {
     public struct InvalidPayload: Error, Equatable {}
 
     public static let title = "Bestiary"
-    /// Over the lines for the former selves beaten.
+    /// Over the score with the former selves met, and a line for each.
     public static let formerSelvesTitle = "Your former selves"
     private static let unknown = "?"
 
@@ -24,14 +25,19 @@ public struct BestiaryPresentation: Sendable, Equatable {
         /// does not open, and neither what is beside it nor where it stands
         /// says more, not even that it is a boss.
         public let card: Card?
+        /// "Walked past 3", in place of the name of a creature seen on the road
+        /// and never fought. Nil once it has a card, which counts them itself.
+        public let walkedPast: String?
 
         init(_ record: SpeciesRecordPayload, winsNeeded: Int) {
             id = record.speciesID
             art = record.art
             card = record.card.map { Card(record, $0, winsNeeded: winsNeeded) }
+            let passed = record.walkedPast ?? 0
+            walkedPast = card == nil && passed > 0 ? "\(Card.walkedPast) \(CountFormat.whole(passed))" : nil
         }
 
-        var visibleText: [String] { card?.visibleText ?? [] }
+        var visibleText: [String] { card?.visibleText ?? [walkedPast].compactMap(\.self) }
     }
 
     /// A label and what goes beside it.
@@ -61,8 +67,10 @@ public struct BestiaryPresentation: Sendable, Equatable {
         public let stats: [Fact]
         /// Nil when the server is too old to send it.
         public let maxHit: String?
-        /// Fought, beaten and knocked you out.
+        /// Won, lost, fled and walked past. The last is left out for a boss,
+        /// which nobody can walk past, and by a server too old to count it.
         public let record: [Fact]
+        static let walkedPast = "Walked past"
         /// The wins so far and how many it takes. Nil once everything is known,
         /// and always for a boss, whose first win teaches all of it.
         public let progress: String?
@@ -77,9 +85,9 @@ public struct BestiaryPresentation: Sendable, Equatable {
             traitLine = FightCopy.traitText(for: FightSession.TraitLine(card))
             stats = [Fact("Hit points", card.hitPoints), Fact("Accuracy", card.accuracy), Fact("Defence", card.defence)]
             maxHit = card.ceiling.map(FightCopy.maxHitLine)
-            self.record = [
-                Fact("Fought", record.fought), Fact("Beaten", record.killed), Fact("Knocked you out", record.killedYou)
-            ]
+            let endings = [Fact("Won", record.killed), Fact("Lost", record.killedYou), Fact("Fled", record.fled)]
+            let passed = record.isBoss ? nil : record.walkedPast.map { Fact(Self.walkedPast, $0) }
+            self.record = endings + [passed].compactMap(\.self)
             progress = known || record.isBoss
                 ? nil : "\(CountFormat.whole(record.killed)) / \(CountFormat.whole(winsNeeded)) wins to learn the rest"
             moves = card.moves.map { Move($0, known: known) }
@@ -220,9 +228,10 @@ public struct BestiaryPresentation: Sendable, Equatable {
     public static let movesTitle = "Moves"
     /// `FightGearOdds` is rolled once for each creature a walk meets.
     static let gearNote = "Armour falls only from the first one you beat on each journey."
-    /// One line for each former self beaten, the latest first. Empty until the
-    /// first, and the book then says nothing of them: they are not a slot to
-    /// fill, and meeting one is not announced.
+    /// The score between the player and who they were, then one line for each
+    /// meeting, the latest first: the losses and the ones walked past as well
+    /// as the wins. Empty until the first, and the book then says nothing of
+    /// them: they are not a slot to fill, and meeting one is not announced.
     public let formerSelves: [String]
 
     public var metCount: Int { slots.filter { $0.card != nil }.count }
@@ -259,15 +268,15 @@ public struct BestiaryPresentation: Sendable, Equatable {
         (1...1_000).contains(drop.perMille) && drop.minimum >= 1 && drop.minimum <= drop.maximum
     }
 
-    public init(payload: CompendiumPayload) throws {
+    public init(payload: CompendiumPayload, now: Date = Date(), calendar: Calendar = .current) throws {
         try Self.validate(payload)
         slots = payload.records
             .sorted { Self.place(of: $0) < Self.place(of: $1) }
             .map { Slot($0, winsNeeded: payload.killedRepeatedlyThreshold) }
         lands = payload.biomes ?? []
-        formerSelves = (payload.formerSelves ?? []).sorted { $0.beatenAt > $1.beatenAt }.map {
-            FightCopy.formerSelfMargin(totalLevel: $0.totalLevel, totalLevelNow: $0.totalLevelNow)
-        }
+        let met = payload.formerSelves ?? []
+        formerSelves = met.isEmpty ? [] : [FightCopy.formerSelfScore(met)]
+            + met.sorted { $0.date > $1.date }.map { FightCopy.formerSelfRecord($0, now: now, calendar: calendar) }
     }
 
     /// Where a creature stands in the book: a hash of its id, so it keeps one
@@ -284,7 +293,8 @@ public struct BestiaryPresentation: Sendable, Equatable {
     public static let preview = book([
         SpeciesRecordCounts(speciesID: "anvil", fought: 3, killed: 1, killedYou: 2, dropsSeen: ["iron_maul", "stew"]),
         SpeciesRecordCounts(speciesID: "moor_bandit", fought: 2, killed: 0, killedYou: 1, dropsSeen: []),
-        SpeciesRecordCounts(speciesID: "bog_zombie", fought: 4, killed: 2, killedYou: 1, dropsSeen: ["bread"]),
+        SpeciesRecordCounts(speciesID: "bog_zombie", fought: 4, killed: 2, killedYou: 1, dropsSeen: ["bread"], walkedPast: 3),
+        SpeciesRecordCounts(speciesID: "quarry_ghoul", fought: 0, killed: 0, killedYou: 0, dropsSeen: [], walkedPast: 2),
         SpeciesRecordCounts(speciesID: "fell_wolf", fought: 9, killed: 6, killedYou: 2, dropsSeen: ["quarry_blade", "stew"])
     ])
 
@@ -293,13 +303,17 @@ public struct BestiaryPresentation: Sendable, Equatable {
     /// creature's card when it is first met, after a win and fully known.
     public static func registerDisplayStrings() {
         DisplayCopyRegistry.register(context: "bestiary") {
-            let books = [0, 1, CombatRules.default.killedRepeatedlyThreshold].flatMap { won in
+            let fought = [0, 1, CombatRules.default.killedRepeatedlyThreshold].flatMap { won in
                 let counts = SpeciesRegistry.all.map {
-                    SpeciesRecordCounts(speciesID: $0.id, fought: won + 1, killed: won, killedYou: 1, dropsSeen: [])
+                    SpeciesRecordCounts(speciesID: $0.id, fought: won + 1, killed: won, killedYou: 1, dropsSeen: [],
+                                        walkedPast: 1)
                 }
                 return [book(counts), book(counts, outfits: nil)]
             }
-            let words = books.flatMap { [$0.metText] + $0.slots.flatMap(\.visibleText) }
+            let walkedPast = book(SpeciesRegistry.all.map {
+                SpeciesRecordCounts(speciesID: $0.id, fought: 0, killed: 0, killedYou: 0, dropsSeen: [], walkedPast: 1)
+            })
+            let words = (fought + [walkedPast]).flatMap { [$0.metText] + $0.slots.flatMap(\.visibleText) }
             return [title, landsTitle, movesTitle, formerSelvesTitle] + Set(words).sorted()
         }
         // A table of its own: these name skills, which the fight's words, and
@@ -312,7 +326,7 @@ public struct BestiaryPresentation: Sendable, Equatable {
     /// `Compendium.build` makes nothing `validate` rejects; the tests build
     /// every creature in every state.
     private static func book(_ counts: [SpeciesRecordCounts], outfits: OutfitLadder? = .live) -> BestiaryPresentation {
-        try! BestiaryPresentation(payload: Compendium.build(records: counts, walkedRegionIDs: ["lowlands"], outfits: outfits))
+        try! BestiaryPresentation(payload: Compendium.build(records: counts, walkedBiomes: ["lowland_moor"], outfits: outfits))
     }
 }
 

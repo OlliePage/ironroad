@@ -9,11 +9,11 @@ import Testing
 @MainActor
 @Suite("Phone fight coordinator")
 struct PhoneFightCoordinatorTests {
-    private func coordinator(_ stub: FightServerStub) -> PhoneFightCoordinator {
+    private func coordinator(_ stub: FightServerStub, finished: FinishedFightFile? = nil) -> PhoneFightCoordinator {
         PhoneFightCoordinator(makeClient: {
             SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read",
                             appWriteKey: "write", transport: { try await stub.send($0) })
-        })
+        }, finished: finished)
     }
 
     @Test("Walking on from a fresh card opens nothing on the server")
@@ -87,18 +87,84 @@ struct PhoneFightCoordinatorTests {
         #expect(await stub.requests("POST", "/fights").isEmpty, "resuming issues no seed")
     }
 
-    @Test("Later leaves the open encounter to come back on the next den")
-    func laterKeepsItOpen() async throws {
-        let stub = FightServerStub()
-        let open = FightFixtures.ticket(fightID: 11, species: "reeve", seed: 99)
+    @Test("A fight that was over when the app closed is sent at the next den, and not fought again", arguments: [
+        (503, true), (422, false),
+    ])
+    func finishedAndNotSent(status: Int, isKept: Bool) async throws {
+        let stub = FightServerStub(), open = FightFixtures.ticket(fightID: 11, species: "reeve", seed: 99)
+        let file = FinishedFightFile(defaults: try #require(UserDefaults(suiteName: "fight-\(UUID().uuidString)")), scope: { "one" })
         await stub.reply("GET", "/fights/open", status: 200, body: try APIJSONCoding.encode(open))
-        let fight = coordinator(stub)
+        await stub.reply("POST", "/fights/11/plays", status: status)
+        var fight = coordinator(stub, finished: file)
+        await fight.beginEncounter(speciesID: "reeve")
+        await fight.fight()
+        // Doing nothing at all is soon the end of it.
+        while case .fighting(let now) = fight.phase, !now.isOver { fight.endTurn() }
+        for _ in 0 ..< 1_000 {
+            if case .submitFailed = fight.phase { break }
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        guard case .submitFailed(let over, _) = fight.phase else { Issue.record("\(fight.phase)"); return }
+        #expect((file.load()?.fightID == 11) == isKept)
 
+        // The app is opened again, and the server is there.
+        let result = FightResultPayload(fightID: 11, outcome: .knockedOut, turns: over.turn, fingerprint: "a", kept: [], dropped: [],
+                                        bag: .init(stacks: [], worn: [], coins: 0))
+        let next = FightServerStub()
+        await next.reply("GET", "/fights/open", status: 200, body: try APIJSONCoding.encode(open))
+        await next.reply("POST", "/fights/11/plays", status: 200, body: try APIJSONCoding.encode(result))
+        fight = coordinator(next, finished: file)
         await fight.beginEncounter(speciesID: "moor_bandit")
-        fight.cancelEncounter()
-        #expect(fight.phase == .idle)
-        await fight.beginEncounter(speciesID: "anvil")
+        #expect(fight.phase == (isKept ? .ended(over, result) : .encounter(.resuming(open), .undiscovered)))
+        #expect(file.load() == nil)
+        let first = await stub.requests("POST", "/fights/11/plays").map(\.httpBody)
+        #expect(await next.requests("POST", "/fights/11/plays").map(\.httpBody) == (isKept ? first : []))
+    }
+
+    @Test("A fight left open is brought up by the road, cannot be walked away from, and goes on at the turn it was left")
+    func anOpenFightGoesOnWhereItWasLeft() async throws {
+        let stub = FightServerStub(), open = FightFixtures.ticket(fightID: 11, species: "moor_bandit", seed: 99)
+        let file = FinishedFightFile(defaults: try #require(UserDefaults(suiteName: "fight-\(UUID().uuidString)")), scope: { "one" })
+        await stub.reply("GET", "/fights/open", status: 200, body: try APIJSONCoding.encode(open))
+        let road = JourneyOpenFightPayload(speciesID: "moor_bandit", leg: 7)
+        var fight = coordinator(stub, finished: file)
+        await fight.resume(road)
         #expect(fight.phase == .encounter(.resuming(open), .undiscovered))
+        fight.cancelEncounter()
+        #expect(fight.phase == .encounter(.resuming(open), .undiscovered), "it ends by a win, a loss or a Flee")
+        await fight.fight()
+        fight.endTurn()
+        guard case .fighting(let left) = fight.phase, !left.state.isOver else { Issue.record("\(fight.phase)"); return }
+        #expect(!left.state.plays.isEmpty)
+
+        // The app is closed and opened again.
+        fight = coordinator(stub, finished: file)
+        await fight.resume(road)
+        await fight.fight()
+        #expect(fight.phase == .fighting(left), "closing the app gives back no turn")
+
+        fight.leave()
+        #expect(fight.phase == .idle, "somebody else has signed in")
+    }
+
+    @Test("A fight the road thought open and that has ended leaves nothing on the screen")
+    func endedMeanwhile() async throws {
+        let stub = FightServerStub()
+        await stub.reply("GET", "/fights/open", status: 404)
+        let fight = coordinator(stub)
+        await fight.resume(JourneyOpenFightPayload(speciesID: "reeve", leg: 7))
+        #expect(fight.phase == .idle)
+    }
+
+    @Test("A 404 at Fight says that nothing waits there any more")
+    func whatHasGoneSaysSo() async throws {
+        let stub = FightServerStub()
+        await stub.reply("GET", "/fights/preview/moor_bandit", status: 200,
+                         body: try APIJSONCoding.encode(FightFixtures.preview(species: "moor_bandit")))
+        let fight = coordinator(stub)
+        await fight.beginEncounter(speciesID: "moor_bandit", leg: 7)
+        await fight.fight()
+        #expect(fight.phase == .failed("It is not on the road any more."))
     }
 
     @Test("A 409 at Fight shows the encounter that is open instead")
