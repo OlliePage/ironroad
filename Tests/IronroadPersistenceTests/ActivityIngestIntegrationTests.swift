@@ -190,7 +190,8 @@ struct ActivityIngestIntegrationTests {
                                      arguments: ["activity-hevy-\(workout.id!)-%"]) ?? 0)
             }
             #expect(multiplier == (energyCounts ? 0.75 : 1) && (memory > 0) == energyCounts, "\(memory)")
-            let namesLevels = title == "Level up!" || title.hasSuffix("levels gained!")
+            // A level that had faded is won back, and one never held before is gained.
+            let namesLevels = ["Level up!", " gained", " won back", "Back to level "].contains { title.contains($0) }
             #expect(namesLevels == levelsRise, "\(title): \(body)")
             // The row forges Kinetics of its own, before the workout does.
             let (own, inside) = try await database.writer.read { db in

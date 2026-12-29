@@ -3790,6 +3790,23 @@
       "updated": "2026-09-02"
     },
     {
+      "id": "pl-v59-last-mends",
+      "area": "platform",
+      "title": "Version 59's last two tests",
+      "status": "branch",
+      "size": "S",
+      "summary": "One test names the file that deletes a workout among those that record what is worn. One knows the words for levels won back.",
+      "depends": [
+        "pl-delete-one-workout"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/756"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Tests only: players receive nothing from it.",
+      "branch": "claude/pl-v59-mends"
+    },
+    {
       "id": "pl-notification-scoping",
       "area": "platform",
       "title": "Scope the five notification stores",
@@ -3806,6 +3823,25 @@
         "Tests/IronroadPersistenceTests/MultiUserScopingTests.swift"
       ],
       "updated": "2026-12-22"
+    },
+    {
+      "id": "pl-one-xp-figure",
+      "area": "platform",
+      "title": "Rehearse with the body mass the copy was scored with",
+      "status": "branch",
+      "size": "S",
+      "summary": "On a copy, GET /skills gave two totals because the boot check set a made-up body mass of 80. It now takes the one the copy's own workouts recorded, so both totals agree. The live server never had the fault.",
+      "depends": [
+        "pl-delete-one-workout"
+      ],
+      "evidence": [
+        "Sources/IronroadPersistence/SQLiteProjectedSessionDrops.swift",
+        "Tests/IronroadPersistenceTests/WorkoutDeletionTests.swift",
+        "scripts/snapshot_rehearsal.py"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "A release tool: players receive nothing from it.",
+      "branch": "claude/pl-one-xp-figure"
     },
     {
       "id": "pl-accounts",

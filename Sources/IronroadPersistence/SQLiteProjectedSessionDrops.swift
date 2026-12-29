@@ -17,8 +17,9 @@ enum SQLiteProjectedSessionDropError: Error, Equatable {
 /// legacy input, not zero. Opened bundles and completed clue rewards are world
 /// state; a clue contribution can share a physical row with an ordinary win.
 /// `outfitFind` is the piece this replay says the workout found, if any: its
-/// roll is saved with the scoring input and already judged.
-func reconcileUnopenedSessionDrops(workoutID: String, baseWorkoutXP: Double?, outfitFind: SessionDropRoll? = nil,
+/// roll is saved with the scoring input and already judged. A deleted workout
+/// loses what it still holds and is given no rolls.
+func reconcileUnopenedSessionDrops(workoutID: String, baseWorkoutXP: Double?, isDeleted: Bool = false, outfitFind: SessionDropRoll? = nil,
                                    occurredAt: Date, in db: Database, for user: UserID) throws {
     guard try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM workout_log WHERE user_id = ? AND workout_id = ?)",
                             arguments: [user.rawValue, workoutID]) == true else {
@@ -147,7 +148,7 @@ func reconcileUnopenedSessionDrops(workoutID: String, baseWorkoutXP: Double?, ou
     // Every recoverable-data check precedes every mutation. The caller owns
     // rollback of these rows together with its XP, replay audit and source edit.
     try Task.checkCancellation()
-    if storedRolls.isEmpty {
+    if storedRolls.isEmpty, !isDeleted {
         try writeSessionDropRolls(unitRolls, tableVersion: table.version, workoutID: workoutID, to: db, for: user)
     }
     for row in rows {
