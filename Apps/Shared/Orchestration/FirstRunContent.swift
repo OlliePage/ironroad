@@ -145,7 +145,7 @@ public enum FirstRunCopy {
     public static let restAgain = "Again"
 
     public static let signInTitle = "Save your progress"
-    public static let signInLine = "We never ask for your name or email."
+    public static let signInLine = "Apple does not pass on your name or email."
     public static let privacy = "Privacy policy"
     public static let setupCode = "I have a setup code"
 

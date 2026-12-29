@@ -100,7 +100,6 @@ struct PhoneFirstRunReviewScreen: View {
                     isConnected = true
                     return .letIn
                 },
-                privacyPolicy: URL(string: "https://ironroad.invalid/privacy"),
                 saveWeight: { _ in nil },
                 connectHevy: { [self] _ in
                     hasHevy = true

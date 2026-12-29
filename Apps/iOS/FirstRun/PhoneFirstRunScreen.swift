@@ -76,7 +76,7 @@ struct PhoneFirstRunScreen: View {
         case .levelUp: FirstRunLiftPage(lift: $progress.lift, next: next)
         case .loot: FirstRunLootPage(next: next)
         case .rest: FirstRunRestPage(hasSlept: $progress.hasSlept, next: next)
-        case .signIn: FirstRunSignInPage(privacyPolicy: services.privacyPolicy, signIn: signIn, useCode: { flow.leaveForConnection() })
+        case .signIn: FirstRunSignInPage(signIn: signIn, useCode: { flow.leaveForConnection() })
         case .waiting: FirstRunWaitingPage(words: words, signIn: signIn, useCode: { flow.leaveForConnection() })
         case .weight: FirstRunWeightPage(weight: $progress.weight, save: services.saveWeight, next: next)
         case .hevy:

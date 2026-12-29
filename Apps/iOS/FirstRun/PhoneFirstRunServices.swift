@@ -22,9 +22,6 @@ struct FirstRunServices {
     /// The words a phone that is already waiting was given.
     var waitingWords: () -> [String]?
     var signIn: () async -> FirstRunSignInResult
-    /// Where the privacy policy is on the web. With no address there is no
-    /// link, rather than one that opens nothing.
-    var privacyPolicy: URL?
     /// Nil when the weight is recorded or safely queued; otherwise what to say.
     var saveWeight: (Double) async -> String?
     var connectHevy: (String) async -> FirstRunHevyResult
@@ -74,7 +71,6 @@ extension FirstRunServices {
                 }
                 return result
             },
-            privacyPolicy: nil,
             saveWeight: { await saveWeight($0, in: bodyMass) },
             connectHevy: { _ in .refused },
             copiedKey: { nil },
