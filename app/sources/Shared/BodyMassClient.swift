@@ -14,7 +14,7 @@ enum BodyMassClientError: Error, LocalizedError, Equatable {
         case .invalidConfiguration: "Check the saved server connection in Settings."
         case .invalidInput: "Enter a weight from 40 to 250 kg and a valid measurement date."
         case .neverGiven: "No weight has been recorded yet."
-        case .unauthorised: "The server rejected this connection. Check the saved keys in Settings."
+        case .unauthorised: ConnectionCopy.notSignedIn
         case .unavailable: "Recorded weight is unavailable. Try again later."
         case .conflict: "This reading ID is already used by a different measurement."
         case .rejected: "The server could not accept this reading. Check the measurement and try again."

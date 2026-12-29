@@ -53,7 +53,7 @@ public enum ConnectionCopy {
                                     signOut, signOutHint, joinAsNew, signInEndedOnWatch,
                                     deleteAccount, deleteTitle, deleteHint, deleteAction, deleted, deletedAtApple,
                                     signInHintOnWatch, signOutHintOnWatch, keepsToItsOwnSignIn, signInTestWorld,
-                                    promptTitle, promptAction]
+                                    promptTitle, promptAction, notSignedIn, notSignedInOnWatch]
 
     public static func signInReplaceHint(on device: String) -> String {
         "Someone else plays on this \(device) now. Their progress stays safe on the server."
@@ -97,6 +97,11 @@ public enum ConnectionCopy {
 
     /// What a page says before there is a connection, on any device.
     public static let notConnected = "Ironroad isn't connected yet. Sign in with Apple in Settings → Connection."
+
+    /// The server knows nobody by what this device sent: it never signed in, or
+    /// it is still on the shared keys, which have gone.
+    public static let notSignedIn = "You're not signed in. Sign in with Apple in Settings → Connection."
+    public static let notSignedInOnWatch = "You're not signed in. Sign in with Apple here, or on your iPhone."
 
     public static func needsFullAccess(to action: String) -> String {
         "To \(action), sign in with Apple in Settings → Connection."

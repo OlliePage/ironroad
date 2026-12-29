@@ -102,7 +102,7 @@ struct WatchSettingsScreen: View {
     }
     private var serverStatus: String {
         if source.isLoading { return "Checking…" }
-        if source.failure == .unauthorized { return "Key rejected" }
+        if source.failure == .unauthorized { return "Not signed in" }
         if source.failure != nil { return "Unavailable" }
         return source.lastSuccessfulUpdate == nil ? "Not checked" : "Last read succeeded"
     }

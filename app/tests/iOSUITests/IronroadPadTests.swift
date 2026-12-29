@@ -191,7 +191,7 @@ final class IronroadPadTests: XCTestCase {
         try server.connect(app, in: self)
         turn(.landscapeLeft)
         tap("phone.navigation.train")
-        app.routineRow("r-legs-a").tap()
+        app.tickRoutine("r-legs-a")
         tap("chooser.press")
         see(element("train.workout"), "START did not open the workout")
 
