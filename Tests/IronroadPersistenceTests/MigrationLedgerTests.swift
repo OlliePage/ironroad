@@ -115,7 +115,9 @@ struct MigrationLedgerTests {
         "v98-workout-sources",
         "v99-train-routine",
         "v100-own-exercise",
-        "v101-routine-library"
+        "v101-routine-library",
+        "v107-kinetics-ledger",
+        "v116-gear-wear"
     ]
 
     @Test func energyChecksMigrationPreservesPopulatedV70() throws {

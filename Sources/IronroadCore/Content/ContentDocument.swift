@@ -124,13 +124,18 @@ public struct ItemRow: Codable, Sendable, Equatable {
     public var examine: String?
     /// Blank when nobody has recorded one (`ItemRarity`).
     public var rarity: String?
+    /// What the shop pays for one, in thousandths of a Kinetic. Blank when
+    /// nobody has priced it, and then it is never sold, bought or stocked
+    /// (`KineticsPrices`).
+    public var sellThousandths: Int64?
 
     public init(id: String, position: Int, name: String, kind: String, slot: String? = nil,
                 requirementSkill: String? = nil, requirementLevel: Int? = nil, setID: String? = nil,
                 defence: Int = 0, heals: Int = 0, potion: String? = nil, potionPercent: Int = 0,
                 sellPrice: Int, ledgerSide: Bool = false, twoHanded: Bool = false, soldInShop: Bool = true,
                 assetName: String, damageSkills: String? = nil, logGroup: String? = nil,
-                logWhenFound: Bool = false, examine: String? = nil, rarity: String? = nil) {
+                logWhenFound: Bool = false, examine: String? = nil, rarity: String? = nil,
+                sellThousandths: Int64? = nil) {
         self.id = id
         self.position = position
         self.name = name
@@ -153,6 +158,7 @@ public struct ItemRow: Codable, Sendable, Equatable {
         self.logWhenFound = logWhenFound
         self.examine = examine
         self.rarity = rarity
+        self.sellThousandths = sellThousandths
     }
 
     /// Written out only for `log_when_found`: a row compiled before that
@@ -182,6 +188,7 @@ public struct ItemRow: Codable, Sendable, Equatable {
         logWhenFound = try container.decodeIfPresent(Bool.self, forKey: .logWhenFound) ?? false
         examine = try container.decodeIfPresent(String.self, forKey: .examine)
         rarity = try container.decodeIfPresent(String.self, forKey: .rarity)
+        sellThousandths = try container.decodeIfPresent(Int64.self, forKey: .sellThousandths)
     }
 }
 

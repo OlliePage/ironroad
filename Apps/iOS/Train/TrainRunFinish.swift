@@ -371,6 +371,13 @@ struct TrainRunFinish: View {
                 ScrollView {
                     skills(frame, sizes).padding(.horizontal, sizes.side)
                         .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(Self.space)).minY }) { skillsTop = $0 }
+                    if let frame, let pour {
+                        BrokenGearPanel(items: pour.outcome.brokenGear, picture: isPad ? 80 : 64, size: isPad ? 26 : 22)
+                            .padding(.horizontal, sizes.side)
+                            .padding(.top, 12)
+                            .opacity(frame.isFinished ? 1 : 0)
+                            .animation(moment == nil ? .easeOut(duration: 0.25) : nil, value: frame.isFinished)
+                    }
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)

@@ -439,6 +439,32 @@ struct GearEngineTests {
         #expect(try await player.chest("w").isEmpty)
     }
 
+    // MARK: Wear
+
+    @Test("A lift wears the real outfit it was paid for, once, and a run or a deleted lift does not")
+    func wearsOut() async throws {
+        let player = try await Player()
+        try await player.database.writer.write { db in
+            for piece in OutfitLadder.live.pieces(in: .early) {
+                try db.execute(sql: "INSERT INTO bag_item (user_id, item_id, quantity, worn_slot, updated_at) VALUES ('owner', ?, 1, ?, 0)",
+                               arguments: [piece.id.rawValue, piece.slot?.rawValue])
+            }
+        }
+        func uses() async throws -> [Int] {
+            try await player.database.writer.read { Array(try readGearUses(in: $0, for: .owner).values) }
+        }
+        try await player.run(ladder: .live, at: today.addingTimeInterval(-7_200))
+        #expect(try await uses().isEmpty)
+        let lift = workout("w")
+        try await player.finish(lift, ladder: .live)
+        #expect(try await uses() == [1, 1, 1, 1, 1])
+        try await player.edit(lift, ladder: .live)
+        try await player.replay()
+        #expect(try await uses() == [1, 1, 1, 1, 1])
+        try await player.delete(lift)
+        #expect(try await uses().isEmpty)
+    }
+
     // MARK: Edits, deletions and replays
 
     @Test("An edit keeps the outfit and the roll the workout arrived with, and dresses an added exercise the same", arguments: [true, false])
@@ -655,6 +681,11 @@ struct GearEngineTests {
         #expect(result.dropped == [ItemStack(itemID: "stew", quantity: 2)])
         #expect(result.bag.stacks.contains(loot[0]))
         #expect(Set(result.bag.worn.map(\.itemID)) == Set(leather.map(\.rawValue)))
+
+        // Prayer and Endurance gear is as safe, and does not use up a place among the three dearest things.
+        let robes = ItemStack(itemID: "abbey_robe", quantity: 2)
+        let robed = try await Player().loseFight(ladder: .live, carrying: loot + [robes])
+        #expect(robed.dropped == result.dropped && robed.bag.stacks.contains(robes))
 
         let engineOff = try await Player().loseFight(ladder: nil, carrying: loot)
         #expect(!leather.isDisjoint(with: engineOff.dropped.map(\.itemID)), "with the engine off, fights work as before")

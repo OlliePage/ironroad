@@ -11,6 +11,10 @@ struct PhoneEquipmentScreen: View {
     var bagWorn: [WornSlot: ItemID] = [:]
     /// What the server says the worn outfit multiplies lifting XP by.
     var liftingXPMultiplier: Double?
+    /// What it says the worn Prayer and Endurance gear raises.
+    var skillGear: [SkillGearBoost]?
+    /// How far the held gear has worn.
+    var gear: GearPayload?
     var bagIsUpdating = false
     /// Takes the bag's piece off `slot`; the sentence to show when the server refused, else nil.
     var onTakeOff: @MainActor (WornSlot) async -> String? = { _ in nil }
@@ -18,7 +22,7 @@ struct PhoneEquipmentScreen: View {
     @KitKept(\.takeOffNotice) private var takeOffNotice
 
     private var loadout: WornLoadout {
-        WornLoadout(equipment: viewModel.state, bagWorn: bagWorn, liftingXPMultiplier: liftingXPMultiplier)
+        WornLoadout(equipment: viewModel.state, bagWorn: bagWorn, liftingXPMultiplier: liftingXPMultiplier, skillGear: skillGear)
     }
 
     var body: some View {
@@ -52,6 +56,7 @@ struct PhoneEquipmentScreen: View {
                                 blockedByWeaponName: slot == .shield
                                     ? PhoneShieldSlotBlock.blockingWeaponName(loadout: loadout)
                                     : nil,
+                                left: slot.core.flatMap { loadout.bySlot[$0] }.flatMap { GearWear.left($0.itemID, in: gear) },
                                 isUpdating: viewModel.isUpdating || bagIsUpdating,
                                 onTakeOff: { occupant in takeOff(occupant, from: slot) }
                             )
@@ -123,10 +128,14 @@ struct PhoneEquipmentScreen: View {
 struct PhoneInventoryItemDetail: View {
     @ObservedObject var viewModel: PhoneEquipmentViewModel
     let copyID: String
+    let bag: InventoryBag
     var body: some View {
         ScrollView {
             if let item = viewModel.item(copyID: copyID) {
-                PhoneEquipmentItemPanel(item: item)
+                let itemID = ItemID(rawValue: item.item.id.rawValue)
+                PhoneEquipmentItemPanel(item: item, left: GearWear.left(itemID, in: bag.gear))
+                    .padding(8)
+                GearRepairPanel(bag: bag, itemID: itemID)
                     .padding(8)
             }
             if SkillsAPIError.isNotConfiguredMessage(viewModel.errorMessage) {
@@ -474,6 +483,8 @@ struct PhoneWornSlotCard: View {
     let slot: PhoneWornSlot
     let occupant: WornLoadout.Occupant?
     var blockedByWeaponName: String? = nil
+    /// What the piece has left, drawn on it.
+    var left: Int? = nil
     var isUpdating: Bool = false
     /// How far the piece, and the grey picture of an empty place, stand in from the socket's edge.
     var pieceInset: CGFloat = 4
@@ -526,6 +537,7 @@ struct PhoneWornSlotCard: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .gearLeft(occupant == nil ? nil : left, size: 13)
         .equipmentSlotSurface(seed: slot.seed)
         .overlay {
             if isBlocked {
@@ -657,6 +669,7 @@ private struct PhoneEquipmentCarvedRule: View {
 
 private struct PhoneEquipmentItemPanel: View {
     let item: OwnedEquipmentItemPayload
+    let left: Int?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -664,11 +677,12 @@ private struct PhoneEquipmentItemPanel: View {
                 .resizable()
                 .renderingMode(.original)
                 .scaledToFit()
+                .gearLeft(left, size: 0)
                 .frame(width: 82, height: 82)
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    Text(item.item.name.uppercased())
+                    Text(PhoneBagItemDetail.title(ItemID(rawValue: item.item.id.rawValue), left: left).uppercased())
                         .font(IronroadStyle.gameFont(size: 16))
                         .foregroundStyle(IronroadStyle.figure)
                         .lineLimit(2)

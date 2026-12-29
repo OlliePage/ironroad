@@ -136,6 +136,7 @@ struct WatchDoneButton: View {
 /// The workout paid: its bars fill one skill at a time, and a level is told
 /// here for the first time.
 struct WatchSavedScreen: View {
+    private static let brokenID = "broken"
     let outcome: WorkoutOutcomePayload
     let plan: WorkoutPourPlan
     let since: Date
@@ -158,6 +159,11 @@ struct WatchSavedScreen: View {
                 ScrollView {
                     VStack(spacing: scale(8)) {
                         ForEach(frame.rows, id: \.skill) { row in line(row, scale).id(row.skill) }
+                        if frame.isFinished {
+                            BrokenGearPanel(items: outcome.brokenGear, picture: scale(40), size: scale(17))
+                                .frame(width: scale(180))
+                                .id(Self.brokenID)
+                        }
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.bottom, scale(6))
@@ -165,6 +171,11 @@ struct WatchSavedScreen: View {
                 .scrollIndicators(.hidden)
                 .onChange(of: frame.pouring) { _, skill in
                     if let skill { withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(skill) } }
+                }
+                // What broke is told on the page, and not left below its edge.
+                .onChange(of: frame.isFinished, initial: true) { _, isFinished in
+                    guard isFinished, !outcome.brokenGear.isEmpty else { return }
+                    withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(Self.brokenID, anchor: .bottom) }
                 }
             }
             // Between the total and Done, so that neither has a row beneath it.

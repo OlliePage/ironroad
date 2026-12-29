@@ -100,21 +100,32 @@ public struct BagPayload: Codable, Sendable, Equatable {
     /// What the worn outfit multiplies lifting XP by right now: 1 with none on,
     /// nil from a server that does not count outfits.
     public let liftingXPMultiplier: Double?
+    /// What the worn Prayer and Endurance gear raises right now: empty with
+    /// none on, nil from a server that does not count it.
+    public let skillGear: [SkillGearBoost]?
     /// Drinks taken but not used by a workout yet. Sent only beside
     /// `mixingAvailable`, because one switch holds both.
     public let waitingDrinks: [ItemID]
+    /// The held pieces that have worn below 100. Nil when none has, and from a
+    /// server that predates wear.
+    public let gear: GearPayload?
 
     public init(stacks: [ItemStack], worn: [WornItemPayload], coins: Int, mixingAvailable: Bool = false,
-                liftingXPMultiplier: Double? = nil, waitingDrinks: [ItemID] = []) {
+                liftingXPMultiplier: Double? = nil, skillGear: [SkillGearBoost]? = nil, waitingDrinks: [ItemID] = [],
+                gear: GearPayload? = nil) {
         self.stacks = stacks
         self.worn = worn
         self.coins = coins
         self.mixingAvailable = mixingAvailable
         self.liftingXPMultiplier = liftingXPMultiplier
+        self.skillGear = skillGear
         self.waitingDrinks = waitingDrinks
+        self.gear = gear
     }
 
-    private enum CodingKeys: String, CodingKey { case stacks, worn, coins, mixingAvailable, liftingXPMultiplier, waitingDrinks }
+    private enum CodingKeys: String, CodingKey {
+        case stacks, worn, coins, mixingAvailable, liftingXPMultiplier, skillGear, waitingDrinks, gear
+    }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         stacks = try c.decode([ItemStack].self, forKey: .stacks)
@@ -122,7 +133,9 @@ public struct BagPayload: Codable, Sendable, Equatable {
         coins = try c.decode(Int.self, forKey: .coins)
         mixingAvailable = try c.decodeIfPresent(Bool.self, forKey: .mixingAvailable) ?? false
         liftingXPMultiplier = try c.decodeIfPresent(Double.self, forKey: .liftingXPMultiplier)
+        skillGear = try c.decodeIfPresent([SkillGearBoost].self, forKey: .skillGear)
         waitingDrinks = try c.decodeIfPresent([ItemID].self, forKey: .waitingDrinks) ?? []
+        gear = try c.decodeIfPresent(GearPayload.self, forKey: .gear)
     }
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -135,14 +148,20 @@ public struct BagPayload: Codable, Sendable, Equatable {
             if !waitingDrinks.isEmpty { try c.encode(waitingDrinks, forKey: .waitingDrinks) }
         }
         try c.encodeIfPresent(liftingXPMultiplier, forKey: .liftingXPMultiplier)
+        try c.encodeIfPresent(skillGear, forKey: .skillGear)
+        try c.encodeIfPresent(gear, forKey: .gear)
     }
     public func withMixingAvailable(_ available: Bool) -> Self {
         Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: available, liftingXPMultiplier: liftingXPMultiplier,
-             waitingDrinks: waitingDrinks)
+             skillGear: skillGear, waitingDrinks: waitingDrinks, gear: gear)
     }
     public func withLiftingXPMultiplier(_ multiplier: Double?) -> Self {
         Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: mixingAvailable, liftingXPMultiplier: multiplier,
-             waitingDrinks: waitingDrinks)
+             skillGear: skillGear, waitingDrinks: waitingDrinks, gear: gear)
+    }
+    public func withSkillGear(_ boosts: [SkillGearBoost]?) -> Self {
+        Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: mixingAvailable, liftingXPMultiplier: liftingXPMultiplier,
+             skillGear: boosts, waitingDrinks: waitingDrinks, gear: gear)
     }
 
     /// What is worn, slot by slot. An entry naming a slot this build does not
@@ -191,10 +210,12 @@ public struct FightResultPayload: Codable, Sendable, Equatable {
     public let kept: [ItemStack]
     public let dropped: [ItemStack]
     public let bag: BagPayload
+    /// The gear this fight wore to 0, now off the body. Nil when none broke.
+    public let broken: [ItemID]?
 
     public init(
         fightID: Int64, outcome: FightOutcome, turns: Int, fingerprint: String,
-        kept: [ItemStack], dropped: [ItemStack], bag: BagPayload
+        kept: [ItemStack], dropped: [ItemStack], bag: BagPayload, broken: [ItemID]? = nil
     ) {
         self.fightID = fightID
         self.outcome = outcome
@@ -203,6 +224,7 @@ public struct FightResultPayload: Codable, Sendable, Equatable {
         self.kept = kept
         self.dropped = dropped
         self.bag = bag
+        self.broken = broken
     }
 }
 
