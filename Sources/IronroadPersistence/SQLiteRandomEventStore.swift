@@ -104,11 +104,19 @@ public struct SQLiteRandomEventStore: RandomEventStore {
                       event.departsAt.map({ date < $0 }) ?? true else { return false }
                 return visible(event)
             }
-            let departed = payloads.filter { event in event.hasDeparted(at: date) && visible(event) }
+            var departed: [RandomEventPayload] = []
+            var past: [RandomEventPastVisit] = []
+            for event in payloads where visible(event) && (event.completedAt != nil || event.hasDeparted(at: date)) {
+                let best = try bestAttempt(during: event, in: db, for: user)
+                let visit = event.reaching(best.reached)
+                if visit.completedAt == nil { departed.append(visit) }
+                if let kept = RandomEventPastVisit(visit, reachedMinutes: best.minutes, at: date) { past.append(kept) }
+            }
             return RandomEventsPayload(enabled: judged[.roadwarden] != nil, active: active,
                 completed: payloads.filter { $0.completedAt != nil }, departed: departed, serverNow: date,
                 liftingEnabled: liftingVisitorsEnabled, healthVisitors: healthVisitorsEnabled
-                    ? Dictionary(uniqueKeysWithValues: RandomEventVisitors.healthMinutes.map { ($0, judged[$0] != nil) }) : nil)
+                    ? Dictionary(uniqueKeysWithValues: RandomEventVisitors.healthMinutes.map { ($0, judged[$0] != nil) }) : nil,
+                records: RandomEventVisitorRecord.all(in: past))
         }
     }
 
@@ -315,15 +323,107 @@ private func outingMinutes(claimedBy request: RandomEventCompletionRequest,
         let endedAt: Double = outing["occurred_at"], startedAt: Double = outing["window_start"]
         guard withinSameOutingSeconds(Date(timeIntervalSince1970: endedAt), request.endedAt),
               withinSameOutingSeconds(Date(timeIntervalSince1970: startedAt), request.startedAt) else { continue }
-        let paid = try Row.fetchAll(db, sql: "SELECT skill, base_xp FROM activity_award_skill WHERE user_id = ? AND activity_id = ?",
-                                    arguments: [user.rawValue, outing["activity_id"] as String])
-            .reduce(into: [Skill: Double]()) { paid, row in
-                if let skill = Skill(rawValue: row["skill"] as String) { paid[skill] = row["base_xp"] }
-            }
+        let paid = try skillsPaid(byActivity: outing["activity_id"], in: db, for: user)
         guard let skill = RandomEventOuting.mainSkill(paying: paid) else { continue }
         return RecordedSitting(skill: skill, startedAt: startedAt, endedAt: endedAt, seconds: outing["seconds"])
     }
     return nil
+}
+
+private func skillsPaid(byActivity activityID: String, in db: Database, for user: UserID) throws -> [Skill: Double] {
+    try Row.fetchAll(db, sql: "SELECT skill, base_xp FROM activity_award_skill WHERE user_id = ? AND activity_id = ?",
+                     arguments: [user.rawValue, activityID])
+        .reduce(into: [Skill: Double]()) { paid, row in
+            if let skill = Skill(rawValue: row["skill"] as String) { paid[skill] = row["base_xp"] }
+        }
+}
+
+/// The most that was done of what a visitor asked, in one go, inside the visit.
+/// For a lifting visitor it was kept as each workout was scored. For the others
+/// it is read from the outings and sittings the server recorded, by the rule
+/// that judges a claim. Zero only when nothing was done; nil when something was
+/// and its size was never sent. `minutes` is the quickest time for a paced
+/// distance that was covered.
+private func bestAttempt(during event: RandomEventPayload, in db: Database,
+                         for user: UserID) throws -> (reached: Int?, minutes: Int?) {
+    guard let departsAt = event.departsAt else { return (event.progress, nil) }
+    let window: StatementArguments = [user.rawValue, event.arrivedAt.timeIntervalSince1970 - 0.001, departsAt.timeIntervalSince1970]
+    guard RandomEventVisitors.visitor(for: event.visitorID).path == .deviceHealth else {
+        if let progress = event.progress { return (progress, nil) }
+        // Scored while the visitors were switched off, so nobody looked.
+        let wasTried = try Bool.fetchOne(db, sql: """
+            SELECT EXISTS(SELECT 1 FROM workout_log log
+                WHERE log.user_id = ? AND COALESCE(log.started_at, log.ended_at) >= ? AND log.ended_at < ? AND log.deleted_at IS NULL
+                  AND EXISTS(SELECT 1 FROM workout_set effort
+                      WHERE effort.workout_id = log.workout_id AND effort.user_id = log.user_id AND effort.is_scored = 1))
+            """, arguments: window) ?? false
+        return (wasTried ? nil : 0, nil)
+    }
+    guard let skill = event.params.skill else { return (nil, nil) }
+    let outings = try skill == .prayer ? mindfulSittings(in: window, in: db)
+        : recordedOutings(for: skill, in: window, in: db, for: user)
+    let reached = outings.map {
+        RandomEventJudge.evaluate(templateID: event.templateID, params: event.params, outing: $0).progress
+    }.max() ?? 0
+    if reached == 0 {
+        // An outing that paid Endurance and sent no distance is not nothing.
+        let sentNoDistance = skill == .endurance && !outings.isEmpty
+        let isUnknown = try sentNoDistance || hasAwardOfUnknownSize(for: skill, in: window, in: db)
+        return (isUnknown ? nil : 0, nil)
+    }
+    guard event.templateID == .pacedDistance else { return (reached, nil) }
+    let times = outings.filter { ($0.distanceMetres ?? 0) >= Double(event.params.target) }.map(\.minutes)
+    return (reached, times.min().map { Int($0.rounded(.up)) })
+}
+
+/// `window` is the player, the arrival and the departure, in that order.
+private func mindfulSittings(in window: StatementArguments, in db: Database) throws -> [RandomEventOuting] {
+    try Double.fetchAll(db, sql: """
+        SELECT award.credited_minutes FROM derived_award award
+        WHERE award.user_id = ? AND award.started_at >= ? AND award.occurred_at < ?
+          AND award.source = 'healthkit.mindful-minutes' AND award.xp > 0 AND award.credited_minutes > 0
+          AND award.credited_minutes * 60 <= award.occurred_at - award.started_at + 1
+          AND NOT EXISTS(SELECT 1 FROM workout_log log WHERE log.user_id = award.user_id
+              AND log.workout_id = award.award_id AND log.deleted_at IS NOT NULL)
+        """, arguments: window).map { RandomEventOuting(skill: .prayer, seconds: $0 * 60) }
+}
+
+/// Distance counts whenever an outing paid Endurance. Minutes count for the one
+/// skill the outing was mostly for.
+private func recordedOutings(for skill: Skill, in window: StatementArguments, in db: Database,
+                             for user: UserID) throws -> [RandomEventOuting] {
+    let rows = try Row.fetchAll(db, sql: """
+        SELECT r.activity_id, r.distance_metres,
+               COALESCE(r.active_seconds, r.elapsed_seconds, r.window_end - r.window_start) AS seconds
+        FROM activity_record r
+        JOIN activity a ON a.user_id = r.user_id AND a.activity_id = r.activity_id
+        WHERE r.user_id = ? AND r.window_start >= ? AND r.occurred_at < ? AND r.source = 'health'
+          AND r.link_state IN ('founding', 'linked', 'separated') AND NOT \(activityIsDeletedSQL("a"))
+        """, arguments: window)
+    var outings: [RandomEventOuting] = []
+    for row in rows {
+        let paid = try skillsPaid(byActivity: row["activity_id"], in: db, for: user)
+        let seconds: Double = row["seconds"]
+        if skill == .endurance {
+            guard let xp = paid[.endurance], xp > 0 else { continue }
+            outings.append(RandomEventOuting(skill: skill, minutes: seconds / 60, distanceMetres: row["distance_metres"]))
+        } else if RandomEventOuting.mainSkill(paying: paid) == skill {
+            outings.append(RandomEventOuting(skill: skill, seconds: seconds))
+        }
+    }
+    return outings
+}
+
+/// Whether an older app sent an award for this skill inside the visit, which
+/// says that something was done and not how much.
+private func hasAwardOfUnknownSize(for skill: Skill, in window: StatementArguments, in db: Database) throws -> Bool {
+    try Bool.fetchOne(db, sql: """
+        SELECT EXISTS(SELECT 1 FROM derived_award award
+            WHERE award.user_id = ? AND award.occurred_at > ? + 0.002 AND award.occurred_at < ?
+              AND award.skill = ? AND award.xp > 0 AND award.credited_minutes IS NULL
+              AND NOT EXISTS(SELECT 1 FROM workout_log log WHERE log.user_id = award.user_id
+                  AND log.workout_id = award.award_id AND log.deleted_at IS NOT NULL))
+        """, arguments: window + [skill.rawValue]) ?? false
 }
 
 /// The record a claim names, or the same outing under another device's ID. The

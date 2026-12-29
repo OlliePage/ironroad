@@ -863,11 +863,35 @@ struct RandomEventHealthVisitorTests {
         #expect(judge(1_199.4) == .init(progress: 19, satisfied: false))
     }
 
+    @Test("The tally counts the visits that are over, and says what each one asked and reached")
+    func tally() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func visit(_ id: Int64, _ visitorID: RandomEventVisitorID, leftDaysAgo: Double, isMet: Bool = false, reached: Int?) -> RandomEventPastVisit? {
+            let departsAt = now.addingTimeInterval(-leftDaysAgo * 86_400)
+            return RandomEventPastVisit(.init(id: id, visitorID: visitorID, templateID: .distanceOuting,
+                params: .init(skill: .endurance, target: 5_000), conditionText: "Cover 5 km in one outing", pitch: .atLevel,
+                targetLevel: 20, lampGrade: .greater, cosmeticAlreadyOwned: false, arrivedAt: departsAt.addingTimeInterval(-1_209_600),
+                departsAt: departsAt, completedAt: isMet ? departsAt.addingTimeInterval(-60) : nil, reward: [],
+                rewardWorkoutID: nil, progress: reached), at: now)
+        }
+        #expect(visit(5, .roadwarden, leftDaysAgo: -1, reached: 0) == nil)
+        let visits = [visit(4, .stoker, leftDaysAgo: 0, reached: nil), visit(3, .roadwarden, leftDaysAgo: 20, reached: 600),
+                      visit(2, .stoker, leftDaysAgo: 40, reached: 12), visit(1, .roadwarden, leftDaysAgo: 60, isMet: true, reached: 5_400)]
+        let records = RandomEventVisitorRecord.all(in: visits.compactMap { $0 })
+        let sent = RandomEventsPayload(enabled: true, active: nil, completed: [], records: records)
+        let read = try #require(try APIJSONCoding.decode(RandomEventsPayload.self, from: APIJSONCoding.encode(sent)).records)
+        #expect(read.map(\.visitorID) == [.stoker, .roadwarden])
+        #expect(read.map(\.met) == [0, 1] && read.map(\.failed) == [2, 1])
+        #expect(read.last?.visits.map(\.id) == [3, 1] && read.last?.visits.map(\.reached) == [600, 5_400])
+        #expect(read.first?.visits.first?.reached == nil && read.first?.visits.first?.endedAt == now)
+        #expect(read.last?.visits.last?.endedAt == now.addingTimeInterval(-60 * 86_400 - 60))
+    }
+
     @Test("A server without them says what it said before, and a phone's answer for the Roadwarden is the same bytes")
     func theWire() throws {
         let quiet = RandomEventsPayload(enabled: true, active: nil, completed: [])
         let object = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(quiet)) as? [String: Any])
-        #expect(object["healthVisitors"] == nil)
+        #expect(object["healthVisitors"] == nil && object["records"] == nil && quiet.records == nil)
         #expect(!quiet.offers(.stoker) && !quiet.shows(.stoker) && quiet.shows(.roadwarden))
         let on = RandomEventsPayload(enabled: false, active: nil, completed: [], healthVisitors: [.stoker: true, .willow: false])
         let read = try APIJSONCoding.decode(RandomEventsPayload.self, from: APIJSONCoding.encode(on))

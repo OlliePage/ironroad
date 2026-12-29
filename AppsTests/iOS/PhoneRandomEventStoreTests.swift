@@ -209,12 +209,15 @@ private actor OutingServer {
     let event: RandomEventPayload
     private var answers: [String: Result<ActivityLinkState, SkillsAPIError>] = [:]
     private var hasLeft = false
+    private var goneAt: Date?
     private(set) var claims: [String] = []
 
     init(event: RandomEventPayload) { self.event = event }
 
     func answer(_ workoutID: String, with result: Result<ActivityLinkState, SkillsAPIError>) { answers[workoutID] = result }
     func leave() { hasLeft = true }
+    /// He left, and is now listed among those who have.
+    func leave(at date: Date) { hasLeft = true; goneAt = date }
 
     func submit(_ body: Data) throws -> HealthActivityReceiptPayload {
         let request = try APIJSONCoding.decode(HealthActivitySubmission.self, from: body)
@@ -225,7 +228,14 @@ private actor OutingServer {
     }
 
     func visit() -> RandomEventsPayload {
-        .init(enabled: true, active: hasLeft || !claims.isEmpty ? nil : event, completed: [], serverNow: Date())
+        let gone = claims.isEmpty ? goneAt.map { departsAt in
+            RandomEventPayload(id: event.id, visitorID: event.visitorID, templateID: event.templateID, params: event.params,
+                conditionText: event.conditionText, pitch: event.pitch, targetLevel: event.targetLevel, lampGrade: event.lampGrade,
+                cosmeticAlreadyOwned: false, arrivedAt: event.arrivedAt, departsAt: departsAt, completedAt: nil, reward: [],
+                rewardWorkoutID: nil)
+        } : nil
+        return .init(enabled: true, active: hasLeft || !claims.isEmpty ? nil : event, completed: [],
+                     departed: [gone].compactMap { $0 }, serverNow: Date())
     }
 
     func complete(_ body: Data) throws -> RandomEventCompletionReceipt {
@@ -307,6 +317,16 @@ extension PhoneRandomEventStoreTests {
         for id in [OutingVisit.first, OutingVisit.second] { await visit.server.answer(id, with: .success(.linked)) }
         await visit.open()
         #expect(await visit.server.claims.count == 1)
+    }
+
+    @Test func whatWasDoneBeforeHeLeftIsJudgedByAPhoneThatOnlyNowLooks() async throws {
+        let visit = try await OutingVisit()
+        defer { try? FileManager.default.removeItem(at: visit.root) }
+        for id in [OutingVisit.first, OutingVisit.second] { await visit.server.answer(id, with: .success(.founding)) }
+        // Between the two outings, so only the first was his.
+        await visit.server.leave(at: Date().addingTimeInterval(-3_800))
+        await visit.open()
+        #expect(await visit.server.claims == ["derived-" + OutingVisit.first])
     }
 
     @Test func anOutingThatWasNotPaidGivesWayToTheNext() async throws {
