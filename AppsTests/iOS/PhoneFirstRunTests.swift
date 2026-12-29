@@ -59,14 +59,16 @@ struct PhoneFirstRunTests {
     @MainActor
     private final class Record {
         var timesBuilt = 0
-        var isHidden = false
+        var timesAsked = 0
+        var hasPlayer: Bool
+        init(hasPlayer: Bool) { self.hasPlayer = hasPlayer }
     }
 
-    private func host(_ record: Record, on stage: FirstRunStage, isVisitorDue: Bool = false) throws -> WorkoutViewHost {
-        try WorkoutViewHost(Game(record: record, isVisitorDue: isVisitorDue).modifier(PhoneFirstRunHost(
-            settings: .preview(), services: { _ in Self.nothing },
-            hidesGame: Binding(get: { record.isHidden }, set: { record.isHidden = $0 }),
-            openConnection: { _, _ in }, stage: stage)))
+    private func host(_ record: Record, on stage: FirstRunStage, isVisitorDue: Bool) throws -> WorkoutViewHost {
+        try WorkoutViewHost(Game(record: record, isVisitorDue: isVisitorDue).modifier(FirstRunGame(stage: stage, opensOnLaunch: {
+            record.timesAsked += 1
+            return !record.hasPlayer
+        })))
     }
 
     private static let nothing = FirstRunServices(
@@ -74,43 +76,42 @@ struct PhoneFirstRunTests {
         saveWeight: { _ in nil }, connectHevy: { _ in .refused }, copiedKey: { nil },
         turnOnHealth: { _ in }, turnOnAlerts: {}, session: { nil })
 
-    private func wait(until isSo: () -> Bool) async throws {
-        for _ in 0..<100 where !isSo() { try await Task.sleep(for: .milliseconds(50)) }
-    }
-
-    @Test("Nothing of the game runs or comes up over the welcome of a new install, and it is there when the welcome ends")
+    @Test("Nothing of the game runs or comes up over a new install's welcome, not even once they are let in, and it is there at the end")
     func noGameBehind() async throws {
-        let record = Record(), stage = FirstRunStage(hasGame: false)
+        let record = Record(hasPlayer: false), stage = FirstRunStage()
         let host = try host(record, on: stage, isVisitorDue: true)
         defer { host.close() }
-        try await wait { record.isHidden }
-        #expect(stage.open?.showing == .firstRun)
+        stage.open = (.firstRun, Self.nothing)
+        try await Task.sleep(for: .milliseconds(300))
+        record.hasPlayer = true
+        stage.open = (.firstRun, Self.nothing)
         // Long enough for the visitor to have come, had there been a game to bring it.
         try await Task.sleep(for: .seconds(1))
         #expect(record.timesBuilt == 0)
         #expect(host.window.rootViewController?.presentedViewController == nil)
 
         stage.open = nil
-        try await wait { host.window.rootViewController?.presentedViewController != nil }
+        for _ in 0..<100 where host.window.rootViewController?.presentedViewController == nil {
+            try await Task.sleep(for: .milliseconds(50))
+        }
         #expect(record.timesBuilt == 1)
-        #expect(!record.isHidden)
+        #expect(record.timesAsked == 1)
         #expect(host.window.rootViewController?.presentedViewController != nil)
     }
 
     @Test("An app with a player opens on its game, and the welcome seen again from Settings leaves that game as it was")
     func gameStaysBehind() async throws {
-        let record = Record(), stage = FirstRunStage(hasGame: true)
-        let host = try host(record, on: stage)
+        let record = Record(hasPlayer: true), stage = FirstRunStage()
+        let host = try host(record, on: stage, isVisitorDue: false)
         defer { host.close() }
-        try await wait { record.timesBuilt > 0 }
-        #expect(stage.open == nil)
-        stage.open = (.tour, Self.nothing)
-        try await wait { record.isHidden }
-        #expect(record.isHidden)
-        stage.open = nil
-        try await wait { !record.isHidden }
-        #expect(!record.isHidden)
+        try await Task.sleep(for: .milliseconds(300))
         #expect(record.timesBuilt == 1)
+        stage.open = (.tour, Self.nothing)
+        try await Task.sleep(for: .milliseconds(300))
+        stage.open = nil
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(record.timesBuilt == 1)
+        #expect(record.timesAsked == 1)
     }
 
     @Test("Somebody already waiting comes back to their words, not to the opening screens")

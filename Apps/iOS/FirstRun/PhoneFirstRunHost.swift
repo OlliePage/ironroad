@@ -30,16 +30,40 @@ final class FirstRunStage: ObservableObject {
         didSet { if open == nil { hasGame = true } }
     }
     /// Nil until it is first asked.
-    private(set) var hasGame: Bool?
+    private var hasGame: Bool?
 
-    init(hasGame: Bool? = nil) { self.hasGame = hasGame }
-
-    /// Settled once, as the app opens and before there could be a game.
+    /// Settled once, as the app opens and before there could be a game: later on
+    /// the same question would find somebody signed in, with pages still to go.
     func buildsGame(unless opensOnLaunch: @autoclosure () -> Bool) -> Bool {
         if let hasGame { return hasGame }
         let isThere = !opensOnLaunch()
         hasGame = isThere
         return isThere
+    }
+}
+
+/// The game behind the first run. An app that opens on the welcome has none until
+/// the welcome lets go. One that was only out of sight would be at work as soon as
+/// the player is let in, and its visitor, result or diary would come up over the
+/// pages still to go: a full-screen page is not hidden with what opened it.
+struct FirstRunGame: ViewModifier {
+    @ObservedObject var stage: FirstRunStage
+    let opensOnLaunch: () -> Bool
+
+    func body(content: Content) -> some View {
+        ZStack {
+            // Fills the screen while there is nothing else.
+            Color.clear
+            if stage.buildsGame(unless: opensOnLaunch()) {
+                content
+                    // Opened again from Settings, the welcome only covers the
+                    // game, which is as it was afterwards.
+                    .opacity(stage.open == nil ? 1 : 0)
+                    .allowsHitTesting(stage.open == nil)
+                    // Whole at once, and the welcome fades away from over it.
+                    .transition(.identity)
+            }
+        }
     }
 }
 
@@ -62,13 +86,14 @@ struct PhoneFirstRunHost: ViewModifier {
         get { stage.open }
         nonmutating set { stage.open = newValue }
     }
-    @StateObject var stage = FirstRunStage()
+    @StateObject private var stage = FirstRunStage()
     private var showing: Showing? { open?.showing }
 
     private func show(_ showing: Showing) { open = (showing, services(showing.world)) }
 
     func body(content: Content) -> some View {
-        game(content)
+        content
+            .modifier(FirstRunGame(stage: stage, opensOnLaunch: { opensOnWelcome }))
             .background(IronroadStyle.background.ignoresSafeArea())
             .environment(\.openWelcome, { show(.tour) })
             .environment(\.joinAsNewPlayer, { show(.joining($0)) })
@@ -92,7 +117,7 @@ struct PhoneFirstRunHost: ViewModifier {
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("--ironroad-open=welcome") { show(.tour) }
                 #endif
-                if stage.hasGame == false, open == nil {
+                if !stage.buildsGame(unless: opensOnWelcome), open == nil {
                     var atOnce = Transaction()
                     atOnce.disablesAnimations = true
                     withTransaction(atOnce) { show(.firstRun) }
@@ -103,25 +128,8 @@ struct PhoneFirstRunHost: ViewModifier {
     /// Somebody already waiting to be let in has seen the opening screens.
     static func start(waitingWords: [String]?) -> FirstRunStep { waitingWords == nil ? .gate : .waiting }
 
-    /// An app that opens on the welcome has no game until the welcome lets go. One
-    /// that was only out of sight would be at work as soon as the player is let in,
-    /// and its visitor, result or diary would come up over the pages still to go:
-    /// a full-screen page is not hidden with what opened it.
-    private func game(_ content: Content) -> some View {
-        ZStack {
-            // Fills the screen while there is nothing else.
-            Color.clear
-            if stage.buildsGame(unless: Self.opensOnLaunch(on: settings, defaults: .standard,
-                                                           arguments: ProcessInfo.processInfo.arguments)) {
-                content
-                    // Opened again from Settings, the welcome only covers the
-                    // game, which is as it was afterwards.
-                    .opacity(showing == nil ? 1 : 0)
-                    .allowsHitTesting(showing == nil)
-                    // Whole at once, and the welcome fades away from over it.
-                    .transition(.identity)
-            }
-        }
+    private var opensOnWelcome: Bool {
+        Self.opensOnLaunch(on: settings, defaults: .standard, arguments: ProcessInfo.processInfo.arguments)
     }
 
     /// Asks what is saved, not whether it works: keys the server has refused,
