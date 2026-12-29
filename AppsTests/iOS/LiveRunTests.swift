@@ -470,6 +470,22 @@ struct LiveRunTests {
         #expect(device.server.runs.count == 1 && run.unsent.isEmpty)
     }
 
+    @Test("A run thrown away while Health is silent makes room for the next at once", .timeLimit(.minutes(1)))
+    func thrownAwayAtOnce() async throws {
+        let device = Device(), run = device.open(healthWait: .seconds(30)), recorder = device.recorder
+        recorder.hangsAtStart = true
+        defer { recorder.hangsAtStart = false }
+        let first = Task { await run.start(Self.outdoors, target: .none) }
+        while recorder.asked.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        let pressed = ContinuousClock.now
+        await run.discard()
+        _ = await first.value
+        recorder.hangsAtStart = false
+        #expect(await run.start(Self.outdoors, target: .none))
+        #expect(ContinuousClock.now - pressed < .seconds(10))
+        #expect(run.body != nil && recorder.asked == ["start", "discard", "start"])
+    }
+
     @Test("Opened again, it goes on though Health never says whether it still has the session", .timeLimit(.minutes(1)))
     func recoveryIsSilent() async throws {
         let device = Device(), run = device.open(Self.steady(60))
@@ -486,6 +502,8 @@ struct LiveRunTests {
     @Test("One live workout on a device: a lift does not begin over a run, nor a run over a lift")
     func oneAtATime() async throws {
         let device = Device(), run = device.open()
+        // They come when they come, and are written into the draft.
+        device.server.hasFigures = false
         _ = await run.start(Self.outdoors, target: .none)
         let before = try device.files.readDraft(scope: "one")
         await #expect(throws: LiveWorkoutStore.RunIsGoing.self) { try await device.lift().start(routineID: "push-a") }
@@ -657,6 +675,7 @@ struct LiveRunTests {
         #expect(await first.start(Self.outdoors, target: .none))
         device.now += 60
         await first.finish()
+        first.type(metres: 200)
         await first.save()
         #expect(first.unsent.count == 2)
         device.server.answer = .ok

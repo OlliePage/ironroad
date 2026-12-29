@@ -107,6 +107,8 @@ final class WatchTrain {
     private(set) var hasWaited = false
     private(set) var isSaving = false
     private(set) var isStarting = false
+    /// START's wait for Health, which ends with a lift that is thrown away.
+    @ObservationIgnored private var asking: Task<Void, Never>?
     private(set) var refresh = Refresh.still
     /// What the last reading of the list brought.
     private var marked: Set<String> = []
@@ -369,7 +371,14 @@ final class WatchTrain {
         Task { await store.exerciseList.refresh() }
         // On the disk already. Health may ask its question now, and the lift goes on without the answer.
         guard session.state != .running else { return }
-        await giveHealthTime { [session] in await session.start(workoutID: LiveWorkoutStore.sentID(workout), at: workout.startedAt) }
+        let asking = Task {
+            await giveHealthTime { [store, session] in
+                guard store.workout?.id == workout.id else { return }
+                await session.start(workoutID: LiveWorkoutStore.sentID(workout), at: workout.startedAt)
+            }
+        }
+        self.asking = asking
+        await asking.value
     }
 
     // MARK: - Moving about
@@ -831,6 +840,7 @@ final class WatchTrain {
         if store.isSaved { return await answer(saveBoth: false) }
         store.discard()
         guard store.workout == nil else { return }
+        asking?.cancel()
         run?.sendRecord()
         forgetPages()
         follow()
