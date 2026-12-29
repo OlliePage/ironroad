@@ -9,8 +9,6 @@ public enum OwnRoutineSaving: Sendable, Equatable { case saved(RoutineDocument),
 /// What became of moving a routine. Nil is in no folder.
 public enum RoutineMoving: Sendable, Equatable { case moved(RoutineFolder?), noRoutine, noFolder, badTitle }
 
-/// The routines a player keeps in Ironroad: those they made or changed there,
-/// and Hevy's as they were last taken. Hevy is never told of any of it.
 /// The ready-made routines that are still as they came.
 public struct StartersLeft: Sendable, Equatable {
     public let routines: [StarterRoutine]
@@ -27,6 +25,8 @@ public struct StartersLeft: Sendable, Equatable {
     public func offered(besideNone hasNone: Bool) -> [StarterRoutine] { hasNone || stay ? routines : [] }
 }
 
+/// The routines a player keeps in Ironroad: those they made or changed there,
+/// and Hevy's as they were last taken. Hevy is never told of any of it.
 public protocol OwnRoutineStore: Sendable {
     /// Newest made first.
     func live(for user: UserID) async throws -> [RoutineDocument]
