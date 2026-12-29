@@ -36,8 +36,8 @@ struct CalibrationFixtureTests {
     }
 
     @Test("Both committed raw workouts use the shared adapter at synthetic mass")
-    func oliAndChrisAdaptsAtSyntheticMass() throws {
-        let fixture = try CalibrationFixtures.load(named: "oli-and-chris", repositoryRoot: repositoryRoot)
+    func fullBodyBAdaptsAtSyntheticMass() throws {
+        let fixture = try CalibrationFixtures.load(named: "full-body-b", repositoryRoot: repositoryRoot)
 
         #expect(fixture.bodyMassKilograms == 80)
         #expect(fixture.exercises.map(\.id) == ["6FCD7755", "56808FD2", "C6272009", "50DFDFAB", "2982AA23"])

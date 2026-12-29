@@ -58,7 +58,7 @@ The later September 9 read-only ingress audit rechecked the actual live data:
   `/workouts?limit=10` returns **no workouts**. The stable copied database has
   migrations v1–v10, zero ingests/workouts/awards/templates and no webhook archive
   files. The workout slice and periodic source discovery are not deployed.
-- Hevy's authenticated API returns the September 4 **Ollie & Chris** workout,
+- Hevy's authenticated API returns the September 4 **Full Body B** workout,
   ending at `2026-09-04T13:34:20Z`, ID
   `45c1caf4-fe86-47ba-be36-3d4290d2ba1b`. The user confirms this is the latest
   workout and currently sees `https://ironroad.fly.dev/webhooks/hevy`, a filled

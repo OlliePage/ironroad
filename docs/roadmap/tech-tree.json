@@ -3630,6 +3630,25 @@
       "updated": "2026-12-22"
     },
     {
+      "id": "pl-share-source",
+      "area": "platform",
+      "title": "The source can be shared with friends",
+      "status": "branch",
+      "size": "S",
+      "summary": "The repository has a licence that lets friends change and share it and not sell it, the test workouts carry nobody's name, and master is protected once GitHub's plan allows it.",
+      "depends": [
+        "pl-one-version"
+      ],
+      "evidence": [
+        "LICENSE.md",
+        "PR #762 merged; waits for master to be protected, which needs a paid GitHub plan",
+        "README.md"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Ollie asked for it on 29 December 2026 for friends who want the source; the iPhone game does not wait for it.",
+      "branch": "claude/pl-readme-brochure"
+    },
+    {
       "id": "pl-sign-in-every-device",
       "area": "platform",
       "title": "Sign in with Apple on every device",
@@ -3826,6 +3845,23 @@
       ],
       "updated": "2026-12-29",
       "releaseExemption": "Tests only: players receive nothing from it."
+    },
+    {
+      "id": "pl-v60-last-mends",
+      "area": "platform",
+      "title": "Version 60's last five tests",
+      "status": "branch",
+      "size": "S",
+      "summary": "The journey through the closed fight guards first. The scan of whose rows are read knows the XP logs' shared condition. Three tests of Hevy's list no longer lose patience on a busy Mac.",
+      "depends": [
+        "fi-fights-souls"
+      ],
+      "evidence": [
+        "Tests/iOSUITests/IronroadJourneyTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Tests only: players receive nothing from it.",
+      "branch": "claude/pl-v60-last-mends"
     },
     {
       "id": "pl-notification-scoping",
@@ -16157,19 +16193,19 @@
       "id": "sh-train-machines-look",
       "area": "shell",
       "title": "Train looks for gym machines by itself",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Opening Treadmill, Gym bike or Row: Machine starts the search, and the page says what is near. START then asks: join and start, or start without it. Nothing is joined without a tap.",
       "depends": [
         "sh-train-treadmill"
       ],
       "evidence": [
-        "AppsTests/iOS/MachineSessionTests.swift"
+        "AppsTests/iOS/MachineSessionTests.swift",
+        "Tests/iOSUITests/TrainRunTests.swift"
       ],
       "updated": "2026-12-29",
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-machines-look",
-      "session": "claude/sh-train-machines-look — START asks when a machine is near; Join a machine has a gold edge"
+      "branch": "claude/sh-train-machines-look"
     },
     {
       "id": "sh-train-treadmill-bike",

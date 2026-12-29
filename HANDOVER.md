@@ -2409,7 +2409,7 @@ transaction, sharing `SQLiteFightStore`'s own bag-credit helper (now a free
 function, `bagAdjust`) rather than a second implementation of it — which also
 means there is no 28-slot cap on this path, because there was never one on
 the fight payout path either; the "28-slot iPhone Inventory" language in
-README.md's *Equipment and the first workout drop* section is a client
+docs/technical-guide.md's *Equipment and the first workout drop* section is a client
 display detail, not a server-side limit.
 All nine new items (`ItemCatalog.all`) are ledger-side: never a fight drop
 table entry, never a `FightHand` card (an explicit `!ledgerSide` guard was

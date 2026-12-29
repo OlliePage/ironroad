@@ -723,7 +723,7 @@ private func powerRewardReviewFixture() throws -> WorkoutOutcomePayload {
     let date = Date(timeIntervalSince1970: 1_789_827_960)
     let total = xp.reduce(0, +)
     return try WorkoutOutcomePayload(schemaVersion: 2, id: phoneEventID(719), source: .hevy,
-        sourceWorkoutID: "review-sample", workoutID: "review-sample", workoutTitle: "Ollie & Chris",
+        sourceWorkoutID: "review-sample", workoutID: "review-sample", workoutTitle: "Full Body B",
         occurredAt: date, finalizedAt: date,
         energyXP: .init(status: .neutralUnavailable, tier: nil, multiplierNumerator: 1, multiplierDenominator: 1),
         totalXP: total, totalLevelBefore: before.reduce(0, +), totalLevelAfter: after.reduce(0, +),

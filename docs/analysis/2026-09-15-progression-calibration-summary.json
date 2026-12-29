@@ -5,7 +5,7 @@
     "qa/calibration/fixtures/2026-09-09-deleted-test-workout.json": "dd0376d9559eba53a43779ddab931053abfdd5d7365b9096b0829e556e7c0b47",
     "qa/fixtures/exercise-templates.json": "e14790da248eb2aca8ffd3a26ab30d63a6e5ce16a2b1984d68069e2b3097cc2f",
     "qa/fixtures/full-body-a.json": "947b119ad9e9f6b9092a47aada3574e345b129b96754bad0fe13b5f959639095",
-    "qa/fixtures/oli-and-chris.json": "787c167032a699900ea4f94b5229323e1e321e465af7a895720760bce1282758"
+    "qa/fixtures/full-body-b.json": "787c167032a699900ea4f94b5229323e1e321e465af7a895720760bce1282758"
   },
   "groupCount": 390,
   "illustrativePairedComparisons": [
@@ -1220,7 +1220,7 @@
       "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
       "note": "raw-hevy-fixture; raw fixtures use synthetic80kg, archived September inputs retain recorded109kg and stored before totals. Deleted September9 is offline evidence only.",
       "panel": "real-workout",
-      "scenario": "oli-and-chris",
+      "scenario": "full-body-b",
       "values": {
         "backXP": 182.41431533889758,
         "bicepsXP": 15.616216811000175,

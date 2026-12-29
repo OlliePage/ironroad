@@ -15,7 +15,7 @@
   "schedules": [
     {"id": "generalist", "intervalDays": 5, "fixtures": []},
     {"id": "specialist", "intervalDays": 2.3333333333333335, "fixtures": []},
-    {"id": "mixed", "intervalDays": 2.3333333333333335, "fixtures": ["full-body-a", "oli-and-chris"]}
+    {"id": "mixed", "intervalDays": 2.3333333333333335, "fixtures": ["full-body-a", "full-body-b"]}
   ],
   "trajectory": {"mass": 80, "intensity": 0.84, "sets": 5, "initialStrengthRatio": 0.4, "finalStrengthRatio": 1.5, "growthDays": 730},
   "qualityReference": {"sets": 3, "repetitions": 8, "weight": 32, "mass": 80, "skill": "chest"},
@@ -39,7 +39,7 @@
   "inheritedScoringVersion": 2,
   "omittedSources": ["lamps", "potions", "events", "whetstones", "combat", "personal-record-career-bonuses"],
   "fixturePaths": [
-    "qa/fixtures/full-body-a.json", "qa/fixtures/oli-and-chris.json", "qa/fixtures/exercise-templates.json",
+    "qa/fixtures/full-body-a.json", "qa/fixtures/full-body-b.json", "qa/fixtures/exercise-templates.json",
     "qa/calibration/fixtures/2026-09-04-verified-workout.json", "qa/calibration/fixtures/2026-09-09-deleted-test-workout.json"
   ]
 }
