@@ -1,10 +1,10 @@
 {
  "board": "03d1ed289efd83a4b0ad24f45c8aadfef85368852d6361a6ab2dd68cfe9a1608",
  "source": "68bdf82e5c00d67116a25c14e324c78fc2da811882a45ffb2fc116e91ce81ffb",
- "photo": "14cfbbbcb4e45203b2586e020406acf54a91c2fcdd1bb8dc3a5e64e8ce1c2190",
- "commit": "400714e3a",
+ "photo": "10df79715ebb83ae26e57571dcd6532538ef4a72f34656768e7d789bc89ccd38",
+ "commit": "106771ee1",
  "builtBy": "the Train builders",
- "checkedBy": "the last-screens checker, who built none of it",
+ "checkedBy": "the orchestrating session, who built none of it",
  "checkedOn": "2026-12-29",
  "results": {
   "name": {
@@ -33,8 +33,8 @@
    "asked": "LOOK opens Hevy's version (HevyVersion). START still starts the player's own."
   },
   "foot": {
-   "verdict": "differs",
-   "note": "A routine from Hevy or made here has both. The three ready-made ones (Push, Pull, Legs) have Delete routine but no \"Move to a folder\", as has a routine with no exercise: Apps/iOS/Train/RoutinePage.swift:478. The line says every routine.",
+   "verdict": "match",
+   "note": "Seen on the 106771ee1 photograph, beside the drawing: the routine from Hevy. Its foot is under the list; since version 61 every routine with an exercise has \"Move to a folder\" beside \"Delete routine\", the ready-made ones as well, as seen on RoutinePage and PadRoutine.",
    "asked": "Under the last exercise are \"Move to a folder\" in cream and \"Delete routine\" in red, on this and every other routine, wherever it came from."
   },
   "delete": {

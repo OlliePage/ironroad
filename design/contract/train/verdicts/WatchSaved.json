@@ -1,11 +1,11 @@
 {
  "board": "ea482077af989f9566e1edcf6ec62de861101a8ebf70d3f86041710a78967ec2",
  "source": "d1e0d8a46459677c11bd1de331fbf16a57cfdb09db1d1c6468a5fb7b451e120f",
- "photo": "17eb1c97b5f684996daece0f144993d06a3a3795266fb98d5b02ad95271a445e",
- "commit": "eea754530",
+ "photo": "a00ba21615d5f3736f85940e5a2850e775e72701b74acb72ca6e1fc879c9c605",
+ "commit": "bce56b224",
  "builtBy": "the builder of lifting from the Watch",
- "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "total-with-xp": {
    "verdict": "match",
@@ -14,8 +14,8 @@
   },
   "skill-rows": {
    "verdict": "match",
-   "note": "Picture: three rows, each with its framed picture, name and level, XP in yellow at the right and the bar beneath.",
-   "asked": "One row for each skill: framed muscle picture at the left, then name and level, the XP at the right in yellow, and a thin bar beneath name and XP."
+   "note": "Seen on the bce56b224 photograph, beside the drawing: one row for each skill, as drawn, under how much more it paid than last time. The sets that fell short follow the last skill in the code (WatchTrain, WatchShortfallLines).",
+   "asked": "One row for each skill: framed muscle picture at the left, then name and level, the XP at the right in yellow, and a thin bar beneath name and XP. Once all are filled, each lift with a set below last time's follows, with both figures in amber, and so does what was left out. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
   },
   "new-levels-green": {
    "verdict": "match",

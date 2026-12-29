@@ -1,11 +1,11 @@
 {
  "board": "4591e1f72185a0e0319b6700146bd37b419c84937aa85e1a82a48b16280b9f1d",
  "source": "88c5b2e7475297760fa780344962957579d080ba3f77105586a007bcd19b601e",
- "photo": "d7731523d75872df4924f98495a891e07c89489f79291867e7b5c0537a776ecf",
- "commit": "eea754530",
+ "photo": "3d8056371f0096f4b891d231f640fbddd4bc85f5db877909882a86ac0e0ca036",
+ "commit": "106771ee1",
  "builtBy": "the builders of the run's pages",
- "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "nothing-moving": {
    "verdict": "match",
@@ -31,6 +31,41 @@
    "verdict": "match",
    "note": "Picture: the faint switch at the top right with \"12\" lit in cream on grey, as drawn. The map's part comes with slice 16, and \"Run\" stands at the left. Code: the app opens on the view used last.",
    "asked": "The same quiet switch sits at the top right with \"12\" lit. The app opens on this view next time if it was the last one used."
+  },
+  "zones-backdrop": {
+   "verdict": "match",
+   "note": "Seen on the 106771ee1 photograph, beside the drawing: five see-through columns with a solid top edge stand behind the figures, and each figure is easy to read.",
+   "asked": "When there is a reading, five columns stand behind the large figures as a backdrop across the full width, up to 220 high: see-through with a solid top edge, blue, green, yellow, orange, red. No figure is hard to read over them."
+  },
+  "zones-grow": {
+   "verdict": "match",
+   "note": "Seen on the 106771ee1 photograph, beside the drawing: 1 3:46, 2 6:24, 3 12:03, 4 1:15 and 5 0:00 add up to 23:28. That they grow is in the code.",
+   "asked": "Each column's height is the time spent in that zone, the fullest at full height, and it grows during the run. Beneath are its number and time, \"1 3:46\" to \"5 0:00\", adding up to the run's clock give or take a second of rounding, with the zone you are in now coloured."
+  },
+  "heart-large": {
+   "verdict": "match",
+   "note": "Seen on the 106771ee1 photograph, beside the drawing: the heart and 159 stand right of the middle, second only to the distance.",
+   "asked": "When there is a reading, the drawn red heart (96) and 159 in cream 150-point letters stand over the columns, right of the middle. The heart rate is the second biggest thing on the page."
+  },
+  "distance-dominates": {
+   "verdict": "match",
+   "note": "Seen on the 106771ee1 photograph, beside the drawing: 4.18 is by far the largest.",
+   "asked": "With a live distance, 4.18 km is by far the largest thing on the page (236-point letters, yellow)."
+  },
+  "gap-in-place": {
+   "verdict": "match",
+   "note": "Seen on the 106771ee1 photograph, beside the drawing: 23:28, 4:55 and +14 m over \"Last time\", in green.",
+   "asked": "Beneath are three figures in 66-point letters: 23:28 Time, 4:55 \"Pace /km\" and \"+14 m\" over \"Last time\", green in front and amber behind."
+  },
+  "split-bars": {
+   "verdict": "match",
+   "note": "Seen on the 106771ee1 photograph, beside the drawing: four bars with their kilometre and time, amber but for the fourth, in green.",
+   "asked": "Below them is one bar a kilometre, its number at the left and its time at the right: green when faster than the ghost's pace, amber when slower."
+  },
+  "strip-on-top": {
+   "verdict": "match",
+   "note": "Seen on the 106771ee1 photograph, beside the drawing: 25,377 XP, \"62 in 820 m\" and the strip with its circles, square and flag.",
+   "asked": "At the top are 25,377 XP, \"62 in 820 m\" and the line with its level circles, your yellow square and the finish flag."
   }
  }
 }

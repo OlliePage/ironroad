@@ -1,11 +1,11 @@
 {
  "board": "52a228eb80e5a587c0628883bfa6f8764d42dccbf088ed1728ce66b5a7ddfe5a",
  "source": "d994cd671cda29d182c9ad8d542156d07805bfd576b1e4245f84fcce194b9217",
- "photo": "bd538d324d9d11bbb053659b6e098e52e169248e34a832bbf265757e18520d8c",
- "commit": "eea754530",
+ "photo": "a1f59bacceac91d909bb6eb216e033acc15e068753102f295bfe3f8b1fdf3d1b",
+ "commit": "bce56b224",
  "builtBy": "the routines' builder",
- "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "name-and-pencil": {
    "verdict": "match",
@@ -23,10 +23,9 @@
    "asked": "The card under the rows reads \"16 sets, about 52 min\" and 12,627, then three skill bars: Triceps, Chest, Shoulders."
   },
   "start-at-foot": {
-   "verdict": "agreed",
-   "note": "Seen. START is the full width of the left column, \"Delete routine\" is small and red above the card, and on one from Hevy too. \"Move to a folder\" stands beside it.",
-   "ollieSaid": "Yes, keep Delete: any routine can be deleted, wherever it came from (28 December 2026)",
-   "asked": "START is the full-width button at the foot of the left column. \"Delete routine\" is small and red above the card, and is absent on a routine that came from Hevy."
+   "verdict": "match",
+   "note": "Seen on the bce56b224 photograph, beside the drawing: START has the full width at the foot, and \"Delete routine\" is small and red above the card, beside \"Move to a folder\".",
+   "asked": "START is the full-width button at the foot of the left column. \"Delete routine\" is small and red above the card, on a routine that came from Hevy too. (The picture is older; changed on 29 December 2026.)"
   },
   "search-and-muscles": {
    "verdict": "match",
@@ -61,8 +60,8 @@
   "cards-drawn": {
    "verdict": "agreed",
    "note": "The picture is 96 high and the board's 112. The place for it is 112, and it is drawn at the largest size that keeps each of its pixels whole. The names, \"Last time\" and the ticked card are as drawn. Ollie was asked about swapping; the answers' file takes the same rule for every page.",
-   "asked": "Each exercise card has its own drawn picture (about 112 high), whole and not cropped through a limb, with its name on up to two lines. Beneath a card not ticked is \"Last time 60 kg × 10\", or \"New to you\" if it was never done; a ticked card has its name alone.",
-   "ollieSaid": "28 December 2026, asked \"How big should the exercise pictures be when swapping?\": \"Smaller and sharp\" (docs/product/2026-12-28-owner-answers-train.md, 7)"
+   "ollieSaid": "28 December 2026, asked \"How big should the exercise pictures be when swapping?\": \"Smaller and sharp\" (docs/product/2026-12-28-owner-answers-train.md, 7)",
+   "asked": "Each exercise card has its own drawn picture (about 112 high), whole and not cropped through a limb, with its name on up to two lines. Beneath a card not ticked is \"Last time 60 kg × 10\", or \"New to you\" if it was never done; a ticked card has its name alone."
   },
   "make-your-own-tile": {
    "verdict": "match",

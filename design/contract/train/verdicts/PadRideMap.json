@@ -1,15 +1,15 @@
 {
  "board": "7de06a0f1b643c3cafaea3187830976f28c7fe9cd9686648c411ae92f60d0643",
  "source": "180d22600e7aa821b8b69e3783cd44fcc990686a1d8402564633a8276eb061d0",
- "photo": "e912681f0136a2aeda7171bb71232bce9a45496ca99801c25e4ea8d5398b340a",
- "commit": "c34e4e720",
+ "photo": "17118e174c9e3c15e9eb45c50d962cdefe9bb470fa08f2daa81344ced2652159",
+ "commit": "106771ee1",
  "builtBy": "the builder of slice 16",
- "checkedBy": "a comparing agent, who built none of it",
+ "checkedBy": "the orchestrating session, who built none of it",
  "checkedOn": "2026-12-29",
  "results": {
   "matches-run-map": {
-   "verdict": "differs",
-   "note": "Picture: the page, the ink in the road, the column's order, the corner square and the bar along the foot are PadRunMap's, but the five zone bars are 28 high for 84. Mended after this photograph (47f494dd9).",
+   "verdict": "match",
+   "note": "Seen on the 106771ee1 photograph, beside the drawing: the five bars have their drawn height, and all else is PadRunMap's.",
    "asked": "Page, column, corner square and foot bar match PadRunMap, including \"ink-in-the-road\", \"square-keeps-place\", \"column-order\" and \"heart-and-zones\"."
   },
   "bicycles-in-corner": {

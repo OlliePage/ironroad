@@ -54,7 +54,7 @@ struct RunFinishSizes {
         side: 36, buttonSide: 36, foot: 40, card: 78, cardTitle: 30, cardWords: 20, coin: 54,
         chest: 96, chestAlone: 134, chestDrop: 8, chestEdge: 6)
 
-    /// Under the lines that say whose medal was taken, five skills are still in sight over the chest.
+    /// Under a line more, such as whose medal was taken or where a run was stopped, five skills are still in sight over the chest.
     static let close: RunFinishSizes = {
         var sizes = phone
         (sizes.totalTop, sizes.skillsTop, sizes.rows.smallRow) = (16, 6, 34)
@@ -139,7 +139,7 @@ struct TrainRunFinish: View {
                 chestPage
             } else {
                 GeometryReader { proxy in
-                    if isPad, proxy.size.width >= PadTrainRun.widest { wide(proxy.size) } else { column(isPad ? .pad : stands.isEmpty ? .phone : .close) }
+                    if isPad, proxy.size.width >= PadTrainRun.widest { wide(proxy.size) } else { column(isPad ? .pad : isCrowded ? .close : .phone) }
                 }
                 // An iPad's pages are measured from the edges of its window, as its boards are.
                 .ignoresSafeArea(edges: isPad ? .all : [])
@@ -347,6 +347,13 @@ struct TrainRunFinish: View {
         // It begins at the distance that was set, or at what the steps came to, which is there without being typed.
         .onAppear { if page.asksHowFar, !hasCleared, !reading.body.isMeasured, reading.body.typedMetres == nil, let planned = reading.body.plannedMetres { actions.type(planned) } }
         .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) { figuresFoot = $0 }
+    }
+
+    /// A line more under the figures, over as many skills as there is room for. It is the same before and after
+    /// Save, so that nothing moves.
+    private var isCrowded: Bool {
+        let hasLine = page.stopped != nil || page.bothTimes != nil || page.leftGoing != nil
+        return !stands.isEmpty || hasLine && page.skills.count > 4
     }
 
     /// Where it stands once it is saved. A medal is told by its climb, and when that is over, whose place it took.

@@ -1,10 +1,10 @@
 {
  "board": "1fea85d68b3105c01d3eb73e546c62c0764e89d1d30d5fb69778398ed26030ea",
  "source": null,
- "photo": "30fd92d356c94a74fc993329a987efb496643b7c70b717ba1e368252af61d561",
- "commit": "400714e3a",
+ "photo": "27505b174c1769e0ecfd9718f84a570bdcfc0c02df7c18e6982643d35dc09713",
+ "commit": "bce56b224",
  "builtBy": "the Train builders",
- "checkedBy": "the last-screens checker, who built none of it",
+ "checkedBy": "the orchestrating session, who built none of it",
  "checkedOn": "2026-12-29",
  "results": {
   "title": {
@@ -13,8 +13,8 @@
    "asked": "'TRAIN NOW' over 'Stretching' in gold, with the way back beside them, and '8 holds, about 7 min' in grey below."
   },
   "five": {
-   "verdict": "differs",
-   "note": "Five rows are there with their pictures, but the first says \"Left side\" where \"0:45 each side\" is drawn and asked, before anything has started. StretchListRow.rows treats the first hold as in hand: Apps/Shared/Orchestration/StretchPresentation.swift:55, called from Apps/iOS/Train/StretchPage.swift:29.",
+   "verdict": "match",
+   "note": "Seen on the bce56b224 photograph, beside the drawing: five rows of one height, with \"0:45 each side\" on the three that have sides and \"0:45\" on the others.",
    "asked": "Five rows of one height, all on the screen at once: a drawn figure about 85 across, the name at 26 and '0:45 each side' or '0:45' at 20 in grey."
   },
   "pictures": {

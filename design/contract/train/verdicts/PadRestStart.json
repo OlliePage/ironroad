@@ -1,11 +1,11 @@
 {
  "board": "d06d388750cbdf54b1ff4d44754b75cab4beaed194c9a53eaa56cf0e90ecb0bf",
  "source": "1581147e2b6a60431ae896ce07e2575f2e83c74f44d1ead1e920467c789c4b1a",
- "photo": "3f6a006da8a5618760f917bb567ee2ebfdd2f9303ed7d379d783331f8499f2ea",
- "commit": "3e6b81d2bacb75d5920503fd51b9c1ad51a6b0a3",
+ "photo": "fd6d3e081cf9802a508ffccbe1d70330e5004fd608bf8382bcbef775b1569993",
+ "commit": "ea3c12418",
  "builtBy": "the rest road's builder, and the lead for the bar's plates and the row height",
- "checkedBy": "a checker who built none of it; what it found was mended and looked at again",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "painted-road-whole-window": {
    "verdict": "match",
@@ -61,6 +61,11 @@
    "verdict": "match",
    "note": "Filmed in the running app: +444 rose from the row, and two seconds after the tap the road faded in over the sets. Held by a test: not over a panel, and not after the last set.",
    "asked": "The road opens by itself about 2 s after a set is logged, once the XP has landed. It does not open over a weight or type menu, or after the last set of the workout."
+  },
+  "heart-rate": {
+   "verdict": "match",
+   "note": "Seen on the ea3c12418 photograph, beside the drawing: 142 in cream beside the heart, in its box under +15.",
+   "asked": "When there is a reading, a dark rounded box straight under +15 and as wide as it (216 by 96) holds a drawn red heart and 142 in cream 80-point letters. The number turns green once it is back to the reading at the start of the last set."
   }
  }
 }

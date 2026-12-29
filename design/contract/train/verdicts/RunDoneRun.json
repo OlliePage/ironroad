@@ -1,11 +1,11 @@
 {
  "board": "0d5f4da3ecefb340c5ada7a365e1c6ab0a654a051bf8761b65ff112ae5a11b88",
  "source": "a25fd6c4d3df45b395158151628742965e38206b6a85768a3a82da499784ead0",
- "photo": "df6af9d9dd1ec5f874124ebd80ed2451b798b0dc812fec27c9d619ffe09db60a",
- "commit": "eea754530",
+ "photo": "eba4ead099d5d119a39f30471454afc064faf4a5a877284d991ad2ed5e43f48e",
+ "commit": "ea3c12418",
  "builtBy": "the builders of the run's pages",
- "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "order": {
    "verdict": "match",
@@ -15,7 +15,7 @@
   "four-figures": {
    "verdict": "match",
    "note": "Picture: 6.00 km gold, 33:28 Time, 5:35 Pace /km, +58 m Last time in #4CE887, in four columns. Code: with no earlier run Last time is left out.",
-   "asked": "Exactly four figures stand in equal columns: 6.00 km in gold, '33:28' Time, '5:35' Pace /km and '+58 m' Last time, with the last in green #4CE887. With no earlier run to compare, Last time is absent and three remain."
+   "asked": "Exactly four figures stand in equal columns: 6.00 km in gold, '33:28' Time, '5:35' Pace /km and '+58 m' Last time, with the last in green #4CE887. With no earlier run to compare, Last time is absent and three remain. One that ended before its target says so under them in amber: 'Stopped at 3.20 of 5 km'. Where a ghost won because of it, the ghost's line says both and this one is not there: 'Your ghost won. You stopped at 3.2 of 5 km.' Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
   },
   "last-time": {
    "verdict": "match",
@@ -51,6 +51,21 @@
    "verdict": "match",
    "note": "Picture: the pixel-art road with the runner.",
    "asked": "Until slice 16, and after it whenever there is no route to draw, the picture is pixel art of the road run on. It is never an Apple map, a blank or a plain line on black."
+  },
+  "map-parchment": {
+   "verdict": "match",
+   "note": "Seen on the ea3c12418 photograph, beside the drawing: the drawn map on brown parchment, full to its edges with mountains, trees and a lake.",
+   "asked": "The picture is a drawn map on tea-stained brown parchment, full of mountains, a lake, a waterfall and trees. No part of it is blank paper."
+  },
+  "map-ink": {
+   "verdict": "match",
+   "note": "Seen on the ea3c12418 photograph, beside the drawing: the red ink stays in the road, crosses the bridge and goes behind trees.",
+   "asked": "Today's route is red ink soaked into the map's own road: it stays inside the road's edges, passes between a bridge's rails and goes behind trees. It is not a line laid on top."
+  },
+  "map-levels": {
+   "verdict": "match",
+   "note": "Seen on the ea3c12418 photograph, beside the drawing: Calves 48 and Endurance 62 are red mountains with flags and lettered names, with a start flag and a dot at each kilometre.",
+   "asked": "On that map the levels passed on the run (Calves 48 and Endurance 62) are red mountains with summit flags and hand-lettered names, with a flag at the start and a small dot at each kilometre."
   }
  }
 }

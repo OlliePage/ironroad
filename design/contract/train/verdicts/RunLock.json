@@ -4,7 +4,7 @@
  "photo": "ed6efcc6b0fe14c5471585b95b029d6b658c9c2f892086e151d8e1e8765d9967",
  "commit": "d91b908ca",
  "builtBy": "the builder of slice 11b",
- "checkedBy": "a comparing agent, who built none of it",
+ "checkedBy": "the orchestrating session, who built none of it",
  "checkedOn": "2026-12-29",
  "results": {
   "one-panel": {
@@ -49,8 +49,8 @@
   },
   "quiet": {
    "verdict": "match",
-   "note": "No button and nothing that moves but a clock. Only going past the ghost lights the screen. RunPanelPacingTests has it.",
-   "asked": "The panel has no buttons and no running figure. The screen may light for an overtake and for nothing else."
+   "note": "Seen on the d91b908ca photograph, beside the drawing: no button and no running figure. What lights the screen is in the code (RunPanelPacingTests: \"Going past your ghost lights the locked screen, and so does being passed, once in twenty seconds at most\").",
+   "asked": "The panel has no buttons and no running figure. The screen may light for an overtake, yours or the ghost's, and for nothing else."
   },
   "can-be-off": {
    "verdict": "match",

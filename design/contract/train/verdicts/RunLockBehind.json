@@ -1,16 +1,16 @@
 {
  "board": "ddf0aa08846586d45baa648deccbfab6f3bf7dade0f93bef31547ce99677acb4",
  "source": "66782d702dde8e3b9f19bd75a35f58ee71097d995648778b93044b31073f30d6",
- "photo": "027161383e29712a7e9ef0e913158c7de207014d693b376bc521282efe602646",
- "commit": "eea754530",
+ "photo": "f912dd5563262727be8b12544e67cc7614247d0ae700ef4bf84a10fd6e6a5d2b",
+ "commit": "d91b908ca",
  "builtBy": "the builder of slice 11b",
- "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "no-light": {
    "verdict": "match",
-   "note": "Only the moment you take the lead lights the screen, once a minute at most. RunPanelPacingTests has it.",
-   "asked": "Being passed lights nothing and makes no sound. Only your going past does, once a minute at most."
+   "note": "Code: \"Your ghost is past you\", with twenty seconds between (RunPanelPacingTests: \"Going past your ghost lights the locked screen, and so does being passed, once in twenty seconds at most\").",
+   "asked": "Being passed lights the screen as your going past does, and says \"Your ghost is past you\". Each comes 20 seconds after the last at the soonest. (Ollie, 29 December 2026: \"your ghost can beat you and thrash you\", and \"you have corrupted my app by making sure the user can never fall over and hides the fact of losing\".)"
   },
   "panel-same": {
    "verdict": "match",

@@ -1,11 +1,11 @@
 {
  "board": "89ddb4230a676a0cf0d74adfd46348df00463ebcf0f9bbf10f2bfa42a2974e2d",
  "source": "94a41cfc8602b1c8f54957e4ba1db4480c311d9b58efb00ab800162fd9d93b3b",
- "photo": "f4c1110faf2057bc814b3196cc7ab95fb0cbe2ce1955ee6af50b905da7fe727e",
- "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "photo": "6d3b5c3e49a9480580e117c5d95810b15aaf9ccc7d0fb2a6e15f0bcc6166add0",
+ "commit": "ea3c12418",
  "builtBy": "finish and Save builder",
- "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "two-panes-upright": {
    "verdict": "agreed",
@@ -42,6 +42,16 @@
    "verdict": "match",
    "note": "As drawn.",
    "asked": "The rest bar runs across the whole foot of the page, 104 high: −15, 1:36 in 88 point yellow, +15, with an amber line along its top that shortens as the rest runs out."
+  },
+  "record-rosette": {
+   "verdict": "match",
+   "note": "Seen on the ea3c12418 photograph, beside the drawing: the rosette hangs whole over the top edge of 9.",
+   "asked": "The rosette, 38 points, hangs over the top edge of 9 and is not cut."
+  },
+  "swap-beside-finish": {
+   "verdict": "match",
+   "note": "Seen on the ea3c12418 photograph, beside the drawing: Swap stands left of Finish at the same size, in cream.",
+   "asked": "Swap stands to the left of Finish at the same size, in cream."
   }
  }
 }

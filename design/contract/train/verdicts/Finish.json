@@ -1,11 +1,11 @@
 {
  "board": "a0a7a00282dd78713c29c26fedf6558174f38f0fbaaba309a3e0c523e5cfe0b4",
  "source": "e51b7dbbff66af538817056e1f702f71b78259cd3aeae80116ac0f4128017d8d",
- "photo": "021fde838ff029cff910466ae0e6d001ebce23c145d415b9b6659230d298a8a3",
- "commit": "3153eb70f531698e7c9bf3dbb84ab3e17ffc7d39",
+ "photo": "d8ba07f1c67af561aeca03d5a1c937c02d7d71de5892f0241d045432781739b3",
+ "commit": "bce56b224",
  "builtBy": "finish builder",
- "checkedBy": "the lead, who built none of it",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "rest-as-save": {
    "verdict": "match",
@@ -29,8 +29,8 @@
   },
   "prizes": {
    "verdict": "match",
-   "note": "As drawn.",
-   "asked": "Three small prizes share one row under the skills: the best, the Kinetics and the sets that beat last time, each with its art above its words. A prize that was not won is left out, with no gap."
+   "note": "Seen on the bce56b224 photograph, beside the drawing: the best, 3 Kinetics and 4 sets in one row. A loss is not in this practice workout; the code tells the sets that fell short in amber, and by lift. Tests: ComparisonLineTests and WorkoutComparisonTests.",
+   "asked": "Three small prizes share one row under the skills: the best, the Kinetics and the sets that beat last time, each with its art above its words. A prize that was not won is left out, with no gap, but sets that fell short of last time are told: '4 sets', 'beat last time' and, in amber, '3 fell short'. With none that beat last time it reads '0 sets'. Under the prizes, by lift, each of them has both figures in amber ('80 kg × 6, was 82.5 kg × 8') and what was left out of the routine is named ('2 of 4 sets'). Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
   },
   "prize-art": {
    "verdict": "match",

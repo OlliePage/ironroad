@@ -1,11 +1,11 @@
 {
  "board": "f6fcf34c04468345c88f72ee34e30c206306efaaffcca0ee87d8e9d08b2a370e",
  "source": "574391f1fe32b80bf7757848dfb67dc4e82be1d5733e39a39ec95168b7acea0e",
- "photo": "184d558783d79945b3489b40b992da614269642cc4f5306d0332669550568866",
- "commit": "3e6b81d2bacb75d5920503fd51b9c1ad51a6b0a3",
+ "photo": "e8bd8b16757aab73f05d9a3f18c50c61cdc25e5f5017639d8d949e7a18a95d7b",
+ "commit": "106771ee1",
  "builtBy": "the rest road's builder, and the lead for the bar's plates and the row height",
- "checkedBy": "a checker who built none of it; what it found was mended and looked at again",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "rest-no-line-gone": {
    "verdict": "match",
@@ -16,6 +16,11 @@
    "verdict": "match",
    "note": "As drawn.",
    "asked": "Everything else matches the board RestRoadMid, including the loaded bar on the road and the seated figure."
+  },
+  "rest-no-line-heart": {
+   "verdict": "match",
+   "note": "Seen on the 106771ee1 photograph, beside the drawing: the pill with the heart and 121, as on RestRoadMid.",
+   "asked": "The heart and 121 at top right are drawn as on RestRoadMid; they arrive with slice 12 and leave no empty box before then."
   }
  }
 }

@@ -1,11 +1,11 @@
 {
  "board": "8613576e9d2526cdbdf2a21599ddc46b62d253ecfc6fb3f08b12a03acdafbcd2",
  "source": "235357853ba57dca7a1dbbb99dd6cd63039b4a4ed8253f4296ef1e5254ad01d8",
- "photo": "6c54a5f5c20948fbaf8fd03a017ea9fff64ea8b9c296fca4e41489169b03bb5e",
- "commit": "3e6b81d2bacb75d5920503fd51b9c1ad51a6b0a3",
+ "photo": "625af44e4cae96c2928026385348aa044fa46e1708e342765acbbda77c9fcca5",
+ "commit": "ea3c12418",
  "builtBy": "the rest road's builder, and the lead for the bar's plates and the row height",
- "checkedBy": "a checker who built none of it; what it found was mended and looked at again",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "pad-tall-scene": {
    "verdict": "match",
@@ -36,6 +36,11 @@
    "verdict": "match",
    "note": "As drawn.",
    "asked": "The strip along the foot is 82 high: 'Did you know?', a thin gold divider, then 'A year ago today your best here was 62.5 kg × 8.' at 30 points. A longer line takes a second line and is never cut."
+  },
+  "pad-tall-heart": {
+   "verdict": "match",
+   "note": "Seen on the ea3c12418 photograph, beside the drawing: 121 beside the heart under +15.",
+   "asked": "121 arrives with slice 12."
   }
  }
 }

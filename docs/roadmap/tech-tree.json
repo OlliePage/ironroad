@@ -14018,6 +14018,20 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "qa-train-screens-rest",
+      "area": "quality",
+      "title": "The last Train screens, mended and seen again",
+      "status": "branch",
+      "size": "S",
+      "summary": "The lines of the Train drawings that were still open: a finish that hid its fifth skill, and new photographs of the screens mended since.",
+      "depends": [],
+      "evidence": [
+        "design/contract/train/README.md"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/qa-train-screens-rest"
+    },
+    {
       "id": "qa-train-second-player",
       "area": "quality",
       "title": "A second player's Train, checked before 1.0",

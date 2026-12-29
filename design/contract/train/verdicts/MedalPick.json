@@ -1,11 +1,11 @@
 {
  "board": "3e40fd119d409e6e4cdc36bdab7403ef55e9202741c604e02d4956fa96000f25",
  "source": "9df2c30fb6a6e8b856a2996d0bb74ffca906ef5ed59776dedc239d3f8edddd64",
- "photo": "5f958849e851868bf855039c2c251fc76987350b6062cc26e2416491ab564d74",
- "commit": "eea754530",
+ "photo": "2e2865ebfee2262d104a8135d3ec09e5a0930d97521d8643548f25f8dc55dcc0",
+ "commit": "400714e3a",
  "builtBy": "medals builder",
- "checkedBy": "independent checker of the race and its medals",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "off-at-first": {
    "verdict": "match",
@@ -23,18 +23,18 @@
    "asked": "Any number of them may be on, with any choice above, \"Nobody\" too."
   },
   "also-on-the-road": {
-   "verdict": "differs",
-   "note": "Picture: out of sight below START. Mended after this photograph (36613ef49), as RidePick of d91b908ca shows: the rows 4 apart, the time at the end of the heading's line, and the medals whole over START.",
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph, beside the drawing: gold 5:33, silver 5:38 and bronze 5:41 with their dates stand whole over START.",
    "asked": "Under the six rows of \"Run with\" and over START stands \"Also on the road\", with the distance at its right in grey, and three switches side by side."
   },
   "switch-look": {
-   "verdict": "differs",
-   "note": "Picture: out of sight below START. The same switches are as asked on MedalPause and MedalOne. Mended after this photograph (36613ef49), as RidePick of d91b908ca shows: the rows 4 apart, the time at the end of the heading's line, and the medals whole over START.",
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph, beside the drawing: three switches with a gold edge, each with its medal, pace and date.",
    "asked": "A switch that is on has a gold edge 2 thick, a brown fill, its coin and a gold pace over a grey date. One that is off is plain and dim."
   },
   "fits": {
-   "verdict": "differs",
-   "note": "Picture: the rows are 58 high, but the medals are below START and need a scroll. Mended after this photograph (36613ef49), as RidePick of d91b908ca shows: the rows 4 apart, the time at the end of the heading's line, and the medals whole over START.",
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph, beside the drawing: everything is on one page, with nothing to scroll.",
    "asked": "The rows are 58 high, and all of it is on the screen without scrolling, with the pace open as it is here. (The picture is older: its top is now RunPick's, the rows stand 4 apart, and how long it will take is at the right end of the 'Run with' line; changed on 28 December 2026.)"
   }
  }
