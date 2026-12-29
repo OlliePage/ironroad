@@ -101,6 +101,19 @@ class DrillTests(boot.BootCheckCase):
         # A rehearsal's own receipt is how a release finds its way back, so it stays as it was.
         self.assertIsNone(rehearsal.State("test")["drill"])
 
+    def test_the_exercises_that_the_new_server_brings_are_no_fault(self):
+        with closing(sqlite3.connect(self.download)) as snapshot:
+            snapshot.executescript(boot.EXERCISES)
+        self.host.exercise_list = boot.EXERCISE_LIST
+        whole = self.host.new_server
+
+        def fills_the_list(database):
+            boot.fills_the_list(database)
+            return whole(database)
+
+        self.host.servers[boot.NEW_DIGEST] = fills_the_list
+        self.assertEqual([part["status"] for part in self.drill().values()], ["passed"] * 4)
+
     def test_a_server_that_cannot_go_on_after_a_cut(self):
         whole = self.host.new_server
 

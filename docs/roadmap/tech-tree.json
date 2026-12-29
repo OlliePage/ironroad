@@ -4407,10 +4407,11 @@
         "en-standard-nights-return",
         "sh-forge-muscle-blows",
         "sh-forge-again-in-log",
-        "sh-atrophy-plan"
+        "sh-atrophy-plan",
+        "pl-rehearsal-library"
       ],
       "evidence": [],
-      "updated": "2026-12-27"
+      "updated": "2026-12-29"
     },
     {
       "id": "go-update-progress",
@@ -7875,6 +7876,20 @@
         "scripts/tests/test_snapshot_rehearsal_workdir.py"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "pl-rehearsal-library",
+      "area": "platform",
+      "title": "The rehearsal knows Ironroad's own exercises",
+      "status": "active",
+      "size": "S",
+      "summary": "The server now writes Ironroad's own list of exercises into the database at every start, and the rehearsal refused any change to that table. The check is now exact: every exercise that was there must come out the same in every column, the only new ones allowed are those of the list in the code, all of them, and a second start may change nothing.",
+      "session": "claude/pl-rehearsal-library — The rehearsal reads the exercise table row by row",
+      "depends": [
+        "qa-release-rehearsal"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
     },
     {
       "id": "pl-rehearsal-migration-count",

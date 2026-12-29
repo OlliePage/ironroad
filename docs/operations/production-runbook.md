@@ -1036,7 +1036,9 @@ and compiles nothing; with `--local-build` it also builds this checkout and migr
 the Mac first, as releases did until 23 December 2026 (4 to 14 minutes). With
 `--preapprove-rehearsal`, Fly builds the release image while the snapshot is taken, restored
 and downloaded. The `bootcheck` step boots that exact amd64 image twice against a second copy,
-offline, as 19 September did, so the image itself applies the migrations; then it starts the
+offline, as 19 September did, so the image itself applies the migrations. Of the exercises it reads
+every row: those that were there must come out the same in every column, the only new ones allowed are
+the whole of `ExerciseLibrary.swift`, and the second start may change nothing. Then it starts the
 image that production runs now on a copy of the result (section 7 says why). Its `predeploy` step is run
 before and after `fly deploy`; before, it fails if the newest snapshot is over 30 minutes
 old (`freshsnapshot` takes a new one each time), and after, it fails unless production
