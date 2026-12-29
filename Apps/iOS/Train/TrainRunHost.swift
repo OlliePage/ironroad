@@ -262,7 +262,7 @@ struct TrainRunHost: ViewModifier {
             .animation(.easeOut(duration: 0.2), value: desk.isOpen)
             .task {
                 if desk.source == nil, let live, live.canRecord {
-                    desk.source = LiveRunSource(live, client: client, inbox: inbox, refresh: refresh)
+                    desk.source = LiveRunSource(live, client: client, inbox: inbox, refresh: refresh, lifts: train)
                 }
             }
             // Switched on for each player by the server.

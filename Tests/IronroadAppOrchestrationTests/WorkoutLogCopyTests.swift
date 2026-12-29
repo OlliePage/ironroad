@@ -23,6 +23,13 @@ struct WorkoutLogCopyTests {
         #expect(WorkoutLogCopy.plan(sets(1, metres: 1_200), kind: .distance) == "1 set, 1,200 m")
     }
 
+    @Test("A finished workout still here is counted, and what deleting the app would do is said")
+    func notSentYet() {
+        #expect([1, 2].map(WorkoutLogCopy.notSentYet) == ["1 workout not sent yet", "2 workouts not sent yet"])
+        #expect(WorkoutLogCopy.notSentYetNote(1) == "1 workout not sent yet. It goes when there is signal.")
+        #expect(WorkoutLogCopy.keepIronroad(2) == "They go when there is signal. Deleting Ironroad before then would lose them.")
+    }
+
     @Test("A record at the finish says its kind and its figure, and the one in reach its set")
     func records() {
         let kinds = LiftRecordKind.allCases

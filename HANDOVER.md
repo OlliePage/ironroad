@@ -93,7 +93,8 @@ The rules of a source that is off, which a later change must keep:
 **A WORKOUT KEPT ON THE DEVICE, 2026-12-27 (`sh-train-set-table`).**
 `LiveWorkoutStore.change` is the one way a workout is changed: it works out the XP, writes the draft, then moves
 what is on screen, so a closed app loses nothing. The files are in Application Support, `Ironroad/Train`, a folder
-for each player (`LiveWorkoutFiles`), and are left out of backups. A draft of a newer app or of a sort this app
+for each player (`LiveWorkoutFiles`), and are left out of backups, but for a copy of each finished workout nobody has
+sent (`ToSend`): a new iPhone filled from a backup sends it, and the server knows it by its ID. A draft of a newer app or of a sort this app
 does not know is never overwritten, a damaged one is put aside, and one that will not open yet is never taken for none.
 START opens `LiveWorkoutScreen`, one tree for iPhone and iPad; what it says is worked out by
 `LiveWorkoutPresentation`, which has no screen. `SetHitMotion` is the XP on its way, as a function of the seconds

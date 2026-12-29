@@ -119,6 +119,7 @@ struct SettingsScreen: View {
         NavigationStack(path: Bindable(form).phonePath) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
+                    NotSentYetNotice(isPad: false)
                     ForEach(list.sections) { section in
                         settingsHeading(section.title)
                         VStack(spacing: 0) {

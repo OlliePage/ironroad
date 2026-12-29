@@ -74,7 +74,7 @@ struct FinishWorkoutTests {
         for saved in [.pending(workoutID: "w"), .scored(workoutID: "w", resultID: nil)] as [WorkoutOutbox.Saved] {
             #expect(ending(saved, waited: true) == ("XP on its way", .saved(words: "Saved", note: nil)))
         }
-        let noSignal = ("XP waiting", FinishPresentation.Foot.saved(words: "Saved on this Slate", note: "Sends when there is signal"))
+        let noSignal = ("XP waiting", FinishPresentation.Foot.saved(words: "Saved on this Slate", note: "1 workout not sent yet. It goes when there is signal."))
         #expect(ending(.waitingForSignal) == noSignal)
         // The server has not said that it has it.
         #expect(ending(nil, waited: true) == noSignal)
