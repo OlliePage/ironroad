@@ -2788,6 +2788,9 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v113-achievement-rank") { db in
             try migrateAchievementRanks(in: db)
         }
+        migrator.registerMigration("v116-gear-wear") { db in
+            try migrateGearWear(in: db)
+        }
         return migrator
     }
 }

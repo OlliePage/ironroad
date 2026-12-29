@@ -1523,14 +1523,15 @@
       "id": "it-degradation",
       "area": "items",
       "title": "Gear degrades with use",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "Worn gear wears out, which is what a campfire repairs and what gives Move Points a sink besides walking. The record pulls both ways: the world map design takes gear out of the game through death alone, and its 6 September amendment has campfires repairing it. No rule says what wears, how fast or what a worn-out item does. Question 28 asks Ollie whether wear is still wanted; Claude suggests dropping it.",
       "depends": [
         "it-catalogue"
       ],
       "evidence": [],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28",
+      "session": "claude/it-degradation — the wear rule, mending behind the closed world, and the study with wear"
     },
     {
       "id": "it-cosmetics",

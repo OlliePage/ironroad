@@ -44,6 +44,10 @@ private struct NeverCalledBagStore: BagStore {
         Issue.record("bag.wear should not be reached with an unconfigured write key")
         return .unknownItem
     }
+    func repair(_ request: GearRepairRequest, at date: Date, for user: UserID) async throws -> GearRepairResult {
+        Issue.record("bag.repair should not be reached with an unconfigured write key")
+        return .conflict
+    }
     func pile(at date: Date, for user: UserID) async throws -> PilePayload {
         Issue.record("bag.pile should not be reached with an unconfigured write key")
         return .empty
@@ -193,6 +197,7 @@ struct UnconfiguredWriteRouteTests {
         (.post, "/fights/1/plays", .appWrite),
         (.get, "/fights/open", .appWrite),
         (.put, "/bag/worn/weapon", .appWrite),
+        (.post, "/bag/repairs", .appWrite),
         (.post, "/pile/recover", .appWrite),
         (.post, "/journey/spend", .appWrite),
         (.post, "/awards/derived", .appWrite),
