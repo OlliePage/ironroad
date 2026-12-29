@@ -80,8 +80,8 @@ struct ParchmentMapProjectionTests {
         let region = try moor(best: 54)
         let chart = ParchmentMapProjection(region: region, avatarLegIndex: 0)
         let way = try #require(chart.ways.first)
-        #expect(way.start == chart.position(for: try #require(region.node(atLegIndex: 2))))
-        #expect(way.end == chart.position(for: try #require(region.node(atLegIndex: 5))))
+        let (from, to) = (try #require(region.node(atLegIndex: 2)), try #require(region.node(atLegIndex: 5)))
+        #expect(way.start == chart.position(for: from) && way.end == chart.position(for: to))
         #expect(way.gate.x < way.start.x - 60 && way.gate.y < way.start.y && way.gate.y > way.end.y)
         // Half way along the curve that is drawn.
         #expect((way.start.x + 2 * way.bend.x + way.end.x) / 4 == way.gate.x)
@@ -98,11 +98,11 @@ struct ParchmentMapProjectionTests {
             let shortcut = try #require(chart.ways.first).shortcut
             return (chart.words(at: shortcut), chart.detail(for: shortcut))
         }
-        let locked = try gate(best: 54, from: 1), open = try gate(best: 60, from: 1)
+        let locked = try gate(best: 54, from: 1), opened = try gate(best: 60, from: 1)
         #expect(locked.words == ["Haul · Back 60", "you have 54"])
         #expect(locked.detail == "Short cut · Back 60, you have 54")
-        #expect(open.words == ["Haul · Back 60"])
-        #expect(open.detail == "Short cut · open · 5 Move Points")
+        #expect(opened.words == ["Haul · Back 60"])
+        #expect(opened.detail == "Short cut · open · 5 Move Points")
         #expect(try gate(best: 54, from: 3).words.isEmpty)
     }
 

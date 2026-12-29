@@ -771,7 +771,8 @@ struct JourneyWalkTests {
         }
         // A gate is a requirement, so it may name its skill.
         let chart = ParchmentMapProjection(region: region, avatarLegIndex: 0)
-        for sample in JourneyWalkCopy.confirmLines(gated) + gates.map(chart.detail(for:)) + gates.flatMap(chart.words(at:)) {
+        let atTheGates: [String] = gates.flatMap { chart.words(at: $0) + [chart.detail(for: $0)] }
+        for sample in JourneyWalkCopy.confirmLines(gated) + atTheGates {
             #expect(DisplayCopyPolicy.violations(in: sample).isEmpty, "\(sample)")
             #expect(FightSurfaceStyle.violations(lockLabel: sample).isEmpty, "\(sample)")
         }
