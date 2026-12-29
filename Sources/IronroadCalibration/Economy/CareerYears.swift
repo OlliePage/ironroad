@@ -201,7 +201,7 @@ private struct LivedPlayer {
                 id: "sitting-\(week)-\(day)-\(sitting)", occurredAt: date, scoringVersion: version.id, xpBySkill: [.prayer: xp],
                 source: "healthkit.mindful-minutes", worn: worn(for: .prayer, activity: nil, totals: before))))
             try settle([.prayer: xp], activity: nil, share: PrayerCredit.undrawnShare(ofSittingXP: xp, afterDrawing: drawnXP),
-                       at: date, before: before)
+                       at: date, before: before, rubbedAfter: life.sittingsADay > 1 ? 0.5 : 3)
             drawnXP += xp
         }
     }
@@ -272,10 +272,11 @@ private struct LivedPlayer {
     // MARK: After a session
 
     /// Everything a recorded session brings besides its XP. `visitor` gives the
-    /// lamp somebody at the door pays.
+    /// lamp somebody at the door pays. Lamps are rubbed so many hours after it, and
+    /// before the next session, because everything is booked in order.
     private mutating func settle(
         _ base: [Skill: Double], activity: ActivityType?, share: Double = 1, at date: Date, before: [Skill: SkillTotals],
-        lifting: ClueScrollSession = .init(scoredSetCountBySkill: [:], volumeBySkill: [:]),
+        rubbedAfter hours: Double = 3, lifting: ClueScrollSession = .init(scoredSetCountBySkill: [:], volumeBySkill: [:]),
         visitor: (inout LivedPlayer) throws -> LampGrade? = { _ in nil }
     ) throws {
         let after = fold.currentTotals
@@ -311,7 +312,7 @@ private struct LivedPlayer {
             if EconomyRehearsal.recipe.contains(roll.itemID) { ingredients[roll.itemID, default: 0] += 1 } else { keep(roll.itemID) }
         }
         pourDrink()
-        try rub(lamps, at: date.addingTimeInterval(3 * 3_600))
+        try rub(lamps, at: date.addingTimeInterval(hours * 3_600))
     }
 
     private mutating func keep(_ item: ItemID) {
