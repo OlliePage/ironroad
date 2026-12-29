@@ -1218,9 +1218,27 @@ extension ServerConfiguration {
         ])
     }
 
+    /// `IRONROAD_GEAR_WEAR` (`it-wear-switch`): whether sessions wear gear out
+    /// and repairs can be paid for. Off when it is not set. Log-only, never a
+    /// boot refusal, like the two above: this is what somebody reaches for when
+    /// wear goes wrong, so a slip in typing it must not stop the server. Such a
+    /// value is off, which takes nothing from a player.
+    public static func gearWears(
+        _ environment: [String: String] = ProcessInfo.processInfo.environment,
+        logger: Logger
+    ) -> Bool {
+        switch environment["IRONROAD_GEAR_WEAR"]?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? "" {
+        case "true", "1", "on": return true
+        case "false", "0", "off", "": return false
+        default:
+            logger.error("IRONROAD_GEAR_WEAR is not true or false, so gear does not wear out and repairs are stopped")
+            return false
+        }
+    }
+
     /// The address `HealthHeartbeatService` calls, or nil for no heartbeat,
     /// which is also what a blank value means. Log-only, never a boot refusal,
-    /// like the two above: a mistyped address must not stop the server it is
+    /// like the three above: a mistyped address must not stop the server it is
     /// there to watch. The address is a secret, so the error names only the
     /// setting, and the value is read here rather than kept on the
     /// configuration.
