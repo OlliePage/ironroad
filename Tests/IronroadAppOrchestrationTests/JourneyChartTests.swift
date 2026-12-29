@@ -71,11 +71,12 @@ struct JourneyChartTests {
 
     // MARK: Short cuts
 
-    /// Nine stops up the middle of the page at 4 Move Points a leg, with a short cut from the third to the sixth for 5.
+    /// Nine stops up the middle of the page at 4 Move Points a leg, with a short cut from the third to the sixth for 5, and the
+    /// campfire that no road is drawn without.
     private func moor(best: Int, at leg: Int = 0, furthest: Int? = nil, goneRound: [Int]? = nil) throws -> RouteChart {
         let stops = (0..<9).map { leg in
-            JourneyRegionPayload.Stop(id: "stop\(leg)", name: "Stop \(leg)", kind: leg == 8 ? "boss" : "waypoint", x: 50, y: 190 - leg * 20,
-                                      speciesID: leg == 8 ? "moss_witch" : nil)
+            JourneyRegionPayload.Stop(id: "stop\(leg)", name: "Stop \(leg)", kind: leg == 8 ? "boss" : leg == 1 ? "campfire" : "waypoint",
+                                      x: 50, y: 190 - leg * 20, speciesID: leg == 8 ? "moss_witch" : nil)
         }
         let rope = JourneyRegionPayload.Shortcut(id: "rope", fromLeg: 2, toLeg: 5, cost: 5, skill: .back, level: 60, bestLevel: best)
         let state = JourneyStatePayload(

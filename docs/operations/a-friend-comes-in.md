@@ -11,7 +11,7 @@ Do them in this order. The rest of this page does not work without them.
 | | What | Where |
 |---|---|---|
 | 1 | Put the [privacy policy](../product/2026-12-22-privacy-policy.md) on a public page. **Only you.** | [Privacy audit](../product/2026-12-22-privacy-audit.md#what-only-the-owner-can-do), item 3. The same list has Fly's agreement, the ICO's question and each friend's written yes. |
-| 2 | Put the page's address in `project.yml`, at `IronroadPrivacyPolicy`, run `scripts/regenerate-project.sh` and merge. | Apple wants it for a build outside your team, and until it is there none can be made. Players read the app's own Privacy page, in Settings and in the welcome. |
+| 2 | Put the page's address in `project.yml`, at `IronroadPrivacyPolicy`, run `scripts/regenerate-project.sh` and merge. | Apple wants it for a build outside your team, and until it is there none can be made. The app's own Privacy page, in Settings and in the welcome, then ends with a link to it; until then it has no link. |
 | 3 | Retire the three shared keys, then set `IRONROAD_SIGN_IN = "friends"` in `fly.toml` and release the server. **Only you.** | [Runbook](production-runbook.md#retiring-the-three-shared-keys). The server refuses to start with friends and shared keys together. |
 | 4 | Make the code that Apple's reviewer gets in with. | "Apple's review", below |
 | 5 | Fill in TestFlight's Test Information. | "Apple's review", below |

@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// The iPhone's screen tests: nine journeys, each through several screens as a
@@ -858,6 +859,20 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.route-map.walk")
         gone("phone.route-map.screen")
         see("phone.vista.purse")
+
+        // On a device that is too hot, after three weeks away: a finished picture, and it stands still.
+        open(["--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-journey-view", "--ironroad-demo-journey-leg=8",
+              "--ironroad-journey-heat=3"], ["IRONROAD_DEMO_IDLE_DAYS": "21"])
+        see("phone.vista.purse", 30)
+        guard !isLost else { return }
+        var (last, now) = ([UInt8](), middleOfTheScreen())
+        for _ in 0..<20 where now != last || Set(now).count < 20 {
+            Thread.sleep(forTimeInterval: 2)
+            (last, now) = (now, middleOfTheScreen())
+        }
+        check(now == last, "The road never stood still")
+        check(Set(now).count >= 20, "What stands still is no picture of the road")
+        photograph("the-road-too-hot")
     }
 
     /// Every tab, a den, Settings, a turn of a fight and the pause.
@@ -1140,6 +1155,21 @@ final class IronroadJourneyTests: XCTestCase {
     }
 
     // MARK: A workout
+
+    /// What is in the middle of the screen, small enough to compare.
+    private func middleOfTheScreen() -> [UInt8] {
+        var bytes = [UInt8](repeating: 0, count: 64 * 64 * 4)
+        guard let screen = XCUIScreen.main.screenshot().image.cgImage else { return bytes }
+        let (width, height) = (screen.width, screen.height)
+        guard let middle = screen.cropping(to: CGRect(x: width / 3, y: height / 3, width: width / 3, height: height / 4)) else { return bytes }
+        bytes.withUnsafeMutableBytes { bytes in
+            let context = CGContext(
+                data: bytes.baseAddress, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 64 * 4,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+            context?.draw(middle, in: CGRect(x: 0, y: 0, width: 64, height: 64))
+        }
+        return bytes
+    }
 
     private func photograph(_ name: String) {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())

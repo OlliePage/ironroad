@@ -90,12 +90,24 @@
   "changes": {
    "measured.low_power_median_frame_ms": null,
    "measured.low_power_late_ms_per_second": null,
+   "measured.low_power_simpler_percent": null,
    "measured.faults": 1
   },
-  "answer": "IT DOES NOT HOLD: 1 FAILED, 2 NOT MEASURED",
+  "answer": "IT DOES NOT HOLD: 1 FAILED, 3 NOT MEASURED",
   "refusals": 0,
   "fails": [
    "faults"
+  ]
+ },
+ {
+  "name": "Low Power Mode with nothing left out of the road",
+  "changes": {
+   "measured.low_power_simpler_percent": 0
+  },
+  "answer": "IT DOES NOT HOLD: 1 FAILED",
+  "refusals": 0,
+  "fails": [
+   "low_power_simpler_percent"
   ]
  }
 ]

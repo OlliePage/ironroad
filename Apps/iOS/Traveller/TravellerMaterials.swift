@@ -5,9 +5,9 @@ import UIKit
 /// How light falls on the traveller. Their shape and kit are the same in every
 /// treatment (decision 37).
 enum TravellerTreatment: Equatable {
-    /// On the road: lit by the hour and the weather, and as wet as the rain has
-    /// made them, from 0 to 1.
-    case world(wet: Float)
+    /// On the road: lit by the hour and the weather, as wet as the rain has made
+    /// them, and under as much dust as the days have laid on them, each from 0 to 1.
+    case world(wet: Float, dust: Float = 0)
     /// An illustrated card, with a line around it and the enemy's colour, red,
     /// green and blue from 0 to 1, along the edge that faces it.
     case fight(rim: SIMD3<Float>)
@@ -72,16 +72,15 @@ struct TravellerMaterials {
         said.z = surface.picture == nil ? 0 : 1
         var material: CustomMaterial
         switch treatment {
-        case .world(let wet):
+        case .world(let wet, let dust):
             material = try CustomMaterial(surfaceShader: world, lightingModel: .lit)
-            said.y = wet
+            (said.y, said.w) = (wet, dust)
         case .fight(let rim):
             material = try card(rim)
         case .opposite(let rim, let inShadow):
             material = try card(rim)
-            said.y = inShadow ? 1 : 0
+            (said.y, said.w) = (inShadow ? 1 : 0, treatment.turned)
         }
-        said.w = treatment.turned
         material.baseColor = CustomMaterial.BaseColor(
             PhysicallyBasedMaterial.BaseColor(tint: UIColor(source.colour), texture: surface.picture.map { MaterialParameters.Texture($0) }))
         material.roughness = .init(floatLiteral: source.roughness)

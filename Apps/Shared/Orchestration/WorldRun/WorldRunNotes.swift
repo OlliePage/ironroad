@@ -48,13 +48,15 @@ struct WorldRunNotes: Sendable {
         self.open = nil
         let since = open.at - begunAt
         let during = record.moments.filter { $0.at >= since }
+        let road = during.compactMap(\.ease)
         record.parts.append(WorldRunRecord.Part(
             round: open.part.round, place: open.part.place, light: open.part.light, purpose: open.part.purpose,
             at: WorldRunPace.tidy(since), seconds: WorldRunPace.tidy(played),
             readySeconds: open.firstSeenAt.map { WorldRunPace.tidy($0 - open.at) }, pace: WorldRunPace(gaps: open.frames.gaps),
             longestDarkMS: open.frames.darks.max().map { WorldRunPace.tidy($0 * 1_000) },
             highestMemoryMB: during.map(\.memoryMB).max(), memoryAtEndMB: during.last?.memoryMB,
-            heatAtEnd: during.last?.heat, isLowPower: open.isLowPower))
+            heatAtEnd: during.last?.heat, isLowPower: open.isLowPower,
+            simplerPercent: road.isEmpty ? nil : WorldRunPace.tidy(Double(road.count(where: { $0 != .whole })) / Double(road.count) * 100)))
         if open.firstSeenAt == nil { fault("the \(open.part.place.rawValue) of round \(open.part.round) never showed") }
         if open.part.purpose == .fifteenMinutes {
             fifteen += open.frames.gaps
@@ -165,6 +167,8 @@ struct WorldRunNotes: Sendable {
         let saving = record.parts.filter { $0.purpose == .lowPower && $0.isLowPower }
         found["low_power_median_frame_ms"] = most(saving) { $0.pace?.medianMS }
         found["low_power_late_ms_per_second"] = most(saving) { $0.pace?.lateMSPerSecond }
+
+        found["low_power_simpler_percent"] = saving.compactMap(\.simplerPercent).min()
 
         found["return_first_picture_ms"] = record.absence?.firstPictureMS
         found["return_late_ms_per_second"] = most(record.parts.filter { $0.purpose == .comingBack }) {

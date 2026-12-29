@@ -100,11 +100,11 @@ enum WorldRunPage {
             return [safe(row.limit.name), safe(row.words), safe(row.limit.words), mark(row.verdict), safe(row.limit.why) + source]
         })
         let parts = table(
-            ["Part", "Usual picture", "Slowest in 100", "Late each second", "Ready after", "Memory", "Heat"],
+            ["Part", "Usual picture", "Slowest in 100", "Late each second", "Ready after", "Memory", "Heat", "Drawn simpler"],
             record.parts.filter { $0.purpose != .waiting }.map { part -> [String] in
                 [safe(name(part)), ms(part.pace?.medianMS), ms(part.pace?.worstPercentMS), ms(part.pace?.lateMSPerSecond),
                  ms(part.readySeconds.map { $0 * 1_000 }), part.highestMemoryMB.map { "\(Int($0)) MB" } ?? "–",
-                 part.heatAtEnd.map(words) ?? "–"]
+                 part.heatAtEnd.map(words) ?? "–", part.simplerPercent.map { WorldRunLimits.Limit.words($0, "%") } ?? "–"]
             })
         let loads = table(["Loaded", "Times", "Slowest", "In all"], record.loads.map { load -> [String] in
             [safe(load.name), "\(load.times)", ms(load.slowestMS), ms(load.totalMS)]
@@ -134,7 +134,8 @@ enum WorldRunPage {
             this road asks for are finished; the others were plain blocks filled to \(Int((scene.standInShare * 100).rounded())) in a hundred of what
             a model may have. Their pictures are not in this: run it again when the models are.</p>
             <p>Worn with nothing to draw yet: \(safe(scene.kitNotDrawn.isEmpty ? "nothing" : scene.kitNotDrawn.joined(separator: ", "))).
-            When it is hot the game does \(safe(record.whenHot)).</p>
+            On a hot device, and in Low Power Mode, the road goes to thirty pictures a second and leaves out shadows, sparks and half the
+            growth. On one that is too hot it stands still. A fight does neither yet.</p>
             <h2>What it loaded</h2>
             \(loads)
             \(faults)
