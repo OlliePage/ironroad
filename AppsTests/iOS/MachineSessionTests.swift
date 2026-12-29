@@ -404,7 +404,7 @@ struct MachineSessionTests {
 
     /// The page before START, with nothing behind it but a count of the starts.
     @MainActor @Observable
-    private final class Page: RunSource {
+    final class Page: RunSource {
         let machine: MachineSession?
         private(set) var starts = 0
         let stage: RunStage? = nil, result: PhoneClaimedResult? = nil, actions = RunActions()
