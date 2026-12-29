@@ -120,16 +120,19 @@ BUILD_INPUTS = (
     "game/sources",
     "game/tests",
     "app/sources/Shared",
-    "Package.swift",
-    "Package.resolved",
-    "scripts",
+    "game/Package.swift",
+    "game/Package.resolved",
+    "tools/scripts",
     "tools/qa",
-    "Dockerfile",
-    "fly.toml",
+    "game/deploy",
 )
 # What the server program is compiled from, as the Dockerfile copies it. A test or
 # fly.toml changes none of it.
-SERVER_SOURCE = ("game/sources", "app/sources/Shared/Orchestration", "Package.swift", "Package.resolved", "Dockerfile")
+SERVER_SOURCE = ("game/sources", "app/sources/Shared/Orchestration", "game/Package.swift", "game/Package.resolved",
+                 "game/deploy/Dockerfile", "game/deploy/Dockerfile.dockerignore")
+# What gives the server its settings, and where a release from before 29 December 2026 has it.
+FLY_TOML = "game/deploy/fly.toml"
+OLD_FLY_TOML = "fly.toml"
 RELEASE_LIMIT_MINUTES = 20
 LISTENING = "Server started and listening"
 # Said once each account's two XP logs have been set side by side.
@@ -760,12 +763,22 @@ def other_settings(serving, settings):
     return sorted(name for name in settings.keys() | asked_for if running.get(name) != settings.get(name))
 
 
+def settings_path(commit):
+    """Where fly.toml is in a commit, or None when it is not known here."""
+    return next((path for path in (FLY_TOML, OLD_FLY_TOML)
+                 if not git("cat-file", "-e", f"{commit}:{path}", check=False).returncode), None)
+
+
+def committed_settings(commit):
+    return git("show", f"{commit}:{settings_path(commit) or FLY_TOML}", echo=False).stdout
+
+
 def settings_commit(serving):
     """The commit whose fly.toml the live server has its settings from, or None. An
     image built here has its commit in its tag. It is believed only when the Machine
     has exactly the settings of that commit."""
     named = re.fullmatch(r"rehearsed-([0-9a-f]{12})", (serving.get("image_ref") or {}).get("tag") or "")
-    if not named or git("cat-file", "-e", f"{named[1]}:fly.toml", check=False).returncode:
+    if not named or not settings_path(named[1]):
         return None
     return None if other_settings(serving, server_settings(named[1])) else named[1]
 
@@ -2122,8 +2135,8 @@ def recorded_body_mass(database):
 def fly_settings(commit=None):
     """fly.toml, which `fly deploy` reads: this checkout's, or that of a commit."""
     if commit:
-        return tomllib.loads(git("show", f"{commit}:fly.toml", echo=False).stdout)
-    return tomllib.loads((ROOT / "fly.toml").read_text())
+        return tomllib.loads(committed_settings(commit))
+    return tomllib.loads((ROOT / FLY_TOML).read_text())
 
 
 def server_settings(commit=None):
@@ -2589,6 +2602,8 @@ def build_release_image(state, options, head, log=None):
             [
                 FLY,
                 "deploy",
+                "--config",
+                FLY_TOML,
                 "--build-only",
                 "--push",
                 "--remote-only",
@@ -2934,7 +2949,7 @@ def start_previous_image(state, options):
     own = {}
     if commit:
         own = {"settings_commit": commit, "settings_file": str(directory / "fly.toml")}
-        private_file(own["settings_file"], git("show", f"{commit}:fly.toml", echo=False).stdout)
+        private_file(own["settings_file"], committed_settings(commit))
         boot_environment(directory / "boot.env", commit, keys_from=upgraded / "boot.env")
         # Where the server finds its settings.
         record = record | {"directory": str(directory)}
@@ -3114,8 +3129,8 @@ def deploy_command(state, only_machines=True, image=None, settings=None):
         "--image",
         image or state["release_image_tag_ref"] or state["release_image_digest_ref"],
     ]
-    if settings:
-        arguments += ["--config", settings]
+    # Without it Fly would use the settings that the live server has now, and say nothing.
+    arguments += ["--config", settings or FLY_TOML]
     if only_machines:
         arguments += ["--only-machines", state["serving_machine"]]
     return shlex.join(arguments + ["--ha=false", "--strategy", "immediate"])
@@ -3154,7 +3169,7 @@ def way_back(state):
         ]
         changed = production_has_changed(state)
         waiting = (
-            "First stop `make update-after-server` if it is still running, because it uploads the app "
+            "First stop `make -C tools update-after-server` if it is still running, because it uploads the app "
             "once it has seen the new server. "
         )
         settings = previous.get("settings_file")
@@ -3414,7 +3429,7 @@ def predeploy(state, options):
             )
         if source and fly_settings() != fly_settings(source):
             problems.append(
-                f"{ROOT / 'fly.toml'}, which gives the server its settings, is no longer the one that was "
+                f"{ROOT / FLY_TOML}, which gives the server its settings, is no longer the one that was "
                 f"rehearsed; deploy from commit {source[:12]}, or rehearse the new one"
             )
         supported = flyctl_supports_only_machines()

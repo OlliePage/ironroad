@@ -15,7 +15,7 @@
 # is retyping four secrets.
 set -euo pipefail
 
-source_file="${SRCROOT:-$(pwd)}/Secrets/worlds.json"
+source_file="${SRCROOT:+$SRCROOT/../}Secrets/worlds.json"
 destination_directory="${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}"
 destination="${destination_directory}/BundledWorlds.json"
 

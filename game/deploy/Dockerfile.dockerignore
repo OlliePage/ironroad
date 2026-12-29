@@ -1,4 +1,4 @@
-.build
+**/.build
 .git
 .swiftpm
 .env
@@ -16,8 +16,6 @@ design/**
 !design/assets/world
 !design/assets/world/**
 docs
-Ironroad.xcodeproj
-project.yml
 secrets
 *.p8
 # Agent state and research notes are never built; keep them off the remote builder.

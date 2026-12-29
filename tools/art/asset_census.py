@@ -215,7 +215,9 @@ def project_scopes(source):
             continue
         match = re.fullmatch(r"      - path: (.+)", line)
         if match:
-            current = {"target": target, "path": match[1].strip('\"\''), "excludes": []}
+            # The project names its files from its own folder.
+            path = match[1].strip('\"\'')
+            current = {"target": target, "path": path[3:] if path.startswith("../") else "app/" + path, "excludes": []}
             scopes.append(current)
             excluding = False
         elif line.strip() == "excludes:":
@@ -254,7 +256,7 @@ def build(root, ref, baseline, date):
             raise ValueError("Unexpected historical baseline scope")
         outputs["baseline-provenance.json"] = json_bytes({"source_commit": old.ref, "files": historical})
         native = native_rows(source.tree, source.read)
-        scopes = project_scopes(source.read("project.yml").decode())
+        scopes = project_scopes(source.read("app/project.yml").decode())
         for row in native:
             row["declared_targets"] = declared_targets(row["catalogue_path"], scopes)
             row["qualification"] = "source_declaration_only_not_native_build"

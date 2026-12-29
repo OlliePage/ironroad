@@ -67,7 +67,7 @@ the practice server runs directly on the Mac with a certificate made for it.
    ```sh
    xcrun simctl boot <device-id>
    xcrun simctl keychain <device-id> add-root-cert tools/qa/certs/localhost.crt
-   xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -configuration Debug \
+   xcodebuild -project app/Ironroad.xcodeproj -scheme Ironroad -configuration Debug \
        -destination 'platform=iOS Simulator,id=<device-id>' \
        -derivedDataPath .build/DerivedData-qa build
    xcrun simctl install <device-id> .build/DerivedData-qa/Build/Products/Debug-iphonesimulator/Ironroad.app
@@ -113,7 +113,7 @@ use Fly.io. Any host works if it runs a Docker image all the time, keeps one dis
    python3 tools/scripts/personalise.py --fly-app <your-server-name>
    ```
 
-2. In `fly.toml`, set `PUSH_ENABLED = "false"`. Stage 4 turns it on. Until then the
+2. In `game/deploy/fly.toml`, set `PUSH_ENABLED = "false"`. Stage 4 turns it on. Until then the
    server refuses to start with it on. You can also change `primary_region` to one
    near you.
 
@@ -131,10 +131,10 @@ use Fly.io. Any host works if it runs a Docker image all the time, keeps one dis
    fly apps create <your-server-name>
    fly volumes create ironroad_data --size 1 --region lhr --app <your-server-name>
    fly secrets import --app <your-server-name> --stage < .env
-   fly deploy --ha=false
+   fly deploy --config game/deploy/fly.toml --ha=false
    ```
 
-   Use the same region here as `primary_region` in `fly.toml`. `--ha=false` matters:
+   Use the same region here as `primary_region` in `game/deploy/fly.toml`. `--ha=false` matters:
    the database is one file, so there must only ever be one server.
 
 5. Back in Hevy's developer settings, add a webhook. The address is
@@ -142,7 +142,7 @@ use Fly.io. Any host works if it runs a Docker image all the time, keeps one dis
    whole `HEVY_WEBHOOK_SECRET` from `.env`, including the word `Bearer`.
 
 **Check:** `https://<your-server-name>.fly.dev/health` answers. Finish a short workout
-in Hevy, and `fly logs` shows `Workout scored` within a minute or so.
+in Hevy, and `fly logs --app <your-server-name>` shows `Workout scored` within a minute or so.
 
 To see it in the app, make a setup code with
 `--env .env --url https://<your-server-name>.fly.dev` as in stage 2.
@@ -171,7 +171,7 @@ signed with a free one.
    delete the Fly volume, create it again and redeploy. That clears the levels on that
    server. Ask before doing it.
 
-2. Open `Ironroad.xcodeproj`, choose your iPhone and press Run. Xcode registers the
+2. Open `app/Ironroad.xcodeproj`, choose your iPhone and press Run. Xcode registers the
    identifiers under your account. If it complains about a capability, check that the
    main app and the Watch app both have Push Notifications and HealthKit, and the
    main app has Sign in with Apple and App Groups.
@@ -188,7 +188,7 @@ signed with a free one.
        APNS_PRIVATE_KEY_BASE64="$(base64 < /path/to/AuthKey.p8 | tr -d '\n')"
    ```
 
-   Then set `PUSH_ENABLED = "true"` in `fly.toml` and run `fly deploy --ha=false`.
+   Then set `PUSH_ENABLED = "true"` in `game/deploy/fly.toml` and run `fly deploy --config game/deploy/fly.toml --ha=false`.
 
 **Check:** close the app, finish a workout in Hevy, and a level-up notification arrives.
 

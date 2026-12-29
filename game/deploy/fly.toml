@@ -8,7 +8,9 @@ kill_signal = "SIGTERM"
 kill_timeout = 300
 
 [build]
+  # Beside this file. Deploy from the top of the repository: fly deploy --config game/deploy/fly.toml
   dockerfile = "Dockerfile"
+  ignorefile = "Dockerfile.dockerignore"
 
 [env]
   # This server's own address, exactly as `app/sources/Shared/ServerWorld.swift` has it.

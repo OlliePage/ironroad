@@ -30,7 +30,7 @@ private func environment(
 /// What the live server starts with: the `[env]` section of `fly.toml`.
 private func productionEnvironment() throws -> [String: String] {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    let lines = try String(contentsOf: root.appendingPathComponent("fly.toml"), encoding: .utf8)
+    let lines = try String(contentsOf: root.appendingPathComponent("game/deploy/fly.toml"), encoding: .utf8)
         .split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
     let section = lines.drop { $0 != "[env]" }.dropFirst().prefix { !$0.hasPrefix("[") }
     return section.filter { !$0.hasPrefix("#") }.reduce(into: [:]) { settings, line in

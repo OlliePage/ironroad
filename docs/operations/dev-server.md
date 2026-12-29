@@ -15,11 +15,11 @@ The design and the reasoning behind it are in
 
 ## What is deployed
 
-`Dockerfile.dev` and `fly.dev.toml`, alongside production's own
-`Dockerfile` and `fly.toml`. Deploy with:
+`game/deploy/Dockerfile.dev` and `game/deploy/fly.dev.toml`, alongside production's own
+`game/deploy/Dockerfile` and `game/deploy/fly.toml`. Deploy with:
 
 ```
-fly deploy --config fly.dev.toml -a ironroad-dev --remote-only
+fly deploy --config game/deploy/fly.dev.toml -a ironroad-dev --remote-only
 ```
 
 Two environment variables in the image turn on hosting, and both are off
@@ -120,7 +120,7 @@ curl -H "Authorization: $K" "$B/dev/ingest/<id>"
 
 ## Playing as somebody made up
 
-Sign-in is switched on here (`IRONROAD_SIGN_IN = "friends"` in `fly.dev.toml`)
+Sign-in is switched on here (`IRONROAD_SIGN_IN = "friends"` in `game/deploy/fly.dev.toml`)
 and still off on the live server. The three shared keys go on working beside it.
 
 A stand-in for Apple, in `Sources/IronroadQA/StandInApple.swift`, signs notes for

@@ -28,12 +28,11 @@ class StubTests(unittest.TestCase):
 
     def test_every_target_gets_a_file_where_swiftpm_looks_for_it(self):
         stubs.write(PACKAGE, self.root)
-        self.assertEqual(self.files(), ['.build/stub-targets.json', 'app/sources/Shared/Rules/Stub.swift', 'game/sources/Core/Stub.swift',
-                                        'game/sources/the-server/main.swift', 'game/tests/CoreTests/Fixtures/one.json',
-                                        'game/tests/CoreTests/Stub.swift'])
+        self.assertEqual(self.files(), ['.build/stub-targets.json', 'Sources/Core/Stub.swift', 'Sources/the-server/main.swift',
+                                        'Tests/CoreTests/Fixtures/one.json', 'Tests/CoreTests/Stub.swift', 'app/sources/Shared/Rules/Stub.swift'])
 
     def test_real_sources_are_never_written_over(self):
-        (self.root / 'game/sources/Core').mkdir(parents=True)
+        (self.root / 'Sources/Core').mkdir(parents=True)
         with self.assertRaisesRegex(SystemExit, 'exists already'):
             stubs.write(PACKAGE, self.root)
 
@@ -52,16 +51,16 @@ class StubTests(unittest.TestCase):
 
 class DockerfileTests(unittest.TestCase):
     def test_the_packages_are_built_before_any_of_our_code_is_copied(self):
-        lines = (ROOT / 'Dockerfile').read_text()
+        lines = (ROOT / 'game/deploy/Dockerfile').read_text()
         packages, ours = lines.index('image_stub_sources.py remove'), lines.index('COPY game/sources')
         self.assertLess(packages, ours)
         copied = re.findall(r'(?m)^COPY (.+)$', lines[:ours])
-        self.assertEqual(copied, ['Package.swift Package.resolved ./', 'tools/scripts/image_stub_sources.py ./tools/scripts/'])
+        self.assertEqual(copied, ['game/Package.swift game/Package.resolved ./game/', 'tools/scripts/image_stub_sources.py ./tools/scripts/'])
 
     def test_both_builds_are_the_same_command(self):
         # Another product or configuration would compile the packages a second time.
-        builds = re.findall(r'swift build [^\\\n]+', (ROOT / 'Dockerfile').read_text())
-        self.assertEqual([build.strip() for build in builds], ['swift build -c release --product ironroad-server'] * 2)
+        builds = re.findall(r'swift build [^\\\n]+', (ROOT / 'game/deploy/Dockerfile').read_text())
+        self.assertEqual([build.strip() for build in builds], ['swift build --package-path game -c release --product ironroad-server'] * 2)
 
 
 if __name__ == '__main__':

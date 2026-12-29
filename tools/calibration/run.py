@@ -61,7 +61,7 @@ def main():
         output = input("New output directory: ").strip()
         if not output:
             parser.error("An explicit new output directory is required")
-        command = ["swift", "run", "-c", "release", *shared, "--jobs", "4", "ironroad-calibrate", "--manifest", manifest, "--output", output]
+        command = ["swift", "run", "--package-path", "game", "-c", "release", *shared, "--jobs", "4", "ironroad-calibrate", "--manifest", manifest, "--output", output]
     result = execute(command, cwd=root)
     if action == "run" and result.returncode == 0:
         report = (root / output / "report.html").resolve()

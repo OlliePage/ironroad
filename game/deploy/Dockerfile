@@ -1,3 +1,5 @@
+# Built from the top of the repository: docker build --file game/deploy/Dockerfile .
+#
 # Build with the oldest currently-supported Swift line that satisfies GRDB's
 # Swift 6.1 package requirement. Keep the human-readable patch tag, but pin its
 # reviewed multi-platform index digest so rebuilds cannot silently change the
@@ -11,17 +13,17 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends libsqlite3-dev \
     && rm -rf /var/lib/apt/lists/*
 
-COPY Package.swift Package.resolved ./
-RUN swift package resolve
+COPY game/Package.swift game/Package.resolved ./game/
+RUN swift package --package-path game resolve
 
 # The third-party packages hardly ever change, so they are compiled in a layer of
 # their own, before any of our code is copied in. The builder keeps that layer
-# until Package.swift, Package.resolved, the script or the base image changes.
+# until game/Package.swift, game/Package.resolved, the script or the base image changes.
 # SwiftPM needs a source file for every target it loads, hence the empty
 # stand-ins; they and everything compiled from them are gone before the layer ends.
 COPY tools/scripts/image_stub_sources.py ./tools/scripts/
-RUN swift package dump-package | python3 tools/scripts/image_stub_sources.py write \
-    && swift build -c release --product ironroad-server \
+RUN swift package --package-path game dump-package | python3 tools/scripts/image_stub_sources.py write \
+    && swift build --package-path game -c release --product ironroad-server \
     && python3 tools/scripts/image_stub_sources.py remove
 
 COPY game/sources ./game/sources
@@ -36,7 +38,7 @@ COPY app/sources/Shared/Orchestration ./app/sources/Shared/Orchestration
 # the manifest declared no test targets whose directories were absent.
 COPY game/tests ./game/tests
 
-RUN swift build -c release --product ironroad-server
+RUN swift build --package-path game -c release --product ironroad-server
 
 # The Linux CI job runs `swift test` in this stage, not in `build`. Tests of
 # committed data (scoring calibration, the world generator's goldens,
@@ -58,12 +60,12 @@ COPY tools/qa/practice ./tools/qa/practice
 COPY tools/qa/push ./tools/qa/push
 
 # `ironroad-calibrate` stamps each report with `git rev-parse HEAD` and
-# refuses to run outside a repository, and .dockerignore keeps `.git` out, so
+# refuses to run outside a repository, and Dockerfile.dockerignore keeps `.git` out, so
 # the stage commits a snapshot of the files it holds for the calibration CLI
 # test to run against. That revision identifies these inputs, not a master
 # commit; nothing but the test runs the tool in this image.
 RUN git init --quiet --initial-branch=test-image \
-    && git add Package.swift Package.resolved app design game tools \
+    && git add app design game tools \
     && git -c user.name="Ironroad test image" -c user.email=test-image@ironroad.invalid \
         commit --quiet --message "Linux test image inputs"
 
@@ -80,7 +82,7 @@ RUN apt-get update \
     && install --directory --owner ironroad --group ironroad --mode 0700 /data
 
 WORKDIR /app
-COPY --from=build /build/.build/release/ironroad-server ./ironroad-server
+COPY --from=build /build/game/.build/release/ironroad-server ./ironroad-server
 
 # Both paths are on the Fly volume. Training history and recoverable webhook
 # bodies must survive a machine replacement.

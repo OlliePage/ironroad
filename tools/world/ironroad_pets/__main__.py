@@ -3,7 +3,7 @@
     python -m ironroad_pets build [name ...]     into design/assets/pets, one .glb each
     python -m ironroad_pets sheet --out FILE.png name
 
-A pet is in the app when `PetModels.swift` names it and `project.yml` carries
+A pet is in the app when `PetModels.swift` names it and `app/project.yml` carries
 its file. Needs numpy (`tools/world/requirements.txt`); nothing is downloaded.
 """
 from __future__ import annotations

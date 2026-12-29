@@ -11251,6 +11251,21 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "pl-clear-top",
+      "area": "platform",
+      "title": "Nothing loose at the top",
+      "status": "done",
+      "size": "M",
+      "summary": "The top of the repository holds the five folders, the README, the licence and the agents' rules. The Xcode project, the Swift package, Docker, Fly and Make files sit in the folder they belong to.",
+      "depends": [],
+      "evidence": [
+        "AGENTS.md",
+        "teardown 2026-12-29: kept resources — Built on the M5; cleared by this session"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Asked for by Ollie on 29 December 2026; the game's release does not wait for it."
+    },
+    {
       "id": "pl-testflight-ready-notice",
       "area": "platform",
       "title": "Phone notice when a TestFlight build is ready",

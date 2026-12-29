@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stand-in source files for the package build in the Dockerfile.
 
-    swift package dump-package | python3 tools/scripts/image_stub_sources.py write
+    swift package --package-path game dump-package | python3 tools/scripts/image_stub_sources.py write
     python3 tools/scripts/image_stub_sources.py remove
 
 SwiftPM refuses to load the manifest while any declared target has no folder with
@@ -19,10 +19,14 @@ WRITTEN = '.build/stub-targets.json'
 
 
 def folder(target):
-    return Path(target.get('path') or ('game/tests' if target['type'] == 'test' else 'game/sources') + '/' + target['name'])
+    return Path(target.get('path') or ('Tests' if target['type'] == 'test' else 'Sources') + '/' + target['name'])
 
 
-def write(package, root=Path('.')):
+# The package, from the top of the repository.
+PACKAGE = Path('game')
+
+
+def write(package, root=PACKAGE):
     targets = package['targets']
     for target in targets:
         place = root / folder(target)
@@ -39,7 +43,7 @@ def write(package, root=Path('.')):
     (root / WRITTEN).write_text(json.dumps([dict(name=t['name'], folder=str(folder(t))) for t in targets]))
 
 
-def remove(root=Path('.')):
+def remove(root=PACKAGE):
     """The stand-ins, and in every build folder what has one of their names."""
     targets = json.loads((root / WRITTEN).read_text())
     for target in targets:

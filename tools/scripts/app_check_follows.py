@@ -35,8 +35,8 @@ DEVICES = {
 # After these no list of suites can be trusted, or the fault would cost a player too much. Scoring is spread
 # over the whole of IronroadCore, so there everything counts but what is named.
 STOPS = (
-    ('says how the apps are put together', r'(Package\.(swift|resolved)|project\.yml)$'),
-    ('is part of the release tool', r'(Makefile$|tools/scripts/)'),
+    ('says how the apps are put together', r'(game/Package\.(swift|resolved)|app/project\.yml)$'),
+    ('is part of the release tool', r'tools/(Makefile$|scripts/)'),
     ('is about saving or a migration', r'game/sources/IronroadPersistence/'
                                        r'|(app|game)/sources/.*(Migrat|Persist|Store|Outbox|Ledger|Save|Saving|Keychain)[^/]*\.swift$'),
     ('is about scoring', r'(app|game)/sources/.*Scor(e|ing)[^/]*\.swift$'

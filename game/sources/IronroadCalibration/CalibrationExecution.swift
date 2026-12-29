@@ -104,7 +104,7 @@ public enum CalibrationExecution {
     private static func csvEscape(_ value: String) -> String { "\"" + value.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
 
     private static func sourceHashes(root: URL) throws -> [String: String] {
-        var paths = ["Package.swift", "Package.resolved"]
+        var paths = ["game/Package.swift", "game/Package.resolved"]
         for directory in ["game/sources/IronroadCore", "game/sources/HevyKit", "game/sources/IronroadCalibration", "game/sources/ironroad-calibrate"] {
             let url = root.appendingPathComponent(directory)
             guard let files = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.isRegularFileKey]) else {

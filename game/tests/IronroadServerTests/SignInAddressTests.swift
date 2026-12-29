@@ -13,7 +13,7 @@ struct SignInAddressTests {
         .deletingLastPathComponent()   // repository root
     private static let app = root.appendingPathComponent("app/sources/Shared/ServerWorld.swift")
 
-    private static func fly(_ name: String) -> URL { root.appendingPathComponent(name) }
+    private static func fly(_ name: String) -> URL { root.appendingPathComponent("game/deploy/" + name) }
 
     private static var filesExist: Bool {
         [app, fly("fly.toml"), fly("fly.dev.toml")].allSatisfy { FileManager.default.fileExists(atPath: $0.path) }

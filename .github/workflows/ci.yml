@@ -66,7 +66,7 @@ jobs:
             ~/.cache/org.swift.swiftpm
             ~/Library/Caches/org.swift.swiftpm
             ~/Library/Caches/IronroadSourcePackages
-          key: swiftpm-${{ runner.os }}-${{ runner.arch }}-xcode-${{ env.XCODE_MAJOR }}-${{ hashFiles('Package.resolved') }}
+          key: swiftpm-${{ runner.os }}-${{ runner.arch }}-xcode-${{ env.XCODE_MAJOR }}-${{ hashFiles('game/Package.resolved') }}
           restore-keys: |
             swiftpm-${{ runner.os }}-${{ runner.arch }}-xcode-${{ env.XCODE_MAJOR }}-
 
@@ -82,7 +82,7 @@ jobs:
         run: |
           set -euo pipefail
           xcodebuild \
-            -project Ironroad.xcodeproj \
+            -project app/Ironroad.xcodeproj \
             -scheme Ironroad \
             -configuration Release \
             -destination 'generic/platform=iOS' \
@@ -106,7 +106,7 @@ jobs:
           print(max(found)[2])
           ' iOS "iPhone")"
           xcodebuild \
-            -project Ironroad.xcodeproj \
+            -project app/Ironroad.xcodeproj \
             -scheme Ironroad \
             -configuration Debug \
             -destination "id=$udid" \
@@ -134,7 +134,7 @@ jobs:
           echo "Watch simulator: $udid"
 
           xcodebuild \
-            -project Ironroad.xcodeproj \
+            -project app/Ironroad.xcodeproj \
             -scheme IronroadWatch \
             -configuration Debug \
             -destination "id=$udid" \
@@ -151,7 +151,7 @@ jobs:
         run: |
           set -euo pipefail
           xcodebuild \
-            -project Ironroad.xcodeproj \
+            -project app/Ironroad.xcodeproj \
             -scheme IronroadWatch \
             -configuration Release \
             -destination 'generic/platform=watchOS' \
@@ -163,7 +163,7 @@ jobs:
             build
 
       - name: Build release server
-        run: swift build --configuration release --product ironroad-server
+        run: swift build --package-path game --configuration release --product ironroad-server
 
       - name: Verify clean checkout
         shell: bash
@@ -223,12 +223,13 @@ jobs:
 
       # The `test` stage is `build` plus the committed data that calibration,
       # world-generator and notification tests read, and a Git snapshot of it
-      # for the calibration CLI (see the Dockerfile). Testing in `build` itself
+      # for the calibration CLI (see game/deploy/Dockerfile). Testing in `build` itself
       # failed 44 of those tests for want of a file.
       - name: Build Linux test image
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
+          file: game/deploy/Dockerfile
           target: test
           load: true
           tags: ironroad-test:ci
@@ -236,7 +237,7 @@ jobs:
           cache-to: type=gha,scope=ironroad-build,mode=max,ignore-error=true
 
       - name: Run tests on Linux
-        run: docker run --rm ironroad-test:ci swift test
+        run: docker run --rm ironroad-test:ci swift test --package-path game
 
       # The test image was loaded into the daemon only so the step above could
       # `docker run` it, and it is the largest single object on the disk. The
@@ -260,6 +261,7 @@ jobs:
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
+          file: game/deploy/Dockerfile
           load: true
           tags: ironroad-server:ci
           cache-from: |

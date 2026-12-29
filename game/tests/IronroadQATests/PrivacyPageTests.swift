@@ -126,7 +126,7 @@ struct PrivacyPageTests {
         #expect(try text("tools/scripts/prepare_testflight.py").contains("re.fullmatch(r'\(shape)', str(info.get('IronroadPrivacyPolicy')"))
         #expect(try text("app/sources/Shared/Orchestration/PrivacyCopy.swift").contains("#/\(shape)/#"))
         // What the build of today says: nothing yet, or somewhere to go.
-        let line = try #require(try text("project.yml").firstMatch(of: #/IronroadPrivacyPolicy: "([^"]*)"/#))
+        let line = try #require(try text("app/project.yml").firstMatch(of: #/IronroadPrivacyPolicy: "([^"]*)"/#))
         #expect(line.1.isEmpty || PrivacyCopy.policy(at: String(line.1)) != nil)
     }
 }

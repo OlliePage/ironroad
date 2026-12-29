@@ -102,8 +102,8 @@ class PlayerAccountsTests(unittest.TestCase):
             self.assertIn(f"on the {server.upper()} server", prompts[-1])
 
     def test_each_server_is_the_one_that_is_deployed(self):
-        for (app, program), config, image in ((player_accounts.SERVERS["live"], "fly.toml", "Dockerfile"),
-                                              (player_accounts.SERVERS["test"], "fly.dev.toml", "Dockerfile.dev")):
+        for (app, program), config, image in ((player_accounts.SERVERS["live"], "game/deploy/fly.toml", "game/deploy/Dockerfile"),
+                                              (player_accounts.SERVERS["test"], "game/deploy/fly.dev.toml", "game/deploy/Dockerfile.dev")):
             self.assertIn(f'app = "{app}"\n', (ROOT / config).read_text())
             recipe = (ROOT / image).read_text()
             self.assertIn("WORKDIR /app\n", recipe)

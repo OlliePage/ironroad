@@ -81,5 +81,5 @@ struct ShopDoorRouteTests {
     }
 
     private static let fly = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("fly.toml")
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("game/deploy/fly.toml")
 }

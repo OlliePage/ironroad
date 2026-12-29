@@ -11,7 +11,7 @@ options:
 
 packages:
   IronroadPackage:
-    path: .
+    path: ../game
 
 settings:
   base:
@@ -28,11 +28,11 @@ targets:
     type: application
     platform: iOS
     sources:
-      - path: app/sources/Shared
-      - path: app/sources/NotificationSupport
-      - path: app/sources/SkillsWidgetSupport
-      - path: app/sources/watchOS/WatchArt.xcassets
-      - path: app/sources/iOS
+      - path: sources/Shared
+      - path: sources/NotificationSupport
+      - path: sources/SkillsWidgetSupport
+      - path: sources/watchOS/WatchArt.xcassets
+      - path: sources/iOS
         # Resources/Bakes is added again below as its own folder reference so
         # BundledBakeStore's Bakes/<bake_id>/... subdirectory structure
         # survives into the app bundle; excluded here so XcodeGen doesn't also
@@ -46,7 +46,7 @@ targets:
       # read only by the DEBUG `--ironroad-xp-forecast-demo` mode
       # (`XPForecastDemo`), so a Release build leaves it out. A folder
       # reference for the same reason as Bakes: the scenarios share file names.
-      - path: app/sources/iOS/XPForecast/DemoFixtures
+      - path: sources/iOS/XPForecast/DemoFixtures
         type: folder
       # Folder reference (not a synchronized group), so Bakes/<bake_id>/...
       # keeps its directory structure in the app bundle -- BundledBakeStore
@@ -54,16 +54,16 @@ targets:
       # subdirectory. Only a DEBUG build can show the figure in it, so a
       # Release build leaves the folder out, 39 MB in all: pictures that
       # players are meant to see go anywhere but here.
-      - path: app/sources/iOS/Resources/Bakes
+      - path: sources/iOS/Resources/Bakes
         type: folder
       # The live traveller's models, the very files the bake reads (decision 37:
       # one mesh, two treatments). `TravellerFigure` finds each by its name.
-      - path: design/assets/character
+      - path: ../design/assets/character
         buildPhase: resources
         includes: ["body/*.glb", "garments/*/*.glb", "props/*/*.glb"]
         excludes: ["**/*.source.glb"]
       # The pets that follow the traveller. `PetModels` says whose each is.
-      - path: design/assets/pets
+      - path: ../design/assets/pets
         buildPhase: resources
         includes: ["fox.glb", "deer.glb", "tortoise.glb"]
     dependencies:
@@ -84,7 +84,7 @@ targets:
     # Custom keys need an explicit plist input. Keep GENERATE_INFOPLIST_FILE
     # enabled so Xcode also merges the existing platform/system settings below.
     info:
-      path: app/sources/iOS/Info.plist
+      path: sources/iOS/Info.plist
       properties:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -140,7 +140,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
-        CODE_SIGN_ENTITLEMENTS: app/sources/iOS/Ironroad.entitlements
+        CODE_SIGN_ENTITLEMENTS: sources/iOS/Ironroad.entitlements
         ENABLE_PREVIEWS: true
       configs:
         Debug:
@@ -153,7 +153,7 @@ targets:
       # fills in its address and keys. A machine without that file builds
       # fine and simply stores none. See the script's own header for why the
       # file is never committed.
-      - script: "\"$SRCROOT/tools/connection/embed_world_credentials.sh\""
+      - script: "\"$SRCROOT/../tools/connection/embed_world_credentials.sh\""
         name: Embed stored server keys
         basedOnDependencyAnalysis: false
     scheme:
@@ -166,27 +166,27 @@ targets:
     type: app-extension
     platform: iOS
     sources:
-      - path: app/sources/SkillsWidgets
-      - path: app/sources/SkillsWidgetSupport
+      - path: sources/SkillsWidgets
+      - path: sources/SkillsWidgetSupport
       # The Lock Screen panel's words and pictures.
-      - path: app/sources/Shared/Orchestration/WorkoutLogCopy.swift
-      - path: app/sources/Shared/Orchestration/RunPanelCopy.swift
-      - path: app/sources/Shared/Orchestration/KilogramCopy.swift
-      - path: app/sources/Shared/Orchestration/ExerciseListCopy.swift
-      - path: app/sources/Shared/ExercisePictures.xcassets
-      - path: app/sources/Shared/TrainIcon.xcassets
-      - path: app/sources/Shared/SkillIcon.swift
-      - path: app/sources/Shared/FadingArrow.swift
-      - path: app/sources/Shared/SkillIcons.xcassets
-      - path: app/sources/Shared/IronroadStyle.swift
-      - path: app/sources/Shared/Fonts
-      - path: app/sources/watchOS/WatchArt.xcassets
+      - path: sources/Shared/Orchestration/WorkoutLogCopy.swift
+      - path: sources/Shared/Orchestration/RunPanelCopy.swift
+      - path: sources/Shared/Orchestration/KilogramCopy.swift
+      - path: sources/Shared/Orchestration/ExerciseListCopy.swift
+      - path: sources/Shared/ExercisePictures.xcassets
+      - path: sources/Shared/TrainIcon.xcassets
+      - path: sources/Shared/SkillIcon.swift
+      - path: sources/Shared/FadingArrow.swift
+      - path: sources/Shared/SkillIcons.xcassets
+      - path: sources/Shared/IronroadStyle.swift
+      - path: sources/Shared/Fonts
+      - path: sources/watchOS/WatchArt.xcassets
     dependencies:
       - package: IronroadPackage
         product: IronroadCore
       - sdk: WidgetKit.framework
     info:
-      path: app/sources/SkillsWidgets/Info.plist
+      path: sources/SkillsWidgets/Info.plist
       properties:
         CFBundleDisplayName: Ironroad Skills
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -198,7 +198,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.skillswidget
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
-        CODE_SIGN_ENTITLEMENTS: app/sources/SkillsWidgets/IronroadSkillsWidget.entitlements
+        CODE_SIGN_ENTITLEMENTS: sources/SkillsWidgets/IronroadSkillsWidget.entitlements
         APPLICATION_EXTENSION_API_ONLY: true
         SKIP_INSTALL: true
         GENERATE_INFOPLIST_FILE: true
@@ -207,16 +207,16 @@ targets:
     type: app-extension
     platform: iOS
     sources:
-      - path: app/sources/NotificationSupport/LevelUpNotificationService.swift
-      - path: app/sources/NotificationService/PrivacyInfo.xcprivacy
-      - path: app/sources/Shared/SkillIcon.swift
-      - path: app/sources/Shared/SkillIcons.xcassets
+      - path: sources/NotificationSupport/LevelUpNotificationService.swift
+      - path: sources/NotificationService/PrivacyInfo.xcprivacy
+      - path: sources/Shared/SkillIcon.swift
+      - path: sources/Shared/SkillIcons.xcassets
     dependencies:
       - package: IronroadPackage
         product: IronroadCore
       - sdk: UserNotifications.framework
     info:
-      path: app/sources/NotificationService/Info.plist
+      path: sources/NotificationService/Info.plist
       properties:
         CFBundleDisplayName: Ironroad
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -236,20 +236,20 @@ targets:
     type: app-extension
     platform: iOS
     sources:
-      - path: app/sources/NotificationContent/PrivacyInfo.xcprivacy
-      - path: app/sources/NotificationSupport/LevelUpNotificationContentController.swift
-      - path: app/sources/NotificationSupport/LevelUpNotice.swift
-      - path: app/sources/Shared/LevelUpParchment.swift
-      - path: app/sources/Shared/SkillIcon.swift
-      - path: app/sources/Shared/IronroadStyle.swift
-      - path: app/sources/Shared/Fonts/runescape_uf.ttf
-      - path: app/sources/Shared/SkillIcons.xcassets
+      - path: sources/NotificationContent/PrivacyInfo.xcprivacy
+      - path: sources/NotificationSupport/LevelUpNotificationContentController.swift
+      - path: sources/NotificationSupport/LevelUpNotice.swift
+      - path: sources/Shared/LevelUpParchment.swift
+      - path: sources/Shared/SkillIcon.swift
+      - path: sources/Shared/IronroadStyle.swift
+      - path: sources/Shared/Fonts/runescape_uf.ttf
+      - path: sources/Shared/SkillIcons.xcassets
     dependencies:
       - package: IronroadPackage
         product: IronroadCore
       - sdk: UserNotificationsUI.framework
     info:
-      path: app/sources/NotificationContent/Info.plist
+      path: sources/NotificationContent/Info.plist
       properties:
         CFBundleDisplayName: Ironroad
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -274,11 +274,11 @@ targets:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - path: app/tests/Shared
-      - path: app/tests/iOS
+      - path: tests/Shared
+      - path: tests/iOS
       # The items that have no picture yet. The package's own test reads the
       # same list.
-      - path: game/tests/Allowlists/catalogue-art-gaps.txt
+      - path: ../game/tests/Allowlists/catalogue-art-gaps.txt
         buildPhase: resources
     dependencies:
       - target: Ironroad
@@ -296,7 +296,7 @@ targets:
     type: bundle.ui-testing
     platform: iOS
     sources:
-      - path: app/tests/iOSUITests
+      - path: tests/iOSUITests
     dependencies:
       - target: Ironroad
     settings:
@@ -311,13 +311,13 @@ targets:
     type: application
     platform: watchOS
     sources:
-      - path: app/sources/Shared
-      - path: app/sources/watchOS
-      - path: app/sources/WatchComplicationSupport
+      - path: sources/Shared
+      - path: sources/watchOS
+      - path: sources/WatchComplicationSupport
       # The Today card's DEBUG demo week (`WatchForecastDemo`): the iPhone
       # demo's Monday 5 October forecast, so a simulator capture needs no
       # server.
-      - path: app/sources/iOS/XPForecast/DemoFixtures/start/forecast-2026-10-04T23:00:00Z.json
+      - path: sources/iOS/XPForecast/DemoFixtures/start/forecast-2026-10-04T23:00:00Z.json
         buildPhase: resources
     dependencies:
       - package: IronroadPackage
@@ -330,7 +330,7 @@ targets:
       - target: IronroadComplications
         embed: true
     info:
-      path: app/sources/watchOS/Info.plist
+      path: sources/watchOS/Info.plist
       properties:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -371,7 +371,7 @@ targets:
         SDKROOT: watchos
         SKIP_INSTALL: true
         CODE_SIGN_STYLE: Automatic
-        CODE_SIGN_ENTITLEMENTS: app/sources/watchOS/IronroadWatch.entitlements
+        CODE_SIGN_ENTITLEMENTS: sources/watchOS/IronroadWatch.entitlements
         ENABLE_PREVIEWS: true
       configs:
         Debug:
@@ -388,21 +388,21 @@ targets:
     type: app-extension
     platform: watchOS
     sources:
-      - path: app/sources/WatchComplications
-      - path: app/sources/WatchComplicationSupport
-      - path: app/sources/Shared/SkillIcon.swift
-      - path: app/sources/Shared/SkillIcons.xcassets
-      - path: app/sources/Shared/SkillsAPIClient.swift
-      - path: app/sources/Shared/StrengthStandardsReadValidation.swift
-      - path: app/sources/Shared/ReadSnapshotCache.swift
-      - path: app/sources/Shared/Orchestration
+      - path: sources/WatchComplications
+      - path: sources/WatchComplicationSupport
+      - path: sources/Shared/SkillIcon.swift
+      - path: sources/Shared/SkillIcons.xcassets
+      - path: sources/Shared/SkillsAPIClient.swift
+      - path: sources/Shared/StrengthStandardsReadValidation.swift
+      - path: sources/Shared/ReadSnapshotCache.swift
+      - path: sources/Shared/Orchestration
     dependencies:
       - package: IronroadPackage
         product: IronroadCore
       - sdk: WidgetKit.framework
       - sdk: Security.framework
     info:
-      path: app/sources/WatchComplications/Info.plist
+      path: sources/WatchComplications/Info.plist
       properties:
         CFBundleDisplayName: Ironroad
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -415,7 +415,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.watch.complications
         TARGETED_DEVICE_FAMILY: 4
         CODE_SIGN_STYLE: Automatic
-        CODE_SIGN_ENTITLEMENTS: app/sources/WatchComplications/IronroadComplications.entitlements
+        CODE_SIGN_ENTITLEMENTS: sources/WatchComplications/IronroadComplications.entitlements
         APPLICATION_EXTENSION_API_ONLY: true
         SKIP_INSTALL: true
         GENERATE_INFOPLIST_FILE: true
@@ -424,11 +424,11 @@ targets:
     type: bundle.unit-test
     platform: watchOS
     sources:
-      - path: app/tests/watchOS
+      - path: tests/watchOS
       # Both apps must turn one recorded outing into the same bytes.
-      - path: app/tests/Shared/HealthWorkoutMappingTests.swift
+      - path: tests/Shared/HealthWorkoutMappingTests.swift
       # The two apps share the drawn comma.
-      - path: app/tests/Shared/HouseCommaTests.swift
+      - path: tests/Shared/HouseCommaTests.swift
     dependencies:
       - target: IronroadWatch
       - package: IronroadPackage
@@ -448,7 +448,7 @@ targets:
     type: bundle.ui-testing
     platform: watchOS
     sources:
-      - path: app/tests/watchOSUITests
+      - path: tests/watchOSUITests
     dependencies:
       - target: IronroadWatch
     settings:

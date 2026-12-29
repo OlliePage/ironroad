@@ -16,7 +16,7 @@ workout slice extends it through the current registered migrations, including
 v36 per-skill deliveries. Its mandatory deployment delta is
 `docs/operations/push-notifications.md`: the server now requires a distinct
 `NOTIFICATION_WRITE_API_KEY` even with push disabled. Push has been on since
-9 September 2026, so leave `PUSH_ENABLED` as `fly.toml` has it: `false` stops
+9 September 2026, so leave `PUSH_ENABLED` as `game/deploy/fly.toml` has it: `false` stops
 every notification. Read both runbooks before operating this tree.
 
 Commands are labelled as follows:
@@ -44,9 +44,9 @@ fly machine list -a ironroad
 
 The first gives each release number with its image. An image tagged
 `rehearsed-<commit>` was built from that commit by the rehearsal's boot check;
-one tagged `deployment-…` was built by `fly deploy` itself. The other two show
+one tagged `deployment-…` was built by `fly deploy --config game/deploy/fly.toml` itself. The other two show
 the serving Machine and every other Machine, stopped rehearsals included. The
-settings are `[env]` in `fly.toml` at the deployed commit, unless a Fly secret
+settings are `[env]` in `game/deploy/fly.toml` at the deployed commit, unless a Fly secret
 of the same name overrides one (`fly secrets list -a ironroad` shows the names).
 Section 3 shows how to ask an image for its migrations.
 
@@ -102,7 +102,7 @@ removed on 13 September 2026 and cannot serve as a rollback; see the
 Both were invisible locally and fatal in the container. Recorded because the
 test suite cannot catch either class.
 
-- The Dockerfile copied `game/tests/` after `swift build`. SwiftPM validates every
+- The game/deploy/Dockerfile copied `game/tests/` after `swift build`. SwiftPM validates every
   declared target's source directory while loading the manifest, even for
   `--product`, so the build failed. Tests are now copied first.
 - Migration v7 used `ALTER TABLE ADD COLUMN … CHECK`, which macOS SQLite 3.51
@@ -299,7 +299,7 @@ Run these steps in this order, all within 14 days of the re-priced workouts:
 phone readings older than 14 days are pruned unless an outcome or check names
 them, and the replay needs the reading before the first re-priced workout.
 
-1. Deploy the server with `ENERGY_RULES_VERSION = "3"` in `fly.toml` and
+1. Deploy the server with `ENERGY_RULES_VERSION = "3"` in `game/deploy/fly.toml` and
    confirm the boot log's `Energy rules` line says version 3. `energy-reprice` refuses to run
    (exit 65, nothing changed) while any earlier version is the latest in the
    rules schedule, because new workouts would keep the withdrawn price.
@@ -499,7 +499,7 @@ Start both halves together, in two terminals on the Mac, from the same up-to-dat
 unfinished, and stops:
 
 ```sh
-make update-after-server
+make -C tools update-after-server
 python3 tools/scripts/snapshot_rehearsal.py all --label v<N> --preapprove-rehearsal
 ```
 
@@ -542,7 +542,7 @@ than one for a boot check that passed at the first attempt, and one for quitting
 Docker, `predeploy` and the deploy. The fourth time, on 27 December 2026, it took 13:
 11 for the image, half of one for the boot check, and one for the rest.
 
-**The app's half took longer to get there.** `make update` took 59 minutes 52 seconds for
+**The app's half took longer to get there.** `make -C tools update` took 59 minutes 52 seconds for
 build 3607 on 23 December 2026, on the same slow Mac: 45.5 of them for the archive
 and the package tests, side by side, with the package tests finishing last. Build
 3608, later that day on the same Mac, took 41 minutes 12 seconds, 31 of them for the
@@ -554,7 +554,7 @@ ready after 19 minutes, the package tests after 22.5 and the app check after 28.
 Build 3610, on 27 December 2026, took 19 minutes 18 seconds on the same Mac: 12.5 for
 the archive and all the tests, side by side, 2.5 for the upload and 3.5 for Apple.
 The upload (3 to 6 minutes) and Apple's processing (3) come after everything else, so
-all that goes before them must fit in 11 to 14 minutes. `make update` prints how long
+all that goes before them must fit in 11 to 14 minutes. `make -C tools update` prints how long
 each of its stages took, and `report` prints the server's half against the limit. If
 a release goes over, fix the slowest part before the next one.
 
@@ -574,14 +574,14 @@ check took 12.5 minutes instead of 28.6: 11.3 for the iPhone and 1.2 for the Wat
 archive and the package tests, beside it, were done by then too.
 
 **The server image keeps its packages.** Building it took 11 minutes for v39, the
-longest step of the server's half. The Dockerfile now compiles the third-party
+longest step of the server's half. The game/deploy/Dockerfile now compiles the third-party
 packages in a layer of their own, which the builder reuses. On a four-core Linux
 machine that took the compile from 463 seconds to between 324 and 366 (24 December
 2026). On Fly the first image with that layer took 14 minutes, on 25 December 2026: 5
 for the packages, 6 for Ironroad's own code and 3 for fetching and storing. The second,
-on 27 December, took 11, and compiled the packages again because `Package.swift` had
+on 27 December, took 11, and compiled the packages again because `game/Package.swift` had
 changed. One that can reuse them should be about 5 minutes shorter. The first image after a change to
-`Package.swift`, `Package.resolved`, `tools/scripts/image_stub_sources.py` or the base
+`game/Package.swift`, `game/Package.resolved`, `tools/scripts/image_stub_sources.py` or the base
 image compiles the packages again, and takes a few minutes longer than it used to. So
 does the first one on a new builder.
 
@@ -601,7 +601,7 @@ does the first one on a new builder.
 **What it never waits for.** These run at most once a day in the background,
 or after the release:
 
-- every other test of the apps, and the scans once more (`make app-check-full`, an
+- every other test of the apps, and the scans once more (`make -C tools app-check-full`, an
   hour or more). No Mac starts it by itself: whoever released starts it once, when
   the build is with Apple. A release ends by saying how many tests it left out and
   which command has them, and begins by saying when this Mac's last full run ended,
@@ -617,7 +617,7 @@ it shows lost data, a crash at launch, or an app that cannot connect. Screen tes
 that cost more than they find are deleted (Ollie, 28 December 2026; `AGENTS.md`,
 "Tests: one short check, then release").
 
-For a release with no server change, `make update` is the whole of it.
+For a release with no server change, `make -C tools update` is the whole of it.
 
 **When a test stops the app's half.** Every kind of test runs to its end, even when another
 has failed: the script tests, the package tests, the iPhone's and the Watch's. So one try names
@@ -628,7 +628,7 @@ The second try may leave out what the first one showed. Name the first run's fol
 command only:
 
 ```sh
-IRONROAD_APP_CHECK_FOLLOWS=<the run's folder> make update-after-server
+IRONROAD_APP_CHECK_FOLLOWS=<the run's folder> make -C tools update-after-server
 ```
 
 Both apps are still built whole. Left out are only the iPhone's and Watch's suites that ran whole and
@@ -644,7 +644,7 @@ passed in that run, and that nothing has touched since. These always run:
 
 Everything runs after all, and the check says why, when that run cannot be found or read, when a
 release has gone out since, when it was itself the second follow-up in a row, or when the changes
-touch migrations, saving, scoring, `Package.swift`, `Package.resolved`, `project.yml`, the `Makefile`
+touch migrations, saving, scoring, `game/Package.swift`, `game/Package.resolved`, `app/project.yml`, `tools/Makefile`
 or `tools/scripts/`. `tools/scripts/app_check_follows.py` has the exact list.
 
 A follow-up is not a whole check. The log says so with every suite that it left out, and the run's
@@ -749,11 +749,11 @@ Do this from the repository root. Stop if any gate fails.
 
    ```sh
    ./tools/scripts/test.sh
-   swift build -c release --product ironroad-server
+   swift build --package-path game -c release --product ironroad-server
    xcodegen generate
-   xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
+   xcodebuild -project app/Ironroad.xcodeproj -scheme Ironroad \
      -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-   xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
+   xcodebuild -project app/Ironroad.xcodeproj -scheme IronroadWatch \
      -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
    docker build -t ironroad-server:preflight .
    git diff --check
@@ -765,7 +765,7 @@ Do this from the repository root. Stop if any gate fails.
 
    ```sh
    fly version
-   fly config validate
+   fly config validate --config game/deploy/fly.toml
    fly status -a ironroad
    fly machine list -a ironroad
    fly volumes list -a ironroad
@@ -775,7 +775,7 @@ Do this from the repository root. Stop if any gate fails.
    ```
 
    Expected topology: exactly one serving Machine in `lhr`, one
-   `ironroad_data` volume mounted at `/data` (`fly.toml` is authoritative for
+   `ironroad_data` volume mounted at `/data` (`game/deploy/fly.toml` is authoritative for
    this name; check it before any step that acts on the mount),
    `auto_stop_machines = "off"`,
    `min_machines_running = 1`, and a passing `/health` check. The pre-Energy
@@ -988,7 +988,7 @@ export DOCKER_HOST="unix://$HOME/.colima/ironroad/docker.sock"
     --work-dir /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/<node-id>/linux-gate
 ```
 
-It builds the test bundle in the Dockerfile's pinned `swift:6.2.4-jammy` build
+It builds the test bundle in the game/deploy/Dockerfile's pinned `swift:6.2.4-jammy` build
 image and runs every `IronroadPersistenceTests` suite there, so every migration
 runs through GRDB on SQLite 3.37.2, including the upgrade tests that start from
 an older schema. It prints the `libsqlite3-0` version it used and ends with
@@ -1091,7 +1091,7 @@ offline, as 19 September did, so the image itself applies the migrations. Of the
 every row: those that were there must come out the same in every column, the only new ones allowed are
 the whole of `ExerciseLibrary.swift`, and the second start may change nothing. Then it starts the
 image that production runs now on a copy of the result (section 7 says why). Its `predeploy` step is run
-before and after `fly deploy`; before, it fails if the newest snapshot is over 30 minutes
+before and after `fly deploy --config game/deploy/fly.toml`; before, it fails if the newest snapshot is over 30 minutes
 old (`freshsnapshot` takes a new one each time), and after, it fails unless production
 runs the boot-checked image. The release note
 [2026-09-23-health-results-release.md](2026-09-23-health-results-release.md) describes
@@ -1319,7 +1319,7 @@ New Hevy workouts and new Apple Health activities are scored under version 9 whi
 the lifting outfits count, which they do unless `IRONROAD_GEAR_ENGINE` is `false`.
 `IRONROAD_SCORING_VERSION` decides only what new Hevy workouts are scored under
 without them. It accepts exactly `7` (default) or `8`; blank and every other value,
-`9` included, fail boot. `fly.toml` says `8`, so switching the outfits off loses
+`9` included, fail boot. `game/deploy/fly.toml` says `8`, so switching the outfits off loses
 nothing else. A workout already scored keeps the version stamped on it, through
 edits and replays too, so changing either setting never moves XP already earned.
 
@@ -1432,7 +1432,7 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    for this dedicated single-app volume, but it is not a normal per-deploy step.
 
 4. **PRODUCTION MUTATION:** deploy exactly the image the boot check started, to
-   the one serving Machine. A bare `fly deploy` builds a fresh image that nobody
+   the one serving Machine. A bare `fly deploy --config game/deploy/fly.toml` builds a fresh image that nobody
    has rehearsed, so copy the command `predeploy` prints instead of typing one:
 
    ```sh
@@ -1443,12 +1443,12 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    `TO DEPLOY NOW`:
 
    ```sh
-   fly deploy -a ironroad --image registry.fly.io/ironroad:rehearsed-<commit> \
+   fly deploy --config game/deploy/fly.toml -a ironroad --image registry.fly.io/ironroad:rehearsed-<commit> \
      --only-machines <literal-serving-machine-id> --ha=false --strategy immediate
    ```
 
    Above it, `LATER, ONLY TO UNDO THE DEPLOY` says whether the previous server
-   could be started again (section 7). If that paragraph holds a `fly deploy`
+   could be started again (section 7). If that paragraph holds a `fly deploy --config game/deploy/fly.toml`
    command, it is not the one to paste now: it would release the old server once
    more, and `predeploy` would fail until the release image is running. If that
    happens, run the command under `TO DEPLOY NOW`, within the time limit printed
@@ -1456,14 +1456,14 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
 
    `immediate` accepts a brief outage and avoids trying to run two servers
    against one SQLite volume. At startup the server atomically applies the
-   current registered ledger as needed. Leave `PUSH_ENABLED` as `fly.toml` has
+   current registered ledger as needed. Leave `PUSH_ENABLED` as `game/deploy/fly.toml` has
    it: `false` would switch off every notification. Do not add a separate
    migration command and do not scale to two.
 
    Then run `predeploy` again until it passes. Only then is production known to
    run that image.
 
-5. Run all server checks in the next section. If any fail, stop `make update-after-server`
+5. Run all server checks in the next section. If any fail, stop `make -C tools update-after-server`
    (Ctrl-C) if it is still running: it uploads the app once `predeploy` has passed, whatever
    you do to the server afterwards. Then execute the rollback decision tree before installing
    a new client.
@@ -1508,9 +1508,9 @@ Expected: `200`, then `401` four times. The last is `503` while Fly holds no
 or inspect personal data.
 
 The `predeploy` run after a deploy makes these same reads itself, and checks that the
-Machine's configuration has the settings of the rehearsed `fly.toml` and no others. A Fly
+Machine's configuration has the settings of the rehearsed `game/deploy/fly.toml` and no others. A Fly
 secret with the name of a setting would still win, and it cannot see that. It passes only
-if all of this is right, and an app upload started with `make update-after-server` waits
+if all of this is right, and an app upload started with `make -C tools update-after-server` waits
 for it.
 
 ### Authenticated read checks
@@ -1544,7 +1544,7 @@ Expected from the summary:
 - `energyFeeds` counts the workout debits, and the XP challenges up to 100. A
   pending challenge during phone rollout is not itself a failure.
 - `sync.configured` is true, and `sync.workoutXPFinalizationPolicy` is
-  `WORKOUT_XP_FINALIZATION_POLICY` from `fly.toml`.
+  `WORKOUT_XP_FINALIZATION_POLICY` from `game/deploy/fly.toml`.
 - `writeStoresReady` is true. `false` means this release started without a store
   that some write needs, so that write is answering `503`.
 
@@ -1633,7 +1633,7 @@ manually appending XP.
 
 ### Going back to the previous server image
 
-**First stop `make update-after-server`** (Ctrl-C) if it is still running, or it uploads
+**First stop `make -C tools update-after-server`** (Ctrl-C) if it is still running, or it uploads
 the new app for a server that is gone. Do not resume that run until the release image is
 live again.
 
@@ -1651,7 +1651,7 @@ python3 tools/scripts/snapshot_rehearsal.py report --label <label>
 it. Without one, `report` answers for the rehearsal used last, and names it. The
 answer never stops a deploy: a release may rightly be one-way.
 
-**A release that only switches something on** (a change in `fly.toml`, perhaps with a
+**A release that only switches something on** (a change in `game/deploy/fly.toml`, perhaps with a
 test, and none in the server's code) is a release like any other: `all` with a label of
 its own, `freshsnapshot`, `predeploy`, the deploy, `predeploy`. Undoing it means putting
 the old settings back, also when both use one image. So the rehearsal starts
@@ -1664,7 +1664,7 @@ undone with the settings it brought.
 - **PROVEN:** the old server starts on the upgraded database, stops cleanly, and
   leaves the migration ledger and the protected tables as they were. The exact
   command is printed. It is a **PRODUCTION MUTATION**: run it from the rehearsed
-  checkout, whose `fly.toml` it uses, with Docker quit. Then repeat section 5, and
+  checkout, whose `game/deploy/fly.toml` it uses, with Docker quit. Then repeat section 5, and
   run `predeploy` once more. It refuses, because production no longer runs the
   boot-checked image. That is expected, and it also holds back an app upload that is
   still waiting.
@@ -1690,7 +1690,7 @@ PROVEN is an answer about one snapshot. It does not show:
   changed in scoring first. **From a server that has the three-day rule (Energy
   readings over 72 hours old no longer set XP) to Server v41 or older, which
   does not, first set
-  `ENERGY_CHECKS_ENABLED = "false"` in that checkout's `fly.toml`, and turn it
+  `ENERGY_CHECKS_ENABLED = "false"` in that checkout's `game/deploy/fly.toml`, and turn it
   back on with the release image.** Left on, the older server looks again at the
   last seven days' workouts, scores the ones that had no usable reading from the
   old one, and can take their XP down; the newer server does not put that back.
@@ -1717,7 +1717,7 @@ that. Before going forward again, ask which device keeps the Energy (section 3).
 Use the smallest applicable lever; these preserve the database:
 
 1. Return **new** workouts to `1.00×`: set
-   `WORKOUT_XP_FINALIZATION_POLICY = "immediateNeutral"` in `fly.toml` and
+   `WORKOUT_XP_FINALIZATION_POLICY = "immediateNeutral"` in `game/deploy/fly.toml` and
    deploy through the authorised release process. Read it back as
    `sync.workoutXPFinalizationPolicy` in the operator's summary (section 5);
    the phone card follows the same policy on its next poll. Previously cached
@@ -1766,7 +1766,7 @@ canonical change after the snapshot will be lost.
 Lifting outfits count for XP by default (`it-lifting-outfits`). Workouts scored
 while they do are stamped scoring version 9.
 
-- To stop it, set `IRONROAD_GEAR_ENGINE = "false"` in `fly.toml` and deploy the
+- To stop it, set `IRONROAD_GEAR_ENGINE = "false"` in `game/deploy/fly.toml` and deploy the
   same image. New workouts then score under `IRONROAD_SCORING_VERSION`: keep it at
   8, or players also lose the neglect bonus and XP for lifts they added to Hevy,
   and one very long set can earn a huge burst again.
@@ -1786,7 +1786,7 @@ while they do are stamped scoring version 9.
 ### Bonus weekends: stop them with the switch
 
 Six surprise weekends a year pay 1.5 times the XP (`pr-bonus-weekends-on`). The
-first start with `IRONROAD_BONUS_WEEKENDS = "true"` in `fly.toml` draws the dates
+first start with `IRONROAD_BONUS_WEEKENDS = "true"` in `game/deploy/fly.toml` draws the dates
 and keeps them. A workout counts if it starts or ends inside the weekend.
 
 - To stop them, set it to `"false"` and deploy the same image. Workouts already
@@ -1797,7 +1797,7 @@ and keeps them. A workout counts if it starts or ends inside the weekend.
 
 ### Comeback bonus, creatine shakes and Bonus XP Potions: stop them with their switches
 
-Each has its own setting in `fly.toml` (`pr-comeback-shakes-on`). Set it to `"false"`
+Each has its own setting in `game/deploy/fly.toml` (`pr-comeback-shakes-on`). Set it to `"false"`
 and deploy the same image. Workouts already paid keep what they earned.
 
 - `IRONROAD_COMEBACK_BONUS`: no new session is doubled. One scored while it is off
@@ -1814,7 +1814,7 @@ and deploy the same image. Workouts already paid keep what they earned.
 
 ### Whetstones: stop them with their switch
 
-Set `IRONROAD_WHETSTONE` to `"false"` in `fly.toml` and deploy the same image
+Set `IRONROAD_WHETSTONE` to `"false"` in `game/deploy/fly.toml` and deploy the same image
 (`it-charged-items`). No session finds one and none can be used. One already at work
 goes on paying until it is finished, and what was paid stays: it is granted XP, which
 no rescore touches. Stones in the bag stay there.
@@ -1826,7 +1826,7 @@ no rescore touches. Stones in the bag stay there.
 
 ### Gear that wears out: stop wear and repairs with their switch
 
-Set `IRONROAD_GEAR_WEAR` to `"false"` in `fly.toml`, or take the line out, and deploy the
+Set `IRONROAD_GEAR_WEAR` to `"false"` in `game/deploy/fly.toml`, or take the line out, and deploy the
 same image (`it-wear-switch`). It is the quick answer if wear goes wrong on a player's gear.
 
 - **Off:** no session, sitting or fight wears anything. A repair is refused with
@@ -1843,12 +1843,12 @@ same image (`it-wear-switch`). It is the quick answer if wear goes wrong on a pl
 
 ### The shop: shut unless its switch says otherwise
 
-`IRONROAD_SHOP_OPEN` is not in `fly.toml`, which means shut: every trade is refused
+`IRONROAD_SHOP_OPEN` is not in `game/deploy/fly.toml`, which means shut: every trade is refused
 with `shop_closed`, and no phone shows a way to the stall. It stays out until the world
 opens and the shop's gear has pictures.
 
 - Before opening it, add the shop's gear to `NextWearable.obtainable`: a test stops
-  `fly.toml` turning the shop on without it. The gear still without a picture is in
+  `game/deploy/fly.toml` turning the shop on without it. The gear still without a picture is in
   `game/tests/Allowlists/catalogue-art-gaps.txt`, and shows as a plain box.
 - To shut an open shop, set it to `"false"` and deploy the same image. Nobody loses a
   Kinetic: what was bought and sold stands, and a phone that asks again about a trade
@@ -1859,7 +1859,7 @@ opens and the shop's gear has pictures.
 
 ### Train: take the tab away with its switch
 
-`IRONROAD_TRAIN_PARTS` in `fly.toml` names the parts of Train that are on, with commas
+`IRONROAD_TRAIN_PARTS` in `game/deploy/fly.toml` names the parts of Train that are on, with commas
 between: `lift`, `run`, `watch`, `lockScreen`, `watchRun`, `machines`, `stretch`. A name the server
 does not know stops it starting. It has been `"lift"` since the first look
 (`sh-train-first-look`, 27 December 2026). Whatever it says, only the owner has any of it.
@@ -1877,7 +1877,7 @@ does not know stops it starting. It has been `"lift"` since the first look
 
 ### The three Health visitors: switch on, and stop them with their switch
 
-`HEALTH_VISITORS_ENABLED` in `fly.toml` brings the Floating Llama, the Stoker and the Withy (id `willow`). Their
+`HEALTH_VISITORS_ENABLED` in `game/deploy/fly.toml` brings the Floating Llama, the Stoker and the Withy (id `willow`). Their
 names and pictures are in the app since 29 December 2026 (`it-visitors-three-pictures`). It has nothing to do
 with `ROADWARDEN_ENABLED`: neither changes what the other does.
 
@@ -1901,7 +1901,7 @@ An older server image ignores the new table, so going back to one is safe.
 
 ### Regions past the Lowlands: leave their switch off
 
-`IRONROAD_REGION_TIERS` is not in `fly.toml`, so it is off. With it on, beating the
+`IRONROAD_REGION_TIERS` is not in `game/deploy/fly.toml`, so it is off. With it on, beating the
 boss opens the next region (`wd-region-tiers`). Do not turn it on before the phone can
 draw a region other than the Lowlands: a player who has won could then not walk at all.
 
@@ -1914,7 +1914,7 @@ draw a region other than the Lowlands: a player who has won could then not walk 
 ### Going back from scoring version 8
 
 This setting does nothing while the lifting outfits count, so switch those off first
-("Gear engine", above). Then set `IRONROAD_SCORING_VERSION = "7"` in `fly.toml` and
+("Gear engine", above). Then set `IRONROAD_SCORING_VERSION = "7"` in `game/deploy/fly.toml` and
 deploy it with the image that is already running, through the authorised release
 process. New workouts are scored under version 7 from then on. Workouts already
 stamped 8 or 9 keep their version and their XP, and the "Neglect bonus" lines go.
@@ -2382,7 +2382,7 @@ player turns off "Watch can make changes" in the iPhone's Settings, or an operat
 until Ironroad is next opened there. If the iPhone is still connected and that switch is
 on, it asks for a new key once the Watch tells it that the old one was refused.
 
-To stop them all, set `WATCH_KEYS_ENABLED` to `"false"` in `fly.toml` and deploy. It
+To stop them all, set `WATCH_KEYS_ENABLED` to `"false"` in `game/deploy/fly.toml` and deploy. It
 defaults to true and accepts `true`, `false`, `1` or `0`; blank and unknown values fail
 boot. No new keys are made (404) and the ones there are get "try later" (503), so Watches
 still read, keep the outings they have not sent and can change nothing. No key is ended:
@@ -2422,7 +2422,7 @@ Before the day:
 
 On the day:
 
-1. **PRODUCTION MUTATION:** set `IRONROAD_SHARED_KEYS` to `"false"` in `fly.toml`
+1. **PRODUCTION MUTATION:** set `IRONROAD_SHARED_KEYS` to `"false"` in `game/deploy/fly.toml`
    and release as usual. The way back is `"true"` on the same image, as long as the
    three secrets are still there.
 2. Open Ironroad on every device. If one is shut out, sign in with Apple there.
@@ -2643,7 +2643,7 @@ Only one value is accepted, and Hevy and Fly must match exactly, including any
 
 Stage 5's own switch-on, in order. `ScoringVersion.current` moves from v5 to
 v6 and `ACTIVITY_SCORING_ENABLED` moves from its default `false` to `true` in
-the same deploy (`fly.toml`); every earlier workout and award keeps its
+the same deploy (`game/deploy/fly.toml`); every earlier workout and award keeps its
 stamped version and replays unchanged (`historicalVersionsRemainStable`).
 
 1. **Confirm the deployed image is stage 4 or later, the rollback floor.**
@@ -2700,7 +2700,7 @@ stamped version and replays unchanged (`historicalVersionsRemainStable`).
    repeated Health workout (the phone resubmitting after a reinstall, say)
    shows once in the Adventure Log, not twice.
    1. **Settlement.** `ACTIVITY_SETTLEMENT_INTERVAL_SECONDS` is unset
-      (defaults to 300 seconds) or positive in `fly.toml`. An activity's
+      (defaults to 300 seconds) or positive in `game/deploy/fly.toml`. An activity's
       receipt shows its finds as soon as it is recorded (Ollie, 15 October
       2026: no waiting time), unless its Hevy workout is still waiting for
       its Energy result. A Hevy row's finds appear inside that workout's own

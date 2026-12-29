@@ -1,4 +1,4 @@
-"""The gate `make update` runs on each signed app before it installs it."""
+"""The gate `make -C tools update` runs on each signed app before it installs it."""
 import importlib.util
 import plistlib
 import tempfile

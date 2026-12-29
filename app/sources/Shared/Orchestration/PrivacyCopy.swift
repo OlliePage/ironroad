@@ -14,7 +14,7 @@ public enum PrivacyCopy {
     public static let wholePolicy = "Read the whole policy"
 
     /// Where the whole policy is on the web. `address` is the app's own
-    /// `IronroadPrivacyPolicy` (`project.yml`). Nil while that is blank or no web
+    /// `IronroadPrivacyPolicy` (`app/project.yml`). Nil while that is blank or no web
     /// address, and then nothing is drawn: a dead link is worse than none. No build
     /// goes to friends without an address of the same shape (`prepare_testflight.py`).
     public static func policy(at address: Any?) -> URL? {

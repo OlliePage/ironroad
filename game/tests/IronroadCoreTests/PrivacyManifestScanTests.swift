@@ -12,12 +12,12 @@ struct PrivacyManifestScanTests {
         var products: [String] = []
     }
 
-    /// Each target of `project.yml` with the sources it lists and the parts of
+    /// Each target of `app/project.yml` with the sources it lists and the parts of
     /// this repository's own package it links.
     private func targets() throws -> [Target] {
         var targets: [Target] = []
         var isTargets = false
-        for line in try SwiftLiteralMask.source("project.yml").components(separatedBy: "\n") {
+        for line in try SwiftLiteralMask.source("app/project.yml").components(separatedBy: "\n") {
             if !line.hasPrefix(" "), line.hasSuffix(":") { isTargets = line == "targets:" }
             guard isTargets else { continue }
             let words = line.trimmingCharacters(in: .whitespaces)
@@ -26,7 +26,9 @@ struct PrivacyManifestScanTests {
             } else if words == "type: application" || words == "type: app-extension" {
                 targets[targets.count - 1].isBundleOfItsOwn = true
             } else if words.hasPrefix("- path: ") {
-                targets[targets.count - 1].paths.append(String(words.dropFirst("- path: ".count)))
+                // The project names its files from its own folder.
+                let path = String(words.dropFirst("- path: ".count))
+                targets[targets.count - 1].paths.append(path.hasPrefix("../") ? String(path.dropFirst(3)) : "app/" + path)
             } else if words.hasPrefix("product: ") {
                 targets[targets.count - 1].products.append(String(words.dropFirst("product: ".count)))
             }

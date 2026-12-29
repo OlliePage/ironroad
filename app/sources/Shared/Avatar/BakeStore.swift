@@ -143,7 +143,7 @@ public protocol BakeStore: Sendable {
 }
 
 /// Reads bakes from a folder reference in the app bundle (`app/sources/iOS/Resources/Bakes`
-/// in `project.yml`, so each bake's directory structure -- `Bakes/<bake_id>/atlas.json`
+/// in `app/project.yml`, so each bake's directory structure -- `Bakes/<bake_id>/atlas.json`
 /// and `.../sheet.png` -- survives into the bundle instead of being
 /// flattened). Until plan A's bake pipeline lands real output, `Bakes/`
 /// holds only `index.json` with an empty `bakes` map, so `atlas(for:)`

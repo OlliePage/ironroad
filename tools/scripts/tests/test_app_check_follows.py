@@ -203,7 +203,7 @@ class FollowUpTests(unittest.TestCase):
     def test_changes_that_reach_too_far(self):
         start = self.first
         for path, because in (
-                ('Package.swift', 'put together'), ('project.yml', 'put together'), ('Makefile', 'release tool'),
+                ('game/Package.swift', 'put together'), ('app/project.yml', 'put together'), ('tools/Makefile', 'release tool'),
                 ('tools/scripts/app_check.py', 'release tool'), ('game/sources/IronroadPersistence/Database.swift', 'saving or a migration'),
                 ('app/sources/iOS/PhoneEnergyStore.swift', 'saving'), ('app/sources/Shared/Train/WorkoutOutbox.swift', 'saving'),
                 ('game/sources/IronroadCore/LiftingXP.swift', 'scoring'), ('game/sources/IronroadCore/Train/LiveWorkoutScorer.swift', 'scoring'),
@@ -274,15 +274,15 @@ class FollowUpTests(unittest.TestCase):
 
     def test_nobody_can_read_it_as_a_whole_check(self):
         self.assertRegex(follows.summary(self.plan()), f'NOT A WHOLE ONE. 6 suites and journeys .*{self.run.name} at {self.first}')
-        self.change('Package.swift', 'x')
+        self.change('game/Package.swift', 'x')
         self.assertRegex(follows.summary(self.plan()), 'a whole one, although .*Package.swift')
 
     def test_the_tests_are_where_the_project_says(self):
-        project = (ROOT / 'project.yml').read_text()
+        project = (ROOT / 'app/project.yml').read_text()
         for _, target, folders in follows.DEVICES.values():
             sources = re.search(rf'(?ms)^  {target}:\n(.*?)^    dependencies:', project).group(1)
-            for path in re.findall(r'- path: (app/tests/\S+)', sources):
-                self.assertTrue(any(path == folder or path.startswith(folder + '/') for folder in folders), path)
+            for path in re.findall(r'- path: (tests/\S+)', sources):
+                self.assertTrue(any(f'app/{path}/'.startswith(folder + '/') for folder in folders), path)
 
 
 if __name__ == '__main__':

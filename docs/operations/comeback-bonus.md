@@ -3,7 +3,7 @@
 The first session back after seven days or more without one earns double XP, at most once every
 four weeks. The rule is in `ironroad-app-spec.md`, under "Bonus XP events". It goes live with the
 [release after December's](2026-12-22-release-after-december.md): `IRONROAD_COMEBACK_BONUS` is
-`"true"` in `fly.toml`.
+`"true"` in `game/deploy/fly.toml`.
 
 A doubled session says "Comeback bonus" and "2× XP" wherever a bonus weekend is named: on the
 result, in the Log, on the workout's page and on the receipt of a run, ride or swim, whose sum has a

@@ -401,7 +401,7 @@ os.execv(os.environ['REAL_SQLITE'], [os.environ['REAL_SQLITE'], *args])
 @unittest.skipUnless(shutil.which('sqlite3'), 'SQLite CLI is required')
 class TerminalInputTests(unittest.TestCase):
     def test_rehearsal_tests_ignore_an_open_stdin(self):
-        # make update runs these tests from a Terminal tab. On 2 October 2026 the
+        # make -C tools update runs these tests from a Terminal tab. On 2 October 2026 the
         # fake Swift waited on that open input until every rehearsal call timed out.
         name = ('test_rehearse_sqlite_migrations.MigrationRehearsalTests.'
                 'test_job_count_follows_memory_and_can_be_overridden')

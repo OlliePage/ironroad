@@ -1,12 +1,12 @@
 # iPhone and watch apps
 
-For day-to-day physical-device updates, use `make update` and check progress with
-`make update-status`. It installs the latest merged master on the existing iPhone
+For day-to-day physical-device updates, use `make -C tools update` and check progress with
+`make -C tools update-status`. It installs the latest merged master on the existing iPhone
 and Watch apps without opening Xcode. Both Settings screens show the version and
 source commit. See the [app update guide](../docs/operations/app-updates.md) for
 device requirements, logs and the distinction from Fly deployment.
 
-`Ironroad.xcodeproj` contains two runnable SwiftUI targets:
+`app/Ironroad.xcodeproj` contains two runnable SwiftUI targets:
 
 - `Ironroad` — the companion iPhone app. Its preview and reference simulator
   are configured for iPhone 17 Pro.
@@ -85,7 +85,7 @@ avatar layer and activates +5% Chest XP on standard Chest/barbell Hevy
 templates. The other ten sockets and 27 backpack slots remain honest empty
 extension points.
 
-The checked-in project is generated from `project.yml` with XcodeGen 2.46.0.
+The checked-in project is generated from `app/project.yml` with XcodeGen 2.46.0.
 You only need XcodeGen when changing project structure, not to open or run it.
 
 ## Energy and Apple Health sleep
@@ -172,9 +172,9 @@ gates:
 
 ```sh
 tools/scripts/regenerate-project.sh
-xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
+xcodebuild -project app/Ironroad.xcodeproj -scheme Ironroad \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
+xcodebuild -project app/Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 

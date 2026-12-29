@@ -151,12 +151,12 @@ def node_of_branch() -> str:
 def build(derived_data: Path, scratch: Path) -> None:
     """Only when told to. As docs/operations/qa-rig.md has it, and signed: an unsigned app cannot keep its key."""
     for command in (
-        ['xcodebuild', 'build-for-testing', '-project', 'Ironroad.xcodeproj', '-scheme', 'Ironroad', '-configuration', 'Debug',
+        ['xcodebuild', 'build-for-testing', '-project', 'app/Ironroad.xcodeproj', '-scheme', 'Ironroad', '-configuration', 'Debug',
          '-destination', 'generic/platform=iOS Simulator', '-derivedDataPath', derived_data,
          '-clonedSourcePackagesDirPath', scratch / 'packages', '-packageCachePath', scratch / 'package-cache',
          '-disableAutomaticPackageResolution', '-onlyUsePackageVersionsFromResolvedFile',
          'COMPILER_INDEX_STORE_ENABLE=NO', 'ONLY_ACTIVE_ARCH=YES', 'ARCHS=arm64'],
-        ['swift', 'build', '--product', 'ironroad-qa-server', '--scratch-path', scratch / 'spm', '--cache-path', scratch / 'cache'],
+        ['swift', 'build', '--package-path', 'game', '--product', 'ironroad-qa-server', '--scratch-path', scratch / 'spm', '--cache-path', scratch / 'cache'],
     ):
         with (scratch / f'build-{command[0]}.log').open('w') as log:
             code = subprocess.run(list(map(str, command)), cwd=REPOSITORY, stdin=subprocess.DEVNULL, stdout=log, stderr=log).returncode
@@ -164,7 +164,7 @@ def build(derived_data: Path, scratch: Path) -> None:
 
 
 def find_server(scratch: Path) -> Path:
-    places = [folder / inside / 'ironroad-qa-server' for folder in (scratch / 'spm', REPOSITORY / '.build')
+    places = [folder / inside / 'ironroad-qa-server' for folder in (scratch / 'spm', REPOSITORY / '.build', REPOSITORY / 'game/.build')
               for inside in ('out/Products/Debug', 'debug')]
     found = next((place for place in places if place.is_file()), None)
     require(found, f'no practice server is built in {places[0].parent}. Name one with --server, or build with --build.')

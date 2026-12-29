@@ -242,7 +242,7 @@ def friends_build(rows, today):
     given = [row['attributes'] for row in rows if row['attributes'].get('buildAudienceType') == FOR_FRIENDS
              and not row['attributes'].get('expired') and row['attributes'].get('expirationDate')]
     if not given:
-        return 'Friends: no build can be given to them. Make one with `make update-for-friends`.'
+        return 'Friends: no build can be given to them. Make one with `make -C tools update-for-friends`.'
     newest = max(given, key=lambda build: int(build['version']))
     last = datetime.fromisoformat(newest['expirationDate']).date()
     line = f"Friends: build {newest['version']} is the newest they can have. It stops on {last.day} {last:%B %Y}"
@@ -377,7 +377,7 @@ def warm_swift_packages(source, run, execute, package_cache):
     paths, arguments = swift_scratch(run, package_cache)
     for path in paths.values():
         path.mkdir(exist_ok=True)
-    execute(['swift', 'package', 'resolve', *arguments], cwd=source, timeout=1800, build=True,
+    execute(['swift', 'package', '--package-path', 'game', 'resolve', *arguments], cwd=source, timeout=1800, build=True,
             stdin=subprocess.DEVNULL)
 
 
@@ -431,8 +431,8 @@ def run_to_the_end(cancel, lanes):
 
 
 # What the server's image is made from. A roadmap or app commit in between changes none of it.
-SERVER_INPUTS = ('Package.swift', 'Package.resolved', 'game/sources', 'app/sources/Shared/Orchestration',
-                 'app/sources/Fixtures/Notifications', 'design/assets/world', 'game/content', 'Dockerfile', 'fly.toml',
+SERVER_INPUTS = ('game/Package.swift', 'game/Package.resolved', 'game/sources', 'app/sources/Shared/Orchestration',
+                 'app/sources/Fixtures/Notifications', 'design/assets/world', 'game/content', 'game/deploy',
                  'tools/scripts/image_stub_sources.py')
 
 
@@ -477,7 +477,7 @@ def wait_for_server(root, revision, *, timeout=2400, clock=time.monotonic, sleep
         if newer and subprocess.run(['git', 'merge-base', '--is-ancestor', revision, newer], cwd=root,
                                     capture_output=True).returncode == 0:
             raise UploadError('The live server is built from later code than this app, so the two will never match. '
-                              'Nothing was uploaded. Start again with `make update-after-server`.')
+                              'Nothing was uploaded. Start again with `make -C tools update-after-server`.')
         if clock() >= deadline:
             raise UploadError('The server for this release is not live yet, so the app was not uploaded. It is built '
                               'and tested: once `predeploy` passes after the deploy, resume this run.')
@@ -500,7 +500,7 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None, 
         if state.get('groupIDs') != group_ids:
             raise UploadError('Automatic testing group changed since this upload was planned.')
         if for_friends and not state.get('forFriends'):
-            raise UploadError('This run is not for friends. Start a new one with `make update-for-friends`.')
+            raise UploadError('This run is not for friends. Start a new one with `make -C tools update-for-friends`.')
         if state.get('phase') == SHIPPED and not (run / 'source').exists():
             # On TestFlight, and tidied since: nothing is left to check or do here. The
             # caller still sends the "ready" notice, which is what such a resume is for.

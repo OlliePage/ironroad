@@ -106,7 +106,7 @@ struct StandInAppleStaysHereTests {
 
     /// Each target, and the targets of this package that it names.
     private static func targets() throws -> [String: Set<String>] {
-        let package = try String(contentsOf: root.appendingPathComponent("Package.swift"), encoding: .utf8)
+        let package = try String(contentsOf: root.appendingPathComponent("game/Package.swift"), encoding: .utf8)
         let starts = package.matches(of: #/\.(?:target|executableTarget|testTarget)\(\s*name: "([^"]+)"/#)
         let names = Set(starts.map { String($0.output.1) })
         var targets: [String: Set<String>] = [:]
@@ -152,7 +152,7 @@ struct StandInAppleStaysHereTests {
 
     @Test("The live server's image is built from its own program alone")
     func imageNamesOneProgram() throws {
-        let image = try String(contentsOf: Self.root.appendingPathComponent("Dockerfile"), encoding: .utf8)
+        let image = try String(contentsOf: Self.root.appendingPathComponent("game/deploy/Dockerfile"), encoding: .utf8)
         #expect(image.contains("--product ironroad-server"))
         #expect(!image.contains("ironroad-qa"))
     }

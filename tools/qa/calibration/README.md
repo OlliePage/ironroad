@@ -21,7 +21,7 @@ macOS and prints its file path. Output parents must exist; the CLI refuses to
 replace an existing run. You can also double-click `report.html` later.
 
 Build and run from the same unchanged worktree using the helper's `swift run`
-command. Keep source files, `Package.resolved`, the manifest and fixtures
+command. Keep source files, `game/Package.resolved`, the manifest and fixtures
 unchanged until the run finishes. The runner fingerprints those inputs before
 calculation and checks them again before publishing; a detected change aborts
 the run and removes its unpublished output. It does not lock files or detect
@@ -206,7 +206,7 @@ parity comparison and weekly schedule it prints is declared inside
 repository root, after deleting the existing file:
 
 ```text
-swift run --cache-path "/Volumes/2TB_SSD_Storage/MacOffload/Development/Cache/swiftpm" \
+swift run --package-path game --cache-path "/Volumes/2TB_SSD_Storage/MacOffload/Development/Cache/swiftpm" \
   ironroad-activity-calibrate --output tools/qa/calibration/activity-scoring/report.md
 ```
 
@@ -224,8 +224,8 @@ Markdown report. It reads no player data and changes nothing.
 
 | Report | Command | Answers |
 |---|---|---|
-| [`gear-grades/report.md`](gear-grades/report.md) | `swift run -c release ironroad-gear-calibrate --output <new-file>` | How far gear should carry the climb. Ollie picked option B from it. |
-| [`economy/report.md`](economy/report.md) | `swift run -c release ironroad-gear-calibrate --economy --output <new-file>` | What a career earns and finds with each bonus on and off. [What it means](../../../docs/analysis/2026-12-23-economy-rehearsal.md) |
+| [`gear-grades/report.md`](gear-grades/report.md) | `swift run --package-path game -c release ironroad-gear-calibrate --output <new-file>` | How far gear should carry the climb. Ollie picked option B from it. |
+| [`economy/report.md`](economy/report.md) | `swift run --package-path game -c release ironroad-gear-calibrate --economy --output <new-file>` | What a career earns and finds with each bonus on and off. [What it means](../../../docs/analysis/2026-12-23-economy-rehearsal.md) |
 
 Run them again after changing scoring, outfits, drops, bonuses or Kinetics. Once built, the
 gear study takes about half a minute and the economy about two minutes. A test fails when a committed report no longer matches the rules.

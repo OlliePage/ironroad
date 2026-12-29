@@ -47,7 +47,7 @@ BUNDLES = {
     'Watch/Ironroad.app': MAIN_ID + '.watch',
     'Watch/Ironroad.app/PlugIns/IronroadComplications.appex': MAIN_ID + '.watch.complications',
 }
-# Only a developer build uses these; project.yml leaves them out of a Release build.
+# Only a developer build uses these; app/project.yml leaves them out of a Release build.
 DEVELOPER_FOLDERS = ('Bakes', 'DemoFixtures')
 DEVELOPER_FILES = ('AvatarProof*', 'forecast-20*.json')
 # What a key looks like: its name, a few bytes that are quick to look for, and its whole shape.
@@ -125,7 +125,7 @@ def export_options(for_friends=False):
 
 
 def archive_command(run, revision, number, version):
-    return ['xcodebuild', '-project', 'Ironroad.xcodeproj', '-scheme', 'Ironroad',
+    return ['xcodebuild', '-project', 'app/Ironroad.xcodeproj', '-scheme', 'Ironroad',
             '-configuration', 'Release', '-destination', 'generic/platform=iOS',
             '-archivePath', str(run / 'Ironroad.xcarchive'),
             '-derivedDataPath', str(run / 'DerivedData'),
@@ -163,14 +163,14 @@ def require_privacy_policy(info):
     """Apple wants the policy at a public address for a build outside the team."""
     if not re.fullmatch(r'https://[^\s/]+\.[^\s]+', str(info.get('IronroadPrivacyPolicy') or '').strip()):
         raise UpdateError('Friends can have no build until the privacy policy is public: publish it, and put its '
-                          'address in project.yml at IronroadPrivacyPolicy.')
+                          'address in app/project.yml at IronroadPrivacyPolicy.')
 
 
 def check_source(source, for_friends=False):
     """Before the archive, in under a second: what `audit` would otherwise refuse after it.
 
     Xcode copies every file on a target's lists but those that EXCLUDED_SOURCE_FILE_NAMES names."""
-    project = source / 'Ironroad.xcodeproj/project.pbxproj'
+    project = source / 'app/Ironroad.xcodeproj/project.pbxproj'
     read = subprocess.run(['plutil', '-convert', 'json', '-o', '-', project], capture_output=True)
     if read.returncode:
         raise UpdateError('Could not read the Xcode project: ' + str(project))
@@ -190,7 +190,7 @@ def check_source(source, for_friends=False):
                 name = Path(objects.get(objects[item].get('fileRef'), {}).get('path', '')).name
                 if matches(name, DEVELOPER_FILES + DEVELOPER_FOLDERS) and not matches(name, left_out):
                     raise UpdateError(f"A release would carry {name} in {target['name']}, which only a developer build "
-                                      'uses. Name it in project.yml at EXCLUDED_SOURCE_FILE_NAMES.')
+                                      'uses. Name it in app/project.yml at EXCLUDED_SOURCE_FILE_NAMES.')
     if for_friends:
         require_privacy_policy(plistlib.loads((source / 'app/sources/iOS/Info.plist').read_bytes()))
 

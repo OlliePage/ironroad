@@ -16,7 +16,7 @@ struct ActivityCalibrationReportTests {
             tools/qa/calibration/activity-scoring/report.md is stale against \
             ActivityCalibrationReport.render(). Regenerate it with (from the \
             repository root, after deleting the old file):
-            swift run --cache-path "/Volumes/2TB_SSD_Storage/MacOffload/Development/Cache/swiftpm" \
+            swift run --package-path game --cache-path "/Volumes/2TB_SSD_Storage/MacOffload/Development/Cache/swiftpm" \
             ironroad-activity-calibrate --output tools/qa/calibration/activity-scoring/report.md
             """))
     }

@@ -661,7 +661,7 @@ class LiveServerTests(unittest.TestCase):
             self.receipt('one', self.server, '2026-12-23T10:00:00+00:00')
         self.assertEqual(up.wait_for_server(self.root, self.app, clock=lambda: 0, sleep=go_live), self.server)
         times = iter([0, 5, 11])
-        newer = self.commit('Dockerfile', 'FROM x')
+        newer = self.commit('game/deploy/Dockerfile', 'FROM x')
         with self.assertRaisesRegex(up.UploadError, 'resume this run'):
             up.wait_for_server(self.root, newer, timeout=10, clock=lambda: next(times), sleep=lambda seconds: None)
 
@@ -669,11 +669,11 @@ class LiveServerTests(unittest.TestCase):
         # The rehearsal found a fault, and the server went live from the commit that mended it.
         mended = self.commit('game/sources/server.swift', 'two')
         self.receipt('one', mended, '2026-12-23T10:00:00+00:00')
-        with self.assertRaisesRegex(up.UploadError, 'make update-after-server'):
+        with self.assertRaisesRegex(up.UploadError, 'make -C tools update-after-server'):
             up.wait_for_server(self.root, self.app, clock=lambda: 0, sleep=lambda seconds: self.fail('it waited'))
 
     def test_everything_the_image_is_built_from_counts_as_the_server(self):
-        docker = (Path(__file__).parents[3]/'Dockerfile').read_text()
+        docker = (Path(__file__).parents[3]/'game/deploy/Dockerfile').read_text()
         copied = [name for line in docker.splitlines() if line.startswith('COPY ') and '--from' not in line
                   for name in line.split()[1:-1]]
         tests_only = {'game/tests', 'tools/qa/calibration', 'tools/qa/fixtures', 'tools/qa/practice', 'tools/qa/push'}
@@ -699,7 +699,7 @@ class ReleaseLockTests(unittest.TestCase):
         from types import SimpleNamespace
         import contextlib, io, os
         listing = '\n'.join([
-            '201 /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project Ironroad.xcodeproj -scheme Ironroad',
+            '201 /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project app/Ironroad.xcodeproj -scheme Ironroad',
             '202 /usr/bin/swift-build --scratch-path /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/other-node/.build',
             '203 /usr/bin/swift-test --package-path /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/other-node'])
         scans = []
@@ -755,7 +755,7 @@ class FullRunWordsTests(unittest.TestCase):
     def test_a_mac_without_a_full_run_is_told_so(self):
         said = up.full_check.reminder(self.root, self.commits)
         self.assertIn('WARNING: no full run', said)
-        self.assertIn('make app-check-full', said)
+        self.assertIn('make -C tools app-check-full', said)
 
     def test_the_releases_that_the_last_full_run_did_not_have_are_counted(self):
         for commit, since in zip(self.commits, (2, 1, 0)):
@@ -789,7 +789,7 @@ class FullRunWordsTests(unittest.TestCase):
         self.git('add', '-A'); self.git('commit', '-q', '-m', 'tests')
         said = up.full_check.left_out(self.root, self.git('rev-parse', 'HEAD'))
         self.assertIn('2 tests of the apps, 1 scans of the code', said)
-        self.assertTrue(said.endswith('make app-check-full'))
+        self.assertTrue(said.endswith('make -C tools app-check-full'))
         for revision in (None, 'e' * 40):
             self.assertIn('the tests that only the full run has', up.full_check.left_out(self.root, revision))
 

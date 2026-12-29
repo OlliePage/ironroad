@@ -5,7 +5,7 @@ approved concept package, `design/concepts/items/2026-10-03-lamp-ritual/`. The
 iPhone copies live in the iOS-only `app/sources/iOS/RoadwardenAssets.xcassets`, which
 the Watch target does not include, so Watch-sized copies live in
 `app/sources/watchOS/LampRitualWatch.xcassets`. Only the Watch target includes that
-catalogue (`project.yml` adds `app/sources/watchOS` to the Watch app alone; the iOS app
+catalogue (`app/project.yml` adds `app/sources/watchOS` to the Watch app alone; the iOS app
 and widget take only `WatchArt.xcassets` from this folder), so the shared asset
 names never collide.
 

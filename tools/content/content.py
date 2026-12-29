@@ -117,7 +117,7 @@ def swift_env(scratch: Path) -> dict:
 
 
 def swift_command(scratch: Path, action: str) -> list[str]:
-    return ["swift", "run", "--scratch-path", str(scratch),
+    return ["swift", "run", "--package-path", str(ROOT / "game"), "--scratch-path", str(scratch),
             "--cache-path", str(scratch / "package-cache"),
             "ironroad-content", action]
 

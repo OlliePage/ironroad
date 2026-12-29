@@ -20,7 +20,7 @@ class UpdateRoutingTests(unittest.TestCase):
             fake = Path(directory) / 'python3'
             fake.write_text('#!/bin/sh\nprintf "%s\\n" "$*"\nexit ' + str(status) + '\n')
             fake.chmod(0o700)
-            return subprocess.run(['make', '--no-print-directory', *goals], cwd=ROOT,
+            return subprocess.run(['make', '--no-print-directory', '-C', 'tools', *goals], cwd=ROOT,
                                   env=dict(os.environ, PATH=directory + ':' + os.environ['PATH']),
                                   text=True, capture_output=True)
 
