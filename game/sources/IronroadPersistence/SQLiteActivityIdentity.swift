@@ -130,7 +130,7 @@ func readMatchCandidates(for newcomer: ActivityRecord, rules: ActivityMatching.R
     let rows = try Row.fetchAll(db, sql: """
         SELECT r.record_id, r.activity_id, r.source, r.source_workout_id, r.activity_type,
                r.window_start, r.window_end, r.window_is_exact, r.occurred_at, r.active_seconds,
-               r.elapsed_seconds, r.distance_metres, r.average_watts, r.heart_rate_base_xp,
+               r.elapsed_seconds, r.distance_metres, r.average_watts, r.heart_rate_base_xp, r.planned_seconds,
                NOT EXISTS (
                    SELECT 1 FROM activity_record other
                    WHERE other.user_id = r.user_id AND other.activity_id = r.activity_id
@@ -155,7 +155,7 @@ func readMatchCandidates(for newcomer: ActivityRecord, rules: ActivityMatching.R
 func readActivityRecord(recordID: String, in db: Database, for user: UserID) throws -> ActivityRecord {
     guard let row = try Row.fetchOne(db, sql: """
         SELECT record_id, source, source_workout_id, activity_type, window_start, window_end, window_is_exact,
-               occurred_at, active_seconds, elapsed_seconds, distance_metres, average_watts, heart_rate_base_xp
+               occurred_at, active_seconds, elapsed_seconds, distance_metres, average_watts, heart_rate_base_xp, planned_seconds
         FROM activity_record WHERE user_id = ? AND record_id = ?
         """, arguments: [user.rawValue, recordID]) else {
         throw SQLiteActivityAwardError.unknownStoredActivity(recordID)
@@ -169,7 +169,7 @@ private func decodeActivityRecord(_ row: Row) throws -> ActivityRecord {
           let activity = ActivityType(rawValue: row["activity_type"] as String) else {
         throw SQLiteActivityAwardError.unknownStoredActivity(recordID)
     }
-    return ActivityRecord(
+    var record = ActivityRecord(
         recordID: recordID, source: source, sourceWorkoutID: row["source_workout_id"], activity: activity,
         windowStart: Date(timeIntervalSince1970: row["window_start"]), windowEnd: Date(timeIntervalSince1970: row["window_end"]),
         windowIsExact: row["window_is_exact"], occurredAt: Date(timeIntervalSince1970: row["occurred_at"]),
@@ -177,6 +177,8 @@ private func decodeActivityRecord(_ row: Row) throws -> ActivityRecord {
         distanceMetres: row["distance_metres"], averageWatts: row["average_watts"],
         heartRateBaseXP: row["heart_rate_base_xp"]
     )
+    record.plannedSeconds = row["planned_seconds"]
+    return record
 }
 
 /// D4's link: attach the newcomer, recompute who pays the activity from the
@@ -558,11 +560,42 @@ extension ActivityRecord {
     /// The same recording with these figures in place of its own.
     func measuring(activeSeconds: Double?, distanceMetres: Double?, averageWatts: Double?,
                    heartRateBaseXP: Double?) -> Self {
-        Self(recordID: recordID, source: source, sourceWorkoutID: sourceWorkoutID, activity: activity,
-             windowStart: windowStart, windowEnd: windowEnd, windowIsExact: windowIsExact, occurredAt: occurredAt,
-             activeSeconds: activeSeconds, elapsedSeconds: elapsedSeconds, distanceMetres: distanceMetres,
-             averageWatts: averageWatts, heartRateBaseXP: heartRateBaseXP)
+        var measured = Self(recordID: recordID, source: source, sourceWorkoutID: sourceWorkoutID, activity: activity,
+                            windowStart: windowStart, windowEnd: windowEnd, windowIsExact: windowIsExact, occurredAt: occurredAt,
+                            activeSeconds: activeSeconds, elapsedSeconds: elapsedSeconds, distanceMetres: distanceMetres,
+                            averageWatts: averageWatts, heartRateBaseXP: heartRateBaseXP)
+        measured.plannedSeconds = plannedSeconds
+        return measured
     }
+}
+
+/// Another app's copy of an outing was paid first, and only Ironroad's says what
+/// time was set for it. That moves the same XP to the skill the player was shown.
+/// Returns when to replay from, or nil when what was paid stands, as it does
+/// for whatever was paid before a set time counted.
+func noteSetTime(_ plannedSeconds: Double?, on storedID: String, at now: Date, in db: Database, for user: UserID) throws -> Date? {
+    guard let plannedSeconds else { return nil }
+    try db.execute(sql: "UPDATE activity_record SET planned_seconds = ? WHERE user_id = ? AND record_id = ? AND planned_seconds IS NULL",
+                   arguments: [plannedSeconds, user.rawValue, storedID])
+    guard db.changesCount > 0, let row = try Row.fetchOne(db, sql: """
+        SELECT activity_id, rules_version, revision, occurred_at FROM activity
+        WHERE user_id = ? AND scored_record_id = ? AND NOT \(activityIsDeletedSQL("activity"))
+        """, arguments: [user.rawValue, storedID]) else { return nil }
+    let activityID: String = row["activity_id"], rulesVersion: Int = row["rules_version"]
+    guard let version = ScoringVersion.supported(id: rulesVersion), version.activity != nil else {
+        throw ActivityScoring.Error.versionHasNoActivityRules(versionID: rulesVersion)
+    }
+    let told = try readActivityRecord(recordID: storedID, in: db, for: user)
+    // A stretch is paid by its day, and by no time that was set.
+    guard !told.activity.isFlexibility else { return nil }
+    var untold = told
+    untold.plannedSeconds = nil
+    let score = try ActivityScoring.score(told.evidence(), version: version)
+    guard try score != ActivityScoring.score(untold.evidence(), version: version) else { return nil }
+    let revision = (row["revision"] as Int) + 1
+    try reviseActivity(activityID, revision: revision, paidBy: storedID, score: score, cause: .correction,
+                       causeKey: "\(fullerReadingCauseKeyPrefix)\(activityID):\(revision)", at: now, in: db, for: user)
+    return Date(timeIntervalSince1970: row["occurred_at"])
 }
 
 /// Two devices read one outing from Apple Health, and the first to send it was

@@ -493,6 +493,34 @@ struct SameOutingTests {
         #expect(try await skillTotals(database) == paid)
     }
 
+    /// 10:16 on the rower, of which Ironroad says that ten minutes were set.
+    @Test("A row a little over the ten minutes that were set trains Conditioning, whichever app's copy comes first, and is never moved again", arguments: [
+        ([600.0], Skill.conditioning), ([nil], .endurance), ([nil, 600], .conditioning), ([600, nil], .conditioning), ([600, 600], .conditioning),
+    ] as [([Double?], Skill)], [true, false])
+    func aTimeThatWasSet(told: ([Double?], Skill), paysByIt: Bool) async throws {
+        let (copies, trains) = told
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteHealthActivityStore(database: database, dropRoll: { 0 }, pilotDropRoll: { 0.999 }, outfits: paysByIt ? .live : nil)
+        var paid: [String: Double] = [:]
+        for (planned, id) in zip(copies, [Self.watch, Self.phone]) {
+            let sent = copy(id, .rowing, minutes: 616.0 / 60, metres: 2_100)
+            var record = try HealthActivities.validate(sent, now: now)
+            record.plannedSeconds = planned
+            switch try await store.record(sent, record: record, receivedAt: now, for: .owner) {
+            case .recorded(let receipt), .duplicate(let receipt): paid = Dictionary(uniqueKeysWithValues: receipt.baseXP.map { ($0.skill, $0.xp) })
+            case .conflict: Issue.record("refused")
+            }
+        }
+        let expected = paysByIt ? trains : .endurance, other: Skill = expected == .endurance ? .conditioning : .endurance
+        #expect((paid[expected.rawValue] ?? 0) > 0 && paid[other.rawValue] == nil)
+        // The books say the same, each once.
+        let earned = try await database.writer.read { db in
+            try String.fetchAll(db, sql: "SELECT skill FROM xp_event WHERE skill IN ('conditioning', 'endurance') GROUP BY skill HAVING SUM(xp) > 0.001")
+        }
+        #expect(earned == [expected.rawValue])
+        #expect(try await database.writer.read { try readActivityReceipt(activityID: "activity-health-\(Self.watch)", in: $0, for: .owner) }?.basis != nil)
+    }
+
     @Test("When the paid copy is deleted, the one that was waiting is paid, once")
     func theOtherCopyIsDeleted() async throws {
         let database = try IronroadDatabase.inMemory(), alone = try IronroadDatabase.inMemory()
