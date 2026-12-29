@@ -56,7 +56,7 @@ struct WatchTrainFinishScreen: View {
         }
         Group {
             if finish.workout.hasLoggedSets {
-                IronroadStyle.wordsText(caption, size: scale(16)).lineLimit(1).minimumScaleFactor(0.75)
+                WatchTrainLine(words: caption, sizes: [16, 14, 12], scale: scale)
             } else {
                 Text(WorkoutLogCopy.noSetsYet).font(IronroadStyle.gameFont(size: scale(20)))
             }
@@ -233,10 +233,8 @@ struct WatchSavedScreen: View {
 
     private func onLastTime(_ gain: Int, _ scale: WatchBoardScale) -> some View {
         let words = WorkoutLogCopy.onLastTime(gain)
-        return IronroadStyle.wordsText(words.prefix(1).uppercased() + words.dropFirst(), size: scale(15))
-            .font(IronroadStyle.gameFont(size: scale(15)))
+        return WatchTrainLine(words: words.prefix(1).uppercased() + words.dropFirst(), sizes: [15, 13, 11], scale: scale)
             .foregroundStyle(gain > 0 ? WatchTrainColour.done : gain < 0 ? WatchTrainColour.amber : WatchTrainColour.quiet)
-            .lineLimit(1).minimumScaleFactor(0.7)
             .accessibilityIdentifier("watch.train.saved.last")
             .placed(scale, 20, 57, 176, 18, alignment: .leading)
     }
