@@ -20,17 +20,21 @@ struct CreatureDrawingTests {
         #expect(name(.readied) == Self.wolf + "_readied" && name(.drawn) == Self.wolf + "_drawn")
         #expect(name(.struck) == Self.wolf + "_struck" && name(.raised) == Self.wolf + "_raised")
         #expect(name(.jolted) == Self.wolf + "_jolted" && name(.down) == Self.wolf + "_down")
-        #expect(FightPosture.allCases.allSatisfy { name($0) != nil })
-        #expect(CreatureDrawing.isPosed(Self.wolf) { drawn.contains($0) })
+        let missing = FightPosture.allCases.filter { name($0) == nil }
+        #expect(missing.isEmpty)
+        let isPosed = CreatureDrawing.isPosed(Self.wolf, isDrawn: { drawn.contains($0) })
+        #expect(isPosed)
     }
 
     @Test("One drawing stands for all of it, and with none there is none")
     func fewer() {
         for posture in FightPosture.allCases {
-            #expect(CreatureDrawing.name(of: Self.wolf, posture) { $0 == Self.wolf } == Self.wolf)
-            #expect(CreatureDrawing.name(of: Self.wolf, posture) { _ in false } == nil)
+            let one = CreatureDrawing.name(of: Self.wolf, posture, isDrawn: { $0 == Self.wolf })
+            let none = CreatureDrawing.name(of: Self.wolf, posture, isDrawn: { _ in false })
+            #expect(one == Self.wolf && none == nil)
         }
-        #expect(!CreatureDrawing.isPosed(Self.wolf) { $0 == Self.wolf })
+        let isPosed = CreatureDrawing.isPosed(Self.wolf, isDrawn: { $0 == Self.wolf })
+        #expect(!isPosed)
     }
 
     @Test("Every drawing the wolf needs is in the app")
