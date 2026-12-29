@@ -12,14 +12,16 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import land, paint, view
+from . import land, light, paint, view
 from .bake import Model
 from .shape import unit
 
 CELL = 0.5                                      # metres between two corners
-LOW, HIGH = np.array([-15.0, -9.0]), np.array([15.0, 43.0])
-PER_TILE = {"grass": 760, "flower": 230, "shrub": 170, "pebble": 200}     # `WorldGrowth.perTile`
-HEIGHTS = {"grass": (0.20, 0.52), "flower": (0.22, 0.46), "shrub": (0.40, 0.95), "pebble": (0.025, 0.15)}
+LOW, HIGH = np.array([-24.0, -16.0]), np.array([24.0, 64.0])
+FAR = light.far()                               # as far as a scene is drawn, metres
+PER_TILE, HEIGHTS = light.growth()
+#: `WorldThingSize.spreadMM`, for what darkens the ground round it.
+SPREAD = {"spruce": 1.05, "boulder": 0.75, "bothy": 1.65, "drystone": 1.65, "stile": 1.45}
 
 
 @dataclass
@@ -34,8 +36,8 @@ class Thing:
 
 # The approved picture's own layout, +X to the traveller's left: a fork ahead, boulders on the left, a gate
 # and a wall on the right, trees at the corners, a fire near the camera.
-ROADS = [[(-1.5, -9), (-1, -5), (-0.25, -1.5), (0.1, 1.5), (0.0, 4), (0.9, 7.5), (2.4, 11), (3.6, 15), (4, 20), (3, 26), (1, 34), (0.0, 43)],
-         [(0.0, 4), (-1, 7.0), (-2.4, 9.6), (-3.3, 13), (-2.8, 17), (-1.2, 21), (-0.2, 26), (-2, 34), (-4, 43)]]
+ROADS = [[(-1.5, -9), (-1, -5), (-0.25, -1.5), (0.1, 1.5), (0.0, 4), (0.9, 7.5), (2.4, 11), (3.6, 15), (4, 20), (3, 26), (1, 34), (0.0, 43), (1, 54), (0, 66)],
+         [(0.0, 4), (-1, 7.0), (-2.4, 9.6), (-3.3, 13), (-2.8, 17), (-1.2, 21), (-0.2, 26), (-2, 34), (-4, 43), (-6, 54), (-7, 66)]]
 THINGS = [
     Thing("spruce_full", 0.6, -4.9, 40, 3.0, 0.15), Thing("spruce_wind", -3.35, -0.6, 80, 2.9, 0.15), Thing("spruce_full", -3.9, 1.6, 200, 2.6, 0.15),
     Thing("spruce_wind", 3.4, 7.4, 10, 2.8, 0.15), Thing("spruce_full", -4.8, 6.6, 90, 2.9, 0.15), Thing("spruce_full", -0.9, 12.6, 20, 2.7, 0.15),
@@ -83,11 +85,22 @@ class Land:
         self.road = np.clip(0.5 - (far - 0.50 - 0.45 * ragged) / 1.0, 0, 1)
         self.across = across
         swell = (land.noise(at / 9 + 11) * 2 - 1) * 1.5
-        self.high = swell * _rise(far, 1.2, 13.2) + 0.05 * _rise(far, 1.2, 2.0)
+        # `wornMM` and `vergeMM` of `WorldSurface`.
+        self.high = swell * _rise(far, 1.2, 13.2) + 0.075 * _rise(far, 0.9, 1.6) - 0.040 * self.road
+        dz, dx = np.gradient(across.reshape(self.shape), CELL)
+        self.left = np.stack([dx.ravel(), dz.ravel()], axis=1)
+        # `WorldGrowth.Foot.shade`.
+        open_ = np.ones(len(at))
+        for t in THINGS:
+            spread = SPREAD.get(t.model.split("_")[0])
+            if spread is not None:
+                reach = spread - t.foot + 0.40
+                away = np.maximum(np.hypot(at[:, 0] - t.x, at[:, 1] - t.z) - t.foot, 0)
+                open_ = np.minimum(open_, 1 - 0.52 * np.maximum(0, reach - away) / reach)
         patch = land.noise(at / 5 + 90) * 0.7
         ground, middle = paint.tint(0x6B5D34), paint.tint(0x4A4327)
-        self.ground = ground + (middle - ground) * patch[:, None]
-        self.earth = np.tile(paint.tint(0xAF845D), (len(at), 1))
+        self.ground = (ground + (middle - ground) * patch[:, None]) * open_[:, None]
+        self.earth = paint.tint(0xAF845D) * open_[:, None]
         high = self.high.reshape(self.shape)
         dz, dx = np.gradient(high, CELL)
         self.up = unit(np.stack([-dx.ravel(), np.ones(len(at)), -dz.ravel()], axis=1))
@@ -122,7 +135,7 @@ class Land:
 
     def colour(self, p):
         at = p[:, [0, 2]]
-        return np.clip(land.land(at, *(self.read(v, at) for v in (self.ground, self.earth, self.road, self.across))), 0, None)
+        return np.clip(land.land(at, *(self.read(v, at) for v in (self.ground, self.earth, self.road, self.across, self.left)), view.TO_SUN), 0, None)
 
 
 def _through(t0, values, t):
@@ -137,10 +150,11 @@ def _through(t0, values, t):
 def thickness(kind: str, road, beside, thing, clump):
     """`thickness(at:)` in `WorldSceneLook.swift`, in metres, 0 to 1."""
     huddle = 1 - _rise(thing, 0.15, 0.70)
-    beyond = 1 - 0.55 * _rise(beside, 2.6, 7.0)
-    verge = 1 - _rise(road, 0.36, 0.66)
+    far = _rise(beside, 2.8, 6.5)
+    beyond, between = 1 - 0.85 * far, 0.80 - 0.65 * far
+    verge = 1 - _rise(road, 0.40, 0.88)
     if kind == "grass":
-        thick = verge * np.maximum(huddle, beyond * (0.45 + 0.55 * _rise(clump, 0.25, 0.60)))
+        thick = verge * np.maximum(huddle, beyond * (between + (1 - between) * _rise(clump, 0.25, 0.60)))
     elif kind == "flower":
         thick = verge * np.maximum(0.55 * huddle, beyond * (0.10 + 0.90 * _rise(clump, 0.42, 0.66)))
     elif kind == "shrub":
@@ -170,22 +184,46 @@ def grown(ground: Land, models: dict[str, Model]) -> list[view.Placed]:
 
 
 def stretch(models: dict[str, Model], scale: float = view.PICTURE, fine: int = 2, window=(0, 0, *view.OPENING)):
-    """The picture, and what it costs in triangles over every tile in view."""
+    """The picture, what it costs in triangles over every tile in view, and how
+    many see-through cards lie over a pixel: of all, and of the thickest quarter."""
     ground = Land()
     things = []
     for t in THINGS:
         round_ = np.array([(t.x, t.z), (t.x + t.foot, t.z), (t.x - t.foot, t.z), (t.x, t.z + t.foot), (t.x, t.z - t.foot)])
         things.append(view.Placed(models.get(f"{t.model}_2", models[t.model]), (t.x, t.z), t.facing, t.tall, foot=ground.read(ground.high, round_).min()))
     growth = grown(ground, models)
+    cost, tiles = price(ground, things, growth)
+    shown = [p for p in growth if abs(p.points[..., 0].mean()) < 10 and -9 < p.points[..., 2].mean() < 27]
+    count: dict = {}
+    image = view.picture(things + shown, window=window, scale=scale, fine=fine, terrain=ground, count=count)
+    layers = np.sort(count["layers"].ravel())
+    print(tiles, "tiles")
+    return image, cost, (float(layers.mean()), float(layers[-len(layers) // 4:].mean()))
 
-    # The tiles a scene draws: all that the camera could see any of, and a metre more.
-    def inside(x, z):
-        deep = np.maximum((z + 10.2) * 0.819 + 8.25 * 0.574, 0.1)
-        return (z > -7.5) & (z < 24) & (np.abs(x) < deep * 0.22 + 5.7)
+
+def price(ground: Land, things: list[view.Placed], growth: list[view.Placed]) -> tuple[dict[str, int], int]:
+    """Triangles by kind, as `VistaCost.of` counts them, and how many tiles."""
+    # The tiles a scene draws, by `WorldView.seesGround` and `isBelowTheTop`: all that the camera could see any of,
+    # and a metre more.
+    side, reach = 8, 8 * 0.7072 + 1
+    level = np.hypot(*(view.AIM - view.EYE)[[0, 2]]) / np.linalg.norm(view.AIM - view.EYE)
+    half = np.tan(np.radians(20)) * view.OPENING[0] / view.OPENING[1]
+
+    def seen(x, z):
+        ahead = z - view.EYE[2]
+        deep = max(0, ahead) * level + (view.EYE[1] + 3) * np.sqrt(1 - level ** 2)
+        if not (2 - reach < ahead < FAR + reach and abs(x) <= deep * half + reach):
+            return False
+        nine = np.array([(x + a, z + b) for a in (-4, 0, 4) for b in (-4, 0, 4)], float)
+        rel = np.column_stack([nine[:, 0], ground.read(ground.high, nine), nine[:, 1]]) - view.EYE
+        into = unit(view.AIM - view.EYE)
+        up = np.cross(unit(np.cross(into, (0, 1, 0))), into)
+        return bool((rel @ up <= np.maximum(rel @ into, 0) * np.tan(np.radians(20)) + 1.2).any())
+    tiles = {(x, z) for x in range(-5, 5) for z in range(-4, 9) if seen((x + 0.5) * side, (z + 0.5) * side)}
+    where = [tuple(np.floor(p.points[..., [0, 2]].mean(axis=(0, 1)) / side).astype(int)) for p in growth]
     cost = {
-        "land": 512 * sum(bool(inside(x + 4.0, z + 4.0)) for x in range(-16, 16, 8) for z in range(-16, 48, 8)),
-        "growth": sum(p.model.triangles for p in growth if inside(p.points[..., 0].mean(), p.points[..., 2].mean())),
+        "land": 512 * len(tiles),
+        "growth": sum(p.model.triangles for p, tile in zip(growth, where) if tile in tiles),
         "things": sum(p.model.triangles for p in things),
     }
-    shown = [p for p in growth if abs(p.points[..., 0].mean()) < 10 and p.points[..., 2].mean() < 27]
-    return view.picture(things + shown, window=window, scale=scale, fine=fine, terrain=ground), cost
+    return cost, len(tiles)

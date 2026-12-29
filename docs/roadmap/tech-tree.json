@@ -1834,6 +1834,21 @@
       "session": "claude/wd-journey-view — the camera, the light, the ground and the traveller's steps in RealityKit, behind the closed gate"
     },
     {
+      "id": "wd-lowlands-light",
+      "area": "world",
+      "title": "Late sun over the Lowlands",
+      "status": "active",
+      "size": "M",
+      "summary": "The Lowlands' road in the approved picture's light: a low warm sun from the left, a cooler sky, shade under everything that stands and a warm edge on leaf and stone, set where the app draws it. The road is sunk and rutted, and the near ground is full.",
+      "session": "claude/wd-lowlands-light — the approved picture's light on the 3D road, set in the app's own code",
+      "depends": [
+        "wd-stage-props",
+        "wd-journey-view"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "wd-route-map",
       "area": "world",
       "title": "Parchment route map",
@@ -3566,7 +3581,7 @@
       "status": "active",
       "size": "M",
       "summary": "One branch for what the night of 28 to 29 December 2026 finishes: guided stretches, the morning moment, a pet that says so, gear for Prayer and Endurance, and the proof that two players stay apart, with one build and one sweep of tests before their release.",
-      "session": "claude/b3-m — Group m: reads the heaviest package suites that never ran on version 58 and mends what no longer holds",
+      "session": "claude/b3-h — Batch 3, group h: the four journeys and the unread iPhone suites, read against the app",
       "depends": [
         "pl-train-next"
       ],
@@ -5762,6 +5777,7 @@
         "fi-creature-art",
         "wd-hero-meshes",
         "wd-stage-props",
+        "wd-lowlands-light",
         "it-equipment-ladder",
         "it-diaries",
         "it-pets",

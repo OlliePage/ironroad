@@ -127,7 +127,7 @@ def Xform "{name}" (
         prepend apiSchemas = ["MaterialBindingAPI"]
     )
     {{
-        uniform bool doubleSided = 0
+        uniform bool doubleSided = {int(mask is not None)}
         float3[] extent = [{row([low, high], 5)}]
         int[] faceVertexCounts = [{", ".join(["3"] * model.triangles)}]
         int[] faceVertexIndices = [{", ".join(map(str, corners))}]
