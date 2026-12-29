@@ -9109,7 +9109,8 @@
       ],
       "evidence": [
         "docs/operations/2026-12-29-rehearsal-without-a-copy.md",
-        "tools/scripts/tests/test_rehearsal_room.py"
+        "tools/scripts/tests/test_rehearsal_room.py",
+        "tools/scripts/tests/test_rehearse_on_fly.py"
       ],
       "updated": "2026-12-29",
       "branch": "claude/pl-rehearsal-no-copy"
