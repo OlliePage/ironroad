@@ -4519,7 +4519,10 @@
         "qa-live-render-budget",
         "qa-content-complete",
         "fi-former-self",
-        "fi-former-self-art"
+        "fi-former-self-art",
+        "wd-any-region-road",
+        "it-ladder-pictures",
+        "fi-former-self-party"
       ],
       "evidence": [],
       "updated": "2026-12-28"
@@ -13761,15 +13764,17 @@
       "id": "pr-xp-forecast-wait-ends",
       "area": "progression",
       "title": "A planned session's page stops waiting once the session is gone",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "A small fault the review of the release of 25 December 2026 found. When a planned session leaves the forecast (done, removed, or its day over) in the moment after Update was pressed on it, its page goes on saying WORKING IT OUT... until the player goes back. Nothing is lost. The page should stop waiting once the periods on show have been read since the change and none holds the session, and show the last figures.",
       "depends": [
         "pr-xp-forecast-screens"
       ],
-      "evidence": [],
-      "updated": "2026-12-28",
-      "session": "claude/pr-xp-forecast-wait-ends — A planned session's page stops waiting once the forecast no longer holds the session"
+      "evidence": [
+        "AppsTests/iOS/XPForecastPhoneStoreTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-train-next"
     },
     {
       "id": "pr-fading-speed",

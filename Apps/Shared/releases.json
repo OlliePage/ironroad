@@ -3,6 +3,7 @@
   "releases": [
     {
       "date": "2026-12-29",
+      "label": "Server v57",
       "notes": [
         "See your run on a hand-drawn map: your own route, soaking in red ink as you go.",
         "On your Watch, a treadmill run now races your last treadmill run, not your last one outdoors.",

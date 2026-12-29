@@ -38,7 +38,7 @@ public struct HevyKeyVault: Sendable, Equatable, CustomStringConvertible, Custom
         guard secret.count == Self.secretBytes else { return nil }
         // One secret, and a key of its own for each use.
         func key(_ use: String) -> SymmetricKey {
-            HKDF<SHA256>.deriveKey(inputKeyMaterial: SymmetricKey(data: secret), info: Data("ironroad hevy key \(use)".utf8),
+            HKDF<Crypto.SHA256>.deriveKey(inputKeyMaterial: SymmetricKey(data: secret), info: Data("ironroad hevy key \(use)".utf8),
                                    outputByteCount: 32)
         }
         sealing = key("sealing")
@@ -63,7 +63,7 @@ public struct HevyKeyVault: Sendable, Equatable, CustomStringConvertible, Custom
     /// The same for the same key, whoever gives it, so that two players cannot
     /// share one. Nobody can work back from it, or make it without the secret.
     func fingerprint(of key: HevyKey) -> String {
-        HMAC<SHA256>.authenticationCode(for: Data(key.text.utf8), using: marking).map { String(format: "%02x", $0) }.joined()
+        HMAC<Crypto.SHA256>.authenticationCode(for: Data(key.text.utf8), using: marking).map { String(format: "%02x", $0) }.joined()
     }
 
     private static func label(_ user: UserID) -> Data { Data("ironroad hevy key|\(format)|\(user.rawValue)".utf8) }
