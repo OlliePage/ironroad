@@ -398,8 +398,9 @@ class ByHandTests(QueueCase):
             self.git('merge', '-q', '--no-ff', '--no-edit', f'claude/{name}')
         first = self.commit({'Sources/Two.swift': 'struct Two { let two = one }\n'})
         self.git('push', '-q', 'origin', 'claude/join')
+        build.submit(self.queue, self.work, {'package': ['JoinTests']})
         batch = build.take(self.queue, 'HEAD', 'base', ['claude/join'])
-        self.assertEqual((batch['commit'], batch['tests']['package']), (first, ['OneTests', 'TwoTests']))
+        self.assertEqual((batch['commit'], sorted(batch['tests']['package'])), (first, ['JoinTests', 'OneTests', 'TwoTests']))
         self.assertEqual([entry['branch'] for entry in self.queue.waiting()], ['claude/late'])
         here = self.queue.settings['worktree']
         batch = build.result(self.queue, 1, self.print(f"{here}/Sources/Two.swift:1:28: error: cannot find 'one' in scope\n{here}/Sources/A.swift:2:5: error: something else\n** BUILD FAILED **\n"))

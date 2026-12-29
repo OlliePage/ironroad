@@ -597,14 +597,17 @@ def take(queue, commit, on=None, joiners=()):
                      'state': 'to compile', 'made': now(), 'by': None, 'by hand': True}
         there = {entry['branch'] for entry in batch['joined']}
         # A merge of the base on top of what was joined is nobody's work.
-        new = [entry for entry in queue.waiting() if git(where, 'rev-list', '--count', '--no-merges', f'{commit}..{entry["commit"]}') == '0']
-        new += [{'branch': branch, 'commit': newest(queue, branch), 'tests': {kind: [] for kind in KINDS}, 'since': datetime.datetime.now().isoformat(), 'joiner': True} for branch in joiners]
+        waited = [entry for entry in queue.waiting() if git(where, 'rev-list', '--count', '--no-merges', f'{commit}..{entry["commit"]}') == '0']
+        # A joining branch may have been handed in as well: once is enough, with its tests.
+        new = [{**entry, 'joiner': True} if entry['branch'] in joiners else entry for entry in waited]
+        new += [{'branch': branch, 'commit': newest(queue, branch), 'tests': {kind: [] for kind in KINDS}, 'since': datetime.datetime.now().isoformat(), 'joiner': True}
+                for branch in joiners if branch not in {entry['branch'] for entry in waited}]
         batch['joined'] = [entry for entry in batch['joined'] if entry['branch'] not in {entry['branch'] for entry in new}] + new
         batch['tests'] = asked_for(batch['joined'])
         place(queue)
         push(queue, batch)
         with queue.lock():
-            for entry in new:
+            for entry in waited:
                 path = queue.home / 'waiting' / queue.name(entry['branch'])
                 if queue.read(path) == entry:
                     path.unlink()
