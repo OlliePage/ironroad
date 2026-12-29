@@ -2758,6 +2758,14 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v102-sign-in-devices") { db in
             try migrateSignInDevices(in: db)
         }
+        // `fi-wild-encounters`: the leg a fight is on. A walk stops for a wild
+        // encounter short of where it was paid to, so the walk log alone cannot
+        // say where a lost fight left the pile. NULL on every fight from before
+        // this: `fightLeg` works those out from the log. Additive column, no
+        // CHECK; see `MigrationPortabilityTests`.
+        migrator.registerMigration("v109-fight-leg") { db in
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN leg INTEGER")
+        }
         return migrator
     }
 }
