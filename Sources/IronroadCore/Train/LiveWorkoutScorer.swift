@@ -450,5 +450,5 @@ private extension [Skill: Double] {
 extension [Skill: Double] {
     /// Always added in the same order. A dictionary has none, and the same figures
     /// added in another can differ in the last place, as if something had been earned.
-    var total: Double { Skill.allCases.reduce(0) { $0 + (self[$1] ?? 0) } }
+    public var total: Double { Skill.allCases.reduce(0) { $0 + (self[$1] ?? 0) } }
 }

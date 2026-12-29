@@ -351,7 +351,7 @@ public struct FrozenWorkoutRecord: Sendable, Equatable {
         self.setXP = setXP
         self.xpBySkill = setXP.reduce(into: [:]) { $0[$1.skill, default: 0] += $1.xp }
         self.rawMuscleMemoryBonus = [:]
-        self.baseXPBeforeP = self.xpBySkill.values.reduce(0, +)
+        self.baseXPBeforeP = self.xpBySkill.total
         self.unmodifiedBaseXP = nil
     }
 
@@ -750,7 +750,7 @@ private struct Fold {
                 }
             }
             base = result.journeyBaseXP
-            unmodified = result.unmodified.xpBySkill.values.reduce(0, +)
+            unmodified = result.unmodified.xpBySkill.total
             if version.gearLed != nil { geared = result.gearedXP }
         }
         for value in [base, unmodified, geared].compactMap({ $0 }) {
@@ -791,7 +791,7 @@ private struct Fold {
                    rawBonus: (graded.rawMuscleMemoryBonus[skill] ?? 0) * factor, energy: energy,
                    workoutID: award.id, occurredAt: award.occurredAt, scoringVersion: version.id)
         }
-        let base = award.xpBySkill.values.reduce(0, +)
+        let base = award.xpBySkill.total
         baseAwards.append(ProjectedBaseAward(workoutID: award.id, baseXPBeforeP: base, unmodifiedBaseXP: base,
                                              gradedLevels: graded.levels))
         if award.energyMultiplier != nil {

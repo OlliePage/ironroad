@@ -614,10 +614,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         items = page.items
             .map { canonicalByID[$0.id] ?? $0 }
             .filter { !renderedEventIDs.contains($0.id) && !isClaimed($0) }
-            .sorted {
-                if $0.finalizedAt == $1.finalizedAt { return $0.id < $1.id }
-                return $0.finalizedAt < $1.finalizedAt
-            }
+            .sorted { $0.finishedBefore($1) }
         let suppressedInPage = page.items.count - items.count
         unseenCount = max(items.count, page.unseenCount - suppressedInPage)
         hasMore = page.hasMore
@@ -949,9 +946,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         if let index = next.entries.firstIndex(where: { $0.id == item.id }) {
             next.entries[index] = item
         } else { next.entries.append(item) }
-        next.entries.sort {
-            $0.finalizedAt == $1.finalizedAt ? $0.id < $1.id : $0.finalizedAt > $1.finalizedAt
-        }
+        next.entries.sort { $1.finishedBefore($0) }
         if next != notificationHistory { saveNotificationHistory(next) }
     }
 
@@ -1014,7 +1009,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         next.entries.append(contentsOf: previous.entries.filter { old in
             !next.entries.contains(where: { $0.id == old.id })
         }.map { canonicalByID[$0.id] ?? $0 })
-        next.entries.sort { $0.finalizedAt > $1.finalizedAt }
+        next.entries.sort { $1.finishedBefore($0) }
         if saveNotificationHistory(next) { clearedSnapshot = nil; canUndoClear = false }
     }
 
@@ -1304,12 +1299,13 @@ final class PhoneOutcomeInbox: ObservableObject {
         advanceBanner()
     }
 
-    private static func date(for content: PhoneOutcomeBannerContent) -> Date {
+    /// As `ProgressionInboxItem.finishedBefore` has them.
+    private static func dates(for content: PhoneOutcomeBannerContent) -> (finished: Date, happened: Date) {
         switch content {
-        case .canonical(let outcome): outcome.finalizedAt
-        case .correction(let correction): correction.finalizedAt
-        case .decayDigest(let digest): digest.finalizedAt
-        case .connectionRequired(_, let envelope): envelope.receivedAt
+        case .canonical(let outcome): (outcome.finalizedAt, outcome.occurredAt)
+        case .correction(let correction): (correction.finalizedAt, correction.occurredAt)
+        case .decayDigest(let digest): (digest.finalizedAt, digest.occurredAt)
+        case .connectionRequired(_, let envelope): (envelope.receivedAt, envelope.receivedAt)
         }
     }
 
@@ -1332,8 +1328,8 @@ final class PhoneOutcomeInbox: ObservableObject {
         // Recovery can replace an envelope's arrival date with an older
         // canonical finalization date. Order at consumption after every edit.
         queuedBanners.sort {
-            let lhs = Self.date(for: $0), rhs = Self.date(for: $1)
-            return lhs == rhs ? $0.id < $1.id : lhs < rhs
+            let one = Self.dates(for: $0), other = Self.dates(for: $1)
+            return (one.finished, one.happened, $0.id) < (other.finished, other.happened, $1.id)
         }
         banner = queuedBanners.removeFirst()
     }

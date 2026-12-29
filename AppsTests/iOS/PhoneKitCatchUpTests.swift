@@ -122,13 +122,15 @@ struct PhoneKitCatchUpTests {
         defer { host.close() }
         try await fixture.clock.waitForSleeps(1)
         // Opening the app reads the gear whatever page is open.
+        try await equipmentAPI.waitForCalls(1)
         try await Task.sleep(for: .seconds(1))
-        let atFirst = await equipmentAPI.calls
+        let expected = await equipmentAPI.calls + (page == .home ? 0 : 1)
 
         await fixture.clock.advance()
         try await fixture.clock.waitForSleeps(2)
+        try await equipmentAPI.waitForCalls(expected)
         try await Task.sleep(for: .seconds(1))
-        #expect(await equipmentAPI.calls == atFirst + (page == .home ? 0 : 1))
+        #expect(await equipmentAPI.calls == expected)
     }
 }
 
