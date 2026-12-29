@@ -68,25 +68,6 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         self.bodyMassResolver = bodyMassResolver
     }
 
-    /// Opens what wins from before `IRONROAD_REGION_TIERS` went on have earned.
-    /// For start-up; does nothing while it is off. `failed` counts players
-    /// whose next region could not be made.
-    public func openEarnedRegions(at date: Date) async throws -> (opened: Int, failed: Int) {
-        guard date.timeIntervalSince1970.isFinite else { throw SQLiteJourneyStoreError.invalidDate }
-        return try await database.writer.write { db in try regions.openEarned(db, at: date) }
-    }
-
-    /// This store with the stops, boss and price of the road the player is on.
-    func onCurrentRoad(_ db: Database, for user: UserID) throws -> SQLiteJourneyStore {
-        on(try regions.current(db, for: user))
-    }
-
-    private func on(_ road: JourneyRoad) -> SQLiteJourneyStore {
-        var store = self
-        store.constants = road.constants
-        return store
-    }
-
     public func state(for user: UserID) async throws -> JourneyStatePayload {
         try await database.writer.read { db in
             let road = try self.regions.current(db, for: user)
@@ -207,6 +188,27 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             bossDefeated: bossDefeated, recentEncounters: recentEncounters, region: region,
             furthestLeg: Journey.furthestLeg(in: regionID, spends: spends), archive: archive
         )
+    }
+
+    // MARK: The road the player is on
+
+    /// Opens what wins from before `IRONROAD_REGION_TIERS` went on have earned.
+    /// For start-up; does nothing while it is off. `failed` counts players
+    /// whose next region could not be made.
+    public func openEarnedRegions(at date: Date) async throws -> (opened: Int, failed: Int) {
+        guard date.timeIntervalSince1970.isFinite else { throw SQLiteJourneyStoreError.invalidDate }
+        return try await database.writer.write { db in try regions.openEarned(db, at: date) }
+    }
+
+    /// This store with the stops, boss and price of the road the player is on.
+    func onCurrentRoad(_ db: Database, for user: UserID) throws -> SQLiteJourneyStore {
+        on(try regions.current(db, for: user))
+    }
+
+    private func on(_ road: JourneyRoad) -> SQLiteJourneyStore {
+        var store = self
+        store.constants = road.constants
+        return store
     }
 
     // MARK: Node behaviours (Decisions 2–5)
