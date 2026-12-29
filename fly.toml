@@ -76,6 +76,11 @@ kill_timeout = 300
   # take this line out: nothing already paid changes. A visit already here is
   # then hidden, and keeps the Roadwarden away until its time is up.
   LIFTING_VISITORS_ENABLED = "true"
+  # The Floating Llama, the Stoker and the Withy, judged from Apple Health. Ollie
+  # said "you can decide and ship" on 28 December 2026. The app that shows them
+  # goes on the phone first, as above. To stop them, take this line out: runbook,
+  # section 7.
+  HEALTH_VISITORS_ENABLED = "true"
   # Ollie switched the achievement diaries on on 28 September 2026 (PR #125):
   # tasks tick from real Hevy and Apple Health activity. Publishing a new list
   # needs CONTENT_PUBLISH_API_KEY, which has been set since 10 October 2026.
