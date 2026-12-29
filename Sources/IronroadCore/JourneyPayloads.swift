@@ -50,6 +50,14 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
     /// (`wd-region-tiers`). Absent in the Lowlands, which every phone can draw
     /// already, and so optional on the wire.
     public let region: JourneyRegionPayload?
+    /// The furthest stop ever reached in this region (`wd-region-lifecycle`).
+    /// A knock-out leaves `position` behind it, and the chart keeps what has
+    /// been seen. Optional on the wire.
+    public let furthestLeg: Int?
+    /// The regions behind the last boss beaten, oldest first: a record, never
+    /// walked again. Empty before the first; nil from a server that opens no
+    /// regions, where nothing is ever closed.
+    public let archive: [JourneyArchivedRegionPayload]?
 
     public init(
         balance: Int, position: Int, regionID: String, spendable: Int,
@@ -57,7 +65,8 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
         recentGathers: [JourneyRecentGatherPayload]? = nil,
         lastSpendOrdinal: Int64? = nil, movePointsPerLeg: Int? = nil,
         bossDefeated: Bool? = nil, recentEncounters: [JourneyRecentEncounterPayload]? = nil,
-        region: JourneyRegionPayload? = nil
+        region: JourneyRegionPayload? = nil, furthestLeg: Int? = nil,
+        archive: [JourneyArchivedRegionPayload]? = nil
     ) {
         self.balance = balance
         self.position = position
@@ -71,6 +80,26 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
         self.bossDefeated = bossDefeated
         self.recentEncounters = recentEncounters
         self.region = region
+        self.furthestLeg = furthestLeg
+        self.archive = archive
+    }
+}
+
+/// One region a player has finished, and the win that finished it.
+public struct JourneyArchivedRegionPayload: Codable, Sendable, Equatable {
+    public let index: Int
+    public let regionID: String
+    /// Nil for the Lowlands, which every phone can name.
+    public let name: String?
+    public let bossSpeciesID: String
+    public let endedAt: Date
+
+    public init(index: Int, regionID: String, name: String?, bossSpeciesID: String, endedAt: Date) {
+        self.index = index
+        self.regionID = regionID
+        self.name = name
+        self.bossSpeciesID = bossSpeciesID
+        self.endedAt = endedAt
     }
 }
 

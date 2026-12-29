@@ -398,6 +398,12 @@ public enum Journey {
         )
     }
 
+    /// The furthest stop ever reached in `regionID`. A knock-out takes the
+    /// traveller back, and never what they have seen.
+    public static func furthestLeg(in regionID: String, spends: [Spend]) -> Int {
+        spends.filter { $0.regionID == regionID }.map(\.toLeg).max() ?? entranceLeg
+    }
+
     /// Every leg a spend from `position` to `toLeg` walks through, in order:
     /// `position+1 … toLeg` (Decision 2 of
     /// `docs/superpowers/plans/2026-09-06-node-behaviours.md` — arrival is

@@ -37,6 +37,22 @@ struct WorldMapRevealTests {
         #expect(!revealed.contains { $0.legIndex == 9 })
     }
 
+    @Test("What a knocked-out traveller had reached stays revealed and can be walked to, and nothing past it does")
+    func reachedGroundStays() throws {
+        let revealed = WorldMapReveal.revealedNodes(in: region, atLegIndex: 2, furthestLeg: 8)
+        #expect(revealed.map(\.legIndex) == Array(0...8))
+        #expect(WorldMapReveal.revealedNodes(in: region, atLegIndex: 7, furthestLeg: 8).map(\.legIndex) == Array(0...10))
+
+        let woken = JourneyStatePayload(
+            balance: 20, position: 2, regionID: region.id, spendable: 20, respawnLeg: 2, movePointsPerLeg: 1, furthestLeg: 8)
+        func tapped(_ leg: Int) throws -> JourneyTapDecision {
+            JourneyWalkPlanner.decide(tapped: try #require(region.node(atLegIndex: leg)), state: woken, region: region)
+        }
+        #expect(try tapped(9) == .notRevealed)
+        guard case .walk(let plan) = try tapped(8) else { Issue.record("the way back should be open"); return }
+        #expect(plan.cost == 6)
+    }
+
     @Test("The boss is not visible from the region entrance")
     func bossIsHiddenAtTheStart() {
         let revealed = WorldMapReveal.revealedNodes(

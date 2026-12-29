@@ -1227,6 +1227,11 @@ The world is a projection over the ledger and the spend log (invariant 14):
   interactions.
 - **Unlocks** derive from the ledger's peak-level projection (§2.2).
 - **Foreclosure** derives from the spend log (§3.2).
+- **A region ends when its boss falls** (`wd-region-lifecycle`, 29 December
+  2026). The win is a checkpoint like a campfire, and also closes the region: the
+  fold starts again at the next region's entrance, nothing behind is walked again,
+  and a pile left on the old road is lost. What is behind is kept as a record and
+  never regenerated.
 - A late workout reconciles Move Points and therefore position; nothing in the
   world needs to be "undone", because nothing in the world was stored.
 

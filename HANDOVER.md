@@ -2610,21 +2610,24 @@ nothing. The map itself is still reached only in a DEBUG
 goes out with the leg its card was priced from, and the journey is read again
 when a fight ends or its result gets no answer (`PhoneJourneyWalkBridge` in
 `Apps/iOS/PhoneRootScreen.swift`).
-Still needed before the world opens:
+A knock-out ends the walk it interrupted, the traveller is simply at the
+campfire rather than seen sliding back, and the fight's last screen says where
+that is, how many legs were lost and what they cost to walk again. The chart
+keeps every stop once reached (`furthestLeg` on `GET /journey`), and says which
+of them are closed for good.
 
-1. If the fight interrupted a walk, drop the steps still queued
-   (`PhoneJourneyStore.continueWalk`), or the avatar walks on before jumping
-   back. The stops beyond the den still count and their finds are paid out, so
-   keep those notices.
-2. Cut to the campfire instead of sliding backwards along the road
-   (`WorldMapView.swift:115`). The slide still shows when a walk stopped at the
-   den, or when the read comes back late.
-3. Keep ground already reached on the chart (world contract §7, step 5). The
-   reveal is worked out from the avatar's leg, and `GET /journey` does not send
-   the furthest leg reached.
-4. Show where the pile lies, which needs the fight's leg to be recorded.
-5. `FightEndingView.swift:108` says "You wake at the last campfire." even when
-   no campfire has been rested at. It should name the entrance then.
+**A finished region (`wd-region-tiers`, `wd-region-lifecycle`, 2026-12-29).**
+All of it is behind `IRONROAD_REGION_TIERS`, which is off. Beating the boss at
+the end of the road opens the next region, made from the player's fifteen
+levels, and closes the last one: no walk goes back, a knock-out wakes at the new
+entrance, and a pile still lying on the old road is lost. The pile's card says so
+beforehand. `GET /journey` lists the finished regions in `archive`, and describes
+the new one in `region`. The rows are in `journey_region`
+(`SQLiteJourneyRegions.swift`) and never replay.
+Still needed before the switch goes on: the 3D road has to draw a region other
+than the Lowlands (`VistaView` in `PhoneRootScreen.swift` is given `.lowlands`),
+and a new region has no painted chart, so its stops stand on bare paper. The
+finished regions are sent but shown nowhere.
 
 **Deliberately absent.** Cardio sessions contribute nothing until cardio XP
 exists — `workout_set_xp` today holds only lifting sets. Shortcuts (a leg

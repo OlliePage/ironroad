@@ -1,5 +1,6 @@
 import Foundation
 import IronroadCore
+import SwiftUI
 
 /// The phone's side of the journey: where the server says the avatar
 /// stands, a tap on the road turned into a spend, and the walk through every
@@ -37,7 +38,10 @@ final class PhoneJourneyStore: ObservableObject {
     @Published private var fallen: PilePayload?
     private var timesPickedUp = 0
 
-    let region: WorldMapRegion
+    /// The road the traveller is on: the one this began with, until a beaten
+    /// boss opens another.
+    @Published private(set) var region: WorldMapRegion
+    private let firstRegion: WorldMapRegion
     private let makeClient: (() throws -> SkillsAPIClient)?
     /// `ConnectionSettings.accountScope`: whose journey this is now.
     private let player: () -> String
@@ -63,6 +67,7 @@ final class PhoneJourneyStore: ObservableObject {
     init(region: WorldMapRegion, defaults: UserDefaults, player: @escaping () -> String,
          makeClient: @escaping () throws -> SkillsAPIClient) {
         self.region = region
+        firstRegion = region
         self.player = player
         let makePendingStore: (String) -> JourneyPendingSpendStore = {
             UserDefaultsJourneyPendingSpendStore(player: $0, defaults: defaults)
@@ -78,6 +83,7 @@ final class PhoneJourneyStore: ObservableObject {
 
     private init(demoAt leg: Int, region: WorldMapRegion) {
         self.region = region
+        firstRegion = region
         player = { "demo" }
         makePendingStore = { _ in MemoryJourneyPendingSpendStore() }
         owner = "demo"
@@ -124,15 +130,47 @@ final class PhoneJourneyStore: ObservableObject {
         pendingStore = makePendingStore(player)
         (state, displayedLeg, phase) = (nil, 0, .idle)
         (queue, noticeAfterWalk, fallen) = ([], nil, nil)
+        region = firstRegion
     }
 
     private func accept(_ read: JourneyStatePayload) {
         guard JourneySpender.isCurrent(read, comparedWith: state) else { return }
-        state = read
+        if let opened = follow(read) { noticeAfterWalk = opened }
         if let pending = pendingStore.pendingSpend, JourneySpendOrdinal.hasLanded(pending, in: read) {
             pendingStore.pendingSpend = nil
         }
-        if phase == .idle { displayedLeg = read.position }
+        guard phase == .idle else { return }
+        stand(at: read.position)
+        if let notice = noticeAfterWalk {
+            noticeAfterWalk = nil
+            phase = .notice(notice)
+        }
+    }
+
+    /// Takes `read` as where things stand, and says so when it is on a road a
+    /// beaten boss has opened since the last. The traveller is at its entrance,
+    /// and what was left of the old road's walk has ended with it.
+    private func follow(_ read: JourneyStatePayload) -> String? {
+        let last = state == nil ? nil : region
+        state = read
+        region = WorldMapRegion(opened: read) ?? firstRegion
+        guard let last, last.id != region.id else { return nil }
+        queue = []
+        stand(at: read.position)
+        return JourneyWalkCopy.regionOpened(region, after: last, movePointsPerLeg: read.movePointsPerLeg)
+    }
+
+    /// Puts the traveller somewhere without walking them there.
+    private func stand(at leg: Int) {
+        var cut = Transaction()
+        cut.disablesAnimations = true
+        withTransaction(cut) { displayedLeg = leg }
+    }
+
+    /// What the pile's card says besides, where regions end for good.
+    var pileWarning: String? {
+        guard state?.archive != nil else { return nil }
+        return JourneyPileCopy.lostWithTheRoad(boss: title(ofLeg: region.legCount - 1))
     }
 
     // MARK: Walking
@@ -167,7 +205,7 @@ final class PhoneJourneyStore: ObservableObject {
         switch phase {
         case .confirming, .notice, .failed:
             phase = .idle
-            if let state { displayedLeg = state.position }
+            if let state { stand(at: state.position) }
         default:
             break
         }
@@ -218,8 +256,8 @@ final class PhoneJourneyStore: ObservableObject {
         case .refused:
             phase = .notice(JourneyWalkCopy.refused)
         case .alreadySettled(let landed, let after, let steps):
-            self.state = after
-            await walk(steps, then: landed ? JourneyWalkCopy.landedEarlier : JourneyWalkCopy.movedOn)
+            let opened = follow(after)
+            await walk(steps, then: opened ?? (landed ? JourneyWalkCopy.landedEarlier : JourneyWalkCopy.movedOn))
         case .olderServer:
             phase = .notice(JourneyWalkCopy.olderServer)
         case .unanswered(let error):
@@ -246,7 +284,7 @@ final class PhoneJourneyStore: ObservableObject {
         phase = .idle
         // Still at the walk's end, the state is from before the fall: the
         // avatar stays where it fell until a read says where it woke.
-        if let state, state.position != end { displayedLeg = state.position }
+        if let state, state.position != end { stand(at: state.position) }
     }
 
     struct WaitingEncounter: Equatable {
@@ -323,7 +361,7 @@ final class PhoneJourneyStore: ObservableObject {
             }
         }
         phase = .idle
-        if let state { displayedLeg = state.position }
+        if let state { stand(at: state.position) }
         if let notice = noticeAfterWalk {
             noticeAfterWalk = nil
             phase = .notice(notice)

@@ -68,6 +68,30 @@ struct SQLiteJourneyRegions: Sendable {
         )
     }
 
+    /// Every region the player has finished, oldest first: each ended with the
+    /// win that opened the one after it. Nil while no region ever ends.
+    func archive(_ db: Database, for user: UserID) throws -> [JourneyArchivedRegionPayload]? {
+        guard enabled else { return nil }
+        var ended: (id: String, name: String?) = (SQLiteJourneyStore.firstRegionID, nil)
+        return try Row.fetchAll(
+            db,
+            sql: """
+                SELECT opened.region_index, opened.region_id, json_extract(opened.document_json, '$.name') AS name,
+                    fight.species_id, fight.submitted_at
+                FROM journey_region opened JOIN fight ON fight.id = opened.fight_id
+                WHERE opened.user_id = ? ORDER BY opened.region_index
+                """,
+            arguments: [user.rawValue]
+        ).map { row in
+            let next: Int = row["region_index"]
+            defer { ended = (row["region_id"], row["name"]) }
+            return JourneyArchivedRegionPayload(
+                index: next - 1, regionID: ended.id, name: ended.name, bossSpeciesID: row["species_id"],
+                endedAt: Date(timeIntervalSince1970: row["submitted_at"])
+            )
+        }
+    }
+
     enum Opening {
         case opened, notEarned
         /// Every seed was refused. The player keeps the win that asked for the

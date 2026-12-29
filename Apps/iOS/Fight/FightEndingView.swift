@@ -9,6 +9,8 @@ struct FightEndingView: View {
     let result: FightResultPayload?
     let isSubmitting: Bool
     let failure: String?
+    /// What a knock-out cost on the road (`JourneyWalkCopy.wakes`).
+    let wakes: String
     let retry: () -> Void
     let dismiss: () -> Void
     @Environment(\.celebrationFeedback) private var feedback
@@ -113,9 +115,11 @@ struct FightEndingView: View {
                 stacks(result.kept, empty: "Nothing.")
                 Text("LEFT WHERE YOU FELL").font(IronroadStyle.gameFont(size: 11)).foregroundStyle(IronroadStyle.header)
                 stacks(result.dropped, empty: "Nothing.")
-                Text("You wake at the last campfire.")
+                Text(wakes)
                     .font(.system(size: 12))
                     .foregroundStyle(IronroadStyle.muted)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         case .fled?:
             Text("\(session.species.name) is where it was.")

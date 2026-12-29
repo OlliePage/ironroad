@@ -98,7 +98,7 @@ struct SQLiteJourneyRegionsTests {
 
         let back = World(tiered.database, tiers: false)
         let expected = try await plain.journey.state(for: .owner)
-        #expect(expected.regionID == "lowlands" && expected.bossDefeated == true)
+        #expect(expected.regionID == "lowlands" && expected.bossDefeated == true && expected.archive == nil)
         #expect(try await back.journey.state(for: .owner) == expected)
         #expect(try await back.journey.openEarnedRegions(at: Self.minute(9)).opened == 0)
     }
@@ -133,6 +133,27 @@ struct SQLiteJourneyRegionsTests {
         #expect(try await world.journey.state(for: .owner).position == camp)
     }
 
+    /// `wd-region-lifecycle`: the boss's win closes its road for good.
+    @Test("What was left on a road is lost when its boss falls, and could be picked up until then")
+    func aPileIsLostWithItsRoad() async throws {
+        let world = World(try await fundedDatabase(), tiers: true)
+        try await SQLiteFightStoreTests.farmPurse(
+            world.fights, above: CombatRules.default.keptItemsOnDeath,
+            openedAt: Self.minute(0), submittedAt: Self.minute(0), for: .owner)
+        _ = try await walk(world, to: 11, in: "lowlands", ordinal: 1, at: 1)
+        try await fight(world, to: .knockedOut, at: 2)
+        let fallen = try await world.journey.state(for: .owner)
+        #expect(fallen.position == 9 && fallen.furthestLeg == 11, "back at the campfire, with the boss still on the chart")
+        #expect(fallen.archive == [])
+
+        _ = try await walk(world, to: 11, in: "lowlands", ordinal: 2, at: 4)
+        #expect(try await world.fights.pile(at: Self.minute(5), for: .owner).piles?.map(\.isReached) == [true])
+        try await fight(world, to: .won, at: 5)
+        #expect(try await world.fights.pile(at: Self.minute(7), for: .owner) == .empty)
+        #expect(try await world.fights.recoverPile(at: Self.minute(7), for: .owner) == .empty)
+        #expect(try await world.journey.state(for: .owner).furthestLeg == 0)
+    }
+
     /// Boss choice repeats from the tenth region on (D19). The second region's
     /// boss is swapped for the first's to meet one sooner.
     @Test("A boss met again at the end of another region has to be beaten there too, and opens the one after")
@@ -147,6 +168,12 @@ struct SQLiteJourneyRegionsTests {
         try await fight(world, to: .won, at: 5)
         let third = try await world.journey.state(for: .owner)
         #expect(third.region?.index == 2 && third.movePointsPerLeg == 4)
+        // Both roads behind are on record, with what ended each.
+        #expect(third.archive?.map(\.index) == [0, 1])
+        #expect(third.archive?.map(\.bossSpeciesID) == ["anvil", "anvil"])
+        #expect(third.archive?.map(\.endedAt) == [Self.minute(2), Self.minute(6)])
+        #expect(third.archive?.first?.regionID == "lowlands" && third.archive?.first?.name == nil)
+        #expect(third.archive?.last?.name?.isEmpty == false)
         #expect(try await rows(world).map(\.index) == [1, 2])
     }
 

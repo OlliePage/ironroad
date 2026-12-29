@@ -8,17 +8,27 @@ public struct ParchmentMapProjection: Sendable {
     public let avatarLegIndex: Int
     /// The journey's own field, nil from a server that does not send it.
     public let bossDefeated: Bool?
+    /// The journey's `furthestLeg`: ground once reached stays on the chart.
+    public let furthestLeg: Int?
+    /// The journey's `respawnLeg`. The road short of it is closed: no
+    /// knock-out goes back that far.
+    public let checkpointLeg: Int?
 
-    public init(region: WorldMapRegion, avatarLegIndex: Int, bossDefeated: Bool? = nil) {
+    public init(
+        region: WorldMapRegion, avatarLegIndex: Int, bossDefeated: Bool? = nil, furthestLeg: Int? = nil,
+        checkpointLeg: Int? = nil
+    ) {
         self.region = region
         self.avatarLegIndex = avatarLegIndex
         self.bossDefeated = bossDefeated
+        self.furthestLeg = furthestLeg
+        self.checkpointLeg = checkpointLeg
     }
 
     public var currentNode: WorldMapNode? { region.node(atLegIndex: avatarLegIndex) }
     public var revealedNodes: [WorldMapNode] {
         guard currentNode != nil else { return [] }
-        return WorldMapReveal.revealedNodes(in: region, atLegIndex: avatarLegIndex)
+        return WorldMapReveal.revealedNodes(in: region, atLegIndex: avatarLegIndex, furthestLeg: furthestLeg)
     }
 
     public func position(for node: WorldMapNode) -> MapPoint {
@@ -39,6 +49,9 @@ public struct ParchmentMapProjection: Sendable {
         guard currentNode != nil else { return "Position unavailable" }
         let beaten = node.kind == .boss && bossDefeated == true ? "Boss beaten" : nil
         if node.legIndex == avatarLegIndex { return "You are here · \(beaten ?? region.name)" }
+        if node.legIndex < min(checkpointLeg ?? 0, avatarLegIndex) {
+            return "\(node.kind.chartTitle) · behind you for good"
+        }
         let distance = abs(node.legIndex - avatarLegIndex)
         return "\(beaten ?? node.kind.chartTitle) · \(distance) \(distance == 1 ? "leg" : "legs") \(node.legIndex > avatarLegIndex ? "ahead" : "behind")"
     }

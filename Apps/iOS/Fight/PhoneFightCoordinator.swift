@@ -104,8 +104,9 @@ final class PhoneFightCoordinator: ObservableObject {
     }
 
     @Published private(set) var phase: Phase = .idle
-    /// The leg the card now open is on.
-    private var leg: Int?
+    /// The leg the card now open is on. Nil for a fight taken up again, which
+    /// may have begun on another.
+    private(set) var leg: Int?
 
     private let makeClient: (() throws -> SkillsAPIClient)?
     private let finished: FinishedFightFile?
@@ -170,6 +171,7 @@ final class PhoneFightCoordinator: ObservableObject {
             if let open = try await client.openEncounter() {
                 let reveal = await revealState(of: open.species.id, client: client)
                 guard case .opening = phase else { return }
+                self.leg = nil
                 if let over = playedOut(open, reveal: reveal) { return await submit(over) }
                 phase = .encounter(.resuming(open), reveal)
                 return

@@ -5,6 +5,8 @@ struct PhoneParchmentMapScreen: View {
     let region: WorldMapRegion
     let avatarLegIndex: Int
     var bossDefeated: Bool? = nil
+    var furthestLeg: Int? = nil
+    var checkpointLeg: Int? = nil
     @State private var zoom: CGFloat = 1
     @State private var pan = CGSize.zero
     @State private var dragStart: CGSize?
@@ -15,8 +17,10 @@ struct PhoneParchmentMapScreen: View {
     private let paper = Color(red: 0.89, green: 0.80, blue: 0.63)
     private let seal = Color(red: 0.51, green: 0.23, blue: 0.16)
     private var chart: ParchmentMapProjection {
-        ParchmentMapProjection(region: region, avatarLegIndex: avatarLegIndex, bossDefeated: bossDefeated)
+        ParchmentMapProjection(region: region, avatarLegIndex: avatarLegIndex, bossDefeated: bossDefeated,
+                               furthestLeg: furthestLeg, checkpointLeg: checkpointLeg)
     }
+    private var isLowlands: Bool { region.id == WorldMapRegion.lowlands.id }
     private var inspectedNode: WorldMapNode? {
         chart.revealedNodes.first { $0.id == selectedNodeID } ?? chart.currentNode
     }
@@ -29,12 +33,15 @@ struct PhoneParchmentMapScreen: View {
                 let scale = min(size.width / 900, size.height / 1200)
                 ZStack {
                     Color(red: 0.73, green: 0.60, blue: 0.42).opacity(0.4)
-                    Image("WorldMapParchment")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 900 * scale * effectiveZoom, height: 1200 * scale * effectiveZoom)
-                        .opacity(0.91)
-                        .position(x: size.width / 2 + pan.width, y: size.height / 2 + pan.height)
+                    // It is painted with the Lowlands, and no other region has one yet.
+                    if isLowlands {
+                        Image("WorldMapParchment")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 900 * scale * effectiveZoom, height: 1200 * scale * effectiveZoom)
+                            .opacity(0.91)
+                            .position(x: size.width / 2 + pan.width, y: size.height / 2 + pan.height)
+                    }
 
                     Path { path in
                         for (index, node) in chart.revealedNodes.enumerated() {
@@ -44,8 +51,10 @@ struct PhoneParchmentMapScreen: View {
                     }
                     .stroke(ink.opacity(0.65), style: StrokeStyle(lineWidth: 1.5, dash: [3, 5]))
 
-                    terrainLabel("THE MOOR", at: MapPoint(x: 400, y: 392), in: size)
-                    terrainLabel("WOODLAND", at: MapPoint(x: 212, y: 680), in: size)
+                    if isLowlands {
+                        terrainLabel("THE MOOR", at: MapPoint(x: 400, y: 392), in: size)
+                        terrainLabel("WOODLAND", at: MapPoint(x: 212, y: 680), in: size)
+                    }
 
                     ForEach(chart.revealedNodes) { node in
                         if node.kind == .waypoint, node.id != chart.currentNode?.id {

@@ -18,6 +18,9 @@ struct WorldMapView: View {
     var allowsWalking: Bool = false
     /// The journey's own field: a beaten boss's stop is ground, not a button.
     var bossDefeated: Bool? = nil
+    /// The journey's own field: ground once reached stays drawn and filled
+    /// after a knock-out.
+    var furthestLeg: Int? = nil
     /// `nil` until Task 4's director and store are wired up in
     /// `PhoneRootScreen`, or while no bundled bake matches the live
     /// appearance -- either way `WorldMapAvatarMarker` falls back to the
@@ -55,7 +58,7 @@ struct WorldMapView: View {
     }
 
     private var revealed: [WorldMapNode] {
-        WorldMapReveal.revealedNodes(in: region, atLegIndex: avatarLegIndex)
+        WorldMapReveal.revealedNodes(in: region, atLegIndex: avatarLegIndex, furthestLeg: furthestLeg)
     }
 
     var body: some View {
@@ -71,20 +74,23 @@ struct WorldMapView: View {
             let offset = camera.offset(focusing: focus)
 
             ZStack(alignment: .topLeading) {
-                Image("WorldMapRegion01")
-                    .resizable()
-                    .renderingMode(.original)
-                    .interpolation(.none)
-                    .antialiased(false)
-                    .frame(
-                        width: CGFloat(region.contentSize.width),
-                        height: CGFloat(region.contentSize.height)
-                    )
+                // The one painted plate there is.
+                if region.id == WorldMapRegion.lowlands.id {
+                    Image("WorldMapRegion01")
+                        .resizable()
+                        .renderingMode(.original)
+                        .interpolation(.none)
+                        .antialiased(false)
+                        .frame(
+                            width: CGFloat(region.contentSize.width),
+                            height: CGFloat(region.contentSize.height)
+                        )
+                }
 
                 ForEach(revealed) { node in
                     WorldMapNodeMarker(
                         node: node,
-                        isReached: node.legIndex <= avatarLegIndex,
+                        isReached: node.legIndex <= max(avatarLegIndex, furthestLeg ?? 0),
                         onTap: tapAction(for: node),
                         tapHint: node.legIndex > avatarLegIndex ? "Walks here" : "Opens the encounter"
                     )

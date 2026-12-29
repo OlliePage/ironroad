@@ -39,6 +39,8 @@ struct JourneyPilePlate: View {
 struct JourneyPileCard: View {
     let pile: JourneyPile
     let place: String
+    /// What beating the region's boss would do to it.
+    let warning: String?
     let failure: String?
     let isWorking: Bool
     let pickUp: () -> Void
@@ -62,6 +64,7 @@ struct JourneyPileCard: View {
                 }
             }
             words(JourneyPileCopy.nextLoss(pile, now: Date()), IronroadStyle.muted)
+            if let warning { words(warning, IronroadStyle.muted) }
             if let failure { words(failure, IronroadStyle.decayText) }
             HStack(spacing: 8) {
                 button(pile.isInReach ? JourneyPileCopy.leave : JourneyPileCopy.close, id: "leave", prominent: false, action: leave)
