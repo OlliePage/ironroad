@@ -39,8 +39,7 @@ struct FightEncounterCard: View {
                 .foregroundStyle(IronroadStyle.cream)
                 .multilineTextAlignment(.center)
             if let formerSelf = encounter.formerSelf {
-                Text(FightCopy.formerSelfTotals(formerSelf))
-                    .font(.system(size: 13))
+                IronroadStyle.wordsText(FightCopy.formerSelfTotals(formerSelf), size: 14)
                     .foregroundStyle(IronroadStyle.cream)
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("phone.fight.encounter.former-self")
