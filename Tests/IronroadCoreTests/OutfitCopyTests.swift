@@ -34,7 +34,7 @@ struct OutfitCopyTests {
         let greaves = try #require(ItemCatalog.item("plate_greaves"))
         #expect(EquipmentBoostSummary.facts(greaves, liftingXPMultiplier: OutfitLadder.live.multiplier(for: greaves.id)) == [
             "+35% XP from every lift", "+\(greaves.defence) defence", "Requires any lifting skill at level 60 to equip",
-            "Breaks after 20 sessions that it adds XP to", "Legs slot"
+            "Breaks after adding XP 20 times", "Legs slot"
         ])
         // Everybody is level 1, so saying so helps nobody.
         let hood = try #require(ItemCatalog.item("leather_hood"))
