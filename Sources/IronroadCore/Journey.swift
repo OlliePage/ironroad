@@ -103,13 +103,16 @@ public enum Journey {
             regionGatherTables[regionID]?[leg]
         }
 
-        /// The leg a former self waits on in one region: the last whose road
-        /// ends at neither a den nor a boss, so it is the last thing met before
-        /// the region's own boss. Nil for a region this mirror does not carry.
-        public func formerSelfLeg(for regionID: String) -> Int? {
-            regionNodeKinds[regionID]?
-                .filter { $0.key > Journey.entranceLeg && $0.value != .den && $0.value != .boss }
-                .keys.max()
+        /// The leg a former self stands on for a traveller setting off from
+        /// `leg` in one region. It can stand on any whose road ends at neither
+        /// a den nor a boss, and waits on the last of them, so that it is the
+        /// last thing met before the region's own boss. One that has been
+        /// walked past, or that won, stands on the very next instead
+        /// (`isOwed`). Nil when there is none ahead.
+        public func formerSelfLeg(for regionID: String, after leg: Int = Journey.entranceLeg, isOwed: Bool = false) -> Int? {
+            let kinds = regionNodeKinds[regionID] ?? [:]
+            let legs = kinds.filter { $0.key > Journey.entranceLeg && $0.value != .den && $0.value != .boss }.keys
+            return isOwed ? legs.filter { $0 > leg }.min() : legs.max().flatMap { $0 > leg ? $0 : nil }
         }
 
         /// The boss at the end of one region's road, or nil for a region this

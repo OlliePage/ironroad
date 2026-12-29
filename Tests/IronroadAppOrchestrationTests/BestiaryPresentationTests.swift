@@ -426,14 +426,30 @@ struct BestiaryPresentationTests {
         #expect(drops.allSatisfy { $0.rate != nil })
     }
 
-    @Test("Former selves beaten are margins, the latest first, and take no slot; before the first there are none")
+    @Test("The score with your former selves leads, then every meeting, the latest first; before the first there are none")
     func formerSelves() throws {
         #expect(try BestiaryPresentation(payload: Compendium.build(records: [])).formerSelves.isEmpty)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        // 1 May 2027, and the days after it.
+        func day(_ days: Double) -> Date { Date(timeIntervalSince1970: 1_809_172_800 + days * 86_400) }
         let book = try BestiaryPresentation(payload: Compendium.build(records: [], formerSelves: [
-            FormerSelfRecordPayload(totalLevel: 512, totalLevelNow: 553, beatenAt: Date(timeIntervalSince1970: 1)),
-            FormerSelfRecordPayload(totalLevel: 553, totalLevelNow: 554, beatenAt: Date(timeIntervalSince1970: 2))
-        ]))
-        #expect(book.formerSelves == ["Beaten by 1 total level.", "Beaten by 41 total levels."])
+            FormerSelfRecordPayload(ending: .walkedPast, totalLevel: 553, totalLevelNow: 512, date: day(0)),
+            FormerSelfRecordPayload(ending: .lost, totalLevel: 553, totalLevelNow: 512, date: day(1)),
+            FormerSelfRecordPayload(ending: .lost, totalLevel: 553, totalLevelNow: 553, date: day(2)),
+            FormerSelfRecordPayload(ending: .fled, totalLevel: 512, totalLevelNow: 513, date: day(3)),
+            FormerSelfRecordPayload(ending: .won, totalLevel: 553, totalLevelNow: 552, date: day(4)),
+            FormerSelfRecordPayload(ending: .won, totalLevel: 512, totalLevelNow: 553, date: day(370))
+        ]), now: day(370), calendar: calendar)
+        #expect(book.formerSelves == [
+            "You 2, who you were 2.",
+            "Outgrown. Beaten by 41 total levels. 5 May.",
+            "Won. 1 total level down. 5 May 2027.",
+            "You got away. 1 total level up. 4 May 2027.",
+            "Beaten by who you were. The same total level. 3 May 2027.",
+            "Beaten by who you were. 41 total levels down. 2 May 2027.",
+            "Walked past. 41 total levels down. 1 May 2027."
+        ])
         #expect(book.slots.count == SpeciesRegistry.all.count)
         #expect(book.metCount == 0)
     }

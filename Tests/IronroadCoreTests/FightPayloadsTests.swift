@@ -341,7 +341,9 @@ struct FightPayloadsTests {
                              worn: [WornItemPayload(slot: "weapon", itemID: "iron_maul")], coins: 3)
         let result = FightResultPayload(fightID: 12, outcome: .knockedOut, turns: 4, fingerprint: "00",
                                         kept: [], dropped: [ItemStack(itemID: "coins", quantity: 3)], bag: bag)
-        #expect(try APIJSONCoding.decode(FightResultPayload.self, from: try APIJSONCoding.encode(result)) == result)
+        let written = try APIJSONCoding.encode(result)
+        #expect(try APIJSONCoding.decode(FightResultPayload.self, from: written) == result)
+        #expect(!String(decoding: written, as: UTF8.self).contains("formerSelfLeg"), "only a former self stands anywhere next")
 
         let pile = PilePayload(fightID: 12, speciesID: "anvil", droppedAt: Date(timeIntervalSince1970: 1_788_270_000),
                                remaining: [ItemStack(itemID: "coins", quantity: 3)])

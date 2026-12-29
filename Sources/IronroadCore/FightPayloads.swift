@@ -206,10 +206,13 @@ public struct FightResultPayload: Codable, Sendable, Equatable {
     public let kept: [ItemStack]
     public let dropped: [ItemStack]
     public let bag: BagPayload
+    /// Where a former self that has just won stands next, on the way back from
+    /// the campfire the player wakes at. Absent for every other fight.
+    public let formerSelfLeg: Int?
 
     public init(
         fightID: Int64, outcome: FightOutcome, turns: Int, fingerprint: String,
-        kept: [ItemStack], dropped: [ItemStack], bag: BagPayload
+        kept: [ItemStack], dropped: [ItemStack], bag: BagPayload, formerSelfLeg: Int? = nil
     ) {
         self.fightID = fightID
         self.outcome = outcome
@@ -218,6 +221,7 @@ public struct FightResultPayload: Codable, Sendable, Equatable {
         self.kept = kept
         self.dropped = dropped
         self.bag = bag
+        self.formerSelfLeg = formerSelfLeg
     }
 }
 
@@ -441,8 +445,8 @@ public struct CompendiumPayload: Codable, Sendable, Equatable {
     public let encounteredCount: Int
     public let killedCount: Int
     public let killedRepeatedlyThreshold: Int
-    /// Every former self beaten, oldest first. Nil before the first, so the
-    /// book says nothing of them until there is one.
+    /// Every meeting with a former self that is over, oldest first. Nil before
+    /// the first, so the book says nothing of them until there is one.
     public let formerSelves: [FormerSelfRecordPayload]?
 
     public init(

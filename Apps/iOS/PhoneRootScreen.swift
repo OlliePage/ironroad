@@ -1861,16 +1861,19 @@ struct PhoneRootScreen: View {
                 .background(Color.black.opacity(0.6))
         case .submitting(let session):
             FightEndingView(session: session, result: nil, isSubmitting: true, failure: nil,
+                            place: { journey.title(ofLeg: $0) },
                             retry: {}, dismiss: {})
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.6))
         case .submitFailed(let session, let message):
             FightEndingView(session: session, result: nil, isSubmitting: false, failure: message,
+                            place: { journey.title(ofLeg: $0) },
                             retry: { fight.retrySubmit() }, dismiss: { fight.dismissEnding() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.6))
         case .ended(let session, let result):
             FightEndingView(session: session, result: result, isSubmitting: false, failure: nil,
+                            place: { journey.title(ofLeg: $0) },
                             retry: {}, dismiss: { fight.dismissEnding() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.6))

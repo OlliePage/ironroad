@@ -1,3 +1,4 @@
+import Foundation
 import IronroadCore
 
 /// What the bestiary shows: a slot for every creature and, for each one met, a
@@ -11,7 +12,7 @@ public struct BestiaryPresentation: Sendable, Equatable {
     public struct InvalidPayload: Error, Equatable {}
 
     public static let title = "Bestiary"
-    /// Over the lines for the former selves beaten.
+    /// Over the score with the former selves met, and a line for each.
     public static let formerSelvesTitle = "Your former selves"
     private static let unknown = "?"
 
@@ -195,9 +196,10 @@ public struct BestiaryPresentation: Sendable, Equatable {
 
     /// One for each creature, in the book's own order: see `place(of:)`.
     public let slots: [Slot]
-    /// One line for each former self beaten, the latest first. Empty until the
-    /// first, and the book then says nothing of them: they are not a slot to
-    /// fill, and meeting one is not announced.
+    /// The score between the player and who they were, then one line for each
+    /// meeting, the latest first: the losses and the ones walked past as well
+    /// as the wins. Empty until the first, and the book then says nothing of
+    /// them: they are not a slot to fill, and meeting one is not announced.
     public let formerSelves: [String]
 
     public var metCount: Int { slots.filter { $0.card != nil }.count }
@@ -230,14 +232,14 @@ public struct BestiaryPresentation: Sendable, Equatable {
         (1...1_000).contains(drop.perMille) && drop.minimum >= 1 && drop.minimum <= drop.maximum
     }
 
-    public init(payload: CompendiumPayload) throws {
+    public init(payload: CompendiumPayload, now: Date = Date(), calendar: Calendar = .current) throws {
         try Self.validate(payload)
         slots = payload.records
             .sorted { Self.place(of: $0) < Self.place(of: $1) }
             .map { Slot($0, winsNeeded: payload.killedRepeatedlyThreshold) }
-        formerSelves = (payload.formerSelves ?? []).sorted { $0.beatenAt > $1.beatenAt }.map {
-            FightCopy.formerSelfMargin(totalLevel: $0.totalLevel, totalLevelNow: $0.totalLevelNow)
-        }
+        let met = payload.formerSelves ?? []
+        formerSelves = met.isEmpty ? [] : [FightCopy.formerSelfScore(met)]
+            + met.sorted { $0.date > $1.date }.map { FightCopy.formerSelfRecord($0, now: now, calendar: calendar) }
     }
 
     /// Where a creature stands in the book: a hash of its id, so it keeps one

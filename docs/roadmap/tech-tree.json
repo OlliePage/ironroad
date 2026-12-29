@@ -6286,7 +6286,7 @@
       "title": "Your former self: a boss built from your own record",
       "status": "active",
       "size": "M",
-      "summary": "A boss on the road that is your own traveller as you were 90 days ago, with the hit points, accuracy, defence, armour and weapon of that day. Once a region, on the last leg before its boss that does not end at a den, and only when your total level has risen since. Beating it gives the margin, on the ending and in the bestiary, and no loot. The first can be met on 24 March 2027, 90 days after the server began to keep what each player wears. Ollie approved the idea on 3 October 2026; Claude answered its open questions on 28 December and Ollie may change them. It stands as the plain silhouette until fi-former-self-art.",
+      "summary": "A boss on the road that is your own traveller as you were 90 days ago, with the hit points, accuracy, defence, armour and weapon of that day. It is there whether you have grown since or not, at everything it had, and most often beats you if you are the weaker: then it cheers, you lose what any boss would cost you, and it stands on the road again. On the last leg before a region's boss that does not end at a den, until it is beaten there. The bestiary keeps the score, with every win, loss and one walked past. Beating it gives the margin and no loot. The first can be met on 24 March 2027, 90 days after the server began to keep what each player wears. Ollie approved the idea on 3 October 2026; On 28 December Ollie settled that a weaker player meets it and loses; Claude answered the rest, and Ollie may change it. It stands as the plain silhouette until fi-former-self-art.",
       "depends": [
         "fi-bosses",
         "fi-e2e",
@@ -6305,7 +6305,7 @@
       "title": "Your former self, drawn in what you wore",
       "status": "designed",
       "size": "S",
-      "summary": "Your former self fights today as the plain silhouette, because the traveller has never been drawn in the fight's style. Once that drawing exists (ch-fight-treatment), draw it as the opponent, facing the player, in the gear the fight keeps for that day. The fight already carries the weapon; it needs the armour pieces by slot as well, which the worn gear record holds. No new creature art.",
+      "summary": "Your former self fights today as the plain silhouette, because the traveller has never been drawn in the fight's style. Once that drawing exists (ch-fight-treatment), draw it as the opponent, facing the player, in the gear the fight keeps for that day, and with its weapon raised for the cheer when it wins. The fight already carries the weapon; it needs the armour pieces by slot as well, which the worn gear record holds. No new creature art.",
       "depends": [
         "fi-former-self",
         "ch-fight-treatment"
