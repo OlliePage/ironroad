@@ -62,7 +62,7 @@ struct FriendsStoreTests {
         try device.says(FriendNamePayload(name: "Alex"))
         #expect(await store.setName(" Alex ") == nil)
         #expect(store.friends?.name == "Alex" && store.friends?.suggestedName == nil)
-        #expect(store.friends?.rows.map(\.name) == ["You", "Ro"])
+        #expect(store.friends?.rows.map(\.name) == ["Alex", "Ro"])
         #expect(device.asked == ["GET /friends read", "PUT /friends/name write"])
         #expect(device.bodies == ["", #"{"name":"Alex"}"#])
     }
