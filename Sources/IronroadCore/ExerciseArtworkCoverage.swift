@@ -74,6 +74,9 @@ public enum ExerciseArtworkCoverage {
         // Everyday exercises, put together the same way (AD-056).
         "DCF3B31B", "06745E58", "6DA40660", "BB83BDDE", "991833C2", "150E076B",
         "040BA2E3", "084A67CA", "A1F47ACC", "5F8903BF",
+        // Machines and more barbell lifts, put together the same way (AD-056).
+        "F4B4C6EE", "8BEBFED6", "E05C2C38", "1E9A6B8E", "0FBF7195", "B923B230",
+        "D5D0354D", "0F24286A", "9F9C164B", "4377A52B",
     ]
     /// Deliberate owner exclusions, not an allowlist for unreviewed candidates.
     /// Source: docs/art/2026-09-28-approved-lift-art.json (AD-036).
@@ -103,6 +106,9 @@ public enum ExerciseArtworkCoverage {
         "F49E31D6": "C10A5AC9", // Mountain Climber: Spiderman, both a knee driven up from the top of a push up
         "90E506D5": "542F3CD5", // Thruster (Barbell): Push Press, both end with the bar overhead
         "BA3DE542": "652FEA39", // Jump Shrug: Clean Pull, both end on the toes with the shoulders high
+        "4377A52C": "4377A52B", // Stair Machine (Steps): Stair Machine (Floors)
+        "AF328E3D": "1E9A6B8E", // Bicep Curl (Machine): Preacher Curl (Machine), the same seat and pad
+        "CC35A01F": "30E293E3", // Squat (Machine): Pendulum Squat (Machine)
         "8C9D2928": "7DA843A3", // Yoga: Downward Dog
         "1C34A172": "33EDD7DB", // Hiking: Walking
         // The same exercise with weight or help added, which the drawing leaves out, as Ollie accepted

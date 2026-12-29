@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Muscle Up, Hevy template 9F9C164B
+status: in the app (AD-056)
+prompt: The man of the chest dip above one bar, with the ends of the pull up bar.
