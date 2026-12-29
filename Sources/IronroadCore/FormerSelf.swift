@@ -122,7 +122,7 @@ public struct FormerSelf: Codable, Sendable, Equatable {
         } else {
             lean = character.accuracy >= character.defence ? .accuracy : .defence
         }
-        return Species(
+        let species = Species(
             id: Self.speciesID, name: Self.name, kind: Self.kind, tier: tier, biomes: [],
             lean: lean, weakness: nil, resistances: [],
             maxHit: character.maxHit, accuracy: character.accuracy, defence: character.defence,
@@ -131,6 +131,7 @@ public struct FormerSelf: Codable, Sendable, Equatable {
             drops: DropTable(coinsMinimum: 0, coinsMaximum: 0, entries: []), isBoss: true,
             armourDefence: armourDefence
         )
+        return rules.creatureStrength?.meeting(formerSelf: species) ?? species
     }
 
     /// The tier whose `pursuitRating` is nearest its own Endurance, which is

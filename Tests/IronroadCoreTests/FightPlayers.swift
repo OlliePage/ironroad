@@ -29,16 +29,38 @@ enum FightPlayer: String, CaseIterable {
         }
     }
 
-    /// `seeds` fights at one level in every skill, with the kit usual for it.
-    func meets(_ species: Species, level: Int, seeds: ClosedRange<UInt64>, rules: CombatRules) throws -> Tally {
-        let template = input(against: species, level: level, rules: rules)
+    /// What it wears. Gear gives everything it has until it reads 0, and then
+    /// it is off the body (`GearWear`), so worn is whole and broken is nothing.
+    enum Kit: String, CaseIterable {
+        /// The strongest the shop sells at this level: anybody can hold it.
+        case shop
+        /// The strongest there is, whatever luck it takes.
+        case best
+        /// The shop's weapon, and every piece of armour broken.
+        case brokenArmour
+        /// Everything broken: bare hands.
+        case broken
+    }
+
+    enum Opponent {
+        case creature(Species)
+        /// The traveller this many levels a skill above the one who comes, in
+        /// the shop's gear for it.
+        case formerSelf(ahead: Int)
+    }
+
+    /// `seeds` fights at one level in every skill.
+    func meets(
+        _ opponent: Opponent, level: Int, seeds: ClosedRange<UInt64>, rules: CombatRules, kit: Kit = .shop
+    ) throws -> Tally {
+        let template = input(against: opponent, level: level, rules: rules, kit: kit)
         var tally = Tally()
         for seed in seeds {
             var state = try FightState(input: FightInput(
                 character: template.character, weapon: template.weapon, armourDefence: template.armourDefence,
-                prayersUnlocked: template.prayersUnlocked, bag: template.bag, speciesID: species.id,
-                seed: seed, rulesVersion: rules.schemaVersion
-            ))
+                prayersUnlocked: template.prayersUnlocked, bag: template.bag, speciesID: template.speciesID,
+                seed: seed, rulesVersion: rules.schemaVersion, formerSelf: template.formerSelf
+            ), rules: rules)
             try play(&state)
             tally.fights += 1
             tally.turns += state.turn
@@ -47,37 +69,100 @@ enum FightPlayer: String, CaseIterable {
         return tally
     }
 
-    /// The best weapon and armour the level allows and five of its food. No
-    /// potions. The weapon is chosen on what this player knows: the weakness
-    /// from Prayer 40, resistances from 60, or both once it has met the thing.
-    func input(against species: Species, level: Int, rules: CombatRules) -> FightInput {
-        let levels = Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, level) })
-        let weakness = self == .tenth || (self == .first && level >= 40)
-        let resistances = self == .tenth || (self == .first && level >= 60)
+    /// The kit and five of the food usual at the level. No potions. The weapon
+    /// is chosen on what this player knows: the weakness from Prayer 40,
+    /// resistances from 60, or both once it has met the thing.
+    func input(against opponent: Opponent, level: Int, rules: CombatRules, kit: Kit = .shop) -> FightInput {
+        let levels = Self.levels(level)
+        var weakness: DamageType?
+        var resistances: [DamageType] = []
+        var speciesID = FormerSelf.speciesID
+        var former: FormerSelf?
+        switch opponent {
+        case .creature(let species):
+            speciesID = species.id
+            if self == .tenth || (self == .first && level >= 40) { weakness = species.weakness }
+            if self == .tenth || (self == .first && level >= 60) { resistances = species.resistances }
+        case .formerSelf(let ahead):
+            let then = min(LevelCurve.maximumLevel, level + ahead)
+            let weapon = Self.weapon(at: then, kit: .shop, weakness: nil, resistances: [], rules: rules)
+            let worn = Self.armour(at: then, kit: .shop, with: weapon)
+            former = FormerSelf(
+                character: Self.character(at: then, weapon: weapon, worn: worn, rules: rules), weapon: weapon,
+                armourDefence: Self.defence(of: worn), totalLevel: then * Skill.allCases.count,
+                totalLevelNow: level * Skill.allCases.count)
+        }
+        let weapon = Self.weapon(at: level, kit: kit, weakness: weakness, resistances: resistances, rules: rules)
+        let worn = Self.armour(at: level, kit: kit, with: weapon)
+        let food: ItemID = level < 30 ? "bread" : level < 60 ? "stew" : "pie"
+        return FightInput(
+            character: Self.character(at: level, weapon: weapon, worn: worn, rules: rules), weapon: weapon,
+            armourDefence: Self.defence(of: worn),
+            prayersUnlocked: PrayerRegistry.unlocked(atLevel: level, rules: rules).map(\.id),
+            bag: [ItemStack(itemID: food, quantity: Self.foodCarried)],
+            speciesID: speciesID, seed: 0, rulesVersion: rules.schemaVersion, formerSelf: former
+        )
+    }
+
+    private static func levels(_ level: Int) -> [Skill: Int] {
+        Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, level) })
+    }
+
+    private static func character(at level: Int, weapon: ItemID?, worn: [ItemID], rules: CombatRules) -> CombatStatistics {
+        WornFightBonuses.applied(
+            to: CombatStatistics.project(levelsBySkill: levels(level), weapon: weapon, rules: rules),
+            worn: worn, levelsBySkill: levels(level), rules: rules)
+    }
+
+    private static func holdable(at level: Int, kit: Kit) -> [ItemDefinition] {
+        let levels = Self.levels(level)
+        return ItemCatalog.all.filter {
+            ItemCatalog.canEquip($0, levelsBySkill: levels) && (kit == .best || $0.soldInShop)
+        }
+    }
+
+    private static func weapon(
+        at level: Int, kit: Kit, weakness: DamageType?, resistances: [DamageType], rules: CombatRules
+    ) -> ItemID? {
+        guard kit != .broken else { return nil }
         var weapon: ItemID?
         var best = -1.0
-        for item in ItemCatalog.all
-        where item.kind == .weapon && item.moves.count == 2 && ItemCatalog.canEquip(item, levelsBySkill: levels) {
+        for item in holdable(at: level, kit: kit) where item.kind == .weapon && item.moves.count == 2 {
             let score = item.moves.map { move -> Double in
-                var percent = 100
-                if weakness, move.type == species.weakness {
-                    percent = rules.superEffectivePercent
-                } else if resistances, species.resistances.contains(move.type) {
-                    percent = rules.notVeryEffectivePercent
-                }
+                let percent = move.type == weakness ? rules.superEffectivePercent
+                    : resistances.contains(move.type) ? rules.notVeryEffectivePercent : 100
                 return Double(move.power * percent) / Double(move.staminaCost)
             }.max() ?? 0
             if score > best { weapon = item.id; best = score }
         }
-        let food: ItemID = level < 30 ? "bread" : level < 60 ? "stew" : "pie"
-        return FightInput(
-            character: CombatStatistics.project(levelsBySkill: levels, weapon: weapon, rules: rules),
-            weapon: weapon,
-            armourDefence: Loadout.best(levelsBySkill: levels, against: species, rules: rules).armourDefence,
-            prayersUnlocked: PrayerRegistry.unlocked(atLevel: level, rules: rules).map(\.id),
-            bag: [ItemStack(itemID: food, quantity: Self.foodCarried)],
-            speciesID: species.id, seed: 0, rulesVersion: rules.schemaVersion
-        )
+        return weapon
+    }
+
+    /// The hardest piece for each slot. No shield beside a weapon that takes
+    /// both hands.
+    private static func armour(at level: Int, kit: Kit, with weapon: ItemID?) -> [ItemID] {
+        guard kit == .shop || kit == .best else { return [] }
+        var worn: [WornSlot: ItemDefinition] = [:]
+        for item in holdable(at: level, kit: kit) where item.kind == .armour {
+            guard let slot = item.slot, item.defence > worn[slot]?.defence ?? -1 else { continue }
+            if slot == .shield, let weapon, ItemCatalog.item(weapon)?.twoHanded == true { continue }
+            worn[slot] = item
+        }
+        return worn.values.map(\.id).sorted { $0.rawValue < $1.rawValue }
+    }
+
+    private static func defence(of worn: [ItemID]) -> Int {
+        worn.compactMap { ItemCatalog.item($0)?.defence }.reduce(0, +)
+    }
+
+    /// Everything the shop's kit is made of at one level: the armour, and the
+    /// weapon this player would bring to each kind of weakness.
+    static func shopKit(at level: Int, rules: CombatRules) -> [String] {
+        let weaknesses: [DamageType?] = [nil] + DamageType.allCases.map { $0 }
+        let weapons = weaknesses.compactMap {
+            weapon(at: level, kit: .shop, weakness: $0, resistances: [], rules: rules)
+        }
+        return Set(weapons + armour(at: level, kit: .shop, with: nil)).map(\.rawValue).sorted()
     }
 
     struct NeverEnded: Error {}
@@ -140,7 +225,8 @@ enum FightPlayer: String, CaseIterable {
         /// The most a move takes off this body with no Block and no critical.
         func top(_ index: Int) -> Int {
             arithmetic.damage(
-                power: species.moves[index].power, attackerMaxHit: species.maxHit, multipliersPercent: [100],
+                power: species.moves[index].power, attackerMaxHit: species.moves[index].maxHit ?? species.maxHit,
+                multipliersPercent: [100],
                 variancePercent: 100, critical: false,
                 defenderRating: character.defence + armour)
         }
@@ -205,7 +291,7 @@ enum FightPlayer: String, CaseIterable {
                 let landed = arithmetic.damage(
                     power: move.power, attackerMaxHit: state.attackMaxHits[index],
                     multipliersPercent: [effectiveness(index, state)], variancePercent: 92, critical: false,
-                    defenderRating: species.defence)
+                    defenderRating: species.defence + (species.armourDefence ?? 0))
                 let chance = max(rules.minimumHitChancePercent, min(
                     rules.maximumHitChancePercent, rules.baseHitChancePercent + character.accuracy - species.defence))
                 let each = Double(landed * chance) / 100

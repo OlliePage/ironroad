@@ -4713,7 +4713,8 @@
         "fi-former-self-party",
         "ch-gear-wear-places",
         "ch-pet-tortoise",
-        "ch-cuirass-gaps"
+        "ch-cuirass-gaps",
+        "fi-fights-souls"
       ],
       "evidence": [],
       "updated": "2026-12-29"
@@ -6828,6 +6829,20 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "Reference and documentation retirement only; no gameplay, production assets or runtime renderer changes."
+    },
+    {
+      "id": "fi-fights-souls",
+      "area": "fights",
+      "title": "Fights hard enough to be worth winning",
+      "status": "active",
+      "size": "M",
+      "summary": "Fight rules v7 measured with the engine and tuned until careless play always loses, a known boss is won about half the time and an ordinary creature three times in four; then new fights open under it.",
+      "session": "claude/fi-fights-souls — tuning rules v7 with the engine",
+      "depends": [
+        "qa-fights-hard"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
     },
     {
       "id": "fi-former-self",
