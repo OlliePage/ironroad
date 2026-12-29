@@ -205,9 +205,9 @@ enum TrainFixture {
         // You have just gone past, and the words are up.
         case .runPass: 0.5
         // As dark as it gets, and long after the two presses.
-        case .runPause, .rowPause, .padRowPause, .padRunPause, .padRidePause: 0.4
+        case .runPause: 46
         case .medalPause: 64
-        case .runGhost, .ridePause, .rideGhost, .rowGhost, .runNear, .padRunGhost: 42
+        case .padRunPause, .ridePause, .padRidePause, .rowPause, .padRowPause, .runGhost, .rideGhost, .rowGhost, .runNear, .padRunGhost: 42
         // As dark, and the question has long since risen.
         case .machineWho, .padMachineWho: 42
         // Of the climb: each with its medal in the sky.

@@ -236,7 +236,7 @@ final class RunProof: RunSource {
         default: (6_000, 2_008)
         }
         let seconds: Double = isDone || isWalk ? whole.seconds : isRide ? 1_665 : 1_408
-        let isShort = isRow || [B.runDoneAsk, .padRunDoneAsk].contains(board), planned: Double = isRide ? 20_000 : isShort ? 5_000 : 6_000
+        let isShort = isRow || [B.runDoneAsk, .padRunDoneAsk].contains(board), planned: Double? = isWalk ? nil : isRide ? 20_000 : isShort ? 5_000 : 6_000
         let measures: ActivityDistanceSource = isTyped ? .typed : isRow || isRide ? .machine : .gps
         if TrainFixture.photograph == .machineWhoBike { unclaimed = 0 }
         let hold: Double = [B.runHeld, .padRunHeld].contains(board) ? 48 : unclaimed != nil ? 42 : 0
