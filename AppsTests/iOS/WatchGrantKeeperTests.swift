@@ -1289,6 +1289,7 @@ final class WatchChangesSettingsPresentationTests: XCTestCase {
     /// The switch must never say off before a server has, and every word of it
     /// must be there on the narrowest phones.
     func testTheSwitchSaysWhatIsTrue() async throws {
+        try ReleaseCheck.leavesOut("reads the words beside one switch at six moments and two widths")
         let phone = PhoneFixture()
         await phone.keeper.finishWork()
         try await expect(phone, "on", "watch can make changes", "without this iphone")

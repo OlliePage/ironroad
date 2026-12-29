@@ -6,6 +6,7 @@ import XCTest
 @MainActor
 final class PhoneWorkoutSyncPresentationTests: XCTestCase {
     func testSourceAndPhoneReadDatesRemainDistinctInDiagnostics() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the page about Hevy")
         let fixture = WorkoutSyncFixture()
         defer { fixture.close() }
         let status = fixture.model()
@@ -24,6 +25,7 @@ final class PhoneWorkoutSyncPresentationTests: XCTestCase {
     }
 
     func testUnsupportedDisconnectedAndFirstCheckAreDistinctStates() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the page about Hevy")
         let fixture = WorkoutSyncFixture()
         defer { fixture.close() }
         await fixture.api.fail(.server(status: 404))
@@ -53,6 +55,7 @@ final class PhoneWorkoutSyncPresentationTests: XCTestCase {
     }
 
     func testOfflineRelaunchShowsSavedSourceFactsAndSeparateReadFailure() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the page about Hevy")
         let fixture = WorkoutSyncFixture()
         defer { fixture.close() }
         await fixture.api.succeed(.init(configured: true,

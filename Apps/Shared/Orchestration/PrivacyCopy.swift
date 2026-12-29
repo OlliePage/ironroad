@@ -62,9 +62,9 @@ public enum PrivacyCopy {
             case .server: "On one server in London, run by Fly.io. Its logs and daily copies are kept in the United States, and so are samples of the traffic, with your internet address, for up to 60 days."
             case .companies: "Apple delivers your notifications, which can name a workout or a level. Nobody else gets anything, unless the law demands it."
 
-            case .deleteOne: "In Settings: weigh-ins under \(SettingsPage.bodyWeight.title), workouts from Apple Health or Hevy under \(SettingsPage.everyWorkoutCounts.title), mindful minutes under \(SettingsPage.mindfulness.title), Energy readings under \(SettingsPage.sleep.title)."
+            case .deleteOne: "One workout: in the Log. One kind, in Settings: weigh-ins under \(SettingsPage.bodyWeight.title), workouts from Apple Health or Hevy under \(SettingsPage.everyWorkoutCounts.title), mindful minutes under \(SettingsPage.mindfulness.title), Energy readings under \(SettingsPage.sleep.title)."
             case .asksFirst: "You are shown what would go, and nothing goes until you say yes. It cannot be undone."
-            case .whatStays: "The number, the kind and the end time of each stay, so that it is not counted again. Apple Health and Hevy keep their own copies."
+            case .whatStays: "The number, the sort and the end time of each stay, so that it is not counted again. Apple Health and Hevy keep their own copies."
 
             case .deleteAll: "In Settings, under \(SettingsPage.connection.title): \(ConnectionCopy.deleteAccount). It goes within a day, and the server's safety copies within 30 days."
             case .contact: "For a copy of it all, to put something right or to ask anything, write to \(PrivacyCopy.contact)."
@@ -87,7 +87,7 @@ public enum PrivacyCopy {
         Section(title: "From Apple Health", lines: [.healthSwitches, .healthWorkouts, .mindfulness, .energy, .neverSent]),
         Section(title: "From Hevy", lines: [.hevy, .hevyKey, .hevyOff]),
         Section(title: "Where it is", lines: [.server, .companies]),
-        Section(title: "To delete one kind", lines: [.deleteOne, .asksFirst, .whatStays]),
+        Section(title: "To delete a part of it", lines: [.deleteOne, .asksFirst, .whatStays]),
         Section(title: "To delete everything", lines: [.deleteAll, .contact])
     ]
 }

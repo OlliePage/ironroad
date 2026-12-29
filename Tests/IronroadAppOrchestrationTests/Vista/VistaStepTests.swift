@@ -64,6 +64,14 @@ struct VistaStepTests {
             == [3: .affordable, 4: .beyond, 5: best == 60 ? .affordable : .beyond])
     }
 
+    @Test("No mark is laid past a fork until a way has been chosen", arguments: [(2, [3]), (3, [])] as [(Int, [Int])])
+    func atAFork(stop: Int, ahead: [Int]) throws {
+        let purse = VistaPurse(stop: stop, balance: 90, price: 1, reach: 90, fork: 3)
+        #expect(try marks(at: stop, purse).keys.filter { $0 > stop }.sorted() == ahead)
+        #expect(VistaPurse(try JourneyWalkTests.journeyAtAFork(at: stop).0, sentFor: nil).fork == 3)
+        #expect(VistaPurse(try JourneyWalkTests.journeyAtAFork(at: 4).0, sentFor: nil).fork == 7)
+    }
+
     @Test("Every lit mark can be walked to, and there is none past the boss")
     func ends() throws {
         let last = try route().lastStop

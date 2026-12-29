@@ -420,7 +420,8 @@ struct Entrypoint {
         // The owner's account. Every administrative command has returned above,
         // so only a server that is about to serve writes it.
         do {
-            try await SQLiteAccountStore(database: database).prepareOwner(readKey: configuration.ownersReadKey, at: Date())
+            let tagIsTheKeys = try await SQLiteAccountStore(database: database).prepareOwner(readKey: configuration.ownersReadKey, at: Date())
+            if !tagIsTheKeys, configuration.readAPIKey != nil { logger.warning("\(SQLiteAccountStore.changedReadKeyWarning)") }
         } catch let error as SQLiteAccountStore.StartError {
             logger.critical("Cannot start: \(error)")
             exit(78) // EX_CONFIG
@@ -495,17 +496,20 @@ struct Entrypoint {
         ServerConfiguration.logContentFallback(storeSet.contentFallback, logger: logger)
 
         // With `IRONROAD_REGION_TIERS` on, a boss beaten before it was has
-        // earned its player a region. One that cannot be opened now is tried
-        // again at the next start, so it never stops the server.
-        do {
-            let regions = try await storeSet.journey.openEarnedRegions(at: Date())
-            if regions.opened > 0 || regions.failed > 0 {
-                logger.notice("Opened the regions that earlier wins earned", metadata: [
-                    "opened": "\(regions.opened)", "failed": "\(regions.failed)"
-                ])
+        // earned its player a region. They are made beside the start, which
+        // waits for none of them: a player who looks at the road before theirs
+        // is made has it made then.
+        Task {
+            do {
+                let regions = try await storeSet.journey.openEarnedRegions()
+                if regions.opened > 0 || regions.failed > 0 {
+                    logger.notice("Opened the regions that earlier wins earned", metadata: [
+                        "opened": "\(regions.opened)", "failed": "\(regions.failed)"
+                    ])
+                }
+            } catch {
+                logger.error("Could not open the regions that earlier wins earned: \(error)")
             }
-        } catch {
-            logger.error("Could not open the regions that earlier wins earned: \(error)")
         }
 
         let settings = ServerSettings(

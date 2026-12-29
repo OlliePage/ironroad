@@ -12,7 +12,8 @@ import Testing
 /// after "/" (with or without a space) or "of ", and a `Text(...maximumLevel...)` within three lines after a
 /// `Text("/")` line. A denominator built through a helper function, or split
 /// over three lines, is not seen.
-@Suite("Maximum level denominator scan")
+@Suite("Maximum level denominator scan",
+       .notBeforeARelease("how a level is written is a matter of looks"))
 struct MaximumLevelDenominatorScanTests {
     /// File -> reason. May only shrink; every entry is a use that is not a
     /// rendered denominator. Currently empty: range checks, the grid's

@@ -94,11 +94,14 @@ private struct NeverCalledWorkoutEnergyXPStore: WorkoutEnergyXPStore {
 }
 
 private struct NeverCalledJourneyStore: JourneyStore {
+    func openNextRegion(for user: UserID) async throws {
+        Issue.record("journey.openNextRegion should not be reached with an unconfigured write key")
+    }
     func state(for user: UserID) async throws -> JourneyStatePayload {
         Issue.record("journey.state should not be reached with an unconfigured write key")
         return JourneyStatePayload(balance: 0, position: 0, regionID: "lowlands", spendable: 0)
     }
-    func spend(regionID: String, fromLeg: Int?, toLeg: Int, by shortcuts: [String], ordinal: Int64, at date: Date,
+    func spend(regionID: String, fromLeg: Int?, toLeg: Int, by shortcuts: [String], through ways: [String], ordinal: Int64, at date: Date,
                for user: UserID) async throws -> JourneySpendResult {
         Issue.record("journey.spend should not be reached with an unconfigured write key")
         return .unknownRegion
@@ -234,6 +237,8 @@ struct UnconfiguredWriteRouteTests {
         (.delete, "/hevy/connection", .appWrite),
         (.delete, "/my-data/weight", .appWrite),
         (.delete, "/my-data/weight/3f2504e0-4f89-41d3-9a0c-0305e82c33aa", .appWrite),
+        (.delete, "/my-data/workouts/activity-health-3f2504e0-4f89-41d3-9a0c-0305e82c33aa", .appWrite),
+        (.delete, "/my-data/hidden-workouts", .appWrite),
         (.put, "/friends/name", .appWrite)
     ]
 

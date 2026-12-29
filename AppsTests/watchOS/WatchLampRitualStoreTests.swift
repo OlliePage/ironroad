@@ -559,6 +559,22 @@ struct WatchLampRitualStoreTests {
         #expect(kept["corrupt-scope"] != nil)
     }
 
+    @Test("A player who was cleared off this Watch is not written back by the next one's rub")
+    func clearedPlayerStaysGone() async throws {
+        defer { cleanUp() }
+        let settings = makeSettings(), nowhere = FileManager.default.temporaryDirectory.appendingPathComponent(suiteName, isDirectory: true)
+        let store = WatchLampRitualStore(settings: settings, defaults: defaults) { _ in .unanswered }
+        await store.rub(grade: .lesser, skill: .quads)
+        #expect(store.status == .pending)
+        #expect(PlayerTraces(folder: nowhere, defaults: defaults).clear(ReadRequestIdentity.current(settings).scope))
+
+        settings.readKey = "account-b"
+        await store.rub(grade: .lesser, skill: .chest)
+        let saved = try #require(defaults.data(forKey: PlayerTraces.waitingRubs))
+        let kept = try JSONDecoder().decode([String: Data].self, from: saved)
+        #expect(Array(kept.keys) == [ReadRequestIdentity.current(settings).scope])
+    }
+
     @Test("Returning to a finished rub clears the reward but never a known failure's pending rub")
     func acknowledgeClearsConfirmed() async {
         defer { cleanUp() }

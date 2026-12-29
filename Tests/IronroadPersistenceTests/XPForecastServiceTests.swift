@@ -1265,8 +1265,7 @@ struct XPForecastPickerComebackTests {
         try await fixture.week(at: "2026-10-07T08:00:00Z", from: Self.monday, to: Self.sunday).sessions
     }
 
-    /// As the app receives them. The server adds up a session's skills in no
-    /// fixed order, which can move the last digit of a figure.
+    /// As the app receives them, with room for the last digit of a figure.
     private func same<Value: Encodable>(_ first: Value, _ second: Value) throws -> Bool {
         func sent(_ value: Value) throws -> Any { try JSONSerialization.jsonObject(with: APIJSONCoding.encode(value)) }
         return matches(try sent(first), try sent(second))
@@ -1305,14 +1304,18 @@ struct XPForecastPickerComebackTests {
     func twoTickedSessionsAreDoubledOnce() async throws {
         let off = try await fixture(bonus: false), on = try await fixture(bonus: true)
         for fixture in [off, on] {
-            // The app saves every ticked session at the same time of day.
-            for routine in ["push", "legs"] { _ = try await fixture.plan(routine, at: Self.thursday) }
+            // The app saves every ticked session at the same time of day, one after the other.
+            for (place, routine) in ["push", "legs"].enumerated() {
+                fixture.clock.set(now.addingTimeInterval(Double(place) - 60))
+                _ = try await fixture.plan(routine, at: Self.thursday)
+            }
         }
         let plain = try await sessions(off), planned = try await sessions(on)
         #expect(plain.map(\.scoringContext?.comebackMultiplier) == [nil, nil])
         #expect(planned.map(\.scoringContext?.comebackMultiplier) == [2, nil])
         #expect(planned.map { $0.assumptions.contains(Self.line) } == [true, false])
-        // Plan ids are random, so either routine can come first.
+        // Plan ids are random. The one saved first comes first, and is the one doubled.
+        #expect(plain.map(\.title) == ["Push A", "Legs A"] && planned.map(\.title) == ["Push A", "Legs A"])
         for (session, factor) in zip(planned, [2.0, 1.0]) {
             let own = try #require(plain.first { $0.title == session.title }).xp
             #expect(abs(session.xp - own * factor) < 1e-6, "\(session.title)")

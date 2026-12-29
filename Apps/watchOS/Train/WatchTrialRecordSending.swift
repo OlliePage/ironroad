@@ -44,8 +44,13 @@ extension ConnectionSettings {
     /// None goes to an iPhone that somebody else plays on, who could send it from there.
     func sendTrialRecord(_ copy: URL) -> Bool {
         guard phoneIsThisPlayers(), let session = connectivitySession, session.activationState == .activated else { return false }
-        for waiting in session.outstandingFileTransfers where waiting.file.metadata?[Self.trialRecordKey] != nil { waiting.cancel() }
-        session.transferFile(copy, metadata: [Self.trialRecordKey: true])
+        stopSendingTrialRecord()
+        // With whose it is, because their account may be deleted while it is on its way.
+        session.transferFile(copy, metadata: [Self.trialRecordKey: BesideState.mark(of: accountScope)])
         return true
+    }
+
+    func stopSendingTrialRecord() {
+        for waiting in connectivitySession?.outstandingFileTransfers ?? [] where waiting.file.metadata?[Self.trialRecordKey] != nil { waiting.cancel() }
     }
 }

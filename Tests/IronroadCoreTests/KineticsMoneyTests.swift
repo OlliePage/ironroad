@@ -110,11 +110,15 @@ struct KineticsMoneyTests {
         #expect(receipt.forged == 3 && receipt.balanceAfter == 3 && receipt.remainderAfter == 0)
     }
 
-    @Test("A correction below what was spent shows an empty wallet, and the next workout still forges")
+    @Test("A correction below what was spent shows what the purse is short by, and the next workout still forges")
     func correctedBelowSpent() throws {
         #expect(Kinetics.balanceThousandths(bankedUnits: 4_000_000, ledgerThousandths: -8_000) == -7_000)
         let wallet = Kinetics.wallet(bankedUnits: 4_000_000, ledgerThousandths: -8_000)
-        #expect(wallet == KineticsWallet(balance: 0, remainderUnits: 0))
+        #expect(wallet == KineticsWallet(balance: 0, remainderUnits: 0, shortThousandths: 7_000))
+        // Nothing can be spent, and an older app reads an empty purse.
+        #expect(wallet.balanceThousandths == 0 && wallet.standing == -7)
+        #expect(try JSONDecoder().decode(OldWallet.self, from: JSONEncoder().encode(wallet)) == OldWallet(balance: 0, remainderUnits: 0))
+        #expect(KineticsWallet(balance: 0, remainderUnits: 0, shortThousandths: 250).standing == -1)
         let receipt = try Kinetics.forge(xp: 8_000, bankedUnits: 4_000_000, ledgerThousandths: -8_000)
         // Never below what was forged: installed apps refuse such a receipt.
         try receipt.validate()

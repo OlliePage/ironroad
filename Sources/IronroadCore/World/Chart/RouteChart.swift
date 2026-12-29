@@ -21,6 +21,8 @@ public struct RouteChart: Sendable, Equatable {
             legs.reduce(0) { sum, leg in sum.flatMap { so in leg.price.map { so + $0 } } }
         }
         public var stops: [String] { legs.map(\.to) }
+        /// The way it takes at each fork it would decide.
+        public var signs: [JourneyRegionPayload.Way] { legs.compactMap(\.sign) }
     }
 
     public let graph: RouteGraph
@@ -101,6 +103,11 @@ public struct RouteChart: Sendable, Equatable {
         return found.enumerated().sorted { a, b in
             (a.element.price ?? 0, a.element.legs.count, a.offset) < (b.element.price ?? 0, b.element.legs.count, b.offset)
         }.map(\.element)
+    }
+
+    /// The ways out of the fork they stand at, while nobody has decided it.
+    public var choices: [Way] {
+        legs.filter { $0.from == here?.id && $0.sign != nil }.map { Way(legs: [$0]) }
     }
 
     /// The first place that is on this way and not on all of them, which is what tells it from the others.

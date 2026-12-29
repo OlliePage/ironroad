@@ -59,34 +59,35 @@ extension PhoneJourneyStore {
     /// The price stood beside Walk, so it is not asked again. It is where the server has moved them on, or the way costs something
     /// else by now.
     func walk(_ way: RouteChart.Way) async {
-        guard let end = way.legs.last?.to, let place = region.nodes.first(where: { $0.id == end }) else { return }
-        await tap(place, taking: Set(way.legs.filter { $0.gate != nil }.map(\.id)))
+        guard let place = way.legs.last.flatMap({ region.stop($0.to) }) else { return }
+        await tap(place, taking: Set(way.legs.filter { $0.gate != nil }.map(\.id)), through: way.signs.map(\.id))
         guard case .confirming(let plan) = phase, plan.legs == way.legs.count, plan.cost == way.price else { return }
         await confirm()
     }
 }
 
 #if DEBUG
-    /// `--ironroad-route-map=<seed>` beside `--ironroad-journey-view` shows the chart of a region made from that seed, five legs
-    /// in, to look at forks, which no road that the journey can walk has yet.
+    /// `--ironroad-route-map=<name>` beside `--ironroad-journey-view` shows the chart of the region a player of that name would
+    /// open, from the leg before its first fork.
     @MainActor
     enum RouteChartReview {
         static let chart: RouteChart? = {
-            let name = "--ironroad-route-map="
+            let argument = "--ironroad-route-map="
             // In the order of the registry: chest first, prayer last.
             let levels = [Int](repeating: 20, count: 10) + [30, 90, 90, 40, 20]
             let bySkill = Dictionary(uniqueKeysWithValues: zip(WorldRegistry.skillIDs, levels).compactMap { id, level in
                 Skill(rawValue: id).map { ($0, level) }
             })
-            guard let seed = CommandLine.arguments.first(where: { $0.hasPrefix(name) }).flatMap({ UInt64($0.dropFirst(name.count)) }),
-                  let region = try? WorldGenerator.generate(seed: seed, levels: levels), let graph = RouteGraph(region, levels: bySkill)
+            guard let name = CommandLine.arguments.first(where: { $0.hasPrefix(argument) })?.dropFirst(argument.count),
+                  let user = try? UserID(String(name)),
+                  let made = try? WorldRegionOpening.region(index: 2, for: user, levels: bySkill),
+                  let opened = try? OpenedRegion(document: made.document).opened(by: bySkill)
             else { return nil }
-            var stood: [String] = [], next = graph.places.first { $0.depth == 0 }?.id
-            while let stand = next, stood.count < 6 {
-                stood.append(stand)
-                next = graph.legs.first { $0.from == stand && $0.gate == nil }?.to
-            }
-            return RouteChart(graph: graph, trail: RouteTrail(stood: stood, camp: stood.first), sight: graph.places.count)
+            let leg = max(0, (opened.payload.forks?.first?.fromLeg ?? 1) - 1)
+            let state = JourneyStatePayload(
+                balance: 40, position: leg, regionID: opened.id, spendable: 40 / opened.movePointsPerLeg, respawnLeg: 0,
+                movePointsPerLeg: opened.movePointsPerLeg, region: opened.payload, furthestLeg: leg)
+            return WorldMapRegion(opened: state).map { RouteChart(of: $0, at: leg, state: state) }
         }()
     }
 #endif

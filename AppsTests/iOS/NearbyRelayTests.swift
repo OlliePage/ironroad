@@ -96,6 +96,19 @@ struct NearbyRelayTests {
         #expect(bench.watch.ended.count == 1)
     }
 
+    @Test("With the key gone, turned off on another device or with a deleted account, the Watch is let go and no iPad is answered")
+    func keyGone() async {
+        let pad = await bench.helped()
+        bench.hasKey = false
+        bench.relay.tick()
+        await bench.until { !bench.watch.ended.isEmpty }
+        #expect(bench.watch.ended.map(\.workoutID) == ["a-lift"])
+        bench.now += 2
+        await pad.link.send(bench.lift(records: 1))
+        await bench.rest()
+        #expect(bench.watch.asked.count == 1)
+    }
+
     @Test("An iPad out of reach keeps the Watch for two minutes, and is helped again when it is back")
     func outOfReach() async {
         let pad = await bench.helped()
@@ -187,6 +200,6 @@ struct NearbyHeartTests {
         #expect(heart.isOn && heart.isRefused)
         room.kept = [:]
         heart.follow()
-        #expect(!heart.isOn && !heart.isRefused)
+        #expect(!heart.isOn && !heart.isRefused && !heart.hasFailed, "off, and no fault")
     }
 }

@@ -171,7 +171,12 @@ struct PetRig: Sendable {
             set(link, TravellerTurn(about: up, degrees: shape.tail.y) * TravellerTurn(about: across, degrees: shape.tail.x))
         }
         var pose = PetPose(turns: turns, hips: shape.hips, drawnIn: shape.drawnIn)
-        let body = stance(pose)
+        var body = stance(pose)
+        let low = zip(legs, paws).map { overreach($0, to: $1, under: body) }.max() ?? 0
+        if low > 0 {
+            pose.hips.y -= min(low, 0.2 * height)
+            body = stance(pose)
+        }
         for (leg, paw) in zip(legs, paws) { bend(leg, to: paw, under: body, &pose.turns) }
         return pose
     }
@@ -206,6 +211,18 @@ struct PetRig: Sendable {
 
     /// Where the sole of a paw is in a stance.
     func sole(of leg: Leg, in stance: TravellerStance) -> SIMD3<Double> { stance.carry(leg.paw, with: leg.joints[3]) }
+
+    /// How much lower the body has to be for a leg to reach its paw. A paw stays
+    /// where it was put, so it is the body that gives way.
+    private func overreach(_ leg: Leg, to paw: Paw, under body: TravellerStance) -> Double {
+        let (a, b, c) = (joints[leg.joints[0]].rest, joints[leg.joints[1]].rest, joints[leg.joints[2]].rest)
+        let way = Self.ankle(leg, paw, joints) - body.places[leg.joints[0]]
+        // A little less than `bend` allows.
+        let most = 0.998 * ((b - a).long + (c - b).long)
+        guard way.long > most else { return 0 }
+        let level = way.x * way.x + way.z * way.z
+        return max(0, -way.y - max(0, most * most - level).squareRoot())
+    }
 
     /// Two bones and a paw: the knee goes on bending the way it does at rest.
     private func bend(_ leg: Leg, to paw: Paw, under body: TravellerStance, _ turns: inout [TravellerTurn]) {

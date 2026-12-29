@@ -346,7 +346,7 @@ struct PhoneJourneyStoreTests {
         #expect(fire.repairs.said == JourneyCampRepairs.Said(line: GearWearCopy.refusal(refusal), isRefusal: true))
         #expect(fire.page.gear.map(\.title) == [after.title].compactMap { $0 })
         #expect(fire.page.gearLine == after.line)
-        #expect(fire.page.gear.first?.shortfall == after.shortfall)
+        #expect(fire.page.gear.first?.priceShortfall == after.shortfall)
         #expect(try await sentRepairs(stub).map(\.thousandths) == [3_000])
     }
 
@@ -366,7 +366,7 @@ struct PhoneJourneyStoreTests {
         #expect(fire.repairs.said == JourneyCampRepairs.Said(line: GearWearCopy.unconfirmed, isRefusal: true))
         try await fire.pay(for: "leather_hood")
         #expect(fire.repairs.said == JourneyCampRepairs.Said(line: "Leather Hood reads 100. It is off until you put it on.", isRefusal: false))
-        #expect(fire.page.gear.map(\.shortfall) == ["You have 1 Kinetic. You need 1 more."])
+        #expect(fire.page.gear.map(\.priceShortfall) == ["You have 1 Kinetic. You need 1 more."])
         let sent = try await sentRepairs(stub)
         #expect(sent.count == 2 && sent.first == sent.last, "The server charges one id once.")
     }

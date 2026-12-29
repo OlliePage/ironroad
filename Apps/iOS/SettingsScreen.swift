@@ -253,7 +253,11 @@ struct SettingsScreen: View {
                         .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
                     SettingsCardioSection(store: cardioStore, entry: form.cardio)
                     Section {
-                        DataDeletionControl(.healthWorkouts, settings: settings, deleted: refreshWorkoutProgress)
+                        // One row, because a List draws an empty one for a view with nothing to say.
+                        VStack(alignment: .leading, spacing: 0) {
+                            DataDeletionControl(.healthWorkouts, settings: settings, deleted: refreshWorkoutProgress)
+                            HiddenWorkoutsDeletion(settings: settings)
+                        }
                         if let hevySwitch { HevyDataDeletion(hevy: hevySwitch, settings: settings, deleted: refreshWorkoutProgress) }
                     }
                     .listRowBackground(IronroadStyle.inset)

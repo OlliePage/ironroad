@@ -28,6 +28,17 @@ struct SkillStandingPayloadTests {
         #expect(cached.decayStartsAt == nil)
     }
 
+    @Test("The best to name is the one held, and an answer from before it was sent reads as it did then")
+    func bestLevel() throws {
+        func best(_ keys: String) throws -> Int? {
+            let row = try JSONDecoder().decode(SkillPayload.self, from: Data((legacy.dropLast() + keys + "}").utf8))
+            return try JSONDecoder().decode(SkillPayload.self, from: JSONEncoder().encode(row)).bestLevel
+        }
+        #expect(try best(#", "peakLevel":15, "bestHeldLevel":14"#) == 14)
+        #expect(try best(#", "peakLevel":15"#) == 15)
+        #expect(try best("") == nil)
+    }
+
     @Test func currentGraceDateRoundTrips() throws {
         let date = Date(timeIntervalSince1970: 1_800_000_000)
         let row = SkillPayload(skill: "chest", displayName: "Chest", level: 12, earnedXP: 100, grantedXP: 30,

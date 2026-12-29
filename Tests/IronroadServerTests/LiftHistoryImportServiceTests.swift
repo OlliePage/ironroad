@@ -400,10 +400,7 @@ struct LiftHistoryImportServiceTests {
         )
 
         let task = Task { try await svc.run() }
-        for _ in 0..<1_500 {
-            if await recorder.calls.count >= 1 { break }
-            try await Task.sleep(for: .milliseconds(20))
-        }
+        #expect(await soon { await recorder.calls.count >= 1 })
         #expect(await recorder.calls.first == .seconds(900))
         task.cancel()
         try await task.value
@@ -481,12 +478,7 @@ struct LiftHistoryImportServiceTests {
         // The pass completes almost immediately, then run() idles: the
         // second idle sleep (recorded here) is where it should now be
         // suspended. Reaching it is proof the task has not returned.
-        var observedSecondSleep = false
-        for _ in 0..<1_500 {
-            if await recorder.calls.count >= 2 { observedSecondSleep = true; break }
-            try await Task.sleep(for: .milliseconds(20))
-        }
-        #expect(observedSecondSleep)
+        #expect(await soon { await recorder.calls.count >= 2 })
 
         task.cancel()
         try await task.value // must return (not hang, not throw) once cancelled

@@ -96,7 +96,7 @@ func settleActivity(
         guard let skill = Skill(rawValue: row["skill"] as String) else { throw SQLiteActivityAwardError.unknownStoredActivity(activityID) }
         baseXPBySkill[skill] = row["base_xp"]
     }
-    let lootBaseXP = baseXPBySkill.values.reduce(0, +)
+    let lootBaseXP = baseXPBySkill.total
     try db.execute(sql: """
         INSERT INTO activity_settlement (user_id, activity_id, cause, seed_key, loot_base_xp, settled_at)
         VALUES (?, ?, ?, ?, ?, ?)

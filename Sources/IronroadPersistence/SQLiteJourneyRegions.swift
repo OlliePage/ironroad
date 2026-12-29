@@ -39,16 +39,48 @@ func migrateJourneyShortcuts(in db: Database) throws {
     try db.execute(sql: "ALTER TABLE journey_spend ADD COLUMN skipped_legs TEXT")
 }
 
+/// `wd-route-forks`: the way a walk took at each fork it was the first into, as
+/// a JSON list of ids (`JourneyRegionPayload.Way`). The log is the only place it
+/// is kept: which way is closed is worked out from it, as the traveller's place
+/// is, and no row is ever changed, so nothing opens one again. NULL on a walk
+/// that decided nothing, and on every one from before this: a walk through a
+/// fork that names no way was on the main road. Additive column, no CHECK; see
+/// `MigrationPortabilityTests`.
+func migrateJourneyForks(in db: Database) throws {
+    try db.execute(sql: "ALTER TABLE journey_spend ADD COLUMN ways TEXT")
+}
+
 /// The road a player is on now.
 struct JourneyRoad: Sendable {
-    let regionID: String
+    /// Nil in the Lowlands, whose stops every phone knows.
+    let opened: OpenedRegion?
     /// This road's own stops, boss and price.
     let constants: Journey.Constants
-    /// Nil in the Lowlands, whose stops every phone knows.
-    var region: JourneyRegionPayload?
     let document: JourneyRegionDocumentKey
+    private let lowlands: Journey.Constants
 
+    init(_ opened: OpenedRegion?, lowlands: Journey.Constants, document: JourneyRegionDocumentKey) {
+        self.opened = opened
+        constants = opened?.constants(from: lowlands) ?? lowlands
+        self.document = document
+        self.lowlands = lowlands
+    }
+
+    var regionID: String { opened?.id ?? SQLiteJourneyStore.firstRegionID }
+    var region: JourneyRegionPayload? { opened?.payload }
     var boss: SpeciesID? { constants.regionBoss(for: regionID) }
+
+    /// This road once a walk to `leg` has gone by `ways`, or nil when there is
+    /// no such walk: one is not named, or is closed, or was never there.
+    func taking(_ ways: [String], to leg: Int) -> JourneyRoad? {
+        guard let opened else { return ways.isEmpty ? self : nil }
+        return opened.taking(ways, to: leg).map { JourneyRoad($0, lowlands: lowlands, document: document) }
+    }
+
+    /// With the gates on its short cuts as a player's best levels leave them.
+    func opened(by peakLevels: [Skill: Int]) -> JourneyRoad {
+        JourneyRoad(opened?.opened(by: peakLevels), lowlands: lowlands, document: document)
+    }
 }
 
 /// Which region each player is in, and what opens the next. `SQLiteFightStore`
@@ -59,9 +91,13 @@ struct SQLiteJourneyRegions: Sendable {
     let enabled: Bool
     /// The Lowlands' own numbers.
     let constants: Journey.Constants
+    /// Makes a region. A test puts its own here, to do something meanwhile.
+    var make: @Sendable (_ index: Int, _ user: UserID, _ levels: [Skill: Int]) async throws -> WorldRegion = {
+        try await WorldRegionOpening.regionInTurns(index: $0, for: $1, levels: $2)
+    }
 
     func current(_ db: Database, for user: UserID) throws -> JourneyRoad {
-        try latest(db, for: user).map(road) ?? lowlands
+        try latest(db, for: user).map { try road($0, db, for: user) } ?? lowlands
     }
 
     /// Every road the player has been let onto, in order.
@@ -69,7 +105,7 @@ struct SQLiteJourneyRegions: Sendable {
         guard enabled else { return [lowlands] }
         return try [lowlands] + Row.fetchAll(
             db, sql: "SELECT * FROM journey_region WHERE user_id = ? ORDER BY region_index", arguments: [user.rawValue]
-        ).map(road)
+        ).map { try road($0, db, for: user) }
     }
 
     /// The document of the region the player is in, as it was stored.
@@ -87,15 +123,22 @@ struct SQLiteJourneyRegions: Sendable {
     }
 
     private var lowlands: JourneyRoad {
-        JourneyRoad(regionID: SQLiteJourneyStore.firstRegionID, constants: constants, region: nil, document: Self.lowlandsKey)
+        JourneyRoad(nil, lowlands: constants, document: Self.lowlandsKey)
     }
 
     private static let lowlandsKey = WorldRegion.lowlands.documentKey
 
-    private func road(_ row: Row) throws -> JourneyRoad {
-        let opened = try OpenedRegion(document: WorldJSON.parse(row["document_json"]))
+    /// With every way its player's walks have closed left out, so that nothing
+    /// that reads a road can find what was on one.
+    private func road(_ row: Row, _ db: Database, for user: UserID) throws -> JourneyRoad {
+        var opened = try OpenedRegion(document: WorldJSON.parse(row["document_json"]))
+        if opened.payload.forks != nil {
+            let walks = try journeyWalks(db, in: opened.id, for: user)
+            opened = opened.walked(
+                to: walks.map(\.toLeg).max() ?? Journey.entranceLeg, by: Set(walks.flatMap(\.ways)))
+        }
         return JourneyRoad(
-            regionID: opened.id, constants: opened.constants(from: constants), region: opened.payload,
+            opened, lowlands: constants,
             document: JourneyRegionDocumentKey(
                 seed: row["seed"], generatorVersion: row["generator_version"], sha256: row["document_sha256"])
         )
@@ -103,11 +146,10 @@ struct SQLiteJourneyRegions: Sendable {
 
     /// `current`, with the gates on its short cuts as this player finds them.
     func walkable(_ db: Database, for user: UserID) throws -> JourneyRoad {
-        var road = try current(db, for: user)
+        let road = try current(db, for: user)
         guard road.region?.shortcuts != nil else { return road }
         let totals = try readTotals(in: db, for: user)
-        road.region = road.region?.opened(by: Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.peakLevel) }))
-        return road
+        return road.opened(by: Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.peakLevel) }))
     }
 
     /// Every region the player has finished, oldest first: each ended with the
@@ -180,25 +222,71 @@ struct SQLiteJourneyRegions: Sendable {
         return lost
     }
 
-    enum Opening {
-        case opened, notEarned
-        /// Every seed was refused. The player keeps the win that asked for the
-        /// region, and `openEarned` tries again.
+    enum Opening: Sendable {
+        case opened, notOwed
+        /// No seed gave a road. The player keeps the win, and the next start of
+        /// the server tries again.
         case notMade
     }
 
+    /// A region that a win has earned and that is not there yet. Everything it
+    /// is made from is as it was at the win, so it comes out the same whoever
+    /// makes it, and whenever.
+    struct Owed: Sendable {
+        let index: Int
+        /// The fight that was won.
+        let win: Int64
+        let wonAt: Double
+        let levels: [Skill: Int]
+    }
+
     /// Holds one rule: once the boss of the player's region is dead, the next
-    /// region is there.
-    @discardableResult
-    func openNextIfEarned(_ db: Database, at date: Date, for user: UserID) throws -> Opening {
-        guard enabled else { return .notEarned }
+    /// region is there or is owed.
+    func owed(_ db: Database, to user: UserID) throws -> Owed? {
+        guard enabled, try hasBeatenABoss(db, for: user) else { return nil }
         let road = try current(db, for: user)
         guard let boss = road.boss,
-              let win = try fightWon(db, against: boss, in: road.regionID, for: user) else { return .notEarned }
+              let win = try fightWon(db, against: boss, in: road.regionID, for: user),
+              let wonAt = try Double.fetchOne(
+                  db, sql: "SELECT submitted_at FROM fight WHERE id = ? AND user_id = ?", arguments: [win, user.rawValue])
+        else { return nil }
+        return Owed(
+            index: (road.region?.index ?? 0) + 1, win: win, wonAt: wonAt,
+            levels: try readWorldTraining(in: db, for: user, at: Date(timeIntervalSince1970: wonAt)))
+    }
 
-        let index = (road.region?.index ?? 0) + 1
-        let levels = try readWorldTraining(in: db, for: user, at: date)
-        guard let region = try? WorldRegionOpening.region(index: index, for: user, levels: levels) else { return .notMade }
+    /// Whether any boss has fallen in the region the player is in. Asked before
+    /// every look at the road, so it reads no region's document.
+    private func hasBeatenABoss(_ db: Database, for user: UserID) throws -> Bool {
+        try String.fetchAll(
+            db,
+            sql: """
+                SELECT DISTINCT species_id FROM fight
+                WHERE user_id = :user AND outcome = 'won' AND COALESCE(region_id, :first) = COALESCE((
+                    SELECT region_id FROM journey_region WHERE user_id = :user ORDER BY region_index DESC LIMIT 1
+                ), :first)
+                """,
+            arguments: ["user": user.rawValue, "first": SQLiteJourneyStore.firstRegionID]
+        ).contains { SpeciesRegistry.species(SpeciesID(rawValue: $0))?.isBoss == true }
+    }
+
+    /// Makes the region the player is owed, if there is one, and stores it. It is
+    /// made between two turns at the database, never inside one, so that nobody
+    /// else's save waits for it.
+    @discardableResult
+    func openNext(in database: IronroadDatabase, for user: UserID) async throws -> Opening {
+        guard enabled, let owed = try await database.writer.read({ db in try self.owed(db, to: user) }) else { return .notOwed }
+        return try await database.regionsBeingMade.opening(for: user, win: owed.win) {
+            guard let region = try? await make(owed.index, user, owed.levels) else { return .notMade }
+            return try await database.writer.write { db in
+                try store(region, for: owed, in: db, of: user) ? .opened : .notOwed
+            }
+        }
+    }
+
+    /// False when it is no longer owed: another device got there first.
+    func store(_ region: WorldRegion, for owed: Owed, in db: Database, of user: UserID) throws -> Bool {
+        guard try self.owed(db, to: user)?.win == owed.win else { return false }
         let document = region.document
         try db.execute(
             sql: """
@@ -208,21 +296,30 @@ struct SQLiteJourneyRegions: Sendable {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
             arguments: [
-                user.rawValue, index, region.id, win, region.generator, region.seed,
+                user.rawValue, owed.index, region.id, owed.win, region.generator, region.seed,
                 text(document["levels"]), text(document["params"]), text(document),
-                document.canonicalSHA256, date.timeIntervalSince1970
+                document.canonicalSHA256, owed.wonAt
             ]
         )
-        return .opened
+        return true
     }
 
-    /// Opens what wins from before the switch went on have earned, and anything
-    /// that could not be made at the time.
-    func openEarned(_ db: Database, at date: Date) throws -> (opened: Int, failed: Int) {
+    /// Opens what wins from before the switch went on have earned, and whatever
+    /// a server that stopped had not made, one player after another.
+    func openEarned(in database: IronroadDatabase) async throws -> (opened: Int, failed: Int) {
         guard enabled else { return (0, 0) }
-        let winners = try String.fetchAll(db, sql: "SELECT DISTINCT user_id FROM fight WHERE outcome = 'won'")
-        let openings = try winners.map { try openNextIfEarned(db, at: date, for: UserID($0)) }
-        return (openings.count { $0 == .opened }, openings.count { $0 == .notMade })
+        let winners = try await database.writer.read { db in
+            try String.fetchAll(db, sql: "SELECT DISTINCT user_id FROM fight WHERE outcome = 'won'").map { try UserID($0) }
+        }
+        var (opened, failed) = (0, 0)
+        for winner in winners {
+            switch try await openNext(in: database, for: winner) {
+            case .opened: opened += 1
+            case .notMade: failed += 1
+            case .notOwed: break
+            }
+        }
+        return (opened, failed)
     }
 
     private func text(_ json: WorldJSON?) -> String {
@@ -248,4 +345,27 @@ func fightWon(
             user.rawValue, species.rawValue, regionID, SQLiteJourneyStore.firstRegionID, regionID, before, before
         ]
     )
+}
+
+/// The regions being made at this moment, one a player at the most. Whoever asks
+/// for one that is under way waits for that one. The making belongs to nobody's
+/// request, so a phone that gives up waiting does not stop it.
+actor RegionsBeingMade {
+    private var making: [UserID: Task<SQLiteJourneyRegions.Opening, any Error>] = [:]
+    /// Wins that no seed gave a road for. Trying them all again at every look at
+    /// the road would only cost everybody else.
+    private var refused: Set<Int64> = []
+
+    func opening(
+        for user: UserID, win: Int64, _ make: @escaping @Sendable () async throws -> SQLiteJourneyRegions.Opening
+    ) async throws -> SQLiteJourneyRegions.Opening {
+        guard !refused.contains(win) else { return .notMade }
+        if let underWay = making[user] { return try await underWay.value }
+        let task = Task.detached { try await make() }
+        making[user] = task
+        defer { making[user] = nil }
+        let opening = try await task.value
+        if opening == .notMade { refused.insert(win) }
+        return opening
+    }
 }

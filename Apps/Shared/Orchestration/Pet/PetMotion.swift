@@ -42,6 +42,8 @@ struct PetMotion: Sendable {
     private var last: VistaLie?
     /// Metres a second, evened out.
     private var pace = 0.0
+    /// How long its steps are, as a part of its longest.
+    private var reach = Self.shortest
     /// Seconds since it last got any further.
     private var stood = 0.0
     /// Times round the trot.
@@ -62,6 +64,8 @@ struct PetMotion: Sendable {
     private static let stepSeconds = 0.2
     /// Below this the steps are shorter as well as slower.
     private static let fullStepsFrom = 0.6
+    /// Its first step, as a part of its longest.
+    private static let shortest = 0.25
     /// How long it is pleased to be up.
     private static let gladSeconds = 4.0
     /// How long it stretches each hind leg.
@@ -108,9 +112,6 @@ struct PetMotion: Sendable {
 
     // MARK: - Along the road
 
-    /// How long its steps are, as a part of its longest.
-    private var reach: Double { min(1, max(0.25, pace / Self.fullStepsFrom)) }
-
     private mutating func go(_ metres: Double, seconds: Double, _ place: VistaLie, _ rig: PetRig) {
         guard seconds > 0 else { return }
         pace += (metres / seconds - pace) * (1 - exp(-12 * seconds))
@@ -124,7 +125,12 @@ struct PetMotion: Sendable {
             }
             setOff(rig)
         }
-        turns += metres / (rig.stride * reach)
+        let turned = metres / (rig.stride * reach)
+        turns += turned
+        // Its steps grow no faster than this however hard it sets off: a paw put
+        // down on a short one cannot stay there for as long as on a full one.
+        let grown = 1 - (1 - reach) * exp(-turned / PetRig.grounded)
+        reach = min(grown, 1, max(Self.shortest, pace / Self.fullStepsFrom))
         for index in feet.indices {
             if isGoing {
                 trot(index, place, rig)
@@ -138,7 +144,7 @@ struct PetMotion: Sendable {
     /// through standing, is where it should be. Whichever is in the air goes on.
     private mutating func setOff(_ rig: PetRig) {
         let othersAreUp = zip(rig.legs, feet).contains { !$0.corner.goesFirst && $1.step != nil }
-        turns = Self.air / 2 + (othersAreUp ? 0.5 : 0)
+        (turns, reach) = (Self.air / 2 + (othersAreUp ? 0.5 : 0), Self.shortest)
         for index in feet.indices {
             guard let step = feet[index].step else { continue }
             feet[index].lifted = Self.air * (0.5 - step) / (1 - step)
@@ -335,13 +341,14 @@ enum PetPosture: Sendable, Equatable, CaseIterable {
             shape.neck = 16
             shape.head = SIMD3(6, 0, 0)
             shape.tail = SIMD2(7, 26)
-            // Each hock is under its hip or behind it: further ahead, the knee is over the back.
+            // Each hock is under its hip or behind it: further ahead, the knee is
+            // over the back, and further behind, it is in the ground.
             switch rig.manner.kind {
             case .hoofed:
                 shape.hangs = SIMD2(90, -60)
                 shape.heels = SIMD2(0, -15)
                 shape.front.z = rig.ahead(.frontLeft, hang: 90, ankle: 0.05 * high)
-                shape.hind.z = rig.ahead(.hindLeft, heel: -15, hang: -60, ankle: -0.18 * high)
+                shape.hind.z = rig.ahead(.hindLeft, heel: -15, hang: -60, ankle: -0.15 * high)
             case .shelled:
                 // Its shell is flat on the ground, and its feet are at the rim.
                 shape.hips.y = rig.belly - high

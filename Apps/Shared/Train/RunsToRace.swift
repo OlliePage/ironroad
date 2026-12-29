@@ -295,7 +295,7 @@ final class RunsToRace {
 
     /// Only a copy of what the server has, and who won the runs it has not heard of yet.
     private func keep() {
-        try? FileManager.default.createDirectory(at: services.directory, withIntermediateDirectories: true)
+        try? OutOfBackups.makeFolder(services.directory)
         try? JSONEncoder().encode(kept).write(to: file, options: .atomic)
     }
 }

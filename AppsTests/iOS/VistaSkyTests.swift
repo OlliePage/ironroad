@@ -71,9 +71,9 @@ final class VistaSkyTests: XCTestCase {
             renderer.cameraSettings.isToneMappingEnabled = false
             var white = PhysicallyBasedMaterial()
             white.baseColor = .init(tint: .white)
-            white.roughness = 1
-            white.metallic = 0
-            white.specular = 0
+            white.roughness = .init(floatLiteral: 1)
+            white.metallic = .init(floatLiteral: 0)
+            white.specular = .init(floatLiteral: 0)
             camera.components.set(PerspectiveCameraComponent(near: 0.05, far: 20, fieldOfViewInDegrees: 10))
             renderer.entities.append(contentsOf: [ModelEntity(mesh: .generateBox(size: 1), materials: [white]), camera, sun])
             renderer.activeCamera = camera

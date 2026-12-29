@@ -25,14 +25,22 @@ struct RouteChartScreen: View {
     @State private var pinched: Double?
 
     private var gate: RouteGraph.Leg? { chart.legs.first { $0.gate != nil && $0.id == asked } }
-    private var place: RouteGraph.Place? { gate == nil ? chart.places.first { $0.id == asked } ?? chart.here : nil }
+    /// At a fork, with nothing asked, the ways out of it are what there is to ask about.
+    private var offers: [(offer: RouteChartOffer, by: String?)] {
+        if gate != nil { return [] }
+        return RouteChartOffer.all(to: chart.places.first { $0.id == asked }?.id, on: chart, purse: purse)
+    }
+    private var chosen: RouteChartOffer? { offers.isEmpty ? nil : offers[min(road, offers.count - 1)].offer }
+    private var place: RouteGraph.Place? {
+        gate == nil ? chart.places.first { $0.id == asked ?? chosen?.way.stops.last } ?? chart.here : nil
+    }
 
     var body: some View {
-        let offers = place.map { RouteChartOffer.all(to: $0.id, on: chart, purse: purse) } ?? []
-        let chosen = offers.isEmpty ? nil : offers[min(road, offers.count - 1)].offer
+        let (offers, chosen) = (offers, chosen)
         VStack(spacing: 8) {
             GeometryReader { proxy in paper(proxy.size, asked: chosen?.way) }
             strip(chosen)
+            if let warning = chosen?.warning { stakes(warning, odds: offers.count > 1 ? [] : chosen?.odds ?? []) }
             if offers.count > 1 { choices(offers) }
             Button(action: close) {
                 Text("Back to the road")
@@ -158,9 +166,9 @@ struct RouteChartScreen: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(gate?.gate?.verb ?? place?.name ?? chart.graph.name)
                     .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.figure)
-                Text(gate.flatMap { leg in leg.gate.map { chart.detail(of: $0, price: leg.price) } }
-                    ?? place.map(chart.detail(of:)) ?? "Position unavailable")
-                    .font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.cream)
+                IronroadStyle.numberText(gate.flatMap { leg in leg.gate.map { chart.detail(of: $0, price: leg.price) } }
+                    ?? place.map(chart.detail(of:)) ?? "Position unavailable", size: 14)
+                    .foregroundStyle(IronroadStyle.cream)
                 if let score = place.flatMap(chart.score(at:)) {
                     Text(score).font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.lagging)
                         .lineLimit(2).fixedSize(horizontal: false, vertical: true)
@@ -194,9 +202,20 @@ struct RouteChartScreen: View {
         .containerIdentifier("phone.route-map.location")
     }
 
+    /// Before a fork is decided: that it is for good, and the odds where there is no choice of ways below to write them on.
+    private func stakes(_ warning: String, odds: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(odds.indices, id: \.self) { IronroadStyle.numberText(odds[$0], size: 14).foregroundStyle(IronroadStyle.cream) }
+            Text(warning).font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.lagging)
+        }
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityIdentifier("phone.route-map.stakes")
+    }
+
     /// Where the road forks, or a short cut is open, there is more than one way to a place, at more than one price.
     private func choices(_ offers: [(offer: RouteChartOffer, by: String?)]) -> some View {
-        HStack(spacing: 6) {
+        LazyVGrid(columns: Array(repeating: GridItem(spacing: 6), count: offers.count == 3 ? 3 : 2), spacing: 6) {
             ForEach(offers.indices, id: \.self) { index in
                 let isChosen = index == min(road, offers.count - 1)
                 Button { road = index } label: {
@@ -205,9 +224,12 @@ struct RouteChartScreen: View {
                         if let price = offers[index].offer.price {
                             IronroadStyle.numberText(price, size: 13).foregroundStyle(IronroadStyle.muted)
                         }
+                        ForEach(offers[index].offer.odds.indices, id: \.self) {
+                            IronroadStyle.numberText(offers[index].offer.odds[$0], size: 13).foregroundStyle(IronroadStyle.cream)
+                        }
                     }
                     .lineLimit(1).minimumScaleFactor(0.7)
-                    .padding(.horizontal, 6)
+                    .padding(.horizontal, 6).padding(.vertical, 4)
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .stoneSurface(isChosen ? IronroadStyle.phoneSelectedTile : IronroadStyle.phoneRail,
                                   border: isChosen ? IronroadStyle.phoneBronze : IronroadStyle.tileEdge, cornerRadius: 5, seed: 9_200 + UInt64(index))

@@ -106,7 +106,7 @@ The rules of a source that is off, which a later change must keep:
 `LiveWorkoutStore.change` is the one way a workout is changed: it works out the XP, writes the draft, then moves
 what is on screen, so a closed app loses nothing. The files are in Application Support, `Ironroad/Train`, a folder
 for each player (`LiveWorkoutFiles`), and are left out of backups, but for a copy of each finished workout nobody has
-sent (`ToSend`): a new iPhone filled from a backup sends it, and the server knows it by its ID. A draft of a newer app or of a sort this app
+sent (`ToSend`, a run's until its track is sent too): a new iPhone filled from a backup sends it, and the server knows it by its ID. A draft of a newer app or of a sort this app
 does not know is never overwritten, a damaged one is put aside, and one that will not open yet is never taken for none.
 START opens `LiveWorkoutScreen`, one tree for iPhone and iPad; what it says is worked out by
 `LiveWorkoutPresentation`, which has no screen. `SetHitMotion` is the XP on its way, as a function of the seconds
@@ -195,9 +195,11 @@ what to check first. Each plan is linked from its roadmap card.
 Ollie: "That's Insane that it takes 2hrs to release a hobby project with 1 user.
 That needs reducing to no more than 20 minutes". The path is "A release in 20
 minutes" in `docs/operations/production-runbook.md`: two commands side by side.
-- The full set of screen tests never stands in front of a release. Every app unit
-  test and four screen tests do (`scripts/app_check.py`); the rest is
-  `make app-check-full`, at most once a day in the background (28 December 2026).
+- The full set of tests never stands in front of a release. The app's unit tests that protect a
+  player's history or would stop a broken app do, with three screen tests (`scripts/app_check.py`);
+  the rest is `make app-check-full`, at most once a day in the background (28 December 2026). A new test
+  that draws a page to read its words or its sizes says so in its first line (`ReleaseCheck.leavesOut`,
+  or `.notBeforeARelease` on a `@Test`), and a release leaves it out.
 - The server's rehearsal compiles nothing. The release image migrates the copy of
   the live data itself, and Fly builds that image while the copy is fetched.
 - `make update-after-server` builds and tests the app at the same time, and sends
@@ -2688,8 +2690,32 @@ open, both ways are offered with their prices, and `JourneyWalkPlanner.decide`
 takes the chosen one (`taking:`). Two optional fields of `GET /journey` are read
 from what is already stored, with no migration: `stopRecords`, the knock-outs and
 wins at each den and the boss (a flight is neither), and `goneRoundLegs`, the
-stops short cuts passed by. Forks are drawn and tested, but no road that can be
-opened has one, and the journey has no way yet to say which was taken.
+stops short cuts passed by.
+
+**Forks (`wd-route-forks`, 2026-12-29).** The regions a beaten boss opens divide
+at up to two places (`docs/world/world-contract.md`, 3.2). `region.forks` on
+`GET /journey` has both ways of an undecided fork; `region.stops` has the first
+of them until one is taken, and then the one that was. `POST /journey/spend`
+takes `ways`, the first stop of the way at each open fork it goes into, and
+answers `invalidLeg` for one left out, closed or not reached. The ids are kept on
+the walk's own row (v120), and `SQLiteJourneyRegions.road` works the road out
+from the walks, so everything that reads a road finds only the way taken. The
+harder way's numbers are `HarderWay`: three times the encounters, and three times
+what a win leaves (`SQLiteFightStore.roadFinds`). Changing either also changes
+what a walk already on record met there, since encounters are rolled again and not
+stored. `GET /journey/region` still has the whole document, both ways with it: it
+is what the 3D road is laid from. There a fork is only ever decided on the chart.
+
+**The next region is made aside (`wd-region-made-aside`, 2026-12-29).** A win is
+saved by itself and answered at once. The region it earned is made by the next
+request that asks about the road (`openNextRegion` in `WebhookRouter`), and the app
+sends one while the ending is still up. It is made outside any database write, with a
+turn for other requests after each seed, and stored in a second short write that
+checks again (`SQLiteJourneyRegions.openNext`). One is made at a time for each player,
+and others who ask wait for that one. If the server stops in between, the next look
+at the road makes it, or the next start, which goes through the players beside the
+server's own work. It is made from the ninety days before the win, however late that
+is, so it comes out the same.
 
 **Deliberately absent.** Cardio sessions contribute nothing until cardio XP
 exists — `workout_set_xp` today holds only lifting sets. Shortcuts (a leg

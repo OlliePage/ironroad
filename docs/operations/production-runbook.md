@@ -577,10 +577,13 @@ does the first one on a new builder.
 
 **What a release waits for.** Whatever protects the data or stops a broken app:
 
-- the package tests, the script tests, and every iPhone and Watch unit test;
-- three journeys through the iPhone app: the first launch of a new install (before any
-  other test has used that phone), the welcome and a first connection, and every page
-  with Settings and a fight;
+- the script tests, the package tests, and the iPhone and Watch unit tests, less
+  those that leave themselves out, each with its reason: the ones that draw a page
+  to read its words, its sizes or a rare moment (`ReleaseCheck`), and the scans of
+  the code for a matter of looks, which ran once before the release began;
+- three journeys through the iPhone app: the first launch of a new install
+  (before any other test has used that phone), the welcome and a first connection,
+  and every page with Settings and a fight;
 - the migrations and the way back, tested on a copy of the live data by the
   exact images concerned, with a snapshot under 30 minutes old;
 - the checks on the live server afterwards.
@@ -588,7 +591,12 @@ does the first one on a new builder.
 **What it never waits for.** These run at most once a day in the background,
 or after the release:
 
-- every other screen test (`make app-check-full`, an hour or more);
+- every other test of the apps, and the scans once more (`make app-check-full`, an
+  hour or more). No Mac starts it by itself: whoever released starts it once, when
+  the build is with Apple. A release ends by saying how many tests it left out and
+  which command has them, and begins by saying when this Mac's last full run ended,
+  on which commit, what failed and how many releases have gone out since. That is a
+  warning and stops nothing (`scripts/full_check.py`);
 - the Linux migration gate below, which belongs to the change that adds a
   migration;
 - the slow Python suites, the character conformance run and screenshots;
@@ -1887,8 +1895,8 @@ An older server image ignores the new table, so going back to one is safe.
 boss opens the next region (`wd-region-tiers`). Do not turn it on before the phone can
 draw a region other than the Lowlands: a player who has won could then not walk at all.
 
-- When it goes on, the server opens what earlier wins have earned as it starts, and the
-  log says how many.
+- When it goes on, the server opens what earlier wins have earned, one player after
+  another, while it is already answering. The log says how many once it is through.
 - To go back, set it to `"false"` and deploy the same image. Everybody is in the
   Lowlands again, where they left it. The regions already opened are kept, and come
   back with the switch. Move Points spent in them stay spent.
@@ -2424,8 +2432,55 @@ or the test server.
 
 ### `READ_API_KEY` or `APP_WRITE_API_KEY`
 
-The server currently supports one value for each, so rotation has a brief
-client cutover window:
+**Do not change `READ_API_KEY` once the owner's Apple Account is linked.**
+[`account-list`](account-data.md#before-either-command) says "Apple Account: linked"
+beside `owner`. If it says "not linked" but names a sign-in, one was linked before, and
+that counts too. `APP_WRITE_API_KEY` names nothing and can still be changed.
+
+A device keeps everything of the owner's under a name, workouts it has not sent
+included. One connected with the shared keys makes that name from `READ_API_KEY`
+itself. One that is signed in is given it by the server, from the tag on the owner's
+account. Until an Apple Account is linked the tag follows the key at each start of the
+server, so the two agree. After that it never changes again. A new key then means:
+
+- A device still on the shared keys keeps its things under a new name. It looks as if
+  it had just been installed, and what it had not sent waits under the old name.
+- A signed-in device notices nothing.
+- Signing in with Apple on that device brings the old name back, with all that was
+  left there. What it kept under the new name is then taken for somebody else's and
+  cleared, after a question if any of it was still to be sent. A Watch cannot ask: it
+  keeps that, but under a name that nobody will use again.
+
+Do this instead, in this order:
+
+1. On every iPhone, iPad and Watch, open Ironroad with a signal and wait until the last
+   workout finished on it is in the Log. App versions 56 and 57 can lose part of a run
+   (its distance every ten seconds, or its line in the diary) if its sending is refused
+   halfway, so nothing may be on its way when a key stops working.
+2. On each one that does not say "Signed in with Apple" in Settings, Connection, sign in
+   there. The key has not changed yet, so its name stays the same and it keeps everything.
+3. Turn the shared keys off: [the steps above](#retiring-the-three-shared-keys). No key
+   opens the owner's record from then on, so one that has got out is worth nothing. A
+   device that was missed is shut out, but nothing on it is renamed: sign in with Apple
+   there and it goes on where it was.
+
+If a key has got out and there is no time for steps 1 and 2, do step 3 first and sign in
+on each device afterwards. That is still better than a new key.
+
+If the key has been changed already, sign in with Apple on every device that was on the
+shared keys, before anything is done on it. Or stage the old value again and deploy.
+The server says so as it starts, for as long as the shared keys are on. It is a warning
+only, and the server runs as usual:
+
+> READ_API_KEY has changed since the owner's Apple Account was linked.
+
+A rehearsal on a copy says it every time, because it makes keys of its own. There it
+means nothing.
+
+The rest of this section is for `APP_WRITE_API_KEY`, and for `READ_API_KEY` while no
+Apple Account is linked. Even then a new `READ_API_KEY` renames what each device keeps,
+so do step 1 above first. The server supports one value for each, so rotation has a
+brief client cutover window:
 
 1. Prepare a signed iPhone build/profile ready to receive both new values.
 2. Stage the new Fly secret and deploy.
@@ -2434,7 +2489,8 @@ client cutover window:
    iPhone. Do not enter credentials on Watch. A new `APP_WRITE_API_KEY` also ends
    the Watch's own key; the iPhone asks for another as soon as it has the new value.
 4. Prove authenticated reads and the malformed-body `400` write check.
-5. If the client cannot be updated, stage the old value again and redeploy.
+5. If the client cannot be updated, stage the old value again and redeploy. With the old
+   `READ_API_KEY` the old name comes back too.
 
 Dual-key overlap is not implemented. If zero-downtime rotation becomes a
 requirement, add bounded previous/current key support before the next rotation.

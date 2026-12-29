@@ -43,15 +43,14 @@ extension JourneyRegionPayload {
     /// each skill is in `peakLevels`. Nothing is stored: a skill that fades keeps
     /// its best level, so its gates stay open.
     public func opened(by peakLevels: [Skill: Int]) -> Self {
-        Self(
-            index: index, name: name, width: width, height: height, stops: stops,
-            shortcuts: shortcuts?.map {
-                Shortcut(
-                    id: $0.id, fromLeg: $0.fromLeg, toLeg: $0.toLeg, cost: $0.cost, skill: $0.skill, level: $0.level,
-                    bestLevel: peakLevels[$0.skill, default: 1]
-                )
-            }
-        )
+        var road = self
+        road.shortcuts = shortcuts?.map {
+            Shortcut(
+                id: $0.id, fromLeg: $0.fromLeg, toLeg: $0.toLeg, cost: $0.cost, skill: $0.skill, level: $0.level,
+                bestLevel: peakLevels[$0.skill, default: 1]
+            )
+        }
+        return road
     }
 }
 

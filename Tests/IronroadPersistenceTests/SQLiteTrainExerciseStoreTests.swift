@@ -49,6 +49,7 @@ struct SQLiteTrainExerciseStoreTests {
         let list = try await Self.list(database), bench = try #require(list["bench"])
         #expect(bench.title == "Bench Press (Barbell)" && bench.shortName == "Bench Press" && bench.mark == "BB")
         #expect(bench.last?.at == Self.day(2) && bench.last?.sets.count == 2 && bench.lastBest?.weightKilograms == 80)
+        #expect(bench.last?.sets.map(\.weightKilograms) == [90, 80], "In the order they were done")
         #expect(list["plank"]?.last?.at == Self.day(3) && list["plank"]?.lastBest?.durationSeconds == nil && list["plank"]?.entryKind == .timed)
         #expect(list["gone"]?.last == nil && list.count == 4)
         #expect(try await Self.list(database, historyEnabled: false)["bench"]?.last == nil)

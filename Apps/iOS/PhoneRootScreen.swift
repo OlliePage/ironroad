@@ -1864,6 +1864,13 @@ struct PhoneRootScreen: View {
                 removed: {
                     workoutCoordinator.progressionDidChange()
                     await workoutCoordinator.refresh()
+                    // Its loot, its pet and its achievements went with it.
+                    await bagStore.refresh()
+                    await equipmentModel.refresh()
+                    await petStore.refresh()
+                    await itemLogStore.refresh()
+                    await clueScrolls.refresh()
+                    await diaries.refresh()
                 },
                 // Opening a drop credits the bag on the server; the retained
                 // bag must not keep showing the stacks from before it.
@@ -2082,7 +2089,8 @@ struct PhoneRootScreen: View {
     @available(iOS 27.0, *)
     private func vista(on land: WorldRegion) -> some View {
         VistaView(
-            region: land, music: worldMusic.mix, stop: journey.displayedLeg,
+            region: land, music: worldMusic.mix,
+            ways: Set(journey.region.forks.filter { !$0.isOpen }.flatMap(\.ways).map(\.id)), stop: journey.displayedLeg,
             purse: journey.state.map { VistaPurse($0, sentFor: journey.sentFor) },
             stops: VistaStops(
                 bossDefeated: journey.state?.bossDefeated == true, pile: journey.pile?.leg,
@@ -2096,6 +2104,9 @@ struct PhoneRootScreen: View {
                 if touched == nil,
                    let speciesID = region.node(atLegIndex: here)?.speciesToFight(bossDefeated: journey.state?.bossDefeated) {
                     Task { await fight.beginEncounter(speciesID: speciesID, leg: here) }
+                } else if region.nextFork(from: here) == here {
+                    // The way on is chosen there.
+                    chartIsOpen = true
                 } else if let node = region.node(atLegIndex: touched ?? here + 1) {
                     Task { await journey.tap(node) }
                 }
@@ -2540,7 +2551,7 @@ private struct PhoneResourceIsland: View {
             powerLevel: skills.fitnessLevel,
             energyBalance: boardEnergy ?? (settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised"
                 ? nil : settings.recoveryEnergySnapshot.balance),
-            kinetics: skills.kinetics?.balance,
+            kinetics: skills.kinetics?.standing,
             energyColour: RecoveryEnergyBalanceDisplay.colour(settings.recoveryEnergySnapshot.balance,
                                                               otherwise: IronroadStyle.figure),
             showFitnessGuide: showFitnessGuide,

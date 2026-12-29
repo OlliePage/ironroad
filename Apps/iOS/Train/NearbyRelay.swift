@@ -94,7 +94,7 @@ final class NearbyRelay {
 
     private func take(_ state: BesideState, from peer: UUID) {
         guard !state.workoutID.isEmpty, !over.contains(state.workoutID) else { return }
-        guard isAllowed(), !hasOwnWorkout() else { return letGo() }
+        guard isAllowed(), key() != nil, !hasOwnWorkout() else { return letGo() }
         if var guest {
             if guest.state.workoutID == state.workoutID {
                 guard state.revision > guest.state.revision else { return }
@@ -144,9 +144,11 @@ final class NearbyRelay {
 
     // MARK: - The end of it
 
-    /// An iPad that has said nothing for so long, or is out of reach, has gone home.
+    /// An iPad that has said nothing for so long, or is out of reach, has gone home. With the key gone
+    /// it was turned off on another device, or its player's account is deleted.
     func tick() {
         guard let guest else { return }
+        guard key() != nil else { return letGo() }
         let isSilent = now().timeIntervalSince(guest.heardAt) >= Self.silence
         let isGone = guest.leftAt.map { now().timeIntervalSince($0) >= Self.outOfReach } ?? false
         if isSilent || isGone { letGo() }

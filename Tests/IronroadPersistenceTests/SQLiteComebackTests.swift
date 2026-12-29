@@ -760,7 +760,7 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
         for id in ["back", "other-back"] { #expect(try await xp(id, on) == xp(id, off) * 2, "\(id)") }
     }
 
-    @Test("Coming back before a player joined pays no bonus, and coming back after does. The owner played before there were accounts")
+    @Test("Coming back before a player joined pays no bonus, and coming back after does. The owner played before there were accounts, so theirs was paid")
     func beforeJoining() async throws {
         let friend = try UserID("friend")
         for user in [friend, .owner] {
@@ -776,7 +776,8 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
             }
             let kept = try await stamps(database, for: user)
             #expect(kept["before"]?.factor == (user == .owner ? 2 : 1), "\(user.rawValue)")
-            #expect(kept["since"] == Stamp(factor: 2, previousEnd: day(-12)), "\(user.rawValue)")
+            // Paid once in four weeks at most, so the owner, paid 13 days before, is not paid again.
+            #expect(kept["since"] == Stamp(factor: user == .owner ? 1 : 2, previousEnd: day(-12)), "\(user.rawValue)")
         }
     }
 

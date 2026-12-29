@@ -33,8 +33,11 @@ struct SkillSnapshot: Identifiable, Sendable {
     var hasPet: Bool
     let isLagging: Bool
     var decayWarning: SkillDecayWarning? = nil
+    /// The highest level the skill has stood at: the one the screens name.
+    var best: Int? = nil
+    /// `SkillTotals.peakLevel`, the rules' number: which gear may be worn, and where double XP ends.
     var peakLevel: Int? = nil
-    /// The best level any lifting skill ever reached, which outfits ask for.
+    /// The highest of the lifting skills' `peakLevel`, which outfits ask for.
     var bestLiftingLevel: Int? = nil
     var decayedXP: Double? = nil
     var decayStartsAt: Date? = nil
@@ -46,8 +49,8 @@ struct SkillSnapshot: Identifiable, Sendable {
     var isDecaying: Bool { fading != nil }
     /// The number the panel shows on the right of the slash: the best the skill
     /// has been, or in a fight the level that a drain or a boost started from.
-    var displayedBaseLevel: Int { currentLevel == nil ? max(level, peakLevel ?? level) : level }
-    var levelsLost: Int { max(0, (peakLevel ?? level) - level) }
+    var displayedBaseLevel: Int { currentLevel == nil ? max(level, best ?? level) : level }
+    var levelsLost: Int { max(0, (best ?? level) - level) }
     /// The day to name on the tile while a drop is close. A server that does not
     /// send `dropsAt` still warns of one that is due.
     func dropDay(at date: Date) -> Date? { fading?.dropDay(at: date) ?? decayWarning?.forecastAt }
@@ -152,10 +155,11 @@ enum PreviewSkillState {
                 decayDaysRemaining: sample.decayDaysRemaining,
                 hasPet: sample.hasPet,
                 isLagging: Double(sample.level) < liftingAverage - Double(laggingThreshold),
+                best: sample.level,
                 peakLevel: sample.level,
                 decayedXP: 0,
                 fading: sample.decayDaysRemaining.flatMap {
-                    SkillFading(level: sample.level, peakLevel: sample.level, decayStartsAt: .distantPast,
+                    SkillFading(level: sample.level, best: sample.level, decayStartsAt: .distantPast,
                                 dropsAt: Date().addingTimeInterval(Double($0) * 86_400), now: Date())
                 }
             )

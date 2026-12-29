@@ -501,6 +501,8 @@ struct LiveRunTests {
         #expect(await run.start(kind, target: .none))
         let next = try #require(run.body?.runID)
         recorder.hangsAtStart = false
+        let limit = ContinuousClock.now + .seconds(10)
+        while run.health != .running, ContinuousClock.now < limit { try await Task.sleep(for: .milliseconds(5)) }
         try await Task.sleep(for: .milliseconds(100))
         #expect(run.body?.runID == next && run.health == .running && recorder.asked == ["start", "discard", "start"])
         device.now += 60
@@ -772,11 +774,30 @@ struct LiveRunTests {
         for device in [old, new] { #expect(device.kept("run-").isEmpty && device.kept("copy").isEmpty) }
     }
 
-    @Test("Once the server has a run no backup has it, though its track still waits")
-    func copyGoesWhenPaid() async throws {
-        let device = Device(), run = await finished(device)
-        device.server.track = 503
+    @Test("Paid, with its track still to go: a new iPhone sends the track and is paid nothing twice")
+    func copyStaysForTheTrack() async throws {
+        let old = Device(), new = Device(), run = await finished(old)
+        old.server.track = 503
         await run.save()
+        #expect(old.server.runs.count == 1 && old.kept("run-").count == 1 && old.kept("copy").count == 1)
+        try FileManager.default.restoreBackup(of: old.folder, to: new.folder)
+        new.now = old.now + 86_400
+        let next = new.open()
+        await next.load()
+        await next.sendUnsent()
+        #expect(new.server.runs.isEmpty && new.server.tracks.count == 1 && new.server.outings.count == 1)
+        #expect(new.kept("run-").isEmpty && new.kept("copy").isEmpty)
+    }
+
+    @Test("Once its track is sent no backup has it, though its place in the diary still waits")
+    func copyGoesWithTheTrack() throws {
+        let device = Device()
+        var body = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: nil, startedAt: device.now, distanceSource: .gps)
+        body.save = .accepted(recordID: "health-1")
+        try device.files.writeUnsent(RunDraft(deviceID: "d", revision: 1, updatedAt: device.now, body: body), scope: "one")
+        #expect(device.kept("copy").count == 1)
+        body.save = .trackSent
+        try device.files.writeUnsent(RunDraft(deviceID: "d", revision: 2, updatedAt: device.now, body: body), scope: "one")
         #expect(device.kept("run-").count == 1 && device.kept("copy").isEmpty)
     }
 

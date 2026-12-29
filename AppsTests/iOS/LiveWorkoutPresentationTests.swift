@@ -40,7 +40,8 @@ struct LiveWorkoutPresentationTests {
         for (paid, drawn) in zip(paid, drawn.rows) { #expect(abs(paid - drawn) <= 2, "\(paid) for \(drawn)") }
     }
 
-    @Test("The longest name in the catalogue is whole, and the set in hand is still on screen", arguments: [375.0, 402.0])
+    @Test("The longest name in the catalogue is whole, and the set in hand is still on screen",
+          .notBeforeARelease("reads a long name at two widths"), arguments: [375.0, 402.0])
     func longestName(width: Double) async throws {
         let longest = "Single Leg Standing Calf Raise (Dumbbell)", start = TrainFixture.start, first = start.exercises[0]
         let old = try #require(start.figures.exercises.first { $0.templateID == first.templateID })
@@ -68,7 +69,8 @@ struct LiveWorkoutPresentationTests {
     }
 
     /// The board draws a name of one line, where the bar is 50 high.
-    @Test("Shrunk, the workout's bar grows for a long name, which is whole")
+    @Test("Shrunk, the workout's bar grows for a long name, which is whole",
+          .notBeforeARelease("reads a long name in the bar"))
     func longNameInTheBar() async throws {
         let long = "Seated Cable Row - Bar Wide Grip", start = TrainFixture.start, first = start.exercises[0]
         let payload = TrainStartPayload(
@@ -98,7 +100,8 @@ struct LiveWorkoutPresentationTests {
 
     /// The boards give the name's own line to the way to swap the exercise too.
     /// Its room is kept until the list to choose from is here, so nothing moves then.
-    @Test("A name with no room beside Swap is whole on two lines", arguments: [true, false])
+    @Test("A name with no room beside Swap is whole on two lines",
+          .notBeforeARelease("reads a long name beside a button"), arguments: [true, false])
     func nameBesideSwap(hasList: Bool) async throws {
         let host = try Self.page(.loadAdded, hasList: hasList)
         defer { host.close() }
@@ -112,6 +115,7 @@ struct LiveWorkoutPresentationTests {
 
     /// Two warm-ups and four sets would leave the button half under the rest clock.
     @Test("The next exercise is whole above the rest clock, with the one after it, and the page still says which was finished",
+          .notBeforeARelease("reads the words that show above the rest clock"),
           .enabled("An iPhone's page, which is never another size than it opened at") { await UIDevice.current.userInterfaceIdiom == .phone })
     func nextExerciseInView() async throws {
         let host = try Self.page(.lastOfExercise)
@@ -123,7 +127,8 @@ struct LiveWorkoutPresentationTests {
         }
     }
 
-    @Test("A finished exercise is at the foot of the list with what it paid")
+    @Test("A finished exercise is at the foot of the list with what it paid",
+          .notBeforeARelease("reads the words at the foot of the list"))
     func finishedListed() async throws {
         let host = try Self.page(.doneListed)
         defer { host.close() }
@@ -134,7 +139,8 @@ struct LiveWorkoutPresentationTests {
         #expect(lines.contains { $0.contains("finished") } && lines.contains { $0.filter(\.isNumber) == "7188" }, "\(lines)")
     }
 
-    @Test("The longest name is whole there too, for an exercise of the player's own")
+    @Test("The longest name is whole there too, for an exercise of the player's own",
+          .notBeforeARelease("reads a long name at the foot of the list"))
     func longFinishedName() async throws {
         let longest = "Single Leg Standing Calf Raise (Dumbbell)", start = TrainFixture.start, first = start.exercises[0], second = start.exercises[1]
         let old = try #require(start.figures.exercises.first { $0.templateID == first.templateID })
@@ -189,7 +195,8 @@ struct LiveWorkoutPresentationTests {
         #expect(abs(height - (74 + 8 + 74)) < 0.1, "\(height)")
     }
 
-    @Test("On iPad a finished exercise says so and what it paid, and every row is as high as its board draws it")
+    @Test("On iPad a finished exercise says so and what it paid, and every row is as high as its board draws it",
+          .notBeforeARelease("measures rows against their drawing"))
     func finishedOnIPad() async throws {
         let store = Self.store()
         store.adopt(home: TrainFixture.home, routine: nil, workout: try #require(TrainBoards.scene(for: .padDoneListed)).workout, problem: nil)
@@ -218,7 +225,8 @@ struct LiveWorkoutPresentationTests {
 
     /// Its keyboard leaves less room than the set is high.
     /// Of a sprint that is the figure. Of a lift it is the weight's button and, over the keys, the XP of the counts.
-    @Test("Typing on iPad, what is typed is whole under the table's heads", arguments: [TrainFixture.Board.padSprint, .padSet])
+    @Test("Typing on iPad, what is typed is whole under the table's heads",
+          .notBeforeARelease("reads a figure in a narrow column"), arguments: [TrainFixture.Board.padSprint, .padSet])
     func typedFigureIsWhole(board: TrainFixture.Board) async throws {
         let store = Self.store(), place = TrainPlace(), sizes = SetTableSizes.pad
         store.adopt(home: TrainFixture.home, routine: nil, workout: try #require(TrainBoards.scene(for: board)).workout, problem: nil)

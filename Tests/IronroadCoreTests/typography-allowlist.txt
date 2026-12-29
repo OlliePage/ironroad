@@ -13,7 +13,7 @@
 # SectionLabel, IronroadStyle.numberText or IconAsset and delete its line.
 
 # Audited screens: each remaining site with its own reason.
-Apps/iOS/PhoneAdventureLogScreen.swift: } label: { Label("Delete", systemImage: "trash") } # the swipe-to-delete action's system trash glyph, drawn by iOS's own swipe action
+Apps/iOS/PhoneAdventureLogScreen.swift: Button { ask(toDelete: workout.id) } label: { Label("Delete", systemImage: "trash") } # the swipe-to-delete action's system trash glyph, drawn by iOS's own swipe action
 Apps/iOS/Train/HevyMark.swift: .font(.system(size: size * 9.5 / 34, weight: .bold)) # Hevy's own badge, which the agreed board draws in the system face, not the house one
 
 ## not yet moved to the house styles; outside the screens the 3 October 2026 audit cleared (PC1)
@@ -140,7 +140,7 @@ Apps/iOS/PhoneNotificationOverlay.swift: .font(.system(size: 12)).tint(IronroadS
 Apps/iOS/PhoneNotificationOverlay.swift: .font(.system(size: 23, weight: .regular))
 Apps/iOS/PhoneNotificationOverlay.swift: Image(systemName: "bell").font(.system(size: 30))
 Apps/iOS/PhoneNotificationOverlay.swift: Image(systemName: "bell").font(.system(size: 30))
-Apps/iOS/PhoneNotificationOverlay.swift: Text(item.presentation.body).font(.system(size: 12)) # Existing non-level notification body font retained after PR352 rename.
+Apps/iOS/PhoneNotificationOverlay.swift: Text(words).font(.system(size: 12)) # Existing non-level notification body font retained after PR352 rename.
 Apps/iOS/PhoneNotificationOverlay.swift: Text(message).font(.system(size: 12)).padding(.vertical, 8)
 Apps/iOS/PhoneNotificationOverlay.swift: }.font(.system(size: 12)).padding(.vertical, 12)
 Apps/iOS/PhoneOutcomeBanner.swift: .font(.system(size: 10, weight: .black))

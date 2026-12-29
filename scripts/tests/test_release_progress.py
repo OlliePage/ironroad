@@ -19,13 +19,19 @@ class ReleaseProgressTests(unittest.TestCase):
         self.assertNotIn('-c', terminal.getvalue())
         self.assertIn('payload', log.getvalue())
 
+    def until_shown(self, terminal, words):
+        # A busy Mac can take far longer than the interval to run the thread that says it.
+        limit = time.monotonic() + 20
+        while words not in terminal.getvalue() and time.monotonic() < limit:
+            time.sleep(.01)
+
     def test_stages_finish_and_show_activity_even_without_subprocesses(self):
         self.assertTrue(hasattr(tf, 'Progress'), 'Release stages need timed progress')
         terminal = io.StringIO()
         with contextlib.redirect_stdout(terminal):
             progress = tf.Progress(interval=.01)
             with progress.stage('Apple processing'):
-                time.sleep(.04)
+                self.until_shown(terminal, 'Still working: Apple processing')
         self.assertIn('Still working: Apple processing', terminal.getvalue())
         self.assertIn('Done: Apple processing', terminal.getvalue())
 
@@ -51,7 +57,7 @@ class ReleaseProgressTests(unittest.TestCase):
         with contextlib.redirect_stdout(update_apps.RunOutput(terminal, log)):
             with self.assertRaises(update_apps.UpdateError):
                 with tf.Progress().stage('Archive'):
-                    tf.logged_command([sys.executable, '-u', '-c', 'import time; print("partial output"); time.sleep(10)'], timeout=.08)
+                    tf.logged_command([sys.executable, '-u', '-c', 'import time; print("partial output"); time.sleep(60)'], timeout=3)
         self.assertIn('partial output', log.getvalue())
         self.assertIn('Stopped: Archive', terminal.getvalue())
 
@@ -86,15 +92,15 @@ with open(sys.argv[2], 'w') as log:
         signal.signal(signal.SIGALRM, interrupted)
         try:
             with tf.Progress().stage('Archive'):
-                signal.setitimer(signal.ITIMER_REAL, .15)
-                tf.logged_command([sys.executable, '-u', '-c', 'import time; print("before interruption"); time.sleep(10)'])
+                signal.setitimer(signal.ITIMER_REAL, 3)
+                tf.logged_command([sys.executable, '-u', '-c', 'import time; print("before interruption"); time.sleep(60)'])
         except KeyboardInterrupt:
             signal.setitimer(signal.ITIMER_REAL, 0)
             raise SystemExit(130)
 '''
         with tempfile.TemporaryDirectory() as folder:
             log = Path(folder) / 'run.log'
-            result = subprocess.run([sys.executable, '-B', '-c', script, str(Path(tf.__file__).parent), str(log)], capture_output=True, text=True, timeout=5)
+            result = subprocess.run([sys.executable, '-B', '-c', script, str(Path(tf.__file__).parent), str(log)], capture_output=True, text=True, timeout=40)
             self.assertEqual(result.returncode, 130)
             self.assertIn('before interruption', log.read_text())
             self.assertIn('Stopped: Archive', result.stdout)
@@ -141,7 +147,7 @@ with open(sys.argv[2], 'w') as log:
         terminal, log = io.StringIO(), io.StringIO()
         with patch.object(update_apps, 'PROGRESS_INTERVAL', .01), contextlib.redirect_stdout(update_apps.RunOutput(terminal, log)):
             with tf.Progress(interval=.01).stage('Archive'):
-                tf.logged_command([sys.executable, '-c', 'import time; time.sleep(.06)'])
+                tf.logged_command([sys.executable, '-c', 'import time; time.sleep(.5)'])
         self.assertIn('Still working: Archive', terminal.getvalue())
         self.assertNotIn('[INFO] Still', terminal.getvalue())
 
@@ -221,7 +227,9 @@ class ConcurrentLaneTests(unittest.TestCase):
             progress = tf.Progress(interval=.01)
             def lane(title):
                 with progress.stage(title):
-                    time.sleep(.1)
+                    limit = time.monotonic() + 20
+                    while f'Still working: {title}' not in terminal.getvalue() and time.monotonic() < limit:
+                        time.sleep(.01)
             threads = [threading.Thread(target=lane, args=(title,)) for title in ('Tests', 'Archive')]
             [thread.start() for thread in threads]; [thread.join() for thread in threads]
         self.assertIn('Still working: Tests', terminal.getvalue())

@@ -40,7 +40,7 @@ struct FightTraveller: View {
     @State private var stage = FightTravellerStage()
 
     var body: some View {
-        FightTravellerPicture(stage: stage, standing: standing)
+        FightTravellerPicture(stage: stage, standing: standing, onDrawn: onDrawn)
             .background {
                 if !stage.isReady {
                     Image("WorldMapAvatar").resizable().interpolation(.none).scaledToFit()
@@ -67,6 +67,8 @@ struct FightTravellerPicture: View {
     let stage: FightTravellerStage
     /// How high somebody of 1.8 metres is to be drawn.
     let standing: CGFloat
+    /// Told of every picture, for the player's own traveller alone.
+    var onDrawn: (@MainActor @Sendable (_ isSeen: Bool) -> Void)?
 
     var body: some View {
         RealityView { content in

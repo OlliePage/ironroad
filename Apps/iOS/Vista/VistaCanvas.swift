@@ -137,8 +137,9 @@ final class VistaPane: UIView {
         let form = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm_srgb, width: width, height: height, mipmapped: false)
         form.usage = [.renderTarget, .shaderRead]
         form.storageMode = .private
-        easel?.sheet = easel?.commands.device.makeTexture(descriptor: form)
-        return easel?.sheet
+        let sheet = easel?.commands.device.makeTexture(descriptor: form)
+        easel?.sheet = sheet
+        return sheet
     }
 
     private func paint(_ seconds: Double) throws {

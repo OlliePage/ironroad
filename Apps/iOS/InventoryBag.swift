@@ -93,10 +93,11 @@ struct InventoryBag {
 
     // MARK: What is held
 
-    var balance: Int64 { skills.kinetics?.balance ?? 0 }
+    /// Below nothing while the purse is short.
+    var balance: Int64 { skills.kinetics?.standing ?? 0 }
     var items: [OwnedEquipmentItemPayload] { viewModel.inventoryReady ? viewModel.state.items.filter { !$0.isEquipped } : [] }
     var availableIDs: [String] {
-        (balance > 0 || stallIsReachable ? [InventoryArrangement.currencyID] : []) + items.map { $0.id } + bagItems.map { "bag:\($0.itemID.rawValue)" }
+        (balance != 0 || stallIsReachable ? [InventoryArrangement.currencyID] : []) + items.map { $0.id } + bagItems.map { "bag:\($0.itemID.rawValue)" }
             + clueScrolls.bag.entries.map(\.id)
     }
     /// How many things there is no slot for.

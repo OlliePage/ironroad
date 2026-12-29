@@ -95,7 +95,8 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   record: when the app slept, when readings stopped, and what each
   step of saving answered. The player can send that record to somebody; it has no place, distance or heart rate in it. The Watch
   passes its own to the iPhone it belongs to, and it goes no further until the player sends it from there (`WatchTrialRecordSending.swift`).
-  Neither is in a backup.
+  Neither is in a backup. Both go from the device when an account is deleted there, with whatever they hold of anybody
+  else's workouts, because they do not say whose any of it was (`PlayerTraces.swift`).
 - **A lift is in the trial record too** (added 28 December 2026): the time of each set and whether it was logged in the app, on the Lock
   Screen or on the Watch, a set taken back, when each rest and hold began and ended and what said so, a press on the Lock Screen that did
   nothing and why, START, Finish and Discard, and what saving answered. No weight, repetition, exercise or routine is in it
@@ -112,7 +113,8 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   writes one byte, which asks a Concept2 to send four readings a second. The server gets the same as of a run, with `machine` as
   what measured it. The heart rate is shown only when nothing worn gives one, and is not kept. On the device stay the last ten
   machines (`KnownMachines.swift`) and what the last three sent (`MachineRawLogFile.swift`), with the heart rate blanked
-  (`MachineRawLog`) and no name. The player can send those with the trial record: they do hold distances.
+  (`MachineRawLog`) and no name. The player can send those with the trial record: they do hold distances. Both
+  go with a deleted account, as the trial record does.
 - **On the locked iPhone** (added 28 December 2026): while a run goes on, its distance, pace, heart rate and the gap to the ghost
   show on the Lock Screen and in the Dynamic Island, where anybody who can see the iPhone can read them. iOS holds the panel on
   the device and nothing of it is sent (`TrainPanelActivities.swift`). It goes at Finish. The "Lock Screen panel" switch in
@@ -134,7 +136,8 @@ for the player.
   the key opens (`NearbyRelay.swift`).
 - **The key** is made on the iPhone when the switch is turned on. iCloud Keychain brings it to the player's other devices. Each
   player has one of their own, and it is never sent to the server. Turning the switch off deletes it from all of them
-  (`NearbyKey.swift`).
+  (`NearbyKey.swift`), and so does deleting the account, on whichever iPhone or iPad that is done. Signing out leaves it. A
+  device that finds no key has the switch off.
 - **With the switch off,** as it is to begin with, the iPhone does not advertise, the iPad does not look, and neither asks for
   Bluetooth for it. `NearbyRelayTests.swift` and `PadBesideLinkTests.swift` hold them to it. A yes to Bluetooth for a rowing machine
   does not turn it on.
@@ -183,7 +186,7 @@ for the player.
   activity, the distance at every ten seconds (`POST /activities/track`) and one outing, by the Watch's own key, and
   never a place or a heart rate. The seconds in each of five heart zones stay in the run's file on the Watch. They are
   counted by the player's highest and resting heart rates, which the iPhone sends to its own Watch beside the
-  connection (`WatchHeartReference.swift`), and to nobody else.
+  connection (`WatchHeartReference.swift`), and to nobody else. Each keeps them in a file left out of backups.
 
 ### 2. Heart rate
 
@@ -232,8 +235,8 @@ for the player.
 - **Kept:** samples in one iPhone file, left out of backups, with no age limit while the switch is on
   (`RecoveryEnergyPersistence.swift:20,203-206`, `RecoveryEnergyStore.swift:655-714`). For each night that
   counted, the same file keeps the time asleep, when the sleep ended and, if it earned a bonus, the minutes
-  of deep sleep (`SleepRecovery.swift:239-267`). The list of 20 is in the settings of both devices, which a
-  backup can hold (`ConnectionSettings.swift:871,1528`).
+  of deep sleep (`SleepRecovery.swift:239-267`). The list of 20 is in a file of its own on both devices,
+  left out of backups (`BodyFigures`).
 - **Erased:** turning the switch off deletes the samples at once (`RecoveryEnergyStore.swift:180-194`), except in
   [fault 7](#faults-found-for-other-work). What the file keeps for each counted night stays until the app is
   deleted.
@@ -263,7 +266,7 @@ for the player.
 - **Leaves the phone:** the weight, when, whether from Health or typed, and an id
   (`BodyMassPayloads.swift:15-19`, `WebhookRouter.swift:2632`).
 - **Also kept:** the weight in use stays with each scored workout (`ScoringWorkoutProcessor.swift:1049-1054`,
-  `Database.swift:1611-1617`). The iPhone keeps the last figures it loaded, in a file a backup can hold
+  `Database.swift:1611-1617`). The iPhone keeps the last figures it loaded, in a file left out of backups
   (`PhoneBodyMassStore.swift:63`, `ReadSnapshotCache.swift:36-38`), and the server's seven-day average in its
   workout file, which is left out (`CardioAwardPersistence.swift:214-217`, `CardioAwardStore.swift:737-756`).
 
@@ -279,8 +282,8 @@ Added 27 December 2026. Switched off until `IRONROAD_TRAIN_PARTS` names `lift`, 
   workout beside Hevy's in the same tables as entry 7. When Hevy sends its own copy of the same workout, the server
   keeps that copy's id and which lift it repeats (`logged_workout_repeat`), and none of what is in it.
 - **Who else:** nobody. It is never sent to Hevy.
-- **Erased:** removing the workout in the app takes its XP away and leaves both records on the server until the account
-  is erased, which clears both tables (`AccountTableManifest.swift`).
+- **Erased:** deleting the workout in the Log clears both ([deleting one workout](#deleting-one-workout)), and so does
+  erasing the account (`AccountTableManifest.swift`).
 
 ## Routines made in Ironroad
 
@@ -314,13 +317,31 @@ Added 28 December 2026 (`pl-data-deletion`).
   `workout_log` with the id, the time and the title "Workout"; what it won and what it cost in Energy. Deleting every weigh-in
   leaves one row that says so, and lifts of the body are then counted at 80 kg, or at the server's own `BODY_MASS_KG` for `owner`.
 - **Not touched:** what was recorded or made in Ironroad, plans, backups, and files in the webhook archive.
-- **Correcting** a weigh-in is deleting the wrong one and recording it again. One wrong workout is removed in the app, which
-  takes its XP away (entry 7).
+- **Correcting** a weigh-in is deleting the wrong one and recording it again. One wrong workout has [a deletion of its
+  own](#deleting-one-workout).
 - **Whose a workout is.** The app says with every run, ride or row whether it recorded it or read it in Apple Health
   (`activity_record.recorded_here`), and a track says so too. Ironroad's own never go. Where an older app said neither, one
   that arrived in the last 30 days stays, because its track may still be on its way, and the question says how many those
   are. After 30 days it counts as Apple Health's.
 - **Another device's copy** of something deleted is known by its kind and its end time, to within two seconds.
+
+## Deleting one workout
+
+Added 29 December 2026 (`pl-delete-one-workout`). The rule is in [its own page](2026-12-29-deleting-one-workout.md).
+
+- **The player does it,** with Delete in the Log on an iPhone or iPad. The app says first what is lost, which the server
+  finds out by deleting it and undoing that (`SQLiteWorkoutDeletion.swift`).
+- **Deleted:** its name, times, exercises, sets, figures, results and notices, as above; the track of a run, the lift as it was
+  sent, and its outing in the diaries; what it won, and the draws for it.
+- **Kept:** its id, end time and what sort it was (`data_left_out`, and `hevy_workout_left_out` without the sort), so that a
+  phone, Apple Health or Hevy cannot have it counted again; an entry in `workout_log` with the id, the time and the title
+  "Workout"; what it cost in Energy; and, where some of its loot had been used or sold, the price that was taken for it
+  (`kinetics_ledger`).
+- **Hevy's late copy** of a lift logged in Ironroad and since deleted is known by its end time, to within ten minutes, for
+  there are no sets left to compare.
+- **Those hidden before:** until this version Delete only hid a workout and kept all of it. Nothing removes those by itself.
+  Settings says how many there are, with a button that deletes them.
+- **An older app** still calls the old address (`DELETE /workouts/<id>`), which still hides.
 
 ## Exercises made in Ironroad
 
@@ -368,8 +389,7 @@ Added 28 December 2026. Under the same switch as lifts typed in Ironroad.
   the id and end time of each workout left out (`hevy_workout_left_out`), so that it stays out afterwards. Erasing the account
   clears both (`SQLiteWorkoutSourceStore.swift`, `AccountTableManifest.swift`).
 - **Who else:** Apple sees titles in notifications (entry 18).
-- **Erased:** removing a workout in the app takes its XP away, but its details stay on the server until the
-  account is erased (`WebhookRouter.swift:388`, `SQLiteWorkoutReingestion.swift:104-115`).
+- **Erased:** deleting a workout in the Log takes its details with it ([deleting one workout](#deleting-one-workout)).
 - **A message from Hevy that cannot be read** is saved whole in a separate folder, which `account-erase`
   does not reach (`WebhookIngestService.swift:101-128`, `RawBodyArchive.swift:85-111`). These messages say that a
   workout has finished and give its id, not what was in it. The runbook keeps one until 30 days after the
@@ -476,8 +496,8 @@ Added 28 December 2026. Under the same switch as lifts typed in Ironroad.
   visitors (`RandomEventPayloads.swift:120`). At night a silent one carries ids and no words
   (`APNsPushProvider.swift:205-216`).
 - **Kept:** Apple may hold one it cannot deliver for up to 24 hours (`APNsPushProvider.swift:106`). The
-  server keeps a record of each (`Database.swift:886-939`). The iPhone keeps a history, in files a backup
-  can hold (`PhoneNotificationArchive.swift:11-22`).
+  server keeps a record of each (`Database.swift:886-939`). The iPhone keeps a history, in files left out
+  of backups (`PhoneNotificationArchive.swift:11-22`).
 
 ### 19. Logs
 
@@ -529,19 +549,27 @@ stays on the player's own devices.
 
 ## What an iPhone backup can hold
 
-- **Left out** (`isExcludedFromBackup`): the files for workouts, Energy and sleep, weigh-in sync, mindful
-  minutes, diaries, outings and visitors (`CardioAwardPersistence.swift:435`,
-  `RecoveryEnergyPersistence.swift:205`, `BodyMassHealthSyncPersistence.swift:206`,
-  `PrayerAwardPersistence.swift:177`, `PhoneDiaryPersistence.swift:56`, `PhoneDiaryOutingLedger.swift:77`,
-  `PhoneRandomEventPersistence.swift:94`). Apple calls this guidance to the system, not a guarantee.
-- **Can be in it:** saved copies of server answers, including workout history and weight
-  (`ReadSnapshotCache.swift:36-38,73-74`), weights not yet sent (`PhoneBodyMassIntentPersistence.swift:34-35`),
-  notification history (`PhoneNotificationArchive.swift:21-22`), opened results
-  (`PhoneOutcomeReceiptPersistence.swift:40-41`), unfinished mixes and lamps
-  (`ItemMixIntentStorage.swift:9-10`, `PhoneLampSpendBook.swift:18-19`) and the settings, which hold the
-  last 20 Energy changes. Since 29 December 2026 also a copy of each finished workout that has not been sent
-  (`LiveWorkoutFiles`, `Train/ToSend`), so that a new iPhone can send it: its sets, times, distance, pace and watts,
-  with no heart rate, no route and no weight. It goes once the server has the workout.
+`BackupListTests` names every place the apps write to, in a backup or not, and why. A new file or setting fails it until
+somebody has said which it is. An iPhone's backup has its Watch in it too.
+
+- **Left out** (`isExcludedFromBackup`, which Apple calls guidance to the system and not a guarantee): everything that
+  came from Apple Health or says something of the player's body. The files for workouts, routes, Energy and sleep,
+  weigh-in sync, mindful minutes, diaries, outings and visitors always were. Since 29 December 2026
+  (`sh-health-not-in-backup`, `OutOfBackups`) so are the saved copies of server answers, weights not yet sent, notification
+  history, past runs with their tracks, what a gym machine sent and the widget's picture. Three things left the
+  settings, which no app can keep out of a backup, for a file that is left out (`BodyFigures`): the last 20 Energy
+  changes, the highest and resting heart rate, and how far each gym machine had counted. What older builds left is
+  marked or moved at the next launch, and goes with the next backup.
+- **In it:** opened results, by id (`PhoneOutcomeReceiptPersistence`), a mix, a lamp and a purchase that nobody has
+  answered (`ItemMixIntentStorage`, `PhoneLampSpendBook`, `PhoneShopStore`), the game's maps (`RegionDocumentFiles`), and
+  the settings: switches, how pages are shown, how the next workout is set up, pets, levels and the road.
+- **In it on purpose:** a copy of each finished workout that has not been sent (`LiveWorkoutFiles`, `Train/ToSend`), so that a
+  new iPhone can send it: its sets, times, distance, pace and watts, with no heart rate, no route and no weight. It
+  goes once the server has the workout, and its track if it is a run.
+- **What a new iPhone is without:** the workout in hand, a run that had not been given to Apple Health yet, a route that
+  Health did not take, a weight typed with no signal, and read notices. The rest is asked of the server or of Health.
+- **Not known:** where iOS keeps the last message between an iPhone and its Watch, which carries the Energy changes and
+  the heart rates.
 
 ## Who receives it
 
@@ -766,12 +794,14 @@ Swift, `project.yml` and the app spec were out of bounds for the audit, so these
    player's, with the line that covers it. That page ends with a link to the whole policy, on iPhone and iPad and in the
    welcome, once the policy's address is in `project.yml`. Until then no link is drawn (`PrivacyCopy.policy`).
 5. **One set of keys opens everything**, so nobody else can join until sign-in is built.
-6. **Weight and workout history can reach iCloud** in a device backup. Apple's guideline 5.1.3(ii) says apps
-   may not store personal health information there. Leaving `Ironroad/ReadSnapshots`, `BodyMassIntents` and
-   `NotificationHistory` out of backups, and moving the Energy list out of the settings, would settle it.
+6. *Fixed, 29 December 2026 (`sh-health-not-in-backup`), and not released yet.* **Weight and workout history could
+   reach iCloud** in a device backup. Apple's guideline 5.1.3(ii) says apps may not store personal health information
+   there. The heart rates for the zones were in the settings too, which this audit had missed. See
+   [what a backup can hold](#what-an-iphone-backup-can-hold).
 7. **A damaged Energy file is set aside and never deleted** (`RecoveryEnergyPersistence.swift:178-187`).
    Any sleep samples in it survive turning Sleep recovery off.
-8. **Removing a workout only hides it** on the server (entry 7). The app should say so, or delete it. Deleting all that
+8. *Fixed (`pl-delete-one-workout`), and not released yet; see [deleting one workout](#deleting-one-workout).* **Removing a
+   workout only hid it** on the server (entry 7). Deleting all that
    came from Hevy or Apple Health clears the hidden ones too.
 9. *Fixed (`pl-hevy-per-user`).* **Hevy's error replies went into the logs and the database** as they came, up to
    1,024 characters. Now only the kind of error and how long the reply was (`HevyError.swift`).

@@ -503,7 +503,9 @@ final class ConnectionSettings: NSObject, ObservableObject {
         static let contextNotificationWriteKey = "notificationWriteKey"
         static let connectivityGeneration = "ironroad.connectivityGeneration.v1"
         static let contextConnectivityGeneration = "connectivityGeneration"
-        static let recoveryEnergySnapshot = "ironroad.recoveryEnergySnapshot"
+        // Where older builds kept what is in `BodyFigures` now.
+        static let olderEnergySnapshot = "ironroad.recoveryEnergySnapshot"
+        static let olderMachines = "ironroad.train.machines"
         static let contextAccountTag = "accountTag"
         static let contextDeletedPlayer = "deletedPlayer"
         static let contextRecoveryEnergySnapshot = "recoveryEnergySnapshot"
@@ -672,6 +674,12 @@ final class ConnectionSettings: NSObject, ObservableObject {
     private let keychainItems: KeychainItems?
     /// Where every player's files are.
     private let playersFolder: URL
+    /// What would be a setting, were it not of the player's body: no backup has it.
+    private let bodyFigures: BodyFigures
+    #if os(iOS)
+        /// The key each player's iPhone and iPad share for the heart rate (`NearbyHeart`).
+        var nearbyKeys = NearbyKeys.keychain
+    #endif
     /// The keys that shipped inside this build, if any. Injected rather than
     /// read statically so a test can supply its own, and so the preview
     /// profile can be handed none: a UI test must see an unconfigured phone
@@ -700,7 +708,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         phoneProfileLoader: (() -> KeychainDataLoadResult)? = nil,
         phoneProfileWriter: ((Data) -> OSStatus)? = nil,
         keychainItems: KeychainItems? = nil,
-        playersFolder: URL = PlayerTraces.folder,
+        playersFolder: URL? = nil,
         phoneSyncRetryDelay: @escaping @Sendable () async throws -> Void = {
             try await Task.sleep(for: .seconds(3))
         }
@@ -713,7 +721,15 @@ final class ConnectionSettings: NSObject, ObservableObject {
         self.watchProfileLoader = loadWatchProfile
         self.phoneProfileWriter = phoneProfileWriter
         self.keychainItems = keychainItems
+        let playersFolder = playersFolder ?? Self.folder(beside: defaults)
         self.playersFolder = playersFolder
+        let bodyFigures = BodyFigures(folder: playersFolder)
+        self.bodyFigures = bodyFigures
+        if loadsStoredValues {
+            OutOfBackups.leaveOutOlderFolders(in: playersFolder)
+            bodyFigures.takeOver(from: defaults, names: [Keys.olderEnergySnapshot: BodyFigures.energy, Keys.olderMachines: BodyFigures.machines],
+                                 heartOf: Self.olderHeartKey(""))
+        }
         self.phoneSyncRetryDelay = phoneSyncRetryDelay
         let legacyServerURLString = loadsStoredValues
             ? defaults.string(forKey: Keys.serverURL) ?? ""
@@ -999,7 +1015,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         #endif
 
         let storedEnergySnapshot: RecoveryEnergyDeviceSnapshot? = loadsStoredValues
-            ? defaults.data(forKey: Keys.recoveryEnergySnapshot).flatMap {
+            ? bodyFigures.data(BodyFigures.energy).flatMap {
                 data -> RecoveryEnergyDeviceSnapshot? in
                 if hasStoredConnectionProfile || acceptsLegacySnapshot,
                    let scoped = try? JSONDecoder().decode(
@@ -1021,8 +1037,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
             : nil
         if loadsStoredValues,
            storedEnergySnapshot == nil,
-           defaults.object(forKey: Keys.recoveryEnergySnapshot) != nil {
-            defaults.removeObject(forKey: Keys.recoveryEnergySnapshot)
+           bodyFigures.data(BodyFigures.energy) != nil {
+            bodyFigures.remove(BodyFigures.energy)
         }
         #if os(iOS)
             if migratedLegacyPhoneProfile {
@@ -1035,7 +1051,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
                     snapshot: storedEnergySnapshot ?? .initial()
                 )
                 if let data = try? JSONEncoder().encode(migratedSnapshot) {
-                    defaults.set(data, forKey: Keys.recoveryEnergySnapshot)
+                    bodyFigures.set(data, BodyFigures.energy)
                 }
             }
         #endif
@@ -1274,7 +1290,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
                 snapshot: snapshot
             )
             if let data = try? JSONEncoder().encode(scoped) {
-                defaults.set(data, forKey: Keys.recoveryEnergySnapshot)
+                bodyFigures.set(data, BodyFigures.energy)
             }
             sendConfigurationToWatch()
         #endif
@@ -1282,18 +1298,19 @@ final class ConnectionSettings: NSObject, ObservableObject {
 
     // MARK: - The heart's own figures, for the zones on the Watch
 
-    private static func heartKey(_ scope: String) -> String { "ironroad.heartReference." + scope }
+    /// Where older builds kept them. They are in `BodyFigures` now.
+    private static func olderHeartKey(_ scope: String) -> String { "ironroad.heartReference." + scope }
 
     /// The iPhone tells its Watch, and nobody else. With no highest rate known there is nothing to tell.
     func publishHeartReference(_ reference: WatchHeartReference?) {
         #if os(iOS)
-            guard let changed = reference?.change(from: heartReference(in: savedAccountScope), at: Date()) else { return }
-            defaults.set(changed.data, forKey: Self.heartKey(savedAccountScope))
+            guard let changed = reference?.change(from: heartReference(in: savedAccountScope), at: Date()), let data = changed.data else { return }
+            bodyFigures.set(data, BodyFigures.heart(of: savedAccountScope))
             sendConfigurationToWatch()
         #endif
     }
 
-    private func heartReference(in scope: String) -> WatchHeartReference? { .parse(defaults.data(forKey: Self.heartKey(scope))) }
+    private func heartReference(in scope: String) -> WatchHeartReference? { .parse(bodyFigures.data(BodyFigures.heart(of: scope))) }
 
     /// As the iPhone last sent it for this player.
     var heartReference: WatchHeartReference? { heartReference(in: savedAccountScope) }
@@ -1640,7 +1657,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
             nextConnectivityGeneration,
             forKey: Keys.connectivityGeneration
         )
-        defaults.set(scopedSnapshotData, forKey: Keys.recoveryEnergySnapshot)
+        bodyFigures.set(scopedSnapshotData, BodyFigures.energy)
         persistedServerURLString = urlString
         persistedReadKey = key
         persistedAppWriteKey = writeKey
@@ -1682,8 +1699,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
                     storeInventoryTransfer(inventory)
                 }
                 // These can change with nothing else, and an iPhone with no bag to send still has them.
-                if let heart = transfer.heart, heart.isNewer(than: heartReference) {
-                    defaults.set(heart.data, forKey: Self.heartKey(savedAccountScope))
+                if let heart = transfer.heart, heart.isNewer(than: heartReference), let data = heart.data {
+                    bodyFigures.set(data, BodyFigures.heart(of: savedAccountScope))
                 }
                 if let medals = transfer.medals, medals.isNewer(than: medalSwitches) {
                     defaults.set(medals.data, forKey: Self.medalsKey(savedAccountScope))
@@ -1843,7 +1860,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
             switch watchProfileLoader(!defaults.bool(forKey: Keys.watchConnectionProfileMigrationComplete)) {
             case .found(let data):
                 if let profile = try? JSONDecoder().decode(WatchNotificationConnectionProfile.self, from: data), profile.isValid {
-                    let scoped = defaults.data(forKey: Keys.recoveryEnergySnapshot).flatMap {
+                    let scoped = bodyFigures.data(BodyFigures.energy).flatMap {
                         try? JSONDecoder().decode(ScopedRecoveryEnergySnapshot.self, from: $0)
                     }
                     let snapshot = scoped.flatMap {
@@ -1896,7 +1913,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
                 let scoped = ScopedRecoveryEnergySnapshot(connectivityGeneration: profile.connectivityGeneration,
                                                           snapshot: ownership.snapshot)
                 if let data = try? JSONEncoder().encode(scoped) {
-                    defaults.set(data, forKey: Keys.recoveryEnergySnapshot)
+                    bodyFigures.set(data, BodyFigures.energy)
                 }
                 recoveryEnergySnapshot = ownership.snapshot
             }
@@ -1966,8 +1983,10 @@ final class ConnectionSettings: NSObject, ObservableObject {
             }
             guard savedAccountScope != scope else { return }
             lastPlayers[server] = nil
+            defaults.set(scope, forKey: Keys.deletedPlayer)
             startClean(after: [scope])
-            clearLeftPlayers(keepingUnsentWorkouts: false)
+            stopSendingTrialRecord()
+            clearLeftPlayers(isDeletion: true)
         }
     #endif
 
@@ -2006,19 +2025,40 @@ final class ConnectionSettings: NSObject, ObservableObject {
         }
     }
 
-    /// - Parameter keepingUnsentWorkouts: A Watch has nowhere to ask first.
-    private func clearLeftPlayers(isLaunch: Bool = false, keepingUnsentWorkouts: Bool = ConnectionSettings.isWatch) {
+    /// A Watch has nowhere to ask first, so it keeps what a player has not sent,
+    /// unless their account is deleted: then there is nobody to send it for.
+    /// Two things go only with a deleted account, here and once more at the next
+    /// launch: what names nobody, and the key that an iPhone and an iPad share.
+    private func clearLeftPlayers(isLaunch: Bool = false, isDeletion: Bool = false) {
         guard !playersToClear.isEmpty else { return }
         if !isLaunch {
             // These are kept for whoever plays here, and by now that is somebody new.
             defaults.removeObject(forKey: PlayerTraces.anyPlayersWalk)
             URLCache.shared.removeAllCachedResponses()
         }
-        let traces = PlayerTraces(folder: playersFolder, defaults: defaults)
+        let traces = PlayerTraces(folder: playersFolder, defaults: defaults), deleted = defaults.string(forKey: Keys.deletedPlayer)
         for scope in playersToClear where scope != savedAccountScope {
-            let isClear = traces.clear(scope, keepingUnsentWorkouts: keepingUnsentWorkouts)
+            let isDeleted = scope == deleted
+            let isClear = traces.clear(scope, keepingUnsent: Self.isWatch && !isDeleted,
+                                       withUnnamed: isDeleted && (isDeletion || isLaunch))
+            #if os(iOS)
+                // iCloud takes it off their other devices as well, so it stays for a player who only makes way.
+                if isDeleted { nearbyKeys.delete(scope) }
+            #endif
             if isClear, isLaunch { playersToClear.removeAll { $0 == scope } }
         }
+        bodyFigures.readAgain()
+    }
+
+    /// The app's own folder goes with the app's own settings. Any others are a
+    /// test's or a review's and have a folder to themselves, or what one of them
+    /// left there would be read by the next.
+    private static func folder(beside defaults: UserDefaults) -> URL {
+        guard defaults !== UserDefaults.standard else { return PlayerTraces.folder }
+        let place = "playersFolder"
+        let name = defaults.string(forKey: place) ?? UUID().uuidString
+        defaults.set(name, forKey: place)
+        return FileManager.default.temporaryDirectory.appendingPathComponent("Ironroad-" + name, isDirectory: true)
     }
 
     #if os(watchOS)
@@ -2507,8 +2547,16 @@ extension ConnectionSettings: WCSessionDelegate {
     #if os(iOS)
         /// The file is gone as soon as this returns.
         nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
-            guard file.metadata?[Self.trialRecordKey] != nil else { return }
+            guard Self.takesTrialRecord(file.metadata, deletedPlayer: UserDefaults.standard.string(forKey: Keys.deletedPlayer)) else { return }
             TrialRecordFile.keep(fromTheWatch: file.fileURL)
+        }
+
+        /// One that the Watch sent before its player's account was deleted may
+        /// arrive after. A Watch with an older app does not say whose it is.
+        nonisolated static func takesTrialRecord(_ metadata: [String: Any]?, deletedPlayer: String?) -> Bool {
+            guard let sender = metadata?[trialRecordKey] else { return false }
+            guard let mark = sender as? String, let deletedPlayer else { return true }
+            return mark != BesideState.mark(of: deletedPlayer)
         }
 
         nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
@@ -2795,7 +2843,7 @@ extension ConnectionSettings {
             players[world.id] = ""
             _ = store(players, account: Keys.signedInPlayersKeychainAccount)
         }
-        clearLeftPlayers()
+        clearLeftPlayers(isDeletion: true)
         return true
     }
 
@@ -2832,7 +2880,7 @@ extension ConnectionSettings {
         signInHasEnded = false
         defaults.set("", forKey: Keys.serverURL)
         defaults.set(generation, forKey: Keys.connectivityGeneration)
-        defaults.set(scopedEnergy, forKey: Keys.recoveryEnergySnapshot)
+        bodyFigures.set(scopedEnergy, BodyFigures.energy)
         persistenceErrorMessage = nil
         configurationVersion &+= 1
         sendConfigurationToWatch()

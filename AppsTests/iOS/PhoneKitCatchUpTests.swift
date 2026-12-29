@@ -99,6 +99,7 @@ struct PhoneKitCatchUpTests {
     }
 
     @Test("The app itself reads again for the page it has open, and for no other",
+          .notBeforeARelease("draws the whole app three times; the fast tests here say when it reads again"),
           arguments: [ShellDestination.inventory, .wornEquipment, .home])
     func theShellSaysWhichPageIsOpen(page: ShellDestination) async throws {
         let fixture = try WorkoutRefreshFixture()
@@ -121,13 +122,15 @@ struct PhoneKitCatchUpTests {
         defer { host.close() }
         try await fixture.clock.waitForSleeps(1)
         // Opening the app reads the gear whatever page is open.
+        try await equipmentAPI.waitForCalls(1)
         try await Task.sleep(for: .seconds(1))
-        let atFirst = await equipmentAPI.calls
+        let expected = await equipmentAPI.calls + (page == .home ? 0 : 1)
 
         await fixture.clock.advance()
         try await fixture.clock.waitForSleeps(2)
+        try await equipmentAPI.waitForCalls(expected)
         try await Task.sleep(for: .seconds(1))
-        #expect(await equipmentAPI.calls == atFirst + (page == .home ? 0 : 1))
+        #expect(await equipmentAPI.calls == expected)
     }
 }
 
