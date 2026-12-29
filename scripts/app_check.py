@@ -17,6 +17,10 @@ opens the app on an iPad as well.
 IRONROAD_APP_CHECK_BUILD names another folder for the compiled apps. On the Mac with
 the 1 TB drive they go to INTERNAL_BUILD without being asked (see TESTS_HANG_ON). The
 folder may be deleted between releases; the next one then compiles everything again.
+
+IRONROAD_APP_CHECK_FOLLOWS names the folder of a release run that stopped, when this is its
+second try: what that run showed, and nothing has touched since, is left out. See
+app_check_follows.py. Without it every test runs.
 """
 
 import argparse
@@ -29,6 +33,7 @@ import subprocess
 import sys
 import time
 
+import app_check_follows
 from slow_mac import time_limit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,7 +45,7 @@ PAD_NAME = 'Ironroad release check iPad'
 PAD_MODEL = 'iPad Pro 11-inch (M5)'
 # What the operator can set. A release hands these on to this check alone.
 SETTINGS = ('IRONROAD_PHONE_SIMULATOR', 'IRONROAD_WATCH_SIMULATOR', 'IRONROAD_PAD_SIMULATOR',
-            'IRONROAD_APP_CHECK_BUILD', 'IRONROAD_SLOW_MAC')
+            'IRONROAD_APP_CHECK_BUILD', 'IRONROAD_SLOW_MAC', app_check_follows.SETTING)
 # For one simulator to start or answer. A hot Mac runs at a fifth of its speed or less.
 SIMULATOR_SECONDS = 600
 # On the Mac with this drive, an app that a test starts hangs when it opens a file on it.
@@ -199,19 +204,24 @@ def main(argv=None):
         check_room(apps, MINIMUM_FREE_AGAIN if (apps / 'Build').exists() else MINIMUM_FREE, 'the compiled apps')
         phone, watch, *pads = simulators(full=options.full)
         pad = pads[0] if pads else None
+        # Before this run's results take the place of an earlier try's: a resumed run may follow itself.
+        follows = None if options.full else app_check_follows.plan(
+            os.environ.get(app_check_follows.SETTING), ROOT, SCREENS)
         output = fresh_output(options.output)
+        app_check_follows.keep_record(output, follows)
+        left_out = (follows or {}).get('leftOut', {})
         failed = []
         for name, command in commands(phone, watch, output, pad=pad, full=options.full,
                                       package_cache=options.package_cache, build=Path(build) if build else None):
+            command = app_check_follows.without(command, left_out.get(name, ()))
             started = time.monotonic()
             with running({'iPhone': phone, 'iPad': pad}.get(name, watch)):
                 code = subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL).returncode
             minutes = (time.monotonic() - started) / 60
             print(f'App check, {name}: {"passed" if code == 0 else "FAILED"} in {minutes:.1f} minutes.', flush=True)
             if code:
+                # The next device is still tested, so that one try names every fault.
                 failed.append(name)
-                if not options.full:
-                    break
         if failed:
             raise AppCheckError(f'{", ".join(failed)} tests failed. Results: {output}')
         return 0

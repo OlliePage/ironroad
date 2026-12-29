@@ -202,11 +202,30 @@ class RunTests(unittest.TestCase):
         self.assertEqual(self.run_check([0, 65]), (1, 2))
         self.assertEqual(self.started, ['P', 'W', 'P', 'W'])
 
-    def test_a_release_stops_at_the_first_failure_and_the_full_run_carries_on(self):
-        self.assertEqual(self.run_check([65]), (1, 1))
+    def test_one_try_names_the_faults_of_every_device(self):
+        # Version 57 was stopped at the iPhone, and nobody knew how the Watch would have done.
+        with contextlib.redirect_stderr(io.StringIO()) as said:
+            self.assertEqual(self.run_check([65, 65]), (1, 2))
+        self.assertIn('iPhone, Watch tests failed', said.getvalue())
+        self.assertEqual(self.started, ['P', 'W'])
         self.started.clear()
         self.assertEqual(self.run_check([65, 0, 0, 0], '--full'), (1, 4))
         self.assertEqual(self.started, ['P', 'T', 'W', 'W'])
+
+    def test_a_second_try_leaves_out_what_the_first_showed_and_a_full_run_never_does(self):
+        asked = []
+        def plan(named, root, journeys):
+            asked.append((named, journeys))
+            return {'leftOut': {'Watch': ['IronroadWatchTests/One']}} if named else None
+        ran = []
+        with patch.object(app_check.app_check_follows, 'plan', plan), \
+                patch.object(app_check.app_check_follows, 'without', side_effect=lambda command, names: ran.append(list(names)) or command):
+            self.assertEqual(self.run_check([0, 0]), (0, 2))
+            os.environ[app_check.app_check_follows.SETTING] = '/runs/one'
+            self.assertEqual(self.run_check([0, 0]), (0, 2))
+            self.assertEqual(self.run_check([0, 0, 0, 0], '--full'), (0, 4))
+        self.assertEqual(asked, [(None, app_check.SCREENS), ('/runs/one', app_check.SCREENS)])
+        self.assertEqual(ran, [[], [], [], ['IronroadWatchTests/One'], [], [], [], []])
 
     def test_the_folder_for_the_apps_comes_from_the_environment(self):
         used = []
