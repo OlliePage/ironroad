@@ -113,9 +113,9 @@ public enum RandomEventLampGrade: Int, Sendable, Equatable, Codable, CaseIterabl
 /// shapes it may set, where its attempts are judged, and the cosmetic it
 /// carries. `arrivalLine` is flavour for the arrival notification and the
 /// card; `farewellLine` is its counterpart for an unfinished departure
-/// (Ollie, 2026-09-24: departure stops being silent — decision 20's "no
-/// failure notice" still holds, but the visitor now says goodbye). Both are
-/// instruction-tier copy and are scanned as such.
+/// (Ollie, 2026-09-24: departure stops being silent). What was missed is said
+/// beside it, and the visit is kept as failed. Both are instruction-tier copy
+/// and are scanned as such.
 public struct RandomEventVisitor: Sendable, Equatable, Identifiable {
     public let id: RandomEventVisitorID
     public let name: String

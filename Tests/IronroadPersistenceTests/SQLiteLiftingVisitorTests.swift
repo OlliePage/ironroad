@@ -224,6 +224,40 @@ struct SQLiteLiftingVisitorTests {
             .events(at: Self.day(2), for: UserID("other")).active == nil)
     }
 
+    @Test("A challenge not met is kept as failed with the best that was done, and one met late moves to met")
+    func theTally() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteRandomEventStore(database: database, liftingVisitorsEnabled: true)
+        func record(onDay days: Double) async throws -> RandomEventVisitorRecord? {
+            try await store.events(at: Self.day(days), for: .owner).records?.first
+        }
+        try await Self.commit(database, Self.workout("w0", Self.lifts(.chest, count: 30), endingAt: Self.day(0)))
+        let asked = try Self.frozen(try #require(try await Self.events(database).first)).params
+        #expect(try await record(onDay: 13) == nil)
+        let untouched = try #require(try await record(onDay: 15))
+        #expect(untouched.failed == 1 && untouched.visits.first?.reached == 0)
+
+        // Scored while the visitors were switched off: something was done, and nobody looked.
+        try await Self.commit(database, Self.workout("unseen", Self.lifts(.chest, count: 1), endingAt: Self.day(1)), enabled: false)
+        let unknown = try #require(try await record(onDay: 15))
+        #expect(unknown.failed == 1 && unknown.visits.first?.reached == nil)
+
+        for (day, count) in [(2.0, 2), (3.0, 1)] {
+            try await Self.commit(database, Self.workout("day\(day)", Self.lifts(.chest, count: count), endingAt: Self.day(day)))
+        }
+        let failed = try #require(try await record(onDay: 15))
+        #expect(failed.visitorID == .quarryman && failed.met == 0 && failed.failed == 1)
+        let kept = try #require(failed.visits.first)
+        #expect(!kept.isMet && kept.reached == 2 && kept.params == asked && kept.endedAt == Self.day(14))
+        #expect(try await store.events(at: Self.day(15), for: .owner).departed.first?.progress == 2)
+
+        try await Self.commit(database, Self.workout("late", Self.lifts(.chest, count: 30), endingAt: Self.day(13)),
+                              deliveredAt: Self.day(16))
+        let met = try #require(try await record(onDay: 16))
+        #expect(met.met == 1 && met.failed == 0 && met.visits.first?.reached == 30)
+        #expect(try await SQLiteRandomEventStore(database: database).events(at: Self.day(16), for: .owner).records == [])
+    }
+
     // MARK: - Arrival
 
     @Test("A scored workout summons a lifting visitor: one live at a time, five days between arrivals")

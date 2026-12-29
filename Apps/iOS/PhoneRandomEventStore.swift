@@ -319,40 +319,56 @@ final class PhoneRandomEventStore: ObservableObject {
                 if !(try await retrySavedProof(eventID: eventID, scope: scope)) { proofRetryPending = true }
                 guard permits(scope) else { return }
             }
-            guard let latest = payload, let event = latest.active, latest.shows(event.visitorID),
-                  RandomEventVisitors.visitor(for: event.visitorID).path == .deviceHealth, event.completedAt == nil
-            else {
-                errorMessage = proofRetryPending ? "An outing is waiting for the server. Other visits can continue." : nil
-                return
+            for event in visitsToJudge() {
+                if !(try await judge(event, scope: scope)) { proofRetryPending = true }
+                guard permits(scope) else { return }
             }
-            let evidence = try await judged(event)
-            guard permits(scope) else { return }
-            var candidate = document
-            let id = String(event.id)
-            var presentation = candidate.presentations[id] ?? .init()
-            // The saved outing gives way only to a better one.
-            func standing(_ awardID: String) -> Int { self.standing(of: awardID, for: event.visitorID).rawValue }
-            for entry in evidence {
-                guard candidate.rejectedProofs?.values.contains(where: {
-                    $0.proof.request.awardID == entry.awardID
-                }) != true else { continue }
-                presentation.bestMetres = max(presentation.bestMetres, entry.best)
-                if entry.satisfied,
-                   candidate.proofs[id].map({ standing($0.request.awardID) < standing(entry.awardID) }) ?? true {
-                    candidate.proofs[id] = try .init(eventID: event.id, request: .init(
-                        awardID: entry.awardID, startedAt: entry.start, endedAt: entry.end), visitorID: event.visitorID)
-                }
-            }
-            candidate.presentations[id] = presentation
-            try await commit(candidate, scope: scope)
-            publish()
-            if !(try await retrySavedProof(eventID: event.id, scope: scope)) { proofRetryPending = true }
             errorMessage = proofRetryPending ? "An outing is waiting for the server. Other visits can continue." : nil
         } catch {
             guard permits(scope) else { return }
             errorMessage = "The visitor couldn’t refresh. Check the connection and try again."
             publish()
         }
+    }
+
+    /// The visitor who is here, and any who left since this phone last looked.
+    /// What was done on their last days is judged now, or a challenge that was
+    /// met would be kept as failed.
+    private func visitsToJudge() -> [RandomEventPayload] {
+        guard let payload else { return [] }
+        let instant = payload.serverNow ?? now()
+        let gone = payload.departed.filter { RandomEventFarewellPolicy.shouldPresent($0, at: instant, seen: [:]) }
+        return ([payload.active].compactMap { $0 } + gone).filter {
+            $0.completedAt == nil && payload.shows($0.visitorID)
+                && RandomEventVisitors.visitor(for: $0.visitorID).path == .deviceHealth
+        }
+    }
+
+    /// Keeps the best outing for this visitor and claims with it when it is
+    /// enough. False while the claim waits for the server.
+    private func judge(_ event: RandomEventPayload, scope: String) async throws -> Bool {
+        let evidence = try await judged(event)
+        guard permits(scope) else { return true }
+        var candidate = document
+        let id = String(event.id)
+        var presentation = candidate.presentations[id] ?? .init()
+        // The saved outing gives way only to a better one.
+        func standing(_ awardID: String) -> Int { self.standing(of: awardID, for: event.visitorID).rawValue }
+        for entry in evidence {
+            guard candidate.rejectedProofs?.values.contains(where: {
+                $0.proof.request.awardID == entry.awardID
+            }) != true else { continue }
+            presentation.bestMetres = max(presentation.bestMetres, entry.best)
+            if entry.satisfied,
+               candidate.proofs[id].map({ standing($0.request.awardID) < standing(entry.awardID) }) ?? true {
+                candidate.proofs[id] = try .init(eventID: event.id, request: .init(
+                    awardID: entry.awardID, startedAt: entry.start, endedAt: entry.end), visitorID: event.visitorID)
+            }
+        }
+        candidate.presentations[id] = presentation
+        try await commit(candidate, scope: scope)
+        publish()
+        return try await retrySavedProof(eventID: event.id, scope: scope)
     }
 
     /// One outing or sitting since a visitor arrived, judged on this phone.

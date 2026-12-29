@@ -25,7 +25,7 @@ never takes over an achievement page; accepting its challenge opens Visitors.
 
 A granted reward remains available until its presentation finishes, even after
 the original deadline. An unfinished departure shows the visitor's existing
-farewell line once, without a failure notice or departure push. Returning leaves
+farewell line once and what was missed, without a departure push. Returning leaves
 the permanent board bare. A later authoritative completion still opens its
 reward: a farewell acknowledgement never consumes a reward receipt. The phone
 remembers recent departure ids per server/account, for seven days after departure
@@ -92,9 +92,8 @@ the server keeps is under "Departure" below; this is what the player sees.
 - **(a) Accept the design as written?** Yes, with the changes below.
 - **(b) Departure.** A visitor still leaves after 14 days with no completion,
   but no longer silently: it says a short farewell, in its own voice, once.
-  "No failure notice, no streak" (decision 20's reasoning for scrolls) still
-  holds — nothing here scores a loss — but *invisible* was one silence too
-  many. See "Departure" below. No push notification for a departure
+  A challenge that was not met is a loss, kept and shown (29 December 2026).
+  See "Departure" below. No push notification for a departure
   [ASSUMPTION]: the arrival gets one because it is the one moment the player
   needs to be told to go and look; a departure is discovered wherever the
   visit already lives.
@@ -172,12 +171,18 @@ lamp with a chance of its own cosmetic. Nothing is ticked by hand.
    clue scroll pays into. The lamp's XP is *granted* XP on the earned/granted
    ledger when spent, so the neglect bonus and pet curve stay honest.
 7. **Departure.** After `windowDays` **14** with no completion the visitor
-   leaves. Decision 20 removed clue scrolls' expiry because a calendar
-   deadline manufactured small failures; a visitor is different in kind, an
-   opportunity rather than a resource, and that reasoning still holds — no
-   failure notice, no record against the player, no streak broken. Ollie,
-   2026-09-24: what changes is the *silence*, not the forgiveness. A visitor
-   that leaves unfinished now says a short farewell, in its own voice, once
+   leaves, and the challenge is **failed**. The visit is kept and shown as
+   failed, with what was asked and the best that was done, and each visitor has
+   a tally: "Met 2 of 5" (29 December 2026). An earlier edition said "no failure
+   notice, no record against the player"; that was an agent's reading. Ollie said
+   only that the visitor leaves after 14 days and bids farewell till next time.
+   The goodbye stays, and says what was missed: "You swam 600 m of 1,500."
+   `GET /events` answers with the tally in `records`, worked out from the visits
+   already kept: nothing new is stored. The best attempt is the best single one
+   inside the visit. It is 0 only when nothing was done, and left out when
+   something was done and its size was never sent. A visit that is met late (see
+   below) moves from failed to met. The farewell is short, in the visitor's own
+   voice, and said once
    — `RandomEventVisitor.farewellLine`, the arrival line's counterpart,
    e.g. "The roadwarden moves on. Till next time." A visit past `departsAt`
    with no completion is exposed wherever a visit is exposed: the departure
