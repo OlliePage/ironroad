@@ -50,8 +50,15 @@ public struct SkillTotals: Sendable, Equatable {
     /// faded. The number the rules use: which gear may be worn, and how far
     /// muscle memory pays double. It is not the best level the skill has
     /// stood at, which can be lower (fade from 49, then earn enough to have
-    /// reached 50). Words name that one, `HeadlineNumbers.BestsHeld`.
+    /// reached 50) or higher (the double XP is outside it, and a weekend, a
+    /// comeback, a drink and Energy all multiply that too). Words name that
+    /// one, `HeadlineNumbers.BestsHeld`.
     public var peakLevel: Int { Self.level(forTotal: earned + granted) }
+
+    /// Whether it has ever lost XP. One that has not only ever rose, so it
+    /// stands at its best and its records need no reading to say so. That holds
+    /// whatever XP is multiplied by; `level < peakLevel` does not.
+    public var hasFaded: Bool { decayed > 0 }
 
     /// The level `earned` alone reaches: no lamps, no decay, no muscle-memory
     /// bonus. What the neglect bonus compares.

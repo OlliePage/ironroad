@@ -198,11 +198,11 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
             .init(skill: before.skill, totalXPBefore: before.total, totalXPAfter: after.total,
                   levelBefore: before.level, levelAfter: after.level)
         })
-        // Only of what rose: a level climbed back to is not a new one. A rise in Power reads every row. Otherwise
-        // only a skill that has faded is read, for one that has not is at its best already.
+        // Only of what rose: a level climbed back to is not a new one. A rise in Power reads every row, and without
+        // one only a skill that has ever faded is read.
         let risen = zip(beforeTotals, afterTotals).filter { $1.level > $0.level }.map(\.0)
         let power = schemaVersion == 2 ? changes.fitnessLevelIncrease : nil
-        let returning = risen.filter { $0.level < $0.peakLevel }.map(\.skill)
+        let returning = risen.filter(\.hasFaded).map(\.skill)
         var held: HeadlineNumbers.BestsHeld?
         if power != nil || !returning.isEmpty {
             held = try readBestsHeld(of: power == nil ? returning : nil, beforeWorkout: workoutID, for: user, from: db)

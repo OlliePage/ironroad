@@ -96,6 +96,11 @@ asked. A skill that fades from 49 and then earns enough to have reached 50 had i
 - Why the rules did not: moving them would take gear off some players and end double XP a level sooner. That is a change to the game, not
   to how it is told.
 - Where a line states the rule, it gives the rule's number: "Double XP until Endurance is 50", without "again" for a level never held.
+- The best held can also be the higher of the two. Double XP is worked out to fill the gap and no more, but a bonus weekend (1.5), the
+  comeback bonus (2), a shake (1.1) and fresh legs (1.1) multiply it as well: 3.63 times at most. Past twice, a skill goes beyond what
+  its own XP comes to. So the code never takes "at the rule's number" to mean "at its best": it reads the records of any skill that has
+  ever faded. Where double XP has ended with levels still lost, the page says "No double XP", not "Nothing lost".
+- Beside "PEAK 49, At peak" the page says "Double XP to 50, for faded XP", since "Double XP to 50" by itself gave no reason.
 - Neither figure is stored. The best held comes from the same pass over the XP records that gives Power's best.
 - `/skills` sends `bestHeldLevel` only to an app that asks (`X-Ironroad-Bests-Held`). Until the first answer that has it, the app names
   the older figure, as it did before: hiding a lost level would be worse.

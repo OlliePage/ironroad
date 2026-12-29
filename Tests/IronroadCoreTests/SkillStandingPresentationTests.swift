@@ -41,12 +41,23 @@ struct SkillStandingPresentationTests {
         #expect(recovered.peak.caption == "At peak")
     }
 
-    @Test("Double XP can go on past the best, and says to what level")
+    @Test("Double XP can go on past the best, and says to what level and why")
     func memoryPastTheBest() {
         let standing = SkillStandingPresentation(level: 14, best: 14, peakLevel: 15, decayedXP: 1234,
             decayStartsAt: nil, decayClockIsKnown: true, isPaused: false, now: now)
         #expect(standing.peak == .init(value: "14", caption: "At peak"))
-        #expect(standing.memory == .init(value: "Active", caption: "Double XP to 15"))
+        #expect(standing.memory == .init(value: "Active", caption: "Double XP to 15, for faded XP"))
+    }
+
+    @Test("Double XP can end under the best, and then never says that nothing was lost")
+    func memoryUnderTheBest() {
+        func standing(level: Int) -> SkillStandingPresentation {
+            .init(level: level, best: 15, peakLevel: 13, decayedXP: 1234, decayStartsAt: nil,
+                  decayClockIsKnown: true, isPaused: false, now: now)
+        }
+        #expect(standing(level: 12).memory == .init(value: "Active", caption: "Double XP to 13"))
+        #expect(standing(level: 13).peak == .init(value: "15", caption: "2 levels below"))
+        #expect(standing(level: 13).memory == .init(value: "None", caption: "No double XP"))
     }
 
     private func make(date: Date?, paused: Bool = false) -> SkillStandingPresentation {

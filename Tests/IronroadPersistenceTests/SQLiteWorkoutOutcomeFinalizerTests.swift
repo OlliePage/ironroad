@@ -116,6 +116,46 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
         }
     }
 
+    @Test("A level stood at is no new one, though the skill's own XP never came to it")
+    func levelHeldPastTheRulesNumber() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let records = SQLiteSkillXPStore(database: database)
+        func fade(_ xp: Double, on day: String, at moment: Double) async throws {
+            try await database.writer.write { db in
+                try db.execute(sql: """
+                    INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at)
+                    VALUES ('owner', 'chest', ?, ?, ?)
+                    """, arguments: [day, xp, moment])
+            }
+        }
+        // Chest stood at 9 and faded. One session on a bonus weekend, with the comeback bonus, a shake and fresh legs,
+        // was paid 3.63 times, its double XP too. That reached 17, though the skill's own XP comes to 16. It faded to 16.
+        try await records.append(workoutID: "peak", xpBySkill: [.chest: 1_000], kind: .earned,
+            occurredAt: start.addingTimeInterval(-100), for: .owner)
+        try await fade(900, on: "1970-01-01", at: 9_910)
+        try await records.append(workoutID: "comeback", xpBySkill: [.chest: 1_815], kind: .earned,
+            occurredAt: start.addingTimeInterval(-80), for: .owner)
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE muscle_memory_event SET xp_bonus = xp_bonus * 3.63 WHERE workout_id = 'comeback'")
+        }
+        let highest = try #require(try await records.totals(for: .owner).first { $0.skill == .chest })
+        #expect(highest.level == 17 && highest.peakLevel == 16)
+        try await fade(500, on: "1970-01-02", at: 9_930)
+        let before = try #require(try await records.totals(for: .owner).first { $0.skill == .chest })
+        #expect(before.level == 16 && before.peakLevel == 16)
+
+        let eventID = "evt_11111111111111111111111111111111"
+        try await score(database: database, workoutID: "return", eventID: eventID, xpBySkill: [.chest: 340])
+        let store = SQLiteRecoveryEnergyXPStore(database: database, now: { committedAt })
+        _ = try await store.apply(attestation(challenge: try await challenge(workoutID: "return", store: store), balance: 50), for: .owner)
+        try await database.writer.read { db in
+            let outcome = try #require(try readStoredWorkoutOutcome(eventID: eventID, for: .owner, from: db))
+            let chest = try #require(outcome.skillAwards.first)
+            #expect(chest.levelBefore == 16 && chest.levelAfter == 17)
+            #expect(chest.bestLevelBefore == 17 && chest.isRegained)
+        }
+    }
+
     @Test("A grant sharing the workout ID remains in before totals")
     func outcomeRetainsGrantedXP() async throws {
         let database = try IronroadDatabase.inMemory()
