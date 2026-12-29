@@ -79,13 +79,13 @@ final class IronroadFightAcceptanceTests: XCTestCase {
         let ending = element("phone.fight.ending"), turn = element("phone.fight.turn")
         for _ in 0..<8 where !ending.exists {
             let before = turn.label
-            (flee.isEnabled ? flee : element("phone.fight.end-turn")).tap()
+            press(flee.isEnabled ? flee : element("phone.fight.end-turn"))
             let answered = XCTNSPredicateExpectation(
                 predicate: NSPredicate { _, _ in ending.exists || turn.label != before }, object: nil)
             XCTAssertEqual(XCTWaiter.wait(for: [answered], timeout: 30), .completed, "the press did nothing in \(before)")
         }
         let outcome = waitForTheEnding()
-        XCTAssertEqual(outcome, "YOU GET AWAY")
+        XCTAssertEqual(outcome, "YOU FLED")
         leaveTheEndingAndFindTheDenAgain()
     }
 
@@ -170,17 +170,25 @@ final class IronroadFightAcceptanceTests: XCTestCase {
             let breath = element("phone.fight.card.catch-breath")
             let endTurn = element("phone.fight.end-turn")
             if attack.exists, attack.isEnabled {
-                attack.tap()
+                press(attack)
             } else if breath.exists, breath.isEnabled {
-                breath.tap()
+                press(breath)
             }
             if ending.exists { break }
             if endTurn.exists, endTurn.isEnabled {
-                endTurn.tap()
+                press(endTurn)
             }
             RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.4))
         }
         return waitForTheEnding()
+    }
+
+    /// The hand takes nothing while a blow is on the stage, so this waits for it.
+    private func press(_ target: XCUIElement) {
+        let ending = element("phone.fight.ending")
+        let free = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in ending.exists || target.isHittable }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [free], timeout: 15), .completed, "\(target) never took a touch")
+        if !ending.exists { target.tap() }
     }
 
     /// The ending overlay shows while the plays are submitted; its CONTINUE
@@ -200,7 +208,7 @@ final class IronroadFightAcceptanceTests: XCTestCase {
             RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))
         }
         XCTAssertTrue(cont.isEnabled, "the ending is recorded, not still submitting")
-        for banner in ["SPOILS", "YOU WERE KNOCKED OUT", "YOU GET AWAY"] where app.staticTexts[banner].exists {
+        for banner in ["SPOILS", "YOU WERE KNOCKED OUT", "YOU FLED"] where app.staticTexts[banner].exists {
             return banner
         }
         return ""

@@ -1,0 +1,36 @@
+{
+ "board": "7de06a0f1b643c3cafaea3187830976f28c7fe9cd9686648c411ae92f60d0643",
+ "source": "180d22600e7aa821b8b69e3783cd44fcc990686a1d8402564633a8276eb061d0",
+ "photo": "e912681f0136a2aeda7171bb71232bce9a45496ca99801c25e4ea8d5398b340a",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of slice 16",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "matches-run-map": {
+   "verdict": "differs",
+   "note": "Picture: the page, the ink in the road, the column's order, the corner square and the bar along the foot are PadRunMap's, but the five zone bars are 28 high for 84. Mended after this photograph (47f494dd9).",
+   "asked": "Page, column, corner square and foot bar match PadRunMap, including \"ink-in-the-road\", \"square-keeps-place\", \"column-order\" and \"heart-and-zones\"."
+  },
+  "bicycles-in-corner": {
+   "verdict": "match",
+   "note": "Picture: both bicycles are in the square. Code: they turn by the bike's 93 a minute, so 180 ms on the pedals have moved round.",
+   "asked": "The corner square shows both bicycles. Photograph it at 0 and 180 ms: both riders' legs and pedals have moved round."
+  },
+  "riding-words": {
+   "verdict": "match",
+   "note": "Picture: 13.9 km, 27:45 and 35.4 km/h.",
+   "asked": "The column reads 13.9 km, Time 27:45 and 35.4 km/h."
+  },
+  "badge-gap": {
+   "verdict": "match",
+   "note": "Picture: \"Last time +54 m\", whole and clear of your square.",
+   "asked": "The badge by your yellow square reads \"Last time +54 m\", whole on the map and not covering your square."
+  },
+  "right-mountain": {
+   "verdict": "match",
+   "note": "Picture: brown rock with an open flag, \"Endurance\" and 62, whole, and \"62 in 0.7 km\" along the foot.",
+   "asked": "The next level's mountain is in brown rock with an empty flag until it is reached. It is lettered \"Endurance\" and 62, whole, and the bar along the foot reads \"62 in 0.7 km\"."
+  }
+ }
+}

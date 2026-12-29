@@ -22,6 +22,9 @@ enum DeletedSessions {
         ("activity_record", "activity_id"), ("activity", "activity_id"),
         ("derived_award", "award_id"),
         ("bonus_weekend_source", "workout_id"), ("comeback_source", "source_id"),
+        // Its wear goes back with its XP (`readGearUses`). A repair's row and a
+        // fight's name no session.
+        ("gear_wear", "source_id"),
         ("diary_strike", "evidence_ref")
     ]
 
@@ -89,6 +92,7 @@ enum DeletedSessions {
         "session_drop": "Loot that was won.",
         "session_drop_roll": "The draw for it.",
         "skill_pet": "A pet that was won.",
+        "whetstone_roll": "The draw for it.",
         "workout_import_queue": "What keeps it from being fetched again.",
         "workout_import_state": "How far the first import got.",
         "xp_award": "That it was counted once.",

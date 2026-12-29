@@ -28,8 +28,9 @@ public enum RunPreview {
         case checkDistance
     }
 
-    /// While it runs a figure never falls below what was shown before
-    /// (`RunBody.keep`). From Finish on it is the true one.
+    /// What Finish would pay now, so it falls when the player slows or stands
+    /// still. Metres come in steps, and the time since the last one is held
+    /// against them only once it is more than a wait (`RunBody.secondsPaid`).
     public static func read(_ body: RunBody, at now: Date) -> Answer {
         let isFinished = body.finishPressedAt != nil
         // On the way a ride indoors needs no distance, once anything has said its
@@ -38,12 +39,15 @@ public enum RunPreview {
         else { return .noDistance }
         let metres = body.distance ?? 0
         guard let player = body.figures, let version = ScoringVersion.supported(id: player.scoringVersion) else { return .waiting }
-        let seconds = body.paidSeconds(at: body.end(at: now))
+        // A ride paid by its watts is paid for every second of them, and a stretch for what was held.
+        let seconds = isFinished || body.isPaidByPower || body.stretches != nil ? body.paidSeconds(at: body.end(at: now)) : body.secondsPaid(at: now)
         let paid: Paid
         do {
             guard let answer = try pay(body, metres: metres, seconds: seconds, player: player, version: version) else {
-                // The first seconds can read faster than anybody runs. That is not the player's to mend.
-                return isFinished ? .checkDistance : .figures(shown(body, .init(xp: [:], lead: body.lead ?? .endurance), next: nil))
+                // The first seconds can read faster than anybody runs. That is not the player's to mend, nor
+                // anything lost: what was last shown stands until the pace is a person's again.
+                return isFinished ? .checkDistance
+                    : .figures(.init(total: body.highestTotal, bySkill: body.highestXP, lead: body.lead ?? .endurance, nextLevel: nil))
             }
             paid = answer
         } catch {
@@ -52,7 +56,8 @@ public enum RunPreview {
         guard !isFinished else {
             return .figures(.init(total: paid.total, bySkill: paid.xp, lead: paid.lead, nextLevel: nil))
         }
-        return .figures(shown(body, paid, next: nextLevel(body, metres: metres, seconds: seconds, paid: paid, player: player, version: version)))
+        return .figures(.init(total: paid.total, bySkill: paid.xp, lead: paid.lead,
+                              nextLevel: nextLevel(body, metres: metres, seconds: seconds, paid: paid, player: player, version: version)))
     }
 
     /// What so many seconds of a guided stretch pay. Nil while the server's figures are not here.
@@ -65,15 +70,7 @@ public enum RunPreview {
     private struct Paid {
         let xp: [Skill: Double]
         let lead: Skill
-        var total: Double { xp.values.reduce(0, +) }
-    }
-
-    private static func shown(_ body: RunBody, _ paid: Paid, next: RunPreviewFigures.NextLevel?) -> RunPreviewFigures {
-        // Once the run turns from one of the two into the other, what was shown
-        // for each skill is of another sharing out. Only the total still holds.
-        let before = body.lead == paid.lead ? body.highestXP : [:]
-        return .init(total: max(paid.total, body.highestTotal), bySkill: paid.xp.merging(before, uniquingKeysWith: max),
-                     lead: paid.lead, nextLevel: next)
+        var total: Double { xp.total }
     }
 
     /// Nil when the scorer refuses it.

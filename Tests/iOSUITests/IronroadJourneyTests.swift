@@ -98,6 +98,7 @@ final class IronroadJourneyTests: XCTestCase {
         check(app.keyboards.firstMatch.waitForExistence(timeout: 5), "No keyboard came up")
         check(still.map { element($0).frame } == frames, "The keyboard moved the panel or a tab")
         check(element("phone.settings.setup-code").frame.maxY <= app.keyboards.firstMatch.frame.minY, "The keyboard hides the code")
+        photograph("05-settings-connection-keyboard")
         // A code that is none leaves the page open and says so.
         type("not a setup code\n", into: "phone.settings.setup-code")
         bring("phone.settings.setup-code.message", on: Self.connection)
@@ -606,7 +607,9 @@ final class IronroadJourneyTests: XCTestCase {
         tap("chooser.row.past.activity:activity-health-5f1d2c3b-4a59-4e6f-8a7b-9c0d1e2f3a4b")
         tap("chooser.press")
         see("phone.forecast.plan.repeats")
+        // It is in the week already. The first way out plays what it will bring.
         tap("phone.panel.back")
+        tap("phone.forecast.reveal.continue", until: !element("phone.forecast.reveal.continue").exists)
         see("phone.home.forecast.session.plan-swim")
 
         open(forecast + ["--ironroad-xp-forecast-demo=mid", "--ironroad-xp-forecast-changed-routine=plan-03"])
@@ -637,6 +640,11 @@ final class IronroadJourneyTests: XCTestCase {
         tapInView("phone.forecast.plan.compare")
         see("phone.forecast.compare")
         tap("phone.panel.back")
+        see("phone.forecast.plan.day.12")
+        // Another tab is a way out too. The plan is still there after, and Back plays nothing a second time.
+        tap("phone.navigation.skills")
+        tap("phone.forecast.reveal.continue", until: !element("phone.forecast.reveal.continue").exists)
+        tap("phone.navigation.home")
         see("phone.forecast.plan.day.12")
         tap("phone.panel.back")
         tapInView("phone.home.forecast.month")
@@ -775,7 +783,7 @@ final class IronroadJourneyTests: XCTestCase {
         check(held("bag:creatine_shake").waitForExistence(timeout: 5), "Mixing made nothing")
         choose("examine", for: "bag:wood_axe")
         see("event.bag-item")
-        tap(app.buttons["Done"].firstMatch, "Done")
+        tap("phone.panel.back")
         // Taken off, it is in the bag again.
         tap("phone.navigation.worn-equipment")
         see("phone.equipment.screen")
@@ -796,6 +804,7 @@ final class IronroadJourneyTests: XCTestCase {
         tap("event.continue")
         if !diaryCameFirst { closeTheDiary() }
         see("event.board")
+        photograph("12-after-diary")
         tap("phone.navigation.skills")
         see("phone.skills.screen")
         tap("phone.navigation.quests")
@@ -864,6 +873,7 @@ final class IronroadJourneyTests: XCTestCase {
             tap("phone.panel.back")
             gone(page)
         }
+        photograph("03-settings-lower")
         // A tab tapped again closes its page, and the world is under it.
         tap("phone.navigation.settings")
         gone("phone.shell.overlay")

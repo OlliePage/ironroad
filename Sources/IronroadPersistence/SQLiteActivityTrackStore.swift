@@ -40,13 +40,14 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
             }
             try db.execute(sql: """
                 INSERT INTO activity_track (user_id, record_id, run_id, activity_type, started_at, active_seconds, race_seconds,
-                    distance_metres, is_indoor, distance_source, step_seconds, metres_json, body_sha256, received_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    distance_metres, is_indoor, distance_source, step_seconds, metres_json, body_sha256, received_at,
+                    planned_metres, planned_seconds)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, arguments: [user.rawValue, recordID, submission.runID, submission.activity.rawValue,
                                  submission.startedAt.timeIntervalSince1970, submission.activeSeconds, submission.raceSeconds,
                                  submission.distanceMetres,
                                  submission.isIndoor, submission.distanceSource.rawValue, submission.stepSeconds, metres, digest,
-                                 receivedAt.timeIntervalSince1970])
+                                 receivedAt.timeIntervalSince1970, submission.target.metres, submission.target.seconds])
             return .recorded
         }
     }
@@ -63,6 +64,28 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
                     activeSeconds: row["active_seconds"], raceSeconds: row["race_seconds"],
                     distanceMetres: row["distance_metres"], stepSeconds: row["step_seconds"],
                     metres: try JSONDecoder().decode([Double].self, from: Data((row["metres_json"] as String).utf8)))
+            }
+        }
+    }
+
+    public func stoppedShort(among entryIDs: [String], for user: UserID) async throws -> [String: StoppedShort] {
+        let ids = entryIDs.filter(ActivityAwards.isActivityAwardID)
+        guard !ids.isEmpty else { return [:] }
+        return try await database.writer.read { db in
+            // The first track of an entry says what it was, as in `recordedKind`.
+            try Row.fetchAll(db, sql: """
+                SELECT record.activity_id, track.activity_type, track.distance_metres, track.active_seconds, track.planned_metres, track.planned_seconds
+                FROM activity_track track
+                JOIN activity_record record ON record.user_id = track.user_id AND record.record_id = track.record_id
+                WHERE track.user_id = ? AND record.link_state <> 'pending'
+                  AND record.activity_id IN (\(ids.map { _ in "?" }.joined(separator: ", ")))
+                ORDER BY track.received_at DESC, track.record_id DESC
+                """, arguments: StatementArguments([user.rawValue] + ids)).reduce(into: [String: StoppedShort]()) { found, row in
+                let metres: Double? = row["planned_metres"], seconds: Double? = row["planned_seconds"]
+                found[row["activity_id"] as String] = ActivityType(rawValue: row["activity_type"]).flatMap { activity in
+                    StoppedShort(activity, target: metres.map(WorkoutTarget.metres) ?? seconds.map(WorkoutTarget.seconds) ?? .none,
+                                 metres: row["distance_metres"], activeSeconds: row["active_seconds"])
+                }
             }
         }
     }

@@ -1,0 +1,743 @@
+{
+  "biome_bands": [
+    {
+      "biome": "still_grove",
+      "from_depth": 0,
+      "to_depth": 4
+    },
+    {
+      "biome": "forge_road",
+      "from_depth": 4,
+      "to_depth": 9
+    }
+  ],
+  "boss": {
+    "id": "anvil",
+    "node": "the_anvil"
+  },
+  "content_size": {
+    "height": 1360,
+    "width": 1024
+  },
+  "contract": "1.1.0",
+  "generator": "1.1.0",
+  "id": "region_0000000000000007",
+  "legs": [
+    {
+      "arc_mm": 108201,
+      "control_mm": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          12405,
+          555,
+          33822
+        ],
+        [
+          24810,
+          1110,
+          67644
+        ],
+        [
+          33374,
+          1665,
+          102714
+        ]
+      ],
+      "cost_mp": 9,
+      "from": "deep_bower",
+      "id": "deep_bower_quiet_lair",
+      "kind": "road",
+      "length_m": 108,
+      "to": "quiet_lair"
+    },
+    {
+      "arc_mm": 120548,
+      "control_mm": [
+        [
+          33374,
+          1665,
+          102714
+        ],
+        [
+          48666,
+          -1641,
+          139690
+        ],
+        [
+          60646,
+          -4948,
+          177937
+        ],
+        [
+          76378,
+          -8254,
+          214744
+        ]
+      ],
+      "cost_mp": 10,
+      "from": "quiet_lair",
+      "id": "quiet_lair_quiet_sign",
+      "kind": "road",
+      "length_m": 120,
+      "to": "quiet_sign"
+    },
+    {
+      "arc_mm": 180472,
+      "control_mm": [
+        [
+          76378,
+          -8254,
+          214744
+        ],
+        [
+          108878,
+          -10661,
+          265233
+        ],
+        [
+          147191,
+          -13069,
+          311653
+        ],
+        [
+          179622,
+          -15476,
+          362191
+        ]
+      ],
+      "cost_mp": 15,
+      "from": "quiet_sign",
+      "id": "quiet_sign_still_stones",
+      "kind": "road",
+      "length_m": 180,
+      "to": "still_stones"
+    },
+    {
+      "arc_mm": 156452,
+      "control_mm": [
+        [
+          179622,
+          -15476,
+          362191
+        ],
+        [
+          204432,
+          -12303,
+          407946
+        ],
+        [
+          227905,
+          -9129,
+          454352
+        ],
+        [
+          248008,
+          -5956,
+          502403
+        ]
+      ],
+      "cost_mp": 13,
+      "from": "still_stones",
+      "id": "still_stones_ember_sign",
+      "kind": "road",
+      "length_m": 156,
+      "to": "ember_sign"
+    },
+    {
+      "arc_mm": 156786,
+      "control_mm": [
+        [
+          248008,
+          -5956,
+          502403
+        ],
+        [
+          282075,
+          -10345,
+          541699
+        ],
+        [
+          312791,
+          -14733,
+          583806
+        ],
+        [
+          348283,
+          -19122,
+          621906
+        ]
+      ],
+      "cost_mp": 13,
+      "from": "ember_sign",
+      "id": "ember_sign_ember_trough",
+      "kind": "road",
+      "length_m": 156,
+      "to": "ember_trough"
+    },
+    {
+      "arc_mm": 108566,
+      "control_mm": [
+        [
+          348283,
+          -19122,
+          621906
+        ],
+        [
+          379214,
+          -22601,
+          640375
+        ],
+        [
+          409532,
+          -26081,
+          659788
+        ],
+        [
+          438859,
+          -29560,
+          680727
+        ]
+      ],
+      "cost_mp": 9,
+      "from": "ember_trough",
+      "id": "ember_trough_ember_stones",
+      "kind": "road",
+      "length_m": 108,
+      "to": "ember_stones"
+    },
+    {
+      "arc_mm": 180479,
+      "control_mm": [
+        [
+          438859,
+          -29560,
+          680727
+        ],
+        [
+          489378,
+          -33778,
+          713104
+        ],
+        [
+          541039,
+          -37996,
+          743655
+        ],
+        [
+          591508,
+          -42214,
+          776112
+        ]
+      ],
+      "cost_mp": 15,
+      "from": "ember_stones",
+      "id": "ember_stones_cinder_pedlar",
+      "kind": "road",
+      "length_m": 180,
+      "to": "cinder_pedlar"
+    },
+    {
+      "arc_mm": 120597,
+      "control_mm": [
+        [
+          591508,
+          -42214,
+          776112
+        ],
+        [
+          623335,
+          -45380,
+          800341
+        ],
+        [
+          657015,
+          -48547,
+          822112
+        ],
+        [
+          687344,
+          -51713,
+          848330
+        ]
+      ],
+      "cost_mp": 10,
+      "from": "cinder_pedlar",
+      "id": "cinder_pedlar_iron_yard",
+      "kind": "road",
+      "length_m": 120,
+      "to": "iron_yard"
+    },
+    {
+      "arc_mm": 156224,
+      "control_mm": [
+        [
+          687344,
+          -51713,
+          848330
+        ],
+        [
+          732689,
+          -54376,
+          873790
+        ],
+        [
+          777984,
+          -57038,
+          899337
+        ],
+        [
+          822444,
+          -59701,
+          926330
+        ]
+      ],
+      "cost_mp": 13,
+      "from": "iron_yard",
+      "id": "iron_yard_the_anvil",
+      "kind": "road",
+      "length_m": 156,
+      "to": "the_anvil"
+    },
+    {
+      "arc_mm": 110117,
+      "control_mm": [
+        [
+          348283,
+          -19122,
+          621906
+        ],
+        [
+          382045,
+          -22601,
+          635883
+        ],
+        [
+          415806,
+          -26081,
+          649859
+        ],
+        [
+          449568,
+          -29560,
+          663836
+        ]
+      ],
+      "cost_mp": 12,
+      "from": "ember_trough",
+      "id": "ember_trough_cinder_stones",
+      "kind": "road",
+      "length_m": 144,
+      "to": "cinder_stones"
+    },
+    {
+      "arc_mm": 181004,
+      "control_mm": [
+        [
+          449568,
+          -29560,
+          663836
+        ],
+        [
+          500609,
+          -33778,
+          695734
+        ],
+        [
+          551651,
+          -37996,
+          727633
+        ],
+        [
+          602692,
+          -42214,
+          759531
+        ]
+      ],
+      "cost_mp": 8,
+      "from": "cinder_stones",
+      "id": "cinder_stones_black_hoard",
+      "kind": "road",
+      "length_m": 96,
+      "to": "black_hoard"
+    },
+    {
+      "arc_mm": 123062,
+      "control_mm": [
+        [
+          602692,
+          -42214,
+          759531
+        ],
+        [
+          630909,
+          -45380,
+          789131
+        ],
+        [
+          659127,
+          -48547,
+          818730
+        ],
+        [
+          687344,
+          -51713,
+          848330
+        ]
+      ],
+      "cost_mp": 8,
+      "from": "black_hoard",
+      "id": "black_hoard_iron_yard",
+      "kind": "road",
+      "length_m": 96,
+      "to": "iron_yard"
+    },
+    {
+      "arc_mm": 159937,
+      "control_mm": [
+        [
+          179622,
+          -15476,
+          362191
+        ],
+        [
+          196826,
+          -12303,
+          412559
+        ],
+        [
+          214031,
+          -9129,
+          462928
+        ],
+        [
+          231235,
+          -5956,
+          513296
+        ]
+      ],
+      "cost_mp": 9,
+      "from": "still_stones",
+      "id": "still_stones_iron_cache",
+      "kind": "road",
+      "length_m": 108,
+      "to": "iron_cache"
+    },
+    {
+      "arc_mm": 160212,
+      "control_mm": [
+        [
+          231235,
+          -5956,
+          513296
+        ],
+        [
+          270251,
+          -10345,
+          549499
+        ],
+        [
+          309267,
+          -14733,
+          585703
+        ],
+        [
+          348283,
+          -19122,
+          621906
+        ]
+      ],
+      "cost_mp": 8,
+      "from": "iron_cache",
+      "id": "iron_cache_ember_trough",
+      "kind": "road",
+      "length_m": 96,
+      "to": "ember_trough"
+    }
+  ],
+  "levels": [
+    80,
+    75,
+    70,
+    50,
+    50,
+    40,
+    70,
+    50,
+    65,
+    40,
+    30,
+    20,
+    20,
+    20,
+    10
+  ],
+  "music": {
+    "air": 193,
+    "drone": 150,
+    "tempo": 193,
+    "weight": 591
+  },
+  "name": "The Quiet",
+  "nodes": [
+    {
+      "depth": 0,
+      "id": "deep_bower",
+      "kind": "waypoint",
+      "lane": 0,
+      "name": "Deep Bower",
+      "position": {
+        "x": 502,
+        "y": 1265
+      },
+      "road": {
+        "x_mm": 0,
+        "y_mm": 0,
+        "z_mm": 0
+      }
+    },
+    {
+      "depth": 1,
+      "id": "quiet_lair",
+      "kind": "den",
+      "lane": 0,
+      "name": "Quiet Lair",
+      "position": {
+        "x": 525,
+        "y": 1135
+      },
+      "road": {
+        "x_mm": 33374,
+        "y_mm": 1665,
+        "z_mm": 102714
+      },
+      "species": "grove_sprite"
+    },
+    {
+      "depth": 2,
+      "id": "quiet_sign",
+      "kind": "event",
+      "lane": 0,
+      "name": "Quiet Sign",
+      "position": {
+        "x": 477,
+        "y": 1005
+      },
+      "road": {
+        "x_mm": 76378,
+        "y_mm": -8254,
+        "z_mm": 214744
+      }
+    },
+    {
+      "depth": 3,
+      "id": "still_stones",
+      "kind": "campfire",
+      "lane": 0,
+      "name": "Still Stones",
+      "position": {
+        "x": 501,
+        "y": 875
+      },
+      "road": {
+        "x_mm": 179622,
+        "y_mm": -15476,
+        "z_mm": 362191
+      }
+    },
+    {
+      "depth": 4,
+      "id": "ember_sign",
+      "kind": "event",
+      "lane": 0,
+      "name": "Ember Sign",
+      "position": {
+        "x": 515,
+        "y": 745
+      },
+      "road": {
+        "x_mm": 248008,
+        "y_mm": -5956,
+        "z_mm": 502403
+      }
+    },
+    {
+      "depth": 5,
+      "id": "ember_trough",
+      "kind": "waypoint",
+      "lane": 0,
+      "name": "Ember Trough",
+      "position": {
+        "x": 487,
+        "y": 615
+      },
+      "road": {
+        "x_mm": 348283,
+        "y_mm": -19122,
+        "z_mm": 621906
+      }
+    },
+    {
+      "depth": 6,
+      "id": "ember_stones",
+      "kind": "campfire",
+      "lane": 0,
+      "name": "Ember Stones",
+      "position": {
+        "x": 489,
+        "y": 485
+      },
+      "road": {
+        "x_mm": 438859,
+        "y_mm": -29560,
+        "z_mm": 680727
+      }
+    },
+    {
+      "depth": 7,
+      "id": "cinder_pedlar",
+      "kind": "merchant",
+      "lane": 0,
+      "name": "Cinder Pedlar",
+      "position": {
+        "x": 505,
+        "y": 355
+      },
+      "road": {
+        "x_mm": 591508,
+        "y_mm": -42214,
+        "z_mm": 776112
+      }
+    },
+    {
+      "depth": 8,
+      "id": "iron_yard",
+      "kind": "waypoint",
+      "lane": 0,
+      "name": "Iron Yard",
+      "position": {
+        "x": 548,
+        "y": 225
+      },
+      "road": {
+        "x_mm": 687344,
+        "y_mm": -51713,
+        "z_mm": 848330
+      }
+    },
+    {
+      "depth": 9,
+      "id": "the_anvil",
+      "kind": "boss",
+      "lane": 0,
+      "name": "The Anvil",
+      "position": {
+        "x": 511,
+        "y": 95
+      },
+      "road": {
+        "x_mm": 822444,
+        "y_mm": -59701,
+        "z_mm": 926330
+      }
+    },
+    {
+      "depth": 6,
+      "id": "cinder_stones",
+      "kind": "campfire",
+      "lane": 1,
+      "name": "Cinder Stones",
+      "position": {
+        "x": 675,
+        "y": 485
+      },
+      "road": {
+        "x_mm": 449568,
+        "y_mm": -29560,
+        "z_mm": 663836
+      }
+    },
+    {
+      "depth": 7,
+      "id": "black_hoard",
+      "kind": "treasure",
+      "lane": 1,
+      "name": "Black Hoard",
+      "position": {
+        "x": 635,
+        "y": 355
+      },
+      "road": {
+        "x_mm": 602692,
+        "y_mm": -42214,
+        "z_mm": 759531
+      }
+    },
+    {
+      "depth": 4,
+      "id": "iron_cache",
+      "kind": "treasure",
+      "lane": -1,
+      "name": "Iron Cache",
+      "position": {
+        "x": 360,
+        "y": 745
+      },
+      "road": {
+        "x_mm": 231235,
+        "y_mm": -5956,
+        "z_mm": 513296
+      }
+    }
+  ],
+  "params": {
+    "affinity_gain": 1000,
+    "boss_camp_gap_min": 3,
+    "camp_first_max": 3,
+    "camp_gap_max": 5,
+    "den_max": 2,
+    "den_min": 1,
+    "forks_max": 2,
+    "gate_ladder": [
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90
+    ],
+    "gate_weights": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      3,
+      1,
+      3,
+      3,
+      3
+    ],
+    "gather_max": 2,
+    "gather_min": 1,
+    "largest_single_spend": 18,
+    "leg_cost_max": 15,
+    "leg_cost_min": 8,
+    "legs_max": 15,
+    "legs_min": 9,
+    "metres_per_mp": 12,
+    "region_index": 0,
+    "reveal_legs": 4,
+    "shortcuts_max": 2
+  },
+  "seed": "0000000000000007"
+}

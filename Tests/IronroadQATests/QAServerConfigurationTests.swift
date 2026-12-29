@@ -127,6 +127,24 @@ struct QAServerConfigurationTests {
         expectSameErrorAsProduction(["HEALTH_VISITORS_ENABLED": "yes"])
     }
 
+    @Test("The next region after a boss follows the production flag here, and both entrypoints pass it on")
+    func regionTiersGate() throws {
+        #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).regionTiersEnabled == false)
+        #expect(try QAServerConfiguration.fromEnvironment(
+            environment(extra: ["IRONROAD_REGION_TIERS": "1"]), fileExists: alwaysExists).regionTiersEnabled)
+        expectSameErrorAsProduction(["IRONROAD_REGION_TIERS": "yes"])
+
+        let sources = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources")
+        for server in ["ironroad-server", "ironroad-qa-server"] {
+            let source = try String(
+                contentsOf: sources.appendingPathComponent("\(server)/Entrypoint.swift"), encoding: .utf8)
+            #expect(source.contains("regionTiersEnabled: configuration.regionTiersEnabled"), "\(server)")
+            #expect(source.contains("openEarnedRegions("), "\(server)")
+        }
+    }
+
     /// Without it nobody could mix or drink on a dev server before production does.
     @Test("QA mixing and drinking follow the production flag and default to off, and the entrypoint passes it to both its takers")
     func itemMixingGate() throws {

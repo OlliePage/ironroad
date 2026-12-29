@@ -126,6 +126,7 @@ struct SettingsScreen: View {
         NavigationStack(path: Bindable(form).phonePath) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
+                    NotSentYetNotice(isPad: false)
                     ForEach(list.sections) { section in
                         settingsHeading(section.title)
                         VStack(spacing: 0) {
@@ -1204,7 +1205,7 @@ extension View {
     func phoneKeyboardField(_ id: String) -> some View { modifier(PhoneKeyboardField(id: id)) }
 }
 
-private extension View {
+extension View {
     func settingsSurface() -> some View {
         background(IronroadStyle.inset.opacity(0.88))
             .overlay { RoundedRectangle(cornerRadius: 3).stroke(IronroadStyle.phoneBronze.opacity(0.5), lineWidth: 1) }

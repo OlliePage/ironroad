@@ -39,6 +39,7 @@ struct PhoneKeepsPlayersApartTests {
             "ironroad.train.machines": "the machines near this device, and how far each had counted when somebody last left it",
             "ironroad.shell.resource.horizontal": device, "ironroad.shell.resource.vertical": device,
             "ironroad.sound.phone.v1": device, "ironroad.sound.watch.v1": device,
+            "ironroad.settings.developer.shown": "whether this device shows Developer settings, which never show a player's own keys",
             "ironroad.train.run-view": device, "ironroad.train.run-shows-road": device,
             "ironroad.watch.run.\\(what).\\(activity.rawValue)": "how the last run was set up on this Watch, and no result of it",
             "ironroad.xpForecastEnabled": "switches the part off on one phone"
@@ -55,7 +56,10 @@ struct PhoneKeepsPlayersApartTests {
         "WatchComplicationStore": "what the clock face reads with, which follows the connection",
         "HealthKitWorkoutClient": "set again from the player's own file", "HealthKitBodyMassClient": "set again from the player's own file",
         "HealthKitMindfulClient": "set again from the player's own file",
-        "PhoneKineticsForgeView": "reads the sound switch", "SettingsLockScreenPanelRow": "a setting of this device",
+        "PhoneKineticsForgeView": "reads the sound switch", "GhostPartyPage": "reads the sound switch",
+        "FightEndingView": "reads the sound switch",
+        "SettingsPlace": "whether this device shows Developer settings",
+        "SettingsLockScreenPanelRow": "a setting of this device",
         "TrainPanelController": "a setting of this device, and the panel now on it", "TrainRunHost": "how the page of a run is drawn here",
         "KnownMachines": "the machines near this device",
         "MorningEnergyMoment": "one time for each account inside"

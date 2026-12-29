@@ -43,8 +43,9 @@ struct MorningEnergyLight: View {
             // The drawn moon ends here; the rest of its picture is clear.
             let from = size.moon * 0.8
             let to = size.moon + size.gap + size.line
-            for mote in 0..<MorningEnergyTimeline.motes {
-                guard let place = MorningEnergyTimeline.place(ofMote: mote, at: elapsed) else { continue }
+            let motes = MorningEnergyTimeline.motes(of: moment)
+            for mote in 0..<motes {
+                guard let place = MorningEnergyTimeline.place(ofMote: mote, of: motes, at: elapsed) else { continue }
                 // Three heights in turn, meeting where they land.
                 let lane = CGFloat(mote % 3 - 1) * size.moon * 0.3 * (1 - place)
                 let side = mote % 2 == 0 ? size.mote : (size.mote * 0.7).rounded(.up)
@@ -81,28 +82,39 @@ struct MorningEnergyClock<Content: View>: View {
     }
 }
 
+extension MorningEnergyMoment {
+    var isPoor: Bool { if case .poor = kind { true } else { false } }
+
+    var titleColour: Color {
+        switch kind {
+        case .restored, .alreadyFull: IronroadStyle.figure
+        case .poor: IronroadStyle.decayText
+        case .unrecorded: IronroadStyle.cream
+        }
+    }
+}
+
 #if DEBUG
 extension MorningEnergyMoment {
-    #if os(watchOS)
-    /// As the iPhone sends it, without how long or how deep.
-    static let review = MorningEnergyMoment(
-        id: "preview:moon:sleep", slept: nil, isStandardNight: false, restored: 27,
-        topUp: .init(points: 3, title: "Sleep bonus"), balanceBefore: 61, balanceAfter: 91)
-    #else
-    static let review = MorningEnergyMoment(
-        id: "preview:moon:sleep", slept: "7h 42m asleep", isStandardNight: false, restored: 27,
-        topUp: .init(points: 3, title: "Deep sleep bonus"), balanceBefore: 61, balanceAfter: 91)
-    #endif
-    /// Sleep recovery off, and Energy nearly full.
-    static let reviewStandard = MorningEnergyMoment(
-        id: "preview:standard", slept: nil, isStandardNight: true, restored: 24, topUp: nil, balanceBefore: 70, balanceAfter: 94)
-
-    /// `--ironroad-morning-review`, or `--ironroad-morning-review=standard`.
+    /// `--ironroad-morning-review` for a good night, or with `=poor`, `=full`,
+    /// `=standard`, `=unrecorded` or `=stand-in`.
     static var requested: MorningEnergyMoment? {
-        let arguments = ProcessInfo.processInfo.arguments
-        if arguments.contains("--ironroad-morning-review=standard") { return reviewStandard }
-        return arguments.contains("--ironroad-morning-review") ? review : nil
+        let name = "--ironroad-morning-review"
+        guard let argument = ProcessInfo.processInfo.arguments.first(where: { $0 == name || $0.hasPrefix(name + "=") }) else { return nil }
+        let sample = samples.first { "\(name)=\($0.id.dropFirst("sample:".count))" == argument } ?? good
+        #if os(watchOS)
+        return sample.asSentToTheWatch
+        #else
+        return sample
+        #endif
     }
+
+    /// As the iPhone sends it, without how long or how deep.
+    var asSentToTheWatch: Self {
+        Self(id: id, kind: kind, slept: nil, isStandardNight: isStandardNight, restored: restored,
+             topUp: topUp.map { .init(points: $0.points, title: "Sleep bonus") }, balanceBefore: balanceBefore, balanceAfter: balanceAfter)
+    }
+
     /// `--ironroad-morning-at 1.2` holds that instant and keeps the moment up.
     static var heldAt: TimeInterval? {
         let arguments = ProcessInfo.processInfo.arguments

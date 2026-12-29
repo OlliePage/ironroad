@@ -169,7 +169,14 @@ final class WatchBesideSession: BesideHelping {
         guard isHelping else { return }
         lostAt = nil
         let before = reader.state, isFirst = before == nil
-        for tap in reader.take(data) { services.haptic(tap == .record ? .record : .overtake) }
+        for tap in reader.take(data) {
+            let haptic: WatchOutcomeHaptic = switch tap {
+            case .record: .record
+            case .overtake: .overtake
+            case .overtaken: .overtaken
+            }
+            services.haptic(haptic)
+        }
         // One of another workout, or of an app too new to read, is no word about this one.
         if reader.state != before { heardAt = now }
         road.take(reader.state, at: now)

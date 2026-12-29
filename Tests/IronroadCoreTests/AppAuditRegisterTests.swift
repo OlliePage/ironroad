@@ -3,14 +3,21 @@ import Testing
 
 /// Enforces the rules of `docs/product/2026-10-03-app-audit-register.json`,
 /// so a finding cannot be marked closed by assertion: closing one needs a
-/// guard test and an after-capture that exist in the repository.
+/// guard test and an after-capture that exist in the repository, the commit
+/// that fixed it and a TestFlight build that carries the commit.
 @Suite("App audit register")
 struct AppAuditRegisterTests {
     struct Register: Decodable {
         let roots: [String: String]
+        /// The builds that closed findings name, by build number.
+        let builds: [String: Build]
         let findings: [Finding]
         let proposals: [Proposal]
         let rejected: [Rejected]
+    }
+
+    struct Build: Decodable {
+        let source: String
     }
 
     struct Finding: Decodable {
@@ -21,11 +28,13 @@ struct AppAuditRegisterTests {
         let card: String?
         let guardTest: String?
         let after: String?
+        let commit: String?
+        let build: Int?
         let reason: String?
         let decision: String?
 
         private enum CodingKeys: String, CodingKey {
-            case id, status, capture, root, card, after, reason, decision
+            case id, status, capture, root, card, after, commit, build, reason, decision
             case guardTest = "guard"
         }
     }
@@ -78,6 +87,12 @@ struct AppAuditRegisterTests {
             || (name.hasPrefix("test_") && name.hasSuffix(".py"))
     }
 
+    /// Seven to forty lower-case hexadecimal digits. The test cannot ask Git
+    /// whether the commit exists: a build machine may hold a shallow copy.
+    private static func isCommit(_ text: String) -> Bool {
+        (7...40).contains(text.count) && text.allSatisfy { "0123456789abcdef".contains($0) }
+    }
+
     private static func isBlank(_ text: String?) -> Bool {
         (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
@@ -92,6 +107,9 @@ struct AppAuditRegisterTests {
 
         for id in Set(register.findings.map(\.id)) where register.findings.filter({ $0.id == id }).count > 1 {
             problems.append("\(id): id used more than once")
+        }
+        for (number, build) in register.builds where Int(number) == nil || !isCommit(build.source) {
+            problems.append("build \(number): needs a number and the commit it was made from")
         }
 
         for finding in register.findings {
@@ -130,6 +148,12 @@ struct AppAuditRegisterTests {
                 }) != true {
                     problems.append("\(id): closed needs an after-capture that exists under after/")
                 }
+                if finding.commit.map(isCommit) != true {
+                    problems.append("\(id): closed needs the commit that fixed it")
+                }
+                if finding.build.map({ register.builds["\($0)"] != nil }) != true {
+                    problems.append("\(id): closed needs a build from the builds map")
+                }
             }
         }
 
@@ -162,10 +186,14 @@ struct AppAuditRegisterTests {
 
     private func register(finding: String, proposals: String = "[]") throws -> Register {
         let json = """
-        {"roots": {"R1": "text"}, "findings": [\(finding)], "proposals": \(proposals), "rejected": []}
+        {"roots": {"R1": "text"}, "builds": {"3568": {"source": "7679d2abb"}}, "findings": [\(finding)], "proposals": \(proposals), "rejected": []}
         """
         return try JSONDecoder().decode(Register.self, from: Data(json.utf8))
     }
+
+    /// The start of a closed finding that lacks only its evidence files.
+    private static let closed =
+        #"{"id":"F01","status":"closed","root":"R1","card":"PC1","commit":"e9a8f734f","build":3568,"#
 
     private func flagged(
         _ finding: String,
@@ -188,7 +216,7 @@ struct AppAuditRegisterTests {
     func closedNeedsEvidence() throws {
         let guardFile = "Tests/IronroadCoreTests/AppAuditRegisterTests.swift"
         let afterFile = "design/reviews/2026-10-03-app-audit/README.md"
-        let closed = #"{"id":"F01","status":"closed","root":"R1","card":"PC1","#
+        let closed = Self.closed
         #expect(try flagged(closed + #""guard":null,"after":"\#(afterFile)"}"#))
         #expect(try flagged(closed + #""guard":"Tests/NoSuchTests.swift","after":"\#(afterFile)"}"#))
         #expect(try flagged(closed + #""guard":"\#(guardFile)","after":null}"#))
@@ -202,17 +230,29 @@ struct AppAuditRegisterTests {
         // The after-capture does not exist until the capture run, so this
         // injects `exists`; a rule that flagged every closed finding would
         // otherwise go unnoticed until the first real closure.
-        let closed = #"{"id":"F01","status":"closed","root":"R1","card":"PC1","#
+        let closed = Self.closed
         let afterPath = "design/reviews/2026-10-03-app-audit/after/PC1/01.jpg"
         let guardPath = "Tests/IronroadCoreTests/XPFormatScanTests.swift"
         #expect(try !flagged(closed + #""guard":"\#(guardPath)","after":"\#(afterPath)"}"#, exists: { _ in true }))
         #expect(try !flagged(closed + #""guard":"AppsTests/iOS/SomeScreenTests.swift","after":"\#(afterPath)"}"#, exists: { _ in true }))
     }
 
+    @Test("a closed finding needs the commit that fixed it and a build that is listed")
+    func closedNeedsItsCommitAndBuild() throws {
+        let start = #"{"id":"F01","status":"closed","root":"R1","card":"PC1","guard":"Tests/IronroadCoreTests/SomeTests.swift","#
+            + #""after":"design/reviews/2026-10-03-app-audit/after/PC1/01.jpg""#
+        #expect(try flagged(start + "}", exists: { _ in true }))
+        #expect(try flagged(start + #","commit":"e9a8f734f"}"#, exists: { _ in true }))
+        #expect(try flagged(start + #","build":3568}"#, exists: { _ in true }))
+        #expect(try flagged(start + #","commit":"the merge","build":3568}"#, exists: { _ in true }))
+        #expect(try flagged(start + #","commit":"e9a8f734f","build":3569}"#, exists: { _ in true }))
+        #expect(try !flagged(start + #","commit":"e9a8f734f","build":3568}"#, exists: { _ in true }))
+    }
+
     @Test("a guard must be a test file, not any file that exists")
     func guardMustBeATestFile() throws {
         let afterPath = "design/reviews/2026-10-03-app-audit/after/PC1/01.jpg"
-        let closed = #"{"id":"F01","status":"closed","root":"R1","card":"PC1","after":"\#(afterPath)","guard":""#
+        let closed = Self.closed + #""after":"\#(afterPath)","guard":""#
         // Everything exists, so only the test-file rule can fire.
         #expect(try flagged(closed + #"Sources/IronroadCore/XPFormat.swift"}"#, exists: { _ in true }))
         #expect(try flagged(closed + #"Tests/IronroadCoreTests/SomeTestSupport.swift"}"#, exists: { _ in true }))
@@ -224,7 +264,7 @@ struct AppAuditRegisterTests {
     @Test("the Python test branch accepts test_*.py and nothing else")
     func pythonGuardsAreTestFiles() throws {
         let afterPath = "design/reviews/2026-10-03-app-audit/after/PC1/01.jpg"
-        let closed = #"{"id":"F01","status":"closed","root":"R1","card":"PC1","after":"\#(afterPath)","guard":""#
+        let closed = Self.closed + #""after":"\#(afterPath)","guard":""#
         #expect(try !flagged(closed + #"tools/test_a.py"}"#, exists: { _ in true }))
         #expect(try flagged(closed + #"tools/a_test.py"}"#, exists: { _ in true }))
         #expect(try flagged(closed + #"tools/test_a.txt"}"#, exists: { _ in true }))
@@ -236,7 +276,7 @@ struct AppAuditRegisterTests {
 
     @Test("evidence paths must be relative to the repository, with no .. component")
     func evidencePathsMustStayInRepository() throws {
-        let closed = #"{"id":"F01","status":"closed","root":"R1","card":"PC1","#
+        let closed = Self.closed
         let afterPath = "design/reviews/2026-10-03-app-audit/after/PC1/01.jpg"
         let guardPath = "Tests/IronroadCoreTests/SomeTests.swift"
         let absolute = Self.repoRoot.appendingPathComponent(guardPath).path

@@ -202,7 +202,9 @@ let package = Package(
                       // The run map's made-up routes, read by `MapRoutes` here and by the app's own tests.
                       "Fixtures/train-map",
                       // The bake's answers for the live traveller, read by `TravellerModels` in the app's own tests.
-                      "Fixtures/avatar/live-traveller.json"],
+                      "Fixtures/avatar/live-traveller.json",
+                      // What a Watch sends about gear, read by `WatchGearJourneyTests` and by the Watch app's own tests.
+                      "Fixtures/watch-gear"],
             // Fixtures/ is a symlink to ../Fixtures: the fixture is shared
             // with the app's Xcode-based tests (Task 3), so it lives at the
             // repo-level Tests/Fixtures/, not inside this target's own

@@ -1,5 +1,5 @@
 import Foundation
-import IronroadCore
+@testable import IronroadCore
 import Testing
 
 /// Four lists moved from Swift into the `item` table on 22 December 2026:

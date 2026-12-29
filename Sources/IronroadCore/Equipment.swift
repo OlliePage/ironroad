@@ -213,9 +213,10 @@ public enum EquipmentCatalog {
         for skill: Skill,
         equippedItemIDs: Set<EquipmentItemID>,
         liftingXPMultiplier: Double? = nil,
-        skillGear: [SkillGearBoost]? = nil
+        skillGear: [SkillGearBoost]? = nil,
+        barbell: ItemID? = nil
     ) -> [SkillActiveEffectPayload] {
-        let items = equippedItemIDs.flatMap { itemID in
+        var items = equippedItemIDs.flatMap { itemID in
             let item = item(itemID)
             return item.xpBoosts.compactMap { boost -> SkillActiveEffectPayload? in
                 guard boost.skill == skill else { return nil }
@@ -231,6 +232,12 @@ public enum EquipmentCatalog {
             }
         }
         .sorted { $0.id < $1.id }
+        if let barbell, let detail = Barbells.skillEffect(barbell, on: skill) {
+            items.append(SkillActiveEffectPayload(
+                id: "equipment:\(barbell.rawValue):\(skill.rawValue):\(Barbells.exerciseTag)",
+                title: ItemCatalog.name(of: barbell), detail: detail,
+                sourceKind: "equipment", effectKind: "exercise_xp_multiplier", expiresAt: nil))
+        }
         let raised = (skillGear ?? []).filter { $0.skill == skill.rawValue }.compactMap { boost -> SkillActiveEffectPayload? in
             guard let detail = SkillGearCopy.skillEffect(boost) else { return nil }
             return SkillActiveEffectPayload(

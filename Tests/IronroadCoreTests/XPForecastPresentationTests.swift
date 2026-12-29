@@ -34,18 +34,51 @@ private func payload(sessions: [XPForecastSessionPayload], actualDays: [XPForeca
                      nextPower: XPForecastPowerDatePayload? = nil, nextLevelling: String? = nil,
                      milestone: XPForecastPowerDatePayload? = nil, start: Int = 495, now: Int = 495, end: Int = 506,
                      rest: Int = 495, monday: String = "2026-10-04T23:00:00Z", startPower: Int = 35,
-                     planXP: Double = 0) -> XPForecastPayload {
+                     planXP: Double = 0, ended: [XPForecastEndedPlanPayload]? = nil) -> XPForecastPayload {
     .init(asOf: today, from: iso.date(from: monday)!, to: iso.date(from: monday)!.addingTimeInterval(7 * 86_400),
           timeZone: "Europe/London", periodStart: standing(power: startPower, total: start), now: standing(power: 35, total: now),
           rest: scenario(power: 35, total: rest), plan: scenario(power: 36, total: end, xp: planXP, kinetics: 7),
-          sessions: sessions, actualDays: actualDays, nextPower: nextPower, nextLevellingPlanID: nextLevelling,
+          sessions: sessions, actualDays: actualDays, endedPlans: ended, nextPower: nextPower, nextLevellingPlanID: nextLevelling,
           milestone: milestone, assumptions: [], kineticsBalance: 3, kineticsRemainderXP: 1_200)
 }
 
 @Suite("XP forecast presentation")
 struct XPForecastPresentationTests {
 
-    @Test("Week tiles: done days show actuals, past plans are plain past days, today and later can be planned")
+    private func ended(_ title: String, _ day: String, done: Bool) -> XPForecastEndedPlanPayload {
+        .init(planID: "\(title)-\(day)", title: title, day: day, isDone: done)
+    }
+
+    @Test("A planned day that was not trained is marked missed, and a done day keeps what it missed beside it")
+    func missedDays() {
+        let monday = XPForecastActualDayPayload(day: "2026-10-05", titles: ["Push A"], xp: 10_120, skills: [], levelUps: [],
+                                                powerBefore: 35, powerAfter: 35, topSkill: "chest", kineticsForged: 2)
+        let read = payload(sessions: [], actualDays: [monday], ended: [
+            ended("Push A", "2026-10-05", done: true), ended("5 km run", "2026-10-05", done: false), ended("Pull A", "2026-10-06", done: false)])
+        let week = XPForecastWeekModel(payload: read, weekOffset: 0, today: today, calendar: calendar)
+        #expect(week.tiles.map(\.state) == [.done, .missed, .free, .free, .free, .free, .free])
+        #expect(week.tiles.map(\.missed) == [["5 km run"], ["Pull A"], [], [], [], [], []])
+        #expect(week.tiles[1].icon == .missed && !week.tiles[1].canPlan)
+        #expect(week.kept == nil, "The week still runs")
+        let month = XPForecastMonthModel(payload: read, monthOffset: 0, today: today, calendar: calendar).cells.filter(\.inMonth)
+        #expect(month[5].state == .missed && month[5].missed == ["Pull A"])
+        #expect(month[4].state == .done && month[4].missed == ["5 km run"])
+    }
+
+    @Test("A week that has ended says how much of its plan was done, and one with no plan says nothing")
+    func keptOfAnEndedWeek() {
+        func kept(_ plans: [XPForecastEndedPlanPayload]?) -> XPForecastWeekModel.Kept? {
+            XPForecastWeekModel(payload: payload(sessions: [], monday: "2026-09-27T23:00:00Z", ended: plans),
+                                weekOffset: -1, today: today, calendar: calendar).kept
+        }
+        let five = (28...30).map { ended("Push A", "2026-09-\($0)", done: true) } + (1...2).map { ended("Legs A", "2026-10-0\($0)", done: false) }
+        #expect(kept(five)?.words == "3 of 5 sessions" && kept(five)?.isShort == true)
+        #expect(kept([five[0]])?.words == "1 of 1 session" && kept([five[0]])?.isShort == false)
+        #expect(kept([five[4]])?.words == "0 of 1 session")
+        #expect(kept(nil) == nil)
+    }
+
+    @Test("Week tiles: done days show actuals, a day with no plan is a plain past day, today and later can be planned")
     func week() {
         let monday = XPForecastActualDayPayload(day: "2026-10-05", titles: ["Push A"], xp: 10_120,
             skills: [.init(skill: "shoulders", xp: 6_000)], levelUps: [.init(skill: "chest", from: 41, to: 42),

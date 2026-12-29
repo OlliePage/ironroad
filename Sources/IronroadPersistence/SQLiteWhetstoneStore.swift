@@ -58,8 +58,8 @@ public struct SQLiteWhetstoneStore: WhetstoneStore {
                                         arguments: [user.rawValue, Whetstone.itemID.rawValue]) ?? 0
             guard held > 0 else { return .refused(.notHeld) }
             guard try stonesAtWork(in: db, for: user)[request.skill] == nil else { return .refused(.alreadyAtWork) }
-            let total = try readShownTotal(of: request.skill, at: date, liveDecay: liveDecay, in: db, for: user,
-                                           bodyMassResolver: bodyMassResolver)
+            let total = try readShownTotals(of: request.skill, at: date, liveDecay: liveDecay, in: db, for: user,
+                                            bodyMassResolver: bodyMassResolver)?.total ?? 0
             guard let charge = Whetstone.charge(atTotalXP: total) else { return .refused(.skillAtMaximumLevel) }
 
             try bagAdjust(db, item: Whetstone.itemID, by: -1, at: date, for: user)

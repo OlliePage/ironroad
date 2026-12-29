@@ -29,11 +29,11 @@ struct PhoneFirstRunScreen: View {
     /// Which side of the iPad's width the window was last on, as the shell remembers it.
     @State private var style: ShellLayout.Style?
 
-    init(startingAt step: FirstRunStep = .gate, isTourOnly: Bool = false, progress: FirstRunProgress = .init(),
+    init(startingAt step: FirstRunStep = .gate, isTourOnly: Bool = false, isReturning: Bool = false, progress: FirstRunProgress = .init(),
          services: FirstRunServices, onFinish: @escaping (FirstRunEnding, String?) -> Void) {
         self.services = services
         self.onFinish = onFinish
-        _flow = State(initialValue: FirstRunFlow(startingAt: step, isTourOnly: isTourOnly))
+        _flow = State(initialValue: FirstRunFlow(startingAt: step, isTourOnly: isTourOnly, isReturning: isReturning))
         _words = State(initialValue: services.waitingWords() ?? [])
         _progress = State(initialValue: progress)
     }

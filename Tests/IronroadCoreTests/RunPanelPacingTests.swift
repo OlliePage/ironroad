@@ -38,18 +38,20 @@ struct RunPanelPacingTests {
         #expect(TrainPanelState(revision: 1, body: .run(paused)).staleAt == nil)
     }
 
-    @Test("Going past your ghost lights the locked screen, once a minute at most")
+    @Test("Going past your ghost lights the locked screen, and so does being passed, once in twenty seconds at most")
     func overtakes() {
         var pacing = RunPanelPacing()
-        func alert(_ second: Double, inFront: Bool = false, ghost: TrainPanelState.Run.Ghost? = RunPanelPacingTests.ahead) -> TrainPanelAlert? {
-            let next = pacing.next(.tookTheLead, run: Self.run(ghost: ghost), now: Self.six + second, appIsActive: inFront)
+        func alert(_ second: Double, _ moment: RunPanelPacing.Moment = .tookTheLead, inFront: Bool = false,
+                   ghost: TrainPanelState.Run.Ghost? = RunPanelPacingTests.ahead) -> TrainPanelAlert? {
+            let next = pacing.next(moment, run: Self.run(ghost: ghost), now: Self.six + second, appIsActive: inFront)
             #expect(next.update)
             return next.alert
         }
         #expect(alert(0, inFront: true) == nil && alert(1, ghost: nil) == nil)
         let first = alert(2)
-        #expect(first == .init(title: "You're in front", body: "Last time +1 m", obeysSoundSwitch: true))
-        #expect(alert(42) == nil && alert(63) == first)
+        #expect(first == .init(title: "You are past it", body: "Last time +1 m", obeysSoundSwitch: true))
+        #expect(alert(15) == nil && alert(23) == first)
+        #expect(alert(50, .lostTheLead) == .init(title: "Your ghost is past you", body: "Last time +1 m", obeysSoundSwitch: true))
     }
 
     @Test("With the app gone, what passes is hidden and what holds is kept")

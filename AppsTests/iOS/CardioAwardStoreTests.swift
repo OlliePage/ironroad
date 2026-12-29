@@ -242,9 +242,9 @@ private struct Harness {
     // `currentVersionNowUsesTheActivityRoute` below, `.current` itself).
     init(
         constants: CardioAwardStore.Constants = .default, version: ScoringVersion = .v5,
-        linkState: ActivityLinkState = .founding
+        linkState: ActivityLinkState = .founding, directory: URL? = nil
     ) {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let directory = directory ?? FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let health = FakeCardioHealth()
         let submissions = SubmissionLog()
         let activitySubmissions = ActivitySubmissionLog(linkState: linkState)
@@ -286,6 +286,64 @@ struct CardioAwardStoreTests {
         #expect(harness.health.changeReads == 0)
         #expect(harness.submissions.bodies.isEmpty)
         #expect(harness.store.state == .notEnabled)
+    }
+
+    @Test("An app that was put back asks what Apple Health may count, once, and sends what it reads again under the names it had")
+    func putBack() async throws {
+        let first = Harness(version: .v6)
+        defer { first.tearDown() }
+        await first.store.start()
+        #expect(first.store.asksAboutHealth)
+        #expect(await first.store.healthWasAsked())
+        await first.store.setEnabled(true)
+        first.health.queued = [run(endingAt: first.clock.now.addingTimeInterval(-600))]
+        await first.store.refresh()
+
+        // Opened again it does not ask.
+        let again = Harness(version: .v6, directory: first.directory)
+        await again.store.start()
+        #expect(!again.store.asksAboutHealth && again.store.enabled)
+
+        // Put back, or on another iPhone, the switch is off, and that is no longer kept from the player.
+        first.tearDown()
+        let back = Harness(version: .v6, directory: first.directory)
+        await back.store.start()
+        #expect(back.store.asksAboutHealth && !back.store.enabled)
+        // Whoever has not answered is asked again at the next opening.
+        let later = Harness(version: .v6, directory: first.directory)
+        await later.store.start()
+        #expect(later.store.asksAboutHealth)
+        later.health.queued = [run(endingAt: first.clock.now.addingTimeInterval(-600))]
+        await later.store.setEnabled(true)
+        #expect(await later.store.healthWasAsked())
+        #expect(!later.store.asksAboutHealth)
+        let names = try [first, later].map {
+            try $0.activitySubmissions.bodies.map { try APIJSONCoding.decode(HealthActivitySubmission.self, from: $0).submissionID }
+        }
+        #expect(names == [["health-" + workoutID], ["health-" + workoutID]])
+    }
+
+    @Test("Nobody is asked before they are signed in, or by an update, and a damaged file asks again")
+    func whoIsAsked() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        harness.settings.readKey = ""
+        await harness.store.start()
+        #expect(!harness.store.asksAboutHealth)
+
+        // As the build before this one left it.
+        let persistence = CardioAwardPersistence(rootOverride: harness.directory)
+        harness.settings.readKey = "read-key"
+        let scope = ReadRequestIdentity.current(harness.settings).scope
+        try await persistence.save(CardioAwardLocalDocument(activationAt: harness.clock.now), scope: scope)
+        await harness.store.refresh()
+        #expect(!harness.store.asksAboutHealth)
+
+        let files = FileManager.default.enumerator(at: harness.directory, includingPropertiesForKeys: nil)?.allObjects as? [URL]
+        for file in files ?? [] where file.pathExtension == "json" { try Data("{".utf8).write(to: file) }
+        let next = Harness(directory: harness.directory)
+        await next.store.start()
+        #expect(next.store.asksAboutHealth)
     }
 
     @Test("Health is not on for a player who has just signed in, until their own choice has been read")

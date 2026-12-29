@@ -38,13 +38,15 @@
    "asked": "Under the total one thin bar, 370 wide and 6 high, is filled yellow to about 30%, with a small cream mark near its right end for last time. On it sit two round 32-point markers with drawn muscle pictures: chest at about 42% and triceps at the end, both with a dull ring. No words announce a level."
   },
   "exercise-head": {
-   "verdict": "differs",
-   "note": "Measured: the picture is 64 by 64 and not 60 by 60; the name and rest are at the board's places. It is asked for at 60 (SetTableSizes.swift:46) and drawn at the nearest size that gives every drawn dot a whole number of the screen's (ExercisePicture.swift, WholePixelImage).",
+   "verdict": "agreed",
+   "note": "Measured: the picture is 64 by 64 and not 60 by 60; the name and rest are at the board's places. It is asked for at 60 (SetTableSizes.swift:46) and drawn at the nearest size that gives every drawn dot a whole number of the screen's (ExercisePicture.swift, WholePixelImage). Accepted by Claude under those words.",
+   "ollieSaid": "28 December 2026, 23:16: \"you can decide and ship\"",
    "asked": "Above the table: a drawn picture of the bench press, 60 by 60, then 'Bench Press' at 30 with 'Rest 2:30' beneath. A longer name runs to a second line and is never cut."
   },
   "whats-next": {
-   "verdict": "differs",
-   "note": "Measured: set 4, Add a set and the exercises with their XP are as drawn, but their pictures are 64 points and not 54. It is asked for at 54 and drawn at the nearest size that gives every drawn dot a whole number of the screen's (ExercisePicture.swift, WholePixelImage).",
+   "verdict": "agreed",
+   "note": "Measured: set 4, Add a set and the exercises with their XP are as drawn, but their pictures are 64 points and not 54. It is asked for at 54 and drawn at the nearest size that gives every drawn dot a whole number of the screen's (ExercisePicture.swift, WholePixelImage). Accepted by Claude under those words.",
+   "ollieSaid": "28 December 2026, 23:16: \"you can decide and ship\"",
    "asked": "Below the current set, set 4 is a dim plain row (last 80 x 7, 80 kg, 8 reps) with no XP, then 'Add a set', then the coming exercises with a 54-point drawn picture, their sets and weight, and XP in grey at the right. Tapping one brings it forward."
   },
   "numbers-roll-in": {

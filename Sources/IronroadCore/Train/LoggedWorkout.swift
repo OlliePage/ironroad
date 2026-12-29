@@ -54,9 +54,12 @@ public struct LoggedWorkoutSubmission: Codable, Sendable, Equatable {
     /// The plan it was started from, which it settles. Sent only for one that
     /// `GET /train` named, for an older server refuses a key it does not know.
     public let planID: String?
+    /// The exercises and sets planned at START and not done. Missing where all were, so that an older server, which
+    /// refuses a key it does not know, is sent nothing new for those (`withoutLeftOut`).
+    public let leftOut: [LeftOutLift]?
 
     public init(schemaVersion: Int, id: String, routineID: String?, title: String, startedAt: Date, endedAt: Date,
-                keepBoth: Bool, exercises: [Exercise], planID: String? = nil) {
+                keepBoth: Bool, exercises: [Exercise], planID: String? = nil, leftOut: [LeftOutLift]? = nil) {
         self.schemaVersion = schemaVersion
         self.id = id
         self.routineID = routineID
@@ -66,6 +69,15 @@ public struct LoggedWorkoutSubmission: Codable, Sendable, Equatable {
         self.keepBoth = keepBoth
         self.exercises = exercises
         self.planID = planID
+        self.leftOut = leftOut
+    }
+
+    /// The bytes of the same workout for a server that does not know `leftOut`. Nil where it has none.
+    public static func withoutLeftOut(_ body: Data) -> Data? {
+        guard let sent = try? APIJSONCoding.decode(Self.self, from: body), sent.leftOut != nil else { return nil }
+        return try? APIJSONCoding.encode(Self(
+            schemaVersion: sent.schemaVersion, id: sent.id, routineID: sent.routineID, title: sent.title, startedAt: sent.startedAt,
+            endedAt: sent.endedAt, keepBoth: sent.keepBoth, exercises: sent.exercises, planID: sent.planID))
     }
 }
 
@@ -124,6 +136,10 @@ public enum LoggedWorkouts {
         if let planID = submission.planID {
             try require(isWhole(planID) && (1...LoggedWorkoutLimits.planIDBytes).contains(planID.utf8.count), "planID")
         }
+        if let leftOut = submission.leftOut {
+            try require(leftOut.count <= LoggedWorkoutLimits.exercises
+                        && leftOut.allSatisfy { $0.isPossible && isWhole($0.templateID) && isWhole($0.title) }, "leftOut")
+        }
         for exercise in submission.exercises {
             try require(!exercise.templateID.isEmpty && isWhole(exercise.templateID), "templateID")
             try require(isWhole(exercise.title), "title")
@@ -141,7 +157,7 @@ public enum LoggedWorkouts {
         return LoggedWorkoutSubmission(
             schemaVersion: submission.schemaVersion, id: submission.id, routineID: submission.routineID,
             title: submission.title, startedAt: submission.startedAt, endedAt: endedAt, keepBoth: submission.keepBoth,
-            exercises: submission.exercises, planID: submission.planID)
+            exercises: submission.exercises, planID: submission.planID, leftOut: submission.leftOut)
     }
 
     /// Two lifting workouts that share at least half the shorter one's time are

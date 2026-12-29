@@ -311,6 +311,44 @@ struct SaveWorkoutTests {
         #expect(next.unsent == [] && device.kept("unsent") == [])
     }
 
+    // MARK: - A new iPhone, filled from a backup
+
+    @Test("One not sent yet is in the backup, and both iPhones send the same bytes")
+    func newPhone() async throws {
+        let old = Device(), store = try await finished(old), new = Device()
+        old.server.answer = .noSignal
+        _ = await store.save()
+        try FileManager.default.restoreBackup(of: old.folder, to: new.folder)
+        // The workout alone: nothing else of TRAIN's.
+        #expect(new.kept("").filter { !$0.hasDirectoryPath }.count == 1)
+        let next = new.store()
+        #expect(next.workout == nil && next.unsent == store.unsent)
+        new.now += 86_400
+        await next.sendUnsent()
+        old.server.answer = .scored
+        await store.sendUnsent()
+        #expect(new.server.sent.map(\.body) == old.server.sent.map(\.body) && new.server.sent.count == 1)
+        // Neither has it still, so the next backup of either is without it.
+        for device in [old, new] { #expect(device.kept("unsent") == [] && device.kept("copy") == [] && device.store().unsent == []) }
+    }
+
+    @Test("What the player took away, or was told could not be read, does not come back from its copy", arguments: [true, false])
+    func copyGoesToo(isRead: Bool) async throws {
+        let device = Device(), store = try await finished(device)
+        device.server.answer = .refused("exercises")
+        _ = await store.save()
+        #expect(device.kept("copy").count == 1)
+        if isRead {
+            store.removeUnsent(try #require(store.unsent.first).id)
+        } else {
+            try Data("{".utf8).write(to: try #require(device.kept("unsent").first))
+            let next = device.store()
+            next.removeUnreadable(try #require(next.unreadable.first))
+        }
+        let last = device.store()
+        #expect(device.kept("copy") == [] && last.unsent == [] && last.unreadable == [])
+    }
+
     // MARK: - Sent again
 
     @Test("No signal, a lost answer or a server that will not answer now: kept, and the same bytes go again", arguments: [
@@ -331,19 +369,23 @@ struct SaveWorkoutTests {
         #expect(device.server.sent.allSatisfy { $0.body == body } && device.server.sent.last?.body == body)
     }
 
+    /// A refusal that may be for the sets left out, which an older server does not know, is asked once more without them.
     @Test("One the server can never take is put aside with the reason, whole, and not sent again", arguments: [
-        (Server.Answer.refused("sets"), "invalid"), (.status(400), "invalid"), (.status(413), "tooLarge"), (.status(409), "conflict"),
+        (Server.Answer.refused("sets"), "invalid", false), (.status(400), "invalid", true), (.status(413), "tooLarge", false),
+        (.status(409), "conflict", true),
     ])
-    private func setAside(answer: Server.Answer, reason: String) async throws {
+    private func setAside(answer: Server.Answer, reason: String, isAskedTwice: Bool) async throws {
         let device = Device(), store = try await finished(device)
         device.server.answer = answer
         #expect(await store.save() == .setAside(reason))
+        let whole = try #require(device.server.sent.first?.body), plain = try #require(LoggedWorkoutSubmission.withoutLeftOut(whole))
+        #expect(device.server.sent.map(\.body) == (isAskedTwice ? [whole, plain] : [whole]))
         device.server.answer = .scored
         await store.sendUnsent()
         let next = device.store()
         await next.sendUnsent()
-        #expect(next.unsent.map(\.setAsideReason) == [reason] && device.server.sent.count == 1)
-        #expect(next.unsent.first?.body == device.server.sent.first?.body)
+        #expect(next.unsent.map(\.setAsideReason) == [reason] && device.server.sent.count == (isAskedTwice ? 2 : 1))
+        #expect(next.unsent.first?.body == whole)
         // Only the player's own Remove takes it away.
         next.removeUnsent(try #require(next.unsent.first).id)
         #expect(next.unsent == [] && device.kept("unsent") == [])

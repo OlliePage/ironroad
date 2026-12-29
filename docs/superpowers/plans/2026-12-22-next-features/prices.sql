@@ -3,7 +3,8 @@
 -- back after a join. Run `python3 tools/content/content.py check` first: it adds
 -- the column to a file that lacks it. Then
 --   sqlite3 -bail content/ironroad-content.sqlite < docs/superpowers/plans/2026-12-22-next-features/prices.sql
--- and run the check again. Running it twice changes nothing.
+-- and run the check again. Running it twice changes nothing. It clears the
+-- equipment ladder's own prices, so run tools/content/rows/equipment_ladder.py last.
 BEGIN;
 UPDATE item SET sell_thousandths = NULL;
 
@@ -20,6 +21,17 @@ UPDATE item SET sell_thousandths = 4000 WHERE id IN (
 UPDATE item SET sell_thousandths = 8000 WHERE id IN (
     'reeve_hammer', 'hart_spear', 'abbot_blade', 'ash_king_brand',
     'plate_helm', 'plate_cuirass', 'plate_greaves', 'plate_gauntlets', 'plate_sabatons');
+
+-- Prayer and Endurance gear, by the same three tiers. Asking for level 70 or
+-- more is the fourth grade, which has no price: the Book of the Dead.
+UPDATE item SET sell_thousandths = 2000 WHERE id IN (
+    'abbey_cowl', 'abbey_robe', 'abbey_robe_skirt', 'abbey_handwraps', 'rope_sandals', 'fellrunners_cap',
+    'fellrunners_breeches', 'fellrunners_gloves');
+UPDATE item SET sell_thousandths = 4000 WHERE id IN (
+    'fellrunners_vest', 'fellrunners_studs', 'night_divers_goggles');
+UPDATE item SET sell_thousandths = 8000 WHERE id IN (
+    'still_hour_cowl', 'still_hour_robe', 'still_hour_skirt', 'still_hour_handwraps', 'still_hour_slippers',
+    'tidewalker_hood', 'tidewalker_coat', 'tidewalker_breeches', 'tidewalker_gloves', 'tidewalker_boots');
 
 -- Everything else, by rarity in the September item table: a quarter for common,
 -- a half for uncommon.

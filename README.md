@@ -337,56 +337,36 @@ no kill or grant route. On the phone, `--ironroad-demo-fight` opens a local
 fight that records nothing. See `docs/product/2026-09-03-fights-monsters-and-loot.md`
 and `docs/art/visual-standard.md`; the approved fight image is `design/style/fight.png`.
 
-### Coins and the shop
+### Kinetics and the shop
 
-**Coins are retired (Ollie, 24 Sep 2026 — "just remove coins from the game
-now ... we use kinetics here").** A win's drop table still rolls a coin
-range and the fight's replay fingerprint still includes it — deliberately
-unchanged, so an already-installed client's replay never breaks, see
-`Sources/IronroadCore/DropRoll.swift` — but nothing past that roll ever
-credits it to the bag, records it in `fight_drop`, or shows it to the
-player. `POST /shop/sell` and `POST /shop/buy` both answer `409 shop_closed`
-(reason `coins_retired`) to every request; `GET /shop` stays read-only, and
-the `coins` balance it reports is now always `0`. A `v54-coins-retired`
-migration deleted every existing coin balance from `bag_item` outright, and
-from any still-open `pile_item` row, forward-only and without conversion —
-no coins-to-Kinetics rate is documented anywhere [ASSUMPTION]. A pile that
-was already recovered before the migration ran keeps its coin history, the
-same as `shop_transaction` and `fight_drop`; emptying an open pile's coins
-does mean `PileRot` sheds a real item sooner than it would have while coins
-were still there to go first.
+Kinetics is the only currency. Coins were retired on 24 September 2026: a win's
+drop table still rolls a coin range, because an installed app's replay depends on
+it (`Sources/IronroadCore/DropRoll.swift`), but nothing credits, records or shows it.
 
-**Superseded by decision 22**, still open as `wd-move-point-economy`:
-repricing the shop in Kinetics — fractional, fixed-point pricing by rarity,
-junk selling for fractional points, buying at four times selling, the death
-pile priced the same way. The routes and the daily rotation survive; only
-the currency and the prices change. Until that lands the shop stays closed
-outright rather than half-priced in a currency it cannot yet charge.
+Money is a whole number of thousandths of a Kinetic (`Int64`), never a `Double`.
+The balance is what the player has forged plus `kinetics_ledger`, which has one row
+for each sale and purchase. Prices are the `sell_thousandths` column of the content
+file: junk sells for 0.25 or 0.5, gear for 2, 4 or 8, and the shop charges four times
+that. An item with no price is neither bought nor sold.
 
-What follows is the coin economy's history, kept for whoever picks
-`wd-move-point-economy` up: it describes what was built and shipped before
-coins retired, not `/shop`'s current behaviour.
+- `GET /shop` (read key) gives the balance, the day's stock, `sellable` (what this
+  player may sell now, how many, and the price of one) and `isOpen`. Stock is a pure
+  function of the player and the UTC day: every priced food and draught, and three
+  pieces of gear.
+- `POST /shop/sell` and `POST /shop/buy` (app-write key) take `{transactionID, itemID,
+  quantity, thousandths}`; `thousandths` is the whole price the player saw. If the
+  price has changed the answer is `409 shop_price_changed` and nothing moves. The
+  same id with the same body gets its first answer again, with `"duplicate": true`,
+  after midnight and after the shop has shut as well.
+- One stays of anything worn, and one Ironbound Barbell always does. Visitor and
+  diary rewards, lamps and fragments never sell (`ShopStock.sale`).
 
-The merchant's three verbs, over `bag_item` and its own append-only audit
-table: `GET /shop` read today's stock and the caller's coins; `POST
-/shop/sell` and `POST /shop/buy` moved a bag item and a coin stack in one
-SQLite transaction each. Stock was a pure function of the user and the day
-(`ShopStock.stock(userSeed:day:rules:)` in `IronroadCore`): every non-ledger-side
-`food` and `potion` was always stocked, plus `ShopRules.rotatingGearCount`
-(default 3) distinct weapons and armour drawn without replacement for that
-user and day. Selling paid `sellPrice × quantity`; buying cost `sellPrice ×
-ShopRules.buyPriceMultiplier × quantity` (default multiplier 4). A catalogue
-item could be sold unless it was coins, worn, or ledger-side (the Ironbound
-Barbell, lamps, fragments and the ledger potions were never sellable). Both
-routes took `{transactionID, itemID, quantity}`; `transactionID` matched
-`ShopConstants.transactionIDPattern` (the derived-award id shape with a
-`shop-` prefix), and a replay of the same id with the same body answered `200`
-with `"duplicate": true` rather than a second transaction. Reforging is
-**deferred** to `wd-reforge`: gear carries no modifiers to reroll yet. See
-`docs/superpowers/plans/2026-09-06-coins-and-shop.md`,
-`docs/superpowers/plans/2026-09-24-it-coins-removed.md` and
-`docs/product/2026-09-02-world-map-and-journey-progression.md`, *Coins and
-the shop*.
+The shop is shut unless `IRONROAD_SHOP_OPEN` is on (production runbook, "The shop").
+While it is open the bag says `shopOpen`, and tapping the Kinetics pouch in the
+Inventory opens the merchant's stall. While fights are closed the phone leaves food
+and draughts off it. A debug build started with `--ironroad-demo-stall` shows the
+stall with a pretend merchant and no server. See
+`docs/superpowers/plans/2026-12-22-next-features/prices.md` and `stall.md` beside it.
 
 ### Lamps
 

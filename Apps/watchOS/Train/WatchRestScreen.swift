@@ -1,13 +1,13 @@
 import IronroadCore
 import SwiftUI
 
-/// What the set just earned, and which muscles it went to. It leaves by itself.
+/// What the set just earned, and which muscles it went to, or what it cost them. It leaves by itself.
 struct WatchStrikeScreen: View {
     let strike: WatchTrain.Strike
 
     var body: some View {
         WatchTrainPage { scale in
-            WatchTrainGlow(scale: scale)
+            if strike.xp > 0 { WatchTrainGlow(scale: scale) }
             plate(scale)
             shares(scale)
         }
@@ -23,7 +23,7 @@ struct WatchStrikeScreen: View {
                 VStack(spacing: scale(5)) {
                     WatchTrainFrame(scale: scale, side: side, inside: side * 40 / 48) { SkillIcon(skill: share.skill) }
                     IronroadStyle.numberText(XPFormat.whole(share.xp), size: scale(max(12, side * 19 / 48)))
-                        .foregroundStyle(WatchTrainColour.figure)
+                        .foregroundStyle(colour)
                         .fixedSize()
                         .frame(width: scale(side))
                 }
@@ -32,13 +32,15 @@ struct WatchStrikeScreen: View {
         .placed(scale, 10, 146, 188, 76, alignment: .top)
     }
 
+    private var colour: Color { strike.xp < 0 ? WatchTrainColour.amber : WatchTrainColour.figure }
+
     private func plate(_ scale: WatchBoardScale) -> some View {
         let shape = RoundedRectangle(cornerRadius: scale(16))
         return HStack(alignment: .firstTextBaseline, spacing: scale(6)) {
             IronroadStyle.numberText(XPFormat.signed(strike.xp), size: scale(48))
             Text(WorkoutLogCopy.xp).font(IronroadStyle.gameFont(size: scale(28)))
         }
-        .foregroundStyle(WatchTrainColour.figure)
+        .foregroundStyle(colour)
         .shadow(color: WatchTrainColour.shade, radius: 0, x: scale(3), y: scale(3))
         .lineLimit(1).minimumScaleFactor(0.6)
         .padding(.horizontal, scale(6))

@@ -45,13 +45,15 @@ struct SQLiteActivityTrackStoreTests {
         }
 
         func save(_ number: Int, hoursAgo: Double, later: Double = 0, metres: Double = 5_000, typed: Bool = false,
-                  machine: Bool = false, outdoors: Bool = false, activity: ActivityType = .running, for user: UserID = .owner) async throws -> ActivityTrackSaving {
+                  machine: Bool = false, outdoors: Bool = false, activity: ActivityType = .running, target: WorkoutTarget = .none,
+                  for user: UserID = .owner) async throws -> ActivityTrackSaving {
             let start = now.addingTimeInterval(-hoursAgo * 3_600 + later)
-            let track = ActivityTrackSubmission(
+            var track = ActivityTrackSubmission(
                 recordID: "health-\(uuid(number))", runID: uuid(number), activity: activity, startedAt: start,
                 endedAt: start.addingTimeInterval(1_800), activeSeconds: 1_800, distanceMetres: metres, isIndoor: (typed || machine) && !outdoors,
                 distanceSource: typed ? .typed : machine ? .machine : .gps, metres: typed ? [] : (1...180).map { Double($0) * metres / 180 })
             #expect(track.validate() == nil)
+            track.target = target
             return try await store.save(track, body: APIJSONCoding.encode(track), receivedAt: now, for: user)
         }
 
@@ -389,6 +391,26 @@ struct SQLiteActivityTrackStoreTests {
         let page = try #require(try await log.workout(id: runs[0].id, for: .owner))
         #expect(page.title == "Treadmill run" && page.activity?.title == "Treadmill run")
         #expect(try await world.everything(except: ["activity_track"]) == before)
+    }
+
+    @Test("A run that ended before its target is known for good, and one that reached it or had none is not named")
+    func stoppedShort() async throws {
+        let world = try World()
+        var entries: [String] = []
+        // The first went 3.2 km, and is recorded as that far: a track that says another distance than its run is not kept.
+        for (number, metres) in [(1, 3_200.0), (2, 5_000.0), (3, 5_000.0), (4, 5_000.0)] {
+            entries.append(try #require(try await world.run(number, hoursAgo: Double(number), metres: metres)).activityID)
+        }
+        #expect(try await world.save(1, hoursAgo: 1, metres: 3_200, target: .metres(5_000)) == .recorded)
+        #expect(try await world.save(2, hoursAgo: 2, target: .metres(5_000)) == .recorded)
+        #expect(try await world.save(3, hoursAgo: 3, target: .seconds(2_700)) == .recorded)
+        #expect(try await world.save(4, hoursAgo: 4) == .recorded)
+        let found = try await world.store.stoppedShort(among: entries + ["ironroad-lift"], for: .owner)
+        #expect(found == [
+            entries[0]: try #require(StoppedShort(.running, target: .metres(5_000), metres: 3_200, activeSeconds: 1_800)),
+            entries[2]: try #require(StoppedShort(.running, target: .seconds(2_700), metres: 5_000, activeSeconds: 1_800)),
+        ])
+        #expect(try await world.store.stoppedShort(among: entries, for: Self.friend).isEmpty)
     }
 
     @Test("A swim whose distance nobody knows is in the Log by its name, and is nothing to race")

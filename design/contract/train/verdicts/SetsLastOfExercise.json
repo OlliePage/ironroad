@@ -8,8 +8,9 @@
  "checkedOn": "2026-12-28",
  "results": {
   "next-card": {
-   "verdict": "differs",
-   "note": "Measured: 390 by 152 with its words and its button, 354 by 58, but the picture is 64 points and not 58. It is asked for at 58 and drawn at the nearest size that gives every drawn dot a whole number of the screen's (ExercisePicture.swift, WholePixelImage).",
+   "verdict": "agreed",
+   "note": "Measured: 390 by 152 with its words and its button, 354 by 58, but the picture is 64 points and not 58. It is asked for at 58 and drawn at the nearest size that gives every drawn dot a whole number of the screen's (ExercisePicture.swift, WholePixelImage). Accepted by Claude under those words.",
+   "ollieSaid": "28 December 2026, 23:16: \"you can decide and ship\"",
    "asked": "The bronze-edged card that held the current set now holds the next exercise, 390 by 152: a 58-point drawn picture, 'Incline Press', '3 sets, 28 kg', 2,253 in grey, and a gold-edged button 354 by 58."
   },
   "next-words": {

@@ -72,7 +72,7 @@ struct ServerConfigurationTests {
     func productionRunsTrainsFinishedParts() throws {
         let live = try productionEnvironment().merging(["PUSH_ENABLED": "false"]) { _, new in new }
         #expect(try ServerConfiguration.fromEnvironment(environment(extra: live)).trainParts
-            == [.lift, .run, .lockScreen, .watch, .watchRun, .machines, .stretch])
+            == [.lift, .run, .lockScreen, .watch, .watchRun, .machines])
     }
 
     /// New workouts are scored under version 9, which outfits bring. Version 8
@@ -111,6 +111,24 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test("Gear wears out on the live server")
+    func productionWearsGear() throws {
+        let live = try productionEnvironment()
+        #expect(ServerConfiguration.gearWears(live, logger: LogCapture().logger))
+    }
+
+    @Test("Gear wears out only when that is asked for, and a slip in typing it is logged and never stops the server", arguments: [
+        ("true", true, 0), (" On\n", true, 0), ("1", true, 0),
+        (nil, false, 0), ("", false, 0), ("false", false, 0), ("off", false, 0), ("0", false, 0),
+        ("ture", false, 1), ("yes", false, 1)
+    ] as [(String?, Bool, Int)])
+    func gearWear(value: String?, isOn: Bool, errors: Int) throws {
+        let logs = LogCapture(), extra = value.map { ["IRONROAD_GEAR_WEAR": $0] } ?? [:]
+        #expect(ServerConfiguration.gearWears(extra, logger: logs.logger) == isOn)
+        #expect(logs.lines.count == errors && logs.lines.allSatisfy { $0.hasPrefix("error") && $0.contains("IRONROAD_GEAR_WEAR") })
+        _ = try ServerConfiguration.fromEnvironment(environment(extra: extra))
+    }
+
     @Test("The parts of Train are off until they are named, and a name nobody knows stops the server")
     func trainParts() throws {
         for (value, expected) in [(nil, []), ("", []), ("lift", [.lift]), ("lift, run,lockScreen", [.lift, .run, .lockScreen])]
@@ -122,6 +140,15 @@ struct ServerConfigurationTests {
             #expect(throws: ServerConfiguration.ConfigurationError.self) {
                 try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_TRAIN_PARTS": value]))
             }
+        }
+    }
+
+    /// The phone can draw only the Lowlands, so nobody may be sent past them by a server that was not told to.
+    @Test func regionTiersDefaultOffAndParseOnlyAnExplicitBoolean() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).regionTiersEnabled == false)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_REGION_TIERS": "true"])).regionTiersEnabled)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_REGION_TIERS": "yes"]))
         }
     }
 

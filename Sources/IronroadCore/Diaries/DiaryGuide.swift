@@ -9,6 +9,9 @@ public struct DiaryGuidePayload: Codable, Sendable, Equatable {
     public let example: DiaryExample?
     /// What counts, in record-tier words.
     public let note: String?
+    /// The player's best so far and how far short of the task it is. Nil
+    /// where there is none, and from a server that predates it.
+    public let shortfall: String?
     /// The names of library exercises that count, the player's own most
     /// recent first, and one for each lift where the task counts lifts.
     public let exercises: [String]
@@ -16,7 +19,8 @@ public struct DiaryGuidePayload: Codable, Sendable, Equatable {
     public let moreExercises: Int
 
     public init(example: DiaryExample?, note: String?, exercises: [String] = [],
-                moreExercises: Int = 0) {
+                moreExercises: Int = 0, shortfall: String? = nil) {
+        self.shortfall = shortfall
         self.example = example
         self.note = note
         self.exercises = exercises
@@ -116,7 +120,7 @@ private struct GuideBuilder {
         return DiaryGuidePayload(
             example: example(with: listed.first), note: note,
             exercises: listed.prefix(DiaryGuides.maximumExercises).map(\.title),
-            moreExercises: max(0, listed.count - DiaryGuides.maximumExercises))
+            moreExercises: max(0, listed.count - DiaryGuides.maximumExercises), shortfall: progress?.shortfall)
     }
 
     // MARK: Exercises

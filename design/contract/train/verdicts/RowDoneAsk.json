@@ -1,0 +1,36 @@
+{
+ "board": "85688d111d087e8c2351b12d04d963605385e76517bbad9fa52ddc4493b41b5e",
+ "source": null,
+ "photo": "2cd191989bec360b2330d9e68ebd0d2724d9279ce59b5770da8a46bd6cb81025",
+ "commit": "d037a6aa2",
+ "builtBy": "the builder of rowing",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "asks": {
+   "verdict": "match",
+   "note": "Picture: \"How far did you go?\" and a dark field with 5000 m, no comma.",
+   "asked": "'How far did you go?' with a dark field at its right that reads '5000' m, the distance set before START. It is typed in whole metres and has no comma."
+  },
+  "follows": {
+   "verdict": "match",
+   "note": "Code: every letter typed is scored again at once, and until Save only (TrainRunFinish.swift, LiveRun; test \"What nothing measured is asked for, beginning at the distance that was set\"; testARunOnAnIPadHasItsDistanceTyped sees the XP change).",
+   "asked": "What is typed changes the pace, the XP and the skills at once, and can be put right until SAVE WORKOUT."
+  },
+  "needs-one": {
+   "verdict": "match",
+   "note": "Code: with no distance there is no XP and SAVE WORKOUT is dim until the player has said how far (79e1750d9; RunFinish.canSave; test \"With no distance Save waits and no XP is shown, but for a gym bike, and the page always asks how far\").",
+   "asked": "With no distance there is no XP, and SAVE WORKOUT is dim."
+  },
+  "river": {
+   "verdict": "match",
+   "note": "Picture: the river, one rower at rest in the boat, clear of \"Rowing machine\" at its foot.",
+   "asked": "The picture is the river with one rower at rest in the boat, clear of the title, 'Rowing machine', at its foot."
+  },
+  "row-skills": {
+   "verdict": "match",
+   "note": "Picture: Endurance, Back, Hamstrings and Core, as on RowDone. The buttons stand 8 points higher than drawn.",
+   "asked": "Four rows: Endurance, Back, Hamstrings, Core. The buttons stay where they are on a run's finish."
+  }
+ }
+}

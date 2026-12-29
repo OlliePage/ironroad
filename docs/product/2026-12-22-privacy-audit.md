@@ -307,8 +307,8 @@ Added 28 December 2026 (`pl-data-deletion`).
   first what would go and what the XP and levels would become. The server finds that out by deleting it and undoing
   that, and refuses the real deletion if anything has changed since (`SQLitePlayerDataStore.swift`).
 - **Deleted:** the sessions, with their exercises, sets, figures, results and notices (`DeletedSessions.swift` lists every
-  table, and a test fails when a new one is on no list), and XP is worked out again without them. A session that two
-  apps recorded keeps the other app's half.
+  table, and a test fails when a new one is on no list), and XP is worked out again without them. What they wore out of
+  the player's gear goes back with it (`gear_wear`). A session that two apps recorded keeps the other app's half.
 - **Kept:** each one's id, end time and kind of exercise, so that it is not counted again (`data_left_out`, and
   `hevy_workout_left_out` without the kind); an entry in
   `workout_log` with the id, the time and the title "Workout"; what it won and what it cost in Energy. Deleting every weigh-in
@@ -459,7 +459,8 @@ Added 28 December 2026. Under the same switch as lifts typed in Ironroad.
 - XP, levels, Power, items, fights and the evidence behind each result. `AccountTableManifest.swift`, new
   with `account-erase`, lists every table that belongs to an account.
 - **What the traveller wears** is kept with its history: from migration v83 on, every change, with its date
-  and time (`worn_gear_record`, `SQLiteWornGearRecord.swift`).
+  and time (`worn_gear_record`, `SQLiteWornGearRecord.swift`). From migration v116 on, so is which session or fight wore
+  each piece, and when it was repaired (`gear_wear`, `SQLiteGearWear.swift`).
 - **What each player costs to host,** from the release that carries migration v91 on: for each day, how many
   requests they made, how many jobs the server did for them, the processor time both took and how much was sent
   (`account_usage_day`, `SQLiteUsageStore.swift`). It shows which days somebody used Ironroad, and not what they
@@ -538,7 +539,9 @@ stays on the player's own devices.
   notification history (`PhoneNotificationArchive.swift:21-22`), opened results
   (`PhoneOutcomeReceiptPersistence.swift:40-41`), unfinished mixes and lamps
   (`ItemMixIntentStorage.swift:9-10`, `PhoneLampSpendBook.swift:18-19`) and the settings, which hold the
-  last 20 Energy changes.
+  last 20 Energy changes. Since 29 December 2026 also a copy of each finished workout that has not been sent
+  (`LiveWorkoutFiles`, `Train/ToSend`), so that a new iPhone can send it: its sets, times, distance, pace and watts,
+  with no heart rate, no route and no weight. It goes once the server has the workout.
 
 ## Who receives it
 

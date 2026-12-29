@@ -64,10 +64,6 @@ struct PadKitPage: View {
             set: { if !$0 { forgetRefusal() } })) {
                 Button("OK", role: .cancel) { forgetRefusal() }
             } message: { Text(place.wearNotice ?? place.takeOffNotice ?? "") }
-        .sheet(isPresented: Binding(get: { isActive && place.showsWhetstone },
-                                    set: { if isActive { place.showsWhetstone = $0 } })) {
-            if let book = bag.whetstones { PhoneWhetstoneSheet(book: book, skills: skills, onUsed: bag.whetstoneWasUsed) }
-        }
         .keepsInventory(bag, isActive: isActive, cancelDrag: { lift = nil }, adopt: {
             arrangement = $0
             arrangementScope = bag.scope
@@ -105,8 +101,8 @@ struct PadKitPage: View {
     private func page(_ size: CGSize) -> some View {
         let links = links
         let (layout, sharesCount) = Self.layout(size, links: links, strip: place.mixingFrom != nil || bag.footerNotice != nil)
-        // A lamp has the whole page, and so has a chest where the item lies beneath.
-        let bagIsCovered = place.rubbingLamp != nil || stageIsUp && !layout.isThreeAcross
+        // A lamp has the whole page, as the stall and a Whetstone do, and so has a chest where the item lies beneath.
+        let bagIsCovered = place.rubbingLamp != nil || place.showsStall || place.showsWhetstone || stageIsUp && !layout.isThreeAcross
         return ZStack(alignment: .topLeading) {
             PadKitPanes(layout: layout)
                 .opacity(bagIsCovered ? 0 : 1)
@@ -127,6 +123,12 @@ struct PadKitPage: View {
             .allowsHitTesting(!bagIsCovered)
             PadKitStage(bag: bag, layout: layout, itemLog: itemLog, isActive: isActive)
             PadLampRitual(bag: bag)
+            if place.showsStall, let stall = bag.stall {
+                PhoneShopScreen(stall: stall, outfitsCount: bag.outfitsCount, onTraded: bag.onRefresh) { place.showsStall = false }
+            }
+            if place.showsWhetstone, let book = bag.whetstones {
+                PhoneWhetstoneSheet(book: book, skills: skills, onUsed: bag.whetstoneWasUsed) { place.showsWhetstone = false }
+            }
             PadKitMenu(bag: bag, layout: layout, arrangement: arrangement, examine: { choose(.held($0)) })
             PadKitDropCard(bag: bag, layout: layout)
             if let lift { PadKitLifted(bag: bag, lift: lift, side: layout.cell) }
@@ -134,7 +136,7 @@ struct PadKitPage: View {
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .coordinateSpace(.named(Self.space))
         .onPreferenceChange(PadKitSocketFrames.self) { sockets = $0 }
-        .padPageKeys(isActive) { PadKitKeys(chestIsUp: place.casket != nil, lampIsUp: place.rubbingLamp != nil, press: press) }
+        .padPageKeys(isActive) { PadKitKeys(chestIsUp: place.casket != nil, lampIsUp: place.rubbingLamp != nil || place.showsStall || place.showsWhetstone, press: press) }
         #if DEBUG
         .task(id: reviewIsReady) { await review(layout) }
         #endif
@@ -193,15 +195,17 @@ struct PadKitPage: View {
         place.pendingDrop = nil
         place.showsOverflow = false
         place.showsLampRecovery = false
+        place.showsStall = false
+        place.showsWhetstone = false
         place.casket = nil
         place.rubbingLamp = nil
     }
 
-    private var stageIsUp: Bool { place.casket != nil || place.rubbingLamp != nil }
-    /// A chest or a lamp with its answer on the way. Nothing takes its place
+    private var stageIsUp: Bool { place.casket != nil || place.rubbingLamp != nil || place.showsStall || place.showsWhetstone }
+    /// A chest, a lamp or a Whetstone with its answer on the way. Nothing takes its place
     /// until the player has seen what came of it.
     private var stageIsBusy: Bool {
-        if place.casket?.chest.reveal.state == .opening { return true }
+        if place.casket?.chest.reveal.state == .opening || place.showsWhetstone && bag.whetstones?.isSending == true { return true }
         guard place.rubbingLamp != nil else { return false }
         switch place.ritual.phase {
         case .applying, .revealing: return true
@@ -215,6 +219,11 @@ struct PadKitPage: View {
         let id = arrangement.slots[index]
         if place.mixingFrom != nil {
             if !place.mixIsUpdating, !bag.wearIsUpdating { _ = bag.finishesMix(with: id) }
+            return
+        }
+        if id == InventoryArrangement.currencyID, bag.stallIsReachable {
+            putAway()
+            place.showsStall = true
             return
         }
         guard let id, id != InventoryArrangement.currencyID, bag.availableIDs.contains(id) else { return }
@@ -312,6 +321,8 @@ struct PadKitPage: View {
             if place.menuIndex != nil { place.menuIndex = nil }
             else if place.pendingDrop != nil { place.pendingDrop = nil }
             else if place.rubbingLamp != nil { if !stageIsBusy { place.rubbingLamp = nil } }
+            else if place.showsStall { place.showsStall = false }
+            else if place.showsWhetstone { if !stageIsBusy { place.showsWhetstone = false } }
             else { place.mixingFrom = nil }
         case .firstVerb:
             guard place.menuIndex == nil, place.pendingDrop == nil, place.mixingFrom == nil,
@@ -446,7 +457,7 @@ extension View {
 /// The page's keys.
 private struct PadKitKeys: View {
     enum Key { case escape, firstVerb, step(KitSelection.Step) }
-    /// A chest has keys of its own. Escape puts a lamp away; an arrow must not.
+    /// A chest has keys of its own. Escape puts a lamp, the stall or a Whetstone away; an arrow must not.
     let chestIsUp: Bool
     let lampIsUp: Bool
     let press: (Key) -> Void

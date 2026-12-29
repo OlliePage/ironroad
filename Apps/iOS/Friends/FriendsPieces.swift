@@ -13,10 +13,22 @@ struct FriendsHeading: View {
     }
 
     var body: some View {
-        IronroadStyle.wordsText(words, size: size)
+        FriendsLine(text: words, sizes: [size, size * 0.8, size * 0.65, size * 0.5])
             .foregroundStyle(IronroadStyle.figure)
-            .lineLimit(1).minimumScaleFactor(0.5)
             .frame(maxWidth: .infinity, minHeight: 32)
+    }
+}
+
+/// One line, at the largest of `sizes` that fits. Shrinking it by a scale
+/// factor would leave a drawn comma as tall as it was.
+private struct FriendsLine: View {
+    let text: String
+    let sizes: [CGFloat]
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach(sizes, id: \.self) { size in IronroadStyle.wordsText(text, size: size).lineLimit(1) }
+        }
     }
 }
 
@@ -32,9 +44,8 @@ struct FriendsRow: View {
             IronroadStyle.numberText("\(row.place)", size: 20)
                 .foregroundStyle(row.isYou ? IronroadStyle.figure : IronroadStyle.muted)
                 .frame(width: 44)
-            IronroadStyle.wordsText(row.name, size: 22)
+            FriendsLine(text: row.name, sizes: [22, 18, 15, 13])
                 .foregroundStyle(row.isYou ? IronroadStyle.figure : IronroadStyle.cream)
-                .lineLimit(1).minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, alignment: .leading)
             IronroadStyle.numberText("\(row.levels.totalLevel)", size: 26)
                 .foregroundStyle(IronroadStyle.figure)
@@ -125,18 +136,25 @@ struct FriendsTotalLine: View {
     }
 }
 
-/// Who went past the player since they last opened the list, over that list.
+/// Who went past the player since they last opened the list, and the place that
+/// cost them, over that list.
 struct FriendsPassedLine: View {
-    let names: [String]
+    let store: FriendsStore
 
     var body: some View {
-        if let words = FriendsCopy.passed(names) {
-            IronroadStyle.wordsText(words, size: 18)
-                .foregroundStyle(IronroadStyle.cream)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("phone.friends.passed")
+        if let words = FriendsCopy.passed(store.passed) {
+            line(words, IronroadStyle.cream).accessibilityIdentifier("phone.friends.passed")
         }
+        if let fall = store.fall {
+            line(FriendsCopy.fell(to: fall.place, from: fall.was), IronroadStyle.lagging).accessibilityIdentifier("phone.friends.fell")
+        }
+    }
+
+    private func line(_ words: String, _ colour: Color) -> some View {
+        IronroadStyle.wordsText(words, size: 18)
+            .foregroundStyle(colour)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

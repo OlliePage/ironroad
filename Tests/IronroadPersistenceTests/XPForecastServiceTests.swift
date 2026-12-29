@@ -550,7 +550,7 @@ struct XPForecastServiceTests {
         #expect(unknown.assumptions.contains(XPForecast.Assumption.energyUnknown.copy))
     }
 
-    @Test("A missed day becomes a plain past day and the forecast moves with it")
+    @Test("A missed day is said to be missed and the forecast moves with it")
     func missedPlan() async throws {
         let database = try await seededDatabase()
         let source = LibrarySource(routines: [routine("legs", title: "Legs A", template: "SQUAT", weight: 115)])
@@ -558,7 +558,7 @@ struct XPForecastServiceTests {
         _ = try await early.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: london, energy: nil, for: .owner)
         _ = try await early.createPlan(.init(routineID: "legs", plannedAt: days(0.2), timeZone: london), for: .owner)
         let planned = try await early.forecast(from: days(-2.4), to: days(4.6), timeZone: london, energy: nil, for: .owner)
-        #expect(planned.sessions.count == 1)
+        #expect(planned.sessions.count == 1 && planned.endedPlans == nil)
         let later = XPForecastService(
             store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }), templates: FixedTemplates(),
             fetchLibrary: { try await source.read(at: $0) }, connection: "conn-a", configuredBodyMassKilograms: 80,
@@ -567,6 +567,43 @@ struct XPForecastServiceTests {
         #expect(missed.sessions.isEmpty)
         #expect(missed.plan.end == missed.rest.end)
         #expect(missed.actualDays.allSatisfy { $0.day != "2026-10-07" })
+        #expect(missed.endedPlans?.map { [$0.title, $0.day, "\($0.isDone)"] } == [["Legs A", "2026-10-07", "false"]])
+    }
+
+    @Test("A week that has ended keeps which of its plans were done on their day")
+    func endedWeek() async throws {
+        let database = try await seededDatabase()
+        let source = LibrarySource(routines: [routine("legs", title: "Legs A", template: "SQUAT", weight: 115)])
+        let early = service(database, source: source)
+        _ = try await early.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: london, energy: nil, for: .owner)
+        for day in [0.2, 1.2, 2.2, 5.2] { // Wednesday, Thursday, Friday, and Monday of the week after
+            _ = try await early.createPlan(.init(routineID: "legs", plannedAt: days(day), timeZone: london), for: .owner)
+        }
+        // Thursday's was done. Saturday's workout came a day too late for Friday's.
+        for day in [1.3, 3.2] {
+            try await score(database, workout("done-\(day)", template: "SQUAT", weight: 115, at: days(day)), at: days(day))
+        }
+        let later = XPForecastService(
+            store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }), templates: FixedTemplates(),
+            fetchLibrary: { try await source.read(at: $0) }, connection: "conn-a", configuredBodyMassKilograms: 80,
+            now: { days(20) })
+        let (monday, sunday) = (instant("2026-10-04T23:00:00Z"), instant("2026-10-11T23:00:00Z"))
+        let ended = try #require(try await later.forecast(from: monday, to: sunday, timeZone: london, energy: nil, for: .owner).endedPlans)
+        #expect(ended.map(\.day) == ["2026-10-07", "2026-10-08", "2026-10-09"])
+        #expect(ended.map(\.isDone) == [false, true, false])
+
+        // One that says which plan it was from is that plan's, though midnight came before its end.
+        let calendar = XPForecastCalendar(timeZone: try #require(TimeZone(identifier: london)))
+        func done(_ plan: Int, endedAt: String) async throws -> [Bool] {
+            let session = XPForecastPastSession(id: "workout:late", title: "Legs A", occurredAt: instant(endedAt),
+                                                content: .workout(routine("done", title: "Legs A", template: "SQUAT", weight: 115)),
+                                                planID: ended[plan].planID)
+            return try await later.endedPlans(from: monday, to: sunday, after: [session], at: days(20), calendar: calendar, for: .owner)
+                .map(\.isDone)
+        }
+        #expect(try await done(2, endedAt: "2026-10-09T23:30:00Z") == [false, false, true])
+        // Wednesday's, ended on Thursday, is not Thursday's as well.
+        #expect(try await done(0, endedAt: "2026-10-07T23:30:00Z") == [true, false, false])
     }
 
     @Test("A failed refresh keeps the last complete library and names the problem")

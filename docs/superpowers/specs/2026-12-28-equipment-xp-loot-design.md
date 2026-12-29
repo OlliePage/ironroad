@@ -89,7 +89,7 @@ XP from swims).
 | The pet's number | The old rule's own: level 99's XP finds one pet on average | It is the only number on record, and it keeps a skill's first sessions at the odds they have |
 | Pieces with no odds on record (Abbey Handwraps, Fellrunner's Gloves, all of Still-Hour and Tidewalker) | Their approved rarity's band | The pieces beside them in the odds table are exactly their bands |
 | Muscle memory | Gear raises it with the rest | It does for lifts |
-| A lost fight | Never takes a piece, worn or spare | The outfits' own rule: they were earned the same way |
+| A lost fight | **Overruled on 29 December 2026:** this gear falls like everything else. The three dearest things are kept, four with Protect Item, worn or carried. Claude's call had been that a lost fight never takes a piece | The outfits' own rule, which changed that day ([the gear engine](2026-12-22-gear-engine-design.md)) |
 | Sell prices with no figure on record | Still-Hour and Tidewalker 100 a piece, Abbey Handwraps 15, Fellrunner's Gloves 20 | The shop is closed, so none is used yet |
 
 ## Left out, with the question each waits on

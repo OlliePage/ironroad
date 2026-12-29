@@ -25,6 +25,31 @@ struct UnsentWorkoutRows: View {
     }
 }
 
+/// At the head of Settings while a finished workout waits, because from there
+/// somebody goes to delete the app, and no app can stop that.
+struct NotSentYetNotice: View {
+    let isPad: Bool
+    @Environment(LiveWorkoutStore.self) private var store: LiveWorkoutStore?
+    @Environment(LiveRun.self) private var run: LiveRun?
+
+    /// One the server will never take is not among them.
+    static func count(_ store: LiveWorkoutStore?, _ run: LiveRun?) -> Int {
+        (store?.unsent.count { $0.setAsideReason == nil } ?? 0) + (run?.unsent.count { $0.setAsideReason == nil } ?? 0)
+    }
+
+    var body: some View {
+        let count = Self.count(store, run)
+        if count > 0 {
+            let words = SettingsPreferenceLabel(title: WorkoutLogCopy.notSentYet(count), detail: WorkoutLogCopy.keepIronroad(count),
+                                                icon: "arrow.up.circle")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14).padding(.vertical, 15)
+                .containerIdentifier("settings.not-sent-yet")
+            if isPad { words.padSettingsStone().padding(.bottom, 14) } else { words.settingsSurface() }
+        }
+    }
+}
+
 /// One finished workout that has not been paid: that it waits, what is asked
 /// about it, or why the server will not take it.
 struct UnsentWorkoutRow: View {
@@ -107,7 +132,7 @@ private struct UnpaidWorkoutCard<Buttons: View>: View {
                         .font(IronroadStyle.font(.label))
                         .tracking(0.3)
                         .foregroundStyle(IronroadStyle.header)
-                    IronroadStyle.numberText(size, size: look.isPad ? 16 : 15).foregroundStyle(IronroadStyle.muted)
+                    IronroadStyle.numberText(setsAndTime, size: look.isPad ? 16 : 15).foregroundStyle(IronroadStyle.muted)
                     IronroadStyle.wordsText(words, size: 17)
                         .font(IronroadStyle.gameFont(size: 17))
                         .foregroundStyle(TrainPalette.rest)
@@ -132,7 +157,7 @@ private struct UnpaidWorkoutCard<Buttons: View>: View {
         .containerIdentifier("\(name).\(id)")
     }
 
-    private var size: String {
+    private var setsAndTime: String {
         [WorkoutLogCopy.sets(setCount), PhoneLogFormat.workoutDuration(startedAt: startedAt, endedAt: endedAt)]
             .compactMap { $0 }.joined(separator: " · ")
     }

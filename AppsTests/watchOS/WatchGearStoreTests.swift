@@ -63,6 +63,45 @@ struct WatchGearStoreTests {
         #expect(bench.writes.isEmpty)
     }
 
+    @Test("A broken piece cannot be put on, and says that it is broken and that the iPhone repairs it")
+    func broken() async {
+        let bench = WatchGearBench()
+        defer { bench.clean() }
+        bench.left = ["leather_hood": 25]
+        await bench.readAll()
+        #expect(bench.gear.left(for: Self.hood) == 25)
+        #expect(bench.gear.left(for: Self.shake) == nil)
+        #expect(bench.gear.offer(for: Self.hood)?.title == "Wear")
+        #expect(bench.gear.note(for: Self.hood) == nil, "The number says it.")
+
+        bench.left = ["leather_hood": 0, "ironbound_barbell": 0]
+        await bench.readAll()
+        for piece in [Self.hood, WatchGearBench.barbell] {
+            #expect(bench.gear.left(for: piece) == 0)
+            #expect(bench.gear.offer(for: piece) == nil)
+            #expect(bench.gear.note(for: piece) == "Broken. Repair it on your iPhone.")
+            #expect(await bench.gear.act(on: piece) == nil)
+        }
+        bench.repairsStopped = true
+        await bench.readAll()
+        #expect(bench.gear.note(for: Self.hood) == "Broken. Repairs are stopped for now.")
+        #expect(bench.writes.isEmpty)
+    }
+
+    @Test("It broke after the Watch last looked: the server refuses, and the Watch says why")
+    func brokeMeanwhile() async {
+        let bench = WatchGearBench()
+        defer { bench.clean() }
+        await bench.readAll()
+        for (piece, itemID) in [(WatchGearBench.barbell, "ironbound_barbell"), (Self.hood, "leather_hood")] as [(WatchGearStore.Piece, ItemID)] {
+            bench.left[itemID] = 0
+            bench.answers = [.refuses(409, code: "item_broken", message: GearWearCopy.broken)]
+            #expect(await bench.gear.act(on: piece) == false)
+            #expect(bench.gear.left(for: piece) == 0)
+            #expect(bench.gear.note(for: piece) == "Broken. Repair it on your iPhone.")
+        }
+    }
+
     @Test("When the server says no, its own sentence shows until the page is left, and nothing changed")
     func refused() async {
         let bench = WatchGearBench()

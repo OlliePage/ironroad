@@ -13,7 +13,7 @@ import Testing
 /// `.superpowers/sdd/2026-09-07-scoring-version-and-projection`).
 ///
 /// `worldStateNeverReplays` is the contract every later card checks itself
-/// against: `journey_spend`, `journey_node_event`, `journey_gather`, `fight`,
+/// against: `journey_spend`, `journey_node_event`, `journey_gather`, `journey_region`, `fight`,
 /// `bag_item`, `worn_gear_record`, `pile_item`, `shop_transaction`,
 /// `kinetics_ledger`, `skill_pet` and an opened `session_drop` never move.
 /// `replayReproducesIngestExactly` is the other load-bearing test: if the fold
@@ -578,6 +578,15 @@ struct SQLiteProjectionStoreTests {
             let fightID = db.lastInsertedRowID
             try db.execute(
                 sql: """
+                    INSERT INTO journey_region
+                        (user_id, region_index, region_id, fight_id, generator_version, seed,
+                         levels_json, params_json, document_json, document_sha256, opened_at)
+                    VALUES (?, 1, 'region_1', ?, '1.1.0', '0123456789abcdef', '[]', '{}', '{}', ?, 100.0)
+                    """,
+                arguments: ["owner", fightID, String(repeating: "0", count: 64)]
+            )
+            try db.execute(
+                sql: """
                     INSERT INTO bag_item (user_id, item_id, quantity, worn_slot, updated_at)
                     VALUES (?, 'bones', 3, NULL, 100.0)
                     """,
@@ -616,6 +625,13 @@ struct SQLiteProjectionStoreTests {
             )
             try db.execute(
                 sql: """
+                    INSERT INTO gear_wear (user_id, item_id, source_kind, source_id, worn_at, broke)
+                    VALUES (?, 'leather_hood', 'workout', 'anchor-workout', 100.0, 1)
+                    """,
+                arguments: ["owner"]
+            )
+            try db.execute(
+                sql: """
                     INSERT INTO skill_pet
                         (user_id, skill, source_workout_id, peak_earned_xp_before,
                          peak_earned_xp_after, roll, chance, acquired_at)
@@ -638,7 +654,7 @@ struct SQLiteProjectionStoreTests {
         let worldStateTables: [(table: String, selectSQL: String, arguments: StatementArguments)] = [
             (
                 "journey_spend",
-                "SELECT id, user_id, ordinal, region_id, from_leg, to_leg, cost, spent_at FROM journey_spend WHERE user_id = ?",
+                "SELECT id, user_id, ordinal, region_id, from_leg, to_leg, cost, spent_at, skipped_legs FROM journey_spend WHERE user_id = ?",
                 ["owner"]
             ),
             (
@@ -657,11 +673,12 @@ struct SQLiteProjectionStoreTests {
                 """,
                 ["owner"]
             ),
+            ("journey_region", "SELECT * FROM journey_region WHERE user_id = ?", ["owner"]),
             (
                 "fight",
                 """
                 SELECT id, user_id, species_id, seed, rules_version, input_json, opened_at,
-                       submitted_at, choices_json, outcome, fingerprint
+                       submitted_at, choices_json, outcome, fingerprint, region_id
                 FROM fight WHERE user_id = ?
                 """,
                 ["owner"]
@@ -698,6 +715,11 @@ struct SQLiteProjectionStoreTests {
                 SELECT id, user_id, transaction_id, kind, item_id, quantity, thousandths, occurred_at
                 FROM kinetics_ledger WHERE user_id = ?
                 """,
+                ["owner"]
+            ),
+            (
+                "gear_wear",
+                "SELECT id, user_id, item_id, source_kind, source_id, worn_at, broke FROM gear_wear WHERE user_id = ?",
                 ["owner"]
             ),
             (

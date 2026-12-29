@@ -25,6 +25,8 @@ final class VistaMeshLoader {
     private var models: [String: Model] = [:]
     private var loading: [String: Task<Model?, Never>] = [:]
     private var blocks: [VistaBlockSize: MeshResource] = [:]
+    /// Every loaded model, the longest unused first.
+    private var held: [String] = []
 
     private struct VistaBlockSize: Hashable {
         let halfWidthMM: Int
@@ -46,22 +48,42 @@ final class VistaMeshLoader {
         let entity = Entity()
         entity.name = thing.id
         let place = Self.place(thing.position, thing.facing)
-        if let model = await model(thing.asset) {
-            entity.components.set(ModelComponent(mesh: model.mesh, materials: model.materials.map { materials.model(from: $0) }))
+        if let model = await model(register.asset(for: thing)) {
+            entity.components.set(ModelComponent(
+                mesh: model.mesh, materials: model.materials.map { materials.model(from: $0, sways: thing.kind.sways) }))
             entity.transform = Transform(matrix: place * Self.scaled(by: Float(thing.heightMM) / 1000) * model.toUnit)
         } else {
             let mesh = block(
                 halfWidth: VistaBlock.halfWidth(of: thing), heightMM: thing.heightMM, colour: VistaBlock.colour(of: thing.kind))
-            entity.components.set(ModelComponent(mesh: mesh, materials: [materials.block]))
+            entity.components.set(ModelComponent(mesh: mesh, materials: [materials.plain(sways: thing.kind.sways)]))
             entity.transform = Transform(matrix: place)
         }
         return entity
     }
 
+    /// One of the road's marks, at its foot and facing onward. Their shapes are
+    /// what they say, so without a model each is drawn as itself, not as a block.
+    func entity(for mark: VistaMark, materials: VistaMaterials) async throws -> Entity {
+        let entity = Entity()
+        entity.name = mark.asset
+        if let model = await model(mark.asset), let entry = register.entry(for: mark.asset) {
+            entity.components.set(ModelComponent(
+                mesh: model.mesh, materials: model.materials.map { materials.model(from: $0, sways: false) }))
+            entity.transform = Transform(matrix: Self.scaled(by: Float(entry.heightMM) / 1000) * model.toUnit)
+        } else {
+            entity.components.set(ModelComponent(mesh: try VistaMeshData.mark(mark).resource(), materials: [materials.mark]))
+        }
+        entity.components.set(DynamicLightShadowComponent(castsShadow: false))
+        return entity
+    }
+
     /// Puts a thing already drawn into a new light.
-    func redress(_ entity: Entity, asset: String, materials: VistaMaterials) {
+    func redress(
+        _ entity: Entity, asset: String, materials: VistaMaterials, sways: Bool = false, plain: CustomMaterial? = nil
+    ) {
         guard var model = entity.components[ModelComponent.self] else { return }
-        model.materials = models[asset].map { model in model.materials.map { materials.model(from: $0) } } ?? [materials.block]
+        model.materials = models[asset].map { model in model.materials.map { materials.model(from: $0, sways: sways) } }
+            ?? [plain ?? materials.plain(sways: sways)]
         entity.components.set(model)
     }
 
@@ -90,7 +112,9 @@ final class VistaMeshLoader {
         entity.name = asset
         entity.position = origin
         entity.components.set(ModelComponent(
-            mesh: mesh, materials: model.map { model in model.materials.map { materials.model(from: $0) } } ?? [materials.block]))
+            mesh: mesh,
+            materials: model.map { model in model.materials.map { materials.model(from: $0, sways: first.kind.sways) } }
+                ?? [materials.plain(sways: first.kind.sways)]))
         // Room for the widest shrub about the furthest of them.
         let reach = transforms.reduce(BoundingBox.empty) { box, transform in
             let foot = SIMD3(transform.columns.3.x, transform.columns.3.y, transform.columns.3.z)
@@ -106,15 +130,30 @@ final class VistaMeshLoader {
 
     private func model(_ asset: String) async -> Model? {
         guard let entry = register.entry(for: asset) else { return nil }
-        if let model = models[asset] { return model }
+        if let model = models[asset] {
+            held.removeAll { $0 == asset }
+            held.append(asset)
+            return model
+        }
         if faults[asset] != nil { return nil }
         // Two things that ask for one model at once wait for one load.
         let task = loading[asset] ?? Task { await load(entry) }
         loading[asset] = task
         let model = await task.value
         loading[asset] = nil
+        if model != nil, models[asset] == nil { held.append(asset) }
         models[asset] = model
         return model
+    }
+
+    /// Lets go of models nothing in sight uses, all but the most recent few; or
+    /// of every one, when the phone is short of memory. What is drawn keeps its own.
+    func letGo(inUse: Set<String>, sparingNothing: Bool = false) {
+        let gone = register.surplus(
+            held: held, inUse: inUse, sparing: sparingNothing ? 0 : VistaMeshRegister.sparedTriangles)
+        for asset in gone { models[asset] = nil }
+        held.removeAll(where: gone.contains)
+        if sparingNothing || blocks.count > 200 { blocks = [:] }
     }
 
     private func load(_ entry: VistaMeshRegister.Entry) async -> Model? {
@@ -165,6 +204,10 @@ final class VistaMeshLoader {
         let turn = facing.turn
         return Transform(
             rotation: simd_quatf(ix: 0, iy: turn.y, iz: 0, r: turn.w), translation: position.metres).matrix
+    }
+
+    static func place(_ lie: VistaLie) -> float4x4 {
+        float4x4(SIMD4(lie.left, 0), SIMD4(lie.up, 0), SIMD4(lie.onward, 0), SIMD4(lie.position, 1))
     }
 
     private static func scaled(by scale: Float) -> float4x4 {

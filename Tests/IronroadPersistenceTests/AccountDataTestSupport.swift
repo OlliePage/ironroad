@@ -27,12 +27,13 @@ enum AccountDataFixture {
     static func token(_ user: UserID) -> Data { Data("push-token-of-\(user)".utf8) }
     static func hevyKeyFingerprint(_ user: UserID) -> String { "hevy-key-fingerprint-of-\(user)" }
 
-    /// The account tables `played` leaves empty (as of v79), so these tests
+    /// The account tables `played` leaves empty (as of v108), so these tests
     /// only ever see made-up rows in them. The first two are written by one-off
     /// operator repairs of old mistakes, `shop_transaction` holds trades in
-    /// coins, and the shop is shut until the world opens.
+    /// coins, the shop is shut until the world opens, and nobody here beats a
+    /// boss with `IRONROAD_REGION_TIERS` on.
     static let notPlayed: Set<String> = ["activity_correction_operation", "recovery_energy_debit_revision", "shop_transaction",
-                                         "kinetics_ledger"]
+                                         "kinetics_ledger", "journey_region"]
 
     // MARK: Files
 
@@ -182,12 +183,14 @@ enum AccountDataFixture {
         }
 
         // A fight won, for something to lose, and one lost.
-        let held = try await set.fights.bag(for: user).stacks.reduce(0) { $0 + $1.quantity }
-        try await SQLiteFightStoreTests.farmPurse(set.fights, above: held, openedAt: day(0), submittedAt: day(0), for: user)
-        if case .opened(let lost) = try await set.fights.open(
+        // It does not matter here who was met on the road.
+        let fights = SQLiteFightStore(database: database, equipment: set.equipment)
+        let held = try await fights.bag(for: user).stacks.reduce(0) { $0 + $1.quantity }
+        try await SQLiteFightStoreTests.farmPurse(fights, above: held, openedAt: day(0), submittedAt: day(0), for: user)
+        if case .opened(let lost) = try await fights.open(
             speciesID: "reeve", levelsBySkill: SQLiteFightStoreTests.uniform(1), seed: 8, at: day(0), for: user) {
             let play = try SQLiteFightStoreTests.play(lost)
-            _ = try await set.fights.submit(fightID: lost.fightID, plays: play.plays, fingerprint: try play.log.fingerprint(),
+            _ = try await fights.finish(fightID: lost.fightID, plays: play.plays, fingerprint: try play.log.fingerprint(),
                                             at: day(0), for: user)
         }
 

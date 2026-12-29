@@ -29,7 +29,7 @@ struct WhetstonePresentationTests {
                         WhetstonePayment(workoutID: "w2", skill: .chest, xp: 9, paidAt: date)]
         let lines = WhetstonePresentation.paid(for: "w1", in: payments)
         #expect(lines.map(\.skill) == [.chest, .back])
-        #expect(lines.map(\.figure) == ["+4,201 XP", "+310 XP"])
+        #expect(lines.map(\.paidXP) == ["+4,201 XP", "+310 XP"])
         #expect(WhetstonePresentation.paid(for: "w3", in: payments).isEmpty)
     }
 }

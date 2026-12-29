@@ -166,6 +166,9 @@ public struct SQLiteStoreSet: Sendable {
         // ingredients and a new workout uses a waiting drink. Every store
         // that draws loot must be told the same.
         mixingEnabled: Bool = false,
+        // `IRONROAD_REGION_TIERS`: whether beating a boss opens the next
+        // region. Fights open it and the journey walks it.
+        regionTiersEnabled: Bool = false,
         // The lifting outfits that count for XP. Give `ServerComposition.build`
         // the same ones.
         outfits: OutfitLadder? = nil,
@@ -255,7 +258,7 @@ public struct SQLiteStoreSet: Sendable {
         self.devicePushRegistrations = SQLiteDevicePushRegistrationStore(database: database)
         self.notificationOutbox = SQLiteProgressionNotificationOutbox(database: database)
         self.fights = SQLiteFightStore(database: database, equipment: self.equipment, outfits: outfits,
-            bodyMassResolver: datedBodyMassResolver)
+            regionTiersEnabled: regionTiersEnabled, opensOnlyWhatWasMet: true, bodyMassResolver: datedBodyMassResolver)
         self.skillDecay = SQLiteSkillDecayStore(database: database, bodyMassResolver: datedBodyMassResolver)
         self.decayDigest = SQLiteDecayDigestStore(database: database, enabled: decayDigestEnabled,
             deliveryCreationEnabled: deliveryCreationEnabled, bodyMassResolver: datedBodyMassResolver)
@@ -271,7 +274,7 @@ public struct SQLiteStoreSet: Sendable {
         // seam's own contract — so the journey store still falls back to a
         // lamp exactly as it did before this was wired.
         self.journey = SQLiteJourneyStore(
-            database: database, nodeRules: nodeRules,
+            database: database, nodeRules: nodeRules, regionTiersEnabled: regionTiersEnabled,
             grantClueScroll: { db, user, at, sourceRef in
                 try SQLiteClueScrollStore.grant(
                     db: db, user: user, at: at, source: .event, sourceRef: sourceRef,

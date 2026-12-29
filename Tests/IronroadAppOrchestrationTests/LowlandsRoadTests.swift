@@ -14,6 +14,8 @@ struct LowlandsRoadTests {
         #expect(road.nodes.map(\.id) == map.map(\.id))
         #expect(road.nodes.map(\.kind) == map.map(\.kind.rawValue))
         #expect(road.boss?.id == map.last?.speciesID)
+        #expect(road.nodes.dropLast().map(\.speciesID) == map.dropLast().map(\.speciesID))
+        #expect(road.nodes.map(\.gatherTableID) == map.map(\.gatherTableID))
         #expect(road.legs.map(\.from) == map.dropLast().map(\.id))
         #expect(road.legs.map(\.to) == map.dropFirst().map(\.id))
     }

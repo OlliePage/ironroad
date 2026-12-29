@@ -271,7 +271,15 @@ public enum DisplayCopyRegistry {
         let second = WorkoutOutcomeSkillAward(
             skill: .back, xpAwarded: 50, totalXPBefore: 0, totalXPAfter: 100, levelBefore: 1, levelAfter: 2
         )
+        func regained(best: Int) -> WorkoutOutcomeSkillAward {
+            .init(skill: .chest, xpAwarded: 100, totalXPBefore: 0, totalXPAfter: 100, levelBefore: 1, levelAfter: 2, bestLevelBefore: best)
+        }
         var samples: [(WorkoutOutcomeContentKey, WorkoutOutcomeContentArguments)] = [
+            (.singleLevel, .init(workoutTitle: "Sample", wholeXP: 100, skillAwards: [regained(best: 2)])),
+            (.singleLevel, .init(workoutTitle: "Sample", wholeXP: 100, skillAwards: [regained(best: 5)])),
+            (.multiLevel, .init(workoutTitle: "Sample", wholeXP: 150, skillAwards: [regained(best: 5), second])),
+            (.multiLevel, .init(workoutTitle: "Sample", wholeXP: 150, skillAwards: [regained(best: 5),
+                .init(skill: .back, xpAwarded: 50, totalXPBefore: 0, totalXPAfter: 100, levelBefore: 1, levelAfter: 2, bestLevelBefore: 2)])),
             (.summary, .init(workoutTitle: "Sample", wholeXP: 100, skillAwards: [])),
             (.zeroXP, .init(workoutTitle: "Sample", wholeXP: 0, skillAwards: [])),
             (.singleLevel, .init(workoutTitle: "Sample", wholeXP: 100, skillAwards: [award])),
@@ -357,7 +365,13 @@ public enum DisplayCopyRegistry {
         for skill in [Skill.prayer, .endurance] {
             strings += EquipmentCatalog.activeEffects(for: skill, equippedItemIDs: [], skillGear: raised).flatMap { [$0.title, $0.detail] }
         }
-        strings += SkillGearCopy.guide()
+        strings += SkillGearCopy.guide() + GearWearCopy.samples()
+        for barbell in Barbells.all.map(\.itemID) {
+            strings += EquipmentBoostSummary.rows(equippedItems: [], barbell: barbell).map(\.text)
+            for skill in Skill.lifting {
+                strings += EquipmentCatalog.activeEffects(for: skill, equippedItemIDs: [], barbell: barbell).flatMap { [$0.title, $0.detail] }
+            }
+        }
         strings += ItemCatalog.all.filter { $0.slot != nil }.flatMap {
             EquipmentBoostSummary.facts($0, liftingXPMultiplier: OutfitLadder.live.multiplier(for: $0.id), skillGear: .live)
         }

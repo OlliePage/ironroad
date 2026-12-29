@@ -124,4 +124,26 @@ struct FightMigrationTests {
         let after = try queue.read { try SQLiteTestRowSnapshot.fetchAll($0, sql: "SELECT * FROM fight ORDER BY id") }
         #expect(after == before)
     }
+
+    @Test("v118 gives an open fight somewhere to keep its plays, and gives no earlier fight a day it is lost")
+    func openPlays() throws {
+        let queue = try DatabaseQueue()
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v109-fight-leg")
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO fight (user_id, species_id, seed, rules_version, input_json, opened_at)
+                VALUES ('owner', 'anvil', '000000000000002c', 5, '{}', 1788270400)
+                """)
+        }
+        let before = try queue.read {
+            try SQLiteTestRowSnapshot.fetchAll(
+                $0, sql: "SELECT *, NULL AS open_plays_json, NULL AS lost_if_open_at FROM fight ORDER BY id")
+        }
+        #expect(before.count == 1)
+
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v118-open-fight-plays")
+
+        let after = try queue.read { try SQLiteTestRowSnapshot.fetchAll($0, sql: "SELECT * FROM fight ORDER BY id") }
+        #expect(after == before)
+    }
 }

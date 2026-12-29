@@ -11,7 +11,7 @@ struct WorldSceneTests {
     private static let wild = try! WorldGenerator.generate(
         version: "1.0.0", seed: 0x1234_5678_9ABC_DEF0, levels: Array(repeating: 40, count: 15))
     private static let wilds = try! WorldSceneComposer(region: wild)
-    private static let lowlands = try! WorldSceneComposer(region: .lowlands, dwellers: ["moor": "moor_bandit"])
+    private static let lowlands = try! WorldSceneComposer(region: .lowlands)
 
     /// A short road through one land.
     private static func road(in biome: String) throws -> WorldSceneComposer {
@@ -230,11 +230,17 @@ struct WorldSceneTests {
         }
     }
 
-    @Test("Nothing ever stands between the camera and the traveller, at forks and short cuts too")
+    @Test("Nothing stands between the camera and the traveller but a short cut's gate just behind them, which is marked")
     func nothingHidesTheTraveller() throws {
+        var gates = 0
         for place in Self.places(Self.wild, every: 4_000) {
             let scene = try Self.scene(Self.wilds, place.leg, place.sMM)
-            #expect(!scene.things.contains(where: \.veils), "\(place)")
+            // The gate stands two metres along its road, for the traveller to
+            // walk through, and beside the start of the road next to it. The
+            // view fades what is marked (`VistaSight`).
+            let between = scene.things.filter { $0.veils }
+            #expect(between.allSatisfy { $0.kind == .gate && place.sMM < 6_000 }, "\(place) \(between.map { $0.id })")
+            gates += between.count
             // The same again from the picture itself, not from the lines of sight.
             let foot = scene.traveller.position
             let chest = try #require(scene.camera.project(WorldPoint(foot.x, foot.y + 1_300, foot.z), in: .approved))
@@ -249,6 +255,7 @@ struct WorldSceneTests {
                 #expect(!covers, "\(thing.id) from \(place)")
             }
         }
+        #expect(gates > 0, "no gate was walked through")
     }
 
     @Test("A stop shows what the player has done there")

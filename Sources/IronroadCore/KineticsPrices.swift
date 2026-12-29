@@ -46,13 +46,35 @@ public enum KineticsPrices {
     /// An unpriced item borrows the price of the dearest priced item of its
     /// kind, gear or junk, whose `sell_price` is no higher than its own. A
     /// blank read as nothing would make a Fellrunner's Spear the first thing
-    /// lost.
+    /// lost. A cape given at level 99 has no price because nobody can buy one,
+    /// and nothing is dearer.
     static func pileValue(of id: ItemID, in catalogue: [ItemDetails] = ItemCatalog.allDetails) -> PileValue {
+        if SkillCapes.itemIDs.contains(id) { return PileValue(thousandths: .max, sellPrice: .max) }
         guard let details = catalogue.first(where: { $0.item.id == id }) else { return PileValue(thousandths: 0, sellPrice: 0) }
         let item = details.item
         let borrowed = catalogue
             .filter { isGear($0.item.kind) == isGear(item.kind) && $0.item.sellPrice <= item.sellPrice }
             .compactMap(\.sellThousandths).max()
         return PileValue(thousandths: details.sellThousandths ?? borrowed ?? 0, sellPrice: item.sellPrice)
+    }
+}
+
+/// How an amount of Kinetics is written where quarters matter: "0.25", "16" or
+/// "1,234.75", worked out in whole numbers. The pouch and the pill show whole
+/// Kinetics instead (`CountFormat`).
+public enum KineticsFormat {
+    /// The amount without its sign: a purchase is below zero in the ledger, and
+    /// the player reads what it cost.
+    public static func amount(_ thousandths: Int64) -> String {
+        let whole = CountFormat.whole(Int64(thousandths.magnitude / 1_000)), part = Int(thousandths.magnitude % 1_000)
+        guard part > 0 else { return whole }
+        var digits = String(String(1_000 + part).dropFirst())
+        while digits.last == "0" { digits.removeLast() }
+        return "\(whole).\(digits)"
+    }
+
+    /// "1 Kinetic", and "Kinetics" for any other amount.
+    public static func named(_ thousandths: Int64) -> String {
+        thousandths.magnitude == 1_000 ? "1 Kinetic" : "\(amount(thousandths)) Kinetics"
     }
 }

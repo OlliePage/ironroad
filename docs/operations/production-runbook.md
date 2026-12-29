@@ -600,6 +600,41 @@ that cost more than they find are deleted (Ollie, 28 December 2026; `CLAUDE.md`,
 
 For a release with no server change, `make update` is the whole of it.
 
+**When a test stops the app's half.** Every kind of test runs to its end, even when another
+has failed: the script tests, the package tests, the iPhone's and the Watch's. So one try names
+every fault, and nothing is uploaded. Read them all in the run's `upload.log` before mending
+anything. Only a failed archive, or stopping it by hand, ends the tests early.
+
+The second try may leave out what the first one showed. Name the first run's folder, for this one
+command only:
+
+```sh
+IRONROAD_APP_CHECK_FOLLOWS=<the run's folder> make update-after-server
+```
+
+Both apps are still built whole. Left out are only the iPhone's and Watch's suites that ran whole and
+passed in that run, and that nothing has touched since. These always run:
+
+- a suite that failed, or had a test that was skipped or never finished, and one that never ran;
+- a suite whose test file has changed, or that names something in any file that has changed;
+- the scans that read the source, if anything has changed;
+- the journeys through the iPhone app, if anything that goes into an app has changed;
+- one suite on each device, so that the app is started there;
+- all the package tests and script tests. They guard scoring, saving and the migrations, and they
+  end before the archive does, so leaving some out would save no time.
+
+Everything runs after all, and the check says why, when that run cannot be found or read, when a
+release has gone out since, when it was itself the second follow-up in a row, or when the changes
+touch migrations, saving, scoring, `Package.swift`, `Package.resolved`, `project.yml`, the `Makefile`
+or `scripts/`. `scripts/app_check_follows.py` has the exact list.
+
+A follow-up is not a whole check. The log says so with every suite that it left out, and the run's
+`upload-state.json` keeps the list at `appCheckFollows`, with the run and commit it followed. A mend
+can still break something that no suite names; the daily run of every test is there to find that.
+
+What it saves, by the clock of the run of 02:04 on 29 December 2026: 4 minutes of iPhone suites, and
+6 more for the journeys if only tests have changed. Building the apps took 13 minutes and still does.
+
 **Afterwards, move the cards.** The public roadmap says what players have, and
 only this step tells it. Until 27 December 2026 no release did, and 255 finished
 cards still said they were waiting. Give the commit
@@ -898,11 +933,8 @@ transaction_id)` is what makes a retried `POST /shop/sell` or `POST
 /shop/buy` idempotent, and deleting every row here loses only the sale/purchase
 history, never a skill level or earned XP — the coins it moved already live in
 `bag_item`, exactly as a fight drop's coins did before coins were retired
-(24 Sep 2026, `it-coins-removed`): `/shop/sell` and `/shop/buy` now refuse
-every request outright, and `SQLiteFightStore.submit` no longer credits a
-win's coins to `bag_item`. This row-safety accounting for `v18`'s history
-stays correct either way; it is only the shop's live behaviour, described
-above, that has since changed.
+(24 Sep 2026, `it-coins-removed`). Nothing writes to it any more: a trade is now
+a row of `kinetics_ledger` (`v107`), under the same rule about its id.
 `v19` adds the append-only
 `workout_revision` log and the
 `reconciliation_cursor` table `WorkoutReconciliationService` uses; neither
@@ -1600,6 +1632,16 @@ python3 scripts/snapshot_rehearsal.py report --label <label>
 it. Without one, `report` answers for the rehearsal used last, and names it. The
 answer never stops a deploy: a release may rightly be one-way.
 
+**A release that only switches something on** (a change in `fly.toml`, perhaps with a
+test, and none in the server's code) is a release like any other: `all` with a label of
+its own, `freshsnapshot`, `predeploy`, the deploy, `predeploy`. Undoing it means putting
+the old settings back, also when both use one image. So the rehearsal starts
+production's image with the settings production has today, and the command has
+`--config` with a file of them. It must say "its own settings, those of commit …". It
+says NOT TESTED if production's settings are not exactly those of the commit its image
+was built from, for example after a switch was turned off by hand. Any other release is
+undone with the settings it brought.
+
 - **PROVEN:** the old server starts on the upgraded database, stops cleanly, and
   leaves the migration ledger and the protected tables as they were. The exact
   command is printed. It is a **PRODUCTION MUTATION**: run it from the rehearsed
@@ -1763,11 +1805,32 @@ no rescore touches. Stones in the bag stay there.
 - Never run a server from before migration `v110` once a stone has been found or used.
   It does not know the item or the award.
 
+### Gear that wears out: stop wear and repairs with their switch
+
+Set `IRONROAD_GEAR_WEAR` to `"false"` in `fly.toml`, or take the line out, and deploy the
+same image (`it-wear-switch`). It is the quick answer if wear goes wrong on a player's gear.
+
+- **Off:** no session, sitting or fight wears anything. A repair is refused with
+  `gear_repairs_stopped` and takes no Kinetics. A piece's page says "Repairs are stopped for
+  now, and nothing wears out." and has no button; a broken piece on the Watch says the same.
+- **Nothing already done changes.** Every piece keeps its number, a repair already paid for
+  stands, and a broken piece stays off and stays broken. A phone that asks again about a
+  repair it has already paid for still gets its answer.
+- **On again** (`"true"`): wear goes on from where it stood. Sessions that arrived in between
+  are not charged. One can be: an outing that was waiting to be called the same as another or
+  separate, if the player answers "separate" only after the switch is on again.
+- A value it does not know counts as off and is logged as an error. It never stops the server.
+- To see what is worn: `SELECT user_id, item_id, source_kind, source_id, broke FROM gear_wear ORDER BY id`.
+
 ### The shop: shut unless its switch says otherwise
 
 `IRONROAD_SHOP_OPEN` is not in `fly.toml`, which means shut: every trade is refused
-with `shop_closed`. It stays out until the world opens and the shop's gear has pictures.
+with `shop_closed`, and no phone shows a way to the stall. It stays out until the world
+opens and the shop's gear has pictures.
 
+- Before opening it, add the shop's gear to `NextWearable.obtainable`: a test stops
+  `fly.toml` turning the shop on without it. The gear still without a picture is in
+  `Tests/Allowlists/catalogue-art-gaps.txt`, and shows as a plain box.
 - To shut an open shop, set it to `"false"` and deploy the same image. Nobody loses a
   Kinetic: what was bought and sold stands, and a phone that asks again about a trade
   already made still gets its answer.
@@ -1816,6 +1879,18 @@ still answers it. Until that day it also still counts as the one visitor who may
 comes in its place. Rewards already given stay in the bag.
 
 An older server image ignores the new table, so going back to one is safe.
+
+### Regions past the Lowlands: leave their switch off
+
+`IRONROAD_REGION_TIERS` is not in `fly.toml`, so it is off. With it on, beating the
+boss opens the next region (`wd-region-tiers`). Do not turn it on before the phone can
+draw a region other than the Lowlands: a player who has won could then not walk at all.
+
+- When it goes on, the server opens what earlier wins have earned as it starts, and the
+  log says how many.
+- To go back, set it to `"false"` and deploy the same image. Everybody is in the
+  Lowlands again, where they left it. The regions already opened are kept, and come
+  back with the switch. Move Points spent in them stay spent.
 
 ### Going back from scoring version 8
 

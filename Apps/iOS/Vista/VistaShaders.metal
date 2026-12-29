@@ -27,14 +27,28 @@ static float vista_noise(float2 at) {
                mix(vista_hash(cell + float2(0, 1)), vista_hash(cell + float2(1, 1)), part.x), part.y);
 }
 
-static void vista_finish(realitykit::surface_parameters params, half3 base, half roughness, constant VistaHaze &air) {
+static void vista_finish(realitykit::surface_parameters params, half3 base, half roughness, constant VistaHaze &air,
+                         half3 glow = half3(0)) {
     float3 seen = (params.uniforms().world_to_view() * float4(params.geometry().world_position(), 1)).xyz;
     half thick = half(smoothstep(air.reach.x, air.reach.y, length(seen)) * air.colour.w);
     params.surface().set_base_color(base * (1 - thick));
     params.surface().set_specular(0.5h * (1 - thick));
-    params.surface().set_emissive_color(half3(air.colour.rgb) * thick);
+    params.surface().set_emissive_color(half3(air.colour.rgb) * thick + glow * (1 - thick));
     params.surface().set_roughness(roughness);
     params.surface().set_metallic(0);
+}
+
+// Leaves and grass in the wind. The foot of a thing stays where it is and its top
+// goes a hand's breadth at most, each a little after the one upwind of it.
+[[stitchable]] void vista_sway(realitykit::geometry_parameters params, constant VistaHaze &air) {
+    float3 foot = (params.uniforms().model_to_world() * float4(0, 0, 0, 1)).xyz;
+    float height = max(params.geometry().world_position().y - foot.y, 0.0);
+    float strength = saturate(air.wind.z / 9.0);
+    float late = params.uniforms().time() * (1.1 + strength) - dot(foot.xz, air.wind.xy) * 0.6
+        + vista_hash(floor(foot.xz * 4.0)) * 1.5;
+    float lean = 0.35 + 0.5 * sin(late) + 0.15 * sin(late * 2.7 + 1.0);
+    float reach = (0.02 + 0.12 * strength) * height / (height + 1.2) * lean;
+    params.geometry().set_world_position_offset(float3(air.wind.x, 0, air.wind.y) * reach);
 }
 
 // The land and the road through it, coloured corner by corner. The fourth
@@ -54,7 +68,14 @@ static void vista_finish(realitykit::surface_parameters params, half3 base, half
     vista_finish(params, half3(params.geometry().color().rgb), 0.9h, air);
 }
 
-// An approved model, in its own colours.
+// A mark on the road. The fourth number of the colour is how much it glows.
+[[stitchable]] void vista_mark(realitykit::surface_parameters params, constant VistaHaze &air) {
+    half4 colour = half4(params.geometry().color());
+    vista_finish(params, colour.rgb, 0.7h, air, colour.rgb * colour.a);
+}
+
+// An approved model, in its own colours. A flame or a lit window gives off light
+// of its own, by day and by night (`VistaMaterials.glowing`).
 [[stitchable]] void vista_model(realitykit::surface_parameters params, constant VistaHaze &air) {
     constexpr sampler textures(address::repeat, filter::linear, mip_filter::linear);
     float2 uv = params.geometry().uv0();
@@ -62,7 +83,11 @@ static void vista_finish(realitykit::surface_parameters params, half3 base, half
     uv.y = 1 - uv.y;
     half4 painted = params.textures().base_color().sample(textures, uv);
     half3 base = painted.rgb * half3(params.material_constants().base_color_tint());
-    vista_finish(params, base, half(params.material_constants().roughness_scale()), air);
+    // How strong its glow is, and whether a picture says where.
+    float4 own = params.uniforms().custom_parameter();
+    half3 glow = half3(params.material_constants().emissive_color());
+    if (own.y > 0.5) glow = params.textures().emissive_color().sample(textures, uv).rgb;
+    vista_finish(params, base, half(params.material_constants().roughness_scale()), air, glow * half(own.x));
 }
 
 // Water, seen through at the shore. The fourth number is its depth, to a metre.

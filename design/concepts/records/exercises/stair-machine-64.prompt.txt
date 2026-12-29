@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Stair Machine (Floors), Hevy template 4377A52B
+status: in the app (AD-056)
+prompt: The man of the step up on three steps, with the console of the treadmill.

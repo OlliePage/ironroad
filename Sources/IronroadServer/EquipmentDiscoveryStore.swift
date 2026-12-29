@@ -6,6 +6,8 @@ public enum EquipmentDiscoveryActionResult: Sendable, Equatable {
     case notFound
     case notOwned
     case requirementNotMet(EquipRequirement)
+    /// The player's piece has worn to 0, and another copy of it is no way round that.
+    case broken
     case staleSlot(EquipmentDiscoveryPayload)
     case operationConflict
 }

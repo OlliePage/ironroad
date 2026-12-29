@@ -251,6 +251,7 @@ public enum WebhookRouter {
         registerTrainRoutes(on: players, service: train, ingest: ingest, workoutOutcomes: workoutOutcomes, now: now, logger: logger)
         registerActivityTrackRoutes(on: players, service: train, tracks: activityTracks, now: now, logger: logger)
         let medals = MedalReplies(train: train, medals: activityTracks, logger: logger)
+        let comparisons = ComparisonReplies(train: train, tracks: activityTracks, history: workoutHistory, logger: logger)
         registerOwnRoutineRoutes(on: players, service: train, now: now, logger: logger)
         registerRoutineLibraryRoutes(on: players, service: train, now: now, logger: logger)
         registerOwnExerciseRoutes(on: players, service: train, now: now, logger: logger)
@@ -299,7 +300,7 @@ public enum WebhookRouter {
                 else { totals = try await xpStore.totals(for: user) }
                 let wallet = try await kinetics?.wallet(for: user)
                 let payload = SkillsPayload(totals: totals, kinetics: wallet, decayForecast: snapshot?.forecast, bonusWeekend: try await bonusWeekends?.live(at: now()), decayStartsAt: snapshot?.decayStartsAt,
-                                            dropDates: snapshot?.dropDates)
+                                            dropDates: snapshot?.dropDates, levelFalls: snapshot?.levelFalls)
                 try payload.validateDecayForecast()
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(payload)
@@ -354,14 +355,18 @@ public enum WebhookRouter {
                 if let equipment {
                     let state = try await equipment.state(for: caller.user)
                     var worn: BagPayload?
+                    var barbell: ItemID?
                     if outfits != nil, let bag {
-                        worn = try await withWornBoost(bag.bag(for: caller.user), for: caller.user)
+                        let held = try await withWornBoost(bag.bag(for: caller.user), for: caller.user)
+                        barbell = Barbells.held(worn: held.wornBySlot, levelsBySkill: try await wearLevels(for: caller.user))
+                        worn = held
                     }
                     activeEffects = EquipmentCatalog.activeEffects(
                         for: skill,
                         equippedItemIDs: state.equippedItemIDs,
                         liftingXPMultiplier: worn?.liftingXPMultiplier,
-                        skillGear: worn?.skillGear
+                        skillGear: worn?.skillGear,
+                        barbell: barbell
                     )
                 } else {
                     activeEffects = []
@@ -428,6 +433,7 @@ public enum WebhookRouter {
                     }
                 }
                 await medals.add(to: &workouts, for: caller)
+                await comparisons.add(to: &workouts, for: caller)
                 var buffer = ByteBuffer()
                 let waiting = try await train?.workouts.waitingForWeight(for: user) ?? []
                 try buffer.writeJSONEncodable(WorkoutListPayload(workouts: workouts, waiting: waiting))
@@ -491,6 +497,7 @@ public enum WebhookRouter {
                     workout.records = try await liftRecords.workoutRecords(workoutIDs: [workoutID], historyEnabled: liftHistoryEnabled, for: user)[workoutID]
                 }
                 if request.uri.queryParameters["history"] != "original" { await medals.add(to: &workout, for: caller) }
+                if request.uri.queryParameters["history"] != "original", workout.frozenOriginal != true { await comparisons.add(to: &workout, for: caller) }
                 workout.resultID = try await workoutOutcomes?.resultID(ofWorkout: workoutID, for: user)
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(workout)
@@ -1142,6 +1149,7 @@ public enum WebhookRouter {
             workoutSources, playerData, train?.ownRoutines, train?.ownExercises, friends
         ]
         let writeStoresReady = writeStores.allSatisfy { $0 != nil } && (xpForecast != nil || !xpForecastEnabled)
+            && signIn.hasItsStores
 
         // The checks made of the live server at every release
         // (`docs/operations/production-runbook.md`), in one answer. For the
@@ -1264,6 +1272,8 @@ public enum WebhookRouter {
                     return Response(status: .notFound)
                 case .slotMismatch:
                     return Response(status: .badRequest)
+                case .broken:
+                    return itemBroken()
                 }
             } catch {
                 logger.error("Could not update equipment slot", metadata: [
@@ -1617,7 +1627,8 @@ public enum WebhookRouter {
                             for: caller.user
                         )
                     ), kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
-                    outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1"
+                    outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1",
+                    brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1"
                 )
             } catch {
                 logger.error("Could not read unseen workout outcomes")
@@ -1641,7 +1652,8 @@ public enum WebhookRouter {
                 if let outcome = try await workoutOutcomes.outcome(eventID: eventID, for: user) {
                     return try apiJSONResponse(.ok, outcome,
                         kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
-                        outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1")
+                        outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1",
+                        brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1")
                 }
                 if let correction = try await workoutOutcomes.correction(eventID: eventID, for: user) {
                     return try apiJSONResponse(.ok, correction)
@@ -1702,7 +1714,8 @@ public enum WebhookRouter {
                 if let outcome = try await workoutOutcomes.markSeen(eventID: eventID, at: seenAt, for: user) {
                     return try apiJSONResponse(.ok, outcome,
                         kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
-                        outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1")
+                        outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1",
+                        brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1")
                 }
                 if let correction = try await workoutOutcomes.markCorrectionSeen(eventID: eventID, at: seenAt, for: user) {
                     return try apiJSONResponse(.ok, correction)
@@ -2031,6 +2044,12 @@ public enum WebhookRouter {
             return Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.level) })
         }
 
+        // Every route that asks about the road, the bag or a fight calls this
+        // first: nothing watches for the day a fight left open is lost.
+        @Sendable func loseFightLeftOpen(_ user: UserID) async throws {
+            try await fights?.loseFightLeftOpen(at: now(), for: user)
+        }
+
         // Decision 19: hit points read the same seven-day body-mass average
         // XP does (decision 35), configured mass included. Nil only when this
         // server has no body-mass store, which the rules read as 80 kg.
@@ -2049,7 +2068,10 @@ public enum WebhookRouter {
 
         // A bag reply with what is worn adds to lifting, Prayer and Endurance
         // XP, so the app repeats what this server pays instead of working it out.
+        // Every bag the phone keeps comes through here, so this is also where it
+        // learns that the shop is open.
         @Sendable func withWornBoost(_ bag: BagPayload, for user: UserID) async throws -> BagPayload {
+            let bag = bag.withShopOpen(shop?.isOpen ?? false)
             guard let outfits else { return bag }
             let worn = bag.wornBySlot, levels = try await wearLevels(for: user)
             return bag.withLiftingXPMultiplier(outfits.wornPieces(worn, levelsBySkill: levels).liftingXPMultiplier)
@@ -2066,6 +2088,7 @@ public enum WebhookRouter {
                 let maximum = CombatStatistics.project(
                     levelsBySkill: values, weapon: nil, bodyMassKilograms: try await fightBodyMass(for: user)
                 ).hitPoints
+                try await loseFightLeftOpen(user)
                 let openFight = try await fights?.hasOpenFight(for: user)
                 return try apiJSONResponse(.ok, WatchCharacterPayload(
                     currentHitPoints: openFight == false ? maximum : nil,
@@ -2074,11 +2097,6 @@ public enum WebhookRouter {
             } catch {
                 return apiError(.serviceUnavailable, code: "service_unavailable", message: "Character state is unavailable.")
             }
-        }
-
-        @Sendable func fightTicketPayload(_ ticket: FightTicket) -> FightTicketPayload {
-            FightTicketPayload(fightID: ticket.fightID, seed: SeedHex.encode(ticket.input.seed),
-                               input: ticket.input, species: ticket.species)
         }
 
         // The rules a new fight or preview may use: the newest this phone's
@@ -2102,7 +2120,32 @@ public enum WebhookRouter {
         @Sendable func openFightResponse(_ ticket: FightTicket, to request: Request) throws -> Response {
             guard ticket.input.rulesVersion
                 <= (namedFightRules(request) ?? CombatRules.legacyResumeMaximumVersion) else { return rulesUnsupported() }
-            return try apiJSONResponse(.ok, fightTicketPayload(ticket))
+            return try apiJSONResponse(.ok, FightTicketPayload(ticket))
+        }
+
+        @Sendable func fightRefused(_ rejection: FightRejection) -> Response {
+            switch rejection {
+            case .notFound:
+                apiError(.notFound, code: "fight_not_found", message: "No such fight.")
+            case .alreadySubmitted:
+                apiError(.conflict, code: "fight_already_submitted",
+                    message: "This fight has already been played.")
+            case .invalidPlays:
+                apiError(.badRequest, code: "invalid_plays",
+                    message: "The plays do not play out to an ending.")
+            case .turnsMissing:
+                apiError(.preconditionFailed, code: "turns_missing",
+                    message: "The server does not hold every play of this fight. Send them first.")
+            case .replayMismatch:
+                apiError(.unprocessableContent, code: "replay_mismatch",
+                    message: "The server's replay disagrees with the submitted fight.")
+            case .staleRules:
+                apiError(.gone, code: "fight_rules_retired",
+                    message: "This fight was opened under retired rules. Open a new one.")
+            case .abandoned:
+                apiError(.gone, code: "fight_abandoned",
+                    message: "This fight was closed without a result. Open a new one.")
+            }
         }
 
         players.post("/fights", .appWrite) { request, _, caller -> Response in
@@ -2117,6 +2160,7 @@ public enum WebhookRouter {
                     FightOpenRequest.self, from: data, keys: ["speciesID"], optionalKeys: ["leg"]
                 )
                 let user = caller.user
+                try await loseFightLeftOpen(user)
                 switch try await fights.open(
                     speciesID: SpeciesID(rawValue: open.speciesID), onLeg: open.leg,
                     levelsBySkill: try await levels(for: user),
@@ -2124,7 +2168,7 @@ public enum WebhookRouter {
                     seed: seedGenerator(), at: now(), for: user
                 ) {
                 case .opened(let ticket):
-                    return try apiJSONResponse(.created, fightTicketPayload(ticket))
+                    return try apiJSONResponse(.created, FightTicketPayload(ticket))
                 case .unknownSpecies:
                     return apiError(.notFound, code: "species_not_found", message: "No such species.")
                 case .encounterOpen(let ticket):
@@ -2143,6 +2187,9 @@ public enum WebhookRouter {
                     // read any 409 here as an encounter to go and resume.
                     return apiError(.gone, code: "boss_defeated",
                         message: "You have already beaten this boss.")
+                case .notMet:
+                    return apiError(.notFound, code: "species_not_met",
+                        message: "Nothing of that kind waits there.")
                 }
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
@@ -2162,13 +2209,47 @@ public enum WebhookRouter {
             }
         }
 
+        // The plays of an open fight, sent as they are made, so that any device
+        // takes it up where it was. The answer is what the server holds.
+        players.put("/fights/:fightID/turns", .appWrite) { request, context, caller -> Response in
+            guard let fights else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Fights are temporarily unavailable.")
+            }
+            guard let fightID = context.parameters.get("fightID").flatMap({ Int64($0) }) else {
+                return fightRefused(.notFound)
+            }
+            do {
+                let turns = try decodeFightJSON(
+                    FightTurnsPayload.self, from: try await collectFightBody(request), keys: ["plays"]
+                )
+                try await loseFightLeftOpen(caller.user)
+                switch try await fights.keepPlays(fightID: fightID, plays: turns.plays, at: now(), for: caller.user) {
+                case .kept(let plays):
+                    return try apiJSONResponse(.ok, FightTurnsPayload(plays: plays))
+                case .rejected(let rejection):
+                    return fightRefused(rejection)
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds 64 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the fight contract.")
+            } catch {
+                logger.error("Could not keep a fight's plays", metadata: ["error": .string(String(describing: error))])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Fights are temporarily unavailable.")
+            }
+        }
+
         players.post("/fights/:fightID/plays", .appWrite) { request, context, caller -> Response in
             guard let fights else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Fights are temporarily unavailable.")
             }
             guard let fightID = context.parameters.get("fightID").flatMap({ Int64($0) }) else {
-                return apiError(.notFound, code: "fight_not_found", message: "No such fight.")
+                return fightRefused(.notFound)
             }
             do {
                 let data = try await collectFightBody(request)
@@ -2178,29 +2259,15 @@ public enum WebhookRouter {
                     FightSubmitRequest.self, from: data, keys: ["plays", "fingerprint"]
                 )
                 let user = caller.user
+                try await loseFightLeftOpen(user)
                 switch try await fights.submit(
                     fightID: fightID, plays: submit.plays, fingerprint: submit.fingerprint,
                     at: now(), for: user
                 ) {
                 case .accepted(let result):
                     return try apiJSONResponse(.ok, result)
-                case .rejected(.notFound):
-                    return apiError(.notFound, code: "fight_not_found", message: "No such fight.")
-                case .rejected(.alreadySubmitted):
-                    return apiError(.conflict, code: "fight_already_submitted",
-                        message: "This fight has already been played.")
-                case .rejected(.invalidPlays):
-                    return apiError(.badRequest, code: "invalid_plays",
-                        message: "The plays do not play out to an ending.")
-                case .rejected(.replayMismatch):
-                    return apiError(.unprocessableContent, code: "replay_mismatch",
-                        message: "The server's replay disagrees with the submitted fight.")
-                case .rejected(.staleRules):
-                    return apiError(.gone, code: "fight_rules_retired",
-                        message: "This fight was opened under retired rules. Open a new one.")
-                case .rejected(.abandoned):
-                    return apiError(.gone, code: "fight_abandoned",
-                        message: "This fight was closed without a result. Open a new one.")
+                case .rejected(let rejection):
+                    return fightRefused(rejection)
                 }
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
@@ -2224,6 +2291,7 @@ public enum WebhookRouter {
                     message: "Fights are temporarily unavailable.")
             }
             do {
+                try await loseFightLeftOpen(caller.user)
                 guard let ticket = try await fights.openEncounter(
                     for: caller.user
                 ) else {
@@ -2270,9 +2338,16 @@ public enum WebhookRouter {
                     message: "Fights are temporarily unavailable.")
             }
             do {
+                try await loseFightLeftOpen(caller.user)
                 let records = try await fights.records(for: caller.user)
+                let walked = try await journey?.walkedBiomes(for: caller.user) ?? []
                 let formerSelves = try await fights.formerSelves(for: caller.user)
-                return try apiJSONResponse(.ok, Compendium.build(records: records, formerSelves: formerSelves))
+                let traveller = CombatStatistics.project(
+                    levelsBySkill: try await levels(for: caller.user), weapon: nil)
+                return try apiJSONResponse(.ok, Compendium.build(
+                    records: records, walkedBiomes: walked, outfits: outfits, formerSelves: formerSelves,
+                    fightingLevel: traveller.fightingLevel
+                ))
             } catch {
                 logger.error("Could not read fight records", metadata: ["error": .string(String(describing: error))])
                 return apiError(.serviceUnavailable, code: "service_unavailable",
@@ -2357,6 +2432,7 @@ public enum WebhookRouter {
         players.get("/bag", .read) { _, _, caller -> Response in
             guard let bag else { return bagUnavailable() }
             do {
+                try await loseFightLeftOpen(caller.user)
                 return try apiJSONResponse(.ok, try await withWornBoost(bag.bag(for: caller.user).withMixingAvailable(canMix), for: caller.user))
             } catch {
                 logger.error("Could not read the bag", metadata: ["error": .string(String(describing: error))])
@@ -2389,6 +2465,8 @@ public enum WebhookRouter {
                 case .requirementNotMet(let requirement):
                     return apiError(.conflict, code: "requirement_not_met",
                         message: requirement.refusal)
+                case .broken:
+                    return itemBroken()
                 }
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
@@ -2398,6 +2476,38 @@ public enum WebhookRouter {
                     message: "The request does not match the bag contract.")
             } catch {
                 logger.error("Could not update the worn slot", metadata: ["error": .string(String(describing: error))])
+                return bagUnavailable()
+            }
+        }
+
+        // Pays Kinetics to make a worn piece whole again (`GearWear`). The
+        // answer is the bag, whose piece reads 100 and is still off. A Watch key
+        // spends no Kinetics.
+        players.post("/bag/repairs", .appWrite) { request, _, caller -> Response in
+            guard let bag else { return bagUnavailable() }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let repair = try decodeExactJSON(GearRepairRequest.self, from: data, keys: ["transactionID", "itemID", "thousandths"])
+                guard repair.transactionID.range(of: GearRepairRequest.transactionIDPattern, options: .regularExpression) != nil else {
+                    return apiError(.badRequest, code: "invalid_request",
+                        message: "transactionID must be a lowercase UUID prefixed with 'repair-'.", reason: "transactionID")
+                }
+                try await loseFightLeftOpen(caller.user)
+                switch try await bag.repair(repair, at: now(), for: caller.user) {
+                case .repaired(let payload):
+                    return try apiJSONResponse(.ok, try await withWornBoost(payload.withMixingAvailable(canMix), for: caller.user))
+                case .refused(let refusal):
+                    return apiError(.conflict, code: refusal.rawValue, message: GearWearCopy.refusal(refusal))
+                case .conflict:
+                    return apiError(.conflict, code: "gear_repair_conflict",
+                        message: "This transaction id already paid for a different repair.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The request body exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the repair contract.")
+            } catch {
+                logger.error("Could not repair a piece of gear", metadata: ["error": .string(String(describing: error))])
                 return bagUnavailable()
             }
         }
@@ -2463,6 +2573,7 @@ public enum WebhookRouter {
                 case .notOwned: return apiError(.conflict, code: "item_not_owned", message: "This item is no longer in your inventory.")
                 case .requirementNotMet(let requirement):
                     return apiError(.conflict, code: "requirement_not_met", message: requirement.refusal)
+                case .broken: return itemBroken()
                 case .staleSlot:
                     return apiError(.conflict, code: "stale_slot", message: "Your equipment changed. Refresh before equipping this item.")
                 case .operationConflict:
@@ -2481,6 +2592,7 @@ public enum WebhookRouter {
         players.get("/pile", .read) { _, _, caller -> Response in
             guard let bag else { return bagUnavailable() }
             do {
+                try await loseFightLeftOpen(caller.user)
                 return try apiJSONResponse(.ok, try await bag.pile(at: now(), for: caller.user))
             } catch {
                 logger.error("Could not read the pile", metadata: ["error": .string(String(describing: error))])
@@ -2491,6 +2603,7 @@ public enum WebhookRouter {
         players.post("/pile/recover", .appWrite) { _, _, caller -> Response in
             guard let bag else { return bagUnavailable() }
             do {
+                try await loseFightLeftOpen(caller.user)
                 return try apiJSONResponse(.ok, try await bag.recoverPile(at: now(), for: caller.user))
             } catch {
                 logger.error("Could not recover the pile", metadata: ["error": .string(String(describing: error))])
@@ -2613,11 +2726,25 @@ public enum WebhookRouter {
         players.get("/journey", .read) { _, _, caller -> Response in
             guard let journey else { return journeyUnavailable() }
             do {
+                try await loseFightLeftOpen(caller.user)
                 return try apiJSONResponse(
                     .ok, try await journey.state(for: caller.user)
                 )
             } catch {
                 logger.error("Could not read the journey", metadata: ["error": .string(String(describing: error))])
+                return journeyUnavailable()
+            }
+        }
+
+        players.get("/journey/region", .read) { _, _, caller -> Response in
+            guard let journey else { return journeyUnavailable() }
+            do {
+                return Response(
+                    status: .ok, headers: [.contentType: "application/json"],
+                    body: .init(byteBuffer: ByteBuffer(string: try await journey.regionDocument(for: caller.user)))
+                )
+            } catch {
+                logger.error("Could not read the journey's region", metadata: ["error": .string(String(describing: error))])
                 return journeyUnavailable()
             }
         }
@@ -2628,12 +2755,13 @@ public enum WebhookRouter {
                 let data = try await collectAppMutationBody(request)
                 let spend = try decodeExactJSON(
                     JourneySpendRequest.self, from: data,
-                    keys: ["regionID", "toLeg", "ordinal"], optionalKeys: ["fromLeg"]
+                    keys: ["regionID", "toLeg", "ordinal"], optionalKeys: ["fromLeg", "shortcuts"]
                 )
                 let user = caller.user
+                try await loseFightLeftOpen(user)
                 switch try await journey.spend(
                     regionID: spend.regionID, fromLeg: spend.fromLeg, toLeg: spend.toLeg,
-                    ordinal: spend.ordinal, at: now(), for: user
+                    by: spend.shortcuts ?? [], ordinal: spend.ordinal, at: now(), for: user
                 ) {
                 case .spent(let state):
                     return try apiJSONResponse(.ok, state)
@@ -2649,6 +2777,9 @@ public enum WebhookRouter {
                 case .invalidLeg:
                     return apiError(.badRequest, code: "invalid_leg",
                         message: "That leg cannot be reached from here.")
+                case .fightOpen:
+                    return apiError(.conflict, code: "encounter_open",
+                        message: "Finish the fight that is still open first.")
                 }
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
@@ -2989,6 +3120,7 @@ public enum WebhookRouter {
         players.get("/shop", .read) { _, _, caller -> Response in
             guard let shop else { return shopUnavailable() }
             do {
+                try await loseFightLeftOpen(caller.user)
                 return try apiJSONResponse(
                     .ok, try await shop.stock(at: now(), for: caller.user)
                 )
@@ -3001,7 +3133,7 @@ public enum WebhookRouter {
         // Selling and buying share one request shape (Decision 5 of
         // `docs/superpowers/plans/2026-09-06-coins-and-shop.md`) and one
         // idempotency contract: the same `transactionID` and the same
-        // `{kind, itemID, quantity}` replays `200` with `duplicate: true`;
+        // `{kind, itemID, quantity, thousandths}` replays `200` with `duplicate: true`;
         // the same id under a different body is `409
         // shop_transaction_conflict`. Only the refusal-code mapping differs
         // between the two verbs (Decisions 3 and 4), so that alone is split
@@ -3012,13 +3144,15 @@ public enum WebhookRouter {
                 let data = try await collectShopBody(request)
                 let transaction = try decodeExactJSON(
                     ShopTransactionRequest.self, from: data,
-                    keys: ["transactionID", "itemID", "quantity"]
+                    keys: ["transactionID", "itemID", "quantity", "thousandths"]
                 )
                 guard matchesShopTransactionIDPattern(transaction.transactionID) else {
                     return apiError(.badRequest, code: "shop_request_invalid",
                         message: "transactionID must be a lowercase UUID prefixed with 'shop-'.",
                         reason: "transactionID")
                 }
+                // First, so that nothing is sold out of a fight already lost.
+                try await loseFightLeftOpen(caller.user)
                 switch try await shop.sell(
                     transaction, at: now(), for: caller.user
                 ) {
@@ -3050,13 +3184,14 @@ public enum WebhookRouter {
                 let data = try await collectShopBody(request)
                 let transaction = try decodeExactJSON(
                     ShopTransactionRequest.self, from: data,
-                    keys: ["transactionID", "itemID", "quantity"]
+                    keys: ["transactionID", "itemID", "quantity", "thousandths"]
                 )
                 guard matchesShopTransactionIDPattern(transaction.transactionID) else {
                     return apiError(.badRequest, code: "shop_request_invalid",
                         message: "transactionID must be a lowercase UUID prefixed with 'shop-'.",
                         reason: "transactionID")
                 }
+                try await loseFightLeftOpen(caller.user)
                 switch try await shop.buy(
                     transaction, at: now(), for: caller.user
                 ) {
@@ -3270,6 +3405,10 @@ private func healthActivityInvalidMessage(_ error: HealthActivityValidationError
     }
 }
 
+private func itemBroken() -> Response {
+    apiError(.conflict, code: "item_broken", message: GearWearCopy.broken)
+}
+
 private func collectShopBody(_ request: Request) async throws -> Data {
     do {
         let buffer = try await request.body.collect(upTo: ShopConstants.maximumBodyBytes)
@@ -3319,6 +3458,14 @@ private func sellRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response 
     case .worn:
         return apiError(.conflict, code: "shop_refuses",
             message: "A worn item cannot be sold.", reason: "worn")
+    case .lastOne:
+        return apiError(.conflict, code: "shop_refuses",
+            message: "The last one cannot be sold.", reason: "last_one")
+    case .keepsake:
+        return apiError(.conflict, code: "shop_refuses",
+            message: "A reward cannot be sold.", reason: "keepsake")
+    case .priceChanged:
+        return shopPriceChangedResponse()
     case .ledgerSide:
         return apiError(.conflict, code: "shop_refuses",
             message: "This item cannot be sold.", reason: "ledger_side")
@@ -3347,8 +3494,13 @@ private func shopClosedResponse() -> Response {
     apiError(.conflict, code: "shop_closed", message: "The shop is closed.")
 }
 
-/// Decision 4's two named buy refusals. `.worn`, `.ledgerSide`, `.unpriced`
-/// and `.insufficientHeld` are sell-only and never reach here; an unrecognised
+/// The player agreed to another total, so nothing was traded.
+private func shopPriceChangedResponse() -> Response {
+    apiError(.conflict, code: "shop_price_changed", message: "The price has changed.")
+}
+
+/// Decision 4's two named buy refusals. The refusals listed last are sell-only
+/// and never reach here; an unrecognised
 /// item id is reported the same as one simply absent from today's stock, since
 /// both describe "you cannot buy that", the one buy-side question Decision 4
 /// asks.
@@ -3365,7 +3517,9 @@ private func buyRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response {
             message: "Not enough Kinetics for that purchase.")
     case .closed:
         return shopClosedResponse()
-    case .worn, .ledgerSide, .unpriced, .insufficientHeld, .heldForOpenFight:
+    case .priceChanged:
+        return shopPriceChangedResponse()
+    case .worn, .lastOne, .ledgerSide, .keepsake, .unpriced, .insufficientHeld, .heldForOpenFight:
         // Unreachable: `ShopStore.buy` never returns any of these
         // sell-only cases. Kept only so the switch stays exhaustive; the
         // reason is neutral rather than borrowing another case's meaning.
@@ -3549,11 +3703,13 @@ func apiJSONResponse<Value: Encodable>(
     _ status: HTTPResponse.Status,
     _ value: Value,
     kinetics: Bool = true,
-    outcomeExtras: Bool = true
+    outcomeExtras: Bool = true,
+    brokenGear: Bool = true
 ) throws -> Response {
     let encoder = APIJSONCoding.makeEncoder()
     encoder.userInfo[Kinetics.omitFromOutcomeEncoding] = !kinetics
     encoder.userInfo[WorkoutOutcomePayload.omitExtrasFromEncoding] = !outcomeExtras
+    encoder.userInfo[WorkoutOutcomePayload.omitBrokenGearFromEncoding] = !brokenGear
     return Response(
         status: status,
         headers: [.contentType: "application/json"],

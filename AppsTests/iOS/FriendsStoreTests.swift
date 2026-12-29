@@ -122,6 +122,7 @@ struct FriendsStoreTests {
         #expect(store.passed == [])
         store.shows(store.friends?.order)
         #expect(store.passed == ["Morgan"])
+        #expect(store.fall?.place == 3 && store.fall?.was == 2)
         // It stays while the list is open, and a newer read adds to it.
         try device.says(Self.totals(["Morgan": 111, "Kit": 120]))
         await store.refresh()
@@ -131,7 +132,7 @@ struct FriendsStoreTests {
         store.shows(nil)
         #expect(store.passed == [])
         store.shows(store.friends?.order)
-        #expect(store.passed == [], "It was said the time before")
+        #expect(store.passed == [] && store.fall == nil, "It was said the time before")
 
         store.shows(nil)
         device.scope = "two"

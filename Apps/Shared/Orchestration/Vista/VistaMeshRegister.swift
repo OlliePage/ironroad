@@ -61,6 +61,13 @@ struct VistaMeshRegister: Sendable, Equatable {
     var files: [String] { entries.values.map(\.file) }
     func entry(for asset: String) -> Entry? { entries[asset] }
 
+    /// The model for a thing as it is just now. One that has been opened has its
+    /// own, such as `chest_open`, and is drawn shut until somebody makes it.
+    func asset(for thing: WorldThing) -> String {
+        let open = "\(thing.asset)_open"
+        return thing.state == .open && entries[open] != nil ? open : thing.asset
+    }
+
     private static func fault(in row: Entry, isRepeat: Bool) -> String? {
         if isRepeat { return "listed twice" }
         if row.approvedIn.isEmpty { return "no decision named" }
@@ -79,6 +86,13 @@ struct VistaMeshRegister: Sendable, Equatable {
         let growth = WorldGroundTile.Scatter.Kind.allCases.map(\.rawValue)
         if growth.contains(where: { asset.hasPrefix($0 + "_") }) { return 24 }
         if asset.hasPrefix("boss_") { return 6_000 }
+        if VistaMark.allCases.contains(where: { $0.asset == asset }) { return 300 }
+        // Before the species: the smith's anvil shares its name with a boss,
+        // whose model is `boss_anvil`.
+        if let kind = WorldThing.Kind(rawValue: asset) { return triangleLimit(kind) }
+        // A monster and what grows at a stop are asked for by their own names.
+        if SpeciesRegistry.species(SpeciesID(rawValue: asset)) != nil { return triangleLimit(.monster) }
+        if GatherTables.table(asset) != nil { return triangleLimit(.yield) }
         let word = asset.prefix { $0 != "_" }
         return WorldThing.Kind(rawValue: String(word)).map(triangleLimit)
     }

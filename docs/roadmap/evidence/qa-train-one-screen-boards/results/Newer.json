@@ -1,0 +1,18 @@
+{
+  "band": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. NewerInHevyBand: gold border, the round arrow, the words and LOOK at the right."
+  },
+  "look": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. LOOK opens HevyVersionPage over the routine. START takes the page's own."
+  },
+  "foot": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. Move to a folder in cream and Delete routine in red (RoutineFoot, RoutineDelete), for every routine but the ready-made, which have no folder."
+  },
+  "delete": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. It asks nothing, goes back, and Undo stands for six seconds (RoutineStore.Notice.time)."
+  }
+}

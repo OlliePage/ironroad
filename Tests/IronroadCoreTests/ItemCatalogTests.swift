@@ -28,14 +28,15 @@ struct ItemCatalogTests {
         }
     }
 
-    @Test("Every armour piece has defence and a worn slot; it asks for endurance, flexibility, prayer, any lifting skill or nothing")
+    @Test("Every armour piece has defence and a worn slot; it asks for endurance, flexibility, prayer, any lifting skill or nothing, and a cape for its own")
     func armourIsWellFormed() {
         for piece in Self.armour {
             // Rope Sandals are worn for the Prayer XP alone.
             #expect(piece.defence > 0 || SkillGearRules.live.piece(piece.id) != nil, "\(piece.id.rawValue)")
             if let requirement = piece.requirement {
                 // No single skill means any lifting skill will do.
-                #expect(requirement.skill.map(ItemCatalog.armourRequirementSkills.contains) ?? true, "\(piece.id.rawValue)")
+                let allowed = ItemCatalog.armourRequirementSkills(for: piece.id)
+                #expect(requirement.skill.map(allowed.contains) ?? true, "\(piece.id.rawValue)")
             }
             #expect(piece.slot != nil && piece.slot != .weapon)
         }
@@ -89,7 +90,9 @@ struct ItemCatalogTests {
             "lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant",
             "fragment_iron_frame", "fragment_ash_icons", "fragment_moor_palette",
             "whey_shake", "creatine_shake", "whey_lump", "creatine_salts",
-            "fortified_whey_shake", "fortified_creatine_shake"
+            "fortified_whey_shake", "fortified_creatine_shake",
+            // Found by training and used on a skill. It does nothing in a fight.
+            "whetstone"
         ]))
     }
 
@@ -115,7 +118,7 @@ struct ItemCatalogTests {
                     #expect(item.potion != nil && item.potionPercent > 0 && item.heals == 0)
                 }
             case .coin: #expect(item.id == ItemCatalog.coins && item.sellPrice == 1)
-            case .weapon, .armour, .cosmetic: #expect(item.heals == 0 && item.potion == nil)
+            case .weapon, .armour, .cosmetic, .junk: #expect(item.heals == 0 && item.potion == nil)
             case .lamp, .whetstone, .fragment, .ingredient:
                 #expect(item.ledgerSide && item.heals == 0 && item.potion == nil)
             }

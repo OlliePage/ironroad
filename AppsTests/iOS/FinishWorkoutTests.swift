@@ -42,6 +42,15 @@ struct FinishWorkoutTests {
         #expect(page.total != "99,999")
     }
 
+    @Test("Sets left out are told beside those that were done")
+    func setsLeftOut() throws {
+        var workout = LiveWorkout(TrainBoards.pushA, id: UUID(), at: TrainFixture.instant)
+        for _ in 0..<4 { try workout.log(.repetitions(8), at: TrainFixture.instant.addingTimeInterval(600)) }
+        workout.finishedAt = TrainFixture.instant.addingTimeInterval(660)
+        let page = Self.page(.init(workout: workout, figures: workout.figures, reading: nil))
+        #expect(workout.setsDone < 16 && page.size == "11 min, \(workout.setsDone) of 16 sets")
+    }
+
     @Test("Each skill has its level from before, and what is still to be paid")
     func skills() throws {
         let finish = try Self.finish(), rows = Self.page(finish).skills
@@ -78,7 +87,7 @@ struct FinishWorkoutTests {
         for waited in [false, true] { #expect(ending(.needsWeight(workoutID: "w"), waited: waited) == ("XP waiting", .needsWeight)) }
         #expect([WorkoutLogCopy.waitingForWeight, WorkoutLogCopy.giveYourWeight, WorkoutLogCopy.giveWeightOnPhone]
             == ["Waiting for your weight", "GIVE YOUR WEIGHT", "Give your weight on the iPhone"])
-        let noSignal = ("XP waiting", FinishPresentation.Foot.saved(words: "Saved on this Slate", note: "Sends when there is signal"))
+        let noSignal = ("XP waiting", FinishPresentation.Foot.saved(words: "Saved on this Slate", note: "1 workout not sent yet. It goes when there is signal."))
         #expect(ending(.waitingForSignal) == noSignal)
         // The server has not said that it has it.
         #expect(ending(nil, waited: true) == noSignal)
@@ -117,6 +126,8 @@ struct FinishWorkoutTests {
         #expect(WorkoutLogCopy.discard(sets: 1) == "Discard 1 set?")
         #expect(WorkoutLogCopy.cannotBeBroughtBack(1) == "It can't be brought back.")
         #expect(WorkoutLogCopy.cannotBeBroughtBack(16) == "They can't be brought back.")
+        #expect(WorkoutLogCopy.goes(16, xp: "12,450") == "12,450 XP goes with them." && WorkoutLogCopy.goes(1, xp: "840") == "840 XP goes with it.")
+        #expect(WorkoutLogCopy.goes(16, xp: nil) == "They can't be brought back.")
         // Only the two warm-ups done, which are two sets that would go.
         var workout = LiveWorkout(TrainBoards.pushA, id: UUID(), at: TrainFixture.instant)
         for count in [10, 5] { try workout.log(.repetitions(count), at: TrainFixture.instant) }

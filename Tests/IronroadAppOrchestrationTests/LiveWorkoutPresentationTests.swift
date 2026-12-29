@@ -94,6 +94,9 @@ struct LiveWorkoutPresentationTests {
         let shown = stride(from: 0, through: 1.4, by: 0.01).map { SetHitMotion.total(total, gain: gain, at: $0) }
         #expect(zip(shown, shown.dropFirst()).allSatisfy { $0 <= $1 }, "It fell on the way up")
         #expect(shown[0] == total && shown.last == total + gain)
+        // What a set cost goes the same way down.
+        let fallen = stride(from: 0, through: 1.4, by: 0.01).map { SetHitMotion.total(total, gain: -gain, at: $0) }
+        #expect(zip(fallen, fallen.dropFirst()).allSatisfy { $0 >= $1 } && fallen.last == total - gain)
     }
 
     @Test("The words under a weight say whose it is")
@@ -111,11 +114,13 @@ struct LiveWorkoutPresentationTests {
         #expect(DistanceEntry.metres("400") == 400 && DistanceEntry.metres("0") == nil && DistanceEntry.metres("0,5") == 0.5)
     }
 
-    @Test("A row has last time's set, or by how much this one beat it, and its XP once it is logged")
+    @Test("A row has last time's set, or by how much this one beat it or fell short of it, and its XP once it is logged")
     func aRow() throws {
-        let page = try Self.page([Lift("a", sets: Self.sets(1, 40, 10, "warmup") + Self.sets(3), last: Self.sets(1, 40, 10, "warmup") + Self.sets(2) + Self.sets(1, 80, 7))]) {
-            try Self.log(&$0, 10, 8, 9)
-        }
+        let lift = Lift("a", sets: Self.sets(1, 40, 10, "warmup") + Self.sets(3), last: Self.sets(1, 40, 10, "warmup") + Self.sets(2) + Self.sets(1, 80, 7))
+        let page = try Self.page([lift]) { try Self.log(&$0, 10, 8, 9) }
+        let short = try Self.rows(Self.page([lift]) { try Self.log(&$0, 8, 6, 8) })
+        #expect(short.map(\.last) == ["40 × 10", "\u{2212}2 reps", "80 × 8", "80 × 7"])
+        #expect(short.map(\.fallsShort) == [false, true, false, false] && !short.contains(where: \.beatsLast))
         let rows = Self.rows(page)
         #expect(rows.map(\.mark) == ["W", "1", "2", "3"] && rows.map(\.last) == ["40 × 10", "80 × 8", "+1 rep", "80 × 7"])
         #expect(rows.map(\.beatsLast) == [false, false, true, false] && rows.map(\.state) == [.logged, .logged, .logged, .current])

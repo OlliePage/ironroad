@@ -351,10 +351,13 @@ def test_W_REG_01_banned_vocabulary(sections):
 
 
 def test_W_REG_01_generator_prefixes_match_registry_lengths():
-    prefixes = contract.GENERATOR_PREFIXES["1.0.0"]
-    assert prefixes["biomes"] == len(contract.BIOMES)
-    assert prefixes["weather"] == len(contract.WEATHER_STATES)
-    assert prefixes["bosses"] == len(contract.BOSSES)
+    for prefixes in contract.GENERATOR_PREFIXES.values():
+        assert prefixes["biomes"] == len(contract.BIOMES)
+        assert prefixes["weather"] == len(contract.WEATHER_STATES)
+        assert prefixes["bosses"] == len(contract.BOSSES)
+    newest = contract.GENERATOR_PREFIXES["1.1.0"]
+    assert newest["node_kinds"] == len(contract.NODE_KINDS)
+    assert newest["species"] == len(contract.SPECIES)
 
 
 def test_W_REG_01_trig_tables_match_recomputation():
@@ -392,19 +395,23 @@ def test_W_REG_01_trig_tables_indexed_literally_by_theta_including_negative():
 
 def test_W_REG_01_leans_order_and_kind_tails():
     assert contract.LEANS == ("max_hit", "accuracy", "defence")
-    assert contract.KIND_TAILS == {
+    first = {
         "campfire": ("Hearth", "Rest", "Stones"),
         "merchant": ("Pedlar", "Stall", "Cart"),
         "treasure": ("Cache", "Hoard"),
         "event": ("Cairn", "Sign"),
     }
+    assert contract.kind_tails("1.0.0") == first
+    assert contract.kind_tails("1.1.0") == contract.KIND_TAILS == {**first, "den": ("Den", "Lair", "Haunt")}
+    # A gather is named for its own table.
+    assert set(contract.GATHER_NAMES) == {t for r in contract.BIOME_RATES_1_1_0 for t in r.gather_tables}
     assert contract.STAGE_RADIUS_DEFAULT == 4000
 
 
-def test_W_REG_01_pending_params_1_1_0(sections):
+def test_W_REG_01_params_1_1_0(sections):
     rows = sections["Appendix A"]["tables"][1]
     by_name = {row["name"]: row for row in rows}
-    p = contract.PENDING_PARAMS_1_1_0
+    p = contract.PARAMS_DEFAULT_1_1_0
 
     assert set(by_name) == {"boss_camp_gap_min", "den_min, den_max", "gather_min, gather_max"}
     assert int(by_name["boss_camp_gap_min"]["default"]) == p.boss_camp_gap_min
@@ -412,7 +419,7 @@ def test_W_REG_01_pending_params_1_1_0(sections):
     assert _ints(by_name["gather_min, gather_max"]["default"]) == [p.gather_min, p.gather_max]
 
 
-def test_W_REG_01_pending_biome_rates_1_1_0(sections):
+def test_W_REG_01_biome_rates_1_1_0(sections):
     rows = sections["Appendix A"]["tables"][2]
     assert [row["biome"] for row in rows] == [r.biome for r in contract.BIOME_RATES_1_1_0]
     for row, rates in zip(rows, contract.BIOME_RATES_1_1_0):
@@ -421,13 +428,13 @@ def test_W_REG_01_pending_biome_rates_1_1_0(sections):
 
 
 # --------------------------------------------------------------------------
-# W-GEN-03 (contract half) -- the values pending for generator 1.1.0 are ones
-# its §4.10 rules can satisfy. The generation half is in test_generate.py.
+# W-GEN-03 (contract half) -- generator 1.1.0's own values are ones its §4.10
+# rules can satisfy. The generation half is in test_generate.py.
 # --------------------------------------------------------------------------
 
 
-def test_W_GEN_03_pending_1_1_0_values_are_satisfiable():
-    pending, params = contract.PENDING_PARAMS_1_1_0, contract.PARAMS_DEFAULT
+def test_W_GEN_03_1_1_0_values_are_satisfiable():
+    pending = params = contract.PARAMS_DEFAULT_1_1_0
     # §4.10's step 5' moves the last campfire back to depth
     # n_legs - boss_camp_gap_min. At camp_gap_max or more the walk would reach
     # the boss owing another campfire and place it inside the gap again, and

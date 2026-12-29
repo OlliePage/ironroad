@@ -83,10 +83,13 @@ quarter of today's XP, and a full outfit multiplies it by 1.5 to 7. It is built 
 28. Do you still want gear to wear out? If so: what wears it, how fast, and what happens at zero?
     (`it-degradation`, `wd-campfire-services`)
 29. *Settled by Claude (D11).* Do the level-99 capes keep "halves skill decay"? It clashes with the 3 October ruling. (`it-equipment-ladder`)
-30. Sell prices for the 17 approved Armoury pieces that have none. (`it-equipment-ladder`)
+30. *Settled by Claude, 29 December 2026 ([design](../superpowers/specs/2026-12-29-equipment-ladder-design.md)), but for
+    the top grade:* 2, 4 or 8 Kinetics by the level a piece asks for. What should the shop pay for gear that asks for
+    level 70 or more? 16 is the next step by doubling. (`it-equipment-ladder`)
 31. The Whetstone: drop odds, and whether "half a level" is fixed when it is won or used. (`it-charged-items`)
-32. *Settled by Claude, 28 December 2026 ([design](../superpowers/specs/2026-12-28-former-self-design.md)):* it is not
-    there, once a region, and the margin. Your former self: what happens when you are weaker than 90 days ago, how often it appears, and what beating
+32. *The first settled by Ollie and the rest by Claude, 28 December 2026
+    ([design](../superpowers/specs/2026-12-28-former-self-design.md)):* it is there all the same, and beats you; once a
+    region, until it is beaten; and the margin. Your former self: what happens when you are weaker than 90 days ago, how often it appears, and what beating
     it gives. (`fi-former-self`)
 33. *Settled by Claude (D12).* Does the Bonus XP potion's "next session" mean only a gym session? Suggested: yes, so a short walk cannot
     use it up. (`it-potions`)
@@ -120,7 +123,8 @@ quarter of today's XP, and a full outfit multiplies it by 1.5 to 7. It is built 
     (`sh-watch-live-cardio`)
 48. Watch trend: per skill, or one total? (`sh-watch-activity-trends`)
 49. What happens in the prologue, and is it still wanted beside the welcome? (`sh-prologue`)
-50. Is the thin bar on each Skills tile settled by the labelled progress inside the skill (audit finding F18)?
+50. *Built on 28 December as suggested below, for the next release: each tile draws the empty part of its bar.* Is the
+    thin bar on each Skills tile settled by the labelled progress inside the skill (audit finding F18)?
     (`qa-audit-closeout`)
 51. *Settled by Claude (D55).* When is a night settled enough to show the morning Energy moment? (`en-polish`)
 52. May the shared brand concept files, which exist only on branch `codex/iron-road-brand-concepts`, be retired?
@@ -139,8 +143,9 @@ Asked by the session that fixed them. 53 is answered; the others can wait.
     already earned.
 55. When Skills opens, the floating bar covers Total level. You said on 4 October that it stays where it is, so
     it does. Should the page start a little lower, so that it can be read? *Suggested:* yes.
-56. The Barbell is about 7 in 10 gear finds, because only four other pieces can drop yet (audit finding
-    F26). Is that right for now? *Suggested:* yes, until `it-self-serve-catalogue`.
+56. *Overtaken: 18 of the 48 approved pieces drop since build 3608, and the Barbell is about half of gear finds at
+    most.* The Barbell is about 7 in 10 gear finds, because only four other pieces can drop yet (audit finding
+    F26). Is that right for now? Still open: which of the 29 pieces that have no item yet comes next?
 57. Pets are listed on Collections and again on each skill. Keep both? *Suggested:* keep both.
 
 ## From the morning Energy moment

@@ -33,7 +33,7 @@ struct OwnExerciseTemplateTests {
     @Test("A name is no kit: it takes no Barbell's tag, and offers no plates")
     func noKit() {
         let named = OwnExercise(name: "Bench Press (Barbell)", main: .chest, counted: .weightAndRepetitions)
-        #expect(EquipmentExerciseTags.taggedExerciseIDs(templatesByID: [named.id: named.template]) == ["barbell": []])
+        #expect(EquipmentExerciseTags.taggedExerciseIDs(templatesByID: [named.id: named.template]) == ["barbell": [], "any_barbell": []])
         #expect(LiftKit.of(templateID: named.id, title: named.name, mark: "BB", entryKind: .weighted) == .clear)
     }
 }

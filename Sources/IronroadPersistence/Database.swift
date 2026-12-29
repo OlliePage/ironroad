@@ -10,10 +10,14 @@ import GRDB
 public struct IronroadDatabase: Sendable {
     public let writer: any DatabaseWriter
 
-    public init(path: String) throws {
+    /// `gearWears` is `IRONROAD_GEAR_WEAR`, for as long as this server runs.
+    /// Everything that wears or repairs gear works inside a transaction, so
+    /// its connection holds the answer (`gearWears(in:)`) and no store has to
+    /// be told.
+    public init(path: String, gearWears: Bool = true) throws {
         let pool = try DatabasePool(
             path: path,
-            configuration: Self.configuration(enableWAL: true)
+            configuration: Self.configuration(enableWAL: true, gearWears: gearWears)
         )
         try Self.migrator.migrate(pool)
         self.writer = pool
@@ -67,9 +71,10 @@ public struct IronroadDatabase: Sendable {
         return queue
     }
 
-    private static func configuration(enableWAL: Bool) -> Configuration {
+    private static func configuration(enableWAL: Bool, gearWears: Bool = true) -> Configuration {
         var configuration = Configuration()
         configuration.prepareDatabase { db in
+            db.add(function: gearWearsFunction(gearWears))
             try db.execute(sql: "PRAGMA foreign_keys = ON")
             // Zeros go over whatever is deleted, so that a deleted name is not
             // left in the file. Ubuntu's SQLite does this unasked, and Apple's
@@ -2776,10 +2781,15 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v107-kinetics-ledger") { db in
             try migrateKineticsLedger(in: db)
         }
+        // `wd-region-tiers`: the regions beaten bosses have opened, and the
+        // region each fight is in (`SQLiteJourneyRegions.swift`).
+        migrator.registerMigration("v108-journey-region") { db in
+            try migrateJourneyRegions(in: db)
+        }
         // `fi-wild-encounters`: the leg a fight is on. A walk stops for a wild
         // encounter short of where it was paid to, so the walk log alone cannot
         // say where a lost fight left the pile. NULL on every fight from before
-        // this: `fightLeg` works those out from the log. Additive column, no
+        // this: `fightPlace` works those out from the log. Additive column, no
         // CHECK; see `MigrationPortabilityTests`.
         migrator.registerMigration("v109-fight-leg") { db in
             try db.execute(sql: "ALTER TABLE fight ADD COLUMN leg INTEGER")
@@ -2806,6 +2816,29 @@ public struct IronroadDatabase: Sendable {
         // (`SQLiteDiaryStore`). They fill from the ticks at the next reading.
         migrator.registerMigration("v113-achievement-rank") { db in
             try migrateAchievementRanks(in: db)
+        }
+        // `wd-shortcuts`: what a walk went round (`SQLiteJourneyRegions.swift`).
+        migrator.registerMigration("v115-journey-shortcut") { db in
+            try migrateJourneyShortcuts(in: db)
+        }
+        // `it-degradation`: what is left of each piece of gear (`GearWear`).
+        migrator.registerMigration("v116-gear-wear") { db in
+            try migrateGearWear(in: db)
+        }
+        // `sh-finish-truth`: the distance or the time set before a recorded
+        // outing, so that the Log can say it stopped short. Tracks from before
+        // this, from an app that does not say, and with no target keep NULL.
+        // Additive columns, no CHECK; see `MigrationPortabilityTests`.
+        migrator.registerMigration("v117-outing-target") { db in
+            try db.execute(sql: "ALTER TABLE activity_track ADD COLUMN planned_metres DOUBLE")
+            try db.execute(sql: "ALTER TABLE activity_track ADD COLUMN planned_seconds DOUBLE")
+        }
+        // An open fight's plays so far, as a JSON list, and when it is lost if
+        // it is still open. A fight opened before this has no such time and is
+        // never lost by leaving it.
+        migrator.registerMigration("v118-open-fight-plays") { db in
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN open_plays_json TEXT")
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN lost_if_open_at DOUBLE")
         }
         return migrator
     }

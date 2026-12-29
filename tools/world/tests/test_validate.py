@@ -863,7 +863,7 @@ def test_W_MAN_01_output_file_edited_without_rebuilding_is_caught(repo_tmp_dir):
     output_path = repo_tmp_dir / "output.json"
     output_path.write_text(json.dumps({"value": 1}), encoding="utf-8")
 
-    man = manifest.build_manifest(kind="region", spec_path=spec_path, output_paths=[output_path])
+    man = manifest.build_manifest(kind="region", contract_version="1.0.0", spec_path=spec_path, output_paths=[output_path])
     man_path = repo_tmp_dir / "man.manifest.json"
     manifest.write_manifest(man, man_path)
     assert validate.all_ok(manifest.verify_manifest(man_path))

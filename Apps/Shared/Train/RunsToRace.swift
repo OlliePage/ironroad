@@ -30,6 +30,8 @@ final class RunsToRace {
         var version = 1
         var runs: [RunHistoryItem] = []
         var tracks: [String: ActivityTrackPayload] = [:]
+        /// Who won the runs that this device saw, the newest last. The server has no word for it. Missing in a file that an older app wrote.
+        var raced: [RacedRun]?
     }
 
     let activity: ActivityType
@@ -45,6 +47,7 @@ final class RunsToRace {
         get { openPace }
         set {
             (openPace, hasChosen) = (newValue, true)
+            forgetRematch()
             services.defaults.set(newValue, forKey: paceKey)
         }
     }
@@ -54,6 +57,8 @@ final class RunsToRace {
     /// then kept on the device for each player and each kind of workout.
     private(set) var medalsOn = Set<Medal>()
     private var kept = Kept()
+    /// RACE IT AGAIN was pressed: whoever it is waits here until the next START, or until somebody else is chosen.
+    private(set) var rematch: Rematch?
     /// Whether the player has said who, so that runs still arriving do not change it.
     private var hasChosen = false
     @ObservationIgnored private let services: Services
@@ -62,6 +67,7 @@ final class RunsToRace {
         self.activity = activity
         self.target = target
         self.services = services
+        rematch = services.defaults.data(forKey: rematchKey).flatMap { try? JSONDecoder().decode(Rematch.self, from: $0) }
         medalsOn = Set((services.defaults.stringArray(forKey: Self.medalsKey(activity, services.scope())) ?? []).compactMap(Medal.init(rawValue:)))
         if let data = try? Data(contentsOf: file), let kept = try? JSONDecoder().decode(Kept.self, from: data), kept.version == 1 { self.kept = kept }
         settle()
@@ -142,6 +148,7 @@ final class RunsToRace {
 
     func choose(_ row: GhostOffer.Row) {
         (chosen, hasChosen) = (row, true)
+        forgetRematch()
         Task { await readTracks() }
     }
 
@@ -172,9 +179,61 @@ final class RunsToRace {
         let alike = alike
         if pickedID.map({ id in !alike.contains { $0.id == id } }) == true { pickedID = nil }
         if !hasChosen { openPace = GhostChoices.openingPace(lastSet: lastPace, history: alike.isEmpty ? kept.runs : alike, activity: activity) }
+        // Whoever is to be raced again comes before last time, and their runs may still be on the way.
+        let again = hasChosen || rematch?.kind.isIndoor != isIndoor ? nil : rematch
+        if let runID = again?.runID, alike.contains(where: { $0.id == runID }) { pickedID = runID }
+        if let pace = again?.pace { openPace = pace }
         let offers = offers
+        if let again, let row = Self.row(of: again, in: offers) { return chosen = row }
         // A run that was chosen may have been deleted since.
         if !hasChosen || !offers.contains(where: { $0.row == chosen }) || chosen == .history && pickedID == nil { chosen = GhostChoices.first(of: offers) }
+    }
+
+    // MARK: - The race as it ended
+
+    /// Written down as a run is saved.
+    func keep(raceOf body: RunBody, at now: Date) {
+        let began = body.clock.startedAt, rival = body.raceResults(at: now).first
+        var raced = (kept.raced ?? []).filter { abs($0.startedAt.timeIntervalSince(began)) >= 1 }
+        raced.append(RacedRun(startedAt: began, isIndoor: body.isIndoor, ghostWon: rival.flatMap { $0.counts ? $0.ghostWon : nil }))
+        kept.raced = Array(raced.suffix(Self.mostRuns))
+        keep()
+    }
+
+    /// Who won, and the score with this run in it. Nil with nobody raced.
+    func end(of body: RunBody, at now: Date) -> RaceEnd? {
+        let own = ExercisePageCopy.own(body.kind, in: kept.runs), raced = (kept.raced ?? []).filter { $0.isIndoor == body.isIndoor }
+        return RaceEnd(body.raceResults(at: now), before: GhostScore(own, raced: raced, before: body.clock.startedAt))
+    }
+
+    /// The day the ghost's own run was.
+    func day(of ghost: Ghost) -> Date? { ghost.runID.flatMap { id in kept.runs.first { $0.id == id }?.startedAt } }
+
+    /// Where a run with no medal stands. Nil before there is anything to set it beside.
+    func standing(of body: RunBody, at now: Date) -> MedalStanding? {
+        guard !kept.runs.isEmpty, body.hasDistance, let metres = body.distance, let kind = MedalKind(body.activity, isIndoor: body.isIndoor) else { return nil }
+        return GhostChoices.standing(metres: metres, raceSeconds: body.clock.raceSeconds(at: body.end(at: now)), startedAt: body.clock.startedAt,
+                                     among: activity == .cycling ? ExercisePageCopy.own(body.kind, in: kept.runs) : kept.runs, kind: kind)
+    }
+
+    func raceAgain(_ next: Rematch) {
+        rematch = next
+        services.defaults.set(try? JSONEncoder().encode(next), forKey: rematchKey)
+        hasChosen = false
+        settle()
+        Task { await readTracks() }
+    }
+
+    /// It has begun, or somebody else was chosen.
+    func forgetRematch() {
+        guard rematch != nil else { return }
+        rematch = nil
+        services.defaults.removeObject(forKey: rematchKey)
+    }
+
+    private static func row(of next: Rematch, in offers: [GhostOffer]) -> GhostOffer.Row? {
+        if let runID = next.runID { return offers.first { [.lastTime, .history].contains($0.row) && $0.item?.id == runID }?.row }
+        return next.pace == nil ? offers.first { $0.row == .usual }?.row : .setPace
     }
 
     private func readTracks() async {
@@ -194,6 +253,8 @@ final class RunsToRace {
 
     private var paceKey: String { "ironroad.train.ghost-pace.\(Self.name(services.scope())).\(activity.rawValue)" }
     private var lastPace: Double? { services.defaults.object(forKey: paceKey) as? Double }
+
+    private var rematchKey: String { "ironroad.train.rematch.\(Self.name(services.scope())).\(activity.rawValue)" }
 
     private static func medalsKey(_ activity: ActivityType, _ scope: String) -> String { "ironroad.train.medal-ghosts.\(name(scope)).\(activity.rawValue)" }
 

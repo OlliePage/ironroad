@@ -247,6 +247,14 @@ struct TwoPlayersEveryRouteTests {
         for user in AccountDataFixture.users {
             _ = try grants.grant(item: Whetstone.itemID, quantity: 2, operationID: "two-players", at: start, for: user)
         }
+        // Each is in a fight of their own, which no route may show the other or
+        // play on. A server opens only what was met on the road, and nobody here
+        // has walked since they lost, so this store is one that does not ask.
+        let fights = SQLiteFightStore(database: database, equipment: SQLiteEquipmentStore(database: database))
+        for user in AccountDataFixture.users {
+            _ = try #require(try await fights.openFresh(
+                speciesID: "moor_bandit", levelsBySkill: SQLiteFightStoreTests.uniform(40), seed: 8, at: start, for: user))
+        }
         try database.writer.close()
     }
 
@@ -709,9 +717,14 @@ private struct Step: Sendable {
                 storeInstanceID: "phone-of-\(mine.user)", ledgerRevision: 2, workoutCursor: cursor["last"],
                 computedAt: AccountDataFixture.day(0), evidenceStatus: .complete))
         }),
-        Step("POST /fights", or: [409, 410], body: { _, _ in try wire(FightOpenRequest(speciesID: "reeve")) }),
-        // No fight is won by saying so. What matters is whose it looks for.
-        Step("POST /fights/{fightID}/plays", or: [400, 409, 410, 422], parts: {
+        // Each is in a fight already (`openAccounts`), so neither may begin another.
+        Step("POST /fights", or: [404, 409, 410], body: { _, _ in try wire(FightOpenRequest(speciesID: "reeve")) }),
+        Step("PUT /fights/{fightID}/turns", or: [400, 409, 410], parts: {
+            [try $0.first("SELECT CAST(MAX(id) AS TEXT) FROM fight WHERE user_id = :user")]
+        }, body: { _, _ in try wire(FightTurnsPayload(plays: [.endTurn])) }),
+        // No fight is won by saying so. What matters is whose it looks for. This
+        // end leaves out the play that was kept just above, which is the 412.
+        Step("POST /fights/{fightID}/plays", or: [400, 409, 410, 412, 422], parts: {
             [try $0.first("SELECT CAST(MAX(id) AS TEXT) FROM fight WHERE user_id = :user")]
         }, body: { _, _ in try json(["plays": [Any](), "fingerprint": String(repeating: "0", count: 16)]) }),
         Step("POST /bag/mix", body: { mine, _ in
@@ -721,6 +734,9 @@ private struct Step: Sendable {
             try wire(ItemDrinkRequest(requestID: mine.uuid(23), itemID: "creatine_shake"))
         }),
         Step("PUT /bag/worn/{slot}", parts: { _ in ["ammunition"] }, body: { _, _ in try wire(WornSlotUpdateRequest(itemID: nil)) }),
+        Step("POST /bag/repairs", or: [409], body: { mine, _ in
+            try wire(GearRepairRequest(transactionID: GearRepairRequest.transactionIDPrefix + mine.uuid(35), itemID: "strongmans_harness", thousandths: 1_000))
+        }),
         Step("POST /bag/lamps/spend", or: [409], body: { mine, _ in
             try wire(LampSpendRequest(requestID: "lamp-\(mine.uuid(25))", itemID: "lamp_lesser", skill: .chest, quantity: 1))
         }),
@@ -731,10 +747,10 @@ private struct Step: Sendable {
         Step("POST /drops/{workoutID}/open", or: [409], parts: latest),
         // Coins are retired, so the merchant refuses everybody.
         Step("POST /shop/sell", or: [409], body: { mine, _ in
-            try wire(ShopTransactionRequest(transactionID: "shop-\(mine.uuid(28))", itemID: "lamp_lesser", quantity: 1))
+            try wire(ShopTransactionRequest(transactionID: "shop-\(mine.uuid(28))", itemID: "lamp_lesser", quantity: 1, thousandths: 1))
         }),
         Step("POST /shop/buy", or: [409], body: { mine, _ in
-            try wire(ShopTransactionRequest(transactionID: "shop-\(mine.uuid(29))", itemID: "lamp_lesser", quantity: 1))
+            try wire(ShopTransactionRequest(transactionID: "shop-\(mine.uuid(29))", itemID: "lamp_lesser", quantity: 1, thousandths: 1))
         }),
         Step("POST /journey/spend", or: [400, 409], body: { _, _ in try wire(JourneySpendRequest(regionID: "lowlands", toLeg: 5, ordinal: 3)) })
     ]
@@ -843,6 +859,7 @@ private struct Step: Sendable {
         "/hevy/connection",
         "/forecast/exercise?activity=running&indoor=false&metres=5000", "/forecast/past-sessions?timeZone=Europe/London",
         "/forecast/routines?timeZone=Europe/London", "/forecast?from=2027-02-01T00:00:00Z&to=2027-02-28T00:00:00Z&timeZone=Europe/London",
+        "/journey/region",
         "/friends", "/item-log", "/journey", "/notification-preferences", "/outcomes?state=unseen&limit=50", "/pets", "/pile", "/quests",
         "/shop", "/skills", "/strength-standards", "/sync", "/train?timeZone=Europe/London", "/watch/character", "/weigh-ins", "/workout-sources", "/workouts"
     ].map { uri in

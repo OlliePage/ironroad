@@ -98,7 +98,8 @@ The rules of a source that is off, which a later change must keep:
 **A WORKOUT KEPT ON THE DEVICE, 2026-12-27 (`sh-train-set-table`).**
 `LiveWorkoutStore.change` is the one way a workout is changed: it works out the XP, writes the draft, then moves
 what is on screen, so a closed app loses nothing. The files are in Application Support, `Ironroad/Train`, a folder
-for each player (`LiveWorkoutFiles`), and are left out of backups. A draft of a newer app or of a sort this app
+for each player (`LiveWorkoutFiles`), and are left out of backups, but for a copy of each finished workout nobody has
+sent (`ToSend`): a new iPhone filled from a backup sends it, and the server knows it by its ID. A draft of a newer app or of a sort this app
 does not know is never overwritten, a damaged one is put aside, and one that will not open yet is never taken for none.
 START opens `LiveWorkoutScreen`, one tree for iPhone and iPad; what it says is worked out by
 `LiveWorkoutPresentation`, which has no screen. `SetHitMotion` is the XP on its way, as a function of the seconds
@@ -472,7 +473,8 @@ a quarter of today's XP with a smaller level bonus, four real outfits (Leather,
 Ironbound, Plate, Blackiron) multiply it by up to 7, and each workout rolls once
 for a piece. Ollie chose both that it ships switched on and that existing players
 start with nothing on. Runs, rides and rows pay leg, back and core skills at the
-same quarter rate, and a lost fight never takes an outfit piece. Deploy the server
+same quarter rate. A lost fight takes outfit pieces like anything else since
+29 December 2026 (`fi-death`); fights are still closed. Deploy the server
 and release the app build on the same day. To stop it, set
 `IRONROAD_GEAR_ENGINE=false`; do not put an older server back once it has scored a
 workout, because that server refuses version 9. `ironroad-server rescore --to 9`
@@ -1519,7 +1521,9 @@ Runtime implementation merged in PR #70 and the backend is live as Fly v9: durab
 substantial equipment-led growth, genuinely random workout loot (including
 gear → more XP → better future loot), skill equip requirements and no forced
 upgrades/pet guarantees. Regular fights and bosses also drop loot later;
-direct combat XP remains excluded and their XP-gear eligibility is still open.
+direct combat XP remains excluded. Their XP gear is the lifting outfits, once for
+each creature a walk meets (built 28 December 2026 behind the closed fights; the
+odds wait for Ollie: `docs/superpowers/specs/2026-12-28-fight-gear-design.md`).
 A new personal best should earn an XP bump; the supported Hevy API exposes no
 documented record marker, so the planned fallback needs a separate historical
 records baseline. Exact new numbers have not been selected.
@@ -2095,7 +2099,8 @@ until a later plan.
 
 **Three standing rules.** A fight reads no session, day or Energy (`FightInput`
 carries no `Date` and no balance; `FightPropertyTests.restDayPlayer` holds it).
-No ledger-side item drops from a fight, and fighting never writes XP. No state
+No ledger-side item drops from a fight, and fighting never writes XP; a win may
+leave a lifting outfit piece, which raises later workouts. No state
 pokes: replay is the only dev route, and there is no kill, grant or drop-table
 override.
 
@@ -2107,6 +2112,20 @@ against the species' pursuit rating with a free enemy turn on failure and a
 Stamina cost (decision 10a); damage reads the weapon's named lifting skills
 and hit points read lifting and body mass (decisions 18 and 19). Unbuilt:
 `fi-flee`, `fi-hit-points`.
+
+**An open fight is kept play by play (`fi-open-fight-kept`, 2026-12-29).** The
+phone sends the whole list of plays after each one (`PUT /fights/:id/turns`).
+The server (`SQLiteFightStore.keepPlays`, v118) keeps what goes on from what it
+holds, once and in order, and answers with its own list; where the two part its
+own stands, and the phone gives its up. Tickets carry the plays, so any device
+or a fresh install goes on where the fight was. Plays made with no signal wait
+on the phone and go with the next. The end is refused `412 turns_missing` until
+every play is kept, so the server must be released before the app. What is eaten
+or drunk leaves the bag with its play. A fight open seven days after it was
+opened is lost in full as of that moment (`loseFightLeftOpen`, asked by every
+route that reads the road, the bag or a fight), and `GET /journey` carries it as
+`lostFight` until the next walk, so its ending is shown. One opened before v118
+has no such day.
 
 **Open encounters (decision 10, `fi-open-encounter`, 2026-09-23).** A fight
 is a server-side encounter that stays open until a win, a death or a Flee,
@@ -2124,8 +2143,8 @@ read, so a phone that names nothing is taken to play up to v5. The phone checks
 the open fight on every den tap and shows
 the open encounter's card (RESUME, LATER) whichever den was tapped; a fresh
 card reads the seedless `GET /fights/preview/:speciesID`, so WALK ON writes
-nothing and FIGHT issues the seed. Resuming restarts at turn 1 with the same
-seed and board. Rows left open before the rule were closed by v45 as
+nothing and FIGHT issues the seed. Resuming goes on at the last play made
+(see the next paragraph). Rows left open before the rule were closed by v45 as
 abandoned (`abandoned_reason = 'pre_encounter_rule'`), and an encounter
 under retired rules closes as `rules_retired` at the next open; neither is a
 death or a compendium count, and a late submission answers
@@ -2623,21 +2642,34 @@ nothing. The map itself is still reached only in a DEBUG
 goes out with the leg its card was priced from, and the journey is read again
 when a fight ends or its result gets no answer (`PhoneJourneyWalkBridge` in
 `Apps/iOS/PhoneRootScreen.swift`).
-Still needed before the world opens:
+A knock-out ends the walk it interrupted, the traveller is simply at the
+campfire rather than seen sliding back, and the fight's last screen says where
+that is, how many legs were lost and what they cost to walk again. The chart
+keeps every stop once reached (`furthestLeg` on `GET /journey`), and says which
+of them are closed for good.
 
-1. If the fight interrupted a walk, drop the steps still queued
-   (`PhoneJourneyStore.continueWalk`), or the avatar walks on before jumping
-   back. The stops beyond the den still count and their finds are paid out, so
-   keep those notices.
-2. Cut to the campfire instead of sliding backwards along the road
-   (`WorldMapView.swift:115`). The slide still shows when a walk stopped at the
-   den, or when the read comes back late.
-3. Keep ground already reached on the chart (world contract §7, step 5). The
-   reveal is worked out from the avatar's leg, and `GET /journey` does not send
-   the furthest leg reached.
-4. Show where the pile lies, which needs the fight's leg to be recorded.
-5. `FightEndingView.swift:108` says "You wake at the last campfire." even when
-   no campfire has been rested at. It should name the entrance then.
+**A finished region (`wd-region-tiers`, `wd-region-lifecycle`, 2026-12-29).**
+All of it is behind `IRONROAD_REGION_TIERS`, which is off. Beating the boss at
+the end of the road opens the next region, made from the player's fifteen
+levels, and closes the last one: no walk goes back, a knock-out wakes at the new
+entrance, and a pile still lying on the old road is lost. The pile's card says so
+beforehand. `GET /journey` lists the finished regions in `archive`, and describes
+the new one in `region`. The rows are in `journey_region`
+(`SQLiteJourneyRegions.swift`) and never replay.
+Each says what it kept of the player's (`lost`): every pile left there, and what
+rotted before a pile was picked up. The chart turns over to that page
+(`FinishedRegionsView`) once there is a finished region.
+
+**The 3D road draws the region it is sent (`wd-any-region-road`, 2026-12-29).**
+`GET /journey/region` hands on the document in `journey_region.document_json`, or
+`WorldRegion.lowlands`' own, and `regionDocument` on `GET /journey` names it by
+seed, generator version and SHA-256. The phone keeps the newest under
+`Ironroad/Regions/` (`RegionDocumentFiles`), reads it back with
+`WorldRegion(document:)`, and lays the road from that in the Lowlands as anywhere
+(`VistaDoor`). A document that would be drawn differently from how it was made is
+refused, so a change to the road sampler needs a new generator version.
+Still needed before the switch goes on: a new region has no painted chart, so its
+stops stand on bare paper.
 
 **Deliberately absent.** Cardio sessions contribute nothing until cardio XP
 exists — `workout_set_xp` today holds only lifting sets. Shortcuts (a leg

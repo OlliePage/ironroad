@@ -104,7 +104,7 @@ struct PlayerRouteAccessTests {
         let router = Self.router()
         let routes = Self.playerRoutes(of: router)
         // The design takes the number of player routes from here.
-        #expect(routes.count == 126, "check the new route's key, then change this number")
+        #expect(routes.count == 129, "check the new route's key, then change this number")
         try await Application(router: router).test(.router) { client in
             for route in routes {
                 func answer(to key: Key?) async throws -> Answer {

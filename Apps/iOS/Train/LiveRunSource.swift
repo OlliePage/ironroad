@@ -10,16 +10,19 @@ final class LiveRunSource: RunSource {
     @ObservationIgnored private let inbox: PhoneOutcomeInbox
     /// Everything a paid workout changes, read again.
     @ObservationIgnored private let refresh: () async -> Void
+    @ObservationIgnored private let lifts: LiveWorkoutStore?
     private var before: (runID: UUID, item: RunHistoryItem)?
     private var question: ActivityQuestionPayload?
     /// The result has had the time it is given.
     private var hasWaited = false
 
-    init(_ run: LiveRun, client: @escaping () -> SkillsAPIClient?, inbox: PhoneOutcomeInbox, refresh: @escaping () async -> Void) {
+    init(_ run: LiveRun, client: @escaping () -> SkillsAPIClient?, inbox: PhoneOutcomeInbox, refresh: @escaping () async -> Void,
+         lifts: LiveWorkoutStore?) {
         self.run = run
         self.client = client
         self.inbox = inbox
         self.refresh = refresh
+        self.lifts = lifts
     }
 
     var stage: RunStage? {
@@ -33,7 +36,7 @@ final class LiveRunSource: RunSource {
         let here = WorkoutLogCopy.saved(on: DeviceWords.kind)
         return switch run.saved {
         case .sending, nil: .waiting
-        case .waitingForSignal: .kept(words: here, note: WorkoutLogCopy.sendsWithSignal)
+        case .waitingForSignal: .kept(words: here, note: WorkoutLogCopy.notSentYetNote(max(1, NotSentYetNotice.count(lifts, run))))
         case .accepted: hasWaited ? .kept(words: WorkoutLogCopy.saved, note: WorkoutLogCopy.xpOnItsWay) : .waiting
         // It is asked in the Log as well, so with no signal nothing is lost.
         case .asked: question.map(RunSaved.asks) ?? (hasWaited ? .kept(words: WorkoutLogCopy.saved, note: nil) : .waiting)
@@ -46,6 +49,8 @@ final class LiveRunSource: RunSource {
     var win: MedalWin? { run.win }
     var owesClimb: Bool { run.owesClimb }
     func climbStarted() { run.climbStarted() }
+    var owesRace: Bool { run.owesRace }
+    func raceSeen() { run.raceSeen() }
 
     var problem: String? {
         switch run.problem {

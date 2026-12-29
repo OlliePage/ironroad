@@ -1,5 +1,16 @@
 # Close the 3 October audit: re-capture every screen and prove every finding fixed
 
+**Status, 28 December 2026:** every finding was read against the code on `claude/pl-train-next` and against the
+release records, and the register now says what is true: 45 closed, each with the commit that mended it and the
+TestFlight build that carries it; F29 and F49 not faults; F32 and F50 decided; F18 open. F18 is mended in
+`64f8319db` and waits for a build and its picture. The register's test refuses a closed finding without a commit
+and a build.
+
+What is left is Part B's pictures. They need a build, which the Mac this was written on may not make. All 29 are
+listed with their exact launch arguments or journey in the audit's `capture-runbook.md`, and
+`tools/qa/capture_audit.py` takes them. After them: each finding's `after`, F18, the test that refuses an open
+finding, and the pairs on the audit canvas. Everything below this paragraph is earlier than that.
+
 **Status, 15 October 2026:** PR #335 delivers the completed nine-finding Part A
 register reconciliation, proposed child node `qa-audit-register-part-a`.
 Acceptance for this slice is exactly the nine supported closures, F32's recorded
@@ -139,12 +150,12 @@ Completed PR #335 slice (separate from the original parent checklist below):
 
 Original parent follow-up checklist:
 
-- [ ] Claim the node (`python3 tools/roadmap/claim.py qa-audit-closeout "..."`); check which sibling cards have merged and read the register on current master.
-- [ ] Part A: record `closed`, `guard` and `after` for the shipped findings with evidence on disk; set F32 `decided`; leave F18 and F31 open with a `note`; add the missing guards for F18 and F21 as visible-text tests; tick the stale plan boxes; run `./scripts/test.sh`.
-- [ ] Ship Part A as its own small PR (register, tests and plan only).
-- [ ] Part B, after the siblings merge: confirm each sibling updated its own findings; fix any that did not.
-- [ ] Update `capture-runbook.md` for the floating bar, the new Connection page, the casket reveal, Collections and the diary-folded standards; rehearse it.
-- [ ] Capture all 29 screens plus F49 and Watch Home into `after/final/`; add the nine missing before JPEGs.
+- [x] Claim the node (`python3 tools/roadmap/claim.py qa-audit-closeout "..."`); check which sibling cards have merged and read the register on current master.
+- [x] Part A: record `closed`, `guard` and `after` for the shipped findings with evidence on disk; set F32 `decided`; leave F18 and F31 open with a `note`; add the missing guards for F18 and F21 as visible-text tests; tick the stale plan boxes; run `./scripts/test.sh`.
+- [x] Ship Part A as its own small PR (register, tests and plan only).
+- [x] Part B, after the siblings merge: confirm each sibling updated its own findings; fix any that did not.
+- [ ] Update `capture-runbook.md` for the floating bar, the new Connection page, the casket reveal, Collections and the diary-folded standards; rehearse it. (Rewritten on 28 December; not rehearsed.)
+- [ ] Capture all 29 screens into `after/final/`; add the nine missing before JPEGs. (F49 is settled as not a fault, and Watch Home has its picture in `after/PC1/`.)
 - [ ] Put each after beside its before on the audit canvas.
 - [ ] Add the "no open or unproven finding" test and prove it can fail; `./scripts/test.sh` green.
 - [ ] Release `sh-audit-punchcards` to `live` and this node to `merged`; no release-log line is needed.

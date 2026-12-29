@@ -68,11 +68,14 @@ struct FirstRunGame: ViewModifier {
 }
 
 /// Puts the first run over the app: on a new install, and its opening screens,
-/// or all of it against a chosen server, whenever Settings asks for them.
+/// or all of it against a chosen server, whenever Settings asks for them. Its
+/// Apple Health page comes by itself to somebody back on a device that has
+/// nothing of theirs.
 struct PhoneFirstRunHost: ViewModifier {
-    /// `alerts` is that one screen, after the first session of a player whose
-    /// welcome ended before they had one.
-    enum Showing: Equatable { case firstRun, tour, joining(ServerWorld), alerts }
+    /// `returning` is somebody back on a device that has nothing of theirs, asked
+    /// for what only the device keeps. `alerts` is that one screen, after the
+    /// first session of a player whose welcome ended before they had one.
+    enum Showing: Equatable { case firstRun, tour, joining(ServerWorld), returning, alerts }
 
     @ObservedObject var settings: ConnectionSettings
     /// Given the server to sign in to, when there is one.
@@ -84,6 +87,10 @@ struct PhoneFirstRunHost: ViewModifier {
     let openConnection: (ServerWorld, String?) -> Void
     /// A session has been scored and nothing else is on screen.
     let mayAskForAlerts: Bool
+    /// What Apple Health may count was never asked here (`CardioAwardStore`).
+    let asksAboutHealth: Bool
+    /// They have been. False when that could not be written down.
+    let healthWasAsked: @MainActor () async -> Bool
     /// What is on show, with the services it began with: made afresh whenever
     /// the game behind redraws, they would lose a sign-in half way through.
     private var open: (showing: Showing, services: FirstRunServices)? {
@@ -91,7 +98,15 @@ struct PhoneFirstRunHost: ViewModifier {
         nonmutating set { stage.open = newValue }
     }
     @StateObject private var stage = FirstRunStage()
+    /// Their answer is being written down, or could not be: then the next launch asks.
+    @State private var isAnswering = false
     private var showing: Showing? { open?.showing }
+
+    /// The welcome asks about Apple Health itself, so it goes before.
+    private var owesHealth: Bool {
+        asksAboutHealth && open == nil && !isAnswering && !FirstRunLaunchPolicy.isDevelopment(ProcessInfo.processInfo.arguments)
+            && !opensOnWelcome
+    }
 
     private func show(_ showing: Showing) {
         var services = self.services(showing.world)
@@ -114,9 +129,8 @@ struct PhoneFirstRunHost: ViewModifier {
             .environment(\.joinAsNewPlayer, { show(.joining($0)) })
             .overlay {
                 if let (showing, services) = open {
-                    PhoneFirstRunScreen(startingAt: showing == .alerts
-                                            ? .alerts : Self.start(waitingWords: showing == .tour ? nil : services.waitingWords()),
-                                        isTourOnly: showing == .tour, services: services) { ending, problem in
+                    PhoneFirstRunScreen(startingAt: start(showing, services),
+                                        isTourOnly: showing == .tour, isReturning: showing == .returning, services: services) { ending, problem in
                         // Whoever goes to Connection may have a setup code to
                         // fetch, so the next launch does not start the welcome
                         // again. Signing in there does.
@@ -126,7 +140,12 @@ struct PhoneFirstRunHost: ViewModifier {
                             } else {
                                 Self.markCompleted(.standard)
                             }
-                            Self.keepAlertsForLater(services.facts(), in: .standard)
+                            // Somebody back has just been asked about them.
+                            if showing != .returning { Self.keepAlertsForLater(services.facts(), in: .standard) }
+                            if ending == .game {
+                                isAnswering = true
+                                Task { if await healthWasAsked() { isAnswering = false } }
+                            }
                         }
                         open = nil
                         if ending == .connection, let world = showing.world { openConnection(world, problem) }
@@ -136,6 +155,7 @@ struct PhoneFirstRunHost: ViewModifier {
             }
             .animation(.easeOut(duration: 0.25), value: showing)
             .onChange(of: showing) { _, now in hidesGame = now != nil }
+            .onChange(of: owesHealth, initial: true) { _, owes in if owes { show(.returning) } }
             // Somebody else has just signed in, from Settings.
             .onChange(of: settings.configurationVersion) {
                 if showing == .firstRun, settings.isSignedIn { Self.oweTheRest(.standard) }
@@ -167,6 +187,15 @@ struct PhoneFirstRunHost: ViewModifier {
     /// The welcome goes on with the server somebody has signed in to.
     private var signedInWorld: ServerWorld? {
         settings.isSignedIn ? ServerWorld.world(matching: settings.serverURLString) : nil
+    }
+
+    private func start(_ showing: Showing, _ services: FirstRunServices) -> FirstRunStep {
+        switch showing {
+        case .alerts: .alerts
+        case .returning: .health
+        case .tour: Self.start(waitingWords: nil)
+        case .firstRun, .joining: Self.start(waitingWords: services.waitingWords())
+        }
     }
 
     /// Somebody already waiting to be let in has seen the opening screens.
@@ -233,7 +262,7 @@ private extension PhoneFirstRunHost.Showing {
     var world: ServerWorld? {
         switch self {
         case .firstRun: .production
-        case .tour, .alerts: nil
+        case .tour, .returning, .alerts: nil
         case .joining(let world): world
         }
     }

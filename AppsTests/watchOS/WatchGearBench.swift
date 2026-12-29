@@ -27,6 +27,9 @@ final class WatchGearBench {
     var worn: [WornSlot: ItemID] = [:]
     var wieldsBarbell = false
     var waiting: [ItemID] = []
+    /// What a piece reads, where it is not 100.
+    var left: [ItemID: Int] = [:]
+    var repairsStopped: Bool?
     var drunk: [String: ItemID] = [:]
     /// Used once each, in order. After them it does as it is asked.
     var answers: [Answer] = []
@@ -98,7 +101,10 @@ final class WatchGearBench {
     var bagNow: BagPayload {
         .init(stacks: held.filter { $0.value > 0 }.map { .init(itemID: $0.key, quantity: $0.value) }.sorted { $0.itemID.rawValue < $1.itemID.rawValue },
               worn: worn.map { .init(slot: $0.key.rawValue, itemID: $0.value.rawValue) }.sorted { $0.slot < $1.slot },
-              coins: 0, mixingAvailable: true, waitingDrinks: waiting)
+              coins: 0, mixingAvailable: true, waitingDrinks: waiting,
+              gear: left.isEmpty ? nil : GearPayload(kineticsThousandths: 0, pieces: left.map {
+                  .init(itemID: $0.key, left: $0.value, repairThousandths: 3_000)
+              }, repairsStopped: repairsStopped))
     }
 
     private func answer(_ request: URLRequest) throws -> (Data, URLResponse) {
