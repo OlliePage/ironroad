@@ -270,9 +270,15 @@ public enum DiariesPresentation {
     public static func score(_ payload: DiariesPayload) -> AchievementScoreRow? {
         payload.score.map { score in
             AchievementScoreRow(
-                rankText: score.rankName ?? DiaryCopy.noRank, pointsText: DiaryCopy.score(score.points),
+                rankText: rank(score), pointsText: DiaryCopy.score(score.points),
                 nextText: nextRank(score), fills: (0..<max(0, score.rankCount)).map { fill($0, of: score) })
         }
+    }
+
+    /// "Dustfoot", or "Back to Dustfoot" once the score has fallen out of a higher one.
+    private static func rank(_ score: AchievementScorePayload) -> String {
+        guard score.hasFallen else { return score.rankName ?? DiaryCopy.noRank }
+        return score.rankName.map(DiaryCopy.backTo) ?? DiaryCopy.backToNoRank
     }
 
     static func nextRank(_ score: AchievementScorePayload) -> String {
@@ -280,7 +286,7 @@ public enum DiariesPresentation {
         return DiaryCopy.toRank(name, points: mark - score.points)
     }
 
-    /// The ranks reached are full, and stay full when the score falls under their marks.
+    /// The ranks the score reaches are full.
     private static func fill(_ index: Int, of score: AchievementScorePayload) -> Double {
         guard index >= score.rank else { return 1 }
         guard index == score.rank, let mark = score.nextRankPoints, mark > score.rankPoints else { return 0 }
