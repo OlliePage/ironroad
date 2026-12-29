@@ -117,6 +117,8 @@ public struct FightSession: Sendable, Equatable {
         /// Positive leans away from the player, who stands to the left.
         public let leanDegrees: Double
         public let opacity: Double
+        /// How far off the ground it is, in parts of its own height.
+        public var rise = 0.0
 
         public static let idle = StagePose(scale: 1, leanDegrees: 0, opacity: 1)
         public static let strikeWindUp = StagePose(scale: 1.03, leanDegrees: 3, opacity: 1)
@@ -131,6 +133,15 @@ public struct FightSession: Sendable, Equatable {
             case .staggered: staggered
             }
         }
+
+        /// A former self that has won, beat by beat: four leaps, to one side
+        /// and then the other, each landing where it began. Its weapon is
+        /// raised once it is drawn with one (`fi-former-self-art`).
+        public static let cheer: [StagePose] = {
+            let right = StagePose(scale: 1.12, leanDegrees: 9, opacity: 1, rise: 0.18)
+            let left = StagePose(scale: 1.12, leanDegrees: -9, opacity: 1, rise: 0.18)
+            return [idle, right, idle, left, idle, right, idle, left]
+        }()
     }
 
     public var turn: Int { state.turn }

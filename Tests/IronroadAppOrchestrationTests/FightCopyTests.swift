@@ -235,16 +235,32 @@ struct FightCopyTests {
         }
     }
 
-    @Test("A former self's card says when and by how much, its trait line that nothing is hidden, and a win the margin")
+    @Test("A former self's card says when and by how much, its trait line that nothing is hidden, and the ending what was between you")
     func formerSelf() throws {
         let former = FormerSelf(
             character: CombatStatistics.project(levelsBySkill: [:], weapon: nil), weapon: nil, armourDefence: 0,
             totalLevel: 512, totalLevelNow: 1_553
         )
         #expect(FightCopy.formerSelfLine == "As you were 90 days ago")
-        #expect(FightCopy.formerSelfTotals(former) == "Total level 512 then, 1,553 now.")
-        #expect(FightCopy.formerSelfMargin(totalLevel: 512, totalLevelNow: 553) == "Beaten by 41 total levels.")
-        #expect(FightCopy.formerSelfMargin(totalLevel: 512, totalLevelNow: 513) == "Beaten by 1 total level.")
+        #expect(FightCopy.formerSelfTotals(former) == "Total level 512 then, 1,553 now. You are 1,041 up.")
+        func totals(then: Int, now: Int) -> String {
+            FightCopy.formerSelfTotals(FormerSelf(
+                character: former.character, weapon: nil, armourDefence: 0, totalLevel: then, totalLevelNow: now))
+        }
+        #expect(totals(then: 553, now: 512) == "Total level 553 then, 512 now. You are 41 down.")
+        #expect(totals(then: 553, now: 553) == "Total level 553 then, 553 now. You are level with it.")
+
+        func ending(_ ending: FormerSelfRecordPayload.Ending, then: Int, now: Int) -> [String] {
+            [FightCopy.formerSelfEnding(ending, totalLevel: then, totalLevelNow: now),
+             FightCopy.formerSelfMargin(ending, totalLevel: then, totalLevelNow: now)]
+        }
+        #expect(ending(.lost, then: 553, now: 512) == ["Beaten by who you were", "41 total levels down."])
+        #expect(ending(.lost, then: 512, now: 513) == ["Beaten by who you were", "1 total level up."])
+        #expect(ending(.won, then: 512, now: 553) == ["Outgrown", "Beaten by 41 total levels."])
+        #expect(ending(.won, then: 512, now: 513) == ["Outgrown", "Beaten by 1 total level."])
+        #expect(ending(.won, then: 553, now: 512) == ["Won", "41 total levels down."], "still weaker, whatever the cards did")
+        #expect(FightCopy.formerSelfStandsAgain(at: "The Causeway")
+            == "It stands on the road again, on the way to The Causeway.")
 
         let species = former.species(rules: .default)
         let sight = AuraSight.sight(prayerLevel: 1, revealState: .killedRepeatedly)

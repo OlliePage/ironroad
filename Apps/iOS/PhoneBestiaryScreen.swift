@@ -76,7 +76,7 @@ private struct PhoneCreatureCard: View {
     }
 }
 
-/// What stands under the creatures: a line for each former self beaten, then
+/// What stands under the creatures: the score with your former selves, then
 /// each kind of land walked and what it follows. Neither is there before its
 /// first, so that nothing says there are any to find.
 struct PhoneBestiaryNotes: View {

@@ -491,9 +491,9 @@ encounter interrupts the walk, and comes before whatever the stop itself holds.
 A leg walked again after a knock-out is a new spend, so it rolls again.
 
 **Your former self.** The last leg before a region's boss that does not end at a
-den may hold the traveller as they were 90 days ago instead of its own roll:
-once a region, and only for a player whose total level has risen since. It pays
-the margin and nothing else
+den holds the traveller as they were 90 days ago instead of its own roll, once
+a region until it is beaten, whether the player has grown since or not. Losing
+to it costs what losing to any boss does. It pays the margin and nothing else
 (`docs/superpowers/specs/2026-12-28-former-self-design.md`).
 
 ### Gathering nodes
