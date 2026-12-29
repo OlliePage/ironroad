@@ -175,14 +175,15 @@ private struct HevyKeyEntry<Fields: View, Replace: View>: View {
     }
 }
 
-/// Dots in place of the key, so nobody reads it over the player's shoulder.
+/// The key can be read while it is typed: over a password field iOS lays its own
+/// "Use Strong Password?" sheet.
 private struct HevyKeyField: View {
     @Binding var key: String
     let placeholder: String
     let connect: (String) -> Void
 
     var body: some View {
-        SecureField(placeholder, text: $key)
+        TextField(placeholder, text: $key)
             .textContentType(.none)
             .privacySensitive()
             .autocorrectionDisabled()

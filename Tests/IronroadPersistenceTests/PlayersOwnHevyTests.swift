@@ -313,7 +313,10 @@ struct PlayersOwnHevyTests {
             _ = try await world.hub.connect(Self.samsKey, for: Self.sam)
             _ = try await world.hub.connect(Self.kitsKey, for: Self.kit)
             for _ in 0..<2 { // The second time is a server that has started again.
-                try await world.reading { _ in #expect(try await soon { try await world.bothArePaid() }) }
+                try await world.reading { _ in
+                    let came = try await soon { try await world.bothArePaid() }
+                    #expect(came)
+                }
             }
             let xp = [try await world.xp(Self.sam), try await world.xp(Self.kit)]
             try await world.reading { _ in try await Task.sleep(for: .milliseconds(200)) }
@@ -364,7 +367,10 @@ struct PlayersOwnHevyTests {
             let ledger = stores(Self.sam).ingestLedger
             #expect(try await ledger.claim(workoutID: logged, staleAfter: 0))
             _ = try await world.hub.connect(Self.samsKey, for: Self.sam)
-            try await world.reading { _ in #expect(try await soon { try await world.paid(Self.sam) == ["sams"] }) }
+            try await world.reading { _ in
+                let came = try await soon { try await world.paid(Self.sam) == ["sams"] }
+                #expect(came)
+            }
             #expect(try await ledger.status(workoutID: logged) == .inFlight(since: Self.six))
         }
     }
@@ -378,7 +384,8 @@ struct PlayersOwnHevyTests {
             let sams = try world.account(Self.samsKey)
             await sams.turn(mood)
             try await world.reading { _ in
-                #expect(try await soon { try await world.paid(Self.kit) == ["kits"] })
+                let came = try await soon { try await world.paid(Self.kit) == ["kits"] }
+                #expect(came)
                 #expect(try await world.paid(Self.sam).isEmpty)
                 #expect(try await soon { try await world.state(Self.sam) == (mood == .refuses ? .refused : .connected) })
             }
@@ -392,7 +399,10 @@ struct PlayersOwnHevyTests {
             _ = try await world.hub.connect(Self.samsKey, for: Self.sam)
             let sams = try world.account(Self.samsKey)
             await sams.turn(.refuses)
-            try await world.reading { _ in #expect(try await soon { try await world.state(Self.sam) == .refused }) }
+            try await world.reading { _ in
+                let came = try await soon { try await world.state(Self.sam) == .refused }
+                #expect(came)
+            }
             #expect(try await world.hub.status(for: Self.sam).known == .refused)
             let calls = await sams.calls
             #expect(try await world.hub.due().isEmpty)
@@ -407,7 +417,10 @@ struct PlayersOwnHevyTests {
 
             await sams.turn(.well)
             world.clock.advance(by: Self.day)
-            try await world.reading { _ in #expect(try await soon { try await world.paid(Self.sam) == ["sams"] }) }
+            try await world.reading { _ in
+                let came = try await soon { try await world.paid(Self.sam) == ["sams"] }
+                #expect(came)
+            }
             #expect(try await world.state(Self.sam) == .connected)
         }
     }
@@ -460,8 +473,9 @@ struct PlayersOwnHevyTests {
                 }
                 return await group.reduce(into: 0) { $0 += $1 ? 1 : 0 }
             }
+            let kept = try await world.set.hevyConnections.connections()
             #expect(taken == 1)
-            #expect(try await world.set.hevyConnections.connections().count == 1)
+            #expect(kept.count == 1)
         }
     }
 
@@ -475,7 +489,10 @@ struct PlayersOwnHevyTests {
         try await AccountDataFixture.inFolder { folder in
             let world = try await World(in: folder, accounts: given)
             _ = try await world.hub.connect(Self.samsKey, for: Self.sam)
-            try await world.reading { _ in #expect(try await soon { try await world.paid(Self.sam) == ["sams"] }) }
+            try await world.reading { _ in
+                let came = try await soon { try await world.paid(Self.sam) == ["sams"] }
+                #expect(came)
+            }
             _ = await world.server.ingest.receive(authorizationHeader: "hook", body: Data(#"{"workoutId":"owners"}"#.utf8))
             await world.server.runner.drain()
             #expect(try await world.paid(.owner) == ["owners"])
@@ -540,7 +557,8 @@ struct PlayersOwnHevyTests {
 
             // So it is with what a page names, before any of them was lifted.
             _ = try await world.hub.disconnect(Self.kit)
-            let looked = world.set.stores.playerTemplates.reading { try await world.hub.templates(for: $0) }
+            let hub = world.hub
+            let looked = world.set.stores.playerTemplates.reading { try await hub.templates(for: $0) }
             for (user, named) in [(Self.sam, ["bench", "custom-sam"]), (Self.kit, ["bench"])] {
                 let found = try await looked.knownTemplates(forIDs: wanted, for: user)
                 #expect(try await looked.shown(found, to: user).keys.sorted() == named)
@@ -691,7 +709,10 @@ struct PlayersOwnHevyTests {
                 if withFriends {
                     _ = try await world.hub.connect(Self.samsKey, for: Self.sam)
                     _ = try await world.hub.connect(Self.kitsKey, for: Self.kit)
-                    try await world.reading { _ in #expect(try await soon { try await world.bothArePaid() }) }
+                    try await world.reading { _ in
+                        let came = try await soon { try await world.bothArePaid() }
+                        #expect(came)
+                    }
                 }
                 let others = world.log.lines.count
                 try await world.server.workoutImport?.runOnce()
