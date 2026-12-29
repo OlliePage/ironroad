@@ -10,7 +10,7 @@ struct SkillGearCopyTests {
         let robe = try #require(ItemCatalog.item("abbey_robe"))
         #expect(EquipmentBoostSummary.facts(robe, liftingXPMultiplier: nil, skillGear: .live) == [
             "+5% Prayer XP", "+18% with all five Abbey pieces on", "+\(robe.defence) defence", "+2 Chi",
-            "Requires Prayer level 10 to equip", "Breaks after 20 sessions that it adds XP to", "Body slot"
+            "Requires Prayer level 10 to equip", "Breaks after adding XP 20 times", "Body slot"
         ])
         let goggles = try #require(ItemCatalog.item("night_divers_goggles"))
         #expect(EquipmentBoostSummary.facts(goggles, liftingXPMultiplier: nil, skillGear: .live).first == "+10% Endurance XP from swimming")

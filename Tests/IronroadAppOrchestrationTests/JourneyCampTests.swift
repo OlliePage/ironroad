@@ -23,10 +23,10 @@ struct JourneyCampTests {
         let shallows = camp(at: 9, wakesAt: 9)
         #expect(shallows.title == "The Shallows")
         #expect(shallows.rest == [
-            JourneyWalkCopy.rested, "Fall at The Anvil and you are 2 legs back: 4 Move Points to walk again."])
+            JourneyWalkCopy.rested, "Fall at The Anvil and you lose 2 legs: 4 Move Points to walk again."])
         #expect(camp(at: 2, wakesAt: 2, price: 1).rest.last
-            == "Fall at The Anvil and you are 9 legs back: 9 Move Points to walk again.")
-        #expect(camp(at: 9, wakesAt: 9, price: nil).rest.last == "Fall at The Anvil and you are 2 legs back.")
+            == "Fall at The Anvil and you lose 9 legs: 9 Move Points to walk again.")
+        #expect(camp(at: 9, wakesAt: 9, price: nil).rest.last == "Fall at The Anvil and you lose 2 legs.")
         #expect(camp(at: 9, wakesAt: 9, bossDefeated: true).rest == [JourneyWalkCopy.rested])
     }
 
@@ -36,7 +36,7 @@ struct JourneyCampTests {
     func restFurtherOn() {
         #expect(camp(at: 2, wakesAt: 9).rest == [
             "This walk goes on to The Shallows, so that is where you will wake if you fall.",
-            "Fall at The Anvil and you are 2 legs back: 4 Move Points to walk again."])
+            "Fall at The Anvil and you lose 2 legs: 4 Move Points to walk again."])
     }
 
     @Test("Food is what heals, the most filling first, with nothing said of a bag nobody has read")

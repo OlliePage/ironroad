@@ -721,12 +721,12 @@ struct JourneyWalkTests {
                 balance: 0, position: campfire ?? 0, regionID: region.id, spendable: 0, respawnLeg: campfire,
                 movePointsPerLeg: price), region: region)
         }
-        #expect(wakes(on: 8, at: 2) == "You wake at The Hearth. That is 6 legs back: 12 Move Points to walk again.")
+        #expect(wakes(on: 8, at: 2) == "You wake at The Hearth. You lose 6 legs: 12 Move Points to walk again.")
         #expect(wakes(on: 1, at: nil, price: 1)
-            == "You have rested at no campfire, so you wake at The Gate. That is 1 leg back: 1 Move Point to walk again.")
-        #expect(wakes(on: 3, at: 2, price: nil) == "You wake at The Hearth. That is 1 leg back.")
+            == "You have rested at no campfire, so you wake at The Gate. You lose 1 leg: 1 Move Point to walk again.")
+        #expect(wakes(on: 3, at: 2, price: nil) == "You wake at The Hearth. You lose 1 leg.")
         // The walk it broke off was paid for whole.
-        #expect(wakes(on: 3, at: 2, paidTo: 5) == "You wake at The Hearth. That is 1 leg back: 2 Move Points to walk again. "
+        #expect(wakes(on: 3, at: 2, paidTo: 5) == "You wake at The Hearth. You lose 1 leg: 2 Move Points to walk again. "
             + "The 2 legs you had paid for beyond that are lost.")
         #expect(wakes(on: 7, at: 9, paidTo: 10) == "You wake at The Shallows. The 1 leg you had paid for beyond that is lost.")
         #expect(wakes(on: 8, at: 2, paidTo: 8) == wakes(on: 8, at: 2))
@@ -830,8 +830,8 @@ struct JourneyWalkTests {
         let woken = JourneyStatePayload(
             balance: 0, position: 2, regionID: "moor", spendable: 0, respawnLeg: 2, movePointsPerLeg: 4)
         #expect(JourneyWalkCopy.wakes(fellOn: 6, state: woken, region: road) == (isOpen
-            ? "You wake at Stop 2. That is 2 legs back: 9 Move Points to walk again."
-            : "You wake at Stop 2. That is 4 legs back: 16 Move Points to walk again."))
+            ? "You wake at Stop 2. You lose 2 legs: 9 Move Points to walk again."
+            : "You wake at Stop 2. You lose 4 legs: 16 Move Points to walk again."))
     }
 
     @Test("A short cut counts as one leg of what the player can see, locked or open", arguments: [true, false])
@@ -873,7 +873,16 @@ struct JourneyWalkTests {
             JourneyWalkCopy.regionOpened(region, after: region, movePointsPerLeg: 2),
             "Found 2 × Bread."
         ]
-        for sample in samples + JourneyWalkCopy.confirmLines(plan) {
+        // What a knock-out cost is read on the page of the fight itself.
+        let woken = JourneyStatePayload(
+            balance: 0, position: 2, regionID: region.id, spendable: 0, respawnLeg: 2, movePointsPerLeg: 2)
+        let unrested = JourneyStatePayload(balance: 0, position: 0, regionID: region.id, spendable: 0)
+        let knockOuts: [String] = [
+            JourneyWalkCopy.wakes(fellOn: 3, paidTo: 5, state: woken, region: region),
+            JourneyWalkCopy.wakes(fellOn: 3, state: unrested, region: region),
+            JourneyWalkCopy.wakes(fellOn: 3, state: nil, region: region)
+        ]
+        for sample in samples + knockOuts + JourneyWalkCopy.confirmLines(plan) {
             #expect(DisplayCopyPolicy.violations(in: sample).isEmpty, "\(sample)")
             #expect(FightSurfaceStyle.violations(in: sample).isEmpty, "\(sample)")
         }

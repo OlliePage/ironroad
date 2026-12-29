@@ -496,7 +496,8 @@ struct SQLiteFightStoreTests {
         // Fetched in time, it is not lost again by the next fall.
         let third = try await Self.fall(store).result
         #expect(third.lostForGood == nil)
-        #expect(third.dropped.map(\.quantity).reduce(0, +) == second.result.dropped.map(\.quantity).reduce(0, +))
+        let (nowOnTheRoad, before) = (third.dropped.map(\.quantity), second.result.dropped.map(\.quantity))
+        #expect(nowOnTheRoad.reduce(0, +) == before.reduce(0, +))
     }
 
     @Test("At the Protect Item prayer level a knock-out keeps four items, with nothing lit")

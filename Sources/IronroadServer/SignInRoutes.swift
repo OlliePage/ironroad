@@ -225,6 +225,9 @@ public struct SignInRoutes: Sendable {
         }
     }
 
+    /// False if players can sign in here and none of them could delete their account.
+    var hasItsStores: Bool { openDoor == nil || deletions != nil }
+
     static var shut: Response {
         apiError(.serviceUnavailable, code: "sign_in_unavailable", message: "Signing in is not available.")
     }

@@ -290,7 +290,7 @@ struct PhoneJourneyStoreTests {
         #expect(journey.waitingEncounter != nil, "nothing is said over the boss's spoils")
         await journey.encounterClosed()
         #expect(journey.phase == .notice(
-            "There is no way back to The Lowlands. The road goes on in \(opened.payload.name), at 2 Move Points a leg."))
+            "You cannot return to The Lowlands. The road goes on in \(opened.payload.name), at 2 Move Points a leg."))
         let boss = try #require(opened.payload.stops.last).name
         #expect(journey.pileWarning == JourneyPileCopy.lostWithTheRoad(boss: boss))
     }
