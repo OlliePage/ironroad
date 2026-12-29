@@ -462,6 +462,66 @@ struct TwoPlayersTests {
         }
     }
 
+    /// Asked for with the phone's own code (`SignInExchange`), as in `phoneSignsIn`.
+    @Test("A player who deletes their account takes every row of theirs and none of the other's")
+    func deletesAccount() async throws {
+        try await withServer { server in
+            _ = try server.clock.advance(by: 40 * Self.day)
+            let owner = try await server.join(as: "test.ollie") { ["account-link", "--words", $0, "--user", "owner"] }
+            let friend = try await server.join(as: "test.sam") { ["account-admit", "--words", $0, "--label", "Sam"] }
+            let friendID = try #require(try await server.database.writer.read {
+                try String.fetchOne($0, sql: "SELECT user_id FROM account WHERE label = 'Sam'")
+            })
+            let players = [
+                Player(name: "the owner", id: "owner", keys: owner, run: "44444444-0000-4000-8000-000000000001",
+                       phone: "44444444-0000-4000-8000-000000000002", token: String(repeating: "4d", count: 32), metres: 5_000, balance: 41),
+                Player(name: "the friend", id: friendID, keys: friend, run: "55555555-0000-4000-8000-000000000001",
+                       phone: "55555555-0000-4000-8000-000000000002", token: String(repeating: "5e", count: 32), metres: 3_000, balance: 73)
+            ]
+            for player in players {
+                _ = try SQLiteOperatorItemGrantStore(databasePath: server.path).grant(
+                    item: "lamp_lesser", quantity: 3, operationID: "two-players", at: server.clock.now(), for: UserID(player.id))
+            }
+            try await play(players[0], players[1], on: server)
+            try await play(players[1], players[0], on: server)
+
+            func mayDelete(_ keys: Keys) async throws -> Bool {
+                let answer = try await server.ask(.get, "/account", key: keys.readKey)
+                return SignInExchange.canBeDeleted((answer.status.code, answer.body))
+            }
+            #expect(try await mayDelete(friend))
+            #expect(try await !mayDelete(owner))
+
+            let phone = SignInExchange(address: Self.address, device: .iPhone) { path, body, key in
+                let answer = try await server.ask(.post, path, key: key, body: body)
+                return (answer.status.code, answer.body)
+            }
+            func delete(_ keys: Keys, signingInAs subject: String) async throws -> Bool {
+                let challenge = try await phone.challenge()
+                let asked = try JSONEncoder().encode(QAAppleNoteRequest(subject: subject, nonce: phone.appleNonce(for: challenge)))
+                let note = try JSONDecoder().decode(QAAppleNotePayload.self,
+                    from: await server.ask(.post, "/dev/apple/note", key: Self.secret, body: asked).body)
+                return try await phone.deleteAccount(challenge, identityToken: note.identityToken, authorizationCode: nil,
+                                                     appWriteKey: keys.appWriteKey)
+            }
+            await #expect(throws: SignInProblem.notTheirAccount) { try await delete(friend, signingInAs: "test.ollie") }
+            await #expect(throws: SignInProblem.ownerStays) { try await delete(owner, signingInAs: "test.ollie") }
+            #expect(try await server.ask(.get, "/bag", key: friend.readKey).status == .ok)
+
+            let kept = try server.rows(of: "owner")
+            // This server has no key to ask Apple with, and says so.
+            #expect(try await !delete(friend, signingInAs: "test.sam"))
+            #expect(try await server.ask(.get, "/bag", key: friend.readKey).status == .unauthorized)
+            #expect(try await !delete(friend, signingInAs: "test.sam"), "the phone takes a second try to mean that it is done")
+            // The pass a day later, which takes the account's own row as well.
+            _ = try await SQLiteAccountDeletionStore(database: server.database).eraseRequested(at: server.clock.now().addingTimeInterval(2 * Self.day))
+            #expect(try server.rows(of: friendID).filter { !$0.value.isEmpty }.keys.sorted() == [])
+            let after = try server.rows(of: "owner")
+            #expect(kept.keys.filter { kept[$0] != after[$0] } == [])
+            #expect(try await server.ask(.get, "/bag", key: owner.readKey).status == .ok)
+        }
+    }
+
     /// Sends what a phone sends, one thing at a time, and after each looks for a
     /// change in every row the other player has.
     private func play(_ player: Player, _ other: Player, on server: Server) async throws {
