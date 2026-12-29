@@ -1,5 +1,8 @@
 # Lane `friends`: friends see each other's levels, ranked on total level
 
+> **Replaced on 28 December 2026.** Ollie decided that everybody with an account sees everybody else at once, with no
+> codes, invitations or switch: [the decision](../../../product/2026-12-28-friends-everybody.md). Do not build from this.
+
 Nodes: `sh-friends`, `sh-leaderboard`. Migration: the next free number, registered after `v86-accounts`. Off by default behind `IRONROAD_FRIENDS`, parsed like `DIARIES_ENABLED`; off answers 503 `friends_unavailable` and deletes nothing. Stop and report if your base lacks the `account` table (lane `accounts`) or `PlayerRoutes` (lane `who`).
 
 Decisions: friends see total level and the skill grid, ranked on total level (`docs/product/2026-09-06-grill-session-decisions.md`, 26), "nothing else" (card `sh-friends`), in a small answer of their own, never `GET /skills` (`docs/superpowers/specs/2026-12-22-sign-in-design.md`, section 6). A drop stays silent (`ironroad-app-spec.md`, "On level-down").

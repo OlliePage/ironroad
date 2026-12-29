@@ -101,6 +101,9 @@ enum TrainFixture {
         case pickDone = "PickDone", pickFast = "PickFast", pickHistory = "PickHist", pickNear = "PickNear", pickPace = "PickPace"
         /// The list of ten, and the page of one that nothing measures (`design/concepts/2026-12-28-one-routine-screen`).
         case exercises = "Exercises", exerciseSwim = "ExerciseSwim", padExercises = "PadExercises"
+        /// The guided stretches, whose figures are in `RunProof`.
+        case stretchList = "StretchList", stretchReady = "StretchReady", stretchSides = "StretchSides", stretchHold = "StretchHold"
+        case stretchPaused = "StretchPaused", stretchDone = "StretchDone", padStretchReady = "PadStretchReady", padStretch = "PadStretch"
         /// A row by itself, which nothing measures.
         case rowClock = "RowClock", rowDoneAsk = "RowDoneAsk", padRowClock = "PadRowClock"
         /// A ride on a gym's bike that says how far, on one that says nothing, and one outdoors before START.
@@ -251,6 +254,11 @@ enum TrainFixture {
         switch board {
         case .exercises, .padExercises:
             place.run.source = RunProof(speed: 3)
+            place.list = .exercises
+        case .stretchList: place.list = .exercises
+        case .stretchReady: place.run.setUpStretches()
+        case .padStretchReady:
+            place.run.chooseStretches()
             place.list = .exercises
         case .padPick: place.ticked = [.routine("pull-b")]
         case .padPlan, .routine, .routineEdit, .routineLoad, .routineStart, .padRoutine, .padRoutineSets:
@@ -571,8 +579,11 @@ enum TrainFixture {
                                  skills: [.shoulders, .biceps, .core], templates: ["7B8D84E8", "422B08F1", "7E3BC8B6"]))
         }
         let running: Set<TrainPart> = board?.machineScript == nil ? [.lift, .run] : [.lift, .run, .machines]
+        // With `--ironroad-train-run` as well, `--ironroad-train-stretch` can be played by hand.
+        let stretches = board?.isStretch == true || arguments.contains("--ironroad-train-stretch")
         return TrainHomePayload(
-            schemaVersion: 1, parts: .init(board?.isLock == true || board?.hasHeartSwitch == true ? [.lift, .lockScreen]
+            schemaVersion: 1, parts: stretches ? .init([.lift, .run, .stretch])
+                : .init(board?.isLock == true || board?.hasHeartSwitch == true ? [.lift, .lockScreen]
                                            : arguments.contains("--ironroad-train-records-runs") ? [.lift, .run, .lockScreen]
                                            : board == .train || board?.isRun == true || runSpeed != nil ? running : [.lift]),
             suggested: pushACard(inReach: [.init(skill: Skill.chest.rawValue, from: 55, to: 56),

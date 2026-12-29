@@ -219,7 +219,7 @@ func linkRecord(_ record: ActivityRecord, rulesVersion: Int, toActivity activity
     }
     let currentPayer = try readActivityRecord(recordID: currentPayerRecordID, in: db, for: user)
     let newPayer = ActivityMatching.payingRecord(currentPayer, record, rules: version.activity!)
-    let earlier = (newPayer.activity == .yoga || newPayer.activity == .pilates)
+    let earlier = newPayer.activity.isFlexibility
         ? try flexibilityMinutesEarlier(than: occurredAt, excludingActivityID: activityID, in: db, for: user)
         : 0
     let score = try ActivityScoring.score(newPayer.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
@@ -262,7 +262,7 @@ private func foundActivity(
         throw ActivityScoring.Error.versionHasNoActivityRules(versionID: rulesVersion)
     }
     let activityID = ActivityAwards.activityID(foundingRecordID: record.recordID)
-    let earlier = (record.activity == .yoga || record.activity == .pilates)
+    let earlier = record.activity.isFlexibility
         ? try flexibilityMinutesEarlier(than: record.occurredAt, excludingActivityID: activityID, in: db, for: user)
         : 0
     let score = try ActivityScoring.score(record.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
@@ -499,7 +499,7 @@ func raiseToFullerReading(_ storedID: String, with newcomer: ActivityRecord, at 
             ActivityMatching.payingRecord(best, try readActivityRecord(recordID: other, in: db, for: user), rules: rules)
         }
     let occurredAt = Date(timeIntervalSince1970: row["occurred_at"])
-    let earlier = (payer.activity == .yoga || payer.activity == .pilates)
+    let earlier = payer.activity.isFlexibility
         ? try flexibilityMinutesEarlier(than: occurredAt, excludingActivityID: activityID, in: db, for: user) : 0
     let score = try ActivityScoring.score(payer.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
     // Rounding alone is no rise.

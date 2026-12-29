@@ -1043,7 +1043,8 @@ struct HealthKitWorkoutClientTests {
         for (hkType, expected) in mapped {
             #expect(HealthKitWorkoutClient.activityType(for: hkType) == expected, "\(hkType)")
         }
-        #expect(Set(mapped.values) == Set(ActivityType.allCases))
+        // Stretching is only ever recorded here, and never read from Health.
+        #expect(Set(mapped.values).union([.stretching]) == Set(ActivityType.allCases))
         // Yoga and Pilates are scored (above); these four remain unscored.
         #expect(HealthKitWorkoutClient.activityType(for: .flexibility) == nil)
         #expect(HealthKitWorkoutClient.activityType(for: .mindAndBody) == nil)

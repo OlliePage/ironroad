@@ -218,9 +218,9 @@ struct QAServerConfigurationTests {
         #expect(try await stash.routineLibrary(fetchedAt: .now).isEmpty)
     }
 
-    @Test("QA can log a lift, a run and a row on a machine by default, on the iPhone and on the Watch, unlike production, and still honours an explicit override")
+    @Test("QA can log a lift, a run, a row on a machine and a stretch by default, on the iPhone and on the Watch, unlike production, and still honours an explicit override")
     func trainParts() throws {
-        #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).trainParts == [.lift, .run, .watch, .watchRun, .machines])
+        #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).trainParts == [.lift, .run, .watch, .watchRun, .machines, .stretch])
         #expect(try QAServerConfiguration.fromEnvironment(
             environment(extra: ["IRONROAD_TRAIN_PARTS": ""]), fileExists: alwaysExists).trainParts == [])
         expectSameErrorAsProduction(["IRONROAD_TRAIN_PARTS": "lifts"])

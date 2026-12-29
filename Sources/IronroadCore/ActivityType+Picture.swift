@@ -7,6 +7,7 @@ extension ActivityType {
         case .swimming: "B60A678F"
         case .rowing: "0222DB42"
         case .cycling: "D8F7F851"
+        case .stretching: "527DA061"
         default: nil
         }
     }

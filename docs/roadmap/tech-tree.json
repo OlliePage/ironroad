@@ -828,7 +828,7 @@
       "id": "en-polish",
       "area": "energy",
       "title": "Personalisation and polish",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Phase 3 of the Energy design: calibration of the constants and the morning restoration moment.",
       "depends": [
@@ -838,7 +838,8 @@
       "evidence": [
         "docs/product/2026-09-02-energy-and-sleep-recovery.md#mvp-sequence"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-12-28",
+      "session": "claude/en-polish — The morning moment: the moon refills the boot on Home, on the iPad and on the Watch"
     },
     {
       "id": "en-workout-only-xp",
@@ -3261,33 +3262,35 @@
       "id": "sh-friends",
       "area": "shell",
       "title": "Friends see the grid",
-      "status": "designed",
+      "status": "active",
       "size": "M",
-      "summary": "A friend graph (invite, accept, remove) and a read of a friend's total level and fifteen-tile grid, nothing else. Decision 26.",
+      "summary": "Everybody with an account sees everybody else's name, total level and fifteen skill levels, and nothing else, from the moment they are let in. No codes, invitations or switch. Ollie, 28 December 2026.",
       "depends": [
         "pl-auth"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level",
-        "docs/superpowers/plans/2026-12-22-next-features/friends.md"
+        "docs/product/2026-12-28-friends-everybody.md"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-29",
+      "session": "claude/sh-friends — the name each player chooses, and everybody's levels, on iPhone and iPad"
     },
     {
       "id": "sh-leaderboard",
       "area": "shell",
       "title": "Ranked on total level",
-      "status": "designed",
+      "status": "active",
       "size": "S",
-      "summary": "Leaderboards among friends ranked on current total level, the number each player sees on their own Skills page. It can fall when a skill fades or a workout is corrected. Accepted risk, carried forward. Decision 26.",
+      "summary": "Everybody with an account in one list, ranked on current total level, the number each player sees on their own Skills page. It can fall when a skill fades or a workout is corrected. Accepted risk, carried forward. Ollie, 28 December 2026.",
       "depends": [
         "sh-friends"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level",
-        "docs/superpowers/plans/2026-12-22-next-features/friends.md"
+        "docs/product/2026-12-28-friends-everybody.md"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-29",
+      "session": "claude/sh-friends — everybody ranked on their current total level"
     },
     {
       "id": "sh-connection-ux",
@@ -3456,6 +3459,20 @@
       "updated": "2026-12-22"
     },
     {
+      "id": "pl-night-1",
+      "area": "platform",
+      "title": "The night's pieces, joined for the release after next",
+      "status": "active",
+      "size": "M",
+      "summary": "One branch for what the night of 28 to 29 December 2026 finishes: guided stretches, the morning moment, a pet that says so, gear for Prayer and Endurance, and the proof that two players stay apart, with one build and one sweep of tests before their release.",
+      "session": "claude/pl-night-1 — joining what the night finishes, in one branch, for one build and one sweep",
+      "depends": [
+        "pl-train-next"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "pl-user-seams",
       "area": "platform",
       "title": "Multi-user seams",
@@ -3570,7 +3587,7 @@
       "title": "Authentication and registration",
       "status": "active",
       "size": "L",
-      "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps, and 17 are built, the first 14 and three more of the server's: every player's route asks in one place who is calling, the release checks have a key of their own, the owner has an account, a player can have a key of their own, Apple's signed note can be checked, the server can sign people in and out, a script lets them in, and the app keeps each player's files under a name that survives a change of keys. Two made-up people have each sent a run, an Energy reading, an item and a phone through the whole test server, and nothing of one reached the other; that has worked on the real test server since 27 December. Notifications follow whoever is signed in on a phone, the owner's weight, made-up exercises and Hevy routines stay the owner's, and the server's timed work, its health report and its repair commands reach everyone. Sign-in is still switched off on the live server. The iPhone and the iPad have Apple's button in Developer settings, signing out, and what they and the Watch do when the server ends a sign-in; that passed its app, screen and Watch tests on the Mac on 27 December and still waits for a real Apple Account on a real iPhone. Next: a different person on the same iPhone (step 21). Nothing changes for the installed apps until step 15. Decision 26.",
+      "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps, and all but the last act of one are built: every player's route asks in one place who is calling, the release checks have a key of their own, the owner has an account, a player can have a key of their own, Apple's signed note can be checked, the server can sign people in and out, a script lets them in, and the app keeps each player's files under a name that survives a change of keys. Two made-up people have each sent a run, an Energy reading, an item and a phone through the whole test server, and nothing of one reached the other; that has worked on the real test server since 27 December. Notifications follow whoever is signed in on a phone, the owner's weight, made-up exercises and Hevy routines stay the owner's, and the server's timed work, its health report and its repair commands reach everyone. Sign-in is still switched off on the live server. The iPhone and the iPad have Apple's button in Developer settings, signing out, and what they and the Watch do when the server ends a sign-in; that passed its app, screen and Watch tests on the Mac on 27 December and still waits for a real Apple Account on a real iPhone. On 28 December the rest was written, and none of it has been compiled or tested yet: a different person who signs in on the same iPhone starts clean and gets the welcome (step 21), and a player can delete their own account from Settings, Connection, which clears the server, the phone and the Watch (steps 22 to 25). The owner is never offered that button. Retiring the shared keys (step 17) is prepared and switched off: it waits for the day Ollie picks. Nobody new is let in. Decision 26.",
       "depends": [
         "pl-user-seams",
         "pl-notification-scoping"
@@ -3590,11 +3607,15 @@
         "docs/superpowers/plans/2026-12-22-next-features/second.md",
         "AppsTests/Shared/PhoneSignInTests.swift",
         "Tests/IronroadAppOrchestrationTests/SignInExchangeTests.swift",
-        "Tests/IronroadServerTests/MonitoringPlayersTests.swift"
+        "Tests/IronroadServerTests/MonitoringPlayersTests.swift",
+        "Tests/IronroadAppOrchestrationTests/PlayerTracesTests.swift",
+        "Tests/IronroadServerTests/AccountDeletionRouteTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteAccountDeletionStoreTests.swift",
+        "docs/operations/production-runbook.md#retiring-the-three-shared-keys"
       ],
-      "updated": "2026-12-28",
+      "updated": "2026-12-29",
       "branch": "claude/pl-auth-rest",
-      "session": "claude/pl-auth-rest — a second person on one phone, deleting an account, and the shared keys made ready to retire (steps 21 to 25 and 17)"
+      "session": "claude/pl-auth-rest — a second person on one phone, deleting an account (now tested as a whole: two players, one iPhone, one deleted), and the shared keys made ready to retire (steps 21 to 25 and 17)"
     },
     {
       "id": "pl-hevy-per-user",
@@ -4004,7 +4025,8 @@
         "pl-train-join",
         "pl-train-mends",
         "pl-train-tonight",
-        "pl-train-next"
+        "pl-train-next",
+        "pl-night-1"
       ],
       "evidence": [],
       "updated": "2026-12-28"
@@ -14999,7 +15021,7 @@
       "id": "sh-train-stretches",
       "area": "shell",
       "title": "Guided stretches that pay Flexibility",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "A guided list of stretches that pays Flexibility, which Ollie agreed on 27 December 2026. After version 1.0.",
       "depends": [
@@ -15008,8 +15030,9 @@
       "evidence": [
         "docs/superpowers/specs/2026-12-27-train-in-ironroad-design.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-stretches — Writing the plan, the boards and the code for a guided stretch session"
     },
     {
       "id": "sh-train-friends",

@@ -198,6 +198,10 @@ struct IronroadWatchApp: App {
                 }
             }
             .modifier(WatchSignInUpkeep(settings: settings))
+            .overlay {
+                WatchMorningEnergyOverlay(settings: settings, mayShow: outcomePath.isEmpty && scenePhase == .active
+                    && notifications.presentedOutcome == nil && !train.isBusy)
+            }
             .sheet(item: $notifications.presentedOutcome) { presentation in
                 NavigationStack {
                     WatchWorkoutOutcomeScreen(

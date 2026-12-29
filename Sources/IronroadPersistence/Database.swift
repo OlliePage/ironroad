@@ -2758,6 +2758,10 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v102-sign-in-devices") { db in
             try migrateSignInDevices(in: db)
         }
+        // `sh-friends`: what each player goes by (`SQLiteFriendStore`).
+        migrator.registerMigration("v103-player-name") { db in
+            try migratePlayerNames(in: db)
+        }
         // `wd-move-point-economy`: what has been sold and bought, in Kinetics
         // (`KineticsLedger.swift`). v102 to v106 belong to other branches.
         migrator.registerMigration("v107-kinetics-ledger") { db in

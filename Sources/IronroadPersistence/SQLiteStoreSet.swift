@@ -89,6 +89,7 @@ public struct SQLiteStoreSet: Sendable {
     public let ownRoutines: SQLiteOwnRoutineStore
     public let ownExercises: SQLiteOwnExerciseStore
     public let workoutSources: SQLiteWorkoutSourceStore
+    public let friends: SQLiteFriendStore
 
     public init(
         database: IronroadDatabase,
@@ -181,6 +182,7 @@ public struct SQLiteStoreSet: Sendable {
         self.ownRoutines = SQLiteOwnRoutineStore(database: database)
         self.ownExercises = SQLiteOwnExerciseStore(database: database)
         self.workoutSources = SQLiteWorkoutSourceStore(database: database)
+        self.friends = SQLiteFriendStore(database: database, liveDecay: decayDigestEnabled, bodyMassResolver: datedBodyMassResolver)
         self.mixing = SQLiteItemMixStore(database: database)
         self.drinking = SQLiteItemDrinkStore(database: database)
         self.lamps = SQLiteLampStore(database: database, rules: lampRules, liveDecay: decayDigestEnabled,
@@ -431,7 +433,8 @@ public struct SQLiteStoreSet: Sendable {
             ownRoutines: ownRoutines,
             ownExercises: ownExercises,
             trainExercises: trainExercises,
-            workoutSources: workoutSources
+            workoutSources: workoutSources,
+            friends: friends
         )
     }
 }

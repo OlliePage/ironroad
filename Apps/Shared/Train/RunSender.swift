@@ -137,6 +137,12 @@ final class RunSender {
                     return true
                 }
             case .accepted(let recordID):
+                if run.body.stretches != nil {
+                    // It went nowhere, so there is no track to send.
+                    guard let next = write(run, .trackSent, scope) else { return true }
+                    run = next
+                    continue
+                }
                 guard let client = services.client() else { return false }
                 guard mayAsk(run, client) else { return true }
                 do {
@@ -232,7 +238,7 @@ final class RunSender {
     }
 
     static func submission(_ body: RunBody, _ answer: WorkoutRecorderSave) -> HealthActivitySubmission {
-        let (id, start, end) = window(body, answer), active = min(body.clock.activeSeconds(at: end), end.timeIntervalSince(start))
+        let (id, start, end) = window(body, answer), active = min(body.paidSeconds(at: end), end.timeIntervalSince(start))
         let version = body.figures.flatMap { ScoringVersion.supported(id: $0.scoringVersion) } ?? .current
         // A ride indoors is sent with its watts and no distance, for it is paid by nothing else.
         let evidence = body.evidence(metres: body.distance, activeSeconds: active)
@@ -260,7 +266,7 @@ final class RunSender {
     static func outing(_ body: RunBody) -> DiaryOutingPayload? {
         guard case .some(let answer) = body.healthAnswer, answer != .noAnswer,
               let kind = outingKind(body.kind) else { return nil }
-        let (id, start, end) = window(body, answer), active = min(body.clock.activeSeconds(at: end), end.timeIntervalSince(start))
+        let (id, start, end) = window(body, answer), active = min(body.paidSeconds(at: end), end.timeIntervalSince(start))
         guard active > 0 else { return nil }
         return DiaryOutingPayload(id: id, kind: kind, startedAt: start, endedAt: end, durationSeconds: active,
                                   distanceMetres: body.distance.flatMap { $0 > 0 ? $0 : nil }, ascentMetres: nil)
@@ -274,6 +280,7 @@ final class RunSender {
         case .cycling: kind.isIndoor ? .indoorCycling : .cycling
         case .swimming: .swimming
         case .rowing: .rowing
+        case .stretching: .stretching
         default: nil
         }
     }

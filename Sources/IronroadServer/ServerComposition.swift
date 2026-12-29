@@ -601,6 +601,7 @@ public struct ServerComposition {
             train: train,
             activityTracks: stores.activityTracks,
             workoutSources: stores.workoutSources,
+            friends: stores.friends,
             now: now,
             logger: logger
         )

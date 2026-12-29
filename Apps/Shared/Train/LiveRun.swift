@@ -243,14 +243,14 @@ final class LiveRun {
 
     /// START. False when a workout is going already, which is brought forward instead.
     func start(_ kind: WorkoutRecordingKind, target: WorkoutTarget, against ghost: Ghost? = nil, medals: [MedalGhost] = [],
-               planID: String? = nil) async -> Bool {
+               planID: String? = nil, stretches: StretchSession? = nil) async -> Bool {
         guard services.canRecord, body == nil, !isStarting else { return false }
         isStarting = true
         defer { isStarting = false }
         guard placeIsFree() else { return false }
         let asked = scope
         await services.prepare(kind)
-        if target.seconds != nil { await services.askForAlerts() }
+        if target.seconds != nil || stretches != nil { await services.askForAlerts() }
         // Reading the question can take a while.
         guard asked == scope, placeIsFree() else { return false }
         leaveFinish()
@@ -259,6 +259,7 @@ final class LiveRun {
         let began = at.addingTimeInterval(-(source?.beforeStart?.seconds ?? 0))
         var started = RunBody(runID: runID, activity: kind.activity, isIndoor: kind.isIndoor, plannedMetres: target.metres,
                               plannedSeconds: target.seconds, startedAt: began, distanceSource: .typed, planID: planID)
+        started.stretches = stretches
         listen(to: source)
         if let distance { started.distanceSource = distance.kind }
         // With no distance the road still moves, and there is nobody on it.
@@ -431,7 +432,9 @@ final class LiveRun {
     /// an hour, is made up by the next one.
     func tick() {
         guard var next = body, !isFinishing else { return }
-        let now = now
+        let turned = next.followStretches(to: now), over = next.stretchesEndedAt
+        // Its last hold ends a stretch, however late that is noticed.
+        let now = over.map { min($0, now) } ?? now
         next.clock.reach(now)
         next.zones.add(next.clock.activeSeconds(at: now) - next.zones.seconds.reduce(0, +), zone: zone(next, at: now))
         if !next.clock.isPaused, isAtWork(next, at: now) { next.saw(.atWork(now)) }
@@ -446,11 +449,46 @@ final class LiveRun {
             passed = body?.reachRace(at: now, isLooking: signal?.measures ?? false, worth: worth) ?? []
         }
         sayTheTimeIsUp(after: next.clock.activeSeconds(at: now))
+        if turned { theHoldTurned() }
         if next.clock.activeSeconds(at: now) - writtenAt >= 10 { write() }
         let tookTheLead = next.race?.lead.isInFront == false && body?.race?.lead.isInFront == true
         moved?(tookTheLead ? .tookTheLead : passed.isEmpty ? .tick : .turned)
+        if let over {
+            stand(.finished, at: over)
+            showPreview()
+            Task { await readFigures() }
+        }
         askWhose()
         services.ticked()
+    }
+
+    /// A stretch has gone on to its next hold by itself.
+    private func theHoldTurned() {
+        guard let body, let stretches = body.stretches else { return }
+        write()
+        setTimeAlert()
+        let end = body.clock.countsFrom.addingTimeInterval(stretches.turnedAt)
+        // Long past, with the app closed until now, the notice has said it.
+        if RestTap.isDue(at: services.now(), endsAt: end) { services.timeIsUp() }
+    }
+
+    /// On to the next hold, with the seconds of this one kept.
+    func skipHold() { changeHold { $0.skip(at: $1) } }
+
+    /// 15 seconds more, as for a plank.
+    func holdLonger() { changeHold { $0.holdLonger(at: $1) } }
+
+    private func changeHold(_ change: (inout StretchSession, Double) -> Void) {
+        tick()
+        guard let body, var stretches = body.stretches, !isFinishing, !body.clock.isPaused else { return }
+        let old = stretches
+        change(&stretches, body.clock.activeSeconds(at: now))
+        guard stretches != old else { return }
+        self.body?.stretches = stretches
+        write()
+        setTimeAlert()
+        // The last one skipped is the end of it.
+        tick()
     }
 
     // MARK: - Whoever is on the machine
@@ -468,7 +506,7 @@ final class LiveRun {
         guard body?.unclaimed != asked else { return }
         body?.unclaimed = asked
         guard isNew else { return }
-        if body?.clock.isPaused == false { standStill(.paused) } else { write() }
+        if body?.clock.isPaused == false { standStill(.paused, at: now) } else { write() }
     }
 
     /// Metres that wait for the player's word, or 0 where a machine that tells none has gone on. Nil with nothing to ask.
@@ -504,12 +542,24 @@ final class LiveRun {
 
     /// The notice for the end of the time set, by the clock as it goes now. None while the clock stands.
     private func setTimeAlert() {
-        guard let body, let planned = body.plannedSeconds else { return }
+        guard let body else { return }
+        if body.stretches != nil { return setHoldAlert(body) }
+        guard let planned = body.plannedSeconds else { return }
         if let end = body.timeIsUp(from: now) {
             services.timeAlert?.set(endsAt: end, title: RunCopy.done(RunCopy.minutes(planned)), body: RunCopy.keepGoing)
         } else {
             services.timeAlert?.cancel()
         }
+    }
+
+    /// The same for the end of the hold in hand.
+    private func setHoldAlert(_ body: RunBody) {
+        guard let stretches = body.stretches, let hold = stretches.current, !body.clock.isPaused, body.finishPressedAt == nil else {
+            services.timeAlert?.cancel()
+            return
+        }
+        services.timeAlert?.set(endsAt: body.clock.countsFrom.addingTimeInterval(stretches.endsAt), title: StretchCopy.done(hold),
+                                body: StretchCopy.after(stretches.next))
     }
 
     /// Whether a zone can be told at all.
@@ -546,13 +596,16 @@ final class LiveRun {
         stand(.paused)
     }
 
-    private func stand(_ event: TrialEvent.Session) {
+    /// `over` is when the last hold of a stretch ended, which `tick` finds.
+    private func stand(_ event: TrialEvent.Session, at over: Date? = nil) {
         guard body != nil, !isFinishing else { return }
-        if let newest = distance?.newest { hear(newest) }
-        tick()
-        // That may have stood it still already (`askWhose`).
-        if event == .paused, body?.clock.isPaused == true { return }
-        standStill(event)
+        if over == nil {
+            if let newest = distance?.newest { hear(newest) }
+            tick()
+            // That may have been the end of a stretch, or have stood the workout still already (`askWhose`).
+            guard !isFinishing, event != .paused || body?.clock.isPaused != true else { return }
+        }
+        standStill(event, at: over ?? now)
     }
 
     /// A press that is no answer to the question.
@@ -561,8 +614,7 @@ final class LiveRun {
         if distance?.isInDoubt != true { distance?.pressed(at: now) }
     }
 
-    private func standStill(_ event: TrialEvent.Session) {
-        let at = now
+    private func standStill(_ event: TrialEvent.Session, at: Date) {
         body?.clock.pause(at: at)
         body?.pauseRace(at: at)
         body?.turns?.pause(at: at)
@@ -603,6 +655,8 @@ final class LiveRun {
         let at = now
         if let pausedAt = body?.clock.pausedAt { body?.saw(.waited(from: pausedAt, to: at)) }
         body?.clock.resume(at: at)
+        // Out of the pose for as long as it stood, and so back into place first.
+        if let active = body?.clock.activeSeconds(at: at) { body?.stretches?.getReady(at: active) }
         body?.resumeRace(at: at)
         if let metres = body?.metres { body?.reach(metres, at: at) }
         // Before it is written, or a belt opened again would still be put aside.
@@ -653,7 +707,7 @@ final class LiveRun {
     }
 
     func keepGoing() {
-        guard isFinishing else { return }
+        guard isFinishing, body?.stretches?.isOver != true else { return }
         body?.takeBackTheEnd()
         // The page is read in a pause of its own, whatever is said of the one before it.
         if body?.unclaimed != nil, let end = body?.finishPressedAt { body?.clock.pauseAfresh(from: end) }
@@ -676,7 +730,7 @@ final class LiveRun {
     }
 
     /// Nothing measures it, or something did and has stopped for good.
-    var asksHowFar: Bool { isFinishing && (body?.isMeasured != true || signal == .refused) }
+    var asksHowFar: Bool { isFinishing && body?.stretches == nil && (body?.isMeasured != true || signal == .refused) }
 
     /// Whatever was measuring it has the word again.
     private func takeBackTyped() {
@@ -760,7 +814,7 @@ final class LiveRun {
     private func forget() {
         asking?.cancel()
         stopListening()
-        if body?.plannedSeconds != nil { services.timeAlert?.cancel() }
+        if body?.plannedSeconds != nil || body?.stretches != nil { services.timeAlert?.cancel() }
         body = nil
         measuredBy = nil
         revision = 0

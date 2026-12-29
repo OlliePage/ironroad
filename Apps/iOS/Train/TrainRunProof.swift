@@ -33,7 +33,8 @@ final class RunProof: RunSource {
         body.map { body in
             let zone = heart.map { $0 >= 150 ? 4 : 3 }
             return RunReading(body: body, now: now, signal: signal, heart: heart.map { HeartRateReading(beats: $0, at: now) }, heartZone: zone,
-                              worth: body.distance.map { Self.worth($0, body.activity, isDone: body.finishPressedAt != nil) }, before: before)
+                              worth: body.stretches != nil ? Self.worth(held: body, at: now)
+                                  : body.distance.map { Self.worth($0, body.activity, isDone: body.finishPressedAt != nil) }, before: before)
         }
     }
 
@@ -44,7 +45,7 @@ final class RunProof: RunSource {
     var actions: RunActions {
         RunActions(
             pause: { self.body?.clock.pause(at: .now); self.body?.pauseRace(at: .now); self.stage = .paused },
-            resume: { self.body?.clock.resume(at: .now); self.body?.resumeRace(at: .now); self.stage = .going },
+            resume: goOn,
             finish: {
                 self.body?.finishPressedAt = .now
                 self.body?.clock.pause(at: .now)
@@ -52,8 +53,7 @@ final class RunProof: RunSource {
             },
             keepGoing: {
                 self.body?.finishPressedAt = nil
-                self.body?.clock.resume(at: .now)
-                self.stage = .going
+                self.goOn()
             },
             type: { self.body?.typedMetres = $0 }, typeWatts: { self.body?.typedWatts = $0 },
             save: {
@@ -66,7 +66,47 @@ final class RunProof: RunSource {
                     if let body = self.body { self.result = .init(outcome: RunBoards.result(body, carried: 1_500, hasChest: true), pours: true) }
                 }
             },
-            discard: end, leave: end)
+            discard: end, leave: end,
+            skipHold: { self.changeHold { $0.skip(at: $1) } }, holdLonger: { self.changeHold { $0.holdLonger(at: $1) } })
+    }
+
+    private func goOn() {
+        let now = Date.now
+        body?.clock.resume(at: now)
+        if let active = body?.clock.activeSeconds(at: now) { body?.stretches?.getReady(at: active) }
+        body?.resumeRace(at: now)
+        stage = .going
+    }
+
+    private func changeHold(_ change: (inout StretchSession, Double) -> Void) {
+        followStretches()
+        guard stage == .going, let active = body?.clock.activeSeconds(at: .now), var stretches = body?.stretches else { return }
+        change(&stretches, active)
+        body?.stretches = stretches
+        followStretches()
+    }
+
+    /// On to the next hold by itself, and to the finish after the last.
+    private func followStretches() {
+        guard stage == .going, body?.stretches != nil else { return }
+        _ = body?.followStretches(to: .now)
+        guard let over = body?.stretchesEndedAt else { return }
+        body?.clock.pause(at: over)
+        body?.finishPressedAt = over
+        stage = .finish(.no)
+    }
+
+    func startStretches() async {
+        body = RunBody(runID: UUID(), activity: .stretching, isIndoor: true, plannedMetres: nil, startedAt: .now, distanceSource: .typed,
+                       figures: RunBoards.figures(.stretching))
+        body?.stretches = StretchSession()
+        stage = .going
+        going = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(0.25))
+                followStretches()
+            }
+        }
     }
 
     var race: RaceActions {
@@ -140,12 +180,36 @@ final class RunProof: RunSource {
         return session
     }
 
+    /// By the app's own scorer: a stretch has no board's figures to go by.
+    private static func worth(held body: RunBody, at now: Date) -> RunWorth? {
+        guard case .figures(let figures) = RunPreview.read(body, at: now) else { return nil }
+        return RunWorth(total: figures.total, bySkill: figures.bySkill, next: nil)
+    }
+
     // MARK: - A board's
+
+    /// 28 seconds into the fourth hold, 2 after it, and at the end of the list.
+    private func stretch(_ board: TrainFixture.Board, at now: Date) {
+        let active: Double = board == .stretchSides ? 202 : board == .stretchDone ? 400 : 183
+        let end = board == .stretchPaused ? now.addingTimeInterval(-48) : now
+        var made = RunBody(runID: UUID(uuidString: "00000000-0000-0000-0000-000000000021")!, activity: .stretching, isIndoor: true, plannedMetres: nil,
+                           startedAt: end.addingTimeInterval(-active), distanceSource: .typed, figures: RunBoards.figures(.stretching))
+        made.stretches = StretchSession()
+        _ = made.followStretches(to: end)
+        if [.stretchPaused, .stretchDone].contains(board) { made.clock.pause(at: end) }
+        if board == .stretchDone { made.finishPressedAt = end }
+        body = made
+        stage = board == .stretchDone ? .finish(.no) : board == .stretchPaused ? .paused : .going
+    }
 
     init(_ board: TrainFixture.Board, at now: Date) {
         speed = 0
         typealias B = TrainFixture.Board
         if [B.runPickRefused].contains(board) { refused = [RunCopy.locationIsOff(on: DeviceWords.kind), RunCopy.healthIsOff] }
+        guard !board.isStretch else {
+            if !board.listsStretches { stretch(board, at: now) }
+            return
+        }
         if let script = board.machineScript { machine = Self.machine(script, isPicked: [.machineNone, .machineJoined].contains(board)) }
         guard !board.setsUpRun else { return }
 
@@ -246,6 +310,19 @@ extension TrainFixture.Board {
     var isRide: Bool { rawValue.hasPrefix("Ride") || rawValue.hasPrefix("PadRide") }
     /// The finish of one that a machine measured.
     private var isRowOfAMachine: Bool { [.rowDone, .runDoneRow, .runSavedRow, .padRowDone].contains(self) }
+    /// A guided one. `stretch` is a hold in a workout.
+    var isStretch: Bool { listsStretches || [.stretchSides, .stretchHold, .stretchPaused, .stretchDone, .padStretch].contains(self) }
+    /// Before one is begun.
+    var listsStretches: Bool { [.stretchList, .stretchReady, .padStretchReady].contains(self) }
+    /// 21:36 before it, 21:40 and 21:41 on the way, 21:43 at the end.
+    private var stretchInstant: TimeInterval {
+        switch self {
+        case .stretchList, .stretchReady, .padStretchReady: 1_798_407_360
+        case .stretchSides, .stretchPaused: 1_798_407_660
+        case .stretchDone: 1_798_407_780
+        default: 1_798_407_600
+        }
+    }
     var picksGhost: Bool { [.pickDone, .pickFast, .pickHistory, .pickNear, .pickPace, .medalHistory, .medalPick, .medalTwo, .medalOne, .medalNear, .medalNone, .medalNew].contains(self) }
     /// Somebody can be raced on it.
     var isRace: Bool {
@@ -279,11 +356,11 @@ extension TrainFixture.Board {
                       .padRunDoneSame].contains(self)
     }
     var isRun: Bool {
-        setsUpRun || endsRun || isRace || isRow || isRide || [.runPlain, .runBare, .runLooking, .runClock, .runHeld, .padRunHeart, .padRunTall, .padRunNarrow,
+        setsUpRun || endsRun || isRace || isRow || isRide || isStretch || [.runPlain, .runBare, .runLooking, .runClock, .runHeld, .padRunHeart, .padRunTall, .padRunNarrow,
                                  .padRunTallHeart, .padRunNarrowHeart, .padRunHeld].contains(self)
     }
     /// 06:58 before it, 07:21 on the way, 07:32 at the end.
-    var runInstant: TimeInterval { setsUpRun ? 1_798_354_680 : endsRun ? 1_798_356_720 : 1_798_356_060 }
+    var runInstant: TimeInterval { isStretch ? stretchInstant : setsUpRun ? 1_798_354_680 : endsRun ? 1_798_356_720 : 1_798_356_060 }
 }
 
 /// The figures the boards of a run are drawn with.
@@ -296,6 +373,7 @@ enum RunBoards {
 
     typealias Award = (skill: Skill, xp: Double, level: Int, have: Double)
     static func awards(_ activity: ActivityType) -> [Award] {
+        if activity == .stretching { return [(.flexibility, 1_037.8, 41, 2_995.5)] }
         if activity == .cycling { return [(.endurance, 13_036, 61, 18_490), (.quads, 4_302, 55, 3_500), (.glutes, 4_302, 51, 4_100)] }
         guard activity != .rowing else {
             return [(.endurance, 12_167, 61, 18_490), (.back, 4_013, 56, 16_020), (.hamstrings, 4_014, 49, 1_450), (.core, 4_014, 44, 2_100)]
@@ -305,12 +383,13 @@ enum RunBoards {
             : [(.endurance, 15_700.86, 61, 18_490), (.conditioning, 5_181.28, 58, 7_000), (.calves, 5_181.28, 47, 5_905),
                (.quads, 5_181.28, 55, 3_500), (.hamstrings, 5_181.28, 49, 1_450)]
     }
-    static func total(_ activity: ActivityType) -> Double { activity == .cycling ? 21_640 : activity == .walking ? 17_120 : activity == .rowing ? 24_208 : 36_426 }
+    static func total(_ activity: ActivityType) -> Double { activity == .cycling ? 21_640 : activity == .walking ? 17_120 : activity == .rowing ? 24_208 : activity == .stretching ? 1_037.8 : 36_426 }
 
     /// Version 1 has no rules for a run, so the map foretells no level from these by the app's own scorer. The levels are the
     /// board's, told by its race, and the scorer's would stand elsewhere on the road than its words say.
     static func figures(_ activity: ActivityType) -> TrainPlayerFigures {
-        TrainPlayerFigures(schemaVersion: 1, scoringVersion: 1, instant: TrainFixture.instant, bodyMassKilograms: nil, energyMultiplier: 1,
+        // A stretch is paid by the scorer itself, and so by rules that know one.
+        TrainPlayerFigures(schemaVersion: 1, scoringVersion: activity == .stretching ? ScoringVersion.v9.id : 1, instant: TrainFixture.instant, bodyMassKilograms: nil, energyMultiplier: 1,
                            trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: awards(activity).map {
                                .init(skill: $0.skill.rawValue, earned: Double(LevelCurve.xp(forLevel: $0.level)) + $0.have, granted: 0, decayed: 0,
                                      muscleMemory: 0)
@@ -322,7 +401,10 @@ enum RunBoards {
 
     /// `paid`: what a board has in all, where that is not what its distance is worth.
     static func result(_ body: RunBody, of paid: Double? = nil, carried: Double?, hasChest: Bool) -> WorkoutOutcomePayload {
-        let share = paid.map { $0 / total(body.activity) } ?? (body.distance ?? 0) / metres(body.activity), all = awards(body.activity)
+        let all = awards(body.activity)
+        // A stretch is worth its seconds. The eight holds are 360 of them.
+        let done = body.stretches != nil ? body.paidSeconds(at: body.end(at: .now)) / 360 : (body.distance ?? 0) / metres(body.activity)
+        let share = paid.map { $0 / total(body.activity) } ?? done
         // The total is made before the rows are rounded, so the five do not add up to it.
         let rest = (total(body.activity) - all.reduce(0) { $0 + $1.xp }) / Double(all.count)
         return TrainLogBoards.result(body.kind.name, hasChest: hasChest, all.map {
