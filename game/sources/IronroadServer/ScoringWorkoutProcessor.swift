@@ -642,7 +642,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         gearRoll: @escaping @Sendable (ItemID) -> Double = { _ in Double.random(in: 0..<1) },
         clueScrollRules: ClueScrollRules = .default,
         mixingEnabled: Bool = false,
-        // With outfits, new workouts score under v9, whatever `scoringVersion` says.
+        // With outfits, new workouts score under `.withOutfits`, whatever `scoringVersion` says.
         outfits: OutfitLadder? = nil,
         drawOutfit: @escaping @Sendable (OutfitLadder) -> OutfitDraw = {
             $0.draw(findRoll: .random(in: 0..<1), gradeRoll: .random(in: 0..<1), pickRoll: .random(in: 0..<1))
@@ -654,7 +654,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         self.templates = templates
         self.scoreStore = scoreStore
         self.configuration = configuration
-        self.scoringVersion = outfits == nil ? scoringVersion : .v9
+        self.scoringVersion = outfits == nil ? scoringVersion : .withOutfits
         self.bodyMassKilogramsAt = bodyMassKilogramsAt
         self.isRepeat = isRepeat
         self.leavesOut = leavesOut
