@@ -119,6 +119,34 @@ struct SQLiteJourneyKnockOutTests {
         #expect(try await world.journey.state(for: .owner).position == atTheDen.position)
     }
 
+    @Test("A fight left open for seven days sends the traveller back, and the road says so until the next walk")
+    func lostByLeavingItOpen() async throws {
+        let world = try await makeWorld()
+        try await walk(world, to: 8, ordinal: 1, at: Self.minute(1))
+        guard case .opened(let ticket) = try await world.fights.open(
+            speciesID: "moor_bandit", onLeg: 7, levelsBySkill: SQLiteFightStoreTests.uniform(99), seed: 5,
+            at: Self.minute(2), for: .owner
+        ) else { throw UnexpectedAnswer(answer: "it did not open") }
+        _ = try await world.fights.keepPlays(fightID: ticket.fightID, plays: [.endTurn], at: Self.minute(3), for: .owner)
+        #expect(try await world.journey.state(for: .owner).lostFight == nil)
+
+        let found = Self.minute(9 * 24 * 60)
+        try await world.fights.loseFightLeftOpen(at: found, for: .owner)
+        let state = try await world.journey.state(for: .owner)
+        #expect(state.position == 2 && state.openFight == nil)
+        let lost = try #require(state.lostFight)
+        #expect(lost.ticket.fightID == ticket.fightID && lost.ticket.plays == [.endTurn])
+        #expect(lost.ticket.lostAt == ticket.lostAt)
+        #expect(lost.result.leftOpen == true && lost.result.outcome == .knockedOut)
+
+        // The way back from the pile begins, and it is not said again.
+        try await walk(world, to: 3, ordinal: 2, at: found.addingTimeInterval(60))
+        #expect(try await world.journey.state(for: .owner).lostFight == nil)
+        // Nor is a fight lost by playing it ever called one left open.
+        try await knockOut(world, at: found.addingTimeInterval(120))
+        #expect(try await world.journey.state(for: .owner).lostFight == nil)
+    }
+
     @Test("While a fight is open the road says so and nobody walks on; it opens again when the fight ends")
     func anOpenFightClosesTheRoad() async throws {
         let world = try await makeWorld()
@@ -140,7 +168,7 @@ struct SQLiteJourneyKnockOutTests {
         #expect(try await world.journey.state(for: .owner) == open)
 
         let played = try SQLiteFightStoreTests.play(ticket)
-        guard case .accepted = try await world.fights.submit(
+        guard case .accepted = try await world.fights.finish(
             fightID: ticket.fightID, plays: played.plays, fingerprint: try played.log.fingerprint(),
             at: Self.minute(4), for: .owner
         ) else { throw UnexpectedAnswer(answer: "it was not taken") }
@@ -748,7 +776,7 @@ struct SQLiteJourneyKnockOutTests {
         var state = try FightState(input: ticket.input)
         if fleeing { try state.apply(.run) }
         try SQLiteFightStoreTests.fightOn(&state)
-        let submission = try await world.fights.submit(
+        let submission = try await world.fights.finish(
             fightID: ticket.fightID, plays: state.plays,
             fingerprint: try FightEngine.run(input: ticket.input, plays: state.plays).fingerprint(),
             at: date, for: user

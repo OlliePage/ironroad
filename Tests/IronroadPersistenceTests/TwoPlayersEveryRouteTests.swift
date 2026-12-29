@@ -448,6 +448,9 @@ private struct Step: Sendable {
         }),
         // Nobody here has just walked up to a reeve, so nobody may fight one.
         Step("POST /fights", or: [404, 409, 410], body: { _, _ in try wire(FightOpenRequest(speciesID: "reeve")) }),
+        Step("PUT /fights/{fightID}/turns", or: [400, 409, 410], parts: {
+            [try $0.first("SELECT CAST(MAX(id) AS TEXT) FROM fight WHERE user_id = :user")]
+        }, body: { _, _ in try wire(FightTurnsPayload(plays: [.endTurn])) }),
         // No fight is won by saying so. What matters is whose it looks for.
         Step("POST /fights/{fightID}/plays", or: [400, 409, 410, 422], parts: {
             [try $0.first("SELECT CAST(MAX(id) AS TEXT) FROM fight WHERE user_id = :user")]

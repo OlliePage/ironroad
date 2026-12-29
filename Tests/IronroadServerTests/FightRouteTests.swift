@@ -77,6 +77,18 @@ struct FightRouteTests {
                                        weapon: nil, rulesVersion: rules.schemaVersion)
         }
 
+        private(set) var sentToKeep: [(Int64, [FightPlay])] = []
+        var keeping: FightKeeping = .rejected(.notFound)
+        func setKeeping(_ value: FightKeeping) { keeping = value }
+        func keepPlays(fightID: Int64, plays: [FightPlay], at date: Date, for user: UserID) async throws -> FightKeeping {
+            sentToKeep.append((fightID, plays))
+            return keeping
+        }
+
+        /// When each request asked whether a fight had been left open too long.
+        private(set) var clockReads: [Date] = []
+        func loseFightLeftOpen(at date: Date, for user: UserID) async throws { clockReads.append(date) }
+
         func submit(fightID: Int64, plays: [FightPlay], fingerprint: String,
                     at date: Date, for user: UserID) async throws -> FightSubmission {
             submitted.append((fightID, plays, fingerprint))
@@ -278,6 +290,7 @@ struct FightRouteTests {
             (FightSubmission.rejected(.notFound), HTTPResponse.Status.notFound),
             (.rejected(.alreadySubmitted), .conflict),
             (.rejected(.invalidPlays), .badRequest),
+            (.rejected(.turnsMissing), .preconditionFailed),
             (.rejected(.replayMismatch), .unprocessableContent),
             (.rejected(.staleRules), .gone),
             (.rejected(.abandoned), .gone)
@@ -294,6 +307,57 @@ struct FightRouteTests {
                 #expect(response.status == status)
             }
         }
+    }
+
+    @Test("The plays of an open fight go to the store as they are made, and the answer is what it holds")
+    func turnsKept() async throws {
+        let store = RecordingFightStore()
+        await store.setKeeping(.kept([.endTurn, .run]))
+        try await makeApplication(fights: store).test(.router) { client in
+            func send(_ body: String, to path: String = "/fights/7/turns", key: String = Self.writeKey) async throws
+                -> (HTTPResponse.Status, ByteBuffer) {
+                try await client.execute(
+                    uri: path, method: .put, headers: [.authorization: key, .contentType: "application/json"],
+                    body: ByteBuffer(string: body)
+                ) { ($0.status, $0.body) }
+            }
+            let kept = try await send(#"{"plays":[{"endTurn":{}}]}"#)
+            #expect(kept.0 == .ok)
+            #expect(try Self.decode(kept.1, as: FightTurnsPayload.self).plays == [.endTurn, .run])
+
+            #expect(try await send(#"{"plays":[]}"#, key: Self.readKey).0 == .unauthorized)
+            #expect(try await send(#"{"plays":[]}"#, to: "/fights/seven/turns").0 == .notFound)
+            #expect(try await send(#"{"plays":"#).0 == .badRequest)
+            #expect(try await send(#"{"plays":[],"fingerprint":"0"}"#).0 == .badRequest)
+            #expect(await store.sentToKeep.map(\.0) == [7])
+            #expect(await store.sentToKeep.map(\.1) == [[.endTurn]])
+
+            for (rejection, status) in [
+                (FightRejection.notFound, HTTPResponse.Status.notFound), (.alreadySubmitted, .conflict),
+                (.invalidPlays, .badRequest), (.staleRules, .gone), (.abandoned, .gone)
+            ] {
+                await store.setKeeping(.rejected(rejection))
+                #expect(try await send(#"{"plays":[{"endTurn":{}}]}"#).0 == status, "\(rejection)")
+            }
+        }
+    }
+
+    @Test("Everything that asks about the road or a fight first asks whether a fight was left open too long")
+    func theClockIsReadFirst() async throws {
+        let store = RecordingFightStore()
+        try await makeApplication(fights: store, journey: WalkedJourney(biomes: [])).test(.router) { client in
+            for path in ["/watch/character", "/fights/records", "/journey"] {
+                try await client.execute(uri: path, method: .get, headers: [.authorization: Self.readKey]) { _ in }
+            }
+            try await client.execute(uri: "/fights/open", method: .get, headers: [.authorization: Self.writeKey]) { _ in }
+            for (method, path, body) in [
+                (HTTPRequest.Method.post, "/fights", #"{"speciesID":"anvil"}"#), (.put, "/fights/7/turns", #"{"plays":[]}"#),
+                (.post, "/fights/7/plays", #"{"plays":[],"fingerprint":"0"}"#)
+            ] {
+                try await client.execute(uri: path, method: method, headers: Self.encounterAware, body: ByteBuffer(string: body)) { _ in }
+            }
+        }
+        #expect(await store.clockReads == Array(repeating: Self.instant, count: 7))
     }
 
     @Test("An accepted submission returns the result")
@@ -659,6 +723,21 @@ struct FightRouteTests {
             FightSubmitRequest(plays: state.plays, fingerprint: try log.fingerprint())))
     }
 
+    /// Sends the plays of a fight ahead of its end, as a phone does.
+    private static func keepPlays(
+        of submission: ByteBuffer, in ticket: FightTicketPayload, _ client: some TestClientProtocol
+    ) async throws {
+        let turns = FightTurnsPayload(plays: try decode(submission, as: FightSubmitRequest.self).plays)
+        try await client.execute(
+            uri: "/fights/\(ticket.fightID)/turns", method: .put,
+            headers: [.authorization: writeKey, .contentType: "application/json"],
+            body: ByteBuffer(data: try APIJSONCoding.encode(turns))
+        ) { response in
+            #expect(response.status == .ok)
+            #expect(try decode(response.body, as: FightTurnsPayload.self) == turns)
+        }
+    }
+
     @Test("secondOpenIs409: a second open answers 409 until the first ends, then opens")
     func secondOpenIs409() async throws {
         try await makeApplication(fights: try Self.sqliteFights()).test(.router) { client in
@@ -676,9 +755,11 @@ struct FightRouteTests {
 
             // A win, a death or a Flee ends it; whichever this level-one
             // character earns, the next open then succeeds.
+            let submission = try Self.submitBody(for: ticket)
+            try await Self.keepPlays(of: submission, in: ticket, client)
             try await client.execute(uri: "/fights/\(ticket.fightID)/plays", method: .post,
                                      headers: [.authorization: Self.writeKey, .contentType: "application/json"],
-                                     body: try Self.submitBody(for: ticket)) { response in
+                                     body: submission) { response in
                 #expect(response.status == .ok)
             }
             try await client.execute(uri: "/fights", method: .post, headers: Self.encounterAware,
@@ -703,6 +784,10 @@ struct FightRouteTests {
                                          body: body)
             }
 
+            let early = try await submit(submission)
+            #expect(early.status == .preconditionFailed)
+            #expect(try Self.errorCode(early.body) == "turns_missing")
+            try await Self.keepPlays(of: submission, in: ticket, client)
             let first = try await submit(submission)
             #expect(first.status == .ok)
             let again = try await submit(submission)
@@ -744,9 +829,11 @@ struct FightRouteTests {
                 let actual = try Self.decode(response.body, as: FightTicketPayload.self)
                 #expect(actual == issued)
             }
+            let submission = try Self.submitBody(for: issued)
+            try await Self.keepPlays(of: submission, in: issued, client)
             try await client.execute(uri: "/fights/\(issued.fightID)/plays", method: .post,
                                      headers: [.authorization: Self.writeKey, .contentType: "application/json"],
-                                     body: try Self.submitBody(for: issued)) { response in
+                                     body: submission) { response in
                 #expect(response.status == .ok)
             }
             try await client.execute(uri: "/fights/open", method: .get,
@@ -787,6 +874,7 @@ struct FightRouteTests {
                          #"{"temper":{"_0":"staminaToChi"}}"#] {
                 #expect(sent.contains(#"{"play":{"_0":\#(card)}}"#), "\(card)")
             }
+            try await Self.keepPlays(of: submission, in: ticket, client)
             let first = try await send(.post, "/fights/\(ticket.fightID)/plays", rules: 6, body: submission)
             #expect(first.status == .ok)
             let again = try await send(.post, "/fights/\(ticket.fightID)/plays", rules: 6, body: submission)

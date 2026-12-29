@@ -5,11 +5,24 @@ public struct FightTicket: Sendable, Equatable {
     public let fightID: Int64
     public let input: FightInput
     public let species: Species
+    /// Every play of it kept so far, in order.
+    public let plays: [FightPlay]
+    /// When it is lost if it is still open. Nil for a fight opened before v118.
+    public let lostAt: Date?
 
-    public init(fightID: Int64, input: FightInput, species: Species) {
+    public init(fightID: Int64, input: FightInput, species: Species, plays: [FightPlay] = [], lostAt: Date? = nil) {
         self.fightID = fightID
         self.input = input
         self.species = species
+        self.plays = plays
+        self.lostAt = lostAt
+    }
+}
+
+public extension FightTicketPayload {
+    init(_ ticket: FightTicket) {
+        self.init(fightID: ticket.fightID, seed: SeedHex.encode(ticket.input.seed), input: ticket.input,
+                  species: ticket.species, plays: ticket.plays, lostAt: ticket.lostAt)
     }
 }
 
@@ -19,6 +32,9 @@ public enum FightRejection: String, Sendable, Equatable {
     /// ended before v81, when no result was kept: see `FightStore.submit`.
     case alreadySubmitted
     case invalidPlays
+    /// The end of a fight, sent before every play of it has been kept, or one
+    /// that does not go on from what is kept.
+    case turnsMissing
     case replayMismatch
     /// Opened under a rules version the engine no longer supports.
     case staleRules
@@ -41,6 +57,14 @@ public enum FightOpening: Sendable, Equatable {
     /// of the latest walk when none is. Knocked out since that walk, the
     /// traveller has met nothing.
     case notMet
+}
+
+/// What sending the plays of an open fight came to.
+public enum FightKeeping: Sendable, Equatable {
+    /// Every play now held. The caller's own list when it went on from what
+    /// was held, and the plays already held when it did not.
+    case kept([FightPlay])
+    case rejected(FightRejection)
 }
 
 public enum FightSubmission: Sendable, Equatable {
@@ -88,7 +112,7 @@ public protocol FightStore: Sendable {
         for user: UserID
     ) async throws -> FightOpening
 
-    /// The open encounter, exactly as `open` issued it, or nil.
+    /// The open encounter as `open` issued it, with every play kept since, or nil.
     func openEncounter(for user: UserID) async throws -> FightTicket?
 
     /// What the encounter card shows before the player commits: the numbers
@@ -102,7 +126,21 @@ public protocol FightStore: Sendable {
         for user: UserID
     ) async throws -> FightPreviewPayload?
 
-    /// Replays the plays and pays what they earned, once. The same plays and
+    /// Keeps the plays of an open fight as they are made, so that any device
+    /// takes it up where it was. `plays` is the whole fight so far: what goes
+    /// on from the plays already held is added, once, and a list that does not
+    /// changes nothing. What is eaten or drunk leaves the bag here.
+    func keepPlays(
+        fightID: Int64, plays: [FightPlay], at date: Date, for user: UserID
+    ) async throws -> FightKeeping
+
+    /// A fight still open at its `lostAt` is lost, with all that a loss costs,
+    /// from that time on. Nothing watches the clock, so whatever next asks
+    /// about the road, the bag or a fight calls this first.
+    func loseFightLeftOpen(at date: Date, for user: UserID) async throws
+
+    /// Replays the plays and pays what they earned, once. Refused until every
+    /// one of them has been kept (`keepPlays`). The same plays and
     /// fingerprint again, which is what a phone sends when the answer was
     /// lost, are accepted with the first result and change nothing.
     func submit(

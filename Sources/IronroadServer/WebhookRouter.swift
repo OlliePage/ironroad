@@ -2009,6 +2009,12 @@ public enum WebhookRouter {
             return Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.level) })
         }
 
+        // Every route that asks about the road, the bag or a fight calls this
+        // first: nothing watches for the day a fight left open is lost.
+        @Sendable func loseFightLeftOpen(_ user: UserID) async throws {
+            try await fights?.loseFightLeftOpen(at: now(), for: user)
+        }
+
         // Decision 19: hit points read the same seven-day body-mass average
         // XP does (decision 35), configured mass included. Nil only when this
         // server has no body-mass store, which the rules read as 80 kg.
@@ -2043,6 +2049,7 @@ public enum WebhookRouter {
                 let maximum = CombatStatistics.project(
                     levelsBySkill: values, weapon: nil, bodyMassKilograms: try await fightBodyMass(for: user)
                 ).hitPoints
+                try await loseFightLeftOpen(user)
                 let openFight = try await fights?.hasOpenFight(for: user)
                 return try apiJSONResponse(.ok, WatchCharacterPayload(
                     currentHitPoints: openFight == false ? maximum : nil,
@@ -2051,11 +2058,6 @@ public enum WebhookRouter {
             } catch {
                 return apiError(.serviceUnavailable, code: "service_unavailable", message: "Character state is unavailable.")
             }
-        }
-
-        @Sendable func fightTicketPayload(_ ticket: FightTicket) -> FightTicketPayload {
-            FightTicketPayload(fightID: ticket.fightID, seed: SeedHex.encode(ticket.input.seed),
-                               input: ticket.input, species: ticket.species)
         }
 
         // The rules a new fight or preview may use: the newest this phone's
@@ -2079,7 +2081,32 @@ public enum WebhookRouter {
         @Sendable func openFightResponse(_ ticket: FightTicket, to request: Request) throws -> Response {
             guard ticket.input.rulesVersion
                 <= (namedFightRules(request) ?? CombatRules.legacyResumeMaximumVersion) else { return rulesUnsupported() }
-            return try apiJSONResponse(.ok, fightTicketPayload(ticket))
+            return try apiJSONResponse(.ok, FightTicketPayload(ticket))
+        }
+
+        @Sendable func fightRefused(_ rejection: FightRejection) -> Response {
+            switch rejection {
+            case .notFound:
+                apiError(.notFound, code: "fight_not_found", message: "No such fight.")
+            case .alreadySubmitted:
+                apiError(.conflict, code: "fight_already_submitted",
+                    message: "This fight has already been played.")
+            case .invalidPlays:
+                apiError(.badRequest, code: "invalid_plays",
+                    message: "The plays do not play out to an ending.")
+            case .turnsMissing:
+                apiError(.preconditionFailed, code: "turns_missing",
+                    message: "The server does not hold every play of this fight. Send them first.")
+            case .replayMismatch:
+                apiError(.unprocessableContent, code: "replay_mismatch",
+                    message: "The server's replay disagrees with the submitted fight.")
+            case .staleRules:
+                apiError(.gone, code: "fight_rules_retired",
+                    message: "This fight was opened under retired rules. Open a new one.")
+            case .abandoned:
+                apiError(.gone, code: "fight_abandoned",
+                    message: "This fight was closed without a result. Open a new one.")
+            }
         }
 
         players.post("/fights", .appWrite) { request, _, caller -> Response in
@@ -2094,6 +2121,7 @@ public enum WebhookRouter {
                     FightOpenRequest.self, from: data, keys: ["speciesID"], optionalKeys: ["leg"]
                 )
                 let user = caller.user
+                try await loseFightLeftOpen(user)
                 switch try await fights.open(
                     speciesID: SpeciesID(rawValue: open.speciesID), onLeg: open.leg,
                     levelsBySkill: try await levels(for: user),
@@ -2101,7 +2129,7 @@ public enum WebhookRouter {
                     seed: seedGenerator(), at: now(), for: user
                 ) {
                 case .opened(let ticket):
-                    return try apiJSONResponse(.created, fightTicketPayload(ticket))
+                    return try apiJSONResponse(.created, FightTicketPayload(ticket))
                 case .unknownSpecies:
                     return apiError(.notFound, code: "species_not_found", message: "No such species.")
                 case .encounterOpen(let ticket):
@@ -2142,13 +2170,47 @@ public enum WebhookRouter {
             }
         }
 
+        // The plays of an open fight, sent as they are made, so that any device
+        // takes it up where it was. The answer is what the server holds.
+        players.put("/fights/:fightID/turns", .appWrite) { request, context, caller -> Response in
+            guard let fights else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Fights are temporarily unavailable.")
+            }
+            guard let fightID = context.parameters.get("fightID").flatMap({ Int64($0) }) else {
+                return fightRefused(.notFound)
+            }
+            do {
+                let turns = try decodeFightJSON(
+                    FightTurnsPayload.self, from: try await collectFightBody(request), keys: ["plays"]
+                )
+                try await loseFightLeftOpen(caller.user)
+                switch try await fights.keepPlays(fightID: fightID, plays: turns.plays, at: now(), for: caller.user) {
+                case .kept(let plays):
+                    return try apiJSONResponse(.ok, FightTurnsPayload(plays: plays))
+                case .rejected(let rejection):
+                    return fightRefused(rejection)
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds 64 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the fight contract.")
+            } catch {
+                logger.error("Could not keep a fight's plays", metadata: ["error": .string(String(describing: error))])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Fights are temporarily unavailable.")
+            }
+        }
+
         players.post("/fights/:fightID/plays", .appWrite) { request, context, caller -> Response in
             guard let fights else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Fights are temporarily unavailable.")
             }
             guard let fightID = context.parameters.get("fightID").flatMap({ Int64($0) }) else {
-                return apiError(.notFound, code: "fight_not_found", message: "No such fight.")
+                return fightRefused(.notFound)
             }
             do {
                 let data = try await collectFightBody(request)
@@ -2158,29 +2220,15 @@ public enum WebhookRouter {
                     FightSubmitRequest.self, from: data, keys: ["plays", "fingerprint"]
                 )
                 let user = caller.user
+                try await loseFightLeftOpen(user)
                 switch try await fights.submit(
                     fightID: fightID, plays: submit.plays, fingerprint: submit.fingerprint,
                     at: now(), for: user
                 ) {
                 case .accepted(let result):
                     return try apiJSONResponse(.ok, result)
-                case .rejected(.notFound):
-                    return apiError(.notFound, code: "fight_not_found", message: "No such fight.")
-                case .rejected(.alreadySubmitted):
-                    return apiError(.conflict, code: "fight_already_submitted",
-                        message: "This fight has already been played.")
-                case .rejected(.invalidPlays):
-                    return apiError(.badRequest, code: "invalid_plays",
-                        message: "The plays do not play out to an ending.")
-                case .rejected(.replayMismatch):
-                    return apiError(.unprocessableContent, code: "replay_mismatch",
-                        message: "The server's replay disagrees with the submitted fight.")
-                case .rejected(.staleRules):
-                    return apiError(.gone, code: "fight_rules_retired",
-                        message: "This fight was opened under retired rules. Open a new one.")
-                case .rejected(.abandoned):
-                    return apiError(.gone, code: "fight_abandoned",
-                        message: "This fight was closed without a result. Open a new one.")
+                case .rejected(let rejection):
+                    return fightRefused(rejection)
                 }
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
@@ -2204,6 +2252,7 @@ public enum WebhookRouter {
                     message: "Fights are temporarily unavailable.")
             }
             do {
+                try await loseFightLeftOpen(caller.user)
                 guard let ticket = try await fights.openEncounter(
                     for: caller.user
                 ) else {
@@ -2250,6 +2299,7 @@ public enum WebhookRouter {
                     message: "Fights are temporarily unavailable.")
             }
             do {
+                try await loseFightLeftOpen(caller.user)
                 let records = try await fights.records(for: caller.user)
                 let walked = try await journey?.walkedBiomes(for: caller.user) ?? []
                 let formerSelves = try await fights.formerSelves(for: caller.user)
@@ -2340,6 +2390,7 @@ public enum WebhookRouter {
         players.get("/bag", .read) { _, _, caller -> Response in
             guard let bag else { return bagUnavailable() }
             do {
+                try await loseFightLeftOpen(caller.user)
                 return try apiJSONResponse(.ok, try await withWornBoost(bag.bag(for: caller.user).withMixingAvailable(canMix), for: caller.user))
             } catch {
                 logger.error("Could not read the bag", metadata: ["error": .string(String(describing: error))])
@@ -2464,6 +2515,7 @@ public enum WebhookRouter {
         players.get("/pile", .read) { _, _, caller -> Response in
             guard let bag else { return bagUnavailable() }
             do {
+                try await loseFightLeftOpen(caller.user)
                 return try apiJSONResponse(.ok, try await bag.pile(at: now(), for: caller.user))
             } catch {
                 logger.error("Could not read the pile", metadata: ["error": .string(String(describing: error))])
@@ -2474,6 +2526,7 @@ public enum WebhookRouter {
         players.post("/pile/recover", .appWrite) { _, _, caller -> Response in
             guard let bag else { return bagUnavailable() }
             do {
+                try await loseFightLeftOpen(caller.user)
                 return try apiJSONResponse(.ok, try await bag.recoverPile(at: now(), for: caller.user))
             } catch {
                 logger.error("Could not recover the pile", metadata: ["error": .string(String(describing: error))])
@@ -2539,6 +2592,7 @@ public enum WebhookRouter {
         players.get("/journey", .read) { _, _, caller -> Response in
             guard let journey else { return journeyUnavailable() }
             do {
+                try await loseFightLeftOpen(caller.user)
                 return try apiJSONResponse(
                     .ok, try await journey.state(for: caller.user)
                 )
@@ -2557,6 +2611,7 @@ public enum WebhookRouter {
                     keys: ["regionID", "toLeg", "ordinal"], optionalKeys: ["fromLeg"]
                 )
                 let user = caller.user
+                try await loseFightLeftOpen(user)
                 switch try await journey.spend(
                     regionID: spend.regionID, fromLeg: spend.fromLeg, toLeg: spend.toLeg,
                     ordinal: spend.ordinal, at: now(), for: user

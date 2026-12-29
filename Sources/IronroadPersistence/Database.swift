@@ -2757,6 +2757,13 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v109-fight-leg") { db in
             try db.execute(sql: "ALTER TABLE fight ADD COLUMN leg INTEGER")
         }
+        // An open fight's plays so far, as a JSON list, and when it is lost if
+        // it is still open. A fight opened before this has no such time and is
+        // never lost by leaving it.
+        migrator.registerMigration("v118-open-fight-plays") { db in
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN open_plays_json TEXT")
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN lost_if_open_at DOUBLE")
+        }
         return migrator
     }
 }

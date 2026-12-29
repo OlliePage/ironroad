@@ -2817,6 +2817,22 @@
       "switchedOffBy": "The world, its fights and its shop stay hidden until the 3D world is finished."
     },
     {
+      "id": "fi-open-fight-kept",
+      "area": "fights",
+      "title": "An open fight is kept turn by turn",
+      "status": "active",
+      "size": "S",
+      "summary": "The server keeps every play of an open fight as it is made, so another device or a fresh install takes the fight up where it stood and nobody starts a losing one again. A play made with no signal waits on the phone and goes first; the end is refused until the server has every play; where two devices differ, the server's plays win. A fight left open for seven days is lost, with all that a loss costs, and the card of an open fight says when.",
+      "session": "claude/fi-open-fight-kept — The server keeps an open fight play by play, and one left open for seven days is lost",
+      "depends": [
+        "fi-e2e",
+        "fi-wild-encounters",
+        "fi-compendium"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "fi-flee",
       "area": "fights",
       "title": "Flee as an endurance gamble",

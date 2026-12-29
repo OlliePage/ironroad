@@ -116,7 +116,8 @@ struct MigrationLedgerTests {
         "v99-train-routine",
         "v100-own-exercise",
         "v101-routine-library",
-        "v109-fight-leg"
+        "v109-fight-leg",
+        "v118-open-fight-plays"
     ]
 
     @Test func energyChecksMigrationPreservesPopulatedV70() throws {
