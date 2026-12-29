@@ -16,6 +16,13 @@ public enum ItemCatalog {
     /// 24 September 2026, for the prayer outfits and the holy books.
     static let armourRequirementSkills: [Skill] = [.endurance, .flexibility, .prayer]
 
+    /// The same for one piece. A cape for a skill asks for that skill, so one
+    /// of them asks for Chest (`SkillCapes`).
+    static func armourRequirementSkills(for id: ItemID) -> [Skill] {
+        guard let skill = SkillCapes.skill(of: id), !armourRequirementSkills.contains(skill) else { return armourRequirementSkills }
+        return armourRequirementSkills + [skill]
+    }
+
     // Rationale the old Swift list carried, now that its values are rows:
     // - Lamps and ledger-side potions sell for 0: a lamp is XP, not coins, so
     //   a zero price keeps it out of the bag's sell-price ordering on death.
@@ -104,7 +111,8 @@ public enum ItemCatalog {
                     damageSkills: ContentList.split(row.damageSkills).map { decoded($0, "damage skill", as: Skill.self) },
                     logGroup: row.logGroup.map { decoded($0, "log group", as: ItemLogGroup.self) },
                     logWhenFound: row.logWhenFound, examine: row.examine,
-                    rarity: row.rarity.map { decoded($0, "rarity", as: ItemRarity.self) }
+                    rarity: row.rarity.map { decoded($0, "rarity", as: ItemRarity.self) },
+                    sellThousandths: row.sellThousandths
                 )
             }
     }
@@ -141,6 +149,12 @@ public enum ItemCatalog {
     /// than this app is named by its id, in words.
     public static func name(of id: ItemID) -> String {
         item(id)?.name ?? id.rawValue.replacingOccurrences(of: "_", with: " ").capitalized
+    }
+
+    /// "2 × Stew, Bread": several things in one line, in the order given.
+    public static func names(of stacks: [ItemStack]) -> String {
+        stacks.map { $0.quantity == 1 ? name(of: $0.itemID) : "\($0.quantity) × \(name(of: $0.itemID))" }
+            .joined(separator: ", ")
     }
 
     static func details(of id: ItemID) -> ItemDetails? {

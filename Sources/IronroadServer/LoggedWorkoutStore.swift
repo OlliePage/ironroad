@@ -120,6 +120,8 @@ public protocol LoggedWorkoutStore: Sendable {
     func markRepeat(workoutID: String, sharing interval: DateInterval, sets: Int, at date: Date, for user: UserID) async throws -> Bool
     /// Kept but never handed to scoring: the server stopped between the two.
     func unclaimed(for user: UserID) async throws -> [String]
+    /// Kept, and paid once the player has said what they weigh. The newest first.
+    func waitingForWeight(for user: UserID) async throws -> [WaitingWorkoutPayload]
     func lastSets(templateIDs: [String], for user: UserID) async throws -> [String: TrainLastSets]
     /// The scored workouts done from a routine, newest first: by its ID for one
     /// logged here, and by its exact title for Hevy's, which say no more.

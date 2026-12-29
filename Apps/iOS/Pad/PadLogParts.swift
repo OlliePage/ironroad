@@ -466,7 +466,7 @@ struct PadLogWorkoutCard: View {
                 PhoneLogRecordFlag(title: "SUMMARY ONLY", colour: IronroadStyle.lagging)
             }
             PhoneWorkoutXPContext(debit: workout.recoveryEnergyDebit, outcome: workout.recoveryEnergyXP,
-                                  bonuses: workout.bonuses, drinks: workout.drinks)
+                                  bonuses: workout.bonuses, drinks: workout.drinks, workoutID: workout.id)
             PhoneWorkoutHistoryChanges(outcome: workout.recoveryEnergyXP, adjustments: nil)
             PhoneAttributionGrid(attributions: workout.attributions, bonus: workout.bonusAttributions,
                                  emptyMessage: words.emptyMessage)

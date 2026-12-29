@@ -261,9 +261,30 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
 
 public struct WorkoutListPayload: Codable, Sendable, Equatable {
     public let workouts: [WorkoutSummaryPayload]
+    /// Missing with none, and from an older server.
+    public let waiting: [WaitingWorkoutPayload]?
 
-    public init(workouts: [WorkoutSummaryPayload]) {
+    public init(workouts: [WorkoutSummaryPayload], waiting: [WaitingWorkoutPayload] = []) {
         self.workouts = workouts
+        self.waiting = waiting.isEmpty ? nil : waiting
+    }
+}
+
+/// A lift logged in Ironroad that is not paid yet, because its player has not
+/// said what they weigh. It has no XP to show and no page to open.
+public struct WaitingWorkoutPayload: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let title: String
+    public let startedAt: Date
+    public let endedAt: Date
+    public let setCount: Int
+
+    public init(id: String, title: String, startedAt: Date, endedAt: Date, setCount: Int) {
+        self.id = id
+        self.title = title
+        self.startedAt = startedAt
+        self.endedAt = endedAt
+        self.setCount = setCount
     }
 }
 

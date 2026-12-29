@@ -25,13 +25,19 @@ struct FirstRunSetupCodeButton: View {
 }
 
 struct FirstRunSignInPage: View {
-    let privacyPolicy: URL?
     let signIn: () async -> String?
     let useCode: () -> Void
     @State private var isAsking = false
+    @State private var readsPrivacy = false
     @State private(set) var problem: String?
 
-    var body: some View { FirstRunEither { column } pad: { pad($0) } }
+    var body: some View {
+        if readsPrivacy {
+            FirstRunPrivacyPage { readsPrivacy = false }
+        } else {
+            FirstRunEither { column } pad: { pad($0) }
+        }
+    }
 
     private var column: some View {
         FirstRunPage(spacing: 16) {
@@ -42,7 +48,7 @@ struct FirstRunSignInPage: View {
             apple(height: 56, width: 375)
                 .padding(.top, 10)
             setupCode
-            privacy(size: 24)
+            privacy
         }
     }
 
@@ -54,16 +60,8 @@ struct FirstRunSignInPage: View {
 
     var setupCode: some View { FirstRunSetupCodeButton(action: useCode).disabled(isAsking) }
 
-    @ViewBuilder func privacy(size: CGFloat) -> some View {
-        if let privacyPolicy {
-            Link(destination: privacyPolicy) {
-                Text(FirstRunCopy.privacy)
-                    .font(IronroadStyle.gameFont(size: size)).underline()
-                    .foregroundStyle(FirstRunPalette.line)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-            }
-            .accessibilityIdentifier("phone.firstRun.privacy")
-        }
+    var privacy: some View {
+        FirstRunQuietButton(label: FirstRunCopy.privacy, identifier: "privacy") { readsPrivacy = true }.disabled(isAsking)
     }
 
     func ask() {
@@ -74,6 +72,29 @@ struct FirstRunSignInPage: View {
             problem = await signIn()
             isAsking = false
         }
+    }
+}
+
+/// What Ironroad keeps, for somebody who has not signed in yet. It takes the
+/// screen's place, so the way back is the button and nothing has been lost.
+struct FirstRunPrivacyPage: View {
+    let back: () -> Void
+    @Environment(\.firstRunArrangement) private var arrangement
+
+    var body: some View {
+        VStack(spacing: 12) {
+            FirstRunHeading(SettingsPage.privacy.title, size: arrangement.either(43, pad: 60))
+            ScrollView { PrivacyWords(size: arrangement.either(20, pad: 27)).padding(.vertical, 8) }
+                .scrollIndicators(.hidden)
+            FirstRunPrimaryButton(PrivacyCopy.back, action: back)
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 16)
+        .padding(.bottom, 12)
+        .frame(maxWidth: arrangement.either(520, pad: 760))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { IronroadStyle.background.opacity(0.9).ignoresSafeArea() }
+        .containerIdentifier("phone.firstRun.privacy.page")
     }
 }
 
@@ -381,7 +402,7 @@ struct FirstRunHevyPage: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(connection.title).font(IronroadStyle.gameFont(size: 24))
                         .foregroundStyle(IronroadStyle.cream).lineLimit(2)
-                    Text(connection.day).font(IronroadStyle.gameFont(size: 23))
+                    IronroadStyle.wordsText(connection.whenDone, size: 23).font(IronroadStyle.gameFont(size: 23))
                         .foregroundStyle(FirstRunPalette.line)
                 }
             }
@@ -450,16 +471,16 @@ struct FirstRunNoProPage: View {
             FirstRunLine(FirstRunCopy.noProLine)
             Spacer(minLength: 0)
             HStack(spacing: 14) {
-                cards { skill, name, answer, counts in
+                cards { skill, name in
                     VStack(spacing: 12) {
-                        icon(skill, counts: counts, size: 92)
+                        SkillIcon(skill: skill).frame(width: 92, height: 92)
                         FirstRunLine(name, size: 27)
                         Spacer(minLength: 0)
-                        FirstRunLine(answer, size: 24, colour: colour(counts))
+                        FirstRunLine(FirstRunCopy.noProCounts, size: 24, colour: IronroadStyle.progress)
                     }
                     .padding(.horizontal, 10).padding(.vertical, 20)
                     .frame(maxHeight: .infinity)
-                    .firstRunCard(edge: edge(counts))
+                    .firstRunCard(edge: IronroadStyle.progress)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -473,19 +494,11 @@ struct FirstRunNoProPage: View {
         FirstRunQuietButton(label: FirstRunCopy.noProBack, identifier: "hevy.back", action: back)
     }
 
-    /// What waits for Hevy Pro, then what does not.
-    @ViewBuilder func cards(@ViewBuilder _ card: (Skill, String, String, Bool) -> some View) -> some View {
-        card(.chest, "Lifts", "Not yet", false)
-        card(.endurance, "Runs and rides", "Count now", true)
+    /// None of it needs Hevy Pro.
+    @ViewBuilder func cards(@ViewBuilder _ card: (Skill, String) -> some View) -> some View {
+        card(.chest, "Lifts")
+        card(.endurance, "Runs and rides")
     }
-
-    func icon(_ skill: Skill, counts: Bool, size: CGFloat) -> some View {
-        SkillIcon(skill: skill).frame(width: size, height: size)
-            .grayscale(counts ? 0 : 1).opacity(counts ? 1 : 0.5)
-    }
-
-    func colour(_ counts: Bool) -> Color { counts ? IronroadStyle.progress : IronroadStyle.decayText }
-    func edge(_ counts: Bool) -> Color { counts ? IronroadStyle.progress : IronroadStyle.phoneBronze }
 }
 
 struct FirstRunHealthPage: View {

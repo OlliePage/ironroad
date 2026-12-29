@@ -196,7 +196,8 @@ struct WatchInventoryScreen: View {
             index: index,
             reserved: id.map { !availableIDs.contains($0) } ?? false,
             unownedArt: id.flatMap(WatchBagArt.entry(forUnownedBagID:)),
-            stackQuantity: id.flatMap(stackQuantity(forBagID:)))
+            stackQuantity: id.flatMap(stackQuantity(forBagID:)),
+            left: id.flatMap(gearLeft(forBagID:)))
     }
 
     /// What a tap on `id` opens. Nil for an empty space, for equipment the
@@ -222,6 +223,12 @@ struct WatchInventoryScreen: View {
     /// completes once.
     private func stackQuantity(forBagID id: String) -> Int? {
         BagInventoryProjection.stackItemID(fromBagID: id).flatMap(bag.quantity(for:))
+    }
+
+    private func gearLeft(forBagID id: String) -> Int? {
+        let itemID = bagItems.first { $0.id == id }.map { ItemID(rawValue: $0.item.id.rawValue) }
+            ?? BagInventoryProjection.stackItemID(fromBagID: id)
+        return itemID.flatMap(bag.gearLeft)
     }
 
     @ViewBuilder private func slot(_ index: Int) -> some View {
@@ -434,6 +441,8 @@ struct WatchInventoryCell: View {
     /// (`WatchBagReadModel`) — nil for a kind it hasn't read, exactly like a
     /// phone bag row showing no count until its quantity is known.
     var stackQuantity: Int? = nil
+    /// What a piece of gear has left.
+    var left: Int? = nil
     private var occupied: Bool { item != nil || balance != nil || reserved || unownedArt != nil }
     var body: some View {
         ZStack {
@@ -443,11 +452,13 @@ struct WatchInventoryCell: View {
             } else if let item {
                 VStack(spacing: 2) {
                     ItemSlotArtwork(assetName: item.item.assetName, interpolation: .none)
+                        .gearLeft(left, size: 13)
                 }
             } else if let unownedArt {
                 ZStack(alignment: .topLeading) {
                     WatchBagItemArt(entry: unownedArt)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .gearLeft(left, size: 13)
                     // Same top-leading placement and style the Kinetics pouch
                     // already uses for its own count (`KineticsInventoryIcon`),
                     // so a bag stack's count reads as the Watch's one existing
@@ -575,7 +586,8 @@ struct WatchWornPieces: View {
                 HStack(spacing: 6) {
                     art(occupant, size: 29)
                     VStack(alignment: .leading, spacing: 3) {
-                        IronroadStyle.numberText(occupant.name, size: 16)
+                        IronroadStyle.numberText(bag.gearLeft(occupant.itemID).map { GearWearCopy.named(occupant.name, left: $0) }
+                                                 ?? occupant.name, size: 16)
                             .foregroundStyle(WatchMasterStyle.gold)
                         Text("\(slot.rawValue.capitalized) · equipped").ironroadText(.body, size: 13)
                     }
@@ -593,7 +605,7 @@ struct WatchWornPieces: View {
                 let occupant = worn[slot]
                 Button { selected = slot } label: {
                     Group {
-                        if let occupant { art(occupant, size: 25) }
+                        if let occupant { art(occupant, size: 25).gearLeft(bag.gearLeft(occupant.itemID), size: 11) }
                         else { WatchMasterIcon(name: "Equipment" + slot.rawValue.capitalized, size: 25).opacity(0.72) }
                     }
                     .frame(width: 34, height: 34)
@@ -701,11 +713,12 @@ struct WatchEquipmentItemFacts: View {
     var gear: WatchGearStore?
 
     var body: some View {
+        let left = gear?.left(for: .barbell(copyID: item.id))
         VStack(spacing: 7) {
-            WatchWorkoutPanel(title: item.item.name.uppercased(), seed: 3_818) {
+            WatchWorkoutPanel(title: (left.map { GearWearCopy.named(item.item.name, left: $0) } ?? item.item.name).uppercased(), seed: 3_818) {
                 Image(item.item.assetName)
                     .resizable().renderingMode(.original).interpolation(.none).antialiased(false)
-                    .scaledToFit().frame(maxWidth: .infinity).frame(height: 76)
+                    .scaledToFit().gearLeft(left, size: 0).frame(maxWidth: .infinity).frame(height: 76)
                 Text(item.isEquipped ? "Equipped · Weapon" : "Owned · Not equipped")
                     .ironroadText(.body, size: 13).foregroundStyle(WatchWorkoutStyle.gold)
                     .accessibilityIdentifier("watch.equipment.detail.state")
@@ -795,9 +808,11 @@ struct WatchBagItemFacts: View {
     var drink: String? { mixingAvailable ? ItemDrinking.fact(for: itemID) : nil }
 
     var body: some View {
+        let left = gear?.left(for: .bag(itemID)), name = ItemCatalog.name(of: itemID)
         VStack(spacing: 7) {
-            WatchWorkoutPanel(title: ItemCatalog.name(of: itemID).uppercased(), seed: 3_821) {
+            WatchWorkoutPanel(title: (left.map { GearWearCopy.named(name, left: $0) } ?? name).uppercased(), seed: 3_821) {
                 WatchBagItemArt(entry: WatchBagArt.entry(for: itemID))
+                    .gearLeft(left, size: 0)
                     .frame(maxWidth: .infinity).frame(height: 76)
                 IronroadStyle.numberText(holdingText, size: 13).foregroundStyle(WatchWorkoutStyle.gold)
                     .accessibilityIdentifier("watch.bag-item.state")

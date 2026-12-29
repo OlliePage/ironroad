@@ -25,6 +25,8 @@ public struct XPForecastInputs: Sendable {
     public let paidComebackGaps: [Comeback.PaidGap]
     /// A shake or potion already drunk that no workout has used yet, while mixing is on.
     public let waitingDrink: WorkoutDrinkPayload?
+    /// What each Whetstone at work has still to add.
+    public let whetstonesLeft: [Skill: Double]
     /// Minutes of yoga and Pilates already paid on this London day.
     public let flexibilityMinutesEarlierToday: Double
 
@@ -34,8 +36,9 @@ public struct XPForecastInputs: Sendable {
                 titlesByEntryID: [String: String],
                 kineticsForgedByEntryID: [String: Int64] = [:], comebackGapStartedAt: Date? = nil,
                 paidComebackGaps: [Comeback.PaidGap] = [], waitingDrink: WorkoutDrinkPayload? = nil,
-                flexibilityMinutesEarlierToday: Double) {
+                whetstonesLeft: [Skill: Double] = [:], flexibilityMinutesEarlierToday: Double) {
         self.waitingDrink = waitingDrink
+        self.whetstonesLeft = whetstonesLeft
         self.flexibilityMinutesEarlierToday = flexibilityMinutesEarlierToday
         self.kineticsForgedByEntryID = kineticsForgedByEntryID
         self.comebackGapStartedAt = comebackGapStartedAt
@@ -177,6 +180,8 @@ public enum XPForecastServiceError: Error, Equatable, Sendable {
 /// plans and the routine library cache only.
 public struct XPForecastService: Sendable {
     public typealias FetchLibrary = @Sendable (Date) async throws -> HevyRoutineLibrary
+    /// Nil for a player who has no Hevy of their own connected.
+    public typealias FindRoutines = @Sendable (UserID) async throws -> HevyRoutineSource?
 
     public static let maximumPlans = 500
     public static let maximumOverridesPerPlan = 200
@@ -189,7 +194,9 @@ public struct XPForecastService: Sendable {
 
     let store: any XPForecastStore
     let templates: PlayerExerciseTemplates
+    /// The owner's, whose key is the server's own.
     private let fetchLibrary: FetchLibrary
+    private let playersRoutines: FindRoutines
     let bonusWeekends: (any BonusWeekendStore)?
     private let connection: String
     private let configuredBodyMassKilograms: Double
@@ -204,7 +211,9 @@ public struct XPForecastService: Sendable {
     /// they have none, and an exercise by itself. `ServerComposition` asks TRAIN.
     var offersStarters: @Sendable (UserID) -> Bool = { _ in false }
 
-    /// `connection` identifies the Hevy connection the library came from;
+    /// `fetchLibrary` reads the owner's Hevy and nobody else's, and
+    /// `playersRoutines` finds any other player's own. `connection` identifies
+    /// the Hevy connection the owner's library came from;
     /// the first copy is never taken from another connection's. `outfits` is
     /// the gear engine, as `ScoringWorkoutProcessor` takes it. A server passes
     /// `playerTemplates`, which also finds a player's own exercises; without it
@@ -218,7 +227,9 @@ public struct XPForecastService: Sendable {
                 makeID: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
                 bonusWeekends: (any BonusWeekendStore)? = nil,
                 playerTemplates: PlayerExerciseTemplates? = nil,
-                ownRoutines: (any OwnRoutineStore)? = nil, workouts: (any LoggedWorkoutStore)? = nil) {
+                ownRoutines: (any OwnRoutineStore)? = nil, workouts: (any LoggedWorkoutStore)? = nil,
+                playersRoutines: @escaping FindRoutines = { _ in nil }) {
+        self.playersRoutines = playersRoutines
         self.ownRoutines = ownRoutines
         self.workouts = workouts
         self.bonusWeekends = bonusWeekends
@@ -245,6 +256,12 @@ public struct XPForecastService: Sendable {
         return String(hash, radix: 16)
     }
 
+    /// Where one player's routines are read from. The owner's key is never used
+    /// for anybody else, and nobody else's for the owner.
+    private func routineSource(for user: UserID) async throws -> HevyRoutineSource? {
+        user == .owner ? HevyRoutineSource(tag: connection, fetch: fetchLibrary) : try await playersRoutines(user)
+    }
+
     // MARK: Library
 
     public func library(plannedAt: Date?, weekStart: Date?, weekEnd: Date?, timeZone: String,
@@ -257,10 +274,9 @@ public struct XPForecastService: Sendable {
     /// served with the problem named; a partial read is never stored.
     public func refreshLibrary(plannedAt: Date?, weekStart: Date?, weekEnd: Date?, timeZone: String,
                                energy: RecoveryEnergyXPTier?, for user: UserID) async throws -> XPForecastRoutineLibraryPayload {
-        // There is one Hevy account to read, the owner's, until each player has
-        // their own (`pl-hevy-per-user`). Nobody else may be given its routines.
-        guard user == .owner else {
-            return try await libraryPayload(cached: try await planningLibrary(for: user), problem: .unavailable,
+        // A player with no Hevy here has nothing to read again, so nothing failed.
+        guard let source = try await routineSource(for: user) else {
+            return try await libraryPayload(cached: try await planningLibrary(for: user), problem: nil,
                                             plannedAt: plannedAt, weekStart: weekStart, weekEnd: weekEnd,
                                             timeZone: timeZone, energy: energy, for: user)
         }
@@ -269,9 +285,9 @@ public struct XPForecastService: Sendable {
         _ = try await currentLibrary(for: user)
         let fetchedAt = now()
         do {
-            let fresh = try await fetchLibrary(fetchedAt)
+            let fresh = try await source.fetch(fetchedAt)
             let cached = XPForecastCachedLibrary(
-                connection: connection, fetchedAt: fetchedAt,
+                connection: source.tag, fetchedAt: fetchedAt,
                 routines: fresh.folders.flatMap(\.routines),
                 folders: fresh.folders.compactMap { folder in
                     folder.id.map { id in HevyRoutineFolder(id: id, index: Double(fresh.folders.firstIndex(of: folder) ?? 0), title: folder.title) }
@@ -479,13 +495,10 @@ public struct XPForecastService: Sendable {
     /// One lift as a routine of its own, with the sets TRAIN would start it with.
     private func lift(_ templateID: String, for user: UserID) async throws -> HevyRoutine {
         guard !templateID.isEmpty, templateID.count <= 128,
-              let template = try await templates.knownTemplates(forIDs: [templateID], for: user)[templateID] else {
+              let template = try await templates.shown(templateID, to: user) else {
             throw XPForecastServiceError.invalidRequest("templateID")
         }
         let title = template.title ?? templateID, last = try await workouts?.lastSets(templateIDs: [templateID], for: user)[templateID]
-        // One that somebody made up in Hevy is theirs alone, as in the list of
-        // exercises (`SQLiteLiftRecordsStore.isVisibleTemplate`).
-        guard user == .owner || template.isCustom == false || last != nil else { throw XPForecastServiceError.invalidRequest("templateID") }
         let sets = LiveWorkout.usualSets(last: last?.sets ?? [], kind: OfferedSets.kind(template)).enumerated().map { index, set in
             HevyRoutineSet(index: Double(index), type: HevySetType(rawValue: set.kind), weightKg: set.weightKilograms, reps: set.repetitions.map(Double.init),
                            distanceMeters: set.distanceMetres, durationSeconds: set.durationSeconds)
@@ -800,7 +813,8 @@ public struct XPForecastService: Sendable {
         /// `state` with no comeback bonus or waiting drink in it, for the
         /// picker. Any session it offers could be the one that uses them, and
         /// the app adds up all that are ticked, so each is worth its own XP
-        /// there and the saved plan is what counts them, once.
+        /// there and the saved plan is what counts them, once. A Whetstone
+        /// stays: it pays every session, until it runs out.
         var pickerState: XPForecast.State {
             var state = state
             state.comebackGapStartedAt = nil
@@ -850,6 +864,7 @@ public struct XPForecastService: Sendable {
         state.comebackGapStartedAt = inputs.comebackGapStartedAt
         state.paidComebackGaps = inputs.paidComebackGaps
         state.waitingDrink = inputs.waitingDrink
+        state.whetstonesLeft = inputs.whetstonesLeft
         var assumptions: [String] = []
         if folded.state.assumedPendingEnergy { assumptions.append(XPForecast.Assumption.pendingEnergyAtTodaysTier.copy) }
         if inputs.rawDecayPauses.contains(where: { $0.end == nil }) { assumptions.append(XPForecast.Assumption.pauseStaysOn.copy) }
@@ -873,7 +888,8 @@ public struct XPForecastService: Sendable {
             flexibilityMinutesEarlierToday: inputs.flexibilityMinutesEarlierToday,
             bonusWeekend: try await bonusWeekends?.live(at: asOf),
             energyMultiplier: multiplier, energyAssumption: energy == nil ? .energyUnknown : .energyAtTodaysTier,
-            boosts: inputs.equippedItemIDs.sorted { $0.rawValue < $1.rawValue }.flatMap { EquipmentCatalog.item($0).xpBoosts },
+            boosts: inputs.equippedItemIDs.sorted { $0.rawValue < $1.rawValue }.flatMap { EquipmentCatalog.item($0).xpBoosts }
+                + (outfits == nil ? [] : Barbells.boosts(worn: inputs.wornItems, levelsBySkill: levels)),
             outfit: outfits?.wornPieces(inputs.wornItems, levelsBySkill: levels) ?? [],
             worn: inputs.wornItems,
             skillGear: scoringVersion.skillGear?.boosts(worn: inputs.wornItems, levelsBySkill: levels) ?? [],
@@ -1080,7 +1096,8 @@ public struct XPForecastService: Sendable {
     func currentLibrary(for user: UserID) async throws -> CurrentLibrary? {
         var kept = try await ownRoutines?.library(for: user) ?? .empty
         // Once: what the server before this one last read of Hevy.
-        if kept.takenAt == nil, let cached = try await store.cachedLibrary(for: user), cached.connection == connection {
+        if kept.takenAt == nil, let cached = try await store.cachedLibrary(for: user),
+           cached.connection == (try await routineSource(for: user))?.tag {
             if let ownRoutines {
                 _ = try await ownRoutines.take(cached.library, for: user)
                 kept = try await ownRoutines.library(for: user)
@@ -1205,6 +1222,7 @@ public struct XPForecastService: Sendable {
             },
             kineticsForged: result.kineticsForged, topSkill: result.topSkill?.rawValue,
             coverage: .init(result.coverage), assumptions: result.assumptions.map { assumption in
+                if assumption == .whetstone { return Whetstone.forecastMessage(result.whetstoneXP) }
                 guard assumption == .heartRateEffortRepeated, let repeating else { return assumption.copy }
                 return "Repeats the heart-rate effort of your session on \(XPForecastText.shortDate(repeating, calendar: XPForecastCalendar(timeZone: zone)))."
             },
@@ -1247,12 +1265,12 @@ public struct XPForecastService: Sendable {
     }
 
     /// An activity's share of the session's credited XP: its skills' credit
-    /// split by base XP where lifting shares a skill.
+    /// split by base XP where lifting shares a skill. A Whetstone's is not in it.
     static func credited(_ base: [Skill: Double], from result: XPForecast.SessionForecast) -> Double {
         var liftingBySkill: [Skill: Double] = [:]
         for exercise in result.exercises { for (skill, xp) in exercise.xpBySkill { liftingBySkill[skill, default: 0] += xp } }
         return base.keys.reduce(0) { total, skill in
-            total + max(0, (result.xpBySkill[skill] ?? 0) - (liftingBySkill[skill] ?? 0))
+            total + max(0, (result.xpBySkill[skill] ?? 0) - (result.whetstoneBySkill[skill] ?? 0) - (liftingBySkill[skill] ?? 0))
         }
     }
 

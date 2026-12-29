@@ -43,7 +43,9 @@ public enum SkillGearCopy {
         return [
             "Some gear raises the XP that Prayer or Endurance earns, as a lifting outfit does for your lifts. Pieces multiply together, and an outfit pays a little more once all five are on.",
             (outfits + others).joined(separator: "\n"),
-            "Prayer gear is found only in mindful minutes, and Endurance gear only in activities that earn Endurance XP. Each piece asks for a level you have reached in the skill it names. A lost fight never takes them.",
+            "All of a day's sittings share the same finds, so three of ten minutes find no more than one of thirty.",
+            "Prayer gear is found only in mindful minutes, and Endurance gear only in activities that earn Endurance XP. Each piece asks for a level you have reached in the skill it names.",
+            GearWearCopy.guide,
             "What you have on when your mindful minutes or your activity arrive is what counts."
         ]
     }

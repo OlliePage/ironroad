@@ -28,7 +28,7 @@ enum CardioAwardConnectionState: String, Codable, Sendable, Equatable {
         case .enabledNoData:
             "Apple Health access is on. The next workout recorded there will be scored."
         case .active:
-            "Heart-rate readings stay on this \(device). Your server gets the type, times, distance, climb and power, plus one XP figure if heart rate is used."
+            "Heart-rate readings stay on this \(device). Ironroad's server gets the type, times, distance, climb and power, plus one XP figure if heart rate is used."
         case .needsAttention:
             "The last read from Apple Health failed. Check Health access for Ironroad in Settings."
         case .unavailable:
@@ -101,7 +101,7 @@ struct CardioAwardWorkoutRecord: Codable, Sendable, Equatable {
         // Keep the shipped document key; intensityBasis identifies its scale.
         case medianIntensityPercent = "medianPercentOfMaximum"
         case maximumHeartRate, bandMinutes, intensityBasis, restingHeartRate
-        case hadSecondTry, firstSeenAt
+        case hadSecondTry, firstSeenAt, visitorSkill, visitorSkillPaid
     }
 
     var state: CardioAwardWorkoutState
@@ -135,6 +135,12 @@ struct CardioAwardWorkoutRecord: Codable, Sendable, Equatable {
     /// When this device first read the workout, which can be days after it
     /// ended. Absent from records saved before 27 December 2026.
     var firstSeenAt: Date? = nil
+    /// The one skill a visitor who asks for minutes counts this outing for,
+    /// and whether the server has paid it. The Roadwarden goes by `skill` and
+    /// `randomEventAwardAccepted`. Absent from records saved before 29 December
+    /// 2026, which no such visit can be waiting for.
+    var visitorSkill: Skill? = nil
+    var visitorSkillPaid: Bool? = nil
 }
 
 /// A queued `POST /awards/derived`, with the exact bytes that will be sent.
@@ -254,6 +260,9 @@ struct CardioAwardLocalDocument: Codable, Sendable, Equatable {
     var activityOutboxBySubmissionID: [String: HealthActivityOutboxRequest]
     var recordedAwardCount: Int
     var lastRecordedAward: CardioAwardRecordedSummary?
+    /// True until this player has been asked, on this device, what Apple Health
+    /// may count. Nil once they have, and in a document from before 29 December 2026.
+    var healthIsUnasked: Bool? = nil
 
     init(activationAt: Date) {
         schemaVersion = Self.currentSchemaVersion
@@ -280,7 +289,7 @@ struct CardioAwardLocalDocument: Codable, Sendable, Equatable {
              healthKitAnchor, lastRefreshFailed, bodyMassKilograms, bodyMassReadAt,
              maximumHeartRate, maximumHeartRateReadAt, maximumHeartRateSource, maximumHeartRateOverride,
              restingHeartRate, restingHeartRateReadAt, restingHeartRateSource, restingHeartRateOverride,
-             workoutsByID, outboxByAwardID, activityOutboxBySubmissionID, recordedAwardCount, lastRecordedAward
+             workoutsByID, outboxByAwardID, activityOutboxBySubmissionID, recordedAwardCount, lastRecordedAward, healthIsUnasked
     }
 
     init(from decoder: Decoder) throws {
@@ -310,6 +319,7 @@ struct CardioAwardLocalDocument: Codable, Sendable, Equatable {
         ) ?? [:]
         recordedAwardCount = try container.decode(Int.self, forKey: .recordedAwardCount)
         lastRecordedAward = try container.decodeIfPresent(CardioAwardRecordedSummary.self, forKey: .lastRecordedAward)
+        healthIsUnasked = try container.decodeIfPresent(Bool.self, forKey: .healthIsUnasked)
     }
 
     func validated() throws -> Self {

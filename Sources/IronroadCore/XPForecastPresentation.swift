@@ -31,6 +31,15 @@ public enum XPForecastText {
         return "\(weekday) \(day.day) \(months[day.month - 1])"
     }
 
+    /// "6 exercises", or "4 of 6 estimated" where its XP leaves some of them out.
+    public static func exercises(_ count: Int, coverage: XPForecastCoveragePayload?) -> String {
+        let exercises = "\(count) exercise\(count == 1 ? "" : "s")"
+        guard let coverage, !coverage.isComplete, coverage.exerciseCount > 0 else { return exercises }
+        // Every one of them may have a figure, and one only for some of its sets.
+        return coverage.notEstimatedExerciseCount == 0 ? exercises + " · partly estimated"
+            : "\(coverage.estimatedExerciseCount) of \(coverage.exerciseCount) estimated"
+    }
+
     /// A past session's line in the picker: when, then the exercise count
     /// or the distance and time ("Sat 3 Oct · 1.5 km · 35 min").
     public static func pastSessionMeta(_ session: XPForecastPastSessionPayload, calendar: XPForecastCalendar) -> String {

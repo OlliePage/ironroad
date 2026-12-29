@@ -77,11 +77,13 @@ time; slice 1's `TrainService.parts(for:)` and the guard on `GET /train/figures`
 
 ## The page for the first visit
 
-[`docs/operations/train-gym-visit.html`](../../operations/train-gym-visit.html): one page to keep on the iPhone, sent to Ollie as a private page. It lists only what
-no simulator can prove, for the parts that are released, in the order of one visit to a gym: before leaving, a run in the pocket, lifting with the iPhone locked, the iPad,
-the Watch by itself, home with the Watch, and what to send. The iPhone is off for both Watch parts, so they come last and are read first. Each line has a tick, kept on that iPhone, and a button copies which were ticked.
+[`docs/operations/train-gym-visit.html`](../../operations/train-gym-visit.html): one page to keep on the iPhone, sent to Ollie as a private page. Written again on
+29 December for the release with Server v57, because the first visit never happened. Ten things in the order of one visit, from before leaving to home again, each with what to do, what
+should happen, and "Worked" or "Did not", which that iPhone remembers. Four are marked as never tried on the real thing: the gym bike, the Watch on a ride, the treadmill, and
+the medals on the map. A button copies the answers.
 
-**Left off it, with the reason:** machines, the Watch beside the iPhone and the map (not released); everything marked H below (another day, no gym).
+**Left off it, with the reason:** the iPad, the rower and a minute out of the machine's reach (ten things at most; the rower and the reach are below); the medals on
+the Watch (only in a run started on the Watch); planning for tomorrow and everything marked H below (another day, no gym).
 
 ## The page for the second visit
 

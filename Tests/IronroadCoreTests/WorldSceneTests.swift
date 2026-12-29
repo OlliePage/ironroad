@@ -11,7 +11,7 @@ struct WorldSceneTests {
     private static let wild = try! WorldGenerator.generate(
         version: "1.0.0", seed: 0x1234_5678_9ABC_DEF0, levels: Array(repeating: 40, count: 15))
     private static let wilds = try! WorldSceneComposer(region: wild)
-    private static let lowlands = try! WorldSceneComposer(region: .lowlands, dwellers: ["moor": "moor_bandit"])
+    private static let lowlands = try! WorldSceneComposer(region: .lowlands)
 
     /// A short road through one land.
     private static func road(in biome: String) throws -> WorldSceneComposer {
@@ -211,39 +211,51 @@ struct WorldSceneTests {
         }
     }
 
-    @Test("Every landmark comes into the picture before the traveller passes it")
+    @Test("Every landmark is well inside the picture for five metres of the walk, before the traveller passes it")
     func landmarksAreSeen() throws {
-        for spot in Self.lowlands.wayside.roadside {
-            guard let passed = spot.landmark else { continue }
-            let leg = Self.lowlands.region.legs[passed.leg]
-            let scene = try Self.scene(Self.lowlands, leg.id, passed.sMM - 14_000)
-            let thing = try #require(scene.things.first { $0.id == spot.id })
-            #expect(thing.isLandmark)
-            let middle = WorldPoint(thing.position.x, thing.position.y + thing.heightMM / 2, thing.position.z)
-            let at = try #require(scene.camera.project(middle, in: .approved))
-            #expect(at.x > 0 && at.x < 367 && at.y > 0 && at.y < 609, "\(spot.id) at \(at)")
+        for composer in [Self.lowlands, Self.wilds] {
+            for spot in composer.wayside.roadside {
+                guard let passed = spot.landmark else { continue }
+                let leg = composer.region.legs[passed.leg].id
+                let middle = WorldPoint(spot.position.x, spot.position.y + spot.heightMM / 2, spot.position.z)
+                let seen = try stride(from: 0, through: 20_000, by: 1_000).filter { back in
+                    let camera = try composer.camera(leg: leg, sMM: passed.sMM - back)
+                    guard let at = camera.project(middle, in: .approved) else { return false }
+                    return at.x > 0 && at.x < 367 && at.y > 0 && at.y < 609
+                }
+                #expect(seen.count >= 5, "\(leg) \(spot.id) \(seen)")
+                let scene = try Self.scene(composer, leg, passed.sMM - 9_000)
+                #expect(scene.things.first { $0.isLandmark }?.id == spot.id)
+            }
         }
     }
 
-    @Test("Whatever covers the traveller is marked to be seen through")
+    @Test("Nothing stands between the camera and the traveller but a short cut's gate just behind them, which is marked")
     func nothingHidesTheTraveller() throws {
-        var veiled = 0
+        var gates = 0
         for place in Self.places(Self.wild, every: 4_000) {
             let scene = try Self.scene(Self.wilds, place.leg, place.sMM)
+            // The gate stands two metres along its road, for the traveller to
+            // walk through, and beside the start of the road next to it. The
+            // view fades what is marked (`VistaSight`).
+            let between = scene.things.filter { $0.veils }
+            #expect(between.allSatisfy { $0.kind == .gate && place.sMM < 6_000 }, "\(place) \(between.map { $0.id })")
+            gates += between.count
+            // The same again from the picture itself, not from the lines of sight.
             let foot = scene.traveller.position
             let chest = try #require(scene.camera.project(WorldPoint(foot.x, foot.y + 1_300, foot.z), in: .approved))
-            veiled += scene.things.filter(\.veils).count
-            for thing in scene.things where !thing.veils {
-                let (base, top) = (thing.position, WorldPoint(thing.position.x, thing.position.y + thing.heightMM, thing.position.z))
-                guard let low = scene.camera.project(base, in: .approved), let high = scene.camera.project(top, in: .approved),
-                    low.depthMM < chest.depthMM
+            for thing in scene.things {
+                let top = WorldPoint(thing.position.x, thing.position.y + thing.heightMM, thing.position.z)
+                guard let low = scene.camera.project(thing.position, in: .approved),
+                    let high = scene.camera.project(top, in: .approved), low.depthMM < chest.depthMM
                 else { continue }
-                let half = Double(thing.spreadMM) * 836.6 / low.depthMM * 0.8
+                // 836.6 points to a millimetre, one millimetre from the camera.
+                let half = Double(thing.spreadMM) * 836.6 / low.depthMM
                 let covers = abs(low.x - chest.x) < half && chest.y < low.y && chest.y > high.y
                 #expect(!covers, "\(thing.id) from \(place)")
             }
         }
-        #expect(veiled > 0)
+        #expect(gates > 0, "no gate was walked through")
     }
 
     @Test("A stop shows what the player has done there")
@@ -282,7 +294,7 @@ struct WorldSceneTests {
         for spot in Self.lowlands.wayside.staged where spot.kind == .cairn || spot.kind == .yield {
             let column = Self.lowlands.surface.terrain.column(
                 x: spot.position.x, z: spot.position.z, noise: Self.lowlands.surface.noise)
-            #expect(abs(column.across) >= Double(spot.radiusMM) + 550, "\(spot.id)")
+            #expect(WorldSurface.fromMiddle(column) >= Double(spot.radiusMM) + 600, "\(spot.id)")
         }
     }
 

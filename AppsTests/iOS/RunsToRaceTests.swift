@@ -206,6 +206,9 @@ struct RunsToRaceTests {
         let mine = RunsToRace.switches(in: defaults, scope: "me")
         #expect(told == 3 && mine?.medals(.running) == [.gold, .silver] && mine?.medals(.rowing) == [.bronze])
         #expect(RunsToRace.switches(in: defaults, scope: "somebody else")?.medals(.running).isEmpty == true)
+        // Of any kind of outing, and at the same moment: the Watch has to know which was last.
+        open(.rowing, as: "me").set(medals: [])
+        #expect(RunsToRace.switches(in: defaults, scope: "me")?.isNewer(than: mine) == true && mine?.revision != nil)
 
         let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false, loadsStoredValues: false, bundledCredentials: { _ in nil },
                                           phoneProfileWriter: { _ in 0 })

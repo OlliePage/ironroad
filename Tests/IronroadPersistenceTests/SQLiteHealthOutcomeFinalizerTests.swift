@@ -66,12 +66,14 @@ struct SQLiteHealthOutcomeFinalizerTests {
         finalizer.deliveryCreationEnabled = true
         let now = occurredAt.addingTimeInterval(30), result = try await walk(database, xp: 600, receivedAt: now, finalizer: finalizer)
         let level = LevelCurve.level(forXP: 600)
+        #expect(result.presentation.title == "Levels up and down", "Endurance rose, and Power with it")
         #expect(result.presentation.category == .levelUp && result.presentation.body.contains(" Chest fell from level 2 to 1."))
         // It was midnight, and quiet hours hold them until the morning.
         let sent = try await SQLiteProgressionNotificationOutbox(database: database)
             .claimDue(at: now.addingTimeInterval(36_000), limit: 20, leaseTTL: 30)
         #expect(Set(sent.map(\.platform)) == [.ios, .watchos])
         #expect(sent.contains { $0.presentation.body == "Your Endurance level is now \(level). Chest fell from level 2 to 1." })
+        #expect(sent.allSatisfy { $0.presentation.title == "Levels up and down" })
         #expect(sent.allSatisfy { $0.levelUpNotification != nil && $0.presentation.body.hasSuffix(". Chest fell from level 2 to 1.") })
     }
 

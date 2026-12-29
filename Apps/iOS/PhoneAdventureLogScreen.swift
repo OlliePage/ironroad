@@ -34,6 +34,7 @@ struct PhoneAdventureLogScreen: View {
     private let isActive: Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(LiveWorkoutStore.self) private var liveWorkout: LiveWorkoutStore?
+    @Environment(PhoneBestiaryStore.self) private var bestiary: PhoneBestiaryStore?
     @State private var isMounted = false
     @State private var managedRefreshTask: Task<Void, Never>?
     /// What is open. The shell shares it with the iPad's page, so a window
@@ -119,6 +120,9 @@ struct PhoneAdventureLogScreen: View {
                         List {
                             if place.tab == .workouts {
                                 UnsentWorkoutRows(logged: viewModel.workouts, insets: EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
+                                    .listRowBackground(Color.clear)
+                                    .listRowSeparator(.hidden)
+                                WaitingWorkoutRows(waiting: viewModel.waiting, insets: EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
                                     .listRowBackground(Color.clear)
                                     .listRowSeparator(.hidden)
                                 content
@@ -249,7 +253,8 @@ struct PhoneAdventureLogScreen: View {
     private func refreshCollections() async {
         async let petRefresh: Void? = pets?.refresh()
         async let itemRefresh: Void? = itemLog?.refresh()
-        _ = await (petRefresh, itemRefresh)
+        async let bestiaryRefresh: Void? = bestiary?.refresh()
+        _ = await (petRefresh, itemRefresh, bestiaryRefresh)
     }
 
     @ViewBuilder
@@ -273,7 +278,7 @@ struct PhoneAdventureLogScreen: View {
             ) {
                 _ = beginRefresh()
             }
-        } else if viewModel.workouts.isEmpty, liveWorkout?.unsent.isEmpty != false {
+        } else if viewModel.workouts.isEmpty, viewModel.waiting.isEmpty, liveWorkout?.unsent.isEmpty != false {
             PhoneLogMessagePanel(
                 title: "NO WORKOUTS YET",
                 message: "Complete a workout and it will appear here.",
@@ -626,7 +631,7 @@ struct PhoneWorkoutRow: View {
 
             PhoneWorkoutXPContext(debit: workout.recoveryEnergyDebit,
                                   outcome: workout.recoveryEnergyXP, bonuses: workout.bonuses,
-                                  drinks: workout.drinks)
+                                  drinks: workout.drinks, workoutID: workout.id)
 
             // Ollie, 10 Oct 2026: replay adjustment lines never show on a
             // row; the workout detail keeps them inside a fold.
@@ -813,7 +818,7 @@ struct PhoneWorkoutDetailScreen: View {
             PhoneWorkoutXPContext(debit: detail.recoveryEnergyDebit ?? summary.recoveryEnergyDebit,
                                   outcome: detail.recoveryEnergyXP ?? summary.recoveryEnergyXP,
                                   bonuses: detail.bonuses,
-                                  drinks: detail.drinks ?? summary.drinks)
+                                  drinks: detail.drinks ?? summary.drinks, workoutID: detail.id)
 
             if detail.sourceRemoved == true {
                 Text(detail.detailMessage ?? "This entry was removed. Its original result is preserved here.")
@@ -1015,11 +1020,14 @@ struct PhoneWorkoutXPContext: View {
     let outcome: RecoveryEnergyXPOutcomePayload?
     var bonuses: [SessionBonus] = []
     var drinks: [WorkoutDrinkPayload]? = nil
+    /// Whose Whetstone lines to show, read apart from the workout.
+    var workoutID: String? = nil
     @Environment(\.logLook) private var look
 
     var body: some View {
         ForEach(bonuses) { PhoneBonusWeekendReceiptLine(bonus: $0) }
         ForEach(drinks ?? [], id: \.itemID) { PhoneWorkoutDrinkLine(drink: $0) }
+        if let workoutID { PhoneWhetstonePayments(workoutID: workoutID) }
         if hasReceipt { receipt }
     }
 

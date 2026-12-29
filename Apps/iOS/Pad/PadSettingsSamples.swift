@@ -28,6 +28,7 @@ final class PadSettingsSamples {
     private let decay: PhoneDecayPauseStore
     private let fading: PhoneFadingSpeedStore
     private let hevy: PhoneHevySwitchStore
+    private let hevyConnection: PhoneHevyConnectionStore
     private let sleep: RecoveryEnergyStore
     private let sync: PhoneWorkoutSyncStatusViewModel
     private var hasStarted = false
@@ -49,6 +50,7 @@ final class PadSettingsSamples {
         decay = PhoneDecayPauseStore(settings: settings, cache: .decayPause(rootURL: folder), clientProvider: { server })
         fading = PhoneFadingSpeedStore(settings: settings, cache: .fadingSpeed(rootURL: folder), clientProvider: { server })
         hevy = PhoneHevySwitchStore(settings: settings, cache: .workoutSources(rootURL: folder), clientProvider: { server })
+        hevyConnection = PhoneHevyConnectionStore(settings: settings, clientProvider: { server })
         sleep = .preview(snapshot: RecoveryEnergyPreviewFixtures.moonRestoration)
         sync = PhoneWorkoutSyncStatusViewModel(settings: settings, cache: .syncStatus(rootURL: folder), request: { _, _ in
             WorkoutSyncPayload(configured: true, connectedAt: moment.addingTimeInterval(-90 * 86_400),
@@ -67,7 +69,7 @@ final class PadSettingsSamples {
                        },
                        onClose: {}, onConnected: screen.onConnected, form: form, cardioStore: cardio, prayerStore: prayer,
                        decayPauseStore: decay, fadingSpeedStore: fading, lockScreenPanel: screen.lockScreenPanel,
-                       nearbyHeart: TrainFixture.nearbyHeart, hevySwitch: hevy,
+                       nearbyHeart: TrainFixture.nearbyHeart, hevySwitch: hevy, hevyConnection: hevyConnection,
                        workoutHistory: screen.workoutHistory, logsHere: screen.logsHere, friends: screen.friends)
     }
 
@@ -151,12 +153,13 @@ private final class SampleHealth: CardioHealthReading, MindfulHealthReading, Bod
     }
 }
 
-private actor SampleServer: BodyMassAPI, DecayPauseAPI, FadingSpeedAPI, WorkoutSourcesAPI {
+private actor SampleServer: BodyMassAPI, DecayPauseAPI, FadingSpeedAPI, WorkoutSourcesAPI, HevyConnectionAPI {
     struct Closed: Error {}
     let moment: Date
     private var pausedAt: Date?
     private var fadingSpeed = SkillDecay.Speed.initial
     private var hevy = WorkoutSourcesPayload.Hevy(isOn: true, changedAt: nil)
+    private var hevyKey = HevyConnectionPayload(state: .notConnected)
 
     init(moment: Date) {
         self.moment = moment
@@ -180,6 +183,16 @@ private actor SampleServer: BodyMassAPI, DecayPauseAPI, FadingSpeedAPI, WorkoutS
     func setHevy(isOn: Bool) async throws -> WorkoutSourcesPayload {
         hevy = .init(isOn: isOn, changedAt: Date())
         return .init(hevy: hevy)
+    }
+
+    func hevyConnection() async throws -> HevyConnectionPayload { hevyKey }
+    func connectHevy(key: String) async throws -> HevyConnectionPayload {
+        hevyKey = .init(state: .connected, connectedAt: Date())
+        return hevyKey
+    }
+    func disconnectHevy() async throws -> HevyConnectionPayload {
+        hevyKey = .init(state: .notConnected)
+        return hevyKey
     }
 
     func state() async throws -> DecayPauseStatePayload { pause }

@@ -25,8 +25,7 @@ public struct FirstRunFacts: Sendable, Equatable {
     /// No weight is recorded yet. Lifts are scored against it, so a first
     /// session waits for one.
     public var needsWeight: Bool
-    /// A player may give Ironroad a Hevy key. Held until Apple has said whether
-    /// Hevy counts as a social network (review guideline 5.1.1(v)).
+    /// The server takes a player's own Hevy key and has none that works.
     public var offersHevy: Bool
     /// Lifts reach Ironroad for this player, so a level-up alert has something
     /// to say.
@@ -66,10 +65,14 @@ public struct FirstRunFlow: Sendable, Equatable {
     public var isFinished: Bool { ending != nil }
     /// Settings plays only the four screens that show the game.
     public let isTourOnly: Bool
+    /// Somebody who has played before, on a device that knows nothing of them.
+    /// They are asked for what only the device keeps, which is Apple's permissions.
+    public let isReturning: Bool
 
-    public init(startingAt step: FirstRunStep = .gate, isTourOnly: Bool = false) {
+    public init(startingAt step: FirstRunStep = .gate, isTourOnly: Bool = false, isReturning: Bool = false) {
         self.step = step
         self.isTourOnly = isTourOnly
+        self.isReturning = isReturning
     }
 
     /// The current screen is done with.
@@ -145,11 +148,11 @@ public struct FirstRunFlow: Sendable, Equatable {
     }
 
     private mutating func leaveHealth(_ facts: FirstRunFacts) {
-        if facts.liftsCount, facts.alertsUndecided { step = .alerts } else { leaveAlerts(facts) }
+        if facts.liftsCount || isReturning, facts.alertsUndecided { step = .alerts } else { leaveAlerts(facts) }
     }
 
     private mutating func leaveAlerts(_ facts: FirstRunFacts) {
-        if facts.hasSession { step = .firstSession } else { finish() }
+        if facts.hasSession, !isReturning { step = .firstSession } else { finish() }
     }
 
     private mutating func finish() { ending = .game }
@@ -157,10 +160,16 @@ public struct FirstRunFlow: Sendable, Equatable {
 
 public enum FirstRunLaunchPolicy {
     public static let completedKey = "ironroad.firstRun.completedVersion"
+    /// Set while the player has still to be asked about alerts.
+    public static let alertsKey = "ironroad.firstRun.asksForAlerts"
     public static let currentVersion = 1
     /// Kept in place of a version once somebody else has signed in on a device
-    /// that was played on before: the welcome is new to them.
+    /// that was played on before, and from signing in on a new one until the
+    /// welcome is over: it is new to them, or not finished.
     public static let owedToNewPlayer = -1
+    /// The welcome ended in Connection, with nobody signed in: it comes back once
+    /// they are, or their name and weight would never be asked for.
+    public static let owedOnceSignedIn = -2
     public static let forceArgument = "--ironroad-first-run"
     private static let developmentPrefixes = ["--ironroad-", "--roadwarden-", "--pause-curtain"]
 
@@ -169,14 +178,24 @@ public enum FirstRunLaunchPolicy {
     /// anybody else is told so and taken to where a setup code goes.
     public static let isOpen = true
 
+    /// A test or a review, which asks for the screens it wants.
+    public static func isDevelopment(_ arguments: [String]) -> Bool {
+        arguments.contains { argument in developmentPrefixes.contains { argument.hasPrefix($0) } }
+    }
+
     public enum Decision: Equatable { case present, skip, markCompletedAndSkip }
 
     /// - Parameter isUnreadable: A connection was saved on this device and cannot be read just now.
-    public static func shouldPresent(completedVersion: Int, isConnected: Bool, isUnreadable: Bool = false,
+    /// - Parameter isSignedIn: Connected with Apple, and not with a setup code.
+    public static func shouldPresent(completedVersion: Int, isConnected: Bool, isSignedIn: Bool = false, isUnreadable: Bool = false,
                                      arguments: [String], isOpen: Bool = FirstRunLaunchPolicy.isOpen) -> Decision {
         if arguments.contains(forceArgument) { return .present }
-        if arguments.contains(where: { argument in developmentPrefixes.contains { argument.hasPrefix($0) } }) { return .skip }
+        if isDevelopment(arguments) { return .skip }
         if completedVersion >= currentVersion { return .skip }
+        if completedVersion == owedOnceSignedIn {
+            if isUnreadable || !isConnected { return .skip }
+            return isSignedIn && isOpen ? .present : .markCompletedAndSkip
+        }
         // Someone already playing when this version arrives never needed a
         // welcome; recording it keeps a later disconnect from springing one.
         if isConnected { return completedVersion == owedToNewPlayer && isOpen ? .present : .markCompletedAndSkip }

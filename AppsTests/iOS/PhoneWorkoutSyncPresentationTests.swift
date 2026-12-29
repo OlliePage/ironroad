@@ -40,7 +40,7 @@ final class PhoneWorkoutSyncPresentationTests: XCTestCase {
         await status.refresh()
         try await settle()
         let disconnected = try host.renderedText(test: self, name: "workout-source-not-configured")
-        XCTAssertTrue(disconnected.contains("connected to this server"), disconnected)
+        XCTAssertTrue(disconnected.contains("t connected."), disconnected)
         XCTAssertFalse(disconnected.contains("check complete") || disconnected.contains("import"), disconnected)
 
         await fixture.api.succeed(.init(configured: true))

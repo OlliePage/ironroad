@@ -36,11 +36,23 @@ func migrateDiaries(in db: Database) throws {
         """)
 }
 
+/// The ranks a player has ever reached, one row each, and when its page was
+/// seen. They decide no rank: that is read from the score, which is the sum of
+/// today's ticks and may fall. They are why a rank won back has no second page,
+/// and how the page knows that a rank was lost.
+func migrateAchievementRanks(in db: Database) throws {
+    try db.execute(sql: """
+        CREATE TABLE achievement_rank (
+            user_id TEXT NOT NULL, rank INTEGER NOT NULL CHECK (rank >= 1), reached_at REAL NOT NULL, seen_at REAL,
+            PRIMARY KEY (user_id, rank));
+        """)
+}
+
 /// Diaries judge the immutable workout trace and the Health outings the
 /// phone has submitted live, on every call — nothing is locked in
-/// (`DiaryBook.swift`, spec §3). The three genuinely stateful tables are
-/// strikes, remembered notice evidence and claims; a claim, once stored, is
-/// kept forever exactly as before.
+/// (`DiaryBook.swift`, spec §3). The four genuinely stateful tables are
+/// strikes, remembered notice evidence, claims and the ranks already shown; a
+/// claim, once stored, is kept forever.
 public struct SQLiteDiaryStore: DiaryStore {
     private let database: IronroadDatabase
     private let bodyMass: SQLiteBodyMassProvider
@@ -92,6 +104,12 @@ public struct SQLiteDiaryStore: DiaryStore {
             var duplicates = 0
             var conflicts: [String] = []
             for outing in submission.outings {
+                let session = EndedSession(kind: outing.kind.session, endedAt: outing.endedAt.timeIntervalSince1970)
+                if try isLeftOut(outing.id, session: session, kind: .healthWorkouts, in: db, for: user),
+                   try !isRecordedHere(outing, in: db, for: user) {
+                    duplicates += 1
+                    continue
+                }
                 let canonical = String(decoding: try APIJSONCoding.encode(outing), as: UTF8.self)
                 if let existing = try Row.fetchOne(db, sql: """
                     SELECT payload_json FROM diary_outing WHERE user_id = ? AND outing_id = ?
@@ -143,7 +161,14 @@ public struct SQLiteDiaryStore: DiaryStore {
                 UPDATE diary_notice SET seen_at = ?
                 WHERE user_id = ? AND seen_at IS NULL AND task_id IN (\(placeholders))
                 """, arguments: arguments)
-            return DiaryAcknowledgementReceipt(acknowledged: db.changesCount)
+            var acknowledged = db.changesCount
+            // Only the highest new rank has a page, so it answers for those below it.
+            if let rank = request.taskIDs.compactMap(AchievementScore.rank(noticeID:)).max() {
+                try db.execute(sql: "UPDATE achievement_rank SET seen_at = ? WHERE user_id = ? AND seen_at IS NULL AND rank <= ?",
+                               arguments: [date.timeIntervalSince1970, user.rawValue, rank])
+                acknowledged += db.changesCount
+            }
+            return DiaryAcknowledgementReceipt(acknowledged: acknowledged)
         }
     }
 
@@ -328,13 +353,33 @@ public struct SQLiteDiaryStore: DiaryStore {
             evidenceSince: evidenceSince, library: library,
             guides: DiaryGuides.guides(tasks: snapshot.catalogue.tasks, standings: standings, evidence: evidence,
                                        library: library, rules: rules))
+        let score = try achievementScore(of: payload.diaries, in: db, for: user, at: date)
         // Catalogue order for free: `standings` follows `snapshot.catalogue
         // .tasks`, and `noticeUpdates` maps over `standings` preserving
         // order, so `updates` already is catalogue order.
         let newlyCompleted = updates
             .filter { $0.noticedAt == date && $0.taskID != forcedSeenTaskID }
             .map(\.taskID)
-        return Materialised(payload: payload, standings: standings, newlyCompleted: newlyCompleted)
+        return Materialised(payload: payload.scoring(score), standings: standings, newlyCompleted: newlyCompleted)
+    }
+
+    /// The points of today's ticks, and the rank they reach.
+    private func achievementScore(of diaries: [DiaryPayload], in db: Database, for user: UserID,
+                                  at date: Date) throws -> AchievementScorePayload {
+        let points = AchievementScore.points(in: diaries)
+        let earned = AchievementScore.rank(at: points)
+        let stored = try Row.fetchOne(db, sql: """
+            SELECT rank, seen_at FROM achievement_rank WHERE user_id = ? ORDER BY rank DESC LIMIT 1
+            """, arguments: [user.rawValue])
+        var reached: Int = stored?["rank"] ?? 0
+        var isNew = stored.map { ($0["seen_at"] as Double?) == nil } ?? false
+        while reached < earned {
+            reached += 1
+            isNew = true
+            try db.execute(sql: "INSERT INTO achievement_rank (user_id, rank, reached_at) VALUES (?, ?, ?)",
+                           arguments: [user.rawValue, reached, date.timeIntervalSince1970])
+        }
+        return AchievementScore.payload(points: points, reached: reached, isNew: isNew)
     }
 
     /// The immutable Hevy trace, the Health outings the phone has submitted

@@ -8,8 +8,9 @@ import Foundation
 /// lands in a new one. All of these are calibration except
 /// `damageFromWeaponSkills` (the mechanic v3 changes),
 /// `fleeIsEnduranceGamble` (the mechanic v4 changes),
-/// `hitPointsFromLiftingAndMass` (the mechanic v5 changes) and
-/// `prayersAreCards` (the mechanic v6 changes).
+/// `hitPointsFromLiftingAndMass` (the mechanic v5 changes),
+/// `prayersAreCards` (the mechanic v6 changes) and the three under
+/// "How hard a fight is" (the mechanics v7 changes).
 public struct CombatRules: Sendable, Equatable {
     public let schemaVersion: Int
     /// Decision 18. When true, each attack reads the snapshot's
@@ -114,6 +115,16 @@ public struct CombatRules: Sendable, Equatable {
     /// At and above this prayer level a fourth item is always kept on death.
     public let protectItemPrayerLevel: Int
 
+    // How hard a fight is (docs/product/2026-12-29-how-hard-a-fight-is.md).
+    /// The most levels a creature can stand below the traveller it meets, who
+    /// it is raised to otherwise (`CreatureStrength`). Nil leaves every
+    /// creature as the registry has it, whoever comes.
+    public let creatureLevelsBelowTraveller: Int?
+    /// A creature's heavy move cannot miss: it is answered or it is taken.
+    public let heavyMoveAlwaysLands: Bool
+    /// How often Stone Skin can be played in one fight. Nil is no limit.
+    public let stoneSkinsPerFight: Int?
+
     // Death.
     public let keptItemsOnDeath: Int
     public let protectItemBonus: Int
@@ -184,6 +195,9 @@ public struct CombatRules: Sendable, Equatable {
         redemptionThresholdPercent: Int = 25,
         redemptionHealPercent: Int = 50,
         protectItemPrayerLevel: Int = 30,
+        creatureLevelsBelowTraveller: Int? = nil,
+        heavyMoveAlwaysLands: Bool = false,
+        stoneSkinsPerFight: Int? = nil,
         keptItemsOnDeath: Int = 3,
         protectItemBonus: Int = 1,
         pileRotIntervalDays: Int = 3,
@@ -226,6 +240,7 @@ public struct CombatRules: Sendable, Equatable {
         precondition(buffDurationTurns > 0)
         precondition(0 < redemptionThresholdPercent && redemptionThresholdPercent < 100)
         precondition(0 < redemptionHealPercent && redemptionHealPercent <= 100)
+        precondition((creatureLevelsBelowTraveller ?? 0) >= 0 && (stoneSkinsPerFight ?? 0) >= 0)
         precondition(keptItemsOnDeath >= 0 && protectItemBonus >= 0 && pileRotIntervalDays > 0)
         precondition(killedRepeatedlyThreshold >= 1)
 
@@ -286,6 +301,9 @@ public struct CombatRules: Sendable, Equatable {
         self.redemptionThresholdPercent = redemptionThresholdPercent
         self.redemptionHealPercent = redemptionHealPercent
         self.protectItemPrayerLevel = protectItemPrayerLevel
+        self.creatureLevelsBelowTraveller = creatureLevelsBelowTraveller
+        self.heavyMoveAlwaysLands = heavyMoveAlwaysLands
+        self.stoneSkinsPerFight = stoneSkinsPerFight
         self.keptItemsOnDeath = keptItemsOnDeath
         self.protectItemBonus = protectItemBonus
         self.pileRotIntervalDays = pileRotIntervalDays
@@ -354,6 +372,27 @@ public struct CombatRules: Sendable, Equatable {
         hitPointsFromLiftingAndMass: true,
         prayersAreCards: true
     )
+    /// v6 made hard (qa-fights-hard): creatures rise with the traveller, a
+    /// heavy move always lands, and Stone Skin works once a fight. Its
+    /// creatures are `CreatureStrength`'s tables. Not frozen yet, because no
+    /// fight has been opened under it: its numbers are a first guess until
+    /// `FightDifficultyTests` has passed, and it becomes `default`, and
+    /// frozen, only then.
+    public static let v7 = CombatRules(
+        schemaVersion: 7,
+        damageFromWeaponSkills: true,
+        escapePerPointPercent: 1,
+        minimumEscapePercent: 15,
+        maximumEscapePercent: 90,
+        fleeIsEnduranceGamble: true,
+        fleeUnlockEnduranceLevel: 50,
+        fleeStaminaCost: 5,
+        hitPointsFromLiftingAndMass: true,
+        prayersAreCards: true,
+        creatureLevelsBelowTraveller: 5,
+        heavyMoveAlwaysLands: true,
+        stoneSkinsPerFight: 1
+    )
     /// The rules a new fight opens under, for a client that can play them.
     public static let `default` = v6
     /// What every phone built before v3 could play: those phones name no
@@ -374,6 +413,7 @@ public struct CombatRules: Sendable, Equatable {
         case v4.schemaVersion: v4
         case v5.schemaVersion: v5
         case v6.schemaVersion: v6
+        case v7.schemaVersion: v7
         default: nil
         }
     }

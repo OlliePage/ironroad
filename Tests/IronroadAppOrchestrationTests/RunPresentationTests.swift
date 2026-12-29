@@ -559,6 +559,13 @@ struct RunPresentationTests {
         #expect(KineticCard(receipt, isForged: false)?.words == "900 / 4,000 XP")
     }
 
+    @Test("What is carried agrees with the XP above it, and is never a whole Kinetic that was not made",
+          arguments: [(465.6, "466", "466 / 4,000 XP"), (465.4, "465", "465 / 4,000 XP"), (3_999.7, "4,000", "3,999 / 4,000 XP")])
+    func carriedAsTheTotal(xp: Double, total: String, words: String) throws {
+        let receipt = try Kinetics.forge(xp: xp, bankedUnits: 0), card = try #require(KineticCard(receipt, isForged: true))
+        #expect(XPFormat.whole(xp) == total && card.words == words && !card.hasForged)
+    }
+
     @Test("No receipt gives no card")
     func noReceipt() {
         #expect(KineticCard(nil, isForged: false) == nil)

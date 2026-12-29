@@ -5,7 +5,7 @@
 # fail. Each of these needs commissioned art, approval and a native export
 # first; the app draws the bronze box for them meanwhile.
 
-# Weapons, armour, food and potions from the fight drop table.
+# Weapons and armour from the fight drop table.
 moor_cudgel
 rusted_dirk
 pitch_torch
@@ -20,27 +20,45 @@ ash_king_brand
 chain_hauberk
 chain_coif
 chain_leggings
-bread
-stew
-pie
-strength_draught
-hawkeye_tonic
-stoneskin_draught
 
-# Capes, scarves and rewards from the diaries and visitors.
-tattered_cape
-knurled_tabard
-twinbell_bracers
-chalked_cape
-mile_eaters_leggings
-summit_hood
-tidewater_amulet
-lotus_band
-llama_wool_scarf
-stoker_gauntlets
-quarryman_ring
-ironbelly_sash
-willow_wreath
+# The equipment ladder's own (it-equipment-ladder, 29 December 2026): Ollie's
+# list of September 2026, in the game by its rules and still without a picture.
+# it-ladder-pictures owes them.
+sandbag_cosh
+chalked_hatchet
+skipping_rope_lash
+hex_bar_halberd
+larch_caber
+wheelwrights_axle
+star_iron_barbell
+lodestone_barbell
+linen_vest
+hobnailed_boots
+linen_wrist_wraps
+bumper_plate_buckler
+iron_plate_targe
+basalt_tower_shield
+heather_kilt
+belted_plaid
+gilded_laurel
+mug_of_raw_eggs
+bowl_of_porridge
+kipper
+roast_hen_and_barley
+fell_haggis
+oxblood_draught
+bent_collar_clip
+frayed_skipping_rope
+cracked_iron_plate
+sweat_stained_towel
+odd_glove
+empty_shaker_flask
+bog_iron_lump
+wolf_chewed_boot
+drowned_hymnal
+# The Whetstone (it-charged-items). Its picture is described in
+# docs/superpowers/plans/2026-12-22-next-features/whetstone.md.
+whetstone
 
 # Coins are retired as an item (it-coins-removed): the bag draws the
 # Kinetics pouch for currency, so no coin picture is owed.

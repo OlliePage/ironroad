@@ -20,15 +20,21 @@ public enum CelebrationSize: Sendable, CaseIterable, Comparable {
     }
 
     /// A lamp that has been rubbed: as large as the lamp, or as the level it gave if that is larger.
-    /// Nil for something that is not a lamp.
+    /// A level climbed back to adds nothing. Nil for something that is not a lamp.
     public static func forRub(_ response: LampSpendResponse) -> CelebrationSize? {
         guard let grade = LampGrade(itemID: ItemID(rawValue: response.itemID)) else { return nil }
-        guard response.levelAfter > response.levelBefore else { return forLamp(grade) }
+        guard response.levelAfter > max(response.levelBefore, response.bestLevelBefore ?? 0) else { return forLamp(grade) }
         return max(forLamp(grade), forLevel(response.levelAfter))
     }
 }
 
 public enum CelebrationHaptics {
+    /// A level lost: one dull blow with no edge to it, and what is left of it going down.
+    public static let levelLost: [DiaryCelebrationHapticBeat] = [
+        .init(atMS: 0, intensity: 1, sharpness: 0),
+        .init(atMS: 40, intensity: 0.45, sharpness: 0, kind: .continuous(durationMS: 380)),
+    ]
+
     public static func beats(for size: CelebrationSize) -> [DiaryCelebrationHapticBeat] {
         switch size {
         case .small:

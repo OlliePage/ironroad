@@ -35,7 +35,7 @@ public struct WorkoutOutcomeEnergyXP: Codable, Sendable, Equatable {
 public struct WorkoutOutcomeSkillAward: Codable, Sendable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case skill, xpAwarded, totalXPBefore, totalXPAfter, levelBefore, levelAfter
-        case muscleMemoryBonusXP
+        case muscleMemoryBonusXP, bestLevelBefore
     }
 
     public let skill: Skill
@@ -52,6 +52,13 @@ public struct WorkoutOutcomeSkillAward: Codable, Sendable, Equatable {
     /// this field existed still decodes (as zero, i.e. no tag), and an old
     /// phone build simply ignores the extra key on a new payload.
     public let muscleMemoryBonusXP: Double
+    /// The best this skill had been before the workout. Nil on a receipt from
+    /// before it was kept, and where no level was gained. Additive as above.
+    public let bestLevelBefore: Int?
+
+    /// A level that was held once, lost and climbed back to. "Level up!" is
+    /// only for a level never held before.
+    public var isRegained: Bool { levelAfter > levelBefore && levelAfter <= (bestLevelBefore ?? levelBefore) }
 
     public init(
         skill: Skill,
@@ -60,7 +67,8 @@ public struct WorkoutOutcomeSkillAward: Codable, Sendable, Equatable {
         totalXPAfter: Double,
         levelBefore: Int,
         levelAfter: Int,
-        muscleMemoryBonusXP: Double = 0
+        muscleMemoryBonusXP: Double = 0,
+        bestLevelBefore: Int? = nil
     ) {
         self.skill = skill
         self.xpAwarded = xpAwarded
@@ -69,6 +77,7 @@ public struct WorkoutOutcomeSkillAward: Codable, Sendable, Equatable {
         self.levelBefore = levelBefore
         self.levelAfter = levelAfter
         self.muscleMemoryBonusXP = muscleMemoryBonusXP
+        self.bestLevelBefore = bestLevelBefore
     }
 
     public init(from decoder: Decoder) throws {
@@ -80,6 +89,7 @@ public struct WorkoutOutcomeSkillAward: Codable, Sendable, Equatable {
         levelBefore = try container.decode(Int.self, forKey: .levelBefore)
         levelAfter = try container.decode(Int.self, forKey: .levelAfter)
         muscleMemoryBonusXP = try container.decodeIfPresent(Double.self, forKey: .muscleMemoryBonusXP) ?? 0
+        bestLevelBefore = try container.decodeIfPresent(Int.self, forKey: .bestLevelBefore)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -91,6 +101,7 @@ public struct WorkoutOutcomeSkillAward: Codable, Sendable, Equatable {
         try container.encode(levelBefore, forKey: .levelBefore)
         try container.encode(levelAfter, forKey: .levelAfter)
         try container.encode(muscleMemoryBonusXP, forKey: .muscleMemoryBonusXP)
+        try container.encodeIfPresent(bestLevelBefore, forKey: .bestLevelBefore)
     }
 }
 
@@ -226,6 +237,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         case seenAt
         case kinetics
         case petWins
+        case brokenGear
     }
 
     public let schemaVersion: Int
@@ -252,6 +264,8 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
     /// Accepted permanent pet rows for this exact source workout, terminal only.
     /// Empty for legacy payloads; carries evidence, never a fresh reward roll.
     public let petWins: [Skill]
+    /// The gear this workout wore to 0, now off the body (`GearWear`).
+    public let brokenGear: [ItemID]
 
     public init(
         schemaVersion: Int = 1,
@@ -274,7 +288,8 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         kinetics: KineticsForgeReceipt? = nil,
         bonusWeekend: BonusWeekend? = nil,
         comeback: Comeback? = nil,
-        petWins: [Skill] = []
+        petWins: [Skill] = [],
+        brokenGear: [ItemID] = []
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
@@ -297,6 +312,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         self.seenAt = seenAt
         self.kinetics = kinetics
         self.petWins = petWins
+        self.brokenGear = brokenGear
     }
 
     @discardableResult
@@ -308,6 +324,8 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
     /// Leaves `bonusWeekend`, `comeback` and `petWins` out, for an installed
     /// app that refuses an outcome with a key it does not know.
     public static let omitExtrasFromEncoding = CodingUserInfoKey(rawValue: "ironroad.omitOutcomeExtras")!
+    /// Leaves `brokenGear` out, for one that knows those three and not this.
+    public static let omitBrokenGearFromEncoding = CodingUserInfoKey(rawValue: "ironroad.omitBrokenGear")!
 
     /// An activity that settled after its own XP had landed was stored with the
     /// same totals before and after, so its result claims no change and no
@@ -330,7 +348,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
                 skill: award.skill, xpAwarded: award.xpAwarded,
                 totalXPBefore: before, totalXPAfter: award.totalXPAfter,
                 levelBefore: LevelCurve.level(forXP: Int(before.rounded(.down))), levelAfter: award.levelAfter,
-                muscleMemoryBonusXP: award.muscleMemoryBonusXP
+                muscleMemoryBonusXP: award.muscleMemoryBonusXP, bestLevelBefore: award.bestLevelBefore
             )
         }
         let rows = progression.skills.map { row -> WorkoutOutcomeSkillProgression in
@@ -347,7 +365,8 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
             totalLevelBefore: rows.reduce(0) { $0 + $1.levelBefore }, totalLevelAfter: totalLevelAfter,
             skillAwards: awards, reward: reward, presentation: presentation, seenAt: seenAt,
             progression: WorkoutOutcomeProgressionSnapshot(asOf: progression.asOf, skills: rows),
-            kinetics: kinetics, bonusWeekend: bonusWeekend, comeback: comeback, petWins: petWins
+            kinetics: kinetics, bonusWeekend: bonusWeekend, comeback: comeback, petWins: petWins,
+            brokenGear: brokenGear
         )
         return (try? restored.validated()) ?? self
     }
@@ -375,6 +394,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         seenAt = try container.decodeIfPresent(Date.self, forKey: .seenAt)
         kinetics = try container.decodeIfPresent(KineticsForgeReceipt.self, forKey: .kinetics)
         petWins = try container.decodeIfPresent([Skill].self, forKey: .petWins) ?? []
+        brokenGear = try container.decodeIfPresent([ItemID].self, forKey: .brokenGear) ?? []
         try validateWorkoutOutcome(self)
     }
 
@@ -394,6 +414,9 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
             try container.encodeIfPresent(bonusWeekend, forKey: .bonusWeekend)
             try container.encodeIfPresent(comeback, forKey: .comeback)
             if !petWins.isEmpty { try container.encode(petWins, forKey: .petWins) }
+        }
+        if !brokenGear.isEmpty, encoder.userInfo[Self.omitBrokenGearFromEncoding] as? Bool != true {
+            try container.encode(brokenGear, forKey: .brokenGear)
         }
         try container.encode(totalXP, forKey: .totalXP)
         try container.encode(totalLevelBefore, forKey: .totalLevelBefore)

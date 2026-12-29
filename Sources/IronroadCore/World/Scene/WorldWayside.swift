@@ -29,12 +29,13 @@ struct WorldWayside: Sendable {
     /// On the stops' stages, and at the short cuts' gates.
     let staged: [Spot]
 
-    /// How far from the road's edge a landmark's near side stands.
-    private static let vergeMM = 700
+    /// How far from the road's edge a landmark's near side stands. Any further
+    /// and, where the road bends, one in fifteen never comes into the picture.
+    private static let vergeMM = 300
     /// Room for the traveller to walk by, from the middle of the road.
     private static let passingMM = 600
 
-    init(composer: WorldComposer, surface: WorldSurface, dwellers: [String: String]) throws {
+    init(composer: WorldComposer, surface: WorldSurface) throws {
         let noise = surface.noise
         func setDown(_ spot: Spot) -> Spot {
             var spot = spot
@@ -43,7 +44,7 @@ struct WorldWayside: Sendable {
             return spot
         }
         roadside = try Self.roadside(composer, surface, noise).map(setDown)
-        staged = Self.staged(composer, dwellers).map(setDown)
+        staged = Self.staged(composer, surface, noise).map(setDown)
     }
 
     // MARK: By the road
@@ -68,12 +69,18 @@ struct WorldWayside: Sendable {
 
                 var (x, z, uMM) = (prop.position.x, prop.position.z, prop.uMM)
                 if isLandmark, abs(uMM) >= 8_000 {
-                    let near = abs(uMM) - 8_000 + edgeMM + vergeMM + size.spreadMM
+                    // A fifth of the contract's own scatter, so they do not stand in a row.
+                    let near = (abs(uMM) - 8_000) / 5 + edgeMM + vergeMM + size.spreadMM
                     let (origin, left, _) = WorldRoad.frame(samples: leg.samples, arc: leg.arcTable, s: prop.sMM)
-                    let u = uMM < 0 ? -near : near
-                    let nearX = WorldMath.mm(Double(origin.x) + Double(u) * left.0)
-                    let nearZ = WorldMath.mm(Double(origin.z) + Double(u) * left.2)
-                    if isClear(x: nearX, z: nearZ, radiusMM: size.spreadMM) { (x, z, uMM) = (nearX, nearZ, u) }
+                    // On its own side, or across the road from there where another
+                    // road comes too close, as one does before it joins this one.
+                    for u in uMM < 0 ? [-near, near] : [near, -near] {
+                        let nearX = WorldMath.mm(Double(origin.x) + Double(u) * left.0)
+                        let nearZ = WorldMath.mm(Double(origin.z) + Double(u) * left.2)
+                        guard isClear(x: nearX, z: nearZ, radiusMM: size.spreadMM) else { continue }
+                        (x, z, uMM) = (nearX, nearZ, u)
+                        break
+                    }
                 }
                 guard isClear(x: x, z: z, radiusMM: prop.footprintMM) else { continue }
 
@@ -99,7 +106,9 @@ struct WorldWayside: Sendable {
 
     // MARK: On the stops' stages (§5)
 
-    private static func staged(_ composer: WorldComposer, _ dwellers: [String: String]) -> [Spot] {
+    private static func staged(
+        _ composer: WorldComposer, _ surface: WorldSurface, _ noise: WorldStreams
+    ) -> [Spot] {
         let bossArt = WorldRegistry.bosses.first { $0.id == composer.region.boss?.id }?.art
         var spots: [Spot] = []
         for node in composer.region.nodes {
@@ -110,13 +119,13 @@ struct WorldWayside: Sendable {
                     let size = WorldThingSize.of(kind)
                     let asset: String? = switch kind {
                     case .boss: bossArt
-                    case .monster, .yield: dwellers[node.id]
-                    case .trailStone: "trail_stone"
+                    case .monster: node.speciesID
+                    case .yield: node.gatherTableID
                     default: nil
                     }
                     var position = socket.position
                     if kind == .cairn || kind == .yield {
-                        stepAside(&position, from: frame, road, clearMM: passingMM + size.radiusMM)
+                        stepAside(&position, from: frame, road, clearMM: passingMM + size.radiusMM, surface, noise)
                     }
                     spots.append(Spot(
                         id: "\(owner)/\(name)", kind: kind, asset: asset ?? kind.rawValue, position: position,
@@ -131,19 +140,23 @@ struct WorldWayside: Sendable {
         return spots
     }
 
-    /// Moves a place across the road, away from its middle, until it is clear
-    /// of it. One in the very middle goes to the left.
+    /// Moves a place across the road, away from its middle, until the way on is
+    /// clear of it: the road may bend at the stop. One in the very middle goes
+    /// to the left.
     private static func stepAside(
-        _ position: inout WorldPoint, from frame: WorldVista.Frame, _ road: WorldFacing, clearMM: Int
+        _ position: inout WorldPoint, from frame: WorldVista.Frame, _ road: WorldFacing, clearMM: Int,
+        _ surface: WorldSurface, _ noise: WorldStreams
     ) {
         // The traveller's left, where +Z is ahead, is (tz, −tx).
         let (leftX, leftZ) = (Double(road.zE6) / 1_000_000, -Double(road.xE6) / 1_000_000)
         let u = Double(position.x - frame.position.x) * leftX + Double(position.z - frame.position.z) * leftZ
-        let short = Double(clearMM) - abs(u)
-        guard short > 0 else { return }
-        let move = u < -1 ? -short : short
-        position.x += WorldMath.mm(move * leftX)
-        position.z += WorldMath.mm(move * leftZ)
+        let step = u < -1 ? -100.0 : 100.0
+        for _ in 0..<40 {
+            let column = surface.terrain.column(x: position.x, z: position.z, noise: noise)
+            if WorldSurface.fromMiddle(column) >= Double(clearMM) { return }
+            position.x += WorldMath.mm(step * leftX)
+            position.z += WorldMath.mm(step * leftZ)
+        }
     }
 
     /// What goes on each of §5's places; nothing on the traveller's and the pet's.

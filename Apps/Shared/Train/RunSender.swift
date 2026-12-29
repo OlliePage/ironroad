@@ -114,7 +114,7 @@ final class RunSender {
                 let activityID = ActivityAwards.activityID(foundingRecordID: sent.submissionID)
                 services.willSend(run.body.runID, activityID)
                 do {
-                    let receipt = try await client.submitHealthActivity(body: bytes, planID: run.body.planID)
+                    let receipt = try await client.submitHealthActivity(body: bytes, planID: run.body.planID, isRecordedHere: true)
                     // Another copy of this run came first, and the result is under its name.
                     if receipt.activityID != activityID, receipt.linkState != .pending { services.willSend(run.body.runID, receipt.activityID) }
                     note(.submission, receipt.linkState == .pending ? .asked : receipt.duplicate ? .duplicate : .ok, of: run.body)

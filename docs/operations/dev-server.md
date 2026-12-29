@@ -155,6 +155,10 @@ after the clock has been moved on. The ten minutes a note lasts are real minutes
 Made-up people have no gym sessions of their own until each player has their own
 Hevy key (`pl-hevy-per-user`).
 
+`python3 tools/connection/reviewer_code.py` does the same for Apple's reviewer and
+puts a setup code for that player on the clipboard
+([A friend comes in](a-friend-comes-in.md#apples-review)).
+
 **Deploy this version before using the commands here.** The server's program from
 before 27 December 2026 does not know them and would try to start a second server.
 
@@ -182,6 +186,22 @@ across 9 skills, invisible until the clock moved 25 hours, then visible on
 - **Reach Hevy.** No key, and the build gate refuses one.
 - **Touch production.** Different app, different volume, different
   credentials. Nothing on this machine can write to the real ledger.
-- **Receive workouts on its own.** Until the forwarder lands
-  (`pl-dev-forwarder`), workouts arrive only by hand, through the
-  `/dev` routes above.
+- **Receive workouts on its own, unless production is told to copy them.** The
+  copying is built and off. Until it is switched on, workouts arrive only by
+  hand, through the `/dev` routes above.
+
+## Copies of real workouts
+
+With both of its settings on the live server, production sends each of the
+owner's Hevy workouts here once it has scored it: first the workout, then the
+same call Hevy makes. "Copy workouts to the dev server" in
+`docs/operations/production-runbook.md` says how to switch it on and off.
+
+- Only a workout that production scored is copied. One logged in Ironroad, one
+  that finished while Hevy was switched off, another player's, and a later
+  change to a workout are not.
+- A copy that fails is not sent again. Production logs `Could not forward a
+  workout to the dev server` and carries on. Send that one by hand.
+- The exercise library is not copied. Give this server the exercises first (the
+  first call under "Driving it by hand"), or a copy will not score as the
+  original did.

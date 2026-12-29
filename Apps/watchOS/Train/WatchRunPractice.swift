@@ -67,6 +67,7 @@ final class WatchRunServer {
         case ("POST", "diaries", "outings"):
             outings.append(body)
             if let outing { return (outing, Data(#"{"recorded":1,"duplicates":0,"conflicts":[],"newlyCompleted":[]}"#.utf8)) }
+            // This server has no diaries. A 503 without that word means it is away, and then the outing waits (`RunSender`).
             return (503, Data(#"{"error":{"code":"diaries_unavailable","message":"No."}}"#.utf8))
         case ("GET", "workouts", _):
             // The Log's entries are sent with plain dates.

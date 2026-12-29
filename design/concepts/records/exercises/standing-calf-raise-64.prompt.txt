@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Standing Calf Raise, Hevy template 06745E58
+status: in the app (AD-056)
+prompt: The legs and block of the Smith machine calf raise, under the upper body of the dumbbell shrug with empty hands.

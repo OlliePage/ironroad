@@ -169,7 +169,7 @@ struct XPForecastSecondPlayerTests {
         }
         #expect(try await refresh(for: .owner).problem == nil)
         let theirs = try await refresh(for: friend)
-        #expect(theirs.problem == .unavailable)
+        #expect(theirs.problem == nil, "they have no Hevy, so nothing failed")
         #expect(!String(decoding: try APIJSONCoding.encode(theirs), as: UTF8.self).contains("Push A"))
         #expect(await source.reads == 1)
         #expect(try await database.writer.read {
@@ -245,6 +245,19 @@ private func drinkAShake(_ database: IronroadDatabase) async throws {
     let result = try await SQLiteItemDrinkStore(database: database)
         .drink(ItemDrinkRequest(requestID: UUID().uuidString, itemID: "creatine_shake"), at: now, for: .owner)
     guard case .drunk = result else { Issue.record("Drink refused: \(result)"); return }
+}
+
+/// Uses a Whetstone on Chest from the bag, as the phone does, and leaves `left` in it.
+private func useAWhetstone(_ database: IronroadDatabase, leaving left: Double) async throws {
+    let store = SQLiteWhetstoneStore(database: database)
+    try await store.configure(enabled: true, at: now)
+    try await database.writer.write { try bagAdjust($0, item: Whetstone.itemID, by: 1, at: now, for: .owner) }
+    let request = WhetstoneUseRequest(requestID: "whetstone-" + UUID().uuidString.lowercased(), skill: .chest)
+    let result = try await store.use(request, at: now, for: .owner)
+    guard case .used = result else { Issue.record("Whetstone refused: \(result)"); return }
+    try await database.writer.write {
+        try $0.execute(sql: "UPDATE whetstone_use SET charge = 1000000, remaining = ?", arguments: [left])
+    }
 }
 
 /// What one session was paid, muscle memory included.
@@ -402,6 +415,42 @@ struct XPForecastServiceTests {
         // Spent, so nothing planned after it is boosted.
         #expect(try await mixing.forecast(from: days(3), to: days(12), timeZone: london, energy: .normal, for: .owner)
             .sessions.allSatisfy { $0.scoringContext?.drinkMultiplier == nil })
+    }
+
+    @Test("A plan counts what a Whetstone at work will add, and so does the day once it is done")
+    func whetstoneParityWithIngest() async throws {
+        let database = try await seededDatabase()
+        let source = LibrarySource(routines: [routine("push", title: "Push A", template: "BENCH", weight: 80)])
+        let forecast = service(database, source: source)
+        _ = try await forecast.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: london, energy: nil, for: .owner)
+        let planned = [days(1), days(3)]
+        for date in planned { _ = try await forecast.createPlan(.init(routineID: "push", plannedAt: date, timeZone: london), for: .owner) }
+        func fortnight(_ forecast: XPForecastService) async throws -> XPForecastPayload {
+            try await forecast.forecast(from: days(-2), to: days(12), timeZone: london, energy: .normal, for: .owner)
+        }
+        let normal = try await fortnight(forecast).sessions
+        let chest = try #require(normal.first?.skills.first { $0.skill == Skill.chest.rawValue }?.xp)
+        // Enough for the first session and part of the second.
+        try await useAWhetstone(database, leaving: chest * 1.5)
+        let paid = try await fortnight(forecast).sessions
+        try #require(normal.count == 2 && paid.count == 2)
+        #expect(abs(paid[0].xp - normal[0].xp - chest) < 1e-6)
+        #expect(paid[0].assumptions == normal[0].assumptions + [Whetstone.forecastMessage(chest)])
+        #expect(paid[0].exercises == normal[0].exercises && paid[0].kineticsForged == normal[0].kineticsForged)
+
+        for (index, date) in planned.enumerated() {
+            let id = "real-\(index)"
+            try await score(database, workout(id, template: "BENCH", weight: 80, at: date, reps: 8), at: date)
+            let added = try await database.writer.read { db in
+                try Double.fetchOne(db, sql: "SELECT SUM(xp) FROM xp_event WHERE kind = 'granted' AND workout_id LIKE ?",
+                                    arguments: ["whetstone:%:\(id)"]) ?? 0
+            }
+            let credited = try await creditedXP(id, database)
+            #expect(added > 0 && abs(paid[index].xp - credited - added) < 1e-6, "session \(index)")
+        }
+        let done = try await fortnight(service(database, source: source, clock: TestClock(days(4)))).actualDays.suffix(2)
+        try #require(done.count == 2)
+        for (day, session) in zip(done, paid) { #expect(abs(day.xp - session.xp) < 1e-6) }
     }
 
     @Test("With the comeback bonus on, the first session back forecasts the double it will pay, and the next does not")

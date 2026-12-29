@@ -732,7 +732,7 @@ struct TrainServiceTests {
         #expect(home.problem == "library_unavailable" && home.routines.isEmpty && home.suggested == nil && home.parts[.lift])
     }
 
-    @Test("The owner has every part that is on. Another player has all but lifting and the Watch beside a lift")
+    @Test("With nowhere to score anybody else's lift, another player has all but lifting and the Watch beside a lift")
     func theOwnerHasEveryPart() async throws {
         let friend = try UserID("friend"), routines = [Self.routine("push", [Self.bench(80)])]
         let world = try await World(routines, parts: Set(TrainPart.allCases))

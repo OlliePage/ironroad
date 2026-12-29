@@ -1,0 +1,135 @@
+[
+  {
+    "card": "it-charged-items",
+    "kind": "item",
+    "lacks": [
+      "picture"
+    ],
+    "why": "A plain box is drawn. One is found about once in 13 million XP.",
+    "ids": [
+      "whetstone"
+    ]
+  },
+  {
+    "card": "it-ladder-pictures",
+    "kind": "item",
+    "lacks": [
+      "picture"
+    ],
+    "why": "A plain box is drawn for each. All but the Star-Iron and Lodestone Barbells and the Gilded Laurel come from fights, the world and the shop, which are closed.",
+    "ids": [
+      "moor_cudgel",
+      "rusted_dirk",
+      "pitch_torch",
+      "iron_maul",
+      "ash_spear",
+      "quarry_blade",
+      "ember_brand",
+      "reeve_hammer",
+      "hart_spear",
+      "abbot_blade",
+      "ash_king_brand",
+      "chain_hauberk",
+      "chain_coif",
+      "chain_leggings",
+      "sandbag_cosh",
+      "chalked_hatchet",
+      "skipping_rope_lash",
+      "hex_bar_halberd",
+      "larch_caber",
+      "wheelwrights_axle",
+      "star_iron_barbell",
+      "lodestone_barbell",
+      "linen_vest",
+      "hobnailed_boots",
+      "linen_wrist_wraps",
+      "bumper_plate_buckler",
+      "iron_plate_targe",
+      "basalt_tower_shield",
+      "heather_kilt",
+      "belted_plaid",
+      "gilded_laurel",
+      "mug_of_raw_eggs",
+      "bowl_of_porridge",
+      "kipper",
+      "roast_hen_and_barley",
+      "fell_haggis",
+      "oxblood_draught",
+      "bent_collar_clip",
+      "frayed_skipping_rope",
+      "cracked_iron_plate",
+      "sweat_stained_towel",
+      "odd_glove",
+      "empty_shaker_flask",
+      "bog_iron_lump",
+      "wolf_chewed_boot",
+      "drowned_hymnal"
+    ]
+  },
+  {
+    "card": "it-ladder-pictures",
+    "kind": "item",
+    "lacks": [
+      "rarity"
+    ],
+    "why": "No approved record gives one, and the app shows none rather than guess (decision 45)."
+  },
+  {
+    "card": "it-ladder-pictures",
+    "kind": "item",
+    "lacks": [
+      "source"
+    ],
+    "why": "No workout leaves a piece before it has a picture.",
+    "ids": [
+      "star_iron_barbell",
+      "lodestone_barbell",
+      "gilded_laurel"
+    ]
+  },
+  {
+    "card": "it-cosmetics",
+    "kind": "item",
+    "lacks": [
+      "words"
+    ],
+    "why": "What a fragment is for is Ollie's question 44, so its line waits for the answer.",
+    "ids": [
+      "fragment_iron_frame",
+      "fragment_ash_icons",
+      "fragment_moor_palette"
+    ]
+  },
+  {
+    "card": "fi-creature-art",
+    "kind": "creature",
+    "lacks": [
+      "picture"
+    ],
+    "why": "Each needs two drawings: standing, and wound up to strike."
+  },
+  {
+    "card": "wd-stage-props",
+    "kind": "place",
+    "lacks": [
+      "picture"
+    ],
+    "why": "Trees, rocks, markers and the things that stand at each stop. The world is closed until they exist."
+  },
+  {
+    "card": "ch-exercise-picture-coverage",
+    "kind": "exercise",
+    "lacks": [
+      "picture"
+    ],
+    "why": "The app draws a plain weight for each."
+  },
+  {
+    "card": "ch-pet-rig",
+    "kind": "pet",
+    "lacks": [
+      "picture"
+    ],
+    "why": "Until a pet is drawn it wears its skill's icon with a small mark. There is a concept of all fifteen in design/research."
+  }
+]

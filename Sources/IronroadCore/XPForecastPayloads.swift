@@ -172,7 +172,7 @@ public struct XPForecastCoveragePayload: Codable, Sendable, Equatable {
                   })
     }
 
-    /// Exercises with nothing estimated, for "1 not estimated".
+    /// Exercises with nothing estimated.
     public var notEstimatedExerciseCount: Int { max(0, exerciseCount - estimatedExerciseCount) }
 }
 

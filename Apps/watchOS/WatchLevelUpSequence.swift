@@ -6,6 +6,7 @@ struct WatchLevelUpGain: Sendable, Equatable {
     let after: Int
     let congratulations: String
     let newLevel: String
+    var isRegained = false
 
     /// One card per raised skill in Stats order, then Fitness when the recorded
     /// current Stats raised it; the same notices the server delivers.
@@ -23,7 +24,7 @@ struct WatchLevelUpGain: Sendable, Equatable {
             }
             guard let before else { return nil }
             return .init(subject: notice.subject, before: before, after: notice.finalLevel,
-                         congratulations: notice.title, newLevel: notice.body)
+                         congratulations: notice.title, newLevel: notice.body, isRegained: notice.isRegained)
         }
     }
 }

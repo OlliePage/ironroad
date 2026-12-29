@@ -103,6 +103,29 @@ final class PrayerAwardStore: ObservableObject {
         !isSuspended && permitsRefresh() && !Task.isCancelled
     }
 
+    /// Nil until this account's saved choice has been read: not read yet is not "off".
+    var settledChoice: Bool? {
+        guard permitsWork, activeScope == currentScope else { return nil }
+        return document.enabled
+    }
+
+    /// The single sittings a visitor may be answered with: those paid, and
+    /// those still on their way to the server.
+    func visitorSittings(since arrival: Date) -> [RandomEventHealthProof.Sitting] {
+        guard settledChoice == true else { return [] }
+        return (document.sittings ?? []).filter { $0.isPaid != false && $0.start >= arrival }.map {
+            .init(awardID: $0.awardID, skill: .prayer, start: $0.start, end: $0.end, seconds: $0.creditedMinutes * 60)
+        }
+    }
+
+    /// What the server has said of a sitting claimed for a visitor.
+    func visitorStanding(of awardID: String) -> RandomEventHealthProof.Standing {
+        guard permitsWork, activeScope == currentScope,
+              let isPaid = document.sittings?.first(where: { $0.awardID == awardID })?.isPaid
+        else { return .onItsWay }
+        return isPaid ? .paid : .answeredWithoutPay
+    }
+
     func start() async {
         guard permitsWork else { return }
         guard !hasStarted else {
@@ -331,6 +354,8 @@ final class PrayerAwardStore: ObservableObject {
                 if let outboxEntry = outcome.outboxEntry, let awardID = outcome.awardID {
                     candidate.outbox.append(outboxEntry)
                     candidate.creditedSessions[session.id] = awardID
+                    candidate.keepSitting(.init(awardID: awardID, start: session.start, end: session.end,
+                        creditedMinutes: outcome.creditedMinutes), at: instant)
                     pendingAwardDetail[awardID] = (
                         sessionMinutes: outcome.sessionMinutes, creditedMinutes: outcome.creditedMinutes
                     )
@@ -468,6 +493,9 @@ final class PrayerAwardStore: ObservableObject {
         guard let index = candidate.outbox.firstIndex(where: { $0.request.awardID == awardID })
         else { return }
         let queued = candidate.outbox.remove(at: index)
+        // A server that was asked in the old words, or holds this award with a
+        // different figure, has no such sitting to show a visitor.
+        candidate.answerSitting(awardID, isPaid: queued.request.startedAt != nil && (receipt?.xp ?? 0) > 0)
         let instant = now()
         let detail = pendingAwardDetail.removeValue(forKey: awardID)
         // A sitting another device had already sent pays nothing here, and one
@@ -494,6 +522,7 @@ final class PrayerAwardStore: ObservableObject {
         guard let index = candidate.outbox.firstIndex(where: { $0.request.awardID == awardID })
         else { return }
         candidate.outbox.remove(at: index)
+        candidate.answerSitting(awardID, isPaid: false)
         try await commit(candidate)
         pendingAwardDetail.removeValue(forKey: awardID)
     }

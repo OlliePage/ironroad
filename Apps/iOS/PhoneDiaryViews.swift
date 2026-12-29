@@ -126,6 +126,13 @@ struct PhoneAchievementsScreen: View {
                         }
                         .font(IronroadStyle.gameFont(size: 15))
                         .padding(.trailing, 8)
+                        if let score = DiariesPresentation.score(book) {
+                            AchievementScoreView(row: score, size: 13, small: 13)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 6)
+                                .background(IronroadStyle.phoneTile)
+                                .clipShape(RoundedRectangle(cornerRadius: 6))
+                        }
                         ForEach(DiariesPresentation.listRows(book)) { row in
                             NavigationLink(value: row.id) {
                                 DiaryListRowView(row: row)
@@ -264,17 +271,54 @@ struct DiaryListRowView: View {
     }
 }
 
-/// The four-segment OSRS bar, one segment per `DiaryTier`: a finished tier
+/// The player's rank and points, over the same bar the diaries have, with a
+/// part for each rank.
+struct AchievementScoreView: View {
+    let row: AchievementScoreRow
+    let size: CGFloat
+    let small: CGFloat
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(row.rankText)
+                    .foregroundStyle(IronroadStyle.cream)
+                    .accessibilityIdentifier("notice-board.achievements.rank")
+                Spacer(minLength: 6)
+                IronroadStyle.numberText(row.pointsText, size: size)
+                    .foregroundStyle(IronroadStyle.figure)
+                    .accessibilityIdentifier("notice-board.achievements.points")
+            }
+            .font(IronroadStyle.gameFont(size: size))
+            .lineLimit(1)
+            DiaryProgressBarView(fills: row.fills)
+            IronroadStyle.numberText(row.nextText, size: small)
+                .foregroundStyle(IronroadStyle.muted)
+                .accessibilityIdentifier("notice-board.achievements.next-rank")
+        }
+    }
+}
+
+/// The segmented OSRS bar, one segment per `DiaryTier` or rank: a finished one
 /// is solid green, a started one is dark with an orange fill in proportion
 /// to its own fraction, an untouched one stays dark and empty.
 struct DiaryProgressBarView: View {
-    let markers: [DiaryTierMarker]
+    let fills: [Double]
     var height: CGFloat = 7
+
+    init(markers: [DiaryTierMarker], height: CGFloat = 7) {
+        self.init(fills: markers.map(\.fillFraction), height: height)
+    }
+
+    init(fills: [Double], height: CGFloat = 7) {
+        self.fills = fills
+        self.height = height
+    }
 
     var body: some View {
         HStack(spacing: 2) {
-            ForEach(markers) { marker in
-                DiarySegmentView(marker: marker)
+            ForEach(Array(fills.enumerated()), id: \.offset) { _, fill in
+                DiarySegmentView(fill: fill)
             }
         }
         .frame(height: height)
@@ -282,17 +326,17 @@ struct DiaryProgressBarView: View {
 }
 
 private struct DiarySegmentView: View {
-    let marker: DiaryTierMarker
+    let fill: Double
 
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 1.5)
-                    .fill(marker.kind == .done ? IronroadStyle.progress : IronroadStyle.diaryBarEmpty)
-                if marker.kind == .partial {
+                    .fill(fill >= 1 ? IronroadStyle.progress : IronroadStyle.diaryBarEmpty)
+                if fill > 0, fill < 1 {
                     RoundedRectangle(cornerRadius: 1.5)
                         .fill(IronroadStyle.lagging)
-                        .frame(width: max(0, geometry.size.width * CGFloat(marker.fillFraction)))
+                        .frame(width: max(0, geometry.size.width * CGFloat(fill)))
                 }
             }
             .overlay(RoundedRectangle(cornerRadius: 1.5).stroke(IronroadStyle.diaryBarEmptyBorder, lineWidth: 0.75))

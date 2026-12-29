@@ -24,8 +24,8 @@ turns it on. It gives way to the player's own music, and follows the silent swit
 - `Apps/Shared/Orchestration/WorldMusic/`: the notes and sounds, the slow changes, and the rules for playing.
 - `Apps/iOS/WorldMusic/WorldMusicSpeaker.swift`: `WorldMusic`, the one view the world puts in itself.
 
-**For the 3D view.** `WorldMusic` now sits beside the old map's overlays in `PhoneRootScreen`, inside
-`if Self.previewsWorld`. Give it `WorldMusicMix(region:)` once there is a region; until then it reads the levels.
+**In the 3D view.** `VistaView` holds its own `WorldMusic`, with the region's mix. The first region was laid by hand and
+has none, so there it reads the player's levels. The old map keeps the one in `PhoneRootScreen`.
 
 **Chosen for Ollie, who has not heard it** (question 41 in `docs/product/2026-12-22-questions-for-ollie.md`): the
 music is made in code, and it plays only with Sound on. To use recordings instead, replace what

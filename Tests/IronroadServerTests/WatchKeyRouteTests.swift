@@ -296,7 +296,7 @@ struct WatchKeyRouteTests {
                 #expect(answer.status == .notFound)
                 #expect(!answer.isStored)
             }
-            #expect(server.playerRoutes.count == 117)
+            #expect(server.playerRoutes.count == 130)
         }
         try await withServer(home) { server in
             let works = try await server.opens(await given.key)

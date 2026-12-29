@@ -9,7 +9,7 @@ import IronroadCore
 /// Only training counts. A lamp's XP goes to a skill the player picked, and
 /// says nothing of what they did. The Energy multiplier is the one every total
 /// on screen carries.
-func readWorldTraining(in db: Database, for user: UserID, at now: Date) throws -> [Int] {
+func readWorldTraining(in db: Database, for user: UserID, at now: Date) throws -> [Skill: Int] {
     let start = now.addingTimeInterval(-Double(WorldTraining.windowDays) * 86_400)
     let rows = try Row.fetchAll(db, sql: """
         SELECT event.skill, SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))) AS xp

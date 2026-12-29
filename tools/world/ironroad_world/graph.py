@@ -54,6 +54,9 @@ class Node:
     name: str
     road: tuple[int, int, int]
     position: tuple[int, int] | None = None
+    # §4.10, from generator 1.1.0: what lives in a den, and what a gather holds.
+    species: str | None = None
+    gather_table: str | None = None
 
 
 @dataclass

@@ -88,9 +88,10 @@ public enum DiaryCopy {
     /// LOWER BODY A".
     public static func workoutHeader(_ workoutName: String) -> String { "THIS VISIT · \(workoutName.uppercased())" }
 
-    /// "Barbell · Medium": a checklist row's diary/tier label.
-    public static func checklistRowLabel(diaryName: String, tier: DiaryTier) -> String {
-        "\(diaryName) · \(tierName(tier))"
+    /// "Barbell · Medium · +10 points": a checklist row's diary/tier label,
+    /// and what its tick is worth.
+    public static func checklistRowLabel(diaryName: String, tier: DiaryTier, points: Int? = nil) -> String {
+        "\(diaryName) · \(tierName(tier))" + (points.map { " · +\(score($0))" } ?? "")
     }
 
     /// "4 of 6 medium · 2 more for the Standard Lamp", or "Medium tier
@@ -184,6 +185,25 @@ public enum DiaryCopy {
     public static let healthLine = "Also ticks the Road, Hills, Water and Mobility diaries."
     public static let doneLabel = "Done"
     public static let notYetLabel = "Not yet"
+
+    // MARK: - Achievement points and ranks (it-achievements)
+
+    /// "1,135 points".
+    public static func score(_ points: Int) -> String { "\(DiaryFormat.count(Double(points))) points" }
+
+    public static let noRank = "No rank yet"
+    public static let highestRank = "The highest rank"
+    public static let backToNoRank = "Back to no rank"
+    /// Over a new rank on the celebration, in place of the diary's name.
+    public static let newRank = "NEW RANK"
+
+    /// The rank a fallen score still reaches: "Back to Dustfoot".
+    public static func backTo(_ name: String) -> String { "Back to \(name)" }
+
+    /// "65 to Hillbreaker".
+    public static func toRank(_ name: String, points: Int) -> String { "\(DiaryFormat.count(Double(points))) to \(name)" }
+
+    public static func rankNotice(_ name: String) -> String { "Congratulations! You have reached a new rank: \(name)." }
 
     // MARK: - Swipe to untick (spec §4)
 
@@ -368,6 +388,9 @@ public enum DiaryCopy {
         strings += DiaryTier.allCases.flatMap { tier in
             [4, 6].map { checklistRowProgress(tier: tier, completed: $0, total: 6, lampName: "Standard Lamp") }
         }
+        strings += AchievementScore.ranks.flatMap { [$0.name, backTo($0.name), toRank($0.name, points: 1_065), rankNotice($0.name)] }
+        strings += [score(1_135), noRank, highestRank, backToNoRank, newRank,
+                    checklistRowLabel(diaryName: "Barbell", tier: .medium, points: 10)]
         strings += [collapsedNotice(count: 12), severalDiariesAdvanced, screenTitle, rewardWaitingTag, lastFinishedHeading,
                     boardTab, achievementsTab, claim, claimed,
                     rewardLabel, switchedOff, notConnected, refreshFailed, healthLine, doneLabel, notYetLabel,

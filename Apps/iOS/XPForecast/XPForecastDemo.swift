@@ -46,7 +46,12 @@ enum XPForecastDemo {
         #endif
     }
 
-    static var isEnabled: Bool { scenario() != nil }
+    static var isEnabled: Bool {
+        #if DEBUG
+        if ChooserBoards.isOn { return true }
+        #endif
+        return scenario() != nil
+    }
 
     /// With this too, every change to the plan is answered as a server in
     /// trouble would answer it.
@@ -75,6 +80,9 @@ enum XPForecastDemo {
 
     @MainActor
     static func makeStore() -> XPForecastPhoneStore? {
+        #if DEBUG
+        if let week = ChooserBoards.makeWeek() { return week }
+        #endif
         guard let name = scenario(), let instant = scenarios[name],
               let now = ISO8601DateFormatter().date(from: instant) else { return nil }
         // A fresh demo every launch: the block starts closed and the reveal

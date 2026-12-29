@@ -30,7 +30,6 @@ public struct SQLiteXPForecastStore: XPForecastStore {
         let resolver = bodyMassResolver, mixing = mixingEnabled
         return try await database.writer.read { db in
             let (stream, _) = try readProjectionStream(from: db, for: user, bodyMassResolver: resolver)
-            let units = try bankedKineticsUnits(in: db, for: user)
             var titles: [String: String] = [:]
             for row in try Row.fetchAll(db, sql: "SELECT workout_id, title FROM workout_log WHERE user_id = ?",
                                         arguments: [user.rawValue]) {
@@ -46,8 +45,7 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                 stream: stream,
                 rawDecayPauses: try rawPauseIntervals(in: db, for: user),
                 decaySpeeds: try decaySpeeds(in: db, for: user),
-                kineticsWallet: KineticsWallet(balance: units / Kinetics.unitsPerCoin,
-                                               remainderUnits: units % Kinetics.unitsPerCoin),
+                kineticsWallet: try kineticsWallet(in: db, for: user),
                 bodyMassKilograms: try resolver(db, date, user),
                 equippedItemIDs: Array(try readEquipmentState(from: db, includePending: true, for: user).equippedItemIDs),
                 wornItems: try bagReadWorn(db, for: user),
@@ -56,6 +54,7 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                 comebackGapStartedAt: comebackGap?.startedAt,
                 paidComebackGaps: comebackGap?.paidGaps ?? [],
                 waitingDrink: mixing ? try readWaitingDrink(in: db, for: user) : nil,
+                whetstonesLeft: try readWhetstonesLeft(in: db, for: user),
                 flexibilityMinutesEarlierToday: try flexibilityMinutesEarlier(
                     than: date, excludingActivityID: nil, in: db, for: user))
         }

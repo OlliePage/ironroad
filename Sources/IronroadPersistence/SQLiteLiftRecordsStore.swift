@@ -16,7 +16,8 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
     /// weight for all sets, so that a weigh-in never makes a record.
     private let bodyMass: ProjectionBodyMassResolver
     private let now: @Sendable () -> Date
-    /// Without it no older history will ever come, so what is here is all there is.
+    /// Whether the server reads the owner's Hevy. Every other player has the
+    /// Hevy they connected themselves, or none.
     private let hasHevy: Bool
 
     public init(database: IronroadDatabase, liftingConstants: LiftingXP.Constants = .default,
@@ -144,11 +145,14 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
 
     private func readPersonalBestHistoryStatus(historyEnabled: Bool, from db: Database, for user: UserID) throws -> LiftHistoryStatusPayload {
         let status = try readHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
-        guard historyEnabled, hasHevy,
-              let row = try Row.fetchOne(db, sql: "SELECT scan_completed_at, failure_code FROM lift_history_import WHERE user_id = ?", arguments: [user.rawValue])
-        else { return status }
-        let completed: Double? = row["scan_completed_at"]
-        let failure: String? = row["failure_code"]
+        let hevy = try hevyState(of: user, in: db)
+        guard historyEnabled, hevy != .none else { return status }
+        let row = try Row.fetchOne(db, sql: "SELECT scan_completed_at, failure_code FROM lift_history_import WHERE user_id = ?", arguments: [user.rawValue])
+        guard row != nil || hevy == .refused else { return status }
+        let completed: Double? = row?["scan_completed_at"]
+        // A player's own readers stop when their key is refused, and may stop
+        // before the count has written down why.
+        let failure: String? = hevy == .refused ? "unauthorised" : row?["failure_code"]
         // Hevy has stopped answering this key, perhaps for good, and records
         // must not wait for it. A whole history counted before still stands, and
         // so does none at all; only a first count cut short is known to lack some.
@@ -159,16 +163,19 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
     }
 
     /// The exercises are everyone's, but one somebody made up is theirs alone:
-    /// any other player gets those only from workouts of their own. The owner
-    /// gets all of them, since they came from the owner's Hevy account until each
-    /// player has one (`pl-hevy-per-user`). An exercise that does not say whether
-    /// it was made up counts as if it was.
+    /// any other player gets those only from a Hevy account or workouts of their
+    /// own. The owner gets every one that came from no other player's Hevy, since
+    /// it then came from the owner's. An exercise that does not say whether it was
+    /// made up counts as if it was.
     static let isVisibleTemplate = """
-        (? OR is_custom = 0
+        ((? AND id NOT IN (SELECT template_id FROM hevy_custom_exercise)) OR is_custom = 0
+            OR id IN (SELECT template_id FROM hevy_custom_exercise WHERE user_id = ?)
             OR id IN (SELECT template_id FROM workout_exercise WHERE user_id = ?)
             OR id IN (SELECT template_id FROM lift_history_exercise WHERE user_id = ?))
         """
-    static func visibleTemplateArguments(for user: UserID) -> StatementArguments { [user == .owner, user.rawValue, user.rawValue] }
+    static func visibleTemplateArguments(for user: UserID) -> StatementArguments {
+        [user == .owner, user.rawValue, user.rawValue, user.rawValue]
+    }
 
     private static func readTemplates(from db: Database, for user: UserID) throws -> [LiftTemplate] {
         let rows = try Row.fetchAll(db, sql: """
@@ -237,6 +244,17 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
         }
     }
 
+    private enum Hevy { case none, refused, read }
+
+    /// Older history only ever comes from the player's own Hevy. Without one,
+    /// what is here is all there is, and their records wait for nothing.
+    private func hevyState(of user: UserID, in db: Database) throws -> Hevy {
+        guard user != .owner else { return hasHevy ? .read : .none }
+        let state = try String.fetchOne(db, sql: "SELECT state FROM hevy_connection WHERE user_id = ?", arguments: [user.rawValue])
+        guard let state else { return .none }
+        return state == HevyConnection.State.refused.rawValue ? .refused : .read
+    }
+
     private func readHistoryStatus(
         historyEnabled: Bool, from db: Database, for user: UserID
     ) throws -> LiftHistoryStatusPayload {
@@ -250,7 +268,7 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
             db, sql: "SELECT MIN(ended_at) FROM lift_history_workout WHERE user_id = ?", arguments: [user.rawValue]
         ).map(Date.init(timeIntervalSince1970:))
 
-        guard hasHevy else {
+        guard try hevyState(of: user, in: db) != .none else {
             return LiftHistoryStatusPayload(state: .complete, workoutsCounted: workoutsCounted, countedFrom: countedFrom)
         }
         guard let row = try Row.fetchOne(

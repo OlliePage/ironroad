@@ -76,7 +76,7 @@ from source on Linux), so it lists every new file. `project.yml` adds the
    to the Watch simulator (bundle `uk.co.ollie.ironroad.watch`). A tap should
    open the Today card. If a tap cannot be driven from a UI test, add a
    debug-only launch argument that sets `PhoneForecastNudgeRouter.shared.pending`
-   (or `WatchForecastNudgeSelection.shared.receive()`) and capture from that.
+   (or `WatchNoticePageSelection.shared.receive(.forecastToday)`) and capture from that.
 8. **Live Hevy check, if a key is available on the Mac.** Read one page of
    `GET https://api.hevyapp.com/v1/routines` and `/v1/routine_folders`, and
    confirm `HevyRoutineTests` fixtures match the real shape (lenient numbers,

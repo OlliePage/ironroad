@@ -142,6 +142,23 @@ struct FightStateTests {
         #expect(a.outcome == b.outcome)
     }
 
+    @Test("A fight taken up again draws the same numbers from where it was, and nothing is drawn to lose it by leaving")
+    func takenUpAgain() throws {
+        let input = Self.input(level: 40, species: "moor_bandit", seed: 12)
+        var whole = try FightState(input: input)
+        try Self.attackUntilOver(&whole)
+        for count in [0, 1, whole.plays.count / 2, whole.plays.count] {
+            var state = try FightState(input: input, replaying: Array(whole.plays.prefix(count)))
+            var left = state
+            let before = left.events
+            left.loseByLeaving()
+            #expect(left.outcome == (count == whole.plays.count ? whole.outcome : .knockedOut))
+            #expect(left.events == before + (state.isOver ? [] : [.ended(.knockedOut)]))
+            for play in whole.plays.dropFirst(count) { try state.apply(play) }
+            #expect(state == whole)
+        }
+    }
+
     @Test("A fight ends in a win or a knock-out and refuses further plays")
     func ends() throws {
         var state = try FightState(input: Self.input(level: 20, species: "moor_bandit", seed: 3))

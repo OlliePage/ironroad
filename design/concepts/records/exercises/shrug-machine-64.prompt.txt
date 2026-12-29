@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Shrug (Machine), Hevy template 19A38071
+status: in the app (AD-056)
+prompt: The man of the Smith machine shrug between the plates of the clean pull, in a low frame.

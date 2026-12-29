@@ -115,8 +115,11 @@ struct SQLiteActivityTrackStoreTests {
     func answers() async throws {
         let world = try World()
         try await world.run(1, hoursAgo: 1)
-        let before = try await world.everything(except: ["activity_track"])
+        // The run is told that it was recorded here, by a refused track too.
+        let touched: Set<String> = ["activity_track", "activity_record"]
+        let before = try await world.everything(except: touched)
         #expect(try await world.save(1, hoursAgo: 1, metres: 4_700) == .distanceDisagrees)
+        #expect(try await world.database.writer.read { try Bool.fetchOne($0, sql: "SELECT recorded_here FROM activity_record") } == true)
         #expect(try await world.save(2, hoursAgo: 9) == .noSuchRun)
         #expect(try await world.save(1, hoursAgo: 1, activity: .walking) == .noSuchRun)
         #expect(try await world.store.track(recordID: "health-\(Self.uuid(1))", for: .owner) == nil)
@@ -126,7 +129,7 @@ struct SQLiteActivityTrackStoreTests {
         #expect(try await world.save(1, hoursAgo: 1) == .duplicate)
         #expect(try await world.save(1, hoursAgo: 1, metres: 5_001) == .conflict)
         #expect(try await world.everything() == kept)
-        #expect(try await world.everything(except: ["activity_track"]) == before)
+        #expect(try await world.everything(except: touched) == before)
         let track = try #require(try await world.store.track(recordID: "health-\(Self.uuid(1))", for: .owner))
         #expect(track.metres.count == 180 && track.metres.last == 5_000 && track.activeSeconds == 1_800 && track.stepSeconds == 10)
     }
@@ -395,7 +398,10 @@ struct SQLiteActivityTrackStoreTests {
     func stoppedShort() async throws {
         let world = try World()
         var entries: [String] = []
-        for number in 1...4 { entries.append(try #require(try await world.run(number, hoursAgo: Double(number))).activityID) }
+        // The first went 3.2 km, and is recorded as that far: a track that says another distance than its run is not kept.
+        for (number, metres) in [(1, 3_200.0), (2, 5_000.0), (3, 5_000.0), (4, 5_000.0)] {
+            entries.append(try #require(try await world.run(number, hoursAgo: Double(number), metres: metres)).activityID)
+        }
         #expect(try await world.save(1, hoursAgo: 1, metres: 3_200, target: .metres(5_000)) == .recorded)
         #expect(try await world.save(2, hoursAgo: 2, target: .metres(5_000)) == .recorded)
         #expect(try await world.save(3, hoursAgo: 3, target: .seconds(2_700)) == .recorded)

@@ -113,7 +113,8 @@ you edit them the same way.
   is the level needed to wear it (checked against the player's best-ever level, not today's). Lifting outfit
   pieces put `any_lifting` there: the level can be in any one lifting skill. `defence` is
   what armour blocks, `heals` is what food restores, and `potion` with `potion_percent` is what a potion
-  does. `sell_price` is what a shop pays for it, and the shop charges a multiple of that. `two_handed` is 1
+  does. `sell_price` is left over from the days of coins: it only settles which of two items of one price in
+  Kinetics is worth more when a lost fight decides what stays. `two_handed` is 1
   for a weapon that fills both hands. `set_id` groups items that belong to one set.
 - **`ledger_side`** — 1 marks an item that touches the player's experience ledger (lamps, fragments, the
   ledger potions, the Ironbound Barbell, and the whey, creatine and shakes used for mixing). Such an item can
@@ -139,6 +140,13 @@ you edit them the same way.
 - **`rarity`** — `common`, `uncommon`, `rare`, `epic` or `legendary`. A drop holding only common items gets the
   small celebration, anything else the big one. It never sets the odds, which are in `gear_drop`. Blank means
   that nobody has decided yet, which is not the same as common.
+- **`sell_thousandths`** — what the shop pays for one, in thousandths of a Kinetic: 250 is a quarter. The shop
+  charges four times that. Weapons and armour are 2000, 4000 or 8000 by tier; food, draughts and cosmetics are
+  250 for common, 500 for uncommon and 1000 for rare. Blank means that nobody has decided a price: the item is
+  never bought, sold or stocked, and a lost fight counts it as the dearest priced item of its sort whose
+  `sell_price` is no higher. Git cannot join two versions of the content file, so the prices are also kept in
+  `docs/superpowers/plans/2026-12-22-next-features/prices.sql`, which puts them back and says how. The equipment
+  ladder's 37 items, prices included, are put back by `tools/content/rows/equipment_ladder.py`.
 - **`item_move`** — a weapon's two attacks, one row each. `item_id` names the weapon and `position` 1 is
   the cheap first attack, 2 the dear second attack. Each has a `name`, a `power` from 1 to 99, a
   `damage_type` (the same for both), a `stamina_cost` (1 for the first, 2 for the second) and a
@@ -185,7 +193,8 @@ set must ask for at least two skills between them.
 Some things still need Swift. Food, potions, lamps, fragments and new mixing recipes need a rule that gives
 them out or uses them. What a creature or a gathering spot drops is in `SpeciesRegistry` and `GatherTables`,
 and is a separate piece of work: the phone works out a fight's loot itself, so a new row there fails fights
-on every phone that has not updated.
+on every phone that has not updated. Outfit pieces from fights are apart from that: the server rolls for them, and
+`FightGearOdds` in `Sources/IronroadCore/FightGear.swift` is the whole table.
 
 **Changing an item.** Edit the cells in DataGrip, then run `python3 tools/content/content.py check`. To give
 an item another name, change its `name` and never its `id`. The check refuses all of these, each with the
@@ -193,6 +202,8 @@ table, row and column named:
 
 - a kind, slot, skill, damage type, log group or rarity that does not exist, a level outside 1 to 99, a negative
   number where none is allowed, and an item or attack without a name;
+- a price in Kinetics that is not one of those above, that does not match the item's rarity, or that is given to
+  coins or to a `ledger_side` item other than a weapon;
 - a weapon outside the weapon slot, without damage skills, without a lifting skill and level to ask for, or
   without exactly two attacks of one damage type that cost 1 stamina and then 2;
 - armour without a slot, or without any defence unless it is Prayer or Endurance gear, or that asks for a skill other than Endurance, Flexibility or Prayer
@@ -300,6 +311,21 @@ matches — useful when adding a movement or narrowing/widening one's rules, to 
 commit it. This is also the one check that runs only locally, against a captured Hevy exercise library, not
 your live Hevy account — it does not happen again when you publish, so it is worth running whenever a
 change touches a movement.
+
+## What is still missing, and whose every file is
+
+```
+python3 tools/content/inventory.py
+```
+
+This compiles nothing and takes about two seconds. It goes through every item, creature, place, exercise, skill, pet,
+visitor and diary, and says which have no words, numbers, way of being had, or picture, by the roadmap card that
+brings it. It also goes through every picture, sound and font the apps carry and says by what right. The answer is
+kept in `docs/operations/content-inventory.md`; after a change run it with `--write` and commit the table.
+
+`--check` refuses something missing that `tools/content/inventory-gaps.json` does not list, something listed that
+has since arrived, and a file that `tools/content/rights.json` does not account for. So a new picture needs an
+entry there first: what it is, who made it and with what, and where that is written down.
 
 ## Build storage
 

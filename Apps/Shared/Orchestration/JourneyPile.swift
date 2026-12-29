@@ -1,81 +1,57 @@
 import Foundation
 import IronroadCore
 
-/// What a lost fight left on the road, as the map's plate, its card and a walk
-/// that comes to it all tell it.
-///
-/// The server picks up every pile the traveller has reached in one go, so the
-/// piles in reach are shown as one. With none in reach it is the nearest ahead.
+/// What the last lost fight left on the road, as the map's plate, its card, a
+/// walk that comes to it and the card before the next fight all tell it. There
+/// is one at a time: losing that fight takes it for good.
 public struct JourneyPile: Sendable, Equatable {
-    /// Where it lies; for several in one, the nearest the entrance.
     public let leg: Int
     /// How far on it is. 0 means it can be picked up.
     public let legsAhead: Int
     public let items: [ItemStack]
-    /// When the road takes the next thing.
+    /// When the road takes the next thing, `PileRot.nextToGo`.
     public let nextLossAt: Date
+    /// The decay pause is on, and holds it as it lies.
+    public let isHeld: Bool
 
     public var isInReach: Bool { legsAhead == 0 }
 
-    public init(leg: Int, legsAhead: Int, items: [ItemStack], nextLossAt: Date) {
+    public init(leg: Int, legsAhead: Int, items: [ItemStack], nextLossAt: Date, isHeld: Bool = false) {
         self.leg = leg
         self.legsAhead = legsAhead
         self.items = items
         self.nextLossAt = nextLossAt
+        self.isHeld = isHeld
     }
 
     /// The pile to tell a traveller standing at `position` about, or nil when
     /// nothing of theirs lies on this region's road. Reach is worked out from
-    /// `position` rather than read, because a walk moves it before the piles
-    /// are read again.
+    /// `position` rather than read, because a walk moves it before the pile is
+    /// read again.
     public init?(in payload: PilePayload?, regionID: String, position: Int) {
-        let here = (payload?.piles ?? []).filter { $0.regionID == regionID }
-        let inReach = here.filter { $0.leg <= position }
-        guard let nearest = (inReach.isEmpty ? here : inReach).min(by: { $0.leg < $1.leg }) else { return nil }
-        let told = inReach.isEmpty ? [nearest] : inReach
-        var order: [ItemID] = []
-        var totals: [ItemID: Int] = [:]
-        for stack in told.flatMap(\.items) {
-            if totals[stack.itemID] == nil { order.append(stack.itemID) }
-            totals[stack.itemID, default: 0] += stack.quantity
-        }
+        guard let pile = payload?.piles?.first(where: { $0.regionID == regionID }) else { return nil }
         self.init(
-            leg: nearest.leg, legsAhead: max(0, nearest.leg - position),
-            items: order.map { ItemStack(itemID: $0, quantity: totals[$0] ?? 0) },
-            nextLossAt: told.map(\.nextLossAt).min() ?? nearest.nextLossAt
+            leg: pile.leg, legsAhead: max(0, pile.leg - position), items: pile.items,
+            nextLossAt: pile.nextLossAt, isHeld: pile.isHeld ?? false
         )
     }
 }
 
 extension JourneyArrivalSteps {
-    /// `steps` with a stop at the first pile the walk comes to, before
+    /// `steps` with a stop at the pile if the walk comes to it, before
     /// anything else on that leg: what was dropped can be had back without
-    /// another fight. One stop, because picking up takes all of them.
+    /// another fight.
     public static func stopping(
         _ steps: [JourneyArrivalStep], atPileIn payload: PilePayload?, regionID: String
     ) -> [JourneyArrivalStep] {
-        let dropped = Set((payload?.piles ?? []).filter { $0.regionID == regionID }.map(\.leg))
-        guard let last = steps.last, let index = steps.firstIndex(where: { dropped.contains($0.leg) }),
-              let pile = JourneyPile(in: payload, regionID: regionID, position: last.leg)
+        guard let last = steps.last,
+              let pile = JourneyPile(in: payload, regionID: regionID, position: last.leg),
+              let index = steps.firstIndex(where: { $0.leg == pile.leg })
         else { return steps }
-        let leg = steps[index].leg
+        let stop = JourneyArrivalStep(leg: pile.leg, show: .pile(pile))
         var stopping = steps
-        if stopping[index].show == nil {
-            stopping[index] = JourneyArrivalStep(leg: leg, show: .pile(pile))
-        } else {
-            stopping.insert(JourneyArrivalStep(leg: leg, show: .pile(pile)), at: index)
-        }
+        if stopping[index].show == nil { stopping[index] = stop } else { stopping.insert(stop, at: index) }
         return stopping
-    }
-}
-
-extension PilePayload {
-    /// What is left once everything `position` reaches has been picked up.
-    public func leaving(regionID: String, reachedBy position: Int) -> PilePayload {
-        PilePayload(
-            fightID: fightID, speciesID: speciesID, droppedAt: droppedAt, remaining: remaining,
-            piles: piles?.filter { $0.regionID != regionID || $0.leg > position }
-        )
     }
 }
 
@@ -88,8 +64,14 @@ public enum JourneyPileCopy {
     public static let close = "Close"
     public static let failed = "Couldn't pick it up. Trying again is safe: nothing is taken twice."
     public static let writeKey = ConnectionCopy.needsFullAccess(to: "pick it up")
+    public static let fallAgain = "Fall again before you pick it up and all of it is gone for good."
 
-    public static let staticCopy = [title, here, pickUp, leave, close, failed, writeKey]
+    public static let staticCopy = [title, here, pickUp, leave, close, failed, writeKey, fallAgain]
+
+    /// Before a fight: what lies out there, and that losing takes it.
+    public static func atStake(_ pile: JourneyPile, place: String) -> String {
+        "You left \(ItemCatalog.names(of: pile.items)) at \(place). Fall here and it is gone for good."
+    }
 
     /// The plate on the map: how far on it is, or that it is in reach.
     public static func distance(_ pile: JourneyPile) -> String {
@@ -104,10 +86,17 @@ public enum JourneyPileCopy {
         pile.isInReach ? here : "It lies at \(name), \(distance(pile)). Walk there to pick it up."
     }
 
-    /// One thing goes at a time, so this is the whole of the warning.
+    /// Beating a region's boss closes its road, and nobody goes back for it.
+    public static func lostWithTheRoad(boss: String) -> String {
+        "Beat \(boss) and whatever still lies here is lost."
+    }
+
+    /// One thing goes at a time, the dearest first, so this says which.
     public static func nextLoss(_ pile: JourneyPile, now: Date) -> String {
+        let next = PileRot.nextToGo(from: pile.items).map(ItemCatalog.name(of:)) ?? "the best of it"
         let days = Int((pile.nextLossAt.timeIntervalSince(now) / 86_400).rounded(.up))
-        return days <= 1 ? "The road takes something from it within a day."
-            : "The road takes something from it in \(days) days."
+        let when = days <= 1 ? "within a day" : "in \(days) days"
+        return pile.isHeld ? "Your pause holds it. When the pause ends, the road takes \(next) \(when)."
+            : "The road takes \(next) \(when)."
     }
 }

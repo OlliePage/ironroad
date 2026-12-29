@@ -28,6 +28,10 @@ final class IronroadJourneyTests: XCTestCase {
         see("phone.firstRun.gate", 30)
         walkTheOpening()
         see("phone.firstRun.apple")
+        tap("phone.firstRun.privacy")
+        see("phone.firstRun.privacy.page")
+        tap("phone.firstRun.primary")
+        see("phone.firstRun.apple")
         check(!element("phone.home.screen").exists && !button("phone.navigation.settings").exists, "The game shows behind the welcome")
         tap("phone.firstRun.setup-code")
         gone("phone.firstRun.apple")
@@ -94,6 +98,7 @@ final class IronroadJourneyTests: XCTestCase {
         check(app.keyboards.firstMatch.waitForExistence(timeout: 5), "No keyboard came up")
         check(still.map { element($0).frame } == frames, "The keyboard moved the panel or a tab")
         check(element("phone.settings.setup-code").frame.maxY <= app.keyboards.firstMatch.frame.minY, "The keyboard hides the code")
+        photograph("05-settings-connection-keyboard")
         // A code that is none leaves the page open and says so.
         type("not a setup code\n", into: "phone.settings.setup-code")
         bring("phone.settings.setup-code.message", on: Self.connection)
@@ -269,6 +274,56 @@ final class IronroadJourneyTests: XCTestCase {
             XCTAssertEqual(isOff.evaluate(with: hevy), !off, "The server did not keep the switch")
             flip("phone.settings.hevy.toggle", on: "phone.settings.cardio.screen", until: isOff.evaluate(with: hevy) == off)
         }
+    }
+
+    /// An iPhone that is updated in the middle of everything: connected by the app of the release before, with one
+    /// workout saved while there was no signal and another under way.
+    /// `tools/qa/check_train.py journeys testAnUpdateInTheMiddle --before <that release's Ironroad.app>`.
+    func testAnUpdateInTheMiddle() async throws {
+        continueAfterFailure = false
+        let server = try PracticeServer()
+        try await server.installTheAppBefore()
+        open("--ironroad-home-first")
+        try server.connect(app)
+        tap("phone.navigation.train")
+        see("chooser.press", 20)
+        app.routineRow("r-legs-a").tap()
+        startWorkout()
+        log(8, rows: 1)
+        allowAlerts()
+        keepToTheSets()
+        log(6, rows: 2)
+        tap("train.finish")
+        see("train.finish.save")
+        let shown = try XCTUnwrap(Int(settled("train.finish.total").filter(\.isNumber)))
+        try await server.stop()
+        tap("train.finish.save")
+        see("train.finish.saved", 15)
+        tap("train.finish.done")
+        see("chooser.press", 20)
+        app.routineRow("r-legs-a").tap()
+        tap("chooser.press")
+        see("train.workout", 20)
+        log(8, rows: 1)
+        photograph("update-1 before")
+        app.terminate()
+
+        // The new app is still connected and has both. What was under way goes on.
+        try await server.updateTheApp()
+        open("--ironroad-home-first")
+        tap("train.bar")
+        if element("train.rest-road").waitForExistence(timeout: 4) { tap("train.road.back") }
+        rows(are: 1)
+        log(6, rows: 2)
+        photograph("update-2 after")
+        // What waited is sent by itself, and paid what the app before it had shown.
+        app.terminate()
+        try await server.start()
+        open("--ironroad-home-first")
+        see("phone.home.screen", 20)
+        XCTAssertTrue(app.homeSays(shown), "What was saved before the update is not on Home")
+        try await server.check(ironroad: 1, shown: shown)
+        photograph("update-3 paid")
     }
 
     /// Rests on the real app and a real server, with short ones:
@@ -552,7 +607,9 @@ final class IronroadJourneyTests: XCTestCase {
         tap("chooser.row.past.activity:activity-health-5f1d2c3b-4a59-4e6f-8a7b-9c0d1e2f3a4b")
         tap("chooser.press")
         see("phone.forecast.plan.repeats")
+        // It is in the week already. The first way out plays what it will bring.
         tap("phone.panel.back")
+        tap("phone.forecast.reveal.continue", until: !element("phone.forecast.reveal.continue").exists)
         see("phone.home.forecast.session.plan-swim")
 
         open(forecast + ["--ironroad-xp-forecast-demo=mid", "--ironroad-xp-forecast-changed-routine=plan-03"])
@@ -583,6 +640,11 @@ final class IronroadJourneyTests: XCTestCase {
         tapInView("phone.forecast.plan.compare")
         see("phone.forecast.compare")
         tap("phone.panel.back")
+        see("phone.forecast.plan.day.12")
+        // Another tab is a way out too. The plan is still there after, and Back plays nothing a second time.
+        tap("phone.navigation.skills")
+        tap("phone.forecast.reveal.continue", until: !element("phone.forecast.reveal.continue").exists)
+        tap("phone.navigation.home")
         see("phone.forecast.plan.day.12")
         tap("phone.panel.back")
         tapInView("phone.home.forecast.month")
@@ -721,7 +783,7 @@ final class IronroadJourneyTests: XCTestCase {
         check(held("bag:creatine_shake").waitForExistence(timeout: 5), "Mixing made nothing")
         choose("examine", for: "bag:wood_axe")
         see("event.bag-item")
-        tap(app.buttons["Done"].firstMatch, "Done")
+        tap("phone.panel.back")
         // Taken off, it is in the bag again.
         tap("phone.navigation.worn-equipment")
         see("phone.equipment.screen")
@@ -742,6 +804,7 @@ final class IronroadJourneyTests: XCTestCase {
         tap("event.continue")
         if !diaryCameFirst { closeTheDiary() }
         see("event.board")
+        photograph("12-after-diary")
         tap("phone.navigation.skills")
         see("phone.skills.screen")
         tap("phone.navigation.quests")
@@ -802,6 +865,7 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.navigation.settings")
         see(Self.settings)
         for (row, page) in [("body-mass", "phone.body-mass.screen"), ("notifications", "phone.settings.notifications.screen"),
+                            ("privacy", "phone.settings.privacy.screen"),
                             ("workout-diagnostics", "phone.settings.diagnostics.screen"), ("whats-new", "phone.settings.whats-new.screen")] {
             bring("phone.settings.\(row)", on: Self.settings)
             tap("phone.settings.\(row)")
@@ -809,6 +873,7 @@ final class IronroadJourneyTests: XCTestCase {
             tap("phone.panel.back")
             gone(page)
         }
+        photograph("03-settings-lower")
         // A tab tapped again closes its page, and the world is under it.
         tap("phone.navigation.settings")
         gone("phone.shell.overlay")

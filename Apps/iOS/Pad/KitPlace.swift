@@ -37,9 +37,15 @@ final class KitPlace {
     private(set) var ritual = LampRitualSession()
     var showsOverflow = false
     var showsLampRecovery = false
+    var showsStall = false
+    /// A Whetstone is out, and its skill being chosen.
+    var showsWhetstone = false
     /// Why the last change of kit did not happen, from the bag and from the body.
     var wearNotice: String?
     var takeOffNotice: String?
+    var repairNotice: GearRepairNotice?
+    /// The piece whose repair is being answered.
+    var repairing: ItemID?
     /// Changes with the account, so an answer meant for the last one says nothing to this one.
     @ObservationIgnored private(set) var account = UUID()
 
@@ -66,7 +72,7 @@ final class KitPlace {
     @ObservationIgnored private(set) var shown: Page?
 
     func choose(_ choice: KitChoice?, byPlayer: Bool = true) {
-        if self.choice != choice { self.choice = choice }
+        if self.choice != choice { self.choice = choice; repairNotice = nil }
         if choiceIsThePlayers != byPlayer { choiceIsThePlayers = byPlayer }
         hasOpened = true
     }
@@ -95,7 +101,7 @@ final class KitPlace {
 
     /// Whether something of the bag's is open or half done, beyond an item to look at.
     var isUnderWay: Bool {
-        casket != nil || rubbingLamp != nil || mixingFrom != nil || pendingDrop != nil || showsOverflow || showsLampRecovery
+        casket != nil || rubbingLamp != nil || mixingFrom != nil || pendingDrop != nil || showsOverflow || showsLampRecovery || showsWhetstone || showsStall
     }
 
     /// Whether this page has just taken over from the other one.
@@ -117,8 +123,12 @@ final class KitPlace {
         ritual = LampRitualSession()
         showsOverflow = false
         showsLampRecovery = false
+        showsStall = false
+        showsWhetstone = false
         wearNotice = nil
         takeOffNotice = nil
+        repairNotice = nil
+        repairing = nil
         selectedBagItem = nil
         examinedCopyID = nil
         readingClueID = nil

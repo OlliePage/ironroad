@@ -20,6 +20,10 @@ for the server again. If the server's code changed after this app was built, it 
 so and stops: start again with `make update-after-server`. If the server's release is
 called off, start the app's again with `make update`; the old run goes on waiting.
 
+`make update-for-friends` is the same release as a build that may also be given to
+testers from outside the team. It gives it to nobody and invites nobody: see
+[A friend comes in](a-friend-comes-in.md). Every other release stays internal-only.
+
 Use `make help` for the command summary. Direct installation remains available as
 `make update-local` (also `make update-device`), `make update-phone`, and
 `make update-watch`. Local progress and installed-version checks are
@@ -104,7 +108,8 @@ opens a file on the 1 TB drive, so there the compiled apps go to
 first time, for the two simulators, which always go on the Mac's own disk).
 `IRONROAD_APP_CHECK_BUILD` names another folder. If the
 simulators themselves are broken, `upload --skip-app-check "<reason>"` leaves it
-out and records why; give it again on a resume. Never use that for a failing test. The
+out and records why; give it again on a resume. Never use that for a failing test: "When a test
+stops the app's half" in the runbook says how a second try leaves out what the first one showed. The
 tests and the archive
 are joined before anything is audited or exported: if the tests fail the archive is
 discarded, so nothing is exported or uploaded unless the tests passed on that exact
@@ -118,7 +123,8 @@ before it goes on. The phone archive embeds
 Watch, complications, SkillsWidget and both notification extensions. Archive and
 IPA audits require exactly six bundles, consistent versions and source stamps,
 expected team/app/Keychain groups and Health purpose strings. They reject test
-hosts and `BundledWorlds.json`, which previously risked carrying local secrets.
+hosts, demo files and `BundledWorlds.json`, which previously risked carrying local
+secrets, and look through every file for anything shaped like a key.
 The exported IPA also requires production APNs on phone/Watch and no debugger
 entitlement on any bundle.
 
@@ -130,7 +136,7 @@ not claimed to be the hash of Apple's uploaded bytes.
 Success prints **TestFlight ready** with the version/build and Apple build ID, confirms that this app-only command leaves the server unchanged, and exits 0.
 `upload-state.json` records `phase: available`, the exact Apple build ID,
 `processingState: VALID` and `internalBuildState: IN_BETA_TESTING`. The API check
-also requires `INTERNAL_ONLY`, cleared exempt-encryption metadata and membership
+also requires `INTERNAL_ONLY` (`APP_STORE_ELIGIBLE` for a build for friends), cleared exempt-encryption metadata and membership
 of the recorded automatic group. A successful upload command alone is not this
 success condition. Processing failures, missing compliance or timeout stop the
 flow; the default processing wait is 1,800 seconds.

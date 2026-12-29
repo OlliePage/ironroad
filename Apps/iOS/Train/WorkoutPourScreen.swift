@@ -206,7 +206,7 @@ struct WorkoutPourScreen<List: View>: View {
                     celebratePets()
                 }
                 .onChange(of: frame.banner, initial: true) { _, banner in
-                    if let banner, model.celebrates(banner) { feedback.celebrate(.forLevel(banner.finalLevel)) }
+                    if let banner, model.celebrates(banner) { feedback.celebrate(banner.isRegained ? .small : .forLevel(banner.finalLevel)) }
                 }
                 .onChange(of: frame.pet, initial: true) { _, pet in if pet != nil { celebratePets() } }
         }
@@ -286,6 +286,8 @@ struct WorkoutPourScreen<List: View>: View {
             .padding(.horizontal, isPad ? 0 : 6)
             // Laid out from the start, so that what is read late moves nothing above it.
             Group {
+                BrokenGearPanel(items: model.outcome.brokenGear, picture: isPad ? 80 : 64, size: isPad ? 26 : 22)
+                    .padding(.top, 12)
                 if !model.extraLines.isEmpty {
                     VStack(spacing: 0) {
                         ForEach(model.extraLines.indices, id: \.self) { FinishExtraRow(line: model.extraLines[$0], sizes: sizes, isSmall: isSmall) }

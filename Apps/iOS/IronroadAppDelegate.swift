@@ -88,9 +88,7 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
                 userInfo, categoryIdentifier: categoryIdentifier
             )
             return handled ? .newData : .noData
-        case .bonusWeekend:
-            return .noData
-        case .planNudge:
+        case .bonusWeekend, .planNudge, .visitor:
             return .noData
         case .outcome:
             // `.foreground`'s origin never forces navigation to a detail
@@ -116,6 +114,7 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
         #endif
         if notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory
             || notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.bonusWeekend.rawValue
+            || notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.visitorArrival.rawValue
             || notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.planNudge.rawValue {
             completionHandler([.banner, .list])
             return
@@ -176,6 +175,8 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
             PhoneDiaryPushRouter.shared.pendingPush = payload
         case .bonusWeekend:
             PhoneBonusWeekendRouter.shared.pending = true
+        case .visitor:
+            PhoneVisitorRouter.shared.pending = true
         case .planNudge(let payload):
             PhoneForecastNudgeRouter.shared.pending = payload
         case .equipmentFound(let categoryIdentifier):

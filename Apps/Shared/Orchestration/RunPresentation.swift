@@ -582,8 +582,7 @@ public struct KineticCard: Equatable, Sendable {
         hasForged = isForged && receipt.forged > 0
         title = hasForged ? RunCopy.kinetics(receipt.forged) : RunCopy.nextKinetic
         progress = Double(units) / Double(Kinetics.unitsPerCoin)
-        // Cut and not rounded: 4,000 of 4,000 would be a Kinetic.
-        words = RunCopy.towards(XPFormat.whole((Double(units) / Double(Kinetics.unitsPerXP)).rounded(.down)))
+        words = RunCopy.towards(XPFormat.whole(KineticsWallet(balance: 0, remainderUnits: units).wholeXP))
     }
 
     /// The order the forge is given a run's skills in. It strikes the smallest

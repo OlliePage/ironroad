@@ -31,6 +31,20 @@ struct LevelUpNotificationContentTests {
         #expect(try APIJSONCoding.encode(outcome) == original)
     }
 
+    @Test("A level held before says Back to it, and Power does too when nothing new was reached")
+    func regained() throws {
+        func words(chest: Int, triceps: Int) throws -> [String] {
+            let notices = try LevelUpNotificationContent.notices(for: fixture(schema: 2, bests: [.chest: chest, .triceps: triceps]))
+            #expect(notices.map(\.isRegained) == notices.map { $0.title != "Congratulations!" })
+            return notices.map { "\($0.title) \($0.body)" }
+        }
+        #expect(try words(chest: 72, triceps: 2) == ["Back to level 30 Your Chest level was 72 at its best.",
+            "Back to level 2 Your Triceps level is at its best again.", "Back to level 8 Your Power level is 8 again."])
+        // Past its old best is new, however little of the climb was.
+        #expect(try words(chest: 29, triceps: 2) == ["Congratulations! Your Chest level is now 30.",
+            "Back to level 2 Your Triceps level is at its best again.", "Congratulations! Your Power level is now 8."])
+    }
+
     @Test("The Fitness notice uses the shared copy, its own identity and the Fitness art")
     func fitnessNotice() throws {
         let notice = try LevelUpNotificationContent.make(eventID: Self.eventID, subject: .fitness, finalLevel: 12)
@@ -94,7 +108,7 @@ struct LevelUpNotificationContentTests {
         }
     }
 
-    private func fixture(schema: Int, gains: Bool = true) throws -> WorkoutOutcomePayload {
+    private func fixture(schema: Int, gains: Bool = true, bests: [Skill: Int] = [:]) throws -> WorkoutOutcomePayload {
         let finalized = Date(timeIntervalSince1970: 1_000)
         let progression = Skill.allCases.map { skill -> WorkoutOutcomeSkillProgression in
             let before = schema == 2 && skill == .back ? 10 : skill == .forearms ? 99 : 1
@@ -107,7 +121,7 @@ struct LevelUpNotificationContentTests {
             WorkoutOutcomeSkillAward(skill: row.skill,
                 xpAwarded: schema == 1 ? row.xpChange : 100,
                 totalXPBefore: row.totalXPBefore, totalXPAfter: row.totalXPAfter,
-                levelBefore: row.levelBefore, levelAfter: row.levelAfter)
+                levelBefore: row.levelBefore, levelAfter: row.levelAfter, bestLevelBefore: bests[row.skill])
         }
         let totalXP = awards.reduce(0) { $0 + $1.xpAwarded }
         let snapshot: WorkoutOutcomeProgressionSnapshot? = schema == 2 ? .init(asOf: finalized, skills: progression) : nil

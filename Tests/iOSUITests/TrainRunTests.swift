@@ -394,6 +394,11 @@ final class TrainRunTests: XCTestCase {
         photograph("plan-3 its day")
 
         tap("phone.navigation.train")
+        // It is the first week planned, so its forecast plays on the way out.
+        let forecast = app.buttons["phone.forecast.reveal.continue"].firstMatch
+        XCTAssertTrue(forecast.waitForExistence(timeout: 20), "The first forecast did not play")
+        for _ in 0..<20 where !forecast.isEnabled { _ = forecast.waitForNonExistence(timeout: 1) }
+        forecast.tap()
         see("train.exercises.planned")
         photograph("plan-4 TRAIN")
         tap("train.exercises.running.indoor")
@@ -484,19 +489,21 @@ final class TrainRunTests: XCTestCase {
         type(["train.run.typed": "0.6", "train.run.typed-watts": "185"])
         photograph("ride-1 finish")
         tap("train.finish.save")
-        try await isOnEveryPage(of: server)
+        try await isOnEveryPage(of: server, does: "cycling.easy.ride")
     }
 
     /// From its XP to the forge, the chest if it won one, Home, the Log and Skills: it is there once, with
-    /// what was poured, and the server has paid that.
-    private func isOnEveryPage(of server: PracticeServer) async throws {
+    /// what was poured, and the server has paid that. `task` is the diary's that it does, where it surely does one.
+    private func isOnEveryPage(of server: PracticeServer, does task: String? = nil) async throws {
         let forge = app.buttons["train.run.forge"], skip = app.buttons["phone.forge.skip"], chest = app.buttons["train.finish.chest"]
         func comes(_ identifiers: String) -> Bool {
             app.buttons.matching(NSPredicate(format: "identifier IN \(identifiers)")).firstMatch.waitForExistence(timeout: 60)
         }
         XCTAssertTrue(comes("{'train.run.forge', 'train.finish.chest', 'train.finish.done'}"), "The pour did not end")
         XCTAssertEqual(element("train.finish.caption").label, "XP")
-        let shown = try XCTUnwrap(Int(element("train.finish.total").label.filter(\.isNumber)))
+        // The figure runs as it pours. A tap anywhere goes to its end.
+        element("train.finish.total").tap()
+        let shown = try XCTUnwrap(Int(settled("train.finish.total").filter(\.isNumber)))
         XCTAssertGreaterThan(shown, 0)
         // The first press may only end the pour.
         for _ in 0..<2 where forge.exists && !skip.exists {
@@ -511,10 +518,16 @@ final class TrainRunTests: XCTestCase {
         }
         tap("train.finish.done")
         see("train.page")
+        if let task {
+            see("phone.diary.celebration.row.\(task)")
+            photograph("paid-0 the diary has it")
+        }
+        closeTheDiary(within: 10)
 
         tap("phone.navigation.home")
         XCTAssertTrue(app.homeSays(shown), "Home does not have its \(shown) XP")
         photograph("paid-1 Home")
+        closeTheDiary(within: 1)
         tap("phone.navigation.adventure-log")
         let logged = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'phone.workout.row.activity-health-'"))
         XCTAssertTrue(logged.firstMatch.waitForExistence(timeout: 40), "It is not in the Log")
@@ -523,6 +536,24 @@ final class TrainRunTests: XCTestCase {
         XCTAssertTrue(row.contains("+\(shown)"), "\(shown) was poured: \(row)")
         photograph("paid-2 the Log")
         try await server.check(outings: 1, shown: shown, level: app.totalLevel())
+    }
+
+    /// Its words once they have stood for six seconds, longer than the pour stops for a level.
+    private func settled(_ identifier: String) -> String {
+        var last = element(identifier).label, since = Date()
+        let end = Date().addingTimeInterval(60)
+        while Date().timeIntervalSince(since) < 6, Date() < end {
+            let now = element(identifier).label
+            if now != last { (last, since) = (now, Date()) }
+        }
+        return last
+    }
+
+    /// What was just done may do a diary's task. Its card comes over the page once the diaries have been read.
+    private func closeTheDiary(within seconds: TimeInterval) {
+        guard app.buttons["phone.diary.celebration.close"].firstMatch.waitForExistence(timeout: seconds) else { return }
+        tap("phone.diary.celebration.close")
+        XCTAssertTrue(element("phone.diary.celebration").waitForNonExistence(timeout: 10), "The diary's card is still there")
     }
 
     /// Into each field its words. The number keys have no return on iPhone, so the name above the fields is touched.

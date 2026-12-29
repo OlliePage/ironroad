@@ -144,3 +144,47 @@ extension RandomEventHealthProofTests {
         #expect(claim("derived-\(id)", note: nil) == nil)
     }
 }
+
+// The visitors who ask for minutes.
+extension RandomEventHealthProofTests {
+    private func sitting(_ skill: Skill = .conditioning, startOffset: Double = 60, lasting: Double = 1_200,
+                         counting seconds: Double? = nil) -> RandomEventHealthProof.Sitting {
+        let start = arrival.addingTimeInterval(startOffset)
+        return .init(awardID: "derived-\(id)", skill: skill, start: start, end: start.addingTimeInterval(lasting),
+                     seconds: seconds ?? lasting)
+    }
+
+    private func judge(_ sitting: RandomEventHealthProof.Sitting, for skill: Skill = .conditioning,
+                       template: RandomEventTemplateID = .conditioningOuting, best: Int = 0) -> RandomEventHealthProof.MinutesResult? {
+        RandomEventHealthProof.evaluate(
+            templateID: template, params: .init(skill: skill, target: 20), arrivedAt: arrival,
+            departsAt: arrival.addingTimeInterval(7_200), sitting: sitting, now: arrival.addingTimeInterval(10_000),
+            previousBestMinutes: best)
+    }
+
+    @Test func minutesAreJudgedOnOneSittingInsideTheVisit() {
+        let enough = judge(sitting())
+        #expect(enough?.satisfied == true && enough?.bestMinutes == 20 && enough?.awardID == "derived-\(id)")
+        // A minute short twice over is still a minute short, and keeps the better of the two.
+        let short = judge(sitting(lasting: 1_140), best: 19)
+        #expect(short?.satisfied == false && short?.bestMinutes == 19)
+        // An hour with twenty minutes asleep in it is what was awake.
+        #expect(judge(sitting(.prayer, lasting: 3_600, counting: 1_100), for: .prayer, template: .mindfulSitting)?.satisfied == false)
+        for outside in [sitting(startOffset: -1), sitting(startOffset: 6_000), sitting(.endurance), sitting(counting: 0),
+                        sitting(counting: 1_300), sitting(counting: .infinity)] {
+            #expect(judge(outside) == nil)
+        }
+        #expect(judge(sitting(.endurance), for: .endurance, template: .distanceOuting) == nil)
+    }
+
+    @Test func anOutingCountsForTheSkillTheServerPaidMost() {
+        func skill(_ receipt: HealthActivityReceiptPayload) -> Skill? {
+            RandomEventHealthProof.paidSkill(receipt, submissionID: "health-\(id)")
+        }
+        #expect(skill(receipt()) == .endurance)
+        #expect(skill(receipt(paying: [.init(skill: .endurance, xp: 100), .init(skill: .conditioning, xp: 900)])) == .conditioning)
+        #expect(skill(receipt(.pending)) == nil)
+        #expect(skill(receipt(for: anotherID)) == nil)
+        #expect(skill(receipt(paying: [])) == nil)
+    }
+}

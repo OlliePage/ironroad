@@ -1,0 +1,62 @@
+{
+ "heading": {
+  "verdict": "match",
+  "note": "The words are at 22 in cream after a cream arrow, with the outlined button at the right. The arrow goes to the week and there is no other."
+ },
+ "switch": {
+  "verdict": "match",
+  "note": "Two equal halves, the lit one brown with gold words."
+ },
+ "tally": {
+  "verdict": "match",
+  "note": "SELECTED and the XP in large gold figures, a thin upright line, THIS WEEK with the coin. ChooserModelTests has the sums."
+ },
+ "in-reach": {
+  "verdict": "match",
+  "note": "The levels come from the same model in planning and in TRAIN. ChooserModelTests has it."
+ },
+ "search": {
+  "verdict": "match",
+  "note": "The words, the glass and the round arrow with the time the list was last read."
+ },
+ "folder": {
+  "verdict": "match",
+  "note": "The arrow, the folder, the name and the count, gold where one of them is ticked. A press folds it."
+ },
+ "row": {
+  "verdict": "match",
+  "note": "A box, the skill in a dark square, the name, the facts with the badge, the XP at the right and a › of its own after a line."
+ },
+ "not-known": {
+  "verdict": "match",
+  "note": "\"0 of 7 estimated\" in orange, a list mark and \"?\". Nothing is guessed. ChooserModelTests has it."
+ },
+ "planned-already": {
+  "verdict": "match",
+  "note": "\"Planned for Monday, Wednesday\" in gold with the calendar, and nothing on a week that is empty. ChooserModelTests has it."
+ },
+ "ticked": {
+  "verdict": "match",
+  "note": "A gold border, a brown ground and a gold box with a dark tick."
+ },
+ "add": {
+  "verdict": "match",
+  "note": "56 high, at the foot, with the rows scrolling behind it. HOME is lit."
+ },
+ "several": {
+  "verdict": "differs",
+  "note": "Pressing ticks and unticks, and several add up. But what was ticked and not added is still ticked the next time it opens, for another day too: nothing clears it on the way back (PlanPlace.pick, closePicker)."
+ },
+ "adds": {
+  "verdict": "match",
+  "note": "Every ticked one goes on that day and the week comes back. One the server refuses keeps its tick, and it says why."
+ },
+ "arrow": {
+  "verdict": "match",
+  "note": "The › opens the page with \"Add to Monday\" on its button. The ticks stay."
+ },
+ "typing": {
+  "verdict": "match",
+  "note": "While something is typed only the rows are there. A tick puts the keyboard away and brings the rest back."
+ }
+}

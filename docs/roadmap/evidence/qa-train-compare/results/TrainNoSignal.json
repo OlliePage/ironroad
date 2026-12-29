@@ -1,0 +1,18 @@
+{
+ "no-signal": {
+  "verdict": "match",
+  "note": "\"No signal\" and \"Try again\", 36 high, stand in the place of \"+ New routine\". No banner and no sentence."
+ },
+ "saved-page-stays": {
+  "verdict": "match",
+  "note": "The page read last stays as it was, at full strength."
+ },
+ "still-starts": {
+  "verdict": "match",
+  "note": "START begins from what is on the phone, and it is sent later."
+ },
+ "try-again": {
+  "verdict": "match",
+  "note": "It asks by itself every 15 seconds. Both go once it answers, and \"+ New routine\" is back."
+ }
+}

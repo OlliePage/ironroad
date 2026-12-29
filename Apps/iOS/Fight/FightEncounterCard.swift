@@ -2,12 +2,14 @@ import IronroadCore
 import SwiftUI
 
 /// Risk before the fight (invariant 9): the species beside your own numbers,
-/// the carried weapon's type against the weakness, and Flee's lock. A fight
-/// already open (decision 10) shows the same card with Resume and Later;
-/// Later leaves it open.
+/// the carried weapon's type against the weakness, Flee's lock, and what lies
+/// on the road from the last fight lost, which losing this one takes for good.
+/// A fight already open (decision 10) shows the same card with only Resume.
 struct FightEncounterCard: View {
     let encounter: FightEncounter
     let revealState: RevealState
+    /// `JourneyPileCopy.atStake`, while a pile lies out.
+    var atStake: String?
     let fight: () -> Void
     let walkOn: () -> Void
 
@@ -39,8 +41,7 @@ struct FightEncounterCard: View {
                 .foregroundStyle(IronroadStyle.cream)
                 .multilineTextAlignment(.center)
             if let formerSelf = encounter.formerSelf {
-                Text(FightCopy.formerSelfTotals(formerSelf))
-                    .font(.system(size: 13))
+                IronroadStyle.wordsText(FightCopy.formerSelfTotals(formerSelf), size: 14)
                     .foregroundStyle(IronroadStyle.cream)
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("phone.fight.encounter.former-self")
@@ -58,24 +59,40 @@ struct FightEncounterCard: View {
             Text(fleeLine)
                 .font(.system(size: 12))
                 .foregroundStyle(fleeLocked ? IronroadStyle.decayText : IronroadStyle.muted)
+            if let atStake {
+                IronroadStyle.wordsText(atStake, size: 14)
+                    .foregroundStyle(IronroadStyle.decayText)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("phone.fight.encounter.at-stake")
+            }
             if encounter.isResuming {
-                Text("This fight is still open. Nothing else can start until it ends.")
-                    .font(.system(size: 12))
+                IronroadStyle.wordsText(JourneyWalkCopy.fightOpen, size: 14)
                     .foregroundStyle(IronroadStyle.cream)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("phone.fight.encounter.still-open")
             }
+            if let lostAt = encounter.lostAt {
+                IronroadStyle.wordsText(FightCopy.lostIfOpen(at: lostAt, now: Date(), calendar: .current), size: 14)
+                    .foregroundStyle(IronroadStyle.decayText)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("phone.fight.encounter.lost-at")
+            }
             HStack(spacing: 8) {
-                Button(action: walkOn) {
-                    Text(encounter.isResuming ? "LATER" : "WALK ON")
-                        .font(IronroadStyle.gameFont(size: 15))
-                        .foregroundStyle(IronroadStyle.cream)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 44)
-                        .skillTileSurface(colour: IronroadStyle.frame, seed: 7_800, cornerCut: 7)
+                if !encounter.isResuming {
+                    Button(action: walkOn) {
+                        Text("WALK ON")
+                            .font(IronroadStyle.gameFont(size: 15))
+                            .foregroundStyle(IronroadStyle.cream)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 44)
+                            .skillTileSurface(colour: IronroadStyle.frame, seed: 7_800, cornerCut: 7)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("phone.fight.encounter.walk-on")
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("phone.fight.encounter.walk-on")
                 Button(action: fight) {
                     Text(encounter.isResuming ? "RESUME" : "FIGHT")
                         .font(IronroadStyle.gameFont(size: 18))

@@ -1,0 +1,41 @@
+{
+ "board": "409f7eaaacbce5349b65dbf6bd87abfcea7aabd612e1cc5589f17e114bf1af36",
+ "source": "897ad732ba95de26a87b4e52e567acd86f36aac9d5543517d2b8a230f0705fde",
+ "photo": "c3d536a7d18f0022a82ff2ef287074c5caae22b89027545fe176cd47cda4614c",
+ "commit": "d91b908ca",
+ "builtBy": "the builder of lifting from the Watch",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "rest-as-home": {
+   "verdict": "match",
+   "note": "Picture: the cells, the colours, the art and the strip are WatchHome's, further down.",
+   "asked": "Cells, colours, sizes, art and strip match WatchHome (train-stands-out, neighbours, same-size, dumbbell-art, vitals-strip); only the scroll position differs."
+  },
+  "last-row": {
+   "verdict": "match",
+   "note": "Picture: EQUIPMENT at the left, ENERGY in the middle and nothing at the right.",
+   "asked": "The bottom row holds exactly two cells: EQUIPMENT on the left and ENERGY beside it in the middle. The place to the right of ENERGY is empty black."
+  },
+  "home-above": {
+   "verdict": "match",
+   "note": "Picture: HOME is over and between them, with SETTINGS to its right.",
+   "asked": "HOME sits between and above EQUIPMENT and ENERGY, with SETTINGS to its right."
+  },
+  "last-row-clear": {
+   "verdict": "match",
+   "note": "Picture: both words and both pictures are whole above the strip.",
+   "asked": "Turned fully down, both EQUIPMENT and ENERGY can be read whole above the strip: neither word nor picture is covered by it."
+  },
+  "last-row-art": {
+   "verdict": "match",
+   "note": "Picture: the grey body armour and the golden boot, in the other cells' pixel style.",
+   "asked": "EQUIPMENT shows the drawn grey body armour and ENERGY the drawn golden boot, in the same pixel style as the other cells."
+  },
+  "both-open": {
+   "verdict": "match",
+   "note": "EQUIPMENT opens what is worn and ENERGY opens energy, by the same routes as before.",
+   "asked": "Tapping EQUIPMENT opens worn equipment and tapping ENERGY opens energy, as they did before TRAIN was added."
+  }
+ }
+}

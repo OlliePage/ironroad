@@ -142,6 +142,26 @@ struct WatchRunPresentationTests {
         #expect(newer?.medals(.running) == [.gold])
     }
 
+    @Test("Each change on the iPhone has a greater number, so the later one wins whichever way they arrive")
+    func revisions() throws {
+        let noon = Date(timeIntervalSince1970: 1_800_000_000)
+        let first = try #require(WatchHeartReference(maximum: 184, resting: 52)?.change(from: nil, at: noon))
+        let second = try #require(WatchHeartReference(maximum: 184, resting: 48)?.change(from: first, at: noon.addingTimeInterval(-60)))
+        #expect(WatchHeartReference(maximum: 184, resting: 48)?.change(from: second, at: noon) == nil, "nothing has changed")
+        #expect(second.isNewer(than: first) && !first.isNewer(than: second) && !second.isNewer(than: second), "even if the clock was put back")
+        #expect(WatchHeartReference.parse(second.data) == second)
+        // An iPhone set up again has lost its count, and is still the later one.
+        let again = try #require(WatchHeartReference(maximum: 184, resting: 52)?.change(from: nil, at: noon.addingTimeInterval(1)))
+        #expect(again.isNewer(than: second))
+
+        // One from before they were numbered is the older of the two.
+        let old = try #require(WatchMedalSwitches.parse(Data(#"{"on":{"running":["gold"]}}"#.utf8)))
+        let numbered = try #require(WatchMedalSwitches([.running: []], revision: 1))
+        #expect(old.isNewer(than: nil) && old.isNewer(than: old))
+        #expect(numbered.isNewer(than: old) && !old.isNewer(than: numbered))
+        #expect(WatchMedalSwitches.parse(numbered.data)?.revision == 1)
+    }
+
     @Test("A coin goes straight up until nothing is under it: over the name, and then over the coin that went before")
     func coins() {
         let name = CGRect(x: 14, y: 40, width: 134, height: 21)

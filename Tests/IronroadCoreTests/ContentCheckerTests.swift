@@ -387,13 +387,14 @@ struct ContentCheckerTests {
         potion: String? = nil, potionPercent: Int = 0, sellPrice: Int = 20, ledgerSide: Bool = false,
         assetName: String = "Item_test_sword", name: String = "Test item",
         damageSkills: String? = "back|shoulders", logGroup: String? = "workouts",
-        examine: String? = nil, rarity: String? = nil, soldInShop: Bool = false
+        examine: String? = nil, rarity: String? = nil, soldInShop: Bool = false, sellThousandths: Int64? = nil
     ) -> ItemRow {
         ItemRow(id: id, position: position, name: name, kind: kind, slot: slot,
                 requirementSkill: requirementSkill, requirementLevel: requirementLevel, defence: defence,
                 heals: heals, potion: potion, potionPercent: potionPercent, sellPrice: sellPrice,
                 ledgerSide: ledgerSide, soldInShop: soldInShop, assetName: assetName,
-                damageSkills: damageSkills, logGroup: logGroup, examine: examine, rarity: rarity)
+                damageSkills: damageSkills, logGroup: logGroup, examine: examine, rarity: rarity,
+                sellThousandths: sellThousandths)
     }
 
     private static func helm(id: String = "test_helm", position: Int = 20, slot: String = "head",
@@ -443,6 +444,7 @@ struct ContentCheckerTests {
                 soldInShop: item.soldInShop, assetName: item.assetName,
                 damageSkills: DamageSkills.byWeapon[item.id]?.map(\.rawValue).joined(separator: "|"),
                 logGroup: ItemLogCatalogue.slot(withID: item.id.rawValue)?.group.rawValue,
+                logWhenFound: ItemLogCatalogue.slot(withID: item.id.rawValue)?.hiddenUntilFound ?? false,
                 examine: ItemExamine.text(for: item.id), rarity: ItemCatalog.rarity(of: item.id)?.rawValue)
         }
         let moves = ItemCatalog.all.flatMap { item in
@@ -627,6 +629,25 @@ struct ContentCheckerTests {
             let doc = Self.itemDocument(items: [row, Self.helm()])
             #expect(Self.problems(doc) == ["item test_sword: \(column) must be 0 or more"])
         }
+    }
+
+    @Test("A price in Kinetics must be one that was settled, and match the rarity of anything but gear")
+    func itemPrices() {
+        func pie(_ price: Int64?, rarity: String? = nil, kind: String = "food", ledgerSide: Bool = false) -> [String] {
+            let row = Self.item(id: "test_pie", position: 30, kind: kind, slot: nil, requirementSkill: nil, requirementLevel: nil,
+                                heals: kind == "food" ? 5 : 0, ledgerSide: ledgerSide, damageSkills: nil, rarity: rarity,
+                                sellThousandths: price)
+            return Self.problems(Self.itemDocument(items: [Self.item(), Self.helm(), row])).filter { $0.contains("sell_thousandths") }
+        }
+        #expect(pie(nil) == [] && pie(500) == [] && pie(500, rarity: "uncommon") == [])
+        #expect(pie(300) == ["item test_pie: sell_thousandths 300 must be one of 250, 500, 1000 for anything but weapons and armour, or blank"])
+        #expect(pie(250, rarity: "rare") == ["item test_pie: sell_thousandths must be 1000 when rarity is rare"])
+        #expect(pie(250, kind: "coin") == ["item test_pie: sell_thousandths is filled, but the shop never trades coins; leave it blank"])
+        #expect(pie(250, ledgerSide: true) == ["item test_pie: sell_thousandths is filled, but the shop never trades a ledger_side item; leave it blank"])
+
+        let sword = Self.itemDocument(items: [Self.item(sellThousandths: 500), Self.helm()])
+        #expect(Self.problems(sword) == ["item test_sword: sell_thousandths 500 must be one of 2000, 4000, 8000 for a weapon or armour, or blank"])
+        #expect(Self.problems(Self.itemDocument(items: [Self.item(sellThousandths: 4_000), Self.helm()])) == [])
     }
 
     @Test("A potion effect must be a known one, and the asset name may not be empty")

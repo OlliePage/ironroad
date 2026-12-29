@@ -466,6 +466,13 @@ struct TrainRunFinish: View {
                 ScrollView {
                     skills(frame, sizes).padding(.horizontal, sizes.side)
                         .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(Self.space)).minY }) { skillsTop = $0 }
+                    if let frame, let pour {
+                        BrokenGearPanel(items: pour.outcome.brokenGear, picture: isPad ? 80 : 64, size: isPad ? 26 : 22)
+                            .padding(.horizontal, sizes.side)
+                            .padding(.top, 12)
+                            .opacity(frame.isFinished ? 1 : 0)
+                            .animation(moment == nil ? .easeOut(duration: 0.25) : nil, value: frame.isFinished)
+                    }
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
@@ -503,7 +510,7 @@ struct TrainRunFinish: View {
             }, including: isTyping || pour.map { !$0.isOver } == true ? .all : .subviews)
             .onChange(of: frame?.isFinished, initial: true) { _, isFinished in if isFinished == true { poured() } }
             .onChange(of: frame?.banner, initial: true) { _, banner in
-                if let banner, pour?.celebrates(banner) == true { feedback.celebrate(.forLevel(banner.finalLevel)) }
+                if let banner, pour?.celebrates(banner) == true { feedback.celebrate(banner.isRegained ? .small : .forLevel(banner.finalLevel)) }
             }
             .onChange(of: frame?.pet, initial: true) { _, pet in if pet != nil { celebratePets() } }
         }

@@ -8,10 +8,13 @@ struct TravellerDress: Sendable, Hashable {
     /// The model worn in each slot (§2.8). One that nobody has made yet is not
     /// drawn; the traveller goes without rather than not at all.
     let worn: [String: String]
+    /// Where the skin is drawn as something else, for want of a garment.
+    let painted: [TravellerZone: TravellerStuff]
 
-    init(channels: AvatarChannels, worn: [String: String] = [:]) {
+    init(channels: AvatarChannels, worn: [String: String] = [:], painted: [TravellerZone: TravellerStuff] = [:]) {
         build = TravellerBuild(channels)
         self.worn = worn
+        self.painted = painted
     }
 }
 
@@ -29,6 +32,9 @@ struct TravellerFigureMesh: Sendable {
         let normals: [SIMD3<Float>]
         /// Counted down from the top of the picture, as the files have it.
         let onPicture: [SIMD2<Float>]
+        /// How dark or light the stuff is at each corner, from 0 to 1, so that
+        /// none of it is one flat colour. It keeps its place as the body moves.
+        let grain: [Float]
         let joints: [SIMD4<UInt16>]
         let weights: [SIMD4<Float>]
         let triangles: [UInt32]
@@ -67,6 +73,9 @@ struct TravellerWardrobe: Sendable {
         things = try Dictionary(uniqueKeysWithValues: Set(names + Self.campThings).map { ($0, try TravellerModel(read($0))) })
     }
 
+    /// Whether there is a finished model by this name.
+    func has(_ name: String) -> Bool { things[name] != nil }
+
     // MARK: Dressing
 
     /// Millimetres a thing worn stands out from the body, so that two of them
@@ -80,7 +89,7 @@ struct TravellerWardrobe: Sendable {
     /// changes only when a level or a piece of kit does: never while a frame waits.
     func figure(_ dress: TravellerDress) throws -> TravellerFigureMesh {
         let worn = dress.worn.sorted { $0.key < $1.key }.compactMap { slot, id in things[id].map { (slot: slot, thing: $0) } }
-        var soft = skin(dress.build, hiding: Set(worn.flatMap { $0.thing.hides }))
+        var soft = skin(dress, hiding: Set(worn.flatMap { $0.thing.hides }))
         var carried: [String: TravellerFigureMesh.Carried] = [:]
         for (slot, thing) in worn {
             if let socket = thing.sockets.first {
@@ -115,28 +124,39 @@ struct TravellerWardrobe: Sendable {
         })
     }
 
+    private enum Finish: Hashable { case skin(marked: Bool), painted(TravellerStuff) }
+
     /// The body, without what is out of sight beneath the kit.
-    private func skin(_ build: TravellerBuild, hiding hidden: Set<Int>) -> [TravellerFigureMesh.Part] {
+    private func skin(_ dress: TravellerDress, hiding hidden: Set<Int>) -> [TravellerFigureMesh.Part] {
         let piece = body.pieces[0]
-        let grown = Self.grown(piece, build)
+        let grown = Self.grown(piece, dress.build)
         // Taken before anything is hidden, or the edge of the skin would show at a collar.
         let normals = Self.normals(grown, piece.triangles)
-        var plain: [UInt32] = [], marked: [UInt32] = []
+        var triangles: [Finish: [UInt32]] = [:]
         for at in stride(from: 0, to: piece.triangles.count, by: 3) {
             let corners = piece.triangles[at..<(at + 3)]
             if !hidden.isEmpty, corners.allSatisfy({ hidden.contains(Int($0)) }) { continue }
-            if Self.isMarked(corners.map { piece.positions[Int($0)] }, build.weathering) { marked += corners } else { plain += corners }
+            let middle = corners.reduce(SIMD3<Double>.zero) { $0 + SIMD3<Double>(piece.positions[Int($1)]) } / 3
+            let stuff = TravellerZone.at(middle, among: dress.painted.keys).flatMap { dress.painted[$0] }
+            let finish = stuff.map(Finish.painted) ?? .skin(marked: Self.isMarked(middle, dress.build.weathering))
+            triangles[finish, default: []] += corners
         }
-        return [(plain, false), (marked, true)].filter { !$0.0.isEmpty }.map { triangles, isMarked in
-            Self.part(piece, owner: "body", build.skin(marked: isMarked), positions: grown, normals: normals, triangles: triangles)
+        let finishes: [Finish] = [.skin(marked: false), .skin(marked: true)] + TravellerStuff.allCases.map(Finish.painted)
+        return finishes.compactMap { finish in
+            triangles[finish].map { corners in
+                let material = switch finish {
+                case .skin(let marked): dress.build.skin(marked: marked)
+                case .painted(let stuff): stuff.paint
+                }
+                return Self.part(piece, owner: "body", material, positions: grown, normals: normals, triangles: corners)
+            }
         }
     }
 
     /// Where the weather has marked the skin: patches a few centimetres across,
     /// more of them the more there has been (§3.7). They are taken from where the
     /// skin rests, so they stay where they are as the traveller moves and grows.
-    private static func isMarked(_ corners: [SIMD3<Float>], _ weathering: Double) -> Bool {
-        let middle = corners.reduce(SIMD3<Double>.zero) { $0 + SIMD3<Double>($1) } / 3
+    private static func isMarked(_ middle: SIMD3<Double>, _ weathering: Double) -> Bool {
         var hash: UInt64 = 0xCBF2_9CE4_8422_2325
         for axis in 0..<3 {
             let cell = UInt64(bitPattern: Int64((middle[axis] / 0.04).rounded(.down)))
@@ -179,6 +199,31 @@ struct TravellerWardrobe: Sendable {
         }
     }
 
+    /// Soft patches a hand's breadth across with finer ones over them.
+    static func grain(at place: SIMD3<Float>) -> Float {
+        0.6 * patches(place / 0.07) + 0.4 * patches(place / 0.028 + SIMD3(repeating: 7))
+    }
+
+    /// Smooth between random numbers, one to each corner of a grid one unit across.
+    private static func patches(_ place: SIMD3<Float>) -> Float {
+        let cell = place.rounded(.down)
+        let part = place - cell
+        let slope: SIMD3<Float> = SIMD3(repeating: 3) - part * 2
+        let ease: SIMD3<Float> = part * part * slope
+        let rest: SIMD3<Float> = SIMD3(repeating: 1) - ease
+        return (0..<8).reduce(Float(0)) { sum, corner in
+            let step = SIMD3<Float>(Float(corner & 1), Float((corner >> 1) & 1), Float(corner >> 2))
+            let near = rest.replacing(with: ease, where: step .== 1)
+            let at = SIMD3<Int32>(cell + step)
+            var hash = UInt32(bitPattern: at.x) &* 0x9E37_79B1
+            hash ^= UInt32(bitPattern: at.y) &* 0x85EB_CA77
+            hash ^= UInt32(bitPattern: at.z) &* 0xC2B2_AE3D
+            hash = (hash ^ (hash >> 15)) &* 0x2C1B_3C6D
+            hash ^= hash >> 12
+            return sum + near.x * near.y * near.z * Float(hash & 0xFFFF) / 65_535
+        }
+    }
+
     /// Only the corners these triangles use, numbered afresh.
     private static func part(
         _ piece: TravellerModel.Piece, owner: String, _ material: TravellerModel.Material,
@@ -196,6 +241,7 @@ struct TravellerWardrobe: Sendable {
         return TravellerFigureMesh.Part(
             name: piece.name, owner: owner, material: material, positions: kept.map { positions[$0] },
             normals: kept.map { normals[$0] }, onPicture: piece.onPicture.isEmpty ? [] : kept.map { piece.onPicture[$0] },
+            grain: kept.map { Self.grain(at: piece.positions[$0]) },
             joints: piece.joints.isEmpty ? [] : kept.map { piece.joints[$0] },
             weights: piece.weights.isEmpty ? [] : kept.map { piece.weights[$0] }, triangles: renumbered)
     }

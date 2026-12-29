@@ -1,0 +1,21 @@
+{
+ "board": "6aba88361a3021b967f3018587c2fbc42fc8042c98fba35dce4e64250b07ae02",
+ "source": "7c6d407542e835c969cc8ea12f4a6d25a87b617d73ef7ec6a981890f89eaf52a",
+ "photo": "4820f66ce8df5b3ff8e2cf772f107a4cca593ab3c97718223cec11e9e584a1b2",
+ "commit": "c34e4e720",
+ "builtBy": "the medals' builder",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "medal-in-corner": {
+   "verdict": "match",
+   "note": "Picture: the medal and its two lines are in the picture's bottom left corner, larger than on an iPhone, and the run's name is under the picture.",
+   "asked": "The medal and its two lines are in the bottom left corner of the picture, half as large again as on an iPhone. The run's name keeps its place under the picture."
+  },
+  "rest-as-saved": {
+   "verdict": "match",
+   "note": "Picture: the iPad's own finish, 36,420, 9 Kinetics, the chest and OPEN THE CHEST.",
+   "asked": "The figures, the total, the skills, the Kinetics, the chest and the button are the iPad's own finish."
+  }
+ }
+}

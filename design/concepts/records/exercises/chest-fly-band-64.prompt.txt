@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Chest Fly (Band), Hevy template DDB7C19F
+status: in the app (AD-056)
+prompt: The man of the cable fly crossovers between two posts, with bands in place of the cables.

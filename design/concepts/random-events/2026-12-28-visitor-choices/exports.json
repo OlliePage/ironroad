@@ -1,0 +1,204 @@
+{
+  "tool": "tools/art/visitor_art.py",
+  "exports": [
+    {
+      "asset": "VisitorQuarrymanBackdrop",
+      "source": "drystone-waller.png",
+      "source_sha256": "66c689fca9baac75992fa20d05efe3d125d23f72ed57839ccec1416f37bc32bd",
+      "files": [
+        {
+          "file": "Apps/iOS/RoadwardenAssets.xcassets/VisitorQuarrymanBackdrop.imageset/VisitorQuarrymanBackdrop.png",
+          "pixels": [
+            980,
+            980
+          ],
+          "sha256": "48a78e657d2b14a762a21ed3920fc36303816e82d7862d52b3efcd159966e7d7"
+        }
+      ]
+    },
+    {
+      "asset": "VisitorIronbellyBackdrop",
+      "source": "gatepost.png",
+      "source_sha256": "96295d7806f48f7d911d177d0e6715889d49fdc76db4402d91b073ff7d3efb0e",
+      "files": [
+        {
+          "file": "Apps/iOS/RoadwardenAssets.xcassets/VisitorIronbellyBackdrop.imageset/VisitorIronbellyBackdrop.png",
+          "pixels": [
+            980,
+            980
+          ],
+          "sha256": "94cc362413f954ea46d409896c9be58b3adddfcdc372ff75cf77c58fda997387"
+        }
+      ]
+    },
+    {
+      "asset": "VisitorFloatingLlamaBackdrop",
+      "source": "floating-llama.png",
+      "source_sha256": "bb5212d7a9c3050d80dab250eff556a2daecc8713e2974faa768c4587ea3188c",
+      "files": [
+        {
+          "file": "Apps/iOS/RoadwardenAssets.xcassets/VisitorFloatingLlamaBackdrop.imageset/VisitorFloatingLlamaBackdrop.png",
+          "pixels": [
+            980,
+            980
+          ],
+          "sha256": "6e8092909f1b06d951996a75118aed0315cbf1600b7439c5cc8557655a489ad5"
+        }
+      ]
+    },
+    {
+      "asset": "VisitorWillowBackdrop",
+      "source": "withy.png",
+      "source_sha256": "0d4c15d76221c124223b1e9fceffa4ca8fb475913fbb9750cfa364ce78dd02f6",
+      "files": [
+        {
+          "file": "Apps/iOS/RoadwardenAssets.xcassets/VisitorWillowBackdrop.imageset/VisitorWillowBackdrop.png",
+          "pixels": [
+            980,
+            980
+          ],
+          "sha256": "6ebf0879ce1ffdc573f7bf1f20352ca91ff0497d687ace4f1c704171aa1fa218"
+        }
+      ]
+    },
+    {
+      "asset": "VisitorStokerBackdrop",
+      "source": "stoker.png",
+      "source_sha256": "3b3c8f5f63dceda08f9085257df84b3dcf41ae616c624caee52fa4f870530acf",
+      "files": [
+        {
+          "file": "Apps/iOS/RoadwardenAssets.xcassets/VisitorStokerBackdrop.imageset/VisitorStokerBackdrop.png",
+          "pixels": [
+            980,
+            980
+          ],
+          "sha256": "de65b3bc8b0900f6b24d2a4025e9ae34ed6cdc370a3cc8ee75e6aa1179671d31"
+        }
+      ]
+    },
+    {
+      "asset": "Item_quarryman_ring",
+      "source": "reward-ring.png",
+      "source_sha256": "2d9d68463098e6a5aaadc220d426110613aead9bf3aedeb9f59769e6aaf4445c",
+      "files": [
+        {
+          "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_quarryman_ring.imageset/Item_quarryman_ring.png",
+          "pixels": [
+            256,
+            256
+          ],
+          "sha256": "f853dbe40105b8f1f7a917089e4bdf786970c32a7c23c76906c969eef6edaa32"
+        },
+        {
+          "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_quarryman_ring.imageset/Item_quarryman_ring@2x.png",
+          "pixels": [
+            512,
+            512
+          ],
+          "sha256": "c4f4a4e066db6545bc5b924df55dd2b5770126f395820edb979f9473a31e43d1"
+        },
+        {
+          "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_quarryman_ring.imageset/Item_quarryman_ring@3x.png",
+          "pixels": [
+            768,
+            768
+          ],
+          "sha256": "4c560af76c5880f12a66d9a562053cec7e746bc8ed707bdf59aeaf4082a2f55d"
+        }
+      ]
+    },
+    {
+      "asset": "Item_ironbelly_sash",
+      "source": "reward-sash.png",
+      "source_sha256": "5dcc1c2341b149d1a324b114cf538a68197b3e30aebf369fe0a301bc04431688",
+      "files": [
+        {
+          "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_ironbelly_sash.imageset/Item_ironbelly_sash.png",
+          "pixels": [
+            256,
+            256
+          ],
+          "sha256": "803eb6d6b2fe1574cd0a5d67ce69878b6b6abcfed5afa2c4d12c5f5aeaca80a7"
+        },
+        {
+          "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_ironbelly_sash.imageset/Item_ironbelly_sash@2x.png",
+          "pixels": [
+            512,
+            512
+          ],
+          "sha256": "e562603d16f4d82dd0d5156b1a975ab8a48aa4e5f100a7fe4c752a3205a40991"
+        },
+        {
+          "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_ironbelly_sash.imageset/Item_ironbelly_sash@3x.png",
+          "pixels": [
+            768,
+            768
+          ],
+          "sha256": "6057993e55a6981d3ad7f3e64f452fcfe1c576005ebe3c937b04701a0362ad31"
+        }
+      ]
+    },
+    {
+      "asset": "Item_llama_wool_scarf",
+      "source": "reward-scarf.png",
+      "source_sha256": "0cdc2aa5ad9e0086b9eff2375ec82b6fdd443c6627273a6069faebd4bae02936",
+      "files": [
+        {
+          "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_llama_wool_scarf.imageset/Item_llama_wool_scarf.png",
+          "pixels": [
+            256,
+            256
+          ],
+          "sha256": "33b77051524eef2f37c3a1098c63c5f3c76fc1b2ac0d9412d50022b6b6847312"
+        },
+        {
+          "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_llama_wool_scarf.imageset/Item_llama_wool_scarf@2x.png",
+          "pixels": [
+            512,
+            512
+          ],
+          "sha256": "42f0e9d8e3594b69754484d7507079cdd68e09ed0abd2850f199452989284d5b"
+        },
+        {
+          "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_llama_wool_scarf.imageset/Item_llama_wool_scarf@3x.png",
+          "pixels": [
+            768,
+            768
+          ],
+          "sha256": "821d87697e98784e6aa86ae12aae89ed2070389c6b992f1d0670bb5f1e79fbb6"
+        }
+      ]
+    },
+    {
+      "asset": "Item_willow_wreath",
+      "source": "reward-wreath.png",
+      "source_sha256": "bf3a6a6f1f23dedc0faf80ee889bfc9e6ea55aa6af83bc97931a573cf33c7efa",
+      "files": [
+        {
+          "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_willow_wreath.imageset/Item_willow_wreath.png",
+          "pixels": [
+            256,
+            256
+          ],
+          "sha256": "048474760c187f1869bdf868eb9fa0f686607708e673647883208b8afe9e1a8c"
+        },
+        {
+          "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_willow_wreath.imageset/Item_willow_wreath@2x.png",
+          "pixels": [
+            512,
+            512
+          ],
+          "sha256": "003a18e1385e5fc269b8d099b72fadc0f9420aa9d1fa82e3030a91f1cb1cd9de"
+        },
+        {
+          "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_willow_wreath.imageset/Item_willow_wreath@3x.png",
+          "pixels": [
+            768,
+            768
+          ],
+          "sha256": "c01f2e54b60db9ef75db54a4e734c306f8df9b5c2cc1846971955ac67f49ead5"
+        }
+      ]
+    }
+  ]
+}

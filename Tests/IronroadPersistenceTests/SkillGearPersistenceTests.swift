@@ -20,8 +20,12 @@ private struct Player {
     static let friend = try! UserID("friend")
     let database: IronroadDatabase
 
-    init(levelsFrom granted: Date = hour(-2)) async throws {
-        database = try IronroadDatabase.inMemory()
+    /// The same player once the server has started again.
+    init(again database: IronroadDatabase) { self.database = database }
+
+    init(levelsFrom granted: Date = hour(-2), database: IronroadDatabase? = nil) async throws {
+        let database = try database ?? IronroadDatabase.inMemory()
+        self.database = database
         let level = Double(LevelCurve.xp(forLevel: 30))
         for user in [UserID.owner, Self.friend] {
             try await SQLiteSkillXPStore(database: database).append(
@@ -39,6 +43,25 @@ private struct Player {
             try await database.writer.write { try bagAdjust($0, item: item, by: 1, at: date, for: user) }
             _ = try await bag.wear(itemID: item, slot: slot, levelsBySkill: SQLiteFightStoreTests.uniform(99), at: date, for: user)
         }
+    }
+
+    /// Has the outfit behind it by so many sittings.
+    func use(_ setID: String, times: Int, at date: Date) async throws {
+        let outfit = try #require(SkillGearRules.live.outfits.first { $0.setID == setID })
+        try await database.writer.write { db in
+            for index in 0..<times { try wearGear(outfit.itemIDs, by: .workout, id: "earlier-\(index)", at: date, in: db, for: .owner) }
+        }
+    }
+
+    /// The bag as the apps read it.
+    func held() async throws -> BagPayload { try await bag.bag(for: .owner) }
+
+    func uses() async throws -> [ItemID: Int] { try await database.writer.read { try readGearUses(in: $0, for: .owner) } }
+
+    /// What a session's result says broke in it.
+    func broke(in id: String) async throws -> [ItemID] {
+        let results = try await SQLiteGameEventStore(database: database).unseen(limit: 50, for: .owner).outcomes
+        return try #require(results.first { $0.workoutID == id }).brokenGear
     }
 
     func undress(at date: Date) async throws {
@@ -215,6 +238,67 @@ struct SkillGearPersistenceTests {
             #expect(try state(one.database).activities == 1)
         }
         expectRatio(fellrunner, try await dressed.xp(health.activityID), over: try await bare.xp(health.activityID), in: .endurance)
+    }
+
+    // MARK: What wears out
+
+    @Test("The sitting that breaks an outfit is paid in full and says so, and the next is paid nothing for it")
+    func wearsOut() async throws {
+        let bare = try await Player(), player = try await Player()
+        let outfit = try #require(SkillGearRules.live.outfits.first { $0.setID == "abbey" }).itemIDs
+        try await player.wear("abbey", at: hour(-1))
+        try await player.use("abbey", times: 19, at: hour(-1))
+        #expect(try await player.held().gearLeft("abbey_robe") == 25)
+        for one in [bare, player] {
+            try await one.sit("last", at: hour(1))
+            try await one.sit("next", at: hour(2))
+        }
+        #expect(try await player.held().worn.isEmpty)
+        #expect(try await Set(player.broke(in: "last")) == Set(outfit))
+        #expect(try await player.broke(in: "next").isEmpty)
+        let uses = try await player.uses()
+        #expect(uses == Dictionary(uniqueKeysWithValues: outfit.map { ($0, 20) }))
+        for replayed in [false, true] {
+            if replayed { for one in [bare, player] { try await one.replay() } }
+            expectRatio(abbey, try await player.xp("last"), over: try await bare.xp("last"), in: .prayer)
+            expectRatio(1, try await player.xp("next"), over: try await bare.xp("next"), in: .prayer)
+            #expect(try await player.uses() == uses, "a replay wears nothing")
+        }
+    }
+
+    @Test("While wear is switched off a sitting is paid for its outfit and wears nothing, and it is not charged later")
+    func switchedOff() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("gear-wear-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let path = folder.appendingPathComponent("ironroad.sqlite").path
+        let bare = try await Player(), before = try await Player(database: IronroadDatabase(path: path))
+        try await before.wear("abbey", at: hour(-1))
+        try await before.use("abbey", times: 19, at: hour(-1))
+        let uses = try await before.uses()
+
+        let off = Player(again: try IronroadDatabase(path: path, gearWears: false))
+        for one in [bare, off] { try await one.sit("while-off", at: hour(1)) }
+        expectRatio(abbey, try await off.xp("while-off"), over: try await bare.xp("while-off"), in: .prayer)
+        #expect(try await off.broke(in: "while-off").isEmpty)
+
+        let after = Player(again: try IronroadDatabase(path: path))
+        try await after.sit("while-off", at: hour(1))
+        try await after.replay()
+        #expect(try await after.uses() == uses)
+        #expect(try await after.held().worn.count == 5)
+        try await after.sit("after", at: hour(2))
+        #expect(try await after.held().worn.isEmpty, "The twentieth")
+    }
+
+    @Test("A session wears only the gear that raised it")
+    func wearsWhatItUsed() async throws {
+        let prayer = try await Player(), endurance = try await Player()
+        try await prayer.wear("abbey", at: hour(-1))
+        try await endurance.wear("fellrunner", at: hour(-1))
+        for one in [prayer, endurance] { try await one.run(at: now) }
+        #expect(try await prayer.uses().isEmpty)
+        #expect(try await Array(endurance.uses().values) == [1, 1, 1, 1, 1])
     }
 
     // MARK: What is found

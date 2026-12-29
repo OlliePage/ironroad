@@ -12,8 +12,10 @@ struct IronroadWatchApp: App {
     @State private var train: WatchTrain
     @StateObject private var discoverySelection = EquipmentDiscoveryNotificationSelection.shared
     @State private var restSelection = WatchRestSelection.shared
-    @StateObject private var forecastNudgeSelection = WatchForecastNudgeSelection.shared
+    @StateObject private var noticePage = WatchNoticePageSelection.shared
     @State private var outcomePath: [WatchOutcomeDestination] = []
+    /// Last night's Energy is over the launcher, or has yet to be looked for.
+    @State private var morningIsDue = true
     @State private var connectionRecovery: WatchOutcomePresentation?
     @State private var connectionRecoveryScope: String?
     @Environment(\.scenePhase) private var scenePhase
@@ -62,6 +64,11 @@ struct IronroadWatchApp: App {
         _train = State(initialValue: train)
     }
 
+    /// Last night's Energy comes up over the launcher and nowhere else.
+    private var mayShowMorning: Bool {
+        outcomePath.isEmpty && scenePhase == .active && notifications.presentedOutcome == nil && !train.isBusy
+    }
+
     var body: some Scene {
         WindowGroup {
             #if DEBUG
@@ -105,6 +112,8 @@ struct IronroadWatchApp: App {
                         } else if screen == "levelup" {
                             ScrollView { WatchLevelUpDialog(gain: .init(subject: .skill(.chest), before: 29, after: 30,
                                 congratulations: "Congratulations!", newLevel: "Your Chest level is now 30.")) }
+                        } else if screen.hasPrefix("levels-lost-") {
+                            WatchLevelsLostPage(lost: .review(String(screen.dropFirst(12))), isSettled: true, landed: {}, close: {})
                         } else if screen == "forge" {
                             ScrollView { KineticsRewardView(receipt: try! Kinetics.forge(xp: 26_000, bankedUnits: 0), animate: true) }
                         } else if screen == "receipt" {
@@ -157,7 +166,8 @@ struct IronroadWatchApp: App {
                         WatchEquipmentScreen(model: workouts.equipment, bag: workouts.bag, gear: workouts.gear,
                             refresh: { await workouts.refreshEquipment() })
                     case .tab(.quests):
-                        WatchQuestsScreen(model: workouts.quests, refresh: { await workouts.refresh() })
+                        WatchQuestsScreen(model: workouts.quests, visits: workouts.visits,
+                            refresh: { await workouts.refresh() })
                     case .journey:
                         WatchJourneyScreen(skills: workouts.skills)
                     case .resources:
@@ -197,11 +207,11 @@ struct IronroadWatchApp: App {
                     .toolbar(destination == .tab(.train) ? .hidden : .visible, for: .navigationBar)
                 }
             }
+            .overlay { WatchMorningEnergyOverlay(settings: settings, mayShow: mayShowMorning, isDue: $morningIsDue) }
             .modifier(WatchSignInUpkeep(settings: settings))
-            .overlay {
-                WatchMorningEnergyOverlay(settings: settings, mayShow: outcomePath.isEmpty && scenePhase == .active
-                    && notifications.presentedOutcome == nil && !train.isBusy)
-            }
+            .modifier(WatchLevelsLostHost(skills: viewModel, mayPresent: scenePhase == .active && !train.isBusy
+                && notifications.presentedOutcome == nil && WatchOutingResultPlace.isFree(outcomePath)
+                && OpeningMoment.levelsLost.mayComeUp(waiting: mayShowMorning && morningIsDue ? [.morning] : [])))
             .sheet(item: $notifications.presentedOutcome) { presentation in
                 NavigationStack {
                     WatchWorkoutOutcomeScreen(
@@ -219,8 +229,7 @@ struct IronroadWatchApp: App {
                                     outcomePath = [.workout(id)]
                                 } else { outcomePath = [.results] }
                             case .viewVisitor:
-                                // No visitor board on the Watch yet (it-random-events-ui).
-                                outcomePath = [.results]
+                                outcomePath = [.tab(.quests)]
                             case .viewEquipment:
                                 outcomePath = [.discovery(workoutID: nil, findID: captured.item.id)]
                             case .viewBonusWeekend:
@@ -296,20 +305,22 @@ struct IronroadWatchApp: App {
                     discoverySelection.clear()
                 }
             }
-            .onChange(of: forecastNudgeSelection.tappedAt) { _, tapped in
-                guard tapped != nil else { return }
+            .onChange(of: noticePage.page) { _, page in
+                guard let page else { return }
                 notifications.presentedOutcome = nil
-                outcomePath = [.forecastToday]
-                forecastNudgeSelection.clear()
+                outcomePath = [page]
+                noticePage.clear()
+                // Challenges may be open already, and would not read again by itself.
+                if page == .tab(.quests) { Task { await workouts.visits.refresh() } }
             }
             .task { if restSelection.tappedAt != nil { openTrain() } }
             .task {
                 #if DEBUG
-                if WatchForecastDemo.tapped { forecastNudgeSelection.receive() }
+                if WatchForecastDemo.tapped { noticePage.receive(.forecastToday) }
                 #endif
-                if forecastNudgeSelection.tappedAt != nil {
-                    outcomePath = [.forecastToday]
-                    forecastNudgeSelection.clear()
+                if let page = noticePage.page {
+                    outcomePath = [page]
+                    noticePage.clear()
                 }
             }
             .task {

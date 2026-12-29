@@ -33,6 +33,7 @@ struct PadChallengesPage: View {
     let notice: RandomEventNotice?
     let stage: RandomEventPresentationStage
     let continueVisit: () -> Void
+    var record = RandomEventRecordPage()
 
     private var rows: [DiaryListRow] { diaries.book.map(DiariesPresentation.listRows) ?? [] }
 
@@ -45,7 +46,8 @@ struct PadChallengesPage: View {
                     .opacity(presentation.showsVisitor ? 0 : 1)
                     .allowsHitTesting(!presentation.showsVisitor)
                 if presentation.showsVisitor {
-                    PadVisitorsBoard(notice: notice, stage: stage, isActive: isActive, continueVisit: continueVisit)
+                    PadVisitorsBoard(notice: notice, stage: stage, isActive: isActive, continueVisit: continueVisit,
+                                     record: record)
                         // The foot of every page fades out; a frame stops above that.
                         .padding(.bottom, ShellChrome.fadeHeight)
                 }

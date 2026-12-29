@@ -118,6 +118,22 @@ public struct SQLiteLoggedWorkoutStore: LoggedWorkoutStore {
         }
     }
 
+    public func waitingForWeight(for user: UserID) async throws -> [WaitingWorkoutPayload] {
+        try await database.writer.read { db in
+            try Row.fetchAll(db, sql: """
+                SELECT l.workout_id, l.body, l.started_at, l.ended_at
+                FROM logged_workout l JOIN ingest i ON i.workout_id = l.workout_id AND i.user_id = l.user_id
+                WHERE l.user_id = ? AND i.state = 'failed' AND i.error = ?
+                ORDER BY l.ended_at DESC, l.workout_id
+                """, arguments: [user.rawValue, IngestStatus.needsWeight]).map { row in
+                let sent = try APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: row["body"])
+                return WaitingWorkoutPayload(
+                    id: row["workout_id"], title: sent.title, startedAt: Date(timeIntervalSince1970: row["started_at"]),
+                    endedAt: Date(timeIntervalSince1970: row["ended_at"]), setCount: sent.exercises.reduce(0) { $0 + $1.sets.count })
+            }
+        }
+    }
+
     public func lastSets(templateIDs: [String], for user: UserID) async throws -> [String: TrainLastSets] {
         guard !templateIDs.isEmpty else { return [:] }
         return try await database.writer.read { db in

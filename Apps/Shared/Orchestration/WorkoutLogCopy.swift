@@ -250,6 +250,16 @@ public enum WorkoutLogCopy {
     public static let saved = "Saved"
     public static func saved(on device: String) -> String { "Saved on this \(device)" }
     public static let sendsWithSignal = "Sends when there is signal"
+    /// Nothing is paid until the player has said what they weigh, which a Watch cannot be told.
+    public static let waitingForWeight = "Waiting for your weight", giveYourWeight = "GIVE YOUR WEIGHT"
+    public static let giveWeightOnPhone = "Give your weight on the iPhone"
+    /// Said in Settings and at the finish, because deleting the app would lose them.
+    public static func notSentYet(_ count: Int) -> String { count == 1 ? "1 workout not sent yet" : "\(count) workouts not sent yet" }
+    private static func goWithSignal(_ count: Int) -> String { "\(count == 1 ? "It goes" : "They go") when there is signal." }
+    public static func notSentYetNote(_ count: Int) -> String { "\(notSentYet(count)). \(goWithSignal(count))" }
+    public static func keepIronroad(_ count: Int) -> String {
+        "\(goWithSignal(count)) Deleting Ironroad before then would lose \(count == 1 ? "it" : "them")."
+    }
     /// Under the total once it is being paid.
     public static let xp = "XP"
     public static func xpOnLastTime(_ gain: Int) -> String { "\(xp), \(onLastTime(gain))" }
@@ -265,13 +275,14 @@ public enum WorkoutLogCopy {
     public static func setsShort(_ count: Int) -> String { "\(count) fell short" }
     /// In the Log, which has no figure above it: "571 XP less than last time", and on the workout's own page the day of it.
     static func xpInLog(_ gain: Int, day: String? = nil) -> String {
-        let words = gain == 0 ? "As much XP as last time" : "\(XPFormat.whole(gain)) \(xp) \(gain > 0 ? "more" : "less") than last time"
-        return words + (day.map { ", \($0)" } ?? "")
+        let ending = day.map { ", \($0)" } ?? ""
+        return gain == 0 ? "As much XP as last time\(ending)"
+            : "\(XPFormat.whole(gain)) \(xp) \(gain > 0 ? "more" : "less") than last time\(ending)"
     }
     /// "4 sets beat last time", with the nought where none did.
     static func setsBeat(_ count: Int) -> String { "\(sets(count)) \(beatLastTime)" }
     /// "11 of 16 sets done".
-    static func setsDone(_ count: Int, of all: Int) -> String { "\(sets(count, of: all)) done" }
+    static func setsDone(_ count: Int, of planned: Int) -> String { "\(sets(count, of: planned)) done" }
     /// Over the sets below last time's, and over what was planned and not done.
     public static let fellShortHead = "Fell short", leftOutHead = "Left out"
     /// Beside the figures of one that fell short: its place in the table.
@@ -399,7 +410,7 @@ public enum WorkoutLogCopy {
 
     public static func sets(_ count: Int) -> String { count == 1 ? "1 set" : "\(count) sets" }
     /// "16 of 20 sets" where some were left out, and "16 sets" where none was.
-    public static func sets(_ count: Int, of all: Int) -> String { count < all ? "\(count) of \(sets(all))" : sets(count) }
+    public static func sets(_ count: Int, of planned: Int) -> String { count < planned ? "\(count) of \(sets(planned))" : sets(count) }
 
     /// "16 sets, about 52 min", or the sets alone when it has never been done.
     public static func size(sets count: Int, minutes: Int?) -> String {
@@ -499,7 +510,8 @@ public enum WorkoutLogCopy {
          size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4), round(4, of: 6),
          updateToFinish(on: "iPhone"), damagedAndKept(on: "iPhone"), couldNotOpen(on: "iPhone"), couldNotKeep(on: "iPhone"),
          updateToSend(on: "iPhone"), unsentCouldNotBeRead(on: "iPhone"), saveWorkout, keepGoing, keepGoingAlone, discard, noSetsYet, xpOnItsWay,
-         saved, saved(on: "iPhone"), sendsWithSignal, alreadyInLog, keepOne, keepBoth, waitingToBeSent, remove, understood, refusedAsInvalid,
+         saved, saved(on: "iPhone"), sendsWithSignal, waitingForWeight, giveYourWeight, giveWeightOnPhone, notSentYetNote(1), notSentYetNote(2), keepIronroad(1), keepIronroad(2),
+         alreadyInLog, keepOne, keepBoth, waitingToBeSent, remove, understood, refusedAsInvalid,
          refusedAsTooLarge, refusedAsConflict, discard(sets: 1), discard(sets: 16), cannotBeBroughtBack(1), cannotBeBroughtBack(16),
          keep(1), keep(16), minutes(3_100), heading(.note), heading(.fact), advice(.eachSide([20, 10, 1.25])), advice(.add(1.25)),
          advice(.takeOff(10)), advice(.justTheBar), advice(.inEachHand(28)),

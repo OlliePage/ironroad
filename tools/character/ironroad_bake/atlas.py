@@ -93,11 +93,12 @@ def pack(sprites: list[np.ndarray], max_width: int = DEFAULT_MAX_WIDTH, max_heig
     return rects, sheets
 
 
-def write_atlas(out_dir, atlas_dict: dict, sheets: list[np.ndarray]) -> None:
+def write_atlas(out_dir, atlas_dict: dict, sheets: list[np.ndarray], pool=None) -> None:
     """Write `atlas.json` (indent 2, sorted keys) and `sheet_<page>.png` (`render.encode_png`) for
-    every page under `out_dir`."""
+    every page under `out_dir`. With a `multiprocessing` `pool` the pages, seconds of zlib each, are
+    encoded side by side."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "atlas.json").write_text(json.dumps(atlas_dict, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    for i, sheet in enumerate(sheets):
-        render.write_png(str(out_dir / f"sheet_{i}.png"), sheet)
+    for i, encoded in enumerate((pool.map if pool else map)(render.encode_png, sheets)):
+        (out_dir / f"sheet_{i}.png").write_bytes(encoded)

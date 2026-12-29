@@ -151,7 +151,7 @@ struct PhoneSkillTile: View {
                 FadingDayStrip(day: day, size: 16).padding(1)
             } else {
                 SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying,
-                                 height: Layout.barHeight + (snapshot.isDecaying ? 1 : 0), showsTrack: snapshot.isDecaying)
+                                 height: Layout.barHeight + (snapshot.isDecaying ? 1 : 0), track: SkillProgressBar.tileTrack)
                     .padding(.horizontal, 5).padding(.bottom, Layout.barBottomInset)
             }
         }

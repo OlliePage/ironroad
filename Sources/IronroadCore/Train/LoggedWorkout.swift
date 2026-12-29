@@ -183,13 +183,17 @@ public struct LoggedWorkoutReceipt: Codable, Sendable, Equatable {
     public let state: State
     public let duplicate: Bool
     public let resultID: String?
+    /// It is `pending` until the player has said what they weigh, and nothing
+    /// else will bring its XP. Missing otherwise, and from an older server.
+    public let needsWeight: Bool?
 
-    public init(schemaVersion: Int, workoutID: String, state: State, duplicate: Bool, resultID: String?) {
+    public init(schemaVersion: Int, workoutID: String, state: State, duplicate: Bool, resultID: String?, needsWeight: Bool? = nil) {
         self.schemaVersion = schemaVersion
         self.workoutID = workoutID
         self.state = state
         self.duplicate = duplicate
         self.resultID = resultID
+        self.needsWeight = needsWeight
     }
 }
 

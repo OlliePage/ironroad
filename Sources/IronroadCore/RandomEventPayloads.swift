@@ -56,6 +56,80 @@ public struct RandomEventPayload: Codable, Equatable, Sendable, Identifiable {
         guard completedAt == nil, let departsAt else { return false }
         return now >= departsAt
     }
+
+    /// The same visit with the player's best attempt filled in.
+    public func reaching(_ progress: Int?) -> RandomEventPayload {
+        RandomEventPayload(id: id, visitorID: visitorID, templateID: templateID, params: params, conditionText: conditionText,
+            pitch: pitch, targetLevel: targetLevel, lampGrade: lampGrade, cosmeticAlreadyOwned: cosmeticAlreadyOwned,
+            arrivedAt: arrivedAt, departsAt: departsAt, completedAt: completedAt, reward: reward,
+            rewardWorkoutID: rewardWorkoutID, progress: progress, seenAt: seenAt)
+    }
+}
+
+/// A visit that is over: what was asked, what was done, and whether that was
+/// enough. One that was not met is kept, and shown, as failed
+/// (29 December 2026).
+public struct RandomEventPastVisit: Codable, Equatable, Sendable, Identifiable {
+    public let id: Int64
+    public let visitorID: RandomEventVisitorID
+    public let isMet: Bool
+    public let templateID: RandomEventTemplateID
+    public let params: RandomEventParameters
+    public let conditionText: String
+    /// The best single attempt inside the visit, in the target's own unit. Zero
+    /// when nothing was done. Nil when something was and nobody can tell how
+    /// much, because it was recorded without its distance or its length.
+    public let reached: Int?
+    /// For a paced distance that was covered: the quickest time for it, in
+    /// whole minutes, against `params.limitMinutes`.
+    public let reachedMinutes: Int?
+    /// The lamp that was at stake.
+    public let lampGrade: RandomEventLampGrade
+    public let arrivedAt: Date
+    /// When it was met, or when the visitor left.
+    public let endedAt: Date
+
+    /// Nil while the visitor is still here.
+    public init?(_ visit: RandomEventPayload, reachedMinutes: Int? = nil, at now: Date) {
+        guard let endedAt = visit.completedAt ?? (visit.hasDeparted(at: now) ? visit.departsAt : nil) else { return nil }
+        id = visit.id
+        visitorID = visit.visitorID
+        isMet = visit.completedAt != nil
+        templateID = visit.templateID
+        params = visit.params
+        conditionText = visit.conditionText
+        reached = visit.progress
+        self.reachedMinutes = reachedMinutes
+        lampGrade = visit.lampGrade
+        arrivedAt = visit.arrivedAt
+        self.endedAt = endedAt
+    }
+}
+
+/// How often one visitor's challenge was met, and how often it was not.
+public struct RandomEventVisitorRecord: Codable, Equatable, Sendable, Identifiable {
+    public let visitorID: RandomEventVisitorID
+    public let met: Int
+    public let failed: Int
+    /// Every visit that is over, the newest first.
+    public let visits: [RandomEventPastVisit]
+    public var id: RandomEventVisitorID { visitorID }
+
+    public init(visitorID: RandomEventVisitorID, visits: [RandomEventPastVisit]) {
+        self.visitorID = visitorID
+        self.visits = visits
+        met = visits.filter(\.isMet).count
+        failed = visits.count - met
+    }
+
+    /// One record for each visitor among these visits, in the order they come in.
+    public static func all(in visits: [RandomEventPastVisit]) -> [RandomEventVisitorRecord] {
+        var order: [RandomEventVisitorID] = []
+        for visit in visits where !order.contains(visit.visitorID) { order.append(visit.visitorID) }
+        return order.map { visitorID in
+            RandomEventVisitorRecord(visitorID: visitorID, visits: visits.filter { $0.visitorID == visitorID })
+        }
+    }
 }
 
 public struct RandomEventsPayload: Codable, Equatable, Sendable {
@@ -68,11 +142,11 @@ public struct RandomEventsPayload: Codable, Equatable, Sendable {
     /// 2026-09-24), filtered by `SQLiteRandomEventStore.events` to the same
     /// path/flag visibility `active` already applies — a visit hidden behind
     /// a switched-off capability never surfaces later as a farewell either.
-    /// Departure stays otherwise silent — no failure notice, no streak — but
-    /// it is no longer invisible: a departed visit is exposed here so the
-    /// notice board can show the visitor's farewell line
+    /// It is a challenge failed: `progress` says how far the player got, for
+    /// the goodbye to say beside the visitor's farewell line
     /// (`RandomEventVisitors.visitor(for:).farewellLine`, looked up by
-    /// `visitorID`, the same way an arrival's content is). This bucket is
+    /// `visitorID`, the same way an arrival's content is), and the visit stays
+    /// in `records` for good. This bucket is
     /// listed on *every* `GET /events` for as long as the visit stays
     /// departed-and-unfinished; `seenAt` on each says whether its farewell has
     /// been said on any of the player's devices (`POST /events/{id}/seen`), so
@@ -83,11 +157,24 @@ public struct RandomEventsPayload: Codable, Equatable, Sendable {
     /// existing cached document fails to load.
     public let departed: [RandomEventPayload]
     public let serverNow: Date?
+    /// Which of `RandomEventVisitors.healthMinutes` this server has switched
+    /// on, by raw visitor ID, and whether this account's phone has said it can
+    /// judge each. Nil, and left out of the reply, while they are switched off
+    /// and on every older server: a phone names no visitor to a server that has
+    /// not named it first, because an older server refuses the whole request.
+    public let healthVisitors: [String: Bool]?
+    /// The tally: every visitor who has come and gone, the latest first, with
+    /// what they asked and what was done. Visitors who are switched off are
+    /// left out, as their visits are. Nil on older servers.
+    public let records: [RandomEventVisitorRecord]?
     public init(
         enabled: Bool, active: RandomEventPayload?, completed: [RandomEventPayload],
-        departed: [RandomEventPayload] = [], serverNow: Date? = nil, liftingEnabled: Bool = false
+        departed: [RandomEventPayload] = [], serverNow: Date? = nil, liftingEnabled: Bool = false,
+        healthVisitors: [RandomEventVisitorID: Bool]? = nil, records: [RandomEventVisitorRecord]? = nil
     ) {
+        self.records = records
         self.serverNow = serverNow
+        self.healthVisitors = healthVisitors.map { Dictionary(uniqueKeysWithValues: $0.map { ($0.key.rawValue, $0.value) }) }
         self.enabled = enabled
         self.liftingEnabled = liftingEnabled
         self.active = active
@@ -96,7 +183,7 @@ public struct RandomEventsPayload: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case enabled, active, completed, departed, serverNow, liftingEnabled
+        case enabled, active, completed, departed, serverNow, liftingEnabled, healthVisitors, records
     }
 
     public init(from decoder: Decoder) throws {
@@ -107,6 +194,22 @@ public struct RandomEventsPayload: Codable, Equatable, Sendable {
         completed = try c.decode([RandomEventPayload].self, forKey: .completed)
         departed = try c.decodeIfPresent([RandomEventPayload].self, forKey: .departed) ?? []
         serverNow = try c.decodeIfPresent(Date.self, forKey: .serverNow)
+        healthVisitors = try c.decodeIfPresent([String: Bool].self, forKey: .healthVisitors)
+        records = try c.decodeIfPresent([RandomEventVisitorRecord].self, forKey: .records)
+    }
+
+    /// Whether the server has this visitor switched on and needs the phone's
+    /// word that it can judge them.
+    public func offers(_ visitorID: RandomEventVisitorID) -> Bool { healthVisitors?[visitorID.rawValue] != nil }
+
+    /// Whether this account's visits by this visitor are shown: switched on,
+    /// and, for one judged on the phone, by a phone that said it can.
+    public func shows(_ visitorID: RandomEventVisitorID) -> Bool {
+        switch visitorID {
+        case .quarryman, .ironbelly: liftingEnabled
+        case .roadwarden: enabled
+        case .floatingLlama, .stoker, .willow: healthVisitors?[visitorID.rawValue] ?? false
+        }
     }
 }
 
@@ -126,9 +229,36 @@ public enum RandomEventArrivalContentV1 {
     }
 }
 
+/// Which visitors this phone can judge. A visitor left out keeps what was last
+/// said of them, so one can be answered for without touching another. An older
+/// phone sends `roadwardenHealth` alone, and an older server takes nothing else.
 public struct RandomEventCapabilityRequest: Codable, Equatable, Sendable {
-    public let roadwardenHealth: Bool
-    public init(roadwardenHealth: Bool) { self.roadwardenHealth = roadwardenHealth }
+    public let roadwardenHealth: Bool?
+    public let floatingLlamaHealth: Bool?
+    public let stokerHealth: Bool?
+    public let willowHealth: Bool?
+
+    public init(roadwardenHealth: Bool) { self.init([.roadwarden: roadwardenHealth]) }
+
+    public init(_ answers: [RandomEventVisitorID: Bool]) {
+        roadwardenHealth = answers[.roadwarden]
+        floatingLlamaHealth = answers[.floatingLlama]
+        stokerHealth = answers[.stoker]
+        willowHealth = answers[.willow]
+    }
+
+    /// The request's keys, as `POST /events/capability` accepts them.
+    public static let keys: Set<String> = ["roadwardenHealth", "floatingLlamaHealth", "stokerHealth", "willowHealth"]
+
+    /// What was said, visitor by visitor.
+    public var answers: [RandomEventVisitorID: Bool] {
+        var said: [RandomEventVisitorID: Bool] = [:]
+        said[.roadwarden] = roadwardenHealth
+        said[.floatingLlama] = floatingLlamaHealth
+        said[.stoker] = stokerHealth
+        said[.willow] = willowHealth
+        return said
+    }
 }
 
 /// Tells the server what this device has shown the player, so that no other

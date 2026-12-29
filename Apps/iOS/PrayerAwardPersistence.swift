@@ -17,6 +17,21 @@ struct PrayerAwardRecordedSummary: Codable, Sendable, Equatable {
     let dayKey: String
 }
 
+/// One sitting that earned an award, kept for a while so that a visitor who
+/// asks for a single sitting can be answered. Times and minutes only.
+struct PrayerAwardSitting: Codable, Sendable, Equatable {
+    /// Longer than any visit lasts.
+    static let keptFor: TimeInterval = 30 * 86_400
+    static let mostKept = 500
+
+    let awardID: String
+    let start: Date
+    let end: Date
+    let creditedMinutes: Double
+    /// Nil until the server has answered.
+    var isPaid: Bool?
+}
+
 /// Everything remembered about mindful minutes from Health, one protected
 /// document per server scope, exactly as `CardioAwardLocalDocument` keeps
 /// its own. Only merged processed time ranges are retained for overlap
@@ -51,6 +66,8 @@ struct PrayerAwardLocalDocument: Codable, Sendable, Equatable {
     /// wire shape every derived award shares.
     var outbox: [CardioAwardOutboxRequest]
     var lastAward: PrayerAwardRecordedSummary?
+    /// Absent from documents saved before 29 December 2026.
+    var sittings: [PrayerAwardSitting]?
 
     init(activationAt: Date) {
         schemaVersion = Self.currentSchemaVersion
@@ -65,6 +82,7 @@ struct PrayerAwardLocalDocument: Codable, Sendable, Equatable {
         overlapProtectionStartedAt = nil
         outbox = []
         lastAward = nil
+        sittings = nil
     }
 
     func validated() throws -> Self {
@@ -76,7 +94,8 @@ struct PrayerAwardLocalDocument: Codable, Sendable, Equatable {
               creditedSessions.count <= 100_000,
               (processedIntervals?.count ?? 0) <= 100_000,
               overlapProtectionStartedAt?.timeIntervalSince1970.isFinite != false,
-              outbox.count <= 1_000
+              outbox.count <= 1_000,
+              (sittings?.count ?? 0) <= PrayerAwardSitting.mostKept
         else {
             throw PrayerAwardPersistenceError.invalidDocument
         }
@@ -102,7 +121,29 @@ struct PrayerAwardLocalDocument: Codable, Sendable, Equatable {
         for queued in outbox {
             _ = try queued.validated()
         }
+        for sitting in sittings ?? [] {
+            guard DerivedAwards.isDerivedAwardID(sitting.awardID),
+                  sitting.start.timeIntervalSince1970.isFinite, sitting.end.timeIntervalSince1970.isFinite,
+                  sitting.end > sitting.start, sitting.creditedMinutes.isFinite, sitting.creditedMinutes >= 0
+            else {
+                throw PrayerAwardPersistenceError.invalidDocument
+            }
+        }
         return self
+    }
+}
+
+extension PrayerAwardLocalDocument {
+    mutating func keepSitting(_ sitting: PrayerAwardSitting, at now: Date) {
+        let recent = (sittings ?? []).filter {
+            $0.awardID != sitting.awardID && now.timeIntervalSince($0.end) < PrayerAwardSitting.keptFor
+        }
+        sittings = Array((recent + [sitting]).suffix(PrayerAwardSitting.mostKept))
+    }
+
+    mutating func answerSitting(_ awardID: String, isPaid: Bool) {
+        guard let index = sittings?.firstIndex(where: { $0.awardID == awardID }) else { return }
+        sittings?[index].isPaid = isPaid
     }
 }
 

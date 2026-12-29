@@ -7,14 +7,14 @@ import Testing
 
 @Suite("Settings pages")
 struct SettingsPagesTests {
-    @Test("The list holds every row the iPhone has always had, in the same order")
+    @Test("The list holds every row, in order")
     func order() {
         let list = SettingsList()
         #expect(list.sections.map(\.title) == ["YOUR PREFERENCES", "CONNECTION & SUPPORT"])
         #expect(list.sections[0].rows == [.page(.bodyWeight), .page(.name), .page(.sleep), .page(.everyWorkoutCounts),
                                           .page(.mindfulness), .page(.fadingSpeed), .page(.decay), .page(.notifications),
                                           .sound])
-        #expect(list.sections[1].rows == [.page(.connection), .page(.diagnostics), .page(.whatsNew), .welcome])
+        #expect(list.sections[1].rows == [.page(.connection), .page(.privacy), .page(.diagnostics), .page(.whatsNew), .welcome])
     }
 
     @Test("The Lock Screen's panel and the iPad's heart rate have their rows after the sounds, and nothing else moves")
@@ -29,7 +29,7 @@ struct SettingsPagesTests {
     func missing() {
         let list = SettingsList(missing: [.sleep, .decay])
         #expect(list.pages == [.bodyWeight, .name, .everyWorkoutCounts, .mindfulness, .fadingSpeed, .notifications,
-                               .connection, .diagnostics, .whatsNew])
+                               .connection, .privacy, .diagnostics, .whatsNew])
         #expect(list.sections[0].rows.last == .sound)
         #expect(list.sections[1].rows.last == .welcome)
     }
@@ -66,7 +66,7 @@ struct SettingsPagesTests {
         CGSize(width: 966, height: 590), CGSize(width: 589, height: 1_000)
     ])
     func fits(size: CGSize) throws {
-        let layout = try #require(SettingsPadLayout(size: size, rows: 12))
+        let layout = try #require(SettingsPadLayout(size: size, rows: 14))
         #expect(layout.listWidth + layout.gap + layout.paneWidth == size.width)
         #expect(layout.listWidth >= 270)
         #expect(layout.paneWidth >= 300)
@@ -75,9 +75,9 @@ struct SettingsPagesTests {
 
     @Test("Rows share a tall page and keep a comfortable height on a short one")
     func rowHeights() throws {
-        let tall = try #require(SettingsPadLayout(size: CGSize(width: 865, height: 1_264), rows: 12))
-        let short = try #require(SettingsPadLayout(size: CGSize(width: 966, height: 590), rows: 12))
-        #expect(tall.rowHeight == 89)
+        let tall = try #require(SettingsPadLayout(size: CGSize(width: 865, height: 1_264), rows: 14))
+        let short = try #require(SettingsPadLayout(size: CGSize(width: 966, height: 590), rows: 14))
+        #expect(tall.rowHeight == 76)
         #expect(short.rowHeight == 64)
         #expect(tall.showsMonth)
         #expect(!short.showsMonth)
@@ -88,13 +88,13 @@ struct SettingsPagesTests {
         (CGSize(width: 802, height: 1_104), true), (CGSize(width: 589, height: 997), false)
     ])
     func month(size: CGSize, isOpen: Bool) throws {
-        #expect(try #require(SettingsPadLayout(size: size, rows: 12)).showsMonth == isOpen)
+        #expect(try #require(SettingsPadLayout(size: size, rows: 14)).showsMonth == isOpen)
     }
 
     @Test("A page too narrow for two panes keeps the iPhone's own Settings")
     func narrow() {
-        #expect(SettingsPadLayout(size: CGSize(width: SettingsPadLayout.narrowest - 1, height: 900), rows: 12) == nil)
-        #expect(SettingsPadLayout(size: CGSize(width: SettingsPadLayout.narrowest, height: 900), rows: 12) != nil)
+        #expect(SettingsPadLayout(size: CGSize(width: SettingsPadLayout.narrowest - 1, height: 900), rows: 14) == nil)
+        #expect(SettingsPadLayout(size: CGSize(width: SettingsPadLayout.narrowest, height: 900), rows: 14) != nil)
         #expect(SettingsPadLayout(size: .zero, rows: 0) == nil)
     }
 }
@@ -109,10 +109,12 @@ struct SettingsCopyTests {
             SettingsCopy.welcomeDetail, SettingsCopy.sleepDetail(isOn: true), SettingsCopy.sleepDetail(isOn: false),
             SettingsCopy.sleepRestores, SettingsCopy.asleepNotCredited, SettingsCopy.prayerRule, SettingsCopy.decayRule,
             SettingsCopy.lastKnownPause, SettingsCopy.chooseFadingSpeed, SettingsCopy.fadingSpeedStarts, SettingsCopy.lastKnownSpeed, SettingsCopy.howWorkoutsEarn, SettingsCopy.howEffortIsMeasured,
+            SettingsCopy.developerShown, SettingsCopy.developerHidden,
             SettingsCopy.weighInRule, SettingsCopy.weightRule, SettingsCopy.retryKeeps,
             SettingsCopy.discardExplained(on: "phone"), SettingsCopy.discardExplained(on: "iPad"),
             SettingsCopy.whyNotifications, SettingsCopy.notificationsRule, SettingsCopy.deliveredQuietly,
-            SettingsCopy.deliveredForNow, SettingsCopy.notificationsDenied, SettingsCopy.developerHint
+            SettingsCopy.deliveredForNow, SettingsCopy.notificationsDenied, SettingsCopy.developerHint,
+            SettingsCopy.fontCredit
         ]
         for text in words { #expect(!text.contains("—"), "\(text)") }
     }

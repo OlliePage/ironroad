@@ -51,8 +51,9 @@ struct SavedResult {
         case .scored(_, let result):
             if let result, await inbox.fetchClaimedResult(eventID: result) { return }
         case .pending: break
-        // The claim is kept: it pours here if the signal comes back in time.
-        case .waitingForSignal: return
+        // The claim is kept: it pours here if the signal, or a weight given on
+        // another device, comes in time.
+        case .waitingForSignal, .needsWeight: return
         case .alreadyInLog, .setAside: return inbox.releaseClaim(workoutID: workoutID)
         }
         // The server has it and has not paid it yet, or its result could not be

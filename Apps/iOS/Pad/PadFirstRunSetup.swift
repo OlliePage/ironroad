@@ -23,7 +23,7 @@ extension FirstRunSignInPage {
                     }
             }
             setupCode.padding(.top, 12)
-            privacy(size: arrangement.size(29, atLeast: 24))
+            privacy
         }
     }
 }
@@ -104,7 +104,7 @@ extension FirstRunHevyPage {
                         .padding(.vertical, canvas(6))
                     FirstRunPadLine(connection.title, size: canvas(50, atLeast: 24))
                         .padding(.horizontal, 24)
-                    FirstRunPadLine(connection.day, size: canvas(38, atLeast: 23), colour: FirstRunPalette.line)
+                    FirstRunPadLine(connection.whenDone, size: canvas(38, atLeast: 23), colour: FirstRunPalette.line)
                         .padding(.top, canvas(18))
                 }
             } else {
@@ -170,14 +170,14 @@ extension FirstRunNoProPage {
         FirstRunPadPage(step: .noHevyPro) { canvas in
             let layout = canvas.isWide ? AnyLayout(HStackLayout(spacing: 14)) : AnyLayout(VStackLayout(spacing: 14))
             layout {
-                cards { skill, name, answer, counts in
+                cards { skill, name in
                     VStack(spacing: canvas(16)) {
-                        icon(skill, counts: counts, size: canvas(256))
+                        SkillIcon(skill: skill).frame(width: canvas(256), height: canvas(256))
                         FirstRunPadLine(name, size: canvas(44, atLeast: 27))
-                        FirstRunPadLine(answer, size: canvas(36, atLeast: 24), colour: colour(counts))
+                        FirstRunPadLine(FirstRunCopy.noProCounts, size: canvas(36, atLeast: 24), colour: IronroadStyle.progress)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .firstRunCard(edge: edge(counts))
+                    .firstRunCard(edge: IronroadStyle.progress)
                 }
             }
             .padding(14)

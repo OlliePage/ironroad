@@ -140,8 +140,8 @@ struct ExercisePage: View {
             switch worth {
             case .reading: EmptyView()
             case .xp(let words):
-                IronroadStyle.numberText(words, size: 30).foregroundStyle(IronroadStyle.levelUp).accessibilityIdentifier("train.run.worth")
-                Text("XP").font(IronroadStyle.font(.label, size: 15)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
+                IronroadStyle.numberText(words, size: 30).foregroundStyle(IronroadStyle.progress).accessibilityIdentifier("train.run.worth")
+                Text("XP").font(IronroadStyle.font(.label, size: 15)).tracking(1.2).foregroundStyle(IronroadStyle.progress)
             case .words(let note):
                 Text(note).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.muted).lineLimit(1)
             }

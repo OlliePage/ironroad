@@ -98,6 +98,17 @@ public struct DiaryNoticeLine: Equatable, Sendable {
     public let finishesTier: Bool
 }
 
+/// The player's rank and score, over the diaries.
+public struct AchievementScoreRow: Equatable, Sendable {
+    public let rankText: String
+    /// "1,135 points".
+    public let pointsText: String
+    /// "65 to Hillbreaker".
+    public let nextText: String
+    /// How full each rank's part of the bar is, lowest first.
+    public let fills: [Double]
+}
+
 public struct DiaryRewardItemRow: Identifiable, Equatable, Sendable {
     public let id: String
     /// "Lamp (Standard)", or "Lamp (Standard) × 3" for a quantity above one.
@@ -255,6 +266,33 @@ public enum DiariesPresentation {
     /// "57/146", over every diary.
     public static func total(_ payload: DiariesPayload) -> String {
         "\(payload.diaries.reduce(0) { $0 + $1.completedCount })/\(payload.diaries.reduce(0) { $0 + $1.taskCount })"
+    }
+
+    /// Nil until the server sends a score.
+    public static func score(_ payload: DiariesPayload) -> AchievementScoreRow? {
+        payload.score.map { score in
+            AchievementScoreRow(
+                rankText: rank(score), pointsText: DiaryCopy.score(score.points),
+                nextText: nextRank(score), fills: (0..<max(0, score.rankCount)).map { fill($0, of: score) })
+        }
+    }
+
+    /// "Dustfoot", or "Back to Dustfoot" once the score has fallen out of a higher one.
+    private static func rank(_ score: AchievementScorePayload) -> String {
+        guard score.hasFallen else { return score.rankName ?? DiaryCopy.noRank }
+        return score.rankName.map(DiaryCopy.backTo) ?? DiaryCopy.backToNoRank
+    }
+
+    static func nextRank(_ score: AchievementScorePayload) -> String {
+        guard let name = score.nextRankName, let mark = score.nextRankPoints else { return DiaryCopy.highestRank }
+        return DiaryCopy.toRank(name, points: mark - score.points)
+    }
+
+    /// The ranks the score reaches are full.
+    private static func fill(_ index: Int, of score: AchievementScorePayload) -> Double {
+        guard index >= score.rank else { return 1 }
+        guard index == score.rank, let mark = score.nextRankPoints, mark > score.rankPoints else { return 0 }
+        return min(1, max(0, Double(score.points - score.rankPoints) / Double(mark - score.rankPoints)))
     }
 
     /// The tasks finished last, newest first. One workout can finish several

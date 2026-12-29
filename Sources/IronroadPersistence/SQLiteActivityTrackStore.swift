@@ -33,7 +33,11 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
                                               arguments: [user.rawValue, recordID]) {
                 return kept == digest ? .duplicate : .conflict
             }
-            guard distancesAgree(record.distanceMetres, submission.distanceMetres) else { return .distanceDisagrees }
+            guard distancesAgree(record.distanceMetres, submission.distanceMetres) else {
+                // The app gives this track up, and it still says whose run it was.
+                try noteRecordedHere(true, recordID: recordID, in: db, for: user)
+                return .distanceDisagrees
+            }
             try db.execute(sql: """
                 INSERT INTO activity_track (user_id, record_id, run_id, activity_type, started_at, active_seconds, race_seconds,
                     distance_metres, is_indoor, distance_source, step_seconds, metres_json, body_sha256, received_at,

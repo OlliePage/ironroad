@@ -383,6 +383,24 @@ struct WatchTrainTests {
         #expect(practice.sent.count == 1 && train.store.unsent.isEmpty)
     }
 
+    @Test("A lift that waits for the player's weight is saved once, and the Watch says where to give it")
+    func needsWeight() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        train.tick()
+        await train.beginFinish()
+        practice.answer = .needsWeight
+        let saving = Task { await train.save() }
+        await eventually { train.store.isSaved && train.store.saved != nil }
+        let page = FinishPresentation(finish: try #require(train.store.finish), saved: train.store.saved, isSaved: true, hasWaited: false, device: "Watch")
+        #expect(page.foot == .needsWeight && page.caption == WorkoutLogCopy.xpWaiting)
+        #expect(WorkoutLogCopy.giveWeightOnPhone == "Give your weight on the iPhone")
+        train.leave()
+        await practice.pass(5)
+        await saving.value
+        #expect(practice.sent.count == 1 && train.store.unsent.isEmpty)
+    }
+
     @Test("One like it is in the Log: Keep one sends nothing and leaves Health alone, Keep both sends it once")
     func alreadyInLog() async throws {
         for saveBoth in [false, true] {

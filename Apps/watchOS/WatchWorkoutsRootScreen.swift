@@ -115,6 +115,7 @@ struct WatchWorkoutsListScreen: View {
     var body: some View {
         WatchMasterScreen(title: "History") {
             if let train { WatchKeptLifts(train: train) }
+            WatchWaitingLifts(history: hub.history)
             WatchHistoryOutings(store: hub.outings)
             WatchDatedWorkouts(settings: settings, history: hub.history, onWorkout: onWorkout)
             if let message = notifications.receiptSyncMessage { Text(message) }
@@ -125,6 +126,22 @@ struct WatchWorkoutsListScreen: View {
         }.refreshable { await hub.refresh() }.accessibilityIdentifier("watch.workouts.list")
     }
 
+}
+
+/// Lifts the server has and cannot pay, and where the player puts that right.
+private struct WatchWaitingLifts: View {
+    @ObservedObject var history: WatchWorkoutListViewModel
+
+    var body: some View {
+        ForEach(history.waiting) { lift in
+            WatchMasterPanel {
+                Text(lift.title).fixedSize(horizontal: false, vertical: true)
+                Text(WorkoutLogCopy.sets(lift.setCount)).foregroundStyle(WatchMasterStyle.muted)
+                Text(WorkoutLogCopy.giveWeightOnPhone).foregroundStyle(WatchMasterStyle.muted).fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityIdentifier("watch.train.waiting.\(lift.id)")
+        }
+    }
 }
 
 private struct WatchDatedWorkouts: View {
@@ -138,8 +155,8 @@ private struct WatchDatedWorkouts: View {
     }
     var body: some View {
         let identity = ReadRequestIdentity.current(settings)
-        if history.workouts.isEmpty {
-            Text(history.isLoading ? "Loading workouts…" : "No imported workouts yet.")
+        if history.workouts.isEmpty, history.waiting.isEmpty {
+            Text(history.isLoading ? "Loading workouts…" : "No workouts yet.")
                 .foregroundStyle(WatchMasterStyle.muted)
         }
         ForEach(groups, id: \.date) { group in
@@ -206,7 +223,7 @@ struct WatchSourceStatusCard: View {
     }
 
     static func summary(_ state: WorkoutSyncPayload) -> String {
-        if !state.configured { return "Hevy import is not configured." }
+        if !state.configured { return "Hevy isn't connected." }
         if let failure = state.failureCode { return failure.message }
         if state.failedCount > 0 { return "\(state.failedCount) imports need a server retry." }
         if state.queuedCount > 0 || state.processingCount > 0 {
@@ -228,7 +245,7 @@ private struct WatchRecentWorkouts: View {
         WatchWorkoutPanel(title: "RECENT WORKOUTS", seed: 3_724) {
             if history.workouts.isEmpty {
                 Text(history.isLoading ? "Loading workouts…"
-                     : history.errorMessage == nil ? "No imported workouts yet." : "Workouts could not be loaded.")
+                     : history.errorMessage == nil ? "No workouts yet." : "Workouts could not be loaded.")
                 if history.errorMessage == nil && !history.isLoading {
                     Text("Imported workouts and their XP will appear here.")
                         .foregroundStyle(WatchWorkoutStyle.muted)

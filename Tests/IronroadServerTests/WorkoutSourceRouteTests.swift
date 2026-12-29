@@ -22,6 +22,7 @@ struct WorkoutSourceRouteTests {
             return HevySwitch(changes)
         }
         func leaveOut(workoutID: String, endedAt: Date, at date: Date, for user: UserID) {}
+        func keepsHevys(for user: UserID) -> Bool { user != .owner }
     }
 
     /// Somebody who is not the owner, whatever key they send.
@@ -75,6 +76,7 @@ struct WorkoutSourceRouteTests {
         let answer = try await send(.get, "", as: Friend(user: try UserID("friend")), to: store)
         #expect(answer.0 == .ok)
         #expect(try hevy(answer.1) == nil)
+        #expect(answer.1.contains(#""keepsHevys":true"#), "they can still delete what came from it")
         let refused = try await send(.put, "", Self.off, as: Friend(user: try UserID("friend")), to: store)
         #expect(refused.0 == .forbidden && refused.1.contains(#""code":"hevy_unavailable""#))
         #expect(await store.changes.isEmpty)

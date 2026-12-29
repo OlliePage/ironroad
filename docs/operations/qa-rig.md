@@ -358,8 +358,12 @@ started.
 | `IRONROAD_IMPORT_INTERVAL_SECONDS` | `0` | server | QA disables periodic source discovery by default; `0` or 30–86,400 seconds is valid. `/dev/sync` remains available for deterministic fixture recovery. Production defaults to `300`. |
 | `ENERGY_XP_GRACE_PERIOD_SECONDS` | `86400` | server | The same production default and accepted range (60–604,800 seconds). |
 | `WORKOUT_XP_FINALIZATION_POLICY` | `energyEvidence` | server | The production parser accepts exactly `energyEvidence` or `immediateNeutral`; the QA composition passes it to the same score store. Immediate mode commits new workout progression and outcomes without phone evidence or clock advancement. Existing rows retain their original policy/deadline. |
+| `IRONROAD_REGION_TIERS` | `false` | server | The same production switch for the regions that beating a boss opens: `true`, `1`, `false` or `0`. The phone draws only the Lowlands so far, so with it on read the new region at `GET /journey` and walk it with `POST /journey/spend`. |
 | `IRONROAD_COMEBACK_BONUS` | `false` | server | The same production switch for the comeback bonus: `true`, `1`, `false` or `0`. To see it pay, start the server with it on, `send` a fixture, `clock advance 8d`, then `send` another: the second earns double. Only sessions that end after the server first started with it on can be doubled. |
+| `IRONROAD_WHETSTONE` | `false` | server | The same production switch for Whetstones: `true`, `1`, `false` or `0`. One is found about once in 13 million XP, so put one in the bag with the server's own `grant-item` command (item `whetstone`), as for the shakes below. |
+| `IRONROAD_GEAR_WEAR` | `false` | server | The same production switch for gear wearing out and its repairs: `true`, `1` or `on`, and anything else is off. Set it to `true` to see a piece wear, break and be repaired. |
 | `IRONROAD_ITEM_MIXING` | `false` | server | The same production switch for ingredient drops, mixing and drinking together: `true`, `1`, `false` or `0`. To try a shake without waiting for the drops, put the ingredients in the bag with the server's own `grant-item` command (production runbook, "Granting test items"), with `DATABASE_PATH` set to this rig's database. |
+| `IRONROAD_SHOP_OPEN` | `false` | server | The same production switch for the shop: `true`, `1`, `false` or `0`. Off, `GET /shop` still shows the day's stock and every trade is refused. |
 | `IRONROAD_TRAIN_PARTS` | `lift,run,watch,watchRun` | server | The same production switch for the parts of Train: names with commas between, or empty for none. Empty shows the app as it is without the TRAIN tab. |
 | `IRONROAD_GEAR_ENGINE` | `true` | server | The same production switch for the lifting outfits: `true`, `1`, `false` or `0`. While it is on, new workouts and activities are scored under version 9, whatever `IRONROAD_SCORING_VERSION` says. |
 | `IRONROAD_SCORING_VERSION` | `7` | server | The same production switch for the rules new workouts are scored under when `IRONROAD_GEAR_ENGINE` is `false`: `7` or `8`, and anything else refuses to boot. `8` adds the neglect bonus, scores exercises made in Hevy and limits how many repetitions one set counts as; version 9 has all three too. A workout already scored keeps the version stamped on it, so `reset` first to see a fixture scored again under the other one. |
@@ -667,7 +671,9 @@ passed the server's replay (a fingerprint mismatch is refused at submit), so the
 fingerprint proof. The strong player has done `full-body-a` sixty times. Running away unlocks at
 Endurance 50, which neither captured session trains: four Apple Health runs of 20 km in 100
 minutes, sent to `POST /activities/health` for days in the past, gave a fresh ledger 59 on
-25 December 2026, and that is the runner.
+25 December 2026, and that is the runner. The server opens a fight only with what the latest
+walk met, and the app's own journey is a local one here, so `practice_world.py` writes a walk to
+the den down for each of the three (since 29 December 2026; not run yet).
 
 ## Letting a level fall
 
@@ -1031,6 +1037,8 @@ in the background, and never in front of a release.
 - Each has five minutes, with its server and its player; the strong player has eight, and the workout's one ten.
   `IRONROAD_SLOW_MAC=2` doubles that. A journey that hangs is stopped, and the next one runs.
 - The logs hold the practice keys, so they stay on this Mac.
+- `testAnUpdateInTheMiddle` begins on the app of the release before, so it runs only with `--before <that Ironroad.app>`,
+  built signed for the Simulator. `--all` leaves it out without one.
 
 A new screen test that calls `PracticeServer()` gets a row in `JOURNEYS` in `tools/qa/journeys.py`: which code it goes through,
 and what `phone` below must be given for it. The command names any test without one.

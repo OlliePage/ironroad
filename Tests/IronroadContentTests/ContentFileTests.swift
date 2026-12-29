@@ -84,7 +84,7 @@ struct ContentFileTests {
                         potion: nil, potionPercent: 0, sellPrice: 120, ledgerSide: false, twoHanded: false,
                         soldInShop: true, assetName: "iron_sword", damageSkills: "back|shoulders",
                         logGroup: "workouts", logWhenFound: true, examine: "Plain, and sharp enough.",
-                        rarity: "rare"),
+                        rarity: "rare", sellThousandths: 2_000),
                 ItemRow(id: "ale", position: 20, name: "Ale", kind: "potion", slot: nil, requirementSkill: nil,
                         requirementLevel: nil, setID: "pub", defence: 0, heals: 3, potion: "strength",
                         potionPercent: 10, sellPrice: 7, ledgerSide: true, twoHanded: true, soldInShop: false,
@@ -150,11 +150,11 @@ struct ContentFileTests {
         #expect(decoded == published)
     }
 
-    @Test("An item written before the five newest columns existed decodes with them blank")
+    @Test("An item written before the six newest columns existed decodes with them blank")
     func oldItemDecodesWithoutNewColumns() throws {
         let item = ItemRow(id: "ale", position: 20, name: "Ale", kind: "food", sellPrice: 7, assetName: "ale")
         var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(item)) as? [String: Any])
-        for key in ["damageSkills", "logGroup", "logWhenFound", "examine", "rarity"] { json[key] = nil }
+        for key in ["damageSkills", "logGroup", "logWhenFound", "examine", "rarity", "sellThousandths"] { json[key] = nil }
         #expect(try JSONDecoder().decode(ItemRow.self, from: JSONSerialization.data(withJSONObject: json)) == item)
     }
 
@@ -219,6 +219,19 @@ struct ContentFileTests {
         INSERT INTO item_recipe_input VALUES ('ale', 'iron_sword', 1);
         """
 
+    private static let versionFiveTables = """
+        CREATE TABLE rest_fact (
+            id          TEXT PRIMARY KEY,
+            position    INTEGER NOT NULL,
+            muscle      TEXT,
+            text        TEXT NOT NULL,
+            citation_id TEXT NOT NULL REFERENCES citation(id),
+            evidence    TEXT NOT NULL
+        );
+        INSERT INTO citation (id, authors, year, title, url) VALUES ('c1', 'A', 2020, 'T', 'https://example.org');
+        INSERT INTO rest_fact VALUES ('rest', 10, 'chest', 'Rest.', 'c1', 'Table 1.');
+        """
+
     /// A file as the tool left it at `version`, with rows in every table that
     /// version had, and the document those rows make.
     private func makeOldFile(version: Int, at url: URL) throws -> ContentDocument {
@@ -231,6 +244,7 @@ struct ContentFileTests {
             }
             if version >= 2 { try db.execute(sql: Self.versionTwoTables) }
             if version >= 3 { try db.execute(sql: Self.versionThreeTables) }
+            if version >= 5 { try db.execute(sql: Self.versionFiveTables) }
             try db.execute(sql: "PRAGMA user_version = \(version)")
         }
         if version >= 2 {
@@ -246,6 +260,10 @@ struct ContentFileTests {
         if version >= 3 {
             document.recipes = [ItemRecipe(id: "ale", inputs: [ItemStack(itemID: "iron_sword", quantity: 1)],
                                            outputID: "ale", outputQuantity: 2, message: "You wait.")]
+        }
+        if version >= 5 {
+            document.citations = [CitationRow(id: "c1", authors: "A", year: 2020, title: "T", url: "https://example.org")]
+            document.restFacts = [RestFactRow(id: "rest", position: 10, muscle: "chest", text: "Rest.", citationID: "c1", evidence: "Table 1.")]
         }
         return document
     }
@@ -300,7 +318,7 @@ struct ContentFileTests {
 
     /// A column dropped by hand, or a version typed in by hand.
     @Test("A current file that lacks an item column gets it back blank, and says so",
-          arguments: ["damage_skills", "log_group", "log_when_found", "examine", "rarity"])
+          arguments: ["damage_skills", "log_group", "log_when_found", "examine", "rarity", "sell_thousandths"])
     func currentFileLacksAColumn(_ column: String) throws {
         try withScratchFile { url in
             try ContentFile.create(at: url)
@@ -317,7 +335,8 @@ struct ContentFileTests {
             case "log_group": expected.items[0].logGroup = nil
             case "log_when_found": expected.items[0].logWhenFound = false
             case "examine": expected.items[0].examine = nil
-            default: expected.items[0].rarity = nil
+            case "rarity": expected.items[0].rarity = nil
+            default: expected.items[0].sellThousandths = nil
             }
             #expect(try ContentFile.read(at: url).document == expected)
         }
@@ -388,11 +407,11 @@ struct ContentFileTests {
                 try db.execute(
                     sql: """
                         INSERT INTO item (id, position, name, kind, sell_price, asset_name, defence, ledger_side, two_handed, sold_in_shop,
-                                          damage_skills, log_group, log_when_found, examine, rarity)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                          damage_skills, log_group, log_when_found, examine, rarity, sell_thousandths)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                     arguments: ["shield", 10.0, "Shield", "armour", 5.0, "shield", "3", "true", "false", "0",
-                                "", " workouts ", "1", "  ", "rare\n"])
+                                "", " workouts ", "1", "  ", "rare\n", 2000.0])
             }
             let result = try ContentFile.read(at: url)
             let item = try #require(result.document.items.first)
@@ -400,7 +419,7 @@ struct ContentFileTests {
             #expect(item.position == 10 && item.sellPrice == 5 && item.defence == 3)
             #expect(item.ledgerSide && !item.twoHanded && !item.soldInShop)
             #expect(item.damageSkills == nil && item.logGroup == "workouts" && item.logWhenFound)
-            #expect(item.examine == nil && item.rarity == "rare")
+            #expect(item.examine == nil && item.rarity == "rare" && item.sellThousandths == 2_000)
         }
     }
 
