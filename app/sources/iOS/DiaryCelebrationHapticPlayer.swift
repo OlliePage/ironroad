@@ -7,9 +7,8 @@ import UIKit
 /// the celebration appears and stops it on dismissal, backgrounding or
 /// skip — which also cancels whatever of the pattern has not fired yet.
 /// Falls back to `UIImpactFeedbackGenerator`/`UINotificationFeedbackGenerator`
-/// when the hardware has no haptics, or the engine fails to start; both
-/// routes already respect the system Haptics switch, so this needs none of
-/// its own.
+/// when the hardware has no haptics, or the engine fails to start. Neither
+/// plays with Vibration switched off in Settings.
 @MainActor
 final class DiaryCelebrationHapticPlayer {
     private var engine: CHHapticEngine?
@@ -50,6 +49,7 @@ final class DiaryCelebrationHapticPlayer {
     /// beats already in the past, same as `DiaryCelebrationHaptics.remaining`.
     func play(_ beats: [DiaryCelebrationHapticBeat], fromElapsedMS elapsed: Int = 0) {
         stop()
+        guard Vibration.isOn() else { return }
         let remaining = DiaryCelebrationHaptics.remaining(beats, afterElapsedMS: elapsed)
         guard !remaining.isEmpty else { return }
         if let engine, playWithEngine(remaining, engine: engine, baseElapsed: elapsed) { return }
@@ -58,6 +58,7 @@ final class DiaryCelebrationHapticPlayer {
 
     /// One success tap only (Reduce Motion, or Claim's single transient).
     func playSingleTap(intensity: Float = 0.7) {
+        guard Vibration.isOn() else { return }
         guard supportsHaptics, let engine else {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             return

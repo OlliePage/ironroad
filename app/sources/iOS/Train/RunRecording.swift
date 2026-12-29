@@ -73,12 +73,11 @@ enum RunRecording {
     /// Heavy and twice when the ghost goes past the player, and once and light when they go past it. Away from the screen the panel's alert does it.
     private static func tap(for turn: GhostTurn) {
         guard UIApplication.shared.applicationState == .active else { return }
-        guard turn == .itPassed else { return UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-        let heavy = UIImpactFeedbackGenerator(style: .heavy)
-        heavy.impactOccurred()
+        guard turn == .itPassed else { return Vibration.tap(.light) }
+        Vibration.tap(.heavy)
         Task {
             try? await Task.sleep(for: .milliseconds(220))
-            heavy.impactOccurred()
+            Vibration.tap(.heavy)
         }
     }
 }

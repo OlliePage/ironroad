@@ -21,7 +21,9 @@ extension RunBody {
         guard let worth, let metres else { return reachRace(at: now, isLooking: isLooking) }
         let ahead = worth.nextLevel.map { [LevelAhead(skill: $0.skill, level: $0.level, atMetres: metres + $0.metresAway)] } ?? []
         let reached = (figures?.totalsBefore ?? []).compactMap { row -> (skill: Skill, level: Int)? in
-            guard let skill = Skill(rawValue: row.skill), let xp = worth.bySkill[skill] else { return nil }
+            guard let skill = Skill(rawValue: row.skill) else { return nil }
+            // A skill that is no longer paid stands where it did at START, so a level it had reached is taken back.
+            let xp = worth.bySkill[skill] ?? 0
             let total = SkillTotals(skill: skill, earned: row.earned, granted: row.granted, decayed: row.decayed, muscleMemory: row.muscleMemory).total
             return (skill, SkillTotals.level(forTotal: total + xp))
         }

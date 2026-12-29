@@ -22,16 +22,12 @@ struct TrainRunStrip: View {
 
     private func line(width: CGFloat) -> some View {
         let thick: CGFloat = isLarge ? 8 : 6, ring: CGFloat = isLarge ? 44 : 32, icon: CGFloat = isLarge ? 32 : 24
-        let ghostly = isLarge ? CGSize(width: 5, height: 26) : CGSize(width: 4, height: 20), you: CGFloat = isLarge ? 16 : 12, coin: CGFloat = isLarge ? 25.5 : 17
+        let ghostly = isLarge ? CGSize(width: 12, height: 30) : CGSize(width: 9, height: 22), you: CGFloat = isLarge ? 16 : 12, coin: CGFloat = isLarge ? 25.5 : 17
         return ZStack(alignment: .topLeading) {
             Capsule().fill(Color(hex: 0x3A3122)).frame(width: width, height: thick).offset(y: 16 - thick / 2)
             Capsule().fill(IronroadStyle.figure).frame(width: max(thick, width * strip.you), height: thick).offset(y: 16 - thick / 2)
             ForEach(isLarge ? [] : strip.kilometres, id: \.self) { at in
                 Color(hex: 0x5B4E36).frame(width: 2, height: 5).offset(x: width * at, y: 22)
-            }
-            if let ghost = strip.ghost {
-                RoundedRectangle(cornerRadius: 2).fill(Color(hex: 0x9FB4C9)).frame(width: ghostly.width, height: ghostly.height)
-                    .offset(x: width * ghost - ghostly.width / 2, y: 16 - ghostly.height / 2)
             }
             ForEach(strip.levels) { level in
                 SkillIcon(skill: level.skill).frame(width: icon, height: icon).frame(width: ring, height: ring)
@@ -44,6 +40,12 @@ struct TrainRunStrip: View {
                 if let medal = place.id {
                     MedalMark(medal: medal, isCoin: true, size: coin).frame(width: coin, height: coin).offset(x: place.x - coin / 2, y: 16 - coin / 2 + place.lift)
                 }
+            }
+            // Over the levels, which are wide enough to hide it, and taller than you, so that it shows when you are side by side.
+            if let ghost = strip.ghost {
+                Rectangle().fill(Color(hex: 0x9FB4C9)).frame(width: ghostly.width, height: ghostly.height).padding(3).background(IronroadStyle.background)
+                    .offset(x: width * ghost - ghostly.width / 2 - 3, y: 13 - ghostly.height / 2)
+                    .accessibilityIdentifier("train.run.strip.ghost")
             }
             if strip.hasFlag { RunFlag().frame(width: 18, height: 20).offset(x: width - 4) }
             Rectangle().fill(IronroadStyle.figure).frame(width: you, height: you).padding(3).background(IronroadStyle.background)

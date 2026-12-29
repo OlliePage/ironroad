@@ -5,6 +5,11 @@
       "date": "2026-12-29",
       "label": "Version 63",
       "notes": [
+        "Your ghost now shows on the progress bar at all times, on top of the skill badges.",
+        "Settings has a Vibration switch for the hammer, rewards and passing ghosts.",
+        "In the forge the hammer now lands on the coin and no longer goes through the anvil.",
+        "On a rowing machine the ghost choices now talk about water, not roads.",
+        "A ten-minute row or run no longer shows an Endurance level that it never gave you.",
         "Making a folder in Train: Cancel now works wherever you tap it, not only on the word.",
         "A device that isn't signed in now says so, and the message goes once you sign in with Apple.",
         "Press a ticked routine in Train again and its tick now comes off.",

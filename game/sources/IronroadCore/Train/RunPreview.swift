@@ -95,7 +95,8 @@ public enum RunPreview {
         var base = now.skillShares
         // A run that is planned longer than ten minutes trains Endurance from its first step.
         if body.finishPressedAt == nil, metres > 0, let planned = body.wholeMetres(metres: metres, seconds: seconds), planned > metres,
-           let whole = try score(planned, seconds * planned / metres), whole.baseXP > 0 {
+           // The time set is taken as it is. Worked out again from the metres it can come to a hair over ten minutes, which is Endurance.
+           let whole = try score(planned, body.plannedMetres == nil ? body.plannedSeconds ?? seconds : seconds * planned / metres), whole.baseXP > 0 {
             base = whole.skillShares.mapValues { $0 * now.baseXP / whole.baseXP }
         }
         let totals = Dictionary(player.totalsBefore.compactMap { row in

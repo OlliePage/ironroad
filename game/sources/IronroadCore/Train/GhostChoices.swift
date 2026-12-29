@@ -56,7 +56,7 @@ public enum GhostChoices {
         case .none: RaceWords.steps(of: JourneyKit.kit(for: activity).pace)
         }
         offers.append(.init(row: .setPace, name: RaceWords.setPace, detail: ofPace, secondsPerKilometre: pace, item: nil))
-        offers.append(.init(row: .nobody, name: RaceWords.nobody, detail: RaceWords.justTheRoad, secondsPerKilometre: nil, item: nil))
+        offers.append(.init(row: .nobody, name: RaceWords.nobody, detail: RaceWords.alone(activity), secondsPerKilometre: nil, item: nil))
         return offers
     }
 

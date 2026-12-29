@@ -225,6 +225,7 @@
 		23553FACCB294D64E78C4A9E /* TravellerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8A05FE415192393124EAFC /* TravellerModel.swift */; };
 		239C214C36A5E4B4444DC2C9 /* bedroll.glb in Resources */ = {isa = PBXBuildFile; fileRef = A680754E3E9A08F8CC95BB67 /* bedroll.glb */; };
 		239F5C32BB8486F263688E07 /* TrainRunNumbers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3011BB2D14356BAD16378B4E /* TrainRunNumbers.swift */; };
+		23BA3472EAA0A8F33EFABA11 /* Vibration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09BE8F793353EC76C550AAC9 /* Vibration.swift */; };
 		23D3D51410BBBC7653E7E44F /* WorkoutPourScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3709C2603AC26ADE8CD1AE62 /* WorkoutPourScreen.swift */; };
 		23F4409D0C4D1575B89559AF /* VistaLook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E57EA6D9D619C5EFBE05046 /* VistaLook.swift */; };
 		245C66D50E3CBDFC5CA74FBD /* PhoneResultsOnTwoDevicesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A3ACF0391B6A049831BFE66 /* PhoneResultsOnTwoDevicesTests.swift */; };
@@ -1772,6 +1773,7 @@
 		093477810DE8E2EF7DD7394E /* OpenedDropCelebration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenedDropCelebration.swift; sourceTree = "<group>"; };
 		0953AB11FE580E93108352DB /* FirstRunArrangement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstRunArrangement.swift; sourceTree = "<group>"; };
 		09875264740EEA01B6CB01C3 /* PadKitBag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadKitBag.swift; sourceTree = "<group>"; };
+		09BE8F793353EC76C550AAC9 /* Vibration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Vibration.swift; sourceTree = "<group>"; };
 		09DEEC8634C4105632AA62F8 /* PhoneSkillDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSkillDetailScreen.swift; sourceTree = "<group>"; };
 		0A15876DF8CEB560F615237C /* PhoneLevelUpSequenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneLevelUpSequenceTests.swift; sourceTree = "<group>"; };
 		0A3BFEBA9F9AC0855F2E069B /* JourneyPile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JourneyPile.swift; sourceTree = "<group>"; };
@@ -4370,6 +4372,7 @@
 				57B8E60C23336A42C261851A /* SettingsScreen.swift */,
 				22CE138C2011306C577D8F7B /* SettingsWatchChangesRow.swift */,
 				0A773F7BD06CD3BCA796AB41 /* TrainAssets.xcassets */,
+				09BE8F793353EC76C550AAC9 /* Vibration.swift */,
 				2CD0C88C70798388EAF63FA2 /* WatchGrantKeeper.swift */,
 				6C456ED7760726D1675FF7AA /* WatchKeyClient.swift */,
 				2EB5E61B50579AED859655C0 /* WatchPresence.swift */,
@@ -6632,6 +6635,7 @@
 				A2F8969B7FBDD883475B2F5D /* UndoStrip.swift in Sources */,
 				49B2982E37EB562AA580CBCC /* UnsentRunRow.swift in Sources */,
 				B3C88844F225E2FD245C3102 /* UnsentWorkoutRow.swift in Sources */,
+				23BA3472EAA0A8F33EFABA11 /* Vibration.swift in Sources */,
 				C19951D19ABE0FB7EAAC895D /* VisitorEncounterLayout.swift in Sources */,
 				F8692244A28E81F2DE0DBB40 /* VistaCanvas.swift in Sources */,
 				94211ED00143AD3F4057D124 /* VistaDoor.swift in Sources */,
