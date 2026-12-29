@@ -91,10 +91,14 @@ public struct GearConditionPayload: Codable, Sendable, Equatable {
 public struct GearPayload: Codable, Sendable, Equatable {
     public let kineticsThousandths: Int64
     public let pieces: [GearConditionPayload]
+    /// True while the server has wear and repairs switched off
+    /// (`IRONROAD_GEAR_WEAR`): nothing can be paid for, so no button offers it.
+    public let repairsStopped: Bool?
 
-    public init(kineticsThousandths: Int64, pieces: [GearConditionPayload]) {
+    public init(kineticsThousandths: Int64, pieces: [GearConditionPayload], repairsStopped: Bool? = nil) {
         self.kineticsThousandths = kineticsThousandths
         self.pieces = pieces
+        self.repairsStopped = repairsStopped
     }
 
     public func condition(of itemID: ItemID) -> GearConditionPayload? { pieces.first { $0.itemID == itemID } }
@@ -132,6 +136,7 @@ public enum GearRepairRefusal: String, Sendable, Equatable, CaseIterable {
     case nothingToRepair = "gear_not_worn"
     case priceChanged = "gear_price_changed"
     case notEnoughKinetics = "gear_not_enough_kinetics"
+    case repairsStopped = "gear_repairs_stopped"
 }
 
 /// Everything the app says about wear.
@@ -157,6 +162,10 @@ public enum GearWearCopy {
     /// The Watch shows a broken piece and repairs nothing.
     public static let repairOnPhone = "Broken. Repair it on your iPhone."
 
+    /// While the server has wear and repairs switched off, and the same on the Watch.
+    public static let repairsStopped = "Repairs are stopped for now, and nothing wears out."
+    public static let brokenAndStopped = "Broken. Repairs are stopped for now."
+
     /// A lost answer to a repair. Asking again pays once.
     public static let unconfirmed = "Couldn't confirm the repair. Try again: you will not pay twice."
 
@@ -178,6 +187,7 @@ public enum GearWearCopy {
         case .nothingToRepair: "This piece reads 100. There is nothing to repair."
         case .priceChanged: "The price has changed. Look again before you pay."
         case .notEnoughKinetics: "You do not have enough Kinetics."
+        case .repairsStopped: repairsStopped
         }
     }
 
@@ -196,6 +206,7 @@ public enum GearWearCopy {
 
     static func samples() -> [String] {
         [named("Ironbound Harness", left: 0), broke("Ironbound Harness"), broken, repair, repairing, repairOnPhone, unconfirmed, guide,
+         repairsStopped, brokenAndStopped,
          repair(for: 1_000), repair(for: 96_000), paying(16_000, from: 16_000), paying(16_000, from: 2_250)]
             + GearWear.Use.allCases.map(lifetime) + GearRepairRefusal.allCases.map(refusal)
     }

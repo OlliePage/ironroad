@@ -44,6 +44,11 @@ kill_timeout = 300
   # has added half a level (it-charged-items). "false" stops new finds and new
   # uses; one already at work goes on paying, and nothing already paid changes.
   IRONROAD_WHETSTONE = "true"
+  # Worn gear wears out and is repaired with Kinetics (it-degradation). "false", or
+  # this line taken out, stops both at once: no session wears anything, no repair can
+  # be paid, and the app says so. Nothing worn or paid changes, and a broken piece
+  # stays off. "true" again goes on from where it stood: runbook, section 7.
+  IRONROAD_GEAR_WEAR = "true"
   # New workouts are scored under version 9 while the lifting outfits count, and
   # they do unless IRONROAD_GEAR_ENGINE is "false". This is the version they fall
   # back to then: 8 keeps the neglect bonus and XP for exercises made in Hevy,
