@@ -35,9 +35,7 @@ struct JourneyCampPage: View {
     /// Pays the price shown; returns the sentence to show when it did not happen.
     let repair: @MainActor (ItemID, Int64) async -> String?
     let leave: () -> Void
-    /// The piece whose repair is being answered, and what the last one came to.
-    @State private var repairing: ItemID?
-    @State private var said: (line: String, isRefusal: Bool)?
+    @State private var repairs = JourneyCampRepairs()
 
     private var camp: JourneyCamp {
         JourneyCamp(leg: leg, state: state, region: region, carried: bag.ready ? bag.items : nil, worn: bag.gear)
@@ -96,11 +94,8 @@ struct JourneyCampPage: View {
     @ViewBuilder
     private func gear(_ camp: JourneyCamp) -> some View {
         heading(JourneyCampCopy.gear)
-        // A piece that costs more than that says so itself.
-        if camp.gear.allSatisfy(\.canAfford) {
-            words(camp.kineticsThousandths.map(GearWearCopy.holding) ?? JourneyCampCopy.nothingWorn, IronroadStyle.muted)
-        }
-        if let said {
+        if let line = camp.gearLine { words(line, IronroadStyle.muted) }
+        if let said = repairs.said, said.line != camp.gearLine {
             words(said.line, said.isRefusal ? IronroadStyle.decayText : IronroadStyle.cream)
                 .accessibilityIdentifier("phone.journey.camp.repair.said")
         }
@@ -117,9 +112,9 @@ struct JourneyCampPage: View {
     }
 
     private func button(for piece: JourneyCamp.Piece) -> some View {
-        let isOn = piece.canAfford && repairing == nil && !bag.isUpdating
+        let isOn = repairs.canPay(for: piece) && !bag.isUpdating
         return Button { pay(for: piece) } label: {
-            Text(repairing == piece.id ? GearWearCopy.repairing : GearWearCopy.repair(for: piece.thousandths))
+            Text(repairs.repairing == piece.id ? GearWearCopy.repairing : GearWearCopy.repair(for: piece.thousandths))
                 .lineLimit(1).minimumScaleFactor(0.7)
         }
         .buttonStyle(CelebrationButtonStyle())
@@ -129,18 +124,7 @@ struct JourneyCampPage: View {
     }
 
     private func pay(for piece: JourneyCamp.Piece) {
-        guard repairing == nil else { return }
-        repairing = piece.id
-        said = nil
-        Task {
-            let refusal = await repair(piece.id, piece.thousandths)
-            repairing = nil
-            if let refusal {
-                said = (line: refusal, isRefusal: true)
-            } else if bag.gear?.condition(of: piece.id) == nil {
-                said = (line: JourneyCampCopy.repaired(piece), isRefusal: false)
-            }
-        }
+        Task { await repairs.pay(for: piece, repair: repair) { bag.gear?.condition(of: $0) == nil } }
     }
 
     private func heading(_ title: String) -> some View {

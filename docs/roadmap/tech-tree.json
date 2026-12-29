@@ -1995,9 +1995,9 @@
       "id": "wd-campfire-services",
       "area": "world",
       "title": "Campfire services",
-      "status": "designed",
+      "status": "active",
       "size": "S",
-      "summary": "Settled 2026-09-06: a campfire sets the respawn point and repairs worn gear, at a price. It does not restore Energy, because Energy is a real-world cooldown and recovery is not the world's to write. The respawn half is built: a knock-out wakes at the last campfire. Gear wears out since December 2026 and is repaired for Kinetics on its own page in the bag (it-degradation); once the world opens, a campfire may repair it as well, at the same prices.",
+      "summary": "A campfire has a page of its own: where a fall wakes you and how far back that is, the food you carry, and your worn gear, repaired there for Kinetics by the same route and at the same price as on the piece's own page in the inventory (Ollie: gear wears out, and only Kinetics repair it). While wear and repair are switched off on the server, it says so and offers nothing. It restores neither Energy nor hit points, and nothing is free or cheaper there. Closed with the world.",
       "depends": [
         "it-degradation",
         "wd-nodes"
@@ -2005,7 +2005,8 @@
       "evidence": [
         "docs/product/2026-09-02-world-map-and-journey-progression.md#nodes"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-29",
+      "session": "claude/wd-campfire-repairs — Repairs at a campfire: a test for each refusal, and the switch that stops them"
     },
     {
       "id": "wd-region-lifecycle",

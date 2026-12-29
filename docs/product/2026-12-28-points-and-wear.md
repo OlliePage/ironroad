@@ -191,7 +191,7 @@ As they stood in the proposal. None needs another decision.
 1. **Points:** work out the score from the ticks the server already has, and show it on the Achievements page.
 2. **Wear:** built on 29 December 2026, with repair, on the branch `claude/it-degradation`.
 3. **The December study with wear in it:** [done](../analysis/2026-12-28-gear-wear-study.md).
-4. **Later:** the campfire may repair as well, once the world opens.
+4. **The campfire repairs as well:** built on 29 December 2026, with the same prices. It is closed until the world opens.
 
 **Figures from:** the [December economy study](../analysis/2026-12-23-economy-rehearsal.md), the
 [gear study](../analysis/2026-12-22-gear-grade-options.md), the [gear rules](../superpowers/specs/2026-12-22-gear-engine-design.md),

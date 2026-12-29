@@ -1,5 +1,6 @@
 import Foundation
 import IronroadCore
+import Observation
 
 /// The page at a campfire: where a fall brings the traveller back to and what
 /// that would cost, the food they carry into the next fight, and their worn gear.
@@ -37,10 +38,20 @@ public struct JourneyCamp: Sendable, Equatable {
     public let rest: [String]
     /// The most filling first. Nil until the bag has been read.
     public let food: [Food]?
-    /// The most worn first.
+    /// The most worn first. Empty while repairs are stopped.
     public let gear: [Piece]
+    /// Wear and repair are switched off on the server.
+    public let repairsAreStopped: Bool
     /// What there is to pay with, while there is something to repair.
     public let kineticsThousandths: Int64?
+
+    /// The line under the gear's heading. Nil when a piece costs more than there
+    /// is, for that piece says so itself.
+    public var gearLine: String? {
+        if repairsAreStopped { return GearWearCopy.repairsStopped }
+        guard let kineticsThousandths else { return JourneyCampCopy.nothingWorn }
+        return gear.allSatisfy(\.canAfford) ? GearWearCopy.holding(kineticsThousandths) : nil
+    }
 
     /// - Parameters:
     ///   - leg: The campfire's own.
@@ -55,7 +66,8 @@ public struct JourneyCamp: Sendable, Equatable {
         }.sorted { ($1.heals, $0.name) < ($0.heals, $1.name) }
         // A piece this app does not know has no name or picture here.
         let held = worn?.kineticsThousandths ?? 0
-        gear = (worn?.pieces ?? []).compactMap { piece in
+        repairsAreStopped = worn?.repairsStopped == true
+        gear = (repairsAreStopped ? [] : worn?.pieces ?? []).compactMap { piece in
             let price = piece.repairThousandths
             return ItemCatalog.item(piece.itemID).map {
                 Piece(id: $0.id, name: $0.name, left: piece.left, thousandths: price,
@@ -81,6 +93,45 @@ public struct JourneyCamp: Sendable, Equatable {
 
     private static func name(ofLeg leg: Int, in region: WorldMapRegion) -> String {
         region.node(atLegIndex: leg).map { ParchmentMapProjection(region: region, avatarLegIndex: leg).title(for: $0) } ?? region.name
+    }
+}
+
+/// Paying for a repair at a campfire: one at a time, and what the last one came
+/// to. The price, the route and the reasons are the bag's own.
+@MainActor
+@Observable
+public final class JourneyCampRepairs {
+    public struct Said: Sendable, Equatable {
+        public let line: String
+        public let isRefusal: Bool
+    }
+
+    /// The piece whose repair is being answered.
+    public private(set) var repairing: ItemID?
+    public private(set) var said: Said?
+
+    public init() {}
+
+    public func canPay(for piece: JourneyCamp.Piece) -> Bool { piece.canAfford && repairing == nil }
+
+    /// - Parameters:
+    ///   - repair: The bag's repair, for the price shown. Returns the sentence
+    ///     to show when it did not happen.
+    ///   - isWhole: Whether the bag now says that the piece reads 100. A repair
+    ///     the bag let go of says nothing, and neither does this.
+    public func pay(
+        for piece: JourneyCamp.Piece, repair: @MainActor (ItemID, Int64) async -> String?, isWhole: @MainActor (ItemID) -> Bool
+    ) async {
+        guard canPay(for: piece) else { return }
+        repairing = piece.id
+        said = nil
+        let refusal = await repair(piece.id, piece.thousandths)
+        repairing = nil
+        if let refusal {
+            said = Said(line: refusal, isRefusal: true)
+        } else if isWhole(piece.id) {
+            said = Said(line: JourneyCampCopy.repaired(piece), isRefusal: false)
+        }
     }
 }
 
