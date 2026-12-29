@@ -245,6 +245,7 @@ struct PlayerRouteAccessTests {
                 open[route.description] = await costs.lastFromAWatch
             }
             #expect(open == [
+                "POST /auth/sign-out": .ordinary,
                 "POST /drops/{workoutID}/open": .ordinary, "POST /bag/lamps/spend": .ordinary,
                 "PUT /bag/worn/{slot}": .ordinary, "PUT /equipment/slots/{slot}": .ordinary,
                 "POST /equipment-discoveries/{id}/action": .ordinary, "POST /bag/drink": .ordinary,
