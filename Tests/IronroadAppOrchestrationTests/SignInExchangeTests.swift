@@ -31,7 +31,7 @@ struct SignInExchangeTests {
     }
 
     private func exchange(_ server: Server, address: String = SignInExchangeTests.address) -> SignInExchange {
-        SignInExchange(address: address) { try await server.post($0, $1, $2) }
+        SignInExchange(address: address, device: .iPad) { try await server.post($0, $1, $2) }
     }
 
     private func signIn(_ answer: (Int, String)) async throws -> SignInAnswer {
@@ -64,8 +64,24 @@ struct SignInExchangeTests {
         #expect(sent.allSatisfy { $0.key == nil })
         #expect(sent[0].body.isEmpty)
         let body = try JSONSerialization.jsonObject(with: Data(sent[1].body.utf8)) as? [String: Any]
-        #expect(body?.keys.sorted() == ["identityToken", "schemaVersion", "ticket"])
+        #expect(body?.keys.sorted() == ["device", "identityToken", "schemaVersion", "ticket"])
+        #expect(body?["device"] as? String == "ipad")
         #expect(body?["ticket"] as? String == "t1cket")
+    }
+
+    @Test("A Watch takes its own narrow key, and never a full one")
+    func watch() async throws {
+        func answer(_ key: String) async throws -> SignInAnswer {
+            let server = Server([(200, Self.challenge), (200, """
+                {"schemaVersion":1,"status":"signedIn","accountTag":"\(Self.tag)","readKey":"irk1_read",
+                 "notificationWriteKey":"irk1_notice","watchKey":"\(key)"}
+                """)])
+            let exchange = SignInExchange(address: "https://ironroad-dev.fly.dev", device: .watch) { try await server.post($0, $1, $2) }
+            return try await exchange.signIn(exchange.challenge(), identityToken: "note")
+        }
+        #expect(try await answer("irw1_key") == .signedIn(SignInKeys(accountTag: Self.tag, readKey: "irk1_read", appWriteKey: "irw1_key",
+                                                                     notificationWriteKey: "irk1_notice")))
+        await #expect(throws: SignInProblem.unexpected) { _ = try await answer("irk1_full") }
     }
 
     @Test("A player who is not let in yet gets their two words")
