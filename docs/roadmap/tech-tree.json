@@ -3654,15 +3654,17 @@
       "id": "pl-night-1",
       "area": "platform",
       "title": "The night's pieces, joined for the release after next",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "One branch for what the night of 28 to 29 December 2026 finishes: guided stretches, the morning moment, a pet that says so, gear for Prayer and Endurance, and the proof that two players stay apart, with one build and one sweep of tests before their release.",
-      "session": "claude/b3-comma — Version 58's comma scan: the names that carried grouped figures into other files, mended where they start",
       "depends": [
         "pl-train-next"
       ],
-      "evidence": [],
-      "updated": "2026-12-29"
+      "evidence": [
+        "docs/operations/2026-12-29-night-1-note.md"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-v58-mends"
     },
     {
       "id": "pl-user-seams",
