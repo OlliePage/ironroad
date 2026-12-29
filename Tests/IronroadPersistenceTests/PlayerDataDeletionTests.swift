@@ -490,13 +490,13 @@ struct PlayerDataDeletionTests {
         listed.formUnion(DeletedSessions.deleted.map(\.table))
         listed.formUnion(DeletedSessions.blanked.map(\.table))
         for tables in [DeletedSessions.ofItsResult, DeletedSessions.ofItsCorrection, DeletedSessions.ofItsHistory] { listed.formUnion(tables) }
-        let database = try IronroadDatabase.inMemory()
+        let every = listed, database = try IronroadDatabase.inMemory()
         try await database.writer.read { db in
-            for table in try AccountTableManifest.tablesWithUser(in: db) where !listed.contains(table) {
+            for table in try AccountTableManifest.tablesWithUser(in: db) where !every.contains(table) {
                 let named = try db.columns(in: table).map(\.name).filter(DeletedSessions.columns.contains)
                 #expect(named.isEmpty, "\(table) names a session in \(named): put it on one of DeletedSessions' lists")
             }
-            for table in listed { #expect(try db.tableExists(table), "\(table)") }
+            for table in every { #expect(try db.tableExists(table), "\(table)") }
         }
     }
 }

@@ -448,9 +448,12 @@ struct SQLiteShopStoreTests {
         }
         try IronroadDatabase.migrator.migrate(queue)
         try queue.read { db in
-            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM shop_transaction") == 1)
-            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM kinetics_ledger") == 0)
-            #expect(try kineticsWallet(in: db, for: .owner) == KineticsWallet(balance: 0, remainderUnits: 0))
+            let trades = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM shop_transaction")
+            let lines = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM kinetics_ledger")
+            let wallet = try kineticsWallet(in: db, for: .owner)
+            #expect(trades == 1)
+            #expect(lines == 0)
+            #expect(wallet == KineticsWallet(balance: 0, remainderUnits: 0))
         }
     }
 
