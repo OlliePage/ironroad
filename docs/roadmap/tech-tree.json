@@ -7278,12 +7278,14 @@
       "id": "pl-five-folders",
       "area": "platform",
       "title": "Five folders at the top",
-      "status": "active",
+      "status": "done",
       "size": "M",
       "summary": "The repository's top level is app, game, design, docs and tools, in place of eleven folders with mixed names.",
-      "session": "claude/pl-five-folders — Moving every folder and updating every path that names one",
       "depends": [],
-      "evidence": [],
+      "evidence": [
+        "AGENTS.md",
+        "teardown 2026-12-29: kept resources — Cloud session: nothing built on a Mac"
+      ],
       "updated": "2026-12-29",
       "releaseExemption": "Asked for by Ollie on 29 December 2026; the game's release does not wait for it."
     },
