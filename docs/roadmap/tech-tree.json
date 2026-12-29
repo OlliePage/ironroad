@@ -6317,7 +6317,7 @@
       "id": "pl-equipment-progression-release",
       "area": "platform",
       "title": "Equipment progression release proof",
-      "status": "paused",
+      "status": "active",
       "size": "L",
       "summary": "E5: integrate and rehearse the forward-only release, Fly ingestion and physical phone/Watch rewards, equip, next-workout XP and push; declare PB scope explicitly.",
       "depends": [
@@ -6330,9 +6330,9 @@
         "docs/operations/2026-12-23-outfits-release.md",
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
-      "updated": "2026-12-28",
-      "branch": "claude/keen-dirac-1qeos2",
-      "pauseReason": "The forward-only release is done: rehearsed on a copy of the live data, then Server v39 and TestFlight build 3608 on 23 December 2026 (pull request 428). Next: what in-equipment-xp-loot still lacks, then the proof on a real iPhone and Watch: open, equip, the next workout's XP and its notification."
+      "updated": "2026-12-29",
+      "branch": "claude/pl-equipment-progression-release",
+      "session": "claude/pl-equipment-progression-release — The proof through the server: a Watch wears gear, sees it break, and wears it again once it is repaired"
     },
     {
       "id": "pl-device-updater",
