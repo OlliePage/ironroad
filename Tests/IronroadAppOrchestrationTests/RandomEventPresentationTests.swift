@@ -149,14 +149,14 @@ extension RandomEventPresentationTests {
     @Test func theBoardShowsTheServersRecordAndCountsNothingItself() throws {
         let page = RandomEventRecordPage(try APIJSONCoding.decode([RandomEventVisitorRecord].self, from: Data("""
             [{"visitorID": "roadwarden", "met": 2, "failed": 3, "visits": [
-                {"id": 41, "isMet": false, "templateID": "paced_distance", "conditionText": "Cover 5 km", "reached": 5200,
+                {"id": 41, "visitorID": "roadwarden", "isMet": false, "templateID": "paced_distance", "conditionText": "Cover 5 km", "reached": 5200,
                  "reachedMinutes": 31, "lampGrade": 2, "arrivedAt": "2026-12-01T10:00:00Z", "endedAt": "2026-12-15T10:00:00Z",
                  "params": {"skill": "endurance", "skills": [], "target": 5000, "limitMinutes": 25, "reps": 0}},
-                {"id": 12, "isMet": false, "templateID": "distance_outing", "conditionText": "Cover 5 km",
+                {"id": 12, "visitorID": "roadwarden", "isMet": false, "templateID": "distance_outing", "conditionText": "Cover 5 km",
                  "lampGrade": 0, "arrivedAt": "2026-10-01T10:00:00Z", "endedAt": "2026-10-15T10:00:00Z",
                  "params": {"skill": "endurance", "skills": [], "target": 5000, "limitMinutes": 0, "reps": 0}}]},
              {"visitorID": "ironbelly", "met": 0, "failed": 1, "visits": [
-                {"id": 30, "isMet": false, "templateID": "core_hold", "conditionText": "Hold for a minute", "reached": 0,
+                {"id": 30, "visitorID": "ironbelly", "isMet": false, "templateID": "core_hold", "conditionText": "Hold for a minute", "reached": 0,
                  "lampGrade": 1, "arrivedAt": "2026-11-01T10:00:00Z", "endedAt": "2026-11-15T10:00:00Z",
                  "params": {"skill": "core", "skills": [], "target": 60, "limitMinutes": 0, "reps": 0}}]}]
             """.utf8)))
