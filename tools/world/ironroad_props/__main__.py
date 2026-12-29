@@ -37,7 +37,6 @@ def build(out: Path, names: list[str]) -> None:
     wanted += [(f"{kind}_{look}", (f"{kind}_{look}",), LIMIT, lambda kind=kind, look=look: cards.plant(kind, look))
                for kind in cards.KINDS for look in range(3)]
     wanted += [(name, assets, 1500, make) for name, (assets, make) in cards.SPRUCES.items()]
-    wanted += [("campfire", ("fire",), 600, cards.campfire)]
     for name, assets, limit, make in wanted:
         if names and name not in names:
             continue
