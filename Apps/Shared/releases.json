@@ -69,7 +69,8 @@
         "Some skills' bests now read lower: the highest level you really stood at. No level was lost.",
         "Two workouts planned for one time now stay in the order you added them.",
         "Deleting a workout now says what you lose, loot and pet too. Then it is gone for good.",
-        "Plan several stretches for one day and each now shows what it will really pay."
+        "Plan several stretches for one day and each now shows what it will really pay.",
+        "On iPad the road in a rest shows more of its sunrise, and your ghost's portrait has its whole head."
       ]
     },
     {
@@ -407,6 +408,7 @@
     },
     {
       "date": "2026-10-05",
+      "label": "Server v29",
       "notes": [
         "Tap Achievements again to return straight to your diary list.",
         "Training history retries a dropped connection and no longer shows errors when you leave.",
@@ -416,8 +418,7 @@
         "Ironroad now opens on Home, with one Connect button wherever you aren't connected yet.",
         "Paste your setup code once at the top of Settings → Connection and you're connected.",
         "Screens no longer promise features that aren't open yet, and use plainer words."
-      ],
-      "label": "Server v29"
+      ]
     },
     {
       "date": "2026-10-04",

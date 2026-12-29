@@ -56,9 +56,9 @@ struct PadExerciseRow: View {
     var isDone = false
 
     var body: some View {
-        HStack(spacing: isUpright ? 4 : 8) {
-            // An iPad shows every drawn pixel as two by two at 64.
-            TrainExerciseArt(templateID: templateID).frame(width: 64, height: 64)
+        HStack(spacing: 8) {
+            // An iPad shows every drawn pixel as two by two at 64. Held upright its list has room for 48, as drawn, with air on both sides.
+            TrainExerciseArt(templateID: templateID).frame(width: isUpright ? 48 : 64, height: isUpright ? 48 : 64)
             VStack(alignment: .leading, spacing: 2) {
                 IronroadStyle.wordsText(name, size: isUpright ? 19 : 21)
                     .foregroundStyle(isInFront ? IronroadStyle.figure : IronroadStyle.cream)
@@ -75,7 +75,7 @@ struct PadExerciseRow: View {
                 figure(xp).fixedSize()
             }
         }
-        .padding(EdgeInsets(top: 5, leading: isUpright ? 2 : 4, bottom: 5, trailing: 12))
+        .padding(EdgeInsets(top: 5, leading: isUpright ? 6 : 4, bottom: 5, trailing: 12))
         .frame(minHeight: isUpright ? 84 : height)
         .background {
             let shape = RoundedRectangle(cornerRadius: 8)

@@ -2,7 +2,8 @@ import IronroadCore
 import SwiftUI
 
 /// How a painting of the road fills a view: it stands on the foot, and what
-/// does not fit is cut from the sky.
+/// does not fit is cut from the sky. A view a little larger than the painting
+/// has its edge carried on.
 struct RestRoadLayout: Equatable {
     enum Painting: Equatable {
         case tall, wide
@@ -83,15 +84,35 @@ struct RestRoadLayout: Equatable {
 
     static func make(size: CGSize, displayScale: CGFloat) -> RestRoadLayout {
         let painting: Painting = size.width >= size.height ? .wide : .tall
-        let whole = painting.size, least = max(size.width / whole.width, size.height / whole.height)
+        let whole = painting.size, least = max(size.width / whole.width, size.height / whole.height) * displayScale
         // Each of the painting's pixels covers a whole number of the screen's, or some come out wider than others.
-        let scale = max(1, (least * displayScale - 0.02).rounded(.up)) / displayScale
-        let seen = size.width / scale, middle = (whole.width - seen) / 2
-        // The figure sits near the right edge, so a view that is not as wide as
-        // the painting looks further to the right.
-        let left = max(0, middle, (painting == .wide ? 356 : 196) - seen)
-        return RestRoadLayout(painting: painting, scale: scale,
-                              origin: CGPoint(x: -left * scale, y: size.height - whole.height * scale))
+        // The nearest number may leave the view a little short (`carriedOn`), but by no more than 4 in 100.
+        let nearest = max(1, least.rounded()), pixels = nearest < least * 0.96 ? nearest + 1 : nearest
+        let scale = pixels / displayScale, seen = size.width / scale, middle = (whole.width - seen) / 2
+        // A view that is not as wide as the painting keeps the milestone whole at its left. The figure sits near
+        // the right edge, and where there is no room for both the view looks further to the right.
+        let edges: (stone: CGFloat, figure: CGFloat) = painting == .wide ? (6, 354) : (4, 196)
+        let left = max(0, min(middle, edges.stone), edges.figure - seen), foot = (size.height * displayScale - 0.02).rounded(.up)
+        return RestRoadLayout(painting: painting, scale: scale, origin: CGPoint(
+            x: -(left * pixels).rounded() / displayScale, y: (foot - whole.height * pixels) / displayScale))
+    }
+
+    /// The painting once more, turned over as in a mirror, and the part of it that shows.
+    struct Copy: Equatable {
+        let frame: CGRect
+        let seen: CGRect
+        let isMirrored: Bool
+        let isUpsideDown: Bool
+    }
+
+    /// Where the painting ends short of the view, at the right or over the sky, its last pixels go on
+    /// from there the other way round. So no edge shows, and every one of them is as large as the rest.
+    func carriedOn(over size: CGSize) -> [Copy] {
+        let whole = frame(of: CGRect(origin: .zero, size: painting.size)), view = CGRect(origin: .zero, size: size)
+        return [(true, false), (false, true), (true, true)].compactMap { isMirrored, isUpsideDown in
+            let frame = whole.offsetBy(dx: isMirrored ? whole.width : 0, dy: isUpsideDown ? -whole.height : 0), seen = frame.intersection(view)
+            return seen.width > 0.01 && seen.height > 0.01 ? Copy(frame: frame, seen: seen, isMirrored: isMirrored, isUpsideDown: isUpsideDown) : nil
+        }
     }
 
     func frame(of piece: CGRect) -> CGRect {
@@ -116,6 +137,17 @@ struct RestRoadScene: View {
             ZStack(alignment: .topLeading) {
                 lit(blend) { index in Image("\(layout.painting.name)\(index)").resizable().interpolation(.none) }
                     .modifier(Placed(frame: layout.frame(of: CGRect(origin: .zero, size: layout.painting.size))))
+                ForEach(Array(layout.carriedOn(over: proxy.size).enumerated()), id: \.offset) { _, copy in
+                    lit(blend) { index in
+                        Image("\(layout.painting.name)\(index)").resizable().interpolation(.none)
+                            .frame(width: copy.frame.width, height: copy.frame.height)
+                            .scaleEffect(x: copy.isMirrored ? -1 : 1, y: copy.isUpsideDown ? -1 : 1)
+                            .offset(x: copy.frame.minX - copy.seen.minX, y: copy.frame.minY - copy.seen.minY)
+                            .frame(width: copy.seen.width, height: copy.seen.height, alignment: .topLeading)
+                            .clipped()
+                    }
+                    .modifier(Placed(frame: copy.seen))
+                }
                 ForEach(Array(layout.painting.pieces(kit, plates: plates).enumerated()), id: \.offset) { _, piece in
                     let frame = layout.frame(of: piece.frame).onWholePixels(displayScale)
                     lit(blend) { index in

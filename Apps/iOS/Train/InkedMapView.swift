@@ -88,6 +88,8 @@ struct InkedMapView: View {
     var sizes = MapSizes.phone
     /// Over: no marks stand on it, and it shows where the run ended.
     var isOver = false
+    /// What lies over part of it. The flag at the start is not planted where that would cut it.
+    var covered: CGRect?
 
     private var layout: InkedMapLayout { page.pictures.layout }
 
@@ -99,7 +101,7 @@ struct InkedMapView: View {
             InkedMapWay(pictures: page.pictures, marker: marker)
             picture(page.pictures.over)
             // Where you are matters to it only at the end, and on a new route, which has no dots in front of you.
-            InkedMapNames(page: page, activity: activity, sizes: sizes, isOver: isOver, end: isOver || !layout.isWhole ? marker : 0)
+            InkedMapNames(page: page, activity: activity, sizes: sizes, isOver: isOver, covered: covered, end: isOver || !layout.isWhole ? marker : 0)
             if !isOver { InkedMapMarks(page: page, runners: runners, sizes: sizes) }
         }
         // A lap begun again is a dry map, and the ink does not run back round it.
@@ -170,6 +172,7 @@ private struct InkedMapNames: View {
     let activity: ActivityType
     let sizes: MapSizes
     let isOver: Bool
+    let covered: CGRect?
     let end: Double
 
     private static let pole = Color(hex: 0x30190D), cream = Color(hex: 0xF6E6C4), red = Color(hex: 0xBE341E)
@@ -184,7 +187,11 @@ private struct InkedMapNames: View {
                 context.fill(dot(3.6 * sizes.dots), with: .color(Self.pole))
                 context.fill(dot(2.2 * sizes.dots), with: .color(Self.cream))
             }
-            if let first = way.points.first { flag(at: spot(first), tall: 18 * sizes.marks, colour: Self.red, context) }
+            if let first = way.points.first {
+                let foot = spot(first), tall = 18 * sizes.marks
+                let box = CGRect(x: foot.x, y: foot.y - tall, width: tall * 0.6, height: tall).insetBy(dx: -2 * sizes.marks, dy: -2 * sizes.marks)
+                if covered?.intersects(box) != true { flag(at: foot, tall: tall, colour: Self.red, context) }
+            }
             if isOver { ring(from: way, spot, unit, context) }
             for peak in layout.country.peaks {
                 let isReached = page.levels.isReached(peak)
@@ -324,6 +331,7 @@ struct LiveMap: View {
     let run: RunBody
     let desk: RunDesk
     var sizes = MapSizes.phone
+    var covered: CGRect?
     @Environment(\.workoutInstant) private var still
 
     var body: some View {
@@ -331,7 +339,7 @@ struct LiveMap: View {
         ZStack {
             IronroadStyle.background
             if let page = desk.map.page, page.runID == run.runID, !page.isOver, let shown {
-                InkedMapView(page: page, activity: run.activity, runners: shown, sizes: sizes)
+                InkedMapView(page: page, activity: run.activity, runners: shown, sizes: sizes, covered: covered)
             }
         }
         .animation(still == nil ? .easeInOut(duration: 0.4) : nil, value: shown.flatMap { desk.map.page?.lapID($0.you) })
