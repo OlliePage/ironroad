@@ -49,6 +49,8 @@ final class IronroadJourneyTests: XCTestCase {
         see("phone.firstRun.waiting")
         see("phone.firstRun.setup-code")
         tap("phone.firstRun.let-in")
+        see("phone.firstRun.name")
+        tap("phone.firstRun.primary")
         see("phone.firstRun.weight")
         let weight = words("phone.firstRun.kilograms")
         tap("phone.firstRun.weight.heavier")

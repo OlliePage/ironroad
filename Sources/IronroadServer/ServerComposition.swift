@@ -531,6 +531,7 @@ public struct ServerComposition {
             activityTracks: stores.activityTracks,
             workoutSources: stores.workoutSources,
             hevyConnections: hevyConnections,
+            friends: stores.friends,
             now: now,
             logger: logger
         )

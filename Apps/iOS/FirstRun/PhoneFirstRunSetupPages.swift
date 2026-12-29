@@ -139,8 +139,75 @@ struct FirstRunWaitingPage: View {
     }
 }
 
+/// What everybody else will see the player as. It is asked once: whoever would
+/// rather not is asked again when they open the list, and Settings has it too.
+struct FirstRunNamePage: View {
+    @Binding var typed: String?
+    let suggested: String?
+    let save: (String) async -> String?
+    let next: () -> Void
+    @Environment(\.firstRunIsShort) private var isShort
+    @State private var isSaving = false
+    @State private(set) var problem: String?
+
+    private var words: String { typed ?? suggested ?? "" }
+
+    var body: some View { FirstRunEither { column } pad: { pad($0) } }
+
+    private var column: some View {
+        FirstRunPage(spacing: isShort ? 12 : 18) {
+            FirstRunHeading(FirstRunCopy.welcomeIn, size: 53)
+            FirstRunLine(FirstRunCopy.nameLine, size: 30)
+            // Near the top, clear of the keyboard.
+            field(text: 34, height: 76).padding(.top, isShort ? 4 : 20)
+            FirstRunLine(FirstRunCopy.nameWhy, size: 23, colour: FirstRunPalette.line)
+            Spacer(minLength: 0)
+            FirstRunProblem(message: problem)
+            primary
+            later
+        }
+    }
+
+    func field(text: CGFloat, height: CGFloat) -> some View {
+        TextField("", text: Binding(get: { words }, set: { typed = $0 }),
+                  prompt: Text(FriendsCopy.yourName).foregroundStyle(IronroadStyle.muted))
+            .font(IronroadStyle.gameFont(size: text))
+            .foregroundStyle(IronroadStyle.figure)
+            .tint(IronroadStyle.figure)
+            .multilineTextAlignment(.center)
+            .textInputAutocapitalization(.words)
+            .autocorrectionDisabled()
+            .submitLabel(.done)
+            .padding(.horizontal, 18)
+            .frame(maxWidth: .infinity).frame(height: height)
+            .firstRunCard()
+            .accessibilityIdentifier("phone.firstRun.name.field")
+    }
+
+    var primary: some View {
+        FirstRunPrimaryButton(FirstRunCopy.thatsMe, action: keep)
+            .disabled(isSaving || words.allSatisfy(\.isWhitespace))
+    }
+
+    var later: some View {
+        FirstRunQuietButton(label: FirstRunCopy.nameLater, identifier: "name.not-now", action: next)
+    }
+
+    private func keep() {
+        isSaving = true
+        problem = nil
+        Task {
+            problem = await save(words)
+            isSaving = false
+            if problem == nil { next() }
+        }
+    }
+}
+
 struct FirstRunWeightPage: View {
     @Binding var weight: FirstRunWeight
+    /// Nothing was asked before it, so it says the player is in.
+    let isFirst: Bool
     let save: (Double) async -> String?
     let next: () -> Void
     @Environment(\.firstRunIsShort) private var isShort
@@ -151,8 +218,12 @@ struct FirstRunWeightPage: View {
 
     private var column: some View {
         FirstRunPage(spacing: isShort ? 12 : 18) {
-            FirstRunHeading(FirstRunCopy.weightTitle, size: 53)
-            FirstRunLine(FirstRunCopy.weightLine, size: 30)
+            if isFirst {
+                FirstRunHeading(FirstRunCopy.welcomeIn, size: 53)
+                FirstRunLine(FirstRunCopy.weightLine, size: 30)
+            } else {
+                FirstRunHeading(FirstRunCopy.weightLine)
+            }
             Spacer(minLength: 0)
             card(spacing: isShort ? 16 : 26, figure: 88, unit: 32, sign: 44, button: isShort ? 64 : 76,
                  sides: 18, ends: isShort ? 18 : 30)
@@ -164,7 +235,7 @@ struct FirstRunWeightPage: View {
     }
 
     var primary: some View {
-        FirstRunPrimaryButton(FirstRunCopy.weightAction, action: keep)
+        FirstRunPrimaryButton(FirstRunCopy.thatsMe, action: keep)
             .disabled(isSaving)
     }
 

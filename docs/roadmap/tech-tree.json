@@ -3215,33 +3215,35 @@
       "id": "sh-friends",
       "area": "shell",
       "title": "Friends see the grid",
-      "status": "designed",
+      "status": "active",
       "size": "M",
-      "summary": "A friend graph (invite, accept, remove) and a read of a friend's total level and fifteen-tile grid, nothing else. Decision 26.",
+      "summary": "Everybody with an account sees everybody else's name, total level and fifteen skill levels, and nothing else, from the moment they are let in. No codes, invitations or switch. Ollie, 28 December 2026.",
       "depends": [
         "pl-auth"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level",
-        "docs/superpowers/plans/2026-12-22-next-features/friends.md"
+        "docs/product/2026-12-28-friends-everybody.md"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-29",
+      "session": "claude/sh-friends — the name each player chooses, and everybody's levels, on iPhone and iPad"
     },
     {
       "id": "sh-leaderboard",
       "area": "shell",
       "title": "Ranked on total level",
-      "status": "designed",
+      "status": "active",
       "size": "S",
-      "summary": "Leaderboards among friends ranked on current total level, the number each player sees on their own Skills page. It can fall when a skill fades or a workout is corrected. Accepted risk, carried forward. Decision 26.",
+      "summary": "Everybody with an account in one list, ranked on current total level, the number each player sees on their own Skills page. It can fall when a skill fades or a workout is corrected. Accepted risk, carried forward. Ollie, 28 December 2026.",
       "depends": [
         "sh-friends"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level",
-        "docs/superpowers/plans/2026-12-22-next-features/friends.md"
+        "docs/product/2026-12-28-friends-everybody.md"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-29",
+      "session": "claude/sh-friends — everybody ranked on their current total level"
     },
     {
       "id": "sh-connection-ux",

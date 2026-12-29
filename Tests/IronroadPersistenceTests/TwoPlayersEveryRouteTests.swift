@@ -301,8 +301,9 @@ struct TwoPlayersEveryRouteTests {
             diariesEnabled: true, diaryPushEnabled: true, mixingEnabled: true, refreshExerciseTemplates: { AccountDataFixture.templates })
         let settings = ServerSettings(
             webhookSecret: "Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8", webhookPath: "/webhooks/hevy", readAPIKey: nil,
-            appWriteAPIKey: nil, signIn: .friends, publicURL: "https://ironroad.test", bodyMassKilograms: 80, failedIngestRetryInterval: .seconds(300),
-            energyXPDeadlinePolicy: .default, archiveDirectory: URL(fileURLWithPath: path + "-archive"), activityScoringEnabled: true)
+            appWriteAPIKey: nil, signIn: .friends, publicURL: "https://ironroad.example", bodyMassKilograms: 80,
+            failedIngestRetryInterval: .seconds(300), energyXPDeadlinePolicy: .default,
+            archiveDirectory: URL(fileURLWithPath: path + "-archive"), activityScoringEnabled: true)
         let forecast = XPForecastService(
             store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }, mixingEnabled: true),
             templates: set.exerciseTemplates,
@@ -570,6 +571,8 @@ private struct Step: Sendable {
         Step("PUT /devices/{installationID}/timezone", parts: install, body: { _, _ in
             try json(["schemaVersion": 1, "platform": "ios", "timeZone": "Europe/Paris"])
         }),
+        // What the others see them as.
+        Step("PUT /friends/name", body: { mine, _ in try json(["name": "Called \(mine.user)"]) }),
         Step("DELETE /watch/key"), Step("POST /watch/key")
     ]
 
@@ -768,9 +771,10 @@ private struct Step: Sendable {
         Step("GET /train/routines/{routineID}/hevy", or: [404], lifting: true, parts: ownRoutine)
     ]
 
-    /// Last, because it ends the keys. No account is deleted by what is not a note
-    /// from Apple: `AccountDeletionRouteTests` has those that are.
-    private static let leaving = [Step("POST /account/delete", or: [403], body: { _, _ in
-        try json(["schemaVersion": 1, "ticket": "no ticket", "identityToken": "no note"])
-    }), Step("POST /auth/sign-out", body: { _, _ in try json(["schemaVersion": 1, "reason": "player"]) })]
+    /// Last, because signing out ends the keys. Deleting needs Apple's word, which
+    /// nobody has here: `AccountDeletionRouteTests` has the rest.
+    private static let leaving = [
+        Step("POST /account/delete", or: [403], body: { _, _ in try json(["schemaVersion": 1, "ticket": "none", "identityToken": "none"]) }),
+        Step("POST /auth/sign-out", body: { _, _ in try json(["schemaVersion": 1, "reason": "player"]) })
+    ]
 }

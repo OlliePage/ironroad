@@ -148,6 +148,7 @@ enum AccountTableManifest {
         .account("operator_item_grant"),
         .account("own_exercise"),
         .account("pile_item"),
+        .account("player_name"),
         .account("projection_run"),
         .account("push_delivery"),
         .account("random_event"),

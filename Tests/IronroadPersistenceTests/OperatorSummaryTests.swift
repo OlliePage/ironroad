@@ -107,6 +107,7 @@ struct OperatorSummaryTests {
             activityTracks: wired("activityTracks", set.activityTracks),
             workoutSources: wired("workoutSources", set.workoutSources),
             hevyConnections: hevyConnections(set),
+            friends: wired("friends", set.friends),
             now: { instant })
         return (router, writeStores)
     }

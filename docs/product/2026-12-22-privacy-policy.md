@@ -89,7 +89,7 @@ could give me a rough idea of how long and how well you slept.
 counted stays on my server until you ask me to delete it. That can include something you have since deleted in
 Apple Health or Hevy, or removed in the app.
 
-**From you:** the weight you type in, the workouts you log in Ironroad, the sessions you plan and the choices you make
+**From you:** the name you go by, the weight you type in, the workouts you log in Ironroad, the sessions you plan and the choices you make
 in the game. A workout you log is kept as you sent it: its name, times, exercises and sets, with the weights,
 repetitions, times and distances you typed. Routines you make or change in Ironroad are kept too, with a deleted
 one kept so that it can be brought back. So are exercises you make up, with the name you give each and the
@@ -102,6 +102,17 @@ at night, and when you opened a result, so that it does not look new on your oth
 also show when you opened the app, and whether your notifications were on. For each day I keep a count of how
 much work you gave the server, so that I know what it costs to run: how many requests, how long they took and how
 much was sent. It does not say what you did.
+
+## What other players see
+
+Everybody who has an Ironroad account sees everybody else who has one, in a list ranked by total level. They see three
+things about you: the name you go by, your total level and your fifteen skill levels. They see nothing else: no
+workout, weight, place, time, email address or anything from Apple Health.
+
+You choose the name, and can change it in Settings, Your name. It does not have to be your real one. Until you choose,
+you show as "New player". The app may suggest the name I typed when I let you in. Nobody else sees that unless you save it.
+You leave the list when your account is deleted. Each player's iPhone or iPad remembers the order of the names from
+the last time they looked, to tell them who has passed them.
 
 ## My legal reason
 
@@ -139,7 +150,7 @@ Any company that holds your information for me must protect it at least as well 
 UK law allows information to go to the United States if it stays protected. Fly.io has signed up to the UK-US
 data bridge, a scheme the UK government has approved. Apple says it uses contract terms approved for this. Ask me if you want a copy of those terms.
 
-Nobody else gets your information, unless the law makes me hand it over.
+Other players see [the three things above](#what-other-players-see). Nobody else gets your information, unless the law makes me hand it over.
 
 ## How long I keep it
 
@@ -211,6 +222,5 @@ phone than does.
    Hevy account yourself. My server keeps it sealed, uses it only to read your account, and deletes it as soon as you
    take it back in Settings, close your account or have it erased. What was already read stays until you ask me to
    delete it. A backup may hold the sealed key for up to 30 days more, so you can also remove the key in Hevy.*
-3. **Friends seeing each other's** total level and skill grid.
-4. **A link to this page in the app.** The Delete my account button is built, and shows for a player who signs in
+3. **A link to this page in the app.** The Delete my account button is built, and shows for a player who signs in
    with Apple. The owner never sees it.
