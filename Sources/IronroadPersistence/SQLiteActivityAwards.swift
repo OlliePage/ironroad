@@ -143,14 +143,14 @@ func insertActivityRecord(_ record: ActivityRecord, activityID: String, rulesVer
     try db.execute(sql: """
         INSERT INTO activity_record (user_id, record_id, activity_id, source, source_workout_id, activity_type,
             window_start, window_end, window_is_exact, occurred_at, active_seconds, elapsed_seconds,
-            distance_metres, average_watts, heart_rate_base_xp, rules_version, link_state, recorded_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            distance_metres, average_watts, heart_rate_base_xp, rules_version, link_state, recorded_at, plan_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, arguments: [user.rawValue, record.recordID, activityID, record.source.rawValue, record.sourceWorkoutID,
                          record.activity.rawValue, record.windowStart.timeIntervalSince1970,
                          record.windowEnd.timeIntervalSince1970, record.windowIsExact,
                          record.occurredAt.timeIntervalSince1970, record.activeSeconds, record.elapsedSeconds,
                          record.distanceMetres, record.averageWatts, heartRateBaseXP, rulesVersion,
-                         linkState.rawValue, recordedAt.timeIntervalSince1970])
+                         linkState.rawValue, recordedAt.timeIntervalSince1970, record.planID])
 }
 
 func insertActivityRevision(activityID: String, revision: Int, cause: ActivityRevisionCause, causeKey: String,

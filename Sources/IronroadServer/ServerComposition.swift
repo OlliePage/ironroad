@@ -342,16 +342,23 @@ public struct ServerComposition {
         }
 
         let player = try currentUser.user(origin: .webhookDelivery)
+        // The one place that says whose workouts are copied: the owner's. All
+        // that comes from the server's own Hevy is `player`'s, whose key it is.
+        // What others lift, and what their own keys bring in, is scored in
+        // `HevyAssembly.others`, which is given no hand-off, so theirs stay here.
+        let copies = player == .owner ? devServer.map { ($0, WorkoutHandOff()) } : nil
+        let dev: any DevForwarding = copies.map { devServer, handOff in
+            DevServerClient(
+                configuration: devServer.configuration, webhookPath: DevServerConfiguration.webhookPath,
+                transport: devServer.transport, workoutSource: { try await handOff.take($0) }, logger: logger)
+        } ?? NoDevServer()
         let assembly = HevyAssembly(stores: stores, settings: settings, ownPlayer: player, judgesDiaries: judgesDiaries,
                                     mixingEnabled: mixingEnabled, outfits: outfits, meter: meter, now: now, logger: logger)
         let playerTemplates = assembly.templates(reading: hevyConnections)
-        // The one place that says whose workouts are copied: the owner's. All
-        // that comes from Hevy is `player`'s, whose key it is. What others lift,
-        // and what their own keys bring, stays here.
         let scoring = assembly.scoring(
             for: player, with: PlayerHevyStores(ingestLedger: stores.ingestLedger, workoutScores: stores.workoutScores),
             templates: stores.playerTemplates.provider(for: player), runner: runner, fetchWorkout: fetchWorkout,
-            copyingTo: player == .owner ? devServer : nil)
+            handOff: copies?.1, dev: dev)
         let (processor, ingest) = (scoring.processor, scoring.ingest)
         let failedRetryService = assembly.retry(scoring)
         let energyXPTimeoutService = RecoveryEnergyXPTimeoutService(

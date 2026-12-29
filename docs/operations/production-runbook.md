@@ -1683,6 +1683,18 @@ and deploy the same image. Workouts already paid keep what they earned.
   the comeback bonus. If you go back to it before any workout is stamped version 9
   ("Gear engine", above), set `IRONROAD_COMEBACK_BONUS` to `"false"` first.
 
+### The shop: shut unless its switch says otherwise
+
+`IRONROAD_SHOP_OPEN` is not in `fly.toml`, which means shut: every trade is refused
+with `shop_closed`. It stays out until the world opens and the shop's gear has pictures.
+
+- To shut an open shop, set it to `"false"` and deploy the same image. Nobody loses a
+  Kinetic: what was bought and sold stands, and a phone that asks again about a trade
+  already made still gets its answer.
+- After the first trade, never run a server from before `v107-kinetics-ledger`. It
+  does not know that anything was spent, so it shows, and would tell every phone, the
+  balance from before.
+
 ### Train: take the tab away with its switch
 
 `IRONROAD_TRAIN_PARTS` in `fly.toml` names the parts of Train that are on, with commas

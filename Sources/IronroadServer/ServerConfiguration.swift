@@ -326,6 +326,10 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// `ShopRules.validate()` was unreachable in production and every
     /// deployment ran `.default` regardless of what an operator set.
     public let shopRules: ShopRules
+    /// `IRONROAD_SHOP_OPEN` (`wd-move-point-economy`): whether the shop trades.
+    /// Unset means **off**. The stall shows its door whenever this is on, so it
+    /// waits until its gear has pictures and the world has opened.
+    public let shopOpen: Bool
 
     /// The event node's one configurable rule, read from
     /// `IRONROAD_JOURNEY_EVENT_LAMP_PER_MILLE` — without this,
@@ -390,6 +394,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         workoutImportIntervalSeconds: Int = Int(WorkoutImportConstants.default.intervalSeconds),
         activitySettlementIntervalSeconds: Int = Constants.default.defaultActivitySettlementIntervalSeconds,
         shopRules: ShopRules = .default,
+        shopOpen: Bool = false,
         journeyNodeRules: JourneyNodeRules = .default,
         host: String,
         port: Int,
@@ -446,6 +451,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.workoutImportIntervalSeconds = workoutImportIntervalSeconds
         self.activitySettlementIntervalSeconds = activitySettlementIntervalSeconds
         self.shopRules = shopRules
+        self.shopOpen = shopOpen
         self.journeyNodeRules = journeyNodeRules
         self.host = host
         self.port = port
@@ -1042,6 +1048,12 @@ public struct ServerConfiguration: Sendable, Equatable {
             rotationSeconds: shopRotationSeconds,
             buyPriceMultiplier: shopBuyPriceMultiplier
         )
+        let shopOpen: Bool
+        switch environment["IRONROAD_SHOP_OPEN"]?.lowercased() ?? "false" {
+        case "true", "1": shopOpen = true
+        case "false", "0": shopOpen = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_SHOP_OPEN", reason: "Use true, false, 1 or 0.")
+        }
 
         // The event node's one configurable rule (`docs/superpowers/plans/
         // 2026-09-06-node-behaviours.md` fixer pass, item M5): read here so
@@ -1123,6 +1135,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             workoutImportIntervalSeconds: importInterval,
             activitySettlementIntervalSeconds: activitySettlementInterval,
             shopRules: shopRules,
+            shopOpen: shopOpen,
             journeyNodeRules: journeyNodeRules,
             // 0.0.0.0 rather than localhost: inside a container, binding the
             // loopback makes the server unreachable from outside it.

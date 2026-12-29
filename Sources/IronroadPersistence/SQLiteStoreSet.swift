@@ -125,6 +125,8 @@ public struct SQLiteStoreSet: Sendable {
         // value comes from; `.default` keeps every existing call site
         // (fixtures, tests) unchanged.
         shopRules: ShopRules = .default,
+        // `IRONROAD_SHOP_OPEN`: shut, the shop refuses every trade.
+        shopOpen: Bool = false,
         // The event node's one configurable rule — see `ServerConfiguration`'s
         // `IRONROAD_JOURNEY_EVENT_LAMP_PER_MILLE`, which is where a real
         // deployment's value comes from; `.default` keeps every existing
@@ -241,7 +243,8 @@ public struct SQLiteStoreSet: Sendable {
         self.notificationPreferences = SQLiteNotificationPreferenceStore(database: database)
         self.devicePushRegistrations = SQLiteDevicePushRegistrationStore(database: database)
         self.notificationOutbox = SQLiteProgressionNotificationOutbox(database: database)
-        self.fights = SQLiteFightStore(database: database, equipment: self.equipment, outfits: outfits)
+        self.fights = SQLiteFightStore(database: database, equipment: self.equipment, outfits: outfits,
+            bodyMassResolver: datedBodyMassResolver)
         self.skillDecay = SQLiteSkillDecayStore(database: database, bodyMassResolver: datedBodyMassResolver)
         self.decayDigest = SQLiteDecayDigestStore(database: database, enabled: decayDigestEnabled,
             deliveryCreationEnabled: deliveryCreationEnabled, bodyMassResolver: datedBodyMassResolver)
@@ -263,7 +266,8 @@ public struct SQLiteStoreSet: Sendable {
                     db: db, user: user, at: at, source: .event, sourceRef: sourceRef,
                     rules: clueScrollRules
                 )?.sourceRef
-            }
+            },
+            bodyMassResolver: datedBodyMassResolver
         )
         self.collectionLog = SQLiteCollectionLogStore(database: database)
         self.liftRecords = SQLiteLiftRecordsStore(database: database, bodyMass: datedBodyMassResolver,
@@ -299,7 +303,7 @@ public struct SQLiteStoreSet: Sendable {
         self.itemLog = SQLiteItemLogStore(database: database, mixingEnabled: mixingEnabled)
         self.sessionDrops = SQLiteSessionDropStore(database: database)
         self.equipmentDiscoveries = SQLiteEquipmentDiscoveryStore(database: database)
-        self.shop = SQLiteShopStore(database: database, rules: shopRules)
+        self.shop = SQLiteShopStore(database: database, rules: shopRules, isOpen: shopOpen)
         self.reconciliation = SQLiteReconciliationStore(database: database)
         self.clueScrolls = SQLiteClueScrollStore(database: database, rules: clueScrollRules)
         self.monitoring = SQLiteMonitoringStore(

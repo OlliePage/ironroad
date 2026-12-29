@@ -62,7 +62,10 @@ struct ReadSnapshotCacheTests {
             try JSONEncoder().encode(CachedReadSnapshot(schemaVersion: 2, scope: "a", savedAt: date, value: seed)),
             try JSONEncoder().encode(CachedReadSnapshot(schemaVersion: 1, scope: "b", savedAt: date, value: seed)),
             try JSONEncoder().encode(CachedReadSnapshot(schemaVersion: 1, scope: "a", savedAt: date,
-                value: SkillsPayload(skills: [invalid], totalLevel: 114)))
+                value: SkillsPayload(skills: [invalid], totalLevel: 114))),
+            // A purse whose whole Kinetics and thousandths disagree.
+            try JSONEncoder().encode(CachedReadSnapshot(schemaVersion: 1, scope: "a", savedAt: date,
+                value: SkillsPayload(skills: [], totalLevel: 15, kinetics: KineticsWallet(balance: 2, remainderUnits: 0, thousandths: 5_250))))
         ]
         for data in invalidRecords {
             try data.write(to: cache.fileURL(scope: "a"))

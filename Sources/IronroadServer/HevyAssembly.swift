@@ -45,21 +45,15 @@ struct HevyAssembly: Sendable {
         return stores.playerTemplates.reading { try await hevy.templates(for: $0) }
     }
 
+    /// - Parameters:
+    ///   - handOff: Keeps each workout as Hevy sent it until `dev` has been
+    ///     given its copy. Only the owner's are copied.
     func scoring(
         for player: UserID, with own: PlayerHevyStores, templates: any ExerciseTemplateProviding, runner: DetachedBackgroundRunner,
-        fetchWorkout: @escaping WorkoutImportService.FetchWorkout, copyingTo devServer: DevServer? = nil
+        fetchWorkout: @escaping WorkoutImportService.FetchWorkout, handOff: WorkoutHandOff? = nil, dev: any DevForwarding = NoDevServer()
     ) -> HevyScoring {
         let (stores, settings, ownPlayer, now) = (self.stores, self.settings, self.ownPlayer, self.now)
-        let handOff = devServer.map { _ in WorkoutHandOff() }
-        let dev: any DevForwarding
-        if let devServer, let handOff {
-            dev = DevServerClient(
-                configuration: devServer.configuration, webhookPath: DevServerConfiguration.webhookPath,
-                transport: devServer.transport, workoutSource: { try await handOff.take($0) }, logger: logger)
-        } else {
-            dev = NoDevServer()
-        }
-        // Without a dev server this is the fetch it was given, and nothing is held.
+        // Without a hand-off this is the fetch it was given, and nothing is held.
         let fetchFromHevy = handOff?.keeping(fetchWorkout) ?? fetchWorkout
         // Scoring alone reads both. The importers below ask Hevy what Hevy has.
         let fetchToScore: @Sendable (String) async throws -> HevyWorkout = { workoutID in
