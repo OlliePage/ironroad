@@ -1606,47 +1606,40 @@ which asks `CallerIdentifying` once who is calling and hands the route a
 `Caller`. Add a new route with `players.get`, `.post`, `.put` or `.delete` and
 the scope of its key; it cannot check a key itself or pick an account.
 `ServerCallers` answers. A key that begins `irk1_` belongs to one player's
-sign-in (`SQLiteSignInStore`), but none works while `IRONROAD_SIGN_IN` is `off`,
-its default, and nothing hands one out yet. Every other key is a shared one
+sign-in (`SQLiteSignInStore`). `IRONROAD_SIGN_IN` says whose sign-ins work:
+nobody's, the owner's, or everybody's who has been let in. Every other key is a shared one
 (`SharedKeyCallers`), which belongs to the deployment rather than a person, so it
 always says `owner`. A route that replays a player's whole history passes
 `cost: .replay`, which has a lower limit.
-`SingleOwnerUserResolver` now speaks only for Hevy deliveries, the health
-heartbeat, and who comes first in background work (`EveryPlayer`). Section 6 of `docs/superpowers/specs/2026-12-22-sign-in-design.md` lists
-everything else that still assumes one player. Migration `v9-user-scoping`
+`SingleOwnerUserResolver` now speaks only for the server's own Hevy, the health
+heartbeat, and who comes first in background work (`EveryPlayer`). Everybody
+else's Hevy is read by `HevyPlayersService`, and the lifts they log are scored by
+`OthersLifts`. Section 6 of `docs/superpowers/specs/2026-12-22-sign-in-design.md` lists
+every place that assumed one player, and what became of it. Migration `v9-user-scoping`
 added `user_id` to every user-owned table.
 
 Two mechanical checks keep the seam honest, and both now pass:
 
 ```sh
-# Forty-five hits, thirteen of them not described here yet: the v9 backfill (Database.swift), a doc comment naming
-# SingleOwnerUserResolver's body (ironroad-qa-server/Entrypoint.swift), the
-# two in-memory fakes' default seed key (InMemoryWorkoutOutcomeStore,
-# InMemoryNotificationPreferenceStore in WorkoutOutcomes.swift) - test
-# doubles, not a route or a store, so seeding them for the one account that
-# exists is not the seam leaking - three in account-erase
-# (ServerCommandLine.swift once, SQLiteAccountErasure.swift twice), which
-# refuse to erase the server's own account without its flag, two where the
-# server makes the owner's account as it starts (SQLiteAccountStore.swift), two
-# in account-list (AccountList.swift), five for IRONROAD_SIGN_IN=owner
-# (ServerCallers.swift, SignInRoutes.swift three times, SQLiteSignInStore.swift),
-# two where the owner's account cannot be closed or is named
-# (SQLiteAccountCommands.swift), a test default (SkillDecayService.swift), and
-# four routes
-# that are nobody's as a player and act on the owner by design: the health
-# report, reconciliation and the operator's summary (WebhookRouter.swift), and
-# the test server's replay (QAProjectionRoutes.swift). Five more keep what is the
-# owner's from everyone else: BODY_MASS_KG (ServerConfiguration.swift,
-# QAServerConfiguration.swift and XPForecastService.swift), the Hevy routines
-# (XPForecastService.swift) and made-up exercises (SQLiteLiftRecordsStore.swift, and
-# since then XPForecastService.swift and TrainService.swift). The last two keep a lift
-# from being scored as the owner's on a server with no queue for anybody else, and the
-# asking for workouts of years ago until the privacy policy says it (TrainService.swift).
+# Each hit is one of these, and a new one has to be too:
+# - who owns the server: making the owner's account as it starts, naming it in
+#   account-list, refusing to close, erase or delete it, IRONROAD_SIGN_IN=owner,
+#   and the commands, which act on the owner without --user;
+# - the owner's Hevy, whose key is a setting and not a row: HevyConnections,
+#   the workout sources, the routines, the exercise cache, the made-up exercises
+#   (SQLiteLiftRecordsStore, PlayerExerciseTemplates) and its history;
+# - BODY_MASS_KG, which is the owner's weight and nobody else's;
+# - nobody's as a player: the health report, reconciliation and the operator's
+#   summary (WebhookRouter), and the test server's replay (QAProjectionRoutes);
+# - two in TrainService: a server with no queue for the others refuses their
+#   lifts, and only the owner is asked for the runs of years ago until the
+#   privacy policy says so;
+# - the v9 backfill, comments, and the defaults of tests and in-memory stores.
 grep -rn "\.owner\b" Sources/ --include="*.swift" \
     | grep -v CurrentUser.swift | grep -v UserID.swift
 
-# Exactly four files: the exercise template cache and SQLiteContentStore.swift,
-# shared by design, and SQLiteStoreSet.swift and
+# Exactly four files: SQLiteContentStore.swift, shared by design, and
+# SQLiteMedals.swift, SQLiteStoreSet.swift and
 # SQLiteProgressionNotificationOutbox.swift, which hold no queries at all.
 grep -L "user_id" Sources/IronroadPersistence/SQLite*.swift
 ```

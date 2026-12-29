@@ -529,6 +529,29 @@ addresses. Opening the door for ten minutes would not show who came in.
 
 ## 6. Every place that assumes one player
 
+**Where this stands (29 December 2026).** All of it is built. The tables below
+are the list as it was on 22 December, and say what each place did then. Those
+left for later are done as well: each player's own Hevy (`pl-hevy-per-user`), the
+diaries and the weight for a workout, which follow the workout's player
+(`HevyAssembly`), and lifting for everybody (`sh-train-friends`). The last look
+through them (`pl-accounts-rest`) mended four more:
+
+- Somebody with no Hevy waited for ever for their older Hevy history, so they had
+  no records, no marks to beat and no past sets.
+- A player with their own Hevy who also logs lifts in Ironroad has two queues. No
+  two workouts of theirs are scored at once, and one queue does not take up what
+  the other is scoring.
+- An exercise that a player made up in their own Hevy could not be planned, and
+  had no figures, until they had lifted it once.
+- Deleting an account in the app ends the Hevy key at once, as closing it by
+  command did.
+
+Still the owner's alone, on purpose: the server's own Hevy key, the operator's
+pages, `BODY_MASS_KG`, the copy to the test server, and being asked for the runs,
+walks and rides of the years before Ironroad, which the privacy policy does not
+allow for anybody else. `TwoPlayersEveryRouteTests` asks every player's route as
+two players and as somebody let in that day.
+
 **Requests.** `WebhookRouter.swift` has 72 key checks and
 `XPForecastRoutes.swift` has 11 routes behind one: 80 player routes, 2 for the
 operator, and 1 for publishing content, which keeps its own key. Work under way
