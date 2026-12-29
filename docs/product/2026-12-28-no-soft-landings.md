@@ -64,7 +64,12 @@ Each of these stood in an agent's spec, drawing or comment. No words of Ollie's 
 | The prizes at the end | Only sets that beat last time | Also how many fell short |
 | A routine cut short | "16 sets" | "16 of 20 sets" |
 | Throwing a workout away | "They can't be brought back." | "12,450 XP goes with them." |
-| A planned day missed | "Pull A can still count" | "You missed Pull A" |
+| A planned day missed, in its notice | "Pull A can still count" | "You missed Pull A" |
+| A planned day missed, in the calendar | An empty past day | Marked missed, for good. A week that has ended says "3 of 5 sessions" |
+| A missed Sunday | No notice, because the week was over | "You missed Pull A. Last week ended without it." |
+| A place lost among the players | Only who passed you | "3rd, was 2nd" beside it |
+| A level lost by a result, late or not | "Current stats updated." | "Level lost", "Chest fell from level 4 to 3" |
+| An achievement still open | Only sets that would earn it | Also your best, and how far short it is |
 | A ghost that beat you, and a fall from a medal | Little or nothing | Its own moment (`claude/nt-ghost-wins`) |
 | A level lost | Little or nothing | Its own page (Ollie, 29 December, 00:15; `claude/sh-level-lost`) |
 | A lost fight | What was dropped waited on the road for ever | A second fall loses the first pile (the bestiary's builder) |

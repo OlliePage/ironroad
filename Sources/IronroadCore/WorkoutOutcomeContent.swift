@@ -177,9 +177,13 @@ public enum WorkoutOutcomePresenter {
             ? .singleLevel
             : .multiLevel
 
+        let levelFalls = facts.progression?.levelFalls ?? []
+
         let selected: (key: WorkoutOutcomeContentKey, push: Bool)
         if !levelChanges.isEmpty, preferences.levelUps {
             selected = (defaultLevelKey, true)
+        } else if !levelFalls.isEmpty, facts.reward == nil, preferences.levelUps {
+            selected = (totalXP > 0 ? .summary : .zeroXP, true)   // a level lost is told where one gained is
         } else if facts.reward != nil, preferences.lootReady {
             selected = (.sealedReward, true)
         } else if totalXP > 0, preferences.workoutSummaries {
@@ -229,8 +233,8 @@ public enum WorkoutOutcomePresenter {
             contentVersion: content.contentVersion,
             category: category,
             categoryIdentifier: categoryIdentifier,
-            title: rendered.title,
-            body: rendered.body + kineticsPart(of: facts, bothEarned: bothEarned),
+            title: levelFalls.isEmpty || category != .workoutSummary ? rendered.title : fallenTitle(levelFalls),
+            body: rendered.body + fallenPart(levelFalls) + kineticsPart(of: facts, bothEarned: bothEarned),
             iconToken: rendered.iconToken,
             actionIdentifier: rendered.actionIdentifier,
             actionTitle: rendered.actionTitle,
@@ -241,6 +245,22 @@ public enum WorkoutOutcomePresenter {
             presentation: presentation,
             isPushEligible: selected.push
         )
+    }
+
+    /// "Level lost" or "3 levels lost", where a gain says "Level up!".
+    private static func fallenTitle(_ falls: [WorkoutOutcomeSkillProgression]) -> String {
+        let count = falls.reduce(0) { $0 - $1.levelChange }
+        return count == 1 ? "Level lost" : "\(count) levels lost"
+    }
+
+    /// " Chest fell from level 4 to 3." The two that fell furthest are named and the rest
+    /// counted, as for a gain.
+    private static func fallenPart(_ falls: [WorkoutOutcomeSkillProgression]) -> String {
+        guard !falls.isEmpty else { return "" }
+        let worst = falls.enumerated().sorted { ($0.element.levelChange, $0.offset) < ($1.element.levelChange, $1.offset) }.map(\.element)
+        var words = worst.prefix(2).map { "\($0.skill.displayName) fell from level \($0.levelBefore) to \($0.levelAfter)" }
+        if worst.count > 2 { words.append("\(worst.count - 2) more fell") }
+        return " " + words.joined(separator: ". ") + "."
     }
 
     /// " Forged 21 Kinetics (7 from Rowing)." The iPhone's forge shows only what the sets

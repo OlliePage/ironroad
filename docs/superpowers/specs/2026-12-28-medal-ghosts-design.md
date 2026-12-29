@@ -23,7 +23,11 @@ Where each one is can be read from the road, the strip, the map and the numbers.
 **Not goals.** A trophy room, XP for a medal, competing with other people, medals for lifting (records and the rosette do that),
 accessibility work.
 
-**It has failed if** the road is too crowded to read, a medal shouts at a player who is having a slow day, or a 1 km sprint takes gold from every 10 km.
+**It has failed if** the road is too crowded to read, ~~a medal shouts at a player who is having a slow day,~~ or a 1 km sprint takes gold from every 10 km.
+
+*Struck on 29 December 2026.* The struck words were Claude's, not Ollie's. **Ollie**, 28 December, 23:55: "this whole soft
+parenting thing where you win participation trophies and you can never lose is just so pathetic"; 29 December, 00:00: "your ghost can
+beat you and thrash you". A player on a slow day is told so, and by how much: [No soft landings](../../product/2026-12-28-no-soft-landings.md).
 
 ## Approaches
 

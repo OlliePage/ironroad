@@ -177,7 +177,9 @@ public enum CorrectionContentV1 {
         case .weighIn: explanation = "Your recorded weight changed."
         case .rescore: explanation = "Scoring was re-run."
         }
-        let current = skills.map { "\($0.skill.displayName) is now level \($0.levelAfter)" }.joined(separator: "; ")
+        let current = skills.map { row in
+            "\(row.skill.displayName) " + (row.levelChange < 0 ? "fell from level \(row.levelBefore) to \(row.levelAfter)" : "is now level \(row.levelAfter)")
+        }.joined(separator: "; ")
         return try WorkoutOutcomePresentationPayload(contentVersion: 1, category: .correction,
             categoryIdentifier: .correction, title: "Stats updated", body: explanation + " " + current + ".",
             iconToken: .adventureLog, actionIdentifier: .viewLevels, actionTitle: "View levels", route: .workoutOutcome).validated()

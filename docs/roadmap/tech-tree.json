@@ -12605,6 +12605,20 @@
       "updated": "2026-12-29"
     },
     {
+      "id": "qa-no-soft-landings-2",
+      "area": "quality",
+      "title": "No soft landings: the plan, the ranks and the achievements",
+      "status": "active",
+      "size": "M",
+      "summary": "A planned day not trained stays marked missed and an ended week says how much of its plan was done; a missed Sunday is told; the leaderboard says a place lost; a late loss is told as a late win is; an achievement says how far short the best set is.",
+      "session": "claude/qa-no-soft-landings-2 — The second half of the ruling",
+      "depends": [
+        "qa-no-soft-landings"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "qa-older-drafts-settled",
       "area": "quality",
       "title": "Older drafts settled: saved, closed or finished",

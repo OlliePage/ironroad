@@ -128,6 +128,7 @@ public struct WorkoutOutcomeProgressionSnapshot: Codable, Sendable, Equatable {
     }
 
     public var levelIncreases: [WorkoutOutcomeSkillProgression] { skills.filter { $0.levelChange > 0 } }
+    public var levelFalls: [WorkoutOutcomeSkillProgression] { skills.filter { $0.levelChange < 0 } }
 }
 
 /// A reference to the workout's unopened drop, never its contents: item,

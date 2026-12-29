@@ -497,6 +497,8 @@ struct XPForecastCalendarTests {
         #expect(calendar.canPlan(week[2], today: today))
         #expect(calendar.state(of: week[0], today: today, hasActual: true, plannedCount: 1) == .done)
         #expect(calendar.state(of: week[1], today: today, hasActual: false, plannedCount: 1) == .past)
+        #expect(calendar.state(of: week[1], today: today, hasActual: false, plannedCount: 0, missedCount: 1) == .missed)
+        #expect(calendar.state(of: week[0], today: today, hasActual: true, plannedCount: 0, missedCount: 1) == .done)
         #expect(calendar.state(of: week[2], today: today, hasActual: false, plannedCount: 0) == .free)
         #expect(calendar.state(of: week[3], today: today, hasActual: false, plannedCount: 2) == .planned)
         #expect(calendar.isToday(week[2], today: today))

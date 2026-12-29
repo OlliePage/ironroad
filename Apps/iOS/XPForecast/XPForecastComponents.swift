@@ -185,8 +185,45 @@ struct XPForecastTick: View {
     }
 }
 
+/// A planned session that was not done: amber, wherever a done one is green.
+enum XPForecastMissed {
+    static let word = "Missed"
+    static let fill = Color(hex: 0x38260F)
+    static let edge = IronroadStyle.laggingTile
+}
+
+struct XPForecastCross: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image(systemName: "xmark").font(.system(size: size, weight: .black)).foregroundStyle(IronroadStyle.lagging)
+    }
+}
+
+/// What a day gone by was planned for and did not get, a line each.
+struct XPForecastMissedRows: View {
+    let titles: [String]
+    var size: CGFloat = 19
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(Array(titles.enumerated()), id: \.offset) { _, title in
+                HStack(spacing: 8) {
+                    Text(title).font(IronroadStyle.gameFont(size: size)).foregroundStyle(IronroadStyle.cream)
+                        .lineLimit(1).truncationMode(.tail)
+                    Spacer(minLength: 4)
+                    XPForecastCross(size: 13)
+                    Text(XPForecastMissed.word).font(IronroadStyle.gameFont(size: size * 0.85)).foregroundStyle(IronroadStyle.lagging)
+                }
+            }
+        }
+        .containerIdentifier("phone.forecast.missed")
+    }
+}
+
 /// One day of the strip. Gold border marks today only; a tapped day takes a
-/// bronze fill; a done day is green and shows what was earned.
+/// bronze fill; a done day is green and shows what was earned; a missed one is
+/// amber, and a done one with a session missed beside it has the cross.
 struct XPForecastDayTile: View {
     let tile: XPForecastWeekModel.Tile
     let isSelected: Bool
@@ -225,6 +262,9 @@ struct XPForecastDayTile: View {
                     .frame(width: 12, height: 14).padding(3)
             }
         }
+        .overlay(alignment: .topLeading) {
+            if tile.state == .done, !tile.missed.isEmpty { XPForecastCross(size: 8).padding(4) }
+        }
         .opacity(tile.state == .past ? 0.55 : 1)
     }
 
@@ -237,6 +277,8 @@ struct XPForecastDayTile: View {
             SkillIcon(skill: skill).frame(width: compact ? 26 : 30, height: compact ? 26 : 30)
         case .done:
             XPForecastTick(size: 18).foregroundStyle(IronroadStyle.progress).frame(height: compact ? 26 : 30)
+        case .missed:
+            XPForecastCross(size: 18).frame(height: compact ? 26 : 30)
         case .add:
             Text("+").font(IronroadStyle.font(.body, size: 29)).foregroundStyle(tile.isToday ? IronroadStyle.phoneBronze : Color(hex: 0x55524A))
         case .blank:
@@ -247,6 +289,7 @@ struct XPForecastDayTile: View {
     private var fill: Color {
         if isSelected { return Color(hex: 0x5A4A2A) }
         if tile.state == .done { return Color(hex: 0x1E3A27) }
+        if tile.state == .missed { return XPForecastMissed.fill }
         if tile.isToday { return Color(hex: 0x3A2F1A) }
         return isTraining ? IronroadStyle.skillStone : IronroadStyle.well
     }
@@ -255,6 +298,7 @@ struct XPForecastDayTile: View {
         if tile.isToday { return IronroadStyle.figure }
         if isSelected { return Color(hex: 0xC8A060) }
         if tile.state == .done { return Color(hex: 0x2F7A4D) }
+        if tile.state == .missed { return XPForecastMissed.edge }
         return isTraining ? IronroadStyle.skillEdge : IronroadStyle.frame
     }
 }
