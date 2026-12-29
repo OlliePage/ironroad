@@ -17,9 +17,10 @@ struct BagInventoryProjectionTests {
     /// The plan on Home prices what is worn and a shake already drunk, so it is
     /// read again when either changes, and not for every item that drops.
     @Test func onlyWhatThePlanPaysForAsksForItAgain() {
-        func bag(boots: Int = 1, worn: [WornItemPayload] = [], outfit: Double? = 1, waiting: [ItemID] = []) -> BagPayload {
+        func bag(boots: Int = 1, worn: [WornItemPayload] = [], outfit: Double? = 1, gear: [SkillGearBoost]? = nil,
+                 waiting: [ItemID] = []) -> BagPayload {
             BagPayload(stacks: [.init(itemID: "roadwarden_boots", quantity: boots)], worn: worn, coins: 0,
-                       liftingXPMultiplier: outfit, waitingDrinks: waiting)
+                       liftingXPMultiplier: outfit, skillGear: gear, waitingDrinks: waiting)
         }
         let boots = WornItemPayload(slot: "feet", itemID: "roadwarden_boots")
         #expect(BagInventoryProjection.changesPay(from: bag(), to: bag(worn: [boots])))
@@ -28,6 +29,10 @@ struct BagInventoryProjectionTests {
         #expect(BagInventoryProjection.changesPay(from: bag(waiting: ["creatine_shake"]), to: bag()))
         // The same clothes pay differently once outfits count, or stop counting.
         #expect(BagInventoryProjection.changesPay(from: bag(worn: [boots], outfit: nil), to: bag(worn: [boots], outfit: 1.2)))
+        // A level gained can bring a worn robe into play.
+        let robe = SkillGearBoost(skill: .prayer, activity: nil, multiplier: 1.05)
+        #expect(BagInventoryProjection.changesPay(from: bag(worn: [boots], gear: []), to: bag(worn: [boots], gear: [robe])))
+        #expect(!BagInventoryProjection.changesPay(from: bag(worn: [boots], gear: [robe]), to: bag(worn: [boots], gear: [robe])))
         #expect(!BagInventoryProjection.changesPay(from: bag(), to: bag(boots: 2)))
         let helmet = WornItemPayload(slot: "head", itemID: "roadwarden_helmet")
         #expect(!BagInventoryProjection.changesPay(from: bag(worn: [boots, helmet]), to: bag(worn: [helmet, boots])))

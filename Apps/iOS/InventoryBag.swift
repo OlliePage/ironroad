@@ -38,9 +38,11 @@ struct InventoryBag {
     var bagReady = true
     var bagReadStartedAt: Date?
     var bagIsLoading = false
-    /// What the bag says is worn, and what it multiplies lifting XP by.
+    /// What the bag says is worn, and what it multiplies lifting, Prayer and
+    /// Endurance XP by.
     var bagWorn: [WornSlot: ItemID] = [:]
     var liftingXPMultiplier: Double?
+    var skillGear: [SkillGearBoost]?
     /// Re-reads the bag (and the skills) after lamps are rubbed or a clue
     /// casket is opened.
     var onBagChanged: @MainActor () async -> Void = {}
@@ -207,7 +209,7 @@ struct InventoryBag {
     }
 
     var loadout: WornLoadout {
-        WornLoadout(equipment: viewModel.state, bagWorn: bagWorn, liftingXPMultiplier: liftingXPMultiplier)
+        WornLoadout(equipment: viewModel.state, bagWorn: bagWorn, liftingXPMultiplier: liftingXPMultiplier, skillGear: skillGear)
     }
 
     private func keepPlace(of id: String, for replaced: String?) {
