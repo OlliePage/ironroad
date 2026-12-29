@@ -12,16 +12,17 @@ enum FirstRunHevyResult: Equatable {
 /// The player's newest Hevy workout, named to prove the link works.
 struct FirstRunHevyConnection: Equatable {
     let title: String
-    let day: String
+    /// "Today", "Friday", "3 Jan".
+    let whenDone: String
 
-    init(title: String, day: String) {
+    init(title: String, whenDone: String) {
         self.title = title
-        self.day = day
+        self.whenDone = whenDone
     }
 
     init(newest: HevyConnectionPayload.Newest?, now: Date = Date()) {
         self.init(title: newest?.title ?? HevyConnectionCopy.nothingYet,
-                  day: newest.map { WorkoutLogCopy.dayDone($0.endedAt, now: now) } ?? HevyConnectionCopy.nextCounts)
+                  whenDone: newest.map { WorkoutLogCopy.dayDone($0.endedAt, now: now) } ?? HevyConnectionCopy.nextCounts)
     }
 }
 

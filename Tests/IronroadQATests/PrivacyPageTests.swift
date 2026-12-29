@@ -29,7 +29,7 @@ struct PrivacyPageTests {
             "correction_event", "decay_pause", "decay_speed", "diary_reward_claim", "diary_strike", "equipment_discovery",
             "equipment_discovery_action", "equipment_drop", "equipment_pilot_roll", "fight", "fight_drop", "game_event",
             "game_event_presentation", "game_event_progression", "game_event_reward", "game_event_skill_award",
-            "gear_drop_roll", "gear_mend", "item_drink_operation", "item_drink_source", "item_mix_operation",
+            "gear_drop_roll", "gear_wear", "item_drink_operation", "item_drink_source", "item_mix_operation",
             "journey_gather", "journey_node_event", "journey_region", "journey_spend", "kinetics_forge", "kinetics_ledger",
             "lamp_spend", "muscle_memory_event", "operator_item_grant", "pile_item", "projection_run", "random_event",
             "random_event_progress", "random_event_reward", "random_event_visitor_capability", "scoring_rescore_operation",

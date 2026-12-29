@@ -72,6 +72,8 @@ struct DevForwardingRoundTripTests {
         let devStores = stores(devWorld, templates: { [Self.bench] }), liveStores = stores(liveWorld, templates: { [Self.bench] })
 
         if whose == .finishedWhileHevyWasOff {
+            // The switch is an account's, and a server makes the owner's each time it starts.
+            try await SQLiteAccountStore(database: liveWorld).prepareOwner(readKey: "a-read-key", at: Date(timeIntervalSince1970: 1_799_400_000))
             _ = try await liveStores.workoutSources.setHevy(on: false, at: Date(timeIntervalSince1970: 1_799_500_000), for: .owner)
         }
 

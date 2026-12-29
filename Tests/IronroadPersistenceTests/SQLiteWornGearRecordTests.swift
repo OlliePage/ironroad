@@ -498,8 +498,10 @@ struct SQLiteWornGearRecordTests {
 
     // MARK: No other writer
 
-    /// The two files whose writers add to the record.
-    private static let recorders: Set<String> = ["SQLiteFightStore.swift", "SQLiteEquipmentStore.swift"]
+    /// The three files whose writers add to the record. `wearGear` takes what
+    /// broke off the body and records it: `SkillGearPersistenceTests` breaks an
+    /// outfit, and a replay pays the sitting that broke it and not the next.
+    private static let recorders: Set<String> = ["SQLiteFightStore.swift", "SQLiteEquipmentStore.swift", "SQLiteGearWear.swift"]
 
     /// A statement that adds to, changes or deletes from either table that says
     /// what is worn, whichever columns it names, or one that sets either column

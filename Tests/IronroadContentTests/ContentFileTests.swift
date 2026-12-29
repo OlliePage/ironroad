@@ -219,6 +219,19 @@ struct ContentFileTests {
         INSERT INTO item_recipe_input VALUES ('ale', 'iron_sword', 1);
         """
 
+    private static let versionFiveTables = """
+        CREATE TABLE rest_fact (
+            id          TEXT PRIMARY KEY,
+            position    INTEGER NOT NULL,
+            muscle      TEXT,
+            text        TEXT NOT NULL,
+            citation_id TEXT NOT NULL REFERENCES citation(id),
+            evidence    TEXT NOT NULL
+        );
+        INSERT INTO citation (id, authors, year, title, url) VALUES ('c1', 'A', 2020, 'T', 'https://example.org');
+        INSERT INTO rest_fact VALUES ('rest', 10, 'chest', 'Rest.', 'c1', 'Table 1.');
+        """
+
     /// A file as the tool left it at `version`, with rows in every table that
     /// version had, and the document those rows make.
     private func makeOldFile(version: Int, at url: URL) throws -> ContentDocument {
@@ -231,6 +244,7 @@ struct ContentFileTests {
             }
             if version >= 2 { try db.execute(sql: Self.versionTwoTables) }
             if version >= 3 { try db.execute(sql: Self.versionThreeTables) }
+            if version >= 5 { try db.execute(sql: Self.versionFiveTables) }
             try db.execute(sql: "PRAGMA user_version = \(version)")
         }
         if version >= 2 {
@@ -246,6 +260,10 @@ struct ContentFileTests {
         if version >= 3 {
             document.recipes = [ItemRecipe(id: "ale", inputs: [ItemStack(itemID: "iron_sword", quantity: 1)],
                                            outputID: "ale", outputQuantity: 2, message: "You wait.")]
+        }
+        if version >= 5 {
+            document.citations = [CitationRow(id: "c1", authors: "A", year: 2020, title: "T", url: "https://example.org")]
+            document.restFacts = [RestFactRow(id: "rest", position: 10, muscle: "chest", text: "Rest.", citationID: "c1", evidence: "Table 1.")]
         }
         return document
     }

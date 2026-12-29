@@ -12,6 +12,8 @@ struct ComparisonReplies: Sendable {
     let logger: Logger
 
     func add(to workouts: inout [WorkoutSummaryPayload], for caller: Caller) async {
+        // With nothing to compare by, no preserved original is read for it.
+        guard train != nil || tracks != nil else { return }
         do {
             // One shown as it was before a later edit has sets that nobody can see now.
             let frozen = try await history?.frozenWorkoutIDs(among: workouts.map(\.id), for: caller.user) ?? []
