@@ -193,7 +193,7 @@ struct ChooserModelTests {
         #expect(!first.groups.contains { $0.id == ChooserModel.plansGroup }, "it has its place in Exercises")
 
         let second = Self.model(home: Self.home([Self.plan("p", "push", "Push"), Self.run(hours: 8)]))
-        #expect(second.opensExercise == nil && second.planned(run.exercise!.kind) == .seconds(900) && second.ticked == [.routine("push")])
+        #expect(second.opensExercise == nil && second.planned(run.exercise!.kind)?.exercise?.target == .seconds(900) && second.ticked == [.routine("push")])
         let yesterdays = Self.model(home: Self.home([Self.run(hours: -24)]))
         #expect(yesterdays.opensExercise == nil && yesterdays.planned(run.exercise!.kind) == nil)
         #expect(Self.model(.planning(day: Self.now), home: Self.home([run])).opensExercise == nil)
