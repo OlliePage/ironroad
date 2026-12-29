@@ -7,7 +7,7 @@ import XCTest
 @MainActor
 final class VistaMaterialsTests: XCTestCase {
     func testAModelKeepsItsOwnGlowInTheAir() throws {
-        let haze = VistaLook.Haze(colour: SIMD4(0.6, 0.6, 0.7, 0.3), reach: SIMD4(30, 60, 0, 0), wind: .zero)
+        let haze = VistaLook.Haze(colour: SIMD4(0.6, 0.6, 0.7, 0.3), reach: SIMD4(30, 60, 0, 0), wind: .zero, sun: .zero)
         let materials = try VistaMaterials(haze: haze)
         let plain = UIGraphicsImageRendererFormat()
         plain.preferredRange = .standard
@@ -26,5 +26,13 @@ final class VistaMaterialsTests: XCTestCase {
         let stone = try XCTUnwrap(materials.model(from: PhysicallyBasedMaterial(), sways: true) as? CustomMaterial)
         XCTAssertNil(stone.emissiveColor.texture)
         XCTAssertEqual(stone.custom.value.y, 0)
+        XCTAssertNil(stone.opacityThreshold)
+
+        // A painted card is cut out, and seen from both sides.
+        var leaf = PhysicallyBasedMaterial()
+        leaf.opacityThreshold = 0.5
+        let card = try XCTUnwrap(materials.model(from: leaf, sways: true) as? CustomMaterial)
+        XCTAssertEqual(card.opacityThreshold, 0.5)
+        XCTAssertEqual(card.faceCulling, .none)
     }
 }

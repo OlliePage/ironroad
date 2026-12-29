@@ -1,9 +1,11 @@
 """Grass, flowers, shrubs and the boughs of spruces, painted on see-through cards.
 
-For a small plant three upright cards cross at the root, each painted on both
-sides, so a tuft of thirty blades costs twelve triangles. The phone throws away every pixel under
-the mask's half (`CustomMaterial.opacityThreshold`), so nothing has to be sorted
-and nothing is blended.
+For a small plant three upright cards cross at the root, each cut close round
+what is painted on it and drawn once for both its sides, so a tuft of forty
+blades costs nine triangles or so. The phone throws away every pixel under the
+mask's half (`CustomMaterial.opacityThreshold`), so nothing has to be sorted and
+nothing is blended; but it has to look at each one first, which is why a card
+has as little empty round its edge as five corners can manage.
 """
 from __future__ import annotations
 
@@ -99,13 +101,13 @@ def _blades(card: Card, rng, many: int, low: float, high: float, dry: float, spr
 
 def grass_card(rng, look: int) -> Card:
     card = Card()
-    _blades(card, rng, 34, 0.30, 0.98, (0.08, 0.20, 0.42)[look], spread=0.30)
+    _blades(card, rng, 52, 0.34, 0.96, (0.08, 0.20, 0.42)[look], spread=0.30)
     return card
 
 
 def flower_card(rng, look: int) -> Card:
     card = Card()
-    _blades(card, rng, 26, 0.24, 0.72, 0.35, spread=0.26, wide=0.034)
+    _blades(card, rng, 42, 0.28, 0.74, 0.35, spread=0.30, wide=0.036)
     stem = np.array([tint(c) for c in (0x23240F, 0x474A1E, 0x6E6E30)])
     for i in range((15, 10, 6)[look]):
         foot = rng.normal(0, 0.07)
@@ -155,6 +157,54 @@ def shrub_card(rng, look: int) -> Card:
     return card
 
 
+def hull(there: np.ndarray, corners: int = 5) -> np.ndarray:
+    """The smallest outline found of at most so many corners round all that is
+    painted, in pixels, inside the card."""
+    y, x = np.nonzero(there)
+    dots = np.unique(np.concatenate([np.column_stack([x + a, y + b]) for a in (0, 1) for b in (0, 1)]), axis=0).astype(float)
+    turn_ = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+    def half(points):
+        out: list = []
+        for p in points:
+            while len(out) > 1 and turn_(out[-2], out[-1], p) <= 0:
+                out.pop()
+            out.append(p)
+        return out[:-1]
+    ring = half(dots) + half(dots[::-1])
+    while len(ring) > corners:
+        best = None
+        for i in range(len(ring)):
+            a, b, c, d = (ring[(i + k) % len(ring)] for k in (-1, 0, 1, 2))
+            # The edge from b to c goes, and its two neighbours run on until they meet.
+            u, v = b - a, c - d
+            cross = u[0] * v[1] - u[1] * v[0]
+            if abs(cross) < 1e-9:
+                continue
+            t = ((c - b)[0] * v[1] - (c - b)[1] * v[0]) / cross
+            meet = b + u * t
+            if t < 0 or (meet < 0).any() or (meet > len(there)).any():
+                continue
+            more = abs(turn_(b, meet, c))
+            if best is None or more < best[0]:
+                best = (more, i, meet)
+        if best is None:
+            break
+        _, i, meet = best
+        after = (i + 1) % len(ring)
+        ring[i] = meet
+        ring.pop(after)
+    return np.array(ring)
+
+
+def _dusk(colour: np.ndarray, root: float = 0.42) -> np.ndarray:
+    """Dark at the root, where a tuft shades itself, and warm at the tips."""
+    up = 1 - (np.arange(len(colour)) + 0.5)[:, None, None] / len(colour)
+    rise = np.clip(up / 0.75, 0, 1)
+    warm = np.clip((up - 0.5) / 0.4, 0, 1) * np.array([0.22, 0.10, -0.10])
+    return colour * (root + (1 - root) * rise * rise * (3 - 2 * rise)) * (1 + warm)
+
+
 KINDS = {"grass": (grass_card, 1600), "flower": (flower_card, 1700), "shrub": (shrub_card, 1800)}
 
 
@@ -166,24 +216,66 @@ def plant(kind: str, look: int) -> Model:
     for i in range(3):
         colour, there = paint_card(np.random.default_rng(seed + look * 10 + i), look).small()
         col, row = i % 2 * SIDE, i // 2 * SIDE
-        skin[row:row + SIDE, col:col + SIDE], mask[row:row + SIDE, col:col + SIDE] = colour, there
+        skin[row:row + SIDE, col:col + SIDE], mask[row:row + SIDE, col:col + SIDE] = _dusk(colour), there
+        ring = hull(there >= 0.5)
+        flat = np.column_stack([ring[:, 0] / SIDE - 0.5, 1 - ring[:, 1] / SIDE])
         turn = np.radians(60 * i + 12)
         along, out = np.array([np.cos(turn), 0, np.sin(turn)]), np.array([-np.sin(turn), 0, np.cos(turn)])
         # Leaning back a little, so that the camera above sees more of it.
-        four = np.array([along * WIDE * x + out * (0.10 * y - 0.03) + np.array([0, y * 1.03 - 0.03, 0])
-                         for x, y in ((-0.5, 0), (0.5, 0), (0.5, 1), (-0.5, 1))])
-        lit = unit(np.stack([along * x * 0.5 + np.array([0, 1.0, 0]) for x in (-0.5, 0.5, 0.5, -0.5)]))
-        inset = 1.5 / (2 * SIDE)
-        u0, v0, wide = col / (2 * SIDE) + inset, row / (2 * SIDE) + inset, 0.5 - 2 * inset
-        place = np.array([(u0, v0 + wide), (u0 + wide, v0 + wide), (u0 + wide, v0), (u0, v0)])
-        for face in ((0, 1, 2), (0, 2, 3), (0, 2, 1), (0, 3, 2)):
-            points.append(four[list(face)])
-            normals.append(lit[list(face)])
-            uv.append(place[list(face)])
-    # Dark at the root, where the tuft shades itself.
+        spots = np.array([along * WIDE * x + out * (0.10 * y - 0.03) + np.array([0, y * 1.03 - 0.03, 0]) for x, y in flat])
+        lit = unit(np.stack([along * x * 0.5 + np.array([0, 1.0, 0]) for x, _ in flat]))
+        place = (np.clip(ring, 1.5, SIDE - 1.5) + (col, row)) / (2 * SIDE)
+        for k in range(1, len(ring) - 1):
+            face = [0, k, k + 1]
+            points.append(spots[face])
+            normals.append(lit[face])
+            uv.append(place[face])
     skin = np.round(np.clip(screen(skin), 0, 1) * 255).astype(np.uint8)
-    return Model(f"{kind}_{look}", np.array(points), np.array(normals), np.array(uv), skin, np.zeros(12, bool),
+    return Model(f"{kind}_{look}", np.array(points), np.array(normals), np.array(uv), skin, np.zeros(len(points), bool),
                  np.round(mask * 255).astype(np.uint8))
+
+
+# MARK: Fire
+
+def flame_card(rng) -> Card:
+    """Tongues of fire leaning together: deep orange outside, then yellow, and
+    nearly white at the heart, low down."""
+    card = Card(128, 0.8)
+    red, orange, yellow, white = (tint(c) for c in (0xD9480F, 0xFF8A1F, 0xFFC64A, 0xFFF4C8))
+    tongues = [(rng.normal(0, 0.085), rng.uniform(0.42, 0.72), rng.uniform(-0.10, 0.10), rng.uniform(0.13, 0.19)) for _ in range(5)]
+    tongues.append((0.0, 0.97, rng.uniform(-0.05, 0.05), 0.24))
+    t = np.linspace(0, 1, 9)
+    shape = np.interp(t, (0, 0.18, 0.40, 0.70, 1), (0.62, 1.0, 0.80, 0.36, 0.03))
+    for size, foot_, tip in ((1.0, orange, red), (0.70, yellow, orange), (0.42, white, yellow)):
+        for x, tall, lean, wide in tongues:
+            high = tall * (0.45 + 0.55 * size)
+            line = np.column_stack([x + lean * t + 0.030 * np.sin(t * 8 + x * 60) * t, 0.02 + high * t])
+            card.stroke(line, wide * size * shape, foot_ + (tip - foot_) * (t ** 1.5)[:, None], 0.0)
+    return card
+
+
+def campfire() -> Model:
+    """The ring of stones and the logs, with three painted cards of flame crossing in it."""
+    from . import props
+    from .bake import bake
+    base, side, tall = bake("campfire", props.campfire(), 384), 512, 0.74
+    skin, mask = np.zeros((side, side, 3), np.uint8), np.zeros((side, side), np.uint8)
+    skin[:384, :384], mask[:384, :384] = base.skin, 255
+    points, normals, uv = [], [], []
+    for i in range(3):
+        colour, there = flame_card(np.random.default_rng(860 + i)).small()
+        skin[i * 128:(i + 1) * 128, 384:] = np.round(np.clip(screen(colour), 0, 1) * 255)
+        mask[i * 128:(i + 1) * 128, 384:] = np.round(there * 255)
+        ring, turn = hull(there >= 0.5), np.radians(60 * i + 20)
+        spots = np.array([(np.cos(turn) * x, y, np.sin(turn) * x) for x, y in
+                          np.column_stack([(ring[:, 0] / 128 - 0.5) * 0.8 * tall, 0.07 + (1 - ring[:, 1] / 128) * tall])])
+        place = (np.clip(ring, 1.5, 126.5) + (384, i * 128)) / side
+        for k in range(1, len(ring) - 1):
+            points.append(spots[[0, k, k + 1]])
+            normals.append(np.tile((0.0, 1.0, 0.0), (3, 1)))
+            uv.append(place[[0, k, k + 1]])
+    return Model("campfire", np.concatenate([base.points, points]), np.concatenate([base.normals, normals]),
+                 np.concatenate([base.uv * 384 / side, uv]), skin, np.concatenate([base.glow, np.ones(len(points), bool)]), mask)
 
 
 # MARK: Spruces

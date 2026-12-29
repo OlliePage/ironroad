@@ -560,25 +560,3 @@ extension WorldTint {
         CGColor(srgbRed: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255, alpha: 1)
     }
 }
-
-extension VistaLook {
-    enum PictureFault: Error { case notMade }
-
-    /// The whole sky as one small picture, wrapped round the world.
-    func skyPicture() throws -> CGImage {
-        let (width, height) = (64, 32)
-        var bytes: [UInt8] = []
-        bytes.reserveCapacity(width * height * 4)
-        for row in 0..<height {
-            let tint = sky(at: cos(Double.pi * (Double(row) + 0.5) / Double(height)))
-            for _ in 0..<width { bytes += [UInt8(tint.red), UInt8(tint.green), UInt8(tint.blue), 255] }
-        }
-        guard let space = CGColorSpace(name: CGColorSpace.sRGB), let data = CGDataProvider(data: Data(bytes) as CFData),
-              let image = CGImage(
-                width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4, space: space,
-                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue), provider: data, decode: nil,
-                shouldInterpolate: true, intent: .defaultIntent)
-        else { throw PictureFault.notMade }
-        return image
-    }
-}

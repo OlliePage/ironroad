@@ -12,14 +12,15 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import land, paint, view
+from . import land, light, paint, view
 from .bake import Model
 from .shape import unit
 
 CELL = 0.5                                      # metres between two corners
 LOW, HIGH = np.array([-15.0, -9.0]), np.array([15.0, 43.0])
-PER_TILE = {"grass": 760, "flower": 230, "shrub": 170, "pebble": 200}     # `WorldGrowth.perTile`
-HEIGHTS = {"grass": (0.20, 0.52), "flower": (0.22, 0.46), "shrub": (0.40, 0.95), "pebble": (0.025, 0.15)}
+PER_TILE, HEIGHTS = light.growth()
+#: `WorldThingSize.spreadMM`, for what darkens the ground round it.
+SPREAD = {"spruce": 1.05, "boulder": 0.75, "bothy": 1.65, "drystone": 1.65, "stile": 1.45}
 
 
 @dataclass
@@ -83,11 +84,22 @@ class Land:
         self.road = np.clip(0.5 - (far - 0.50 - 0.45 * ragged) / 1.0, 0, 1)
         self.across = across
         swell = (land.noise(at / 9 + 11) * 2 - 1) * 1.5
-        self.high = swell * _rise(far, 1.2, 13.2) + 0.05 * _rise(far, 1.2, 2.0)
+        # `wornMM` and `vergeMM` of `WorldSurface`.
+        self.high = swell * _rise(far, 1.2, 13.2) + 0.075 * _rise(far, 0.9, 1.6) - 0.040 * self.road
+        dz, dx = np.gradient(across.reshape(self.shape), CELL)
+        self.left = np.stack([dx.ravel(), dz.ravel()], axis=1)
+        # `WorldGrowth.Foot.shade`.
+        open_ = np.ones(len(at))
+        for t in THINGS:
+            spread = SPREAD.get(t.model.split("_")[0])
+            if spread is not None:
+                reach = spread - t.foot + 0.40
+                away = np.maximum(np.hypot(at[:, 0] - t.x, at[:, 1] - t.z) - t.foot, 0)
+                open_ = np.minimum(open_, 1 - 0.52 * np.maximum(0, reach - away) / reach)
         patch = land.noise(at / 5 + 90) * 0.7
         ground, middle = paint.tint(0x6B5D34), paint.tint(0x4A4327)
-        self.ground = ground + (middle - ground) * patch[:, None]
-        self.earth = np.tile(paint.tint(0xAF845D), (len(at), 1))
+        self.ground = (ground + (middle - ground) * patch[:, None]) * open_[:, None]
+        self.earth = paint.tint(0xAF845D) * open_[:, None]
         high = self.high.reshape(self.shape)
         dz, dx = np.gradient(high, CELL)
         self.up = unit(np.stack([-dx.ravel(), np.ones(len(at)), -dz.ravel()], axis=1))
@@ -122,7 +134,7 @@ class Land:
 
     def colour(self, p):
         at = p[:, [0, 2]]
-        return np.clip(land.land(at, *(self.read(v, at) for v in (self.ground, self.earth, self.road, self.across))), 0, None)
+        return np.clip(land.land(at, *(self.read(v, at) for v in (self.ground, self.earth, self.road, self.across, self.left)), view.TO_SUN), 0, None)
 
 
 def _through(t0, values, t):
@@ -137,10 +149,11 @@ def _through(t0, values, t):
 def thickness(kind: str, road, beside, thing, clump):
     """`thickness(at:)` in `WorldSceneLook.swift`, in metres, 0 to 1."""
     huddle = 1 - _rise(thing, 0.15, 0.70)
-    beyond = 1 - 0.55 * _rise(beside, 2.6, 7.0)
-    verge = 1 - _rise(road, 0.36, 0.66)
+    far = _rise(beside, 2.2, 6.0)
+    beyond, between = 1 - 0.75 * far, 0.80 - 0.60 * far
+    verge = 1 - _rise(road, 0.40, 0.88)
     if kind == "grass":
-        thick = verge * np.maximum(huddle, beyond * (0.45 + 0.55 * _rise(clump, 0.25, 0.60)))
+        thick = verge * np.maximum(huddle, beyond * (between + (1 - between) * _rise(clump, 0.25, 0.60)))
     elif kind == "flower":
         thick = verge * np.maximum(0.55 * huddle, beyond * (0.10 + 0.90 * _rise(clump, 0.42, 0.66)))
     elif kind == "shrub":
@@ -170,7 +183,8 @@ def grown(ground: Land, models: dict[str, Model]) -> list[view.Placed]:
 
 
 def stretch(models: dict[str, Model], scale: float = view.PICTURE, fine: int = 2, window=(0, 0, *view.OPENING)):
-    """The picture, and what it costs in triangles over every tile in view."""
+    """The picture, what it costs in triangles over every tile in view, and how
+    many see-through cards lie over a pixel: of all, and of the thickest quarter."""
     ground = Land()
     things = []
     for t in THINGS:
@@ -188,4 +202,7 @@ def stretch(models: dict[str, Model], scale: float = view.PICTURE, fine: int = 2
         "things": sum(p.model.triangles for p in things),
     }
     shown = [p for p in growth if abs(p.points[..., 0].mean()) < 10 and p.points[..., 2].mean() < 27]
-    return view.picture(things + shown, window=window, scale=scale, fine=fine, terrain=ground), cost
+    count: dict = {}
+    image = view.picture(things + shown, window=window, scale=scale, fine=fine, terrain=ground, count=count)
+    layers = np.sort(count["layers"].ravel())
+    return image, cost, (float(layers.mean()), float(layers[-len(layers) // 4:].mean()))

@@ -353,6 +353,7 @@
 		3663FA54DDA82642D72090EF /* PhonePersonalBestPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF5A92CE6EEE1907FE4646B6 /* PhonePersonalBestPresentationTests.swift */; };
 		36B587B1DD9A49C4487AA3B7 /* DiaryCelebrationPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0117059B753B629E009B9C8C /* DiaryCelebrationPlan.swift */; };
 		36C2303768DA53B4EA986F59 /* ComplicationAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 21A945ED95A6CAA375126BC0 /* ComplicationAssets.xcassets */; };
+		36D6C59CB7D9D83E7CE91799 /* VistaSky.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35A00E96E4E60294DFACDED9 /* VistaSky.swift */; };
 		37073AA2A58DC3F440A0A404 /* VistaSteps.swift in Sources */ = {isa = PBXBuildFile; fileRef = E98C06EEDD1F9B1B1FC4BD21 /* VistaSteps.swift */; };
 		3723FFDF28C3AD7E157F3571 /* PhoneFightCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BAD07017259FD287F4B8814 /* PhoneFightCoordinator.swift */; };
 		3762A4AEDD9521984D60AC2F /* ExerciseListCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54E19D7B0E4029F4001533D1 /* ExerciseListCopy.swift */; };
@@ -1071,6 +1072,7 @@
 		AE7F8F6A25C40191CC3A78F2 /* WorkoutLogDropTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4301AD4640B1B98D9C46F2C /* WorkoutLogDropTests.swift */; };
 		AE8C027E5201D55379C604C1 /* PhoneSkillsWidgetPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8653E6E9311476226447D0F /* PhoneSkillsWidgetPublisher.swift */; };
 		AE97657E5C9547EDFD863558 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = EC86E2C3454D48372A62DC05 /* PrivacyInfo.xcprivacy */; };
+		AEA4ED7AF9513D814C4DA088 /* VistaSkyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 071A366E3409BC89B1017311 /* VistaSkyTests.swift */; };
 		AEC38D12494A836CD2DCCB64 /* RestAlerting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69DDBF769894BA3E3B1DE4C5 /* RestAlerting.swift */; };
 		AEDA6C1A6872F741FDF2A565 /* WorldMapRegion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F162A3DC9A7B1B3A09320E4 /* WorldMapRegion.swift */; };
 		AEF9E4712B6B76043B58361A /* RouteFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C73D0E0F9DC89D3DFC1A093 /* RouteFile.swift */; };
@@ -1715,6 +1717,7 @@
 		06E3432718FF0410D9103F7E /* WatchEquipmentScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchEquipmentScreens.swift; sourceTree = "<group>"; };
 		06FA9E858AEDD6573C688BCD /* PhoneFitnessGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneFitnessGuide.swift; sourceTree = "<group>"; };
 		07005ACFC9A5258FD1A095DE /* HomeRoutes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeRoutes.swift; sourceTree = "<group>"; };
+		071A366E3409BC89B1017311 /* VistaSkyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VistaSkyTests.swift; sourceTree = "<group>"; };
 		07215C56E8BA17640BDB024F /* XPForecastDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XPForecastDemo.swift; sourceTree = "<group>"; };
 		0777E87B50211F3AF1A31180 /* PadLogParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadLogParts.swift; sourceTree = "<group>"; };
 		083FBF69868CD65B21929809 /* FriendsSamples.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsSamples.swift; sourceTree = "<group>"; };
@@ -1934,6 +1937,7 @@
 		34D0E811DDF6EF1E30E54C59 /* WatchTrainHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchTrainHost.swift; sourceTree = "<group>"; };
 		34D2D40B4508E41CF53E3E7C /* IronroadTrainPanelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronroadTrainPanelTests.swift; sourceTree = "<group>"; };
 		3560FB8958120D05168D8601 /* DiaryShelf.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiaryShelf.swift; sourceTree = "<group>"; };
+		35A00E96E4E60294DFACDED9 /* VistaSky.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VistaSky.swift; sourceTree = "<group>"; };
 		364343DCB6B46F23A0C7CD32 /* IronroadTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = IronroadTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3648518AA5B6306B97A7F0EF /* PhoneBestiaryStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneBestiaryStoreTests.swift; sourceTree = "<group>"; };
 		364C5CB3F836DC6C0A407FDB /* bothy.usdz */ = {isa = PBXFileReference; lastKnownFileType = file.usdz; path = bothy.usdz; sourceTree = "<group>"; };
@@ -3023,6 +3027,7 @@
 				F78C9CC420217D21E811682E /* VistaMaterials.swift */,
 				24D111FB08906F68BCDA0DA1 /* VistaMeshLoader.swift */,
 				B6AA32ABB1F3C5CB98EF88A9 /* VistaShaders.metal */,
+				35A00E96E4E60294DFACDED9 /* VistaSky.swift */,
 				A1D3E120A8BC252FDD9135E7 /* VistaSparks.swift */,
 				02041745BDBC5F18A0C450FF /* VistaStage.swift */,
 				C493529B6BA1D9D0C0152EFD /* VistaView.swift */,
@@ -3159,6 +3164,7 @@
 				9CA862654460A62867210EA1 /* TravellerSheetTests.swift */,
 				26511048C4412F469F0514CC /* TrialRecordFromWatchTests.swift */,
 				BB146F9FF5EED62003CEBAE3 /* VistaMaterialsTests.swift */,
+				071A366E3409BC89B1017311 /* VistaSkyTests.swift */,
 				3979676A0D71D7DBB3DC996A /* WatchGrantKeeperTests.swift */,
 				E7C3EA7F4E8426AB213EBFFF /* WhetstoneBookTests.swift */,
 				C4301AD4640B1B98D9C46F2C /* WorkoutLogDropTests.swift */,
@@ -5411,6 +5417,7 @@
 				7C65B5A42136C7545D667276 /* TravellerSheetTests.swift in Sources */,
 				0C1A5604597AABDB7DDBC0D8 /* TrialRecordFromWatchTests.swift in Sources */,
 				F0EA3A7A548DCCD4B692135F /* VistaMaterialsTests.swift in Sources */,
+				AEA4ED7AF9513D814C4DA088 /* VistaSkyTests.swift in Sources */,
 				FA7CD4CEE3CE28CD0C7D65F8 /* WatchConnectionOwnershipTests.swift in Sources */,
 				3157D39E1685619BD6D16A23 /* WatchGrantKeeperTests.swift in Sources */,
 				FE05DE134C1546AEAE0C70E8 /* WhetstoneBookTests.swift in Sources */,
@@ -6468,6 +6475,7 @@
 				9B40F7F227AA4A6F980F3F99 /* VistaMotion.swift in Sources */,
 				82287055BB90EBB18FF0B20B /* VistaRoute.swift in Sources */,
 				C7CC12C53BD65A7D6A992400 /* VistaShaders.metal in Sources */,
+				36D6C59CB7D9D83E7CE91799 /* VistaSky.swift in Sources */,
 				0F4E09116744D14F4F77C579 /* VistaSparks.swift in Sources */,
 				25D079401B7F56E896845458 /* VistaStage.swift in Sources */,
 				8A11BA12ECB6A332F0DF5E96 /* VistaStepMesh.swift in Sources */,

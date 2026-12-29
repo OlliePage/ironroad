@@ -41,11 +41,11 @@ struct WorldPalette: Sendable {
 
 /// The small growth on a tile, 64 square metres: how many grasses, flowers,
 /// shrubs and pebbles may take root, of which `thickness` keeps some. The
-/// Lowlands' are as thick and as tall as in the approved picture, inside the
-/// 180,000 triangles a scene may have; the others are stand-ins.
+/// Lowlands' are as thick and as tall as in the approved picture, inside what a
+/// phone may be asked to draw; the others are stand-ins.
 enum WorldGrowth {
     static let perTile: [String: [Int]] = [
-        "lowland_moor": [760, 230, 170, 200],
+        "lowland_moor": [900, 260, 170, 240],
         "basalt_quarry": [16, 2, 4, 90],
         "pine_scarp": [60, 14, 20, 40],
         "flooded_causeway": [50, 5, 6, 40],
@@ -66,10 +66,27 @@ enum WorldGrowth {
         let x: Int
         let z: Int
         let radiusMM: Int
+        /// How far past its foot it darkens the ground; 0 for not at all.
+        let shadeMM: Int
+
+        /// Below nought inside it.
+        func away(x: Int, z: Int) -> Int {
+            WorldMath.mm(WorldMath.squaredLength(x - self.x, z - self.z).squareRoot()) - radiusMM
+        }
+
+        /// In thousandths, deepest at its foot.
+        func shade(x: Int, z: Int) -> Int {
+            guard shadeMM > 0 else { return 0 }
+            return WorldGrowth.shadePerMille * max(0, shadeMM - max(0, away(x: x, z: z))) / shadeMM
+        }
     }
 
     /// How near to a thing growth gathers, where feet and wheels do not go.
     static let huddleMM = 700
+    /// How dark the ground is at the foot of a tree or a boulder, in
+    /// thousandths, and how far past its widest reach that goes on.
+    static let shadePerMille = 520
+    static let duskMM = 400
 
     struct Place {
         let roadPerMille: Int
@@ -82,20 +99,24 @@ enum WorldGrowth {
 }
 
 extension WorldGroundTile.Scatter.Kind {
-    /// How likely it is to take root at a place, in thousandths: thick at the
-    /// road's edge, in clumps, and round the foot of whatever stands there;
-    /// thinner beyond; and never under a thing or in the middle of the road.
+    /// How likely it is to take root at a place, in thousandths: close along the
+    /// road, with no bare gaps, and round the foot of whatever stands there; in
+    /// clumps and much thinner beyond, where the painted ground is enough; and
+    /// never under a thing or in the middle of the road.
     func thickness(at place: WorldGrowth.Place) -> Int {
         func rise(_ value: Double, _ low: Double, _ high: Double) -> Double { min(max((value - low) / (high - low), 0), 1) }
         let road = Double(place.roadPerMille) / 1000
         let fromThing = Double(place.fromThingMM ?? 1_000_000)
         guard fromThing > 0 else { return 0 }
         let huddle = 1 - rise(fromThing, 150, Double(WorldGrowth.huddleMM))
-        let beyond = 1 - 0.55 * rise(Double(place.fromRoadMM), 2_600, 7_000)
-        // Tufts reach a little way into the road.
-        let verge = 1 - rise(road, 0.36, 0.66)
+        let far = rise(Double(place.fromRoadMM), 2_200, 6_000)
+        let beyond = 1 - 0.75 * far
+        // How much is left between the clumps.
+        let between = 0.80 - 0.60 * far
+        // Tufts reach some way into the road, fewer the further in.
+        let verge = 1 - rise(road, 0.40, 0.88)
         let thick = switch self {
-        case .grass: verge * max(huddle, beyond * (0.45 + 0.55 * rise(place.clump, 0.25, 0.60)))
+        case .grass: verge * max(huddle, beyond * (between + (1 - between) * rise(place.clump, 0.25, 0.60)))
         case .flower: verge * max(0.55 * huddle, beyond * (0.10 + 0.90 * rise(place.clump, 0.42, 0.66)))
         // Not where one would hide the road.
         case .shrub:
@@ -144,6 +165,10 @@ struct WorldThingSize: Sendable {
         }
     }
 
+    /// Whether the ground is darker round it: only for what is large, and stays
+    /// for good, because the ground is made once.
+    static func shades(_ kind: WorldThing.Kind) -> Bool { [.tree, .rock, .ruin, .structure].contains(kind) }
+
     static func of(_ kind: WorldThing.Kind, asset: String = "") -> WorldThingSize {
         if let model = models[asset] { return model }
         return switch kind {
@@ -175,8 +200,10 @@ struct WorldThingSize: Sendable {
 // MARK: - Light (§2.5)
 
 extension WorldLighting {
-    /// Dawn comes from the left and dusk from the right; at noon the sun is
-    /// over the left shoulder, as in the approved picture.
+    /// Dawn comes from the left and dusk from the right. By day the sun is low
+    /// on the left and a little beyond the traveller, as in the approved
+    /// picture: it edges the top and the left of everything, and the near side
+    /// is left to the sky.
     static func of(rig: String, weather: String) -> WorldLighting {
         let lamp = lamps[rig] ?? lamps["day"]!
         // Cloud takes from the key and its shadows, never from the sky.
@@ -203,9 +230,10 @@ extension WorldLighting {
             elevation: 8, fromLeft: true, key: WorldTint(255, 196, 140), keyPerMille: 450, sky: WorldTint(150, 160, 190),
             skyPerMille: 350, shadow: 500),
         "day": Lamp(
-            // Measured on the approved picture's road, in the sun and in the traveller's shadow.
-            elevation: 45, fromLeft: true, key: WorldTint(255, 241, 204), keyPerMille: 1000, sky: WorldTint(173, 202, 255),
-            skyPerMille: 500, shadow: 650),
+            // The approved picture's late sun, all day: warm and strong, with a cool sky a sixth as bright.
+            // `tools/world/ironroad_props/light.py` reads these lines.
+            elevation: 38, fromLeft: true, key: WorldTint(255, 222, 165), keyPerMille: 1500, sky: WorldTint(150, 186, 255),
+            skyPerMille: 380, shadow: 650),
         "dusk": Lamp(
             elevation: 6, fromLeft: false, key: WorldTint(255, 170, 110), keyPerMille: 420, sky: WorldTint(140, 130, 165),
             skyPerMille: 300, shadow: 500),
@@ -223,9 +251,8 @@ extension WorldLighting {
     ]
 
     private static func travel(elevation: Int, fromLeft: Bool) -> WorldPoint {
-        // Shadows fall to the side, as in the approved picture, and a little
-        // away from the camera, so the near side of things is lit.
-        let across = WorldFacing(degrees: 80)
+        // Shadows fall to the side and a little towards the camera.
+        let across = WorldFacing(degrees: 102)
         let level = Double(WorldRegistry.cosE9(elevation)) / 1_000_000_000
         let x = WorldMath.mm(Double(across.xE6) * level)
         return WorldPoint(

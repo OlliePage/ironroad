@@ -18,9 +18,10 @@ public struct WorldSceneComposer: Sendable {
         surface = WorldSurface(region: region, terrain: composer.terrain)
         wayside = try WorldWayside(composer: composer, surface: surface)
         feet = (wayside.roadside + wayside.staged).map {
-            WorldGrowth.Foot(
-                x: $0.position.x, z: $0.position.z,
-                radiusMM: WorldThingSize.rootMM($0.kind, asset: $0.asset, radiusMM: $0.radiusMM, spreadMM: $0.spreadMM))
+            let root = WorldThingSize.rootMM($0.kind, asset: $0.asset, radiusMM: $0.radiusMM, spreadMM: $0.spreadMM)
+            return WorldGrowth.Foot(
+                x: $0.position.x, z: $0.position.z, radiusMM: root,
+                shadeMM: WorldThingSize.shades($0.kind) ? $0.spreadMM - root + WorldGrowth.duskMM : 0)
         }
     }
 

@@ -13,6 +13,11 @@ struct WorldSurface: Sendable {
     /// The contract's 2.8 metres makes an eight-metre hill a cliff at the
     /// road's edge, which the approved camera would look straight down on.
     private static let hillsideMM = 12_000.0
+    /// How far feet and wheels have worn the road's middle down, and how much
+    /// higher than the road the ground beside it lies. A causeway's water is 50
+    /// below its road, so the road may not sink that far.
+    private static let wornMM = 40.0
+    private static let vergeMM = 75.0
 
     let terrain: WorldTerrain
     private let region: WorldRegion
@@ -54,15 +59,16 @@ struct WorldSurface: Sendable {
         let wild = Self.clamp((stop.distance - stop.radius + 1_000) / 3_000)
         let bank = Self.clamp((fromMiddle - Self.carriagewayMM) / Self.bankMM)
         let hill = Self.clamp((fromMiddle - Self.carriagewayMM) / Self.hillsideMM)
-        let height = road + (Double(column.baseMM) * bank + column.swellMM * hill) * wild
-        let water = column.water.map { WorldMath.mm($0) }
-
         // The trodden middle, with a ragged edge, and the open ground of a
         // stop. A short cut is trodden like any road: a narrower one would end
         // in a hard line where the two meet. The lattice is the ground's own,
         // read far from any region, so no new draw is needed.
         let ragged = WorldNoise.noise2(noise, Double(x) / 1_500 + 4_096, Double(z) / 1_500 + 4_096)
         let trodden = Self.clamp(0.5 - (fromMiddle - 500 - 450 * ragged) / Self.edgeMM)
+        let verge = Self.clamp((fromMiddle - 900) / 700)
+        let height = road + wild * (
+            Double(column.baseMM) * bank + column.swellMM * hill + Self.vergeMM * verge - Self.wornMM * trodden)
+        let water = column.water.map { WorldMath.mm($0) }
         let open = 0.8 * Self.clamp((stop.radius * 0.8 - stop.distance - 600 * ragged) / 1_500)
         return Corner(
             heightMM: height, waterMM: water.flatMap { Double($0) > height ? $0 : nil },
@@ -145,6 +151,12 @@ struct WorldSurface: Sendable {
             corner(x: x0 + (index % wide - 1) * cell, z: z0 + (index / wide - 1) * cell, noise: noise)
         }
         let heights = raw.map { WorldMath.mm($0.heightMM) }
+        let (middleX, middleZ) = (x0 + WorldGroundTile.sideMM / 2, z0 + WorldGroundTile.sideMM / 2)
+        // All that reach this tile, whichever tile they stand on, so that two tiles agree along their edge.
+        let near = standing.filter { foot in
+            let reach = WorldGroundTile.sideMM / 2 + foot.radiusMM + max(WorldGrowth.huddleMM, foot.shadeMM)
+            return abs(foot.x - middleX) < reach && abs(foot.z - middleZ) < reach
+        }
 
         let grid = (0..<corners * corners).map { index -> WorldGroundTile.Corner in
             let (column, row) = (index % corners, index / corners)
@@ -163,12 +175,8 @@ struct WorldSurface: Sendable {
                 ground: WorldPalette.mixed(lands, \.ground)
                     .mixed(with: WorldPalette.mixed(lands, \.mid), perMille: WorldMath.mm(patch * 700)),
                 earth: WorldPalette.mixed(lands, \.road),
-                roadPerMille: raw[here].roadPerMille, acrossMM: raw[here].acrossMM, waterMM: raw[here].waterMM)
-        }
-        let (middleX, middleZ) = (x0 + WorldGroundTile.sideMM / 2, z0 + WorldGroundTile.sideMM / 2)
-        let near = standing.filter { foot in
-            let reach = WorldGroundTile.sideMM / 2 + foot.radiusMM + WorldGrowth.huddleMM
-            return abs(foot.x - middleX) < reach && abs(foot.z - middleZ) < reach
+                roadPerMille: raw[here].roadPerMille, acrossMM: raw[here].acrossMM,
+                shadePerMille: near.map { $0.shade(x: x, z: z) }.max() ?? 0, waterMM: raw[here].waterMM)
         }
         return WorldGroundTile(
             id: id, grid: grid, scatter: scatter(on: grid, id: id, biome: middleBiome(raw, wide), round: near, noise))
@@ -209,9 +217,7 @@ struct WorldSurface: Sendable {
                     id.x * WorldGroundTile.sideMM + x, here(\.position.y), id.z * WorldGroundTile.sideMM + z)
                 let place = WorldGrowth.Place(
                     roadPerMille: here(\.roadPerMille), fromRoadMM: here { abs($0.acrossMM) },
-                    fromThingMM: feet.map { foot in
-                        WorldMath.mm(WorldMath.squaredLength(position.x - foot.x, position.z - foot.z).squareRoot()) - foot.radiusMM
-                    }.min(),
+                    fromThingMM: feet.map { $0.away(x: position.x, z: position.z) }.min(),
                     clump: WorldNoise.noise2(
                         streams, Double(position.x) / 1_700 + Double(8_192 * (index + 1)), Double(position.z) / 1_700 - 8_192))
                 guard keep < kind.thickness(at: place) else { return nil }

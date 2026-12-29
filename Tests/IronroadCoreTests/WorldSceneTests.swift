@@ -206,6 +206,32 @@ struct WorldSceneTests {
         // Tufts reach into the road's edge, and stones lie along it.
         #expect(WorldGroundTile.Scatter.Kind.grass.thickness(at: place(road: 500, from: 1_000)) > 300)
         #expect(WorldGroundTile.Scatter.Kind.pebble.thickness(at: place(road: 500, from: 1_000)) == 1_000)
+        // No bare gaps by the road, even between the clumps; further off, mostly gaps.
+        #expect(WorldGroundTile.Scatter.Kind.grass.thickness(at: place(from: 1_800, clump: 0)) >= 750)
+        #expect(WorldGroundTile.Scatter.Kind.grass.thickness(at: place(from: 7_000, clump: 0)) < 100)
+    }
+
+    @Test("The road lies lower than what grows beside it, and trees and boulders darken the ground round them")
+    func sunkAndShaded() throws {
+        let leg = Self.wild.legs[0]
+        let (surface, noise) = (Self.wilds.surface, Self.wilds.surface.noise)
+        // Nothing here stands on a slope of its own: only the difference from the road's own line is asked for.
+        let middles = stride(from: 20_000, through: leg.arcMM - 20_000, by: 5_000).map { s -> Double in
+            let (origin, _, _) = WorldRoad.frame(samples: leg.samples, arc: leg.arcTable, s: s)
+            return surface.corner(x: origin.x, z: origin.z, noise: noise).heightMM - Double(origin.y)
+        }
+        #expect(middles.min()! > -50 && middles.reduce(0, +) / Double(middles.count) < -20)
+
+        let foot = WorldGrowth.Foot(x: 0, z: 0, radiusMM: 200, shadeMM: 1_000)
+        #expect(foot.shade(x: 0, z: 0) == WorldGrowth.shadePerMille && foot.shade(x: 700, z: 0) == WorldGrowth.shadePerMille / 2)
+        #expect(foot.shade(x: 0, z: 1_200) == 0)
+        #expect(WorldGrowth.Foot(x: 0, z: 0, radiusMM: 200, shadeMM: 0).shade(x: 0, z: 0) == 0)
+
+        let tree = try #require(Self.wilds.wayside.roadside.first { $0.kind == .tree })
+        let side = WorldGroundTile.sideMM
+        let tile = Self.wilds.tile(.init(
+            x: WorldMath.floorDiv(tree.position.x, side), z: WorldMath.floorDiv(tree.position.z, side)))
+        #expect(tile.grid.contains { $0.shadePerMille > WorldGrowth.shadePerMille / 3 })
     }
 
     @Test("The road's middle is where the ground says it is")
