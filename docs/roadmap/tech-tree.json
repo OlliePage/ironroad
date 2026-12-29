@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v55, TestFlight build 3643",
-      "commit": "51c83e549 / c0ab4419d",
+      "label": "Server v56, TestFlight build 3645",
+      "commit": "de4ec6340 / 4fb2d5d63",
       "date": "2026-12-29"
     }
   },
@@ -3282,7 +3282,7 @@
       "id": "pl-sign-in-every-device",
       "area": "platform",
       "title": "Sign in with Apple on every device",
-      "status": "branch",
+      "status": "live",
       "size": "M",
       "summary": "Ollie, 28 December 2026: signing in with Apple on the iPad should just work, with no codes or server names. An iPhone and an iPad stay signed in side by side, Apple's button stands first in Settings, Connection, and setup codes go under Developer settings. A Watch signs in by itself too. Sign-in is switched on for the owner alone.",
       "releaseExemption": "Asked for by Ollie on 28 December 2026 for his own devices; the game's release does not wait for it.",
@@ -3296,8 +3296,7 @@
         "Tests/iOSUITests/IronroadJourneyTests.swift",
         "docs/superpowers/specs/2026-12-22-sign-in-design.md"
       ],
-      "updated": "2026-12-29",
-      "branch": "claude/v56-code-above-keyboard"
+      "updated": "2026-12-29"
     },
     {
       "id": "pl-runbook",
