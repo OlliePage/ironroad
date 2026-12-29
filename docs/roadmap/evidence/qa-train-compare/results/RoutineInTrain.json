@@ -1,0 +1,30 @@
+{
+ "page": {
+  "verdict": "match",
+  "note": "The same page as RoutinePage, over the whole screen with no tabs."
+ },
+ "facts": {
+  "verdict": "match",
+  "note": "\"13,010 XP\" without its ≈. Hevy's badge stands by the facts, as the library's rule 6 has it."
+ },
+ "skills": {
+  "verdict": "match",
+  "note": "In the order of their XP, four at the most, with icon, XP and bar and no name."
+ },
+ "cards": {
+  "verdict": "match",
+  "note": "Picture, name, sets and handle. The names are Hevy's without the brackets; the picture shortens two of them further (\"Seated Cable Row\", in the app \"Seated Cable Row - Bar Grip\")."
+ },
+ "button": {
+  "verdict": "match",
+  "note": "START from TRAIN and \"Add to Monday\" from the week. Nothing else on the page differs."
+ },
+ "last-time": {
+  "verdict": "match",
+  "note": "\"Last time\" and its XP in muted letters, and no line for one never done."
+ },
+ "presses": {
+  "verdict": "differs",
+  "note": "START and the arrow are right. \"Add to Monday\" adds nothing: it ticks the routine in the list and goes back to the list, where the same words have to be pressed again (TrainPlace.button and pressPast in RoutinePage.swift, PlanPlace.take)."
+ }
+}

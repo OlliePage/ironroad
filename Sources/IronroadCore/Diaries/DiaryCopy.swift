@@ -279,6 +279,25 @@ public enum DiaryCopy {
         return "\(sentenceCase(list(words))) all count."
     }
 
+    /// "Your best is Pull Up, 8 repetitions. It is 7 reps short."
+    static func short(_ best: String, by amount: String) -> String { "Your best is \(best). It is \(amount) short." }
+    static func short(_ set: DiarySetEvidence, by amount: String) -> String { short(DiaryJudge.summary(of: set), by: amount) }
+    static func short(_ outing: DiaryOutingEvidence, by amount: String) -> String { short(DiaryJudge.summary(of: outing), by: amount) }
+
+    static func estimateShort(_ set: DiarySetEvidence, by amount: String) -> String {
+        "Your best is \(DiaryJudge.summary(of: set)). Its estimated max is \(amount) short."
+    }
+
+    static func totalShort(_ ratio: String) -> String { "Your best lifts together are \(ratio) × your body weight short." }
+
+    /// "Your best is Run 5.02 km in 25:36. It is 0:30 too slow over 5 km."
+    static func tooSlow(_ outing: DiaryOutingEvidence, by clock: String, over metres: Double) -> String {
+        "Your best is \(DiaryJudge.summary(of: outing)). It is \(clock) too slow over \(DiaryFormat.distance(metres: metres))."
+    }
+
+    static func weeks(_ count: Int) -> String { counted(Double(count), "week") }
+    static func weeksInARow(_ count: Int) -> String { "\(weeks(count)) in a row" }
+
     static func repetitions(_ value: Double) -> String { counted(value, "rep") }
     static func sets(_ value: Double) -> String { counted(value, "set") }
     static func outings(_ value: Double) -> String { counted(value, "outing") }
@@ -433,6 +452,8 @@ public enum DiaryCopy {
             countedLine(["Bench Press", "Deadlift", "Bent Over Row"]),
             countedLine(["Swim", "Row"]),
             andMoreNote(3),
+            short(bench, by: "17.5 kg"), short(run, by: "4.98 km"), short(weeksInARow(2), by: weeks(1)),
+            estimateShort(bench, by: "23 kg"), totalShort("0.35"), tooSlow(run, by: "0:30", over: 5_000),
             anyWorkingSet, noAddedWeight, anyMix, anyDays, anyLength, fromBodyWeight(82.4), moreLifts(4),
             toGo("40,000 kg"), toGo("35 km"), toGo("20 minutes"), toGo(repetitions(900)),
             stillToLog(["Pilates", "Stretching"]),

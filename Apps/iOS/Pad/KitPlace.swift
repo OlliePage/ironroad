@@ -42,6 +42,9 @@ final class KitPlace {
     /// Why the last change of kit did not happen, from the bag and from the body.
     var wearNotice: String?
     var takeOffNotice: String?
+    var repairNotice: GearRepairNotice?
+    /// The piece whose repair is being answered.
+    var repairing: ItemID?
     /// Changes with the account, so an answer meant for the last one says nothing to this one.
     @ObservationIgnored private(set) var account = UUID()
 
@@ -68,7 +71,7 @@ final class KitPlace {
     @ObservationIgnored private(set) var shown: Page?
 
     func choose(_ choice: KitChoice?, byPlayer: Bool = true) {
-        if self.choice != choice { self.choice = choice }
+        if self.choice != choice { self.choice = choice; repairNotice = nil }
         if choiceIsThePlayers != byPlayer { choiceIsThePlayers = byPlayer }
         hasOpened = true
     }
@@ -122,6 +125,8 @@ final class KitPlace {
         showsWhetstone = false
         wearNotice = nil
         takeOffNotice = nil
+        repairNotice = nil
+        repairing = nil
         selectedBagItem = nil
         examinedCopyID = nil
         readingClueID = nil

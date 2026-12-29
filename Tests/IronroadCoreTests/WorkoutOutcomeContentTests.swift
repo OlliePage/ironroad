@@ -5,7 +5,7 @@ import Testing
 
 @Suite("Workout outcome content")
 struct WorkoutOutcomeContentTests {
-    @Test("Version two celebrates actual collateral rises and never a falling awarded skill")
+    @Test("A result names the level lost, alone or beside one gained, and never celebrates it")
     func currentSnapshotDrivesVersionTwoCopy() throws {
         let award = WorkoutOutcomeSkillAward(skill: .chest, xpAwarded: 600, totalXPBefore: 900, totalXPAfter: 400,
             levelBefore: LevelCurve.level(forXP: 900), levelAfter: LevelCurve.level(forXP: 400))
@@ -20,15 +20,40 @@ struct WorkoutOutcomeContentTests {
                 facts: .init(workoutTitle: "Workout", totalXP: 600, skillAwards: [award], reward: nil, progression: progression),
                 preferences: .defaults, content: EnglishWorkoutOutcomeContentV2())
             #expect(result.presentation.contentVersion == 2)
+            let fell = " Chest fell from level \(award.levelBefore) to \(award.levelAfter)."
             if collateralRise {
                 #expect(result.presentation.category == .levelUp)
-                #expect(result.presentation.body == "Back is now level 2. 600 XP earned from Workout.")
+                #expect(result.presentation.title == "One up, one down")
+                #expect(result.presentation.body == "Back is now level 2. 600 XP earned from Workout." + fell)
                 #expect(result.presentation.actionIdentifier == .viewLevels)
             } else {
                 #expect(result.presentation.category == .workoutSummary)
-                #expect(result.presentation.body == "600 XP earned from Workout. Current stats updated.")
+                #expect(result.presentation.body == "600 XP earned from Workout. Current stats updated." + fell)
+                #expect(result.presentation.title == "\(award.levelBefore - award.levelAfter) levels lost" && result.isPushEligible)
             }
         }
+    }
+
+    @Test("Level up and gained are only for levels never held before")
+    func regained() throws {
+        func words(_ awards: [WorkoutOutcomeSkillAward]) throws -> [String] {
+            let shown = try WorkoutOutcomePresenter.make(facts: .init(workoutTitle: "Workout", totalXP: 600, skillAwards: awards, reward: nil),
+                preferences: .defaults, content: EnglishWorkoutOutcomeContentV3()).presentation
+            #expect(shown.category == .levelUp && shown.actionIdentifier == .viewLevels)
+            return [shown.title, shown.body]
+        }
+        func award(_ skill: Skill, _ before: Int, _ after: Int, best: Int?) -> WorkoutOutcomeSkillAward {
+            .init(skill: skill, xpAwarded: 300, totalXPBefore: Double(LevelCurve.xp(forLevel: before)), totalXPAfter: Double(LevelCurve.xp(forLevel: after)),
+                  levelBefore: before, levelAfter: after, bestLevelBefore: best)
+        }
+        #expect(try words([award(.chest, 68, 69, best: 72)])
+            == ["Back to level 69", "Chest is back to level 69. Its best is 72. 600 XP earned from Workout."])
+        #expect(try words([award(.chest, 68, 69, best: 69)])[1] == "Chest is back to level 69, its best. 600 XP earned from Workout.")
+        #expect(try words([award(.chest, 68, 69, best: 68)])[0] == "Level up!")
+        #expect(try words([award(.chest, 68, 69, best: nil)])[0] == "Level up!")
+        #expect(try words([award(.chest, 5, 9, best: 9), award(.back, 1, 2, best: 1)])[0] == "1 level gained, 4 won back")
+        #expect(try words([award(.chest, 5, 9, best: 7)])[0] == "2 levels gained, 2 won back")
+        #expect(try words([award(.chest, 5, 7, best: 9)])[0] == "2 levels won back")
     }
 
     @Test("More than two levelled skills are truncated with canonical ties")
@@ -71,6 +96,37 @@ struct WorkoutOutcomeContentTests {
                 actionTitle: "View"
             ).validated()
         }
+    }
+
+    @Test("Several levels lost are counted, the two that fell furthest named, and nothing earned is no reason to be quiet")
+    func fallsAreCounted() throws {
+        let after: [Skill: Int] = [.chest: 9, .back: 7, .triceps: 9]
+        let progression = WorkoutOutcomeProgressionSnapshot(asOf: Date(timeIntervalSince1970: 100), skills: Skill.allCases.map {
+            let level = after[$0] ?? 10
+            return .init(skill: $0, totalXPBefore: Double(LevelCurve.xp(forLevel: 10)), totalXPAfter: Double(LevelCurve.xp(forLevel: level)),
+                         levelBefore: 10, levelAfter: level)
+        })
+        let result = try WorkoutOutcomePresenter.make(
+            facts: .init(workoutTitle: "Workout", totalXP: 0, skillAwards: [], reward: nil, progression: progression),
+            preferences: .defaults, content: EnglishWorkoutOutcomeContentV3())
+        #expect(result.presentation.title == "5 levels lost" && result.presentation.category == .workoutSummary && result.isPushEligible)
+        #expect(result.presentation.body.hasSuffix(" Back fell from level 10 to 7. Chest fell from level 10 to 9. 1 more fell."))
+    }
+
+    @Test("One up and one down has a title of its own, more have another, and a result that did not do both has neither")
+    func mixedTitles() {
+        func title(_ moves: [Skill: (Int, Int)]) -> String? {
+            WorkoutOutcomePresenter.mixedTitle(.init(asOf: Date(timeIntervalSince1970: 100), skills: Skill.allCases.map { skill in
+                let (before, after) = moves[skill] ?? (1, 1)
+                return .init(skill: skill, totalXPBefore: Double(LevelCurve.xp(forLevel: before)),
+                             totalXPAfter: Double(LevelCurve.xp(forLevel: after)), levelBefore: before, levelAfter: after)
+            }))
+        }
+        #expect(title([.back: (1, 2), .chest: (3, 2)]) == "One up, one down")
+        #expect(title([.back: (1, 2), .biceps: (1, 2), .chest: (3, 2)]) == "Levels up and down")
+        #expect(title([.back: (1, 2), .chest: (3, 2), .shoulders: (3, 2)]) == "Levels up and down")
+        #expect(title([.back: (1, 30), .chest: (3, 2)]) == "Levels up and down", "Power rose too")
+        #expect(title([.back: (1, 2)]) == nil && title([.chest: (3, 2)]) == nil && WorkoutOutcomePresenter.mixedTitle(nil) == nil)
     }
 
     @Test("Preference decoding requires exactly the six version-one keys")

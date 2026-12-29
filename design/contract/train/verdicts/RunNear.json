@@ -1,0 +1,46 @@
+{
+ "board": "c90fa0670dd497f4a963e3506b39edfd0b7cb565f22ebd3f4e05309f677ccaeb",
+ "source": "497bf0b082f0bda7f0ab7fc04813bf726585ca709e2b5f55a6d87907c2445a8b",
+ "photo": "51401810b88a946cdfd5811cadcbb4196c5970cf200007d30085ac23376a3a92",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of slice 16",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "just-ahead-chosen": {
+   "verdict": "match",
+   "note": "Picture: only \"Just ahead\" is filled brown with gold letters.",
+   "asked": "In the row of four, only \"Just ahead\" has the brown fill and gold letters."
+  },
+  "badge-ahead": {
+   "verdict": "match",
+   "note": "Picture: \"Just ahead −9 m\", the gap in amber.",
+   "asked": "The badge beside you on the map reads \"Just ahead\" with \"−9 m\" in amber: this ghost joins at 9 metres like every other change."
+  },
+  "with-you": {
+   "verdict": "match",
+   "note": "Picture: \"With you\" between Slower and Faster. Code: a press starts from your present pace (GhostRaceTests: fasterFromJustAheadStartsFromYourOwnPace).",
+   "asked": "The words \"With you\" stand where the ghost's pace was, because this ghost keeps your own speed. \"Slower\" and \"Faster\" are still at either side, and a press of one turns it into a set pace, starting from your present one."
+  },
+  "map-stays-light": {
+   "verdict": "match",
+   "note": "Picture: the parchment is as light as on RunMap.",
+   "asked": "The parchment is as light and readable as while running. The dusk is only for the road view."
+  },
+  "paused-word": {
+   "verdict": "match",
+   "note": "Picture: \"Paused\" under 23:28.",
+   "asked": "The word under 23:28 is \"Paused\", so the pause can be seen from the map."
+  },
+  "all-fits": {
+   "verdict": "match",
+   "note": "Picture: the control, the row of four and both buttons are under the figures, on the screen and clear of each other.",
+   "asked": "The ghost control, the row of four, and \"RESUME\" and \"Finish\" all fit beneath the figures without touching each other or going off the screen."
+  },
+  "rest-as-map": {
+   "verdict": "match",
+   "note": "Picture: the map is RunMap's, and the choices and buttons are RunPause's.",
+   "asked": "The rest matches RunMap (parchment, road-is-route, red-ink, levels-are-hills) above, and RunPause (four-choices, buttons) below."
+  }
+ }
+}

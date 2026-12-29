@@ -415,6 +415,8 @@ struct PhoneShellTitle {
     var colour = IronroadStyle.figure
     /// Or a title of the page's own, as a routine's is, whose name is typed there.
     var field: AnyView?
+    /// The page has a first line of its own, and starts where this one would.
+    var isLeftOut = false
 }
 
 /// The words of a page's title. A page's own name is short. A routine's may not
@@ -503,7 +505,8 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                 // TRAIN is full from its title to the figures, so its boards draw it nearer the title,
                 // and on an iPhone the title nearer the frame.
                 let isTrain = displayed == .train, isTrainOnPhone = isTrain && layout.style == .phone
-                VStack(spacing: isTrainOnPhone ? 9 : isTrain ? 4 : 8) {
+                let isLeftOut = displayed.flatMap(title)?.isLeftOut == true
+                VStack(spacing: isLeftOut ? 0 : isTrainOnPhone ? 9 : isTrain ? 4 : 8) {
                     HStack {
                         let custom = displayed.flatMap(title)
                         let words = PhoneShellTitleWords(title: custom, name: displayed?.title.uppercased() ?? "", layout: layout)
@@ -540,7 +543,7 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                         if let displayed { trailing(displayed) }
                     }
                     .padding(.trailing, layout.titleTrailingInset(on: displayed))
-                    .frame(height: isTrainOnPhone ? 36 : layout.titleHeight)
+                    .frame(height: isLeftOut ? 0 : isTrainOnPhone ? 36 : layout.titleHeight)
                     .modifier(PhoneTitleTurn(crossed: crossing.count, crossing: crossing))
                     content(displayed, crossing)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)

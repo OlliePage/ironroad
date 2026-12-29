@@ -763,6 +763,20 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "en-morning-straight",
+      "area": "energy",
+      "title": "The morning says how the night really was",
+      "status": "active",
+      "size": "S",
+      "summary": "The morning moment comes after every measured night: restored, a poor night with its figures and a usual one beside it, or Energy already full. A night nobody recorded is said to be that, and never a bad one.",
+      "session": "claude/en-morning-straight — The morning moment, straight: every measured night, the poor ones named, the unrecorded ones too",
+      "depends": [
+        "en-polish"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "en-debits",
       "area": "energy",
       "title": "Server workout debits",
@@ -1189,6 +1203,21 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "sh-level-lost",
+      "area": "outcomes",
+      "title": "A level lost is announced",
+      "status": "active",
+      "size": "M",
+      "summary": "When a skill falls a level, the first opening afterwards says so on a page of its own, as large as a level gained: every level that fell, worst first, the old and the new number, why, what wins it back, and what the total level fell by. Climbing back to a level held before says Back to level 69, not Level up.",
+      "session": "claude/sh-level-lost — Back to level 69 first, then the page for a level lost",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
+      "depends": [
+        "pr-decay"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "nt-watch-level-up-surfaces",
       "area": "outcomes",
       "title": "Watch parchment level-ups and notification artwork",
@@ -1526,14 +1555,15 @@
       "id": "it-degradation",
       "area": "items",
       "title": "Gear degrades with use",
-      "status": "open",
+      "status": "active",
       "size": "M",
-      "summary": "Worn gear wears out, which is what a campfire repairs and what gives Move Points a sink besides walking. The record pulls both ways: the world map design takes gear out of the game through death alone, and its 6 September amendment has campfires repairing it. No rule says what wears, how fast or what a worn-out item does. Question 28 asks Ollie whether wear is still wanted; Claude suggests dropping it.",
+      "summary": "Gear wears out as Barrows armour does in RuneScape (Ollie, 29 December 2026). A piece reads 100, 75, 50, 25, then 0, and works in full until 0: 20 sessions for gear that raises XP, 40 fights for the rest. Then it breaks, comes off the body, and the result of the workout that broke it says so. Only Kinetics repair it, on the piece's own page on iPhone and iPad; a whole outfit is 30 in Leather, 80 in Ironbound, 200 in Plate and 480 in Blackiron. It starts from the day it runs, past XP never changes, and there is no switch.",
       "depends": [
         "it-catalogue"
       ],
       "evidence": [],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28",
+      "session": "claude/it-degradation — the wear rule, mending behind the closed world, and the study with wear"
     },
     {
       "id": "it-cosmetics",
@@ -1947,7 +1977,7 @@
       "title": "Campfire services",
       "status": "designed",
       "size": "S",
-      "summary": "Settled 2026-09-06: a campfire sets the respawn point and repairs degraded gear, at a price, so mending competes with walking; which currency waits for question 34. It does not restore Energy — Energy is a real-world cooldown and recovery is not the world's to write. The respawn half is built: a knock-out wakes at the last campfire. The repair half waits for question 28, whether gear should wear out at all.",
+      "summary": "Settled 2026-09-06: a campfire sets the respawn point and repairs worn gear, at a price. It does not restore Energy, because Energy is a real-world cooldown and recovery is not the world's to write. The respawn half is built: a knock-out wakes at the last campfire. Gear wears out since December 2026 and is repaired for Kinetics on its own page in the bag (it-degradation); once the world opens, a campfire may repair it as well, at the same prices.",
       "depends": [
         "it-degradation",
         "wd-nodes"
@@ -4021,7 +4051,8 @@
         "pl-train-mends",
         "pl-train-tonight",
         "pl-train-next",
-        "pl-night-1"
+        "pl-night-1",
+        "pl-join-train"
       ],
       "evidence": [],
       "updated": "2026-12-28"
@@ -4383,10 +4414,11 @@
         "sh-small-faults-dec",
         "sh-small-faults-next",
         "sh-december-test-finds",
-        "sh-body-weight-retry"
+        "sh-body-weight-retry",
+        "en-morning-straight"
       ],
       "evidence": [],
-      "updated": "2026-12-23"
+      "updated": "2026-12-29"
     },
     {
       "id": "go-living-world",
@@ -5517,8 +5549,8 @@
       ],
       "updated": "2026-12-28",
       "releaseRequired": true,
-      "branch": "claude/qa-session-recovery",
-      "session": "claude/qa-session-recovery — proving every interruption: app closed, no signal, server away, repeated send, two devices, a day change, an update in the middle"
+      "branch": "claude/qa-session-recovery-2",
+      "session": "claude/qa-session-recovery-2 — an outing left going is capped; a run carries its plan; stretches; a reinstall"
     },
     {
       "id": "qa-short-checks",
@@ -6019,6 +6051,22 @@
       "updated": "2026-09-13"
     },
     {
+      "id": "nt-ghost-wins",
+      "area": "outcomes",
+      "title": "Your ghost can beat you, and enjoys it",
+      "status": "active",
+      "size": "M",
+      "summary": "When your ghost finishes in front of you, its win is a moment as large as a medal: it cheers, says by how much, keeps the score, and a rematch is one press away. Beating it back is said as loudly.",
+      "session": "claude/nt-ghost-wins — The page of a race lost, a race won back, the score and RACE IT AGAIN",
+      "depends": [
+        "sh-train-ghost",
+        "sh-train-medals"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "nt-level-up-feedback",
       "area": "outcomes",
       "title": "Fitness level notices, no level-count summaries",
@@ -6502,7 +6550,7 @@
       "id": "pl-equipment-progression-release",
       "area": "platform",
       "title": "Equipment progression release proof",
-      "status": "paused",
+      "status": "active",
       "size": "L",
       "summary": "E5: integrate and rehearse the forward-only release, Fly ingestion and physical phone/Watch rewards, equip, next-workout XP and push; declare PB scope explicitly.",
       "depends": [
@@ -6515,9 +6563,9 @@
         "docs/operations/2026-12-23-outfits-release.md",
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
-      "updated": "2026-12-28",
-      "branch": "claude/keen-dirac-1qeos2",
-      "pauseReason": "The forward-only release is done: rehearsed on a copy of the live data, then Server v39 and TestFlight build 3608 on 23 December 2026 (pull request 428). Next: what in-equipment-xp-loot still lacks, then the proof on a real iPhone and Watch: open, equip, the next workout's XP and its notification."
+      "updated": "2026-12-29",
+      "branch": "claude/pl-equipment-progression-release",
+      "session": "claude/pl-equipment-progression-release — The proof through the server: a Watch wears gear, sees it break, and wears it again once it is repaired"
     },
     {
       "id": "pl-device-updater",
@@ -7199,6 +7247,20 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "Local owner workspace migration; storage policy remains binding, but this is not a distributed game release capability."
+    },
+    {
+      "id": "pl-join-train",
+      "area": "platform",
+      "title": "Batch 3, branch A: what Train and the workout's end gained, joined",
+      "status": "active",
+      "size": "M",
+      "summary": "One of the three joined branches of batch 3: the hard finish, a ghost that can win, a level lost on its own page, recovery after a crash, gear that wears out, points for achievements and the exercise pictures, joined on the night's branch for one build and one sweep of tests.",
+      "session": "claude/pl-join-train — joining the Train side of batch 3, for one build and one sweep",
+      "depends": [
+        "pl-night-1"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
     },
     {
       "id": "pl-legacy-deployment-retirement",
@@ -8556,7 +8618,7 @@
       "title": "Close the 3 October audit: re-capture every screen and prove every finding fixed",
       "status": "paused",
       "size": "M",
-      "summary": "The audit plan's closing step: keep the findings register current as each card lands (today it still says every finding is open), then re-run all 29 captures on a TestFlight build, put each after beside its before on the audit canvas, and make AppAuditRegisterTests require no open or unproven finding.",
+      "summary": "The audit plan's closing step: the findings register is true as of 28 December (45 of 50 closed with their commit and build, one open and mended, four settled otherwise). Left: re-run all 29 captures on a TestFlight build, put each after beside its before on the audit canvas, and make AppAuditRegisterTests require no open or unproven finding.",
       "depends": [
         "sh-shell-floating-bar",
         "sh-detail-screens",
@@ -8570,13 +8632,14 @@
         "qa-accessibility-exception-removal"
       ],
       "evidence": [
+        "design/reviews/2026-10-03-app-audit/capture-runbook.md",
         "docs/product/2026-10-03-app-audit-register.json",
         "docs/qa/2026-12-22-october-testflight-reports.md",
         "https://github.com/OlliePage/ironroad/pull/335 (brief only; no code yet)"
       ],
-      "updated": "2026-12-23",
-      "branch": "claude/tf-october-reports",
-      "pauseReason": "Every finding that code could fix is closed, each with a test and a picture. F18 and F26 wait for Ollie's answer. The last step is the set of 29 captures on TestFlight build 3607, which needs a phone."
+      "updated": "2026-12-29",
+      "branch": "claude/qa-audit-closeout",
+      "pauseReason": "The register is true and F18 is mended. Its tests have not run yet. The 29 pictures, F18's among them, wait for a Debug build of the next TestFlight commit: tools/qa/capture_audit.py takes them, and the audit's capture-runbook.md says how."
     },
     {
       "id": "qa-activity-receipt-demo-placement",
@@ -12759,6 +12822,34 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-no-soft-landings",
+      "area": "quality",
+      "title": "No soft landings: the game says when you fell short",
+      "status": "active",
+      "size": "M",
+      "summary": "Ollie, 28 December 2026: no participation trophies, and a loss is shown. The ruling for every builder, and the places in Train and the plan that kept quiet: a workout that paid less than last time, a set below last time's, the sets of a routine left undone, what a discarded workout takes with it, a planned day missed, and a live XP figure that held instead of falling.",
+      "session": "claude/qa-no-soft-landings — The ruling, and the words and facts that hid a loss",
+      "depends": [
+        "sh-train-log-iphone"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
+      "id": "qa-no-soft-landings-2",
+      "area": "quality",
+      "title": "No soft landings: the plan, the ranks and the achievements",
+      "status": "active",
+      "size": "M",
+      "summary": "A planned day not trained stays marked missed and an ended week says how much of its plan was done; a missed Sunday is told; the leaderboard says a place lost; a late loss is told as a late win is; an achievement says how far short the best set is.",
+      "session": "claude/qa-no-soft-landings-2 — The second half of the ruling",
+      "depends": [
+        "qa-no-soft-landings"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "qa-older-drafts-settled",
       "area": "quality",
       "title": "Older drafts settled: saved, closed or finished",
@@ -13043,6 +13134,20 @@
         "design/contract/train/verdicts/PadPlan.json",
         "teardown 2026-12-28: freed 0.0 GB; worktree kept (HEAD is not contained in origin/master)"
       ],
+      "updated": "2026-12-28"
+    },
+    {
+      "id": "qa-train-one-screen-boards",
+      "area": "quality",
+      "title": "The one routine screen joins the Train contract",
+      "status": "active",
+      "size": "S",
+      "summary": "The one routine screen was built from drawings that Ollie approved and that nobody could compare it with, because none of them was in the build contract. Bring each in with its source, its picture and its list, give each an example page, take out the three old boards whose pages have gone, and say what is to be photographed.",
+      "session": "claude/qa-train-one-screen-boards — bringing the approved drawings of the one routine screen into the Train contract",
+      "depends": [
+        "sh-one-routine-screen"
+      ],
+      "evidence": [],
       "updated": "2026-12-28"
     },
     {
@@ -13585,6 +13690,22 @@
       "evidence": [],
       "updated": "2026-12-29",
       "releaseExemption": "Follows Ollie's ruling of 28 December 2026 that whatever is merged is switched on; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-finish-truth",
+      "area": "shell",
+      "title": "The finish and the Log say when you did worse",
+      "status": "active",
+      "size": "M",
+      "summary": "Each set below last time's with both figures, the exercises and sets of a routine left out by name, and a run or ride that stopped short of its target: at the finish, and for good in the Log's list and pages. iPhone, iPad and Watch. Ollie, 29 December: the app \"hides the fact of losing, which is just a true infraction\".",
+      "session": "claude/sh-finish-truth — The list of worse sets, what was left out, and the same in the Log",
+      "depends": [
+        "qa-no-soft-landings",
+        "sh-train-lift-page"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-fading-home",
@@ -15669,7 +15790,7 @@
         "sh-train-first-look"
       ],
       "evidence": [
-        "design/contract/train/verdicts/TrainHome.json",
+        "design/contract/train/README.md",
         "tools/design/train_contract.py"
       ],
       "updated": "2026-12-28",

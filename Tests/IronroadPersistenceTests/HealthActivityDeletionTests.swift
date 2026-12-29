@@ -399,6 +399,19 @@ struct HealthActivityDeletionTests {
         try await expectSameTotals(stretched, as: yoga)
     }
 
+    @Test("Two devices that stretched through the same minutes are asked about, and only one is paid until then")
+    func twoDevicesStretched() async throws {
+        let both = try IronroadDatabase.inMemory(), one = try IronroadDatabase.inMemory()
+        for database in [both, one] { try await record(Self.first, .stretching, endingAt: Self.evening, metres: nil, minutes: 6, in: database) }
+        guard case .recorded(let receipt) = try await record(
+            Self.second, .stretching, endingAt: Self.evening.addingTimeInterval(10), metres: nil, minutes: 6, in: both) else {
+            Issue.record("The second was not kept to ask about")
+            return
+        }
+        #expect(receipt.linkState == .pending && receipt.baseXP.isEmpty)
+        try await expectSameTotals(both, as: one)
+    }
+
     /// Two apps saved one class, and the player called them separate. Whichever
     /// copy goes, the one that stays was the first class of its day.
     @Test("Deleting the first of two recordings of a class gives the second the full price", arguments: [false, true])

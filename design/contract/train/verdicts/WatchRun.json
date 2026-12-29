@@ -1,0 +1,66 @@
+{
+ "board": "e086974cfd53a9d46f389716af7bee1f14ec1c69a720fa8e684ca16922dafd96",
+ "source": "09f9d483260786af2e583013a086c5bcaa77f2c5cb0a424b6fcf901244ce6e86",
+ "photo": "dcd2408afd38d26340d5eb33aa8f77c55c8c770bf116f7a6d00e2b7d14a327b2",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of runs from the Watch",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "two-halves": {
+   "verdict": "match",
+   "note": "Picture: the road above, a dark stone panel below and a bronze bar between.",
+   "asked": "The painted road fills the top half and a dark stone panel the bottom half, with a bronze bar between them. Not figures on plain black."
+  },
+  "distance-biggest": {
+   "verdict": "match",
+   "note": "Picture: \"4.18\" in yellow at the left of the panel, the biggest figure, with a small grey \"km\". The practice run's figures were set by the checker (7a17f18a3); the page was built by others.",
+   "asked": "The distance, \"4.18\", is the biggest figure: yellow (54-point letters) at the left of the panel, with a small grey \"km\"."
+  },
+  "panel-order": {
+   "verdict": "match",
+   "note": "Picture: the distance over \"62 in 820 m\" in green, a thin line, and the heart with 159 over 4:55 \"/km\".",
+   "asked": "Left of a thin upright line: distance, with \"62 in 820 m\" in green beneath. Right of it: the heart picture and 159 (36-point letters), with the pace and \"/km\" beneath."
+  },
+  "ghost-badge": {
+   "verdict": "match",
+   "note": "\"Last time +14 m\" over the ghost's head, always both. Green with a plus in front, amber with a minus behind.",
+   "asked": "The ghost's badge sits above their head and reads \"Last time +14 m\": name and gap together, both always there. The gap is green with a plus when you are in front, amber with a minus when behind, and counts live."
+  },
+  "ghost-out-of-sight": {
+   "verdict": "match",
+   "note": "The badge goes to that edge with \"‹\" or \"›\" beside it, still with the name and the gap.",
+   "asked": "When the ghost is too far off to be seen, the badge stays at that edge with a small arrow pointing the way they went, still with name and gap, and not over your head."
+  },
+  "really-running": {
+   "verdict": "match",
+   "note": "Twelve drawings to 2.2 metres of road, so 0.65 s a stride at 4:55. The drawing comes from the metres and the ground from the same metres, so a foot on the ground stays there. The ghost has its own.",
+   "asked": "Photograph at 0, 165, 330 and 495 ms. Four clearly different poses of one stride (heel down, push-off, both feet off the ground, leg tucked) for you and for the ghost; twelve drawings a stride, about 0.66 s. The planted foot moves back with the ground and never slides."
+  },
+  "scene-art": {
+   "verdict": "match",
+   "note": "Picture: your runner in colour, the ghost grey and see-through, mountains at dusk, wall, grass and dirt road. No stone is in sight at this distance: the road has one scale, by Ollie's second answer of 28 December 2026.",
+   "asked": "You are the app's own drawn runner in colour. The ghost is the same figure, grey and half see-through. Behind are painted mountains at dusk, a stone wall, grass and a dirt road, and the level stone is carved rock with its number in yellow."
+  },
+  "run-strip": {
+   "verdict": "match",
+   "note": "Picture: yellow for what is done, a yellow square for you, and round badges edged green once passed and bronze ahead. It has one level more than the board.",
+   "asked": "Along the foot is one line for the whole run: yellow for what is done, a yellow square for you, and a round drawn badge at each level, edged green once passed and bronze while ahead."
+  },
+  "overtake": {
+   "verdict": "match",
+   "note": "One tap on the wrist, \"You're in front\" for three seconds, then the name and the gap. It needs three metres behind before it can come again, and being passed gives nothing. WatchRunTests has it.",
+   "asked": "Photograph as you pass the ghost, then 1 s and 4 s later. One tap on the wrist as you cross, the badge changes to \"You're in front\" in yellow, then the name and gap return. It can come again only after you have fallen 3 metres behind. Being passed gives no tap and no message."
+  },
+  "level-fireworks": {
+   "verdict": "match",
+   "note": "34 drawings in 2.35 s, once for each level, behind the figures, with no message over the road.",
+   "asked": "Photograph at 0.4, 1.2 and 2.2 s after passing the stone. Three small bursts, gold, blue, then red, in the sky behind the figures, gone just after 2 s. Once a level, no message, and no figure changes."
+  },
+  "two-pages": {
+   "verdict": "match",
+   "note": "The crown or a finger goes from one to the other, and two dots at the right say which. There is no third page.",
+   "asked": "Turning the crown or swiping goes between this road page and the numbers page. Two small dots at the right edge show which, the upper lit here. The still picture leaves the dots out; WatchRunPlain shows them. There is no map page."
+  }
+ }
+}

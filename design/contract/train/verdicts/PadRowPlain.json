@@ -1,0 +1,41 @@
+{
+ "board": "82d2b6bc73116e0d3d9c90f05f0a4da485ffb238cb534182d3d93bbc59d1a955",
+ "source": "f35b91706e7bccd780212365b52e85a62a2528215e65b449fe05993cf6731c48",
+ "photo": "63834a3bac3992d0baa83a444baada6601c220f67891ea0777bcd2337f5a8d80",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of rowing",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "matches-run-plain": {
+   "verdict": "match",
+   "note": "Picture: no scene, the switch at the top right and the strip on top, as on PadRunPlain. Code: nothing moves, and without a reading there is no heart.",
+   "asked": "The page matches PadRunPlain, including its \"nothing-moving\", \"switch-top-right\", \"no-reading\" and \"strip-on-top\"."
+  },
+  "heart-and-zones": {
+   "verdict": "match",
+   "note": "Picture: five columns behind the figures, 2:34 to 0:00, the fourth lit, with the heart and 158 over them.",
+   "asked": "When there is a reading, the five zone columns stand behind the large figures, 1 2:34 to 5 0:00, with zone 4 lit, and the heart and 158 over them right of the middle, as on PadRunPlain (\"zones-backdrop\", \"zones-grow\", \"heart-large\")."
+  },
+  "metres-dominate": {
+   "verdict": "match",
+   "note": "Picture: \"3,483\" with its comma and \"m\", whole, and by far the largest thing on the page.",
+   "asked": "3,483 is by far the largest thing on the page (236-point letters, yellow), with a comma after the thousands and \"m\" beside it, whole."
+  },
+  "three-figures": {
+   "verdict": "match",
+   "note": "Code: Time, \"Pace /500 m\" and the gap over \"Last time\", green in front (test \"A row on a machine: whole metres, the pace for 500 m and the strokes, and with the link gone the race waits\").",
+   "asked": "Beneath: 15:53 Time, 2:02 \"Pace /500 m\", and \"+10 m\" over \"Last time\" in green."
+  },
+  "splits-each-1000": {
+   "verdict": "match",
+   "note": "Picture: 1, 2 and 3, each with its bar and 2:18 in amber.",
+   "asked": "There is one bar for each 1,000 m rowed, with its number at the left and its pace for 500 m at the right. At 3,483 m there are three, 1, 2 and 3, each 2:18 and amber because it is slower than the ghost. A bar as fast as the ghost is green."
+  },
+  "buttons-same-place": {
+   "verdict": "match",
+   "note": "Picture: Pause and FINISH are where PadRow has them, at the same size.",
+   "asked": "Pause and FINISH are in the same place and the same size as on PadRow."
+  }
+ }
+}

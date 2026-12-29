@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Boxing, Hevy template A0D8FA1B
+status: in the app (AD-056)
+prompt: The man of the lateral band walks without the band, one fist at his chin; the other arm, straight out, is that of the arm circles with the fist of the step up.

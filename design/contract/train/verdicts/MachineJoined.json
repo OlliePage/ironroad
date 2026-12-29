@@ -1,0 +1,36 @@
+{
+ "board": "3861216eeb1089d07a36428ea951224a7745122c69c0820bbaeec48419e051ee",
+ "source": null,
+ "photo": "9352262ff758ba16866f4ed280ef28242bdc3134fdf84d9a833253c11547c5eb",
+ "commit": "d91b908ca",
+ "builtBy": "the builder of slice 15",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "joined": {
+   "verdict": "match",
+   "note": "Picture: a gold edge, \"Treadmill 7\" in gold and \"Joined\" in green.",
+   "asked": "The row has a gold edge, the machine's name in gold and 'Joined' in green."
+  },
+  "whose": {
+   "verdict": "match",
+   "note": "Code: \"1,240 m on it already. Yours?\" over \"Start from 0 m\", chosen, and \"Count them\", and neither with nothing on the machine (MachineCopy; MachineOdometerTests: \"The player is asked only about a piece under way that could be theirs and was not saved before\").",
+   "asked": "Under it: '1,240 m on it already. Yours?' and two halves, 'Start from 0 m', chosen, and 'Count them'. With nothing on the machine neither is there."
+  },
+  "nothing-before": {
+   "verdict": "match",
+   "note": "Code: the metres before START count only after \"Count them\" (MachineSessionTests: \"A piece under way before START counts only when the player says it is theirs\").",
+   "asked": "Nothing on the machine before START counts unless 'Count them' is pressed."
+  },
+  "run-with": {
+   "verdict": "match",
+   "note": "Picture: the runs to race are under it, the first one chosen, and go on beneath START. Your usual reads 5:46.",
+   "asked": "The runs to race are there once a machine is joined, with the first one chosen, and scroll under START. Before that there is the picture, for nobody can be raced on a run that is typed."
+  },
+  "own-kind": {
+   "verdict": "match",
+   "note": "Code: runs on a treadmill before one of those, and runs outdoors before one outdoors (RunsToRaceTests: \"A run on a treadmill is nobody to race outdoors, and counts for the medals still. A ride's medals are apart as well\").",
+   "asked": "Only runs on a treadmill are offered, and only runs outdoors before one of those."
+  }
+ }
+}

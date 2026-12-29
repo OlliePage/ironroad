@@ -79,9 +79,10 @@ struct ChooserRow: View {
                 if let reason = row.reason {
                     HStack(spacing: 5) {
                         if row.isPlanned { ChooserCalendar().stroke(IronroadStyle.figure, lineWidth: 1.5).frame(width: 13, height: 13) }
+                        else { ChooserClock().stroke(IronroadStyle.figure, lineWidth: 1.5).frame(width: 13, height: 13) }
                         Text(reason).font(IronroadStyle.font(.body, size: small)).fixedSize(horizontal: false, vertical: true)
                     }
-                    .foregroundStyle(row.isPlanned ? IronroadStyle.figure : IronroadStyle.muted)
+                    .foregroundStyle(IronroadStyle.figure)
                     .accessibilityIdentifier("chooser.reason")
                 }
                 RoutineUpdateMark(isNew: row.isNew, isNewer: row.isNewer, size: small)
@@ -118,6 +119,18 @@ private struct ChooserCalendar: Shape {
                 path.move(to: CGPoint(x: rect.minX + rect.width * x, y: rect.minY))
                 path.addLine(to: CGPoint(x: rect.minX + rect.width * x, y: top + 2))
             }
+        }
+    }
+}
+
+/// A clock, beside what has waited longest.
+private struct ChooserClock: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.addEllipse(in: rect)
+            path.move(to: CGPoint(x: rect.midX, y: rect.minY + rect.height * 0.22))
+            path.addLine(to: CGPoint(x: rect.midX, y: rect.midY))
+            path.addLine(to: CGPoint(x: rect.minX + rect.width * 0.72, y: rect.minY + rect.height * 0.63))
         }
     }
 }

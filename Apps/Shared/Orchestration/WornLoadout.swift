@@ -6,6 +6,13 @@ struct WornLoadout: Equatable {
     enum Occupant: Equatable {
         case barbell(OwnedEquipmentItemPayload)
         case bagItem(ItemID)
+
+        var itemID: ItemID {
+            switch self {
+            case .barbell(let owned): ItemID(rawValue: owned.item.id.rawValue)
+            case .bagItem(let itemID): itemID
+            }
+        }
     }
 
     let bySlot: [WornSlot: Occupant]

@@ -122,42 +122,60 @@ struct XPForecastNudgeTests {
     }
 
     @Test("A slipped session can still land Power on the same day")
-    func slipped() throws {
+    func slipped() {
         let now = date("2026-10-07T06:00:00Z")
         let thursday = XPForecastPowerDatePayload(power: 36, reachedAt: date("2026-10-08T17:00:00Z"), planID: "p3")
         let with = forecast(asOf: "2026-10-07T06:00:00Z", sessions: week, nextPower: thursday)
         let without = forecast(asOf: "2026-10-07T06:00:00Z", sessions: week,
                                nextPower: .init(power: 36, reachedAt: date("2026-10-10T09:00:00Z"), planID: "p4"))
-        let nudge = try #require(XPForecastNudges.slipped(
+        let nudge = XPForecastNudges.slipped(
             planID: "p2", title: "Pull A", missedOn: date("2026-10-06T17:00:00Z"), with: with, without: without,
-            at: now, calendar: calendar))
+            at: now, calendar: calendar)
         #expect(nudge.kind == .sessionSlipped)
-        #expect(nudge.title == "Pull A can still count")
-        #expect(nudge.body == "Fit it in today and Power 36 still lands on Thursday.")
+        #expect(nudge.title == "You missed Pull A")
+        #expect(nudge.body == "Do it today and Power 36 still lands on Thursday.")
         #expect(nudge.sendAt == date("2026-10-07T07:00:00Z"))
         #expect(nudge.push == .init(nudge: .sessionSlipped, day: "2026-10-07", planID: "p2"))
     }
 
     @Test("Without a Power change a slipped session names the skills it still levels")
-    func slippedLevels() throws {
+    func slippedLevels() {
         let now = date("2026-10-07T06:00:00Z")
         let moved = session("p2", day: "2026-10-07", at: "2026-10-07T17:00:00Z", title: "Pull A",
                             ups: [up("back", 44, 45), up("biceps", 31, 32)])
-        let nudge = try #require(XPForecastNudges.slipped(
+        let nudge = XPForecastNudges.slipped(
             planID: "p2", title: "Pull A", missedOn: date("2026-10-06T17:00:00Z"),
-            with: forecast(sessions: [moved]), without: forecast(sessions: []), at: now, calendar: calendar))
-        #expect(nudge.body == "Fit it in today and two skills still level.")
-        let plain = try #require(XPForecastNudges.slipped(
+            with: forecast(sessions: [moved]), without: forecast(sessions: []), at: now, calendar: calendar)
+        #expect(nudge.body == "Do it today and two skills still level.")
+        let plain = XPForecastNudges.slipped(
             planID: "p2", title: "Pull A", missedOn: date("2026-10-06T17:00:00Z"),
-            with: forecast(sessions: []), without: forecast(sessions: []), at: now, calendar: calendar))
-        #expect(plain.body == "Fit it in today and it still counts this week.")
+            with: forecast(sessions: []), without: forecast(sessions: []), at: now, calendar: calendar)
+        #expect(plain.body == "Do it today and it still counts this week.")
     }
 
-    @Test("A session missed last week cannot count towards this one")
-    func slippedAcrossWeeks() {
-        #expect(XPForecastNudges.slipped(
-            planID: "p", title: "Pull A", missedOn: date("2026-10-04T17:00:00Z"), with: forecast(sessions: []),
-            without: forecast(sessions: []), at: date("2026-10-05T07:00:00Z"), calendar: calendar) == nil)
+    @Test("A missed Sunday is told on Monday like any other day, and that its week ended without it")
+    func missedSunday() {
+        let now = date("2026-10-05T07:00:00Z")
+        func told(_ moved: [XPForecastSessionPayload], others: [String] = []) -> XPForecastNudge {
+            XPForecastNudges.slipped(planID: "p", title: "Pull A", others: others, missedOn: date("2026-10-04T17:00:00Z"),
+                                     with: forecast(sessions: moved), without: forecast(sessions: []), at: now, calendar: calendar)
+        }
+        let plain = told([])
+        #expect(plain.title == "You missed Pull A" && plain.body == "Last week ended without it.")
+        #expect(plain.sendAt == now && plain.day == "2026-10-05")
+        let levels = session("p", day: "2026-10-05", at: "2026-10-05T17:00:00Z", title: "Pull A", ups: [up("back", 44, 45)])
+        #expect(told([levels]).body == "Last week ended without it. Do it today and Back still levels.")
+        let two = told([levels], others: ["Push A"])
+        #expect(two.title == "You missed Push A and Pull A")
+        #expect(two.body == "Last week ended without them. Do Pull A today and Back still levels.")
+    }
+
+    @Test("A day with its own session says what yesterday missed")
+    func todayTellsYesterday() throws {
+        let today = try #require(XPForecastNudges.sessionDay(today: forecast(sessions: week), at: date("2026-10-05T06:00:00Z"), calendar: calendar))
+        let told = XPForecastNudges.telling(today, missed: ["Legs A"])
+        #expect(told.title == today.title && told.body == today.body + " You missed Legs A yesterday.")
+        #expect(XPForecastNudges.telling(today, missed: []) == today)
     }
 
     @Test("A moved session keeps its time of day, or goes to the evening once that has passed")

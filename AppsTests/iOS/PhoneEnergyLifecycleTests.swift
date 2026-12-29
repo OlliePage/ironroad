@@ -732,6 +732,43 @@ struct PhoneEnergyLifecycleTests {
         relaunched.suspend()
     }
 
+    @Test("A morning nobody recorded is offered as that, once, and the night still gets its own if it turns up late")
+    func anUnrecordedMorning() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        let (samples, woke) = try await morning(in: fixture)
+        let late = woke.addingTimeInterval(23 * 3_600) // 05:42 the next morning, and in Health only by 10:30.
+        let arrives = woke.addingTimeInterval(27.5 * 3_600)
+        let clock = fixture.clock
+        let store = fixture.store(readSleep: { _, _ in
+            let second = SleepRecoverySample(id: "second", start: late.addingTimeInterval(-80 * 60), end: late, value: .asleep,
+                                             stage: .core, sourceKey: "watch", isUserEntered: false, hasSleepStage: true,
+                                             isAppleWatchSource: true)
+            return .init(addedSamples: samples + (clock.value >= arrives ? [second] : []), deletedSampleIDs: [], anchorData: Data([1]))
+        })
+        clock.value = woke.addingTimeInterval(2 * 3_600)
+        await store.start()
+        #expect(store.takeMorning()?.kind == .restored)
+        clock.value = woke.addingTimeInterval(14 * 3_600)
+        await store.refresh()
+        #expect(store.morning == nil)
+        let evening = store.deviceSnapshot
+
+        clock.value = woke.addingTimeInterval(27 * 3_600) // 09:42
+        await store.refresh()
+        #expect(store.deviceSnapshot.canReplace(evening)) // So that the Watch can say it too.
+        let empty = try #require(store.takeMorning())
+        #expect(empty.kind == .unrecorded && empty.given == 0 && empty.balanceBefore == empty.balanceAfter)
+        await store.refresh()
+        #expect(store.morning == nil)
+
+        clock.value = arrives.addingTimeInterval(60)
+        await store.refresh()
+        let poor = try #require(store.takeMorning())
+        #expect(poor.kind == .poor(usual: nil) && poor.slept == "1h 20m asleep" && poor.given == 4)
+        store.suspend()
+    }
+
     @Test("A morning found while the app was away is dropped if the player comes back in the evening")
     func aMorningIsNotShownAtNight() async throws {
         let fixture = EnergyUploadFixture()

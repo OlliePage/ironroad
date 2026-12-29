@@ -1,0 +1,14 @@
+{
+  "new": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. \"New\" in gold under the facts (RoutineUpdateMark)."
+  },
+  "newer": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. In gold with the round arrow, after the reason, and the row grows (ChooserRow, RoutineUpdateMark)."
+  },
+  "asked": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. Hevy is read by the round arrow, or by pulling the list down, which is a press of the same sort (TrainPage.refresh). Opening the page reads only the server's own list."
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "heading": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. The small words stand over the name (RoutineSubheading)."
+  },
+  "facts": {
+    "verdict": "differs",
+    "note": "The line was changed to the app's way by the lead on 28 December 2026 (README, \"The one routine screen\"), and is to be judged afresh. The XP is written without \"≈\"."
+  },
+  "differs": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. Gold border with \"yours has 3\" or \"not in yours\"; the same have the dark border (HevyVersionPage.row)."
+  },
+  "only-yours": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. Last, at half strength, \"Only in yours\" (HevyVersionPage)."
+  },
+  "two-buttons": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. Two of the START style, 60 high and equal, Keep mine at the left. No third."
+  },
+  "no-changes": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. No handles, nothing opens and nothing is added (HevyVersionPage.row is no button)."
+  }
+}

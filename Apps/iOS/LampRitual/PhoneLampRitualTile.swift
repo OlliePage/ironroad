@@ -44,7 +44,7 @@ struct PhoneLampRitualTile: View {
             .contentShape(Rectangle())
             .lampRitualPanel(selected: isSelected)
             .overlay(alignment: .topTrailing) {
-                if bar.crossesLevel { PhoneLampRitualLevelUpPlate().offset(x: -4, y: -6) }
+                if bar.crossesLevel { PhoneLampRitualLevelUpPlate(regained: bar.regained).offset(x: -4, y: -6) }
             }
             .opacity(isDimmed ? 0.34 : (option.isAvailable ? 1 : 0.5))
         }

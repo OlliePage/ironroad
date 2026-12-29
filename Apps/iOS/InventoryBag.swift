@@ -43,6 +43,8 @@ struct InventoryBag {
     var bagWorn: [WornSlot: ItemID] = [:]
     var liftingXPMultiplier: Double?
     var skillGear: [SkillGearBoost]?
+    /// The held gear below 100, and the Kinetics there are to repair it.
+    var gear: GearPayload?
     /// Re-reads the bag (and the skills) after lamps are rubbed or a clue
     /// casket is opened.
     var onBagChanged: @MainActor () async -> Void = {}
@@ -56,6 +58,8 @@ struct InventoryBag {
     var onWear: @MainActor (ItemID, WornSlot) async -> String? = { _, _ in nil }
     /// Takes the bag's piece off a slot, with the same answer.
     var onTakeOff: @MainActor (WornSlot) async -> String? = { _ in nil }
+    /// Repairs a piece for the price shown; returns the sentence to show when it did not happen.
+    var onRepair: @MainActor (ItemID, Int64) async -> String? = { _, _ in nil }
     var wearIsUpdating = false
     var mixingAvailable = false
     var mixNeedsRecovery = false
@@ -94,6 +98,13 @@ struct InventoryBag {
     func stack(_ id: String?) -> ItemStack? { bagItems.first { "bag:\($0.itemID.rawValue)" == id } }
     func clue(_ id: String?) -> ClueScrollBag.Entry? { id.flatMap { clueScrolls.bag.entry(for: $0) } }
 
+    /// The number on whatever a slot holds. Nil for a thing that never wears out.
+    func gearLeft(_ id: String?) -> Int? { itemID(id).flatMap { GearWear.left($0, in: gear) } }
+
+    private func itemID(_ id: String?) -> ItemID? {
+        equipment(id).map { ItemID(rawValue: $0.item.id.rawValue) } ?? stack(id)?.itemID
+    }
+
     private func lamp(_ id: String?) -> (stack: ItemStack, grade: LampGrade)? {
         guard let stack = stack(id), let grade = LampGrade(itemID: stack.itemID) else { return nil }
         return (stack, grade)
@@ -116,11 +127,12 @@ struct InventoryBag {
         if let item = equipment(id) {
             let verb = BagWearAction.verb(for: ItemID(rawValue: item.item.id.rawValue)) ?? "Equip"
             return (item.item.name,
-                    PhoneBagItemMenu.rows(itemName: item.item.name, equipVerb: verb, isUpdating: isChangingKit))
+                    PhoneBagItemMenu.rows(itemName: item.item.name, equipVerb: verb, isUpdating: isChangingKit,
+                                          isBroken: gearLeft(id) == 0))
         }
         guard let stack = stack(id) else { return nil }
         if BagWearAction.action(for: stack.itemID) != nil,
-           let rows = PhoneBagItemMenu.wearRows(for: stack.itemID, isUpdating: wearIsUpdating) {
+           let rows = PhoneBagItemMenu.wearRows(for: stack.itemID, isUpdating: wearIsUpdating, isBroken: gearLeft(id) == 0) {
             return (ItemCatalog.name(of: stack.itemID), rows)
         }
         if mixingAvailable,
@@ -140,8 +152,9 @@ struct InventoryBag {
 
     var isChangingKit: Bool { viewModel.isUpdating || wearIsUpdating }
 
-    /// The one place on the body a held thing goes, if it is worn at all.
+    /// The one place on the body a held thing goes, if it can be worn at all.
     func slotToWear(_ id: String?) -> WornSlot? {
+        guard gearLeft(id) != 0 else { return nil }
         if equipment(id) != nil { return .weapon }
         guard let stack = stack(id), case .wear(let slot)? = BagWearAction.action(for: stack.itemID) else { return nil }
         return slot
@@ -161,7 +174,8 @@ struct InventoryBag {
             guard let item = equipment(id), !viewModel.isUpdating else { return }
             place.menuIndex = nil
             place.pendingDrop = item
-        case .examine:
+        // A repair is paid for on the piece's own page, where its price stands.
+        case .examine, .repair:
             place.menuIndex = nil
             if let id { examine(id) }
         case .rub:
@@ -249,6 +263,27 @@ struct InventoryBag {
             place.pending = nil
             place.takeOffNotice = notice
             if notice != nil || viewModel.errorMessage != nil { place.landing[id] = nil }
+        }
+    }
+
+    /// The button that repairs a piece, wherever it lies. Nil while it reads 100.
+    func repairVerb(_ itemID: ItemID) -> PadKitVerb? {
+        guard let gear, let piece = gear.condition(of: itemID) else { return nil }
+        return PadKitVerb(title: place.repairing == itemID ? GearWearCopy.repairing : GearWearCopy.repair(for: piece.repairThousandths),
+                          isEnabled: !isChangingKit && !place.mixIsUpdating && gear.kineticsThousandths >= piece.repairThousandths,
+                          identifier: "gear.repair") { repair(piece) }
+    }
+
+    private func repair(_ piece: GearConditionPayload) {
+        guard !isChangingKit, !place.mixIsUpdating, place.repairing == nil else { return }
+        place.repairNotice = nil
+        place.repairing = piece.itemID
+        let account = place.account
+        Task {
+            let notice = await onRepair(piece.itemID, piece.repairThousandths)
+            guard place.account == account else { return }
+            place.repairing = nil
+            place.repairNotice = notice.map { GearRepairNotice(itemID: piece.itemID, text: $0) }
         }
     }
 
@@ -377,7 +412,7 @@ struct InventoryBag {
     /// The player has gone to another page.
     func left() {
         place.menuIndex = nil; place.pendingDrop = nil; place.readingClueID = nil
-        place.mixingFrom = nil; place.bagNotice = nil
+        place.mixingFrom = nil; place.bagNotice = nil; place.repairNotice = nil
         // Part of the iPad's page, and sheets of their own over the iPhone's.
         if place.shown == .pad { place.showsOverflow = false; place.showsLampRecovery = false }
         // An opening one stays, so its items are there to come back to.
@@ -406,18 +441,25 @@ struct InventoryBagArt: View {
         if id == InventoryArrangement.currencyID {
             KineticsInventoryIcon(balance: bag.balance, artScale: 1.3)
         } else if let stack = bag.stack(id) {
-            if let countSize { counted(stack, size: countSize) }
-            else { PhoneBagItemArt(stack: stack, fit: .slot) }
+            Group {
+                if let countSize { counted(stack, size: countSize) }
+                else { PhoneBagItemArt(stack: stack, fit: .slot) }
+            }
+            .gearLeft(bag.gearLeft(id), size: leftSize)
         } else if let id, let entry = clueScrolls.bag.entry(for: id) {
             PhoneClueScrollArt(entry: entry, fit: .slot)
                 .opacity(clueScrolls.openingIDs.contains(id) ? 0.45 : 1)
         } else if let item = bag.equipment(id) {
             ItemSlotArtwork(assetName: item.item.assetName, interpolation: .none)
+                .gearLeft(bag.gearLeft(id), size: leftSize)
         } else if let id, let art = InventoryArrangement.unreadArt(for: id, clues: clueScrolls.bag,
                                                                    equipmentWasRead: bag.viewModel.inventoryReady) {
             ItemSlotArtwork(assetName: art, interpolation: .none).opacity(0.45)
         }
     }
+
+    /// A row says a stack's count in words, and still shows what the piece has left.
+    private var leftSize: CGFloat { countSize.flatMap { $0 > 0 ? $0 : nil } ?? 13 }
 
     private func counted(_ stack: ItemStack, size: CGFloat) -> some View {
         ItemArtwork(itemID: stack.itemID, fit: .slot)

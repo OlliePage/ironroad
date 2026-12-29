@@ -18,8 +18,8 @@
    "asked": "Passing one turns its coin over once in 0.7 seconds. There are no words, no sound and no buzz."
   },
   "ghost-is-a-medal": {
-   "verdict": "differs",
-   "note": "One runner, but its name wears the medal only when that medal is also switched on. By the code; this board has no such ghost. Mended after this build.",
+   "verdict": "match",
+   "note": "Code: whoever you run with wears the medal they hold, switched on or not, and is one figure (RunsToRace.ghost(for:); RunsToRaceTests). Mended after this photograph; this board has no such ghost.",
    "asked": "A ghost that is also a medal is one runner, and its name wears the medal."
   },
   "tinted": {

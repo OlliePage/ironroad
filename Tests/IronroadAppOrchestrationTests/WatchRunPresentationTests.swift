@@ -50,6 +50,9 @@ struct WatchRunPresentationTests {
         #expect(badge(body, at: 120) == .inFront && badge(body, at: 122.9) == .inFront && badge(body, at: 123) != .inFront)
         go(&body, 90, at: 160)
         #expect(badge(body, at: 160) == .ghost(name: "Last time", gap: "+90 m", isInFront: true, edge: .behind))
+        var passed = body
+        go(&passed, -20, at: 200)
+        #expect(badge(passed, at: 200) == .behind && badge(passed, at: 202.9) == .behind && badge(passed, at: 203) != .behind)
         #expect(badge(body, at: 160, signal: .refused) == nil)
         body.clock.pause(at: at(170))
         #expect(badge(body, at: 171) == nil)
@@ -105,19 +108,18 @@ struct WatchRunPresentationTests {
         #expect(badge(1, .rowing, inFrontFor: 1) == .inFront && badge(1, .rowing, inFrontFor: 3) != .inFront && badge(1, .rowing, name: nil) == nil)
     }
 
-    @Test("A tap as you go past, once, and none for a pass from before the app was closed")
+    @Test("A tap as you go past and as you are passed, once each, and none for a turn from before the app was closed")
     func theTap() {
-        var body = begun(), tap = OvertakeTap(), taps: [Double] = []
+        var body = begun(), tap = OvertakeTap(), taps: [Double: GhostTurn] = [:]
         for (second, gap) in [(20.0, -5.0), (30, -1), (40, 2), (41, 3), (50, -1), (60, 2), (70, -6)] {
             go(&body, gap, at: second)
-            if tap.isDue(body, at: at(second)) { taps.append(second) }
+            taps[second] = tap.due(body, at: at(second))
         }
-        #expect(taps == [40])
+        #expect(taps == [40: .youPassed, 70: .itPassed])
         go(&body, 1, at: 90)
         var opened = OvertakeTap()
-        #expect(!opened.isDue(body, at: at(150)) && tap.isDue(body, at: at(90)) && !tap.isDue(body, at: at(91)))
-        let withNobody = tap.isDue(nil, at: at(91))
-        #expect(!withNobody)
+        let old = opened.due(body, at: at(150)), now = tap.due(body, at: at(90)), again = tap.due(body, at: at(91)), withNobody = tap.due(nil, at: at(91))
+        #expect(old == nil && now == .youPassed && again == nil && withNobody == nil)
     }
 
     @Test("The iPhone's heart figures are taken as sent, and nobody's are left out")

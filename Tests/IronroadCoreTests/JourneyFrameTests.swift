@@ -218,6 +218,15 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         #expect(back.ahead.map(\.level) == [62] && back.passed.count == 1)
     }
 
+    @Test func aLevelWhoseXPIsLostIsAheadAgain() {
+        var stones = LevelStones(levels: [.endurance: 61, .calves: 49])
+        #expect(stones.update(metres: 2_301, ahead: ahead, reached: [(.endurance, 61), (.calves, 50)]).count == 1)
+        let slower = LevelAhead(skill: .calves, level: 50, atMetres: 2_360)
+        #expect(stones.update(metres: 2_310, ahead: [slower], reached: [(.endurance, 61), (.calves, 49)]).isEmpty)
+        #expect(stones.passed.isEmpty && stones.ahead == [slower])
+        #expect(stones.update(metres: 2_362, ahead: [], reached: [(.endurance, 61), (.calves, 50)]).map(\.atMetres) == [2_362])
+    }
+
     @Test func twoLevelsOfOneSkillAreOneMilestone() {
         var stones = LevelStones(levels: [.endurance: 61, .calves: 49])
         #expect(stones.update(metres: 9, ahead: [], reached: [(.endurance, 63), (.calves, 50)]).map(\.level) == [63, 50])
@@ -328,6 +337,28 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         var race = RaceState(activity: .running, plannedMetres: nil, ghost: last)
         for second in 1...30 { race.read(metres: Double(min(second, 20)) * 3, raceSeconds: Double(second), activeSeconds: Double(second), speed: 3, measuredAt: Double(min(second, 20))) }
         #expect(near(race.instant(atRaceSeconds: 30).gap, -30))
+    }
+
+    /// Being passed is told as well as going past, and no more often than every twenty seconds.
+    @Test func eachTurnIsToldAndNotTooOften() {
+        func turns(_ gap: (Int) -> Double) -> [(second: Int, turn: GhostTurn)] {
+            var race = RaceState(activity: .running, plannedMetres: nil, ghost: last), told: [(second: Int, turn: GhostTurn)] = []
+            for second in 1...200 {
+                let before = race
+                race.read(metres: max(0, 3 * Double(second) + gap(second)), raceSeconds: Double(second), activeSeconds: Double(second), speed: 3)
+                if let turn = race.turn(since: before) { told.append((second, turn)) }
+            }
+            return told
+        }
+        let once = turns { $0 < 50 ? -8 : $0 < 120 ? 6 : -6 }
+        #expect(once.map(\.turn) == [.youPassed, .itPassed] && once.first?.second == 50)
+        // Neck and neck, four seconds each.
+        let close = turns { $0 < 20 ? -8 : ($0 / 4) % 2 == 0 ? 5 : -5 }
+        #expect(close.count > 3 && zip(close, close.dropFirst()).allSatisfy { $1.second - $0.second >= 20 && $1.turn != $0.turn })
+        var race = RaceState(activity: .running, plannedMetres: nil, ghost: last)
+        for second in 1...60 { race.read(metres: 3 * Double(second) + (second < 50 ? 8 : -8), raceSeconds: Double(second), activeSeconds: Double(second), speed: 3) }
+        let fell = race.wasPassedAt ?? 0
+        #expect(race.instant(atRaceSeconds: fell + 0.5).behindFor == 0.5 && race.instant(atRaceSeconds: fell + 2).behindFor == nil)
     }
 
     @Test func whileYouStandTheGhostRunsOn() {

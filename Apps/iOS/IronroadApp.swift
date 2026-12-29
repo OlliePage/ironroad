@@ -380,6 +380,8 @@ struct IronroadApp: App {
                     )
                     .environmentObject(settings)
                     .preferredColorScheme(.dark)
+                } else if ProcessInfo.processInfo.arguments.contains(LevelsLostReviewScreen.argument) {
+                    LevelsLostReviewScreen().preferredColorScheme(.dark)
                 } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-diary-celebration-review"
                 ) {

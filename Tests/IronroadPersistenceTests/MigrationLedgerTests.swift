@@ -125,7 +125,9 @@ struct MigrationLedgerTests {
         "v110-whetstone",
         "v111-health-visitors",
         "v112-planned-outing",
-        "v113-achievement-rank"
+        "v113-achievement-rank",
+        "v116-gear-wear",
+        "v117-outing-target"
     ]
 
     @Test func energyChecksMigrationPreservesPopulatedV70() throws {

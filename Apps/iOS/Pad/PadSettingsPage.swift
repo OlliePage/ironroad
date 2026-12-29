@@ -122,6 +122,7 @@ struct PadSettingsList: View {
         ScrollViewReader { scroll in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
+                    NotSentYetNotice(isPad: true)
                     ForEach(list.sections) { section in
                         IronroadStyle.numberText(section.title, size: PadPanes.Size.body)
                             .foregroundStyle(IronroadStyle.header)

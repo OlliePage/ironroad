@@ -17,6 +17,12 @@ public enum Kinetics {
         return Int64(units)
     }
 
+    /// What is carried towards the next Kinetic, as every page writes it: rounded as all XP
+    /// is, so that it agrees with the XP beside it, and never the whole of one not made yet.
+    public static func wholeXP(carried xp: Double) -> Int {
+        Int(min(Double(xpPerCoin - 1), max(0, xp).rounded(.toNearestOrEven)))
+    }
+
     /// `bankedUnits` is everything ever forged and still standing, spent or
     /// not: a purchase must never reach it, or the next workout could not forge.
     /// `ledgerThousandths` is what sales added less what purchases took, and
@@ -62,6 +68,7 @@ public struct KineticsWallet: Codable, Sendable, Equatable {
         return thousandths ?? (overflowed ? .max : whole)
     }
     public var progressXP: Double { Double(remainderUnits) / Double(Kinetics.unitsPerXP) }
+    public var wholeXP: Int { Kinetics.wholeXP(carried: progressXP) }
     public var progress: Double { Double(remainderUnits) / Double(Kinetics.unitsPerCoin) }
     public init(balance: Int64, remainderUnits: Int64, thousandths: Int64? = nil) {
         self.balance = balance

@@ -251,6 +251,7 @@ public enum WebhookRouter {
         registerTrainRoutes(on: players, service: train, ingest: ingest, workoutOutcomes: workoutOutcomes, now: now, logger: logger)
         registerActivityTrackRoutes(on: players, service: train, tracks: activityTracks, now: now, logger: logger)
         let medals = MedalReplies(train: train, medals: activityTracks, logger: logger)
+        let comparisons = ComparisonReplies(train: train, tracks: activityTracks, history: workoutHistory, logger: logger)
         registerOwnRoutineRoutes(on: players, service: train, now: now, logger: logger)
         registerRoutineLibraryRoutes(on: players, service: train, now: now, logger: logger)
         registerOwnExerciseRoutes(on: players, service: train, now: now, logger: logger)
@@ -299,7 +300,7 @@ public enum WebhookRouter {
                 else { totals = try await xpStore.totals(for: user) }
                 let wallet = try await kinetics?.wallet(for: user)
                 let payload = SkillsPayload(totals: totals, kinetics: wallet, decayForecast: snapshot?.forecast, bonusWeekend: try await bonusWeekends?.live(at: now()), decayStartsAt: snapshot?.decayStartsAt,
-                                            dropDates: snapshot?.dropDates)
+                                            dropDates: snapshot?.dropDates, levelFalls: snapshot?.levelFalls)
                 try payload.validateDecayForecast()
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(payload)
@@ -428,6 +429,7 @@ public enum WebhookRouter {
                     }
                 }
                 await medals.add(to: &workouts, for: caller)
+                await comparisons.add(to: &workouts, for: caller)
                 var buffer = ByteBuffer()
                 let waiting = try await train?.workouts.waitingForWeight(for: user) ?? []
                 try buffer.writeJSONEncodable(WorkoutListPayload(workouts: workouts, waiting: waiting))
@@ -491,6 +493,7 @@ public enum WebhookRouter {
                     workout.records = try await liftRecords.workoutRecords(workoutIDs: [workoutID], historyEnabled: liftHistoryEnabled, for: user)[workoutID]
                 }
                 if request.uri.queryParameters["history"] != "original" { await medals.add(to: &workout, for: caller) }
+                if request.uri.queryParameters["history"] != "original", workout.frozenOriginal != true { await comparisons.add(to: &workout, for: caller) }
                 workout.resultID = try await workoutOutcomes?.resultID(ofWorkout: workoutID, for: user)
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(workout)
@@ -1264,6 +1267,8 @@ public enum WebhookRouter {
                     return Response(status: .notFound)
                 case .slotMismatch:
                     return Response(status: .badRequest)
+                case .broken:
+                    return itemBroken()
                 }
             } catch {
                 logger.error("Could not update equipment slot", metadata: [
@@ -1617,7 +1622,8 @@ public enum WebhookRouter {
                             for: caller.user
                         )
                     ), kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
-                    outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1"
+                    outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1",
+                    brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1"
                 )
             } catch {
                 logger.error("Could not read unseen workout outcomes")
@@ -1641,7 +1647,8 @@ public enum WebhookRouter {
                 if let outcome = try await workoutOutcomes.outcome(eventID: eventID, for: user) {
                     return try apiJSONResponse(.ok, outcome,
                         kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
-                        outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1")
+                        outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1",
+                        brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1")
                 }
                 if let correction = try await workoutOutcomes.correction(eventID: eventID, for: user) {
                     return try apiJSONResponse(.ok, correction)
@@ -1702,7 +1709,8 @@ public enum WebhookRouter {
                 if let outcome = try await workoutOutcomes.markSeen(eventID: eventID, at: seenAt, for: user) {
                     return try apiJSONResponse(.ok, outcome,
                         kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
-                        outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1")
+                        outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1",
+                        brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1")
                 }
                 if let correction = try await workoutOutcomes.markCorrectionSeen(eventID: eventID, at: seenAt, for: user) {
                     return try apiJSONResponse(.ok, correction)
@@ -2389,6 +2397,8 @@ public enum WebhookRouter {
                 case .requirementNotMet(let requirement):
                     return apiError(.conflict, code: "requirement_not_met",
                         message: requirement.refusal)
+                case .broken:
+                    return itemBroken()
                 }
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
@@ -2398,6 +2408,37 @@ public enum WebhookRouter {
                     message: "The request does not match the bag contract.")
             } catch {
                 logger.error("Could not update the worn slot", metadata: ["error": .string(String(describing: error))])
+                return bagUnavailable()
+            }
+        }
+
+        // Pays Kinetics to make a worn piece whole again (`GearWear`). The
+        // answer is the bag, whose piece reads 100 and is still off. A Watch key
+        // spends no Kinetics.
+        players.post("/bag/repairs", .appWrite) { request, _, caller -> Response in
+            guard let bag else { return bagUnavailable() }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let repair = try decodeExactJSON(GearRepairRequest.self, from: data, keys: ["transactionID", "itemID", "thousandths"])
+                guard repair.transactionID.range(of: GearRepairRequest.transactionIDPattern, options: .regularExpression) != nil else {
+                    return apiError(.badRequest, code: "invalid_request",
+                        message: "transactionID must be a lowercase UUID prefixed with 'repair-'.", reason: "transactionID")
+                }
+                switch try await bag.repair(repair, at: now(), for: caller.user) {
+                case .repaired(let payload):
+                    return try apiJSONResponse(.ok, try await withWornBoost(payload.withMixingAvailable(canMix), for: caller.user))
+                case .refused(let refusal):
+                    return apiError(.conflict, code: refusal.rawValue, message: GearWearCopy.refusal(refusal))
+                case .conflict:
+                    return apiError(.conflict, code: "gear_repair_conflict",
+                        message: "This transaction id already paid for a different repair.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The request body exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the repair contract.")
+            } catch {
+                logger.error("Could not repair a piece of gear", metadata: ["error": .string(String(describing: error))])
                 return bagUnavailable()
             }
         }
@@ -2463,6 +2504,7 @@ public enum WebhookRouter {
                 case .notOwned: return apiError(.conflict, code: "item_not_owned", message: "This item is no longer in your inventory.")
                 case .requirementNotMet(let requirement):
                     return apiError(.conflict, code: "requirement_not_met", message: requirement.refusal)
+                case .broken: return itemBroken()
                 case .staleSlot:
                     return apiError(.conflict, code: "stale_slot", message: "Your equipment changed. Refresh before equipping this item.")
                 case .operationConflict:
@@ -3270,6 +3312,10 @@ private func healthActivityInvalidMessage(_ error: HealthActivityValidationError
     }
 }
 
+private func itemBroken() -> Response {
+    apiError(.conflict, code: "item_broken", message: GearWearCopy.broken)
+}
+
 private func collectShopBody(_ request: Request) async throws -> Data {
     do {
         let buffer = try await request.body.collect(upTo: ShopConstants.maximumBodyBytes)
@@ -3549,11 +3595,13 @@ func apiJSONResponse<Value: Encodable>(
     _ status: HTTPResponse.Status,
     _ value: Value,
     kinetics: Bool = true,
-    outcomeExtras: Bool = true
+    outcomeExtras: Bool = true,
+    brokenGear: Bool = true
 ) throws -> Response {
     let encoder = APIJSONCoding.makeEncoder()
     encoder.userInfo[Kinetics.omitFromOutcomeEncoding] = !kinetics
     encoder.userInfo[WorkoutOutcomePayload.omitExtrasFromEncoding] = !outcomeExtras
+    encoder.userInfo[WorkoutOutcomePayload.omitBrokenGearFromEncoding] = !brokenGear
     return Response(
         status: status,
         headers: [.contentType: "application/json"],

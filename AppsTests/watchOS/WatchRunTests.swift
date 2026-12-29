@@ -563,6 +563,33 @@ struct WatchRunTests {
         #expect(run.page == nil)
     }
 
+    @Test("The ghost that wins has its page before the XP, and the same race again opens when the finish is left")
+    func ghostWins() async throws {
+        let practice = WatchTrainPractice()
+        practice.runs.history = WatchRunServer.past
+        let (_, run) = try await opened(practice)
+        await run.readRuns()
+        run.open(.running)
+        run.choose(.lastTime)
+        while run.aim?.metres != 1_000 { run.turnAim(by: Int((1_000 - (run.aim?.metres ?? 0)) / 1_000)) }
+        await run.start()
+        // A kilometre in 6:00, and it did one in 5:38.
+        await go(run, practice, 360, metres: { $0 * 1_000 / 360 })
+        await run.finish()
+        #expect(run.racePage == nil, "It is not over before it is saved")
+        await save(run, practice)
+        let page = try #require(run.racePage)
+        #expect(page.words.title == "YOUR GHOST THRASHED YOU" && page.words.by == "by 0:22" && page.end.score.ghost == 1)
+        run.partyIsAt(.arrive, of: page.end)
+        #expect(practice.haptics.last == .ghostWins)
+        run.raceAgain(page.end.result)
+        #expect(run.racePage == nil && run.page != .setUp)
+        run.leave()
+        #expect(run.page == .setUp && run.aim?.metres == 1_000 && run.chosenOffer(.running)?.item?.id == "run-5")
+        await run.start()
+        #expect(run.runsToRace(.running).rematch == nil)
+    }
+
     @Test("Done with the XP still on its way shows the medal first, and a run that is asked about has none", arguments: [WatchRunServer.Answer.ok, .pending])
     func medalWithoutItsXP(answer: WatchRunServer.Answer) async throws {
         let practice = WatchTrainPractice()
@@ -731,7 +758,7 @@ struct WatchRunTests {
 
     // MARK: - On the way
 
-    @Test("Going past is felt once, and being passed never")
+    @Test("Going past is felt once, and so is being passed, which is heavier")
     func overtaking() async throws {
         let practice = WatchTrainPractice()
         practice.runs.history = WatchRunServer.past
@@ -750,7 +777,7 @@ struct WatchRunTests {
         await go(run, practice, 50, metres: { $0 * ghost + ($0.truncatingRemainder(dividingBy: 10) == 0 ? 2 : -2) })
         #expect(practice.haptics == [.overtake])
         await go(run, practice, 60, metres: { [last = 2 + 150 * ghost] in max(last, $0 * ghost - 20) })
-        #expect(practice.haptics == [.overtake])
+        #expect(practice.haptics == [.overtake, .overtaken])
     }
 
     @Test("Paused, the crown moves the ghost by round fives, and back to his own pace leaves him where he was")

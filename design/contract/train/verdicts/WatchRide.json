@@ -1,0 +1,42 @@
+{
+ "board": "75c8684c91c034a21e8f0df23458be2679a17f796becef4b3e05dadab5a25856",
+ "source": "9b8957503c1f61168f920361d003acd1021b405fa6946ab96a57c67a1cea1768",
+ "photo": "e020a9d6c87dacc9158c078722c9e9ef2cdb0c12c6eed3cbe9ae3b3754511367",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of rows and rides on the Watch",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "rest-as-run": {
+   "verdict": "match",
+   "note": "Picture: the halves, the panel, the badge over the ghost, the strip and the dots are WatchRun's.",
+   "asked": "Everything else matches WatchRun by its ids: two halves, panel order, ghost-badge, ghost-out-of-sight, run-strip, overtake, level-fireworks, two-pages."
+  },
+  "bicycle-not-machine": {
+   "verdict": "match",
+   "note": "Picture: a red road bicycle on the run's road, and the ghost on a grey see-through one. No machine.",
+   "asked": "You ride a drawn red road bicycle on the same dirt road and wall as the run, with the ghost on their own bicycle, grey and half see-through. No stationary bike anywhere."
+  },
+  "legs-match": {
+   "verdict": "match",
+   "note": "Picture: both legs are one colour, with a touch of shadow on the far one. The drawings are the iPhone's own.",
+   "asked": "Both of the rider's legs are the same skin colour in every drawing of the pedalling, with only a touch of shadow on the far one."
+  },
+  "cycling-units": {
+   "verdict": "match",
+   "note": "Code: \"13.9 km\", \"35.4 km/h\" and \"62 in 0.7 km\" (test \"A ride is told in km and by its km/h, and slower than the ghost it says so\").",
+   "asked": "Distance to one decimal, \"13.9 km\". Speed, not pace: \"35.4 km/h\". The green words read \"62 in 0.7 km\"."
+  },
+  "really-pedalling": {
+   "verdict": "agreed",
+   "note": "Code: eight drawings by the bike's own cadence, so a turn is 0.68 s at the example's 88 a minute and not 0.9. It shows how fast you really pedal. Accepted by Claude under those words.",
+   "ollieSaid": "28 December 2026, 23:16: \"you can decide and ship\"",
+   "asked": "Photograph at 0, 225, 450 and 675 ms. The knees and pedals are in a different place in each: one full turn in about 0.9 s from eight drawings, while the road moves past."
+  },
+  "one-level-on-strip": {
+   "verdict": "match",
+   "note": "Picture: one badge with a bronze edge, the winged shoe, just ahead of the square. At 0.7 km of 20 the square covers its left side, as on the iPhone's board.",
+   "asked": "The strip has one level badge with a bronze edge, just ahead of your yellow square: the winged shoe of Endurance, and never a calf."
+  }
+ }
+}

@@ -612,6 +612,11 @@ struct PhoneWorkoutRow: View {
                     .padding(.top, 15)
             }
 
+            // Under the name, and as wide as the row.
+            ComparisonLines(lines: ComparisonLine.lines(workout.comparison), size: 16)
+                .padding(.leading, 52)
+                .padding(.top, -4)
+
             // A Health award never had exercises to record; "summary only"
             // would suggest something is missing. An activity with no Hevy
             // record (stage 5, Task 3) is the same shape.
@@ -733,7 +738,9 @@ struct PhoneWorkoutDetailScreen: View {
                             xp: displayTotalXP,
                             logBadge: (viewModel.detail?.badge ?? summary.badge).flatMap(LogBadge.init(rawValue:)),
                             icon: .journal,
-                            seed: 3_400
+                            seed: 3_400,
+                            // The list has the counts until the page has been read.
+                            comparison: ComparisonLine.lines(viewModel.detail.map(\.comparison) ?? summary.comparison, now: .now)
                         )
                         if let outcomeInbox {
                             PhoneWorkoutResultButton(workoutID: summary.id,
@@ -803,6 +810,7 @@ struct PhoneWorkoutDetailScreen: View {
             }
 
             PhoneWorkoutNewBests(detail: detail, depth: depth + 1)
+            PhoneWorkoutShortfalls(detail: detail, depth: depth + 1)
             PhoneWorkoutMedals(medals: detail.medals ?? [])
 
             PhoneWorkoutXPContext(debit: detail.recoveryEnergyDebit ?? summary.recoveryEnergyDebit,
@@ -871,6 +879,7 @@ struct PhoneWorkoutDetailScreen: View {
                 )
 
                 let activitiesByExercise = ActivityReceiptLookup.byExerciseIndex(in: detail)
+                let shortfalls = FinishRecordGroup.shortfalls(detail)
                 PhoneLogRows { ForEach(detail.exercises.sorted(by: { $0.index < $1.index })) { exercise in
                     // Owner decision 6: a Hevy row's receipt sits directly
                     // under the exercise it came from, not on an entry of
@@ -888,7 +897,8 @@ struct PhoneWorkoutDetailScreen: View {
                             PhoneExerciseRow(
                                 exercise: exercise,
                                 activityReceipt: activitiesByExercise[exercise.index],
-                                newBest: PhoneNewBestPresentation.evidence(in: detail, for: exercise)
+                                newBest: PhoneNewBestPresentation.evidence(in: detail, for: exercise),
+                                shortfall: shortfalls.first { $0.id == exercise.index }
                             )
                         }
                         .buttonStyle(.plain)
@@ -1321,6 +1331,8 @@ struct PhoneExerciseRow: View {
     /// the receipt beneath it (review fix, finding 1, PR #187).
     var activityReceipt: ActivityReceiptPayload?
     var newBest: WorkoutNewBestPayload?
+    /// What of it fell short of last time, or was left out.
+    var shortfall: FinishRecordGroup?
     @Environment(\.logLook) private var look
 
     private var displayXP: Double {
@@ -1366,7 +1378,8 @@ struct PhoneExerciseRow: View {
     var body: some View {
         if look.isPad {
             PadLogExerciseRow(picture: .exercise(templateID: exercise.templateID), title: exercise.title,
-                              setsLine: setsLine, badge: PhoneXPBadge(xp: displayXP, state: badgeState), newBest: newBest)
+                              setsLine: setsLine, badge: PhoneXPBadge(xp: displayXP, state: badgeState), newBest: newBest,
+                              shortfall: shortfall)
         } else {
             card
         }
@@ -1376,6 +1389,7 @@ struct PhoneExerciseRow: View {
         VStack(alignment: .leading, spacing: 8) {
             titleAndXP
             if let newBest { PhoneNewBestEvidenceLine(evidence: newBest) }
+            if let shortfall { PhoneShortfallLine(group: shortfall) }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1432,6 +1446,9 @@ struct PhoneExerciseDetailScreen: View {
                         seed: UInt64(3_600 + max(0, exercise.index))
                     )
                     if let newBest { PhoneNewBestCard(item: newBest) }
+                    if let shortfall = FinishRecordGroup.shortfalls(workout).first(where: { $0.id == exercise.index }) {
+                        PhoneExerciseShortfall(group: shortfall)
+                    }
 
                     PhoneLogSectionTitle(title: "XP GAINED", detail: "SKILL SPLIT")
                     PhoneAttributionPanel(
@@ -1892,6 +1909,8 @@ private struct PhoneLogHeroCard: View {
     var logBadge: LogBadge?
     let icon: PhoneLogIcon
     let seed: UInt64
+    /// How a workout stands beside the last one.
+    var comparison: [ComparisonLine] = []
     @Environment(\.logLook) private var look
 
     private var badge: PhoneXPBadge {
@@ -1901,13 +1920,29 @@ private struct PhoneLogHeroCard: View {
     var body: some View {
         if look.isPad {
             PadLogHero(icon: icon, eyebrow: eyebrow.uppercased(), title: title.uppercased(), metadata: metadata, badge: badge,
-                       logBadge: logBadge)
+                       logBadge: logBadge, comparison: comparison)
         } else {
             card
         }
     }
 
     private var card: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            heading
+            // As wide as the card has room for, under the name.
+            ComparisonLines(lines: comparison, size: 15).padding(.leading, 67)
+        }
+        .padding(13)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .phoneLogSurface(
+            colour: IronroadStyle.phoneRail,
+            border: IronroadStyle.phoneBronze,
+            seed: seed,
+            shadow: true
+        )
+    }
+
+    private var heading: some View {
         HStack(spacing: 13) {
             icon
                 .frame(width: 54, height: 54)
@@ -1936,14 +1971,6 @@ private struct PhoneLogHeroCard: View {
             }
             .fixedSize()
         }
-        .padding(13)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .phoneLogSurface(
-            colour: IronroadStyle.phoneRail,
-            border: IronroadStyle.phoneBronze,
-            seed: seed,
-            shadow: true
-        )
     }
 }
 

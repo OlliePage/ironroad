@@ -1,0 +1,26 @@
+{
+ "reason": {
+  "verdict": "match",
+  "note": "\"Longest since you did it\" in gold with a clock."
+ },
+ "long-name": {
+  "verdict": "match",
+  "note": "The name goes to as many lines as it needs, at the size of the others."
+ },
+ "facts": {
+  "verdict": "match",
+  "note": "\"6 exercises\" in muted letters. Orange is only for what is not all known."
+ },
+ "no-folder": {
+  "verdict": "match",
+  "note": "Those in no folder stand last under \"No folder\", with the count."
+ },
+ "tally": {
+  "verdict": "match",
+  "note": "The figures come from the same model as on TrainRoutines."
+ },
+ "longest": {
+  "verdict": "match",
+  "note": "With no plan, the one done longest ago is ticked. Push, Pull and Legs are in both lists for a player with none. ChooserModelTests and OwnRoutineLibraryTests have it."
+ }
+}

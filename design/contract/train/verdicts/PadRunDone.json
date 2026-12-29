@@ -53,8 +53,8 @@
    "asked": "The fourth figure is the difference from last time in metres, green and signed, for example \"+58 m\" over \"Last time\". With no earlier run it is absent."
   },
   "chest-after": {
-   "verdict": "differs",
-   "note": "Code: after the last bar a Kinetics card stands beside the chest over FORGE YOUR EFFORT, and OPEN THE CHEST comes after the forge (TrainRunFinish.swift). This photograph is of the page before saving. The board is older than the forge at a run's finish. For Ollie to say.",
+   "verdict": "match",
+   "note": "Code: after the last bar the Kinetics card stands beside the chest over FORGE YOUR EFFORT, and OPEN THE CHEST comes after the forge (TrainRunFinish.swift). This photograph is of the page before saving. The approved spec's words, and the lead's decision of 28 December 2026: docs/superpowers/specs/2026-12-28-medal-ghosts-design.md, line 142, \"The order is now medal, XP, forge, chest.\"",
    "asked": "After the last bar has filled, one drawn chest and \"OPEN THE CHEST\" take the place of the buttons."
   }
  }

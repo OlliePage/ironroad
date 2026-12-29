@@ -170,7 +170,7 @@ public enum XPForecast {
             exerciseCount > 0 && estimatedExerciseCount == exerciseCount && notEstimated.isEmpty
         }
         public var isEstimatedAtAll: Bool { estimatedExerciseCount > 0 }
-        /// Exercises with nothing estimated, for "1 not estimated".
+        /// Exercises with nothing estimated.
         public var notEstimatedExerciseCount: Int { max(0, exerciseCount - estimatedExerciseCount) }
     }
 
@@ -998,6 +998,40 @@ public enum XPForecast {
         }
     }
 
+    /// How many more of one session the XP left takes, at what that session pays.
+    /// Nil when it pays nothing, or so little that nobody could count them.
+    static func repeats(remaining: Double, rate: Double) -> Int? {
+        guard rate > 0, remaining / rate < 1_000_000 else { return nil }
+        return max(1, Int((remaining / rate).rounded(.up)))
+    }
+
+    /// What `entry` would credit, muscle memory included, if it were done again
+    /// at `date`: scored as a planned session is, at normal Energy, and with no
+    /// bonus weekend, comeback or drink.
+    static func creditedAgain(_ entry: ProjectionEntry, after accumulator: Projection.Accumulator, at date: Date) throws -> [Skill: Double] {
+        let again: ProjectionEntry
+        switch entry {
+        case .workout(let done):
+            again = .workout(WorkoutEntry(
+                id: entryID(done.id), occurredAt: date, scoringVersion: done.scoringVersion, exercises: done.exercises,
+                energyMultiplier: 1, bodyMassKilograms: done.bodyMassKilograms, deleted: false, frozen: done.frozen,
+                modifiersByExerciseID: done.modifiersByExerciseID))
+        case .derivedAward(let done):
+            again = .derivedAward(DerivedAwardEntry(
+                id: entryID(done.id), occurredAt: date, scoringVersion: done.scoringVersion, xpBySkill: done.xpBySkill, source: done.source))
+        case .grant: return [:]
+        }
+        var next = accumulator
+        let before = credited(next.currentTotals)
+        try next.append(again)
+        let after = credited(next.currentTotals)
+        return Dictionary(uniqueKeysWithValues: Skill.allCases.map { skill in
+            let earned: Double = (after.earned[skill] ?? 0) - (before.earned[skill] ?? 0)
+            let memory: Double = (after.memory[skill] ?? 0) - (before.memory[skill] ?? 0)
+            return (skill, earned + memory)
+        })
+    }
+
     /// `xp` is what a repeat earns, and `doubled` what of it a stone pays again
     /// while `stones` has any left.
     private static func nextLevels(after: Standing, xp: [Skill: Double], doubled: [Skill: Double],
@@ -1006,16 +1040,14 @@ public enum XPForecast {
         for skill in Skill.allCases {
             guard let remaining = after.xpToNextLevel(skill) else { continue }
             let rate = xp[skill] ?? 0
-            func repeats() -> Int {
-                // A stone adds the least of what it has left and what the repeats
-                // earn, so there must be enough of them for either.
-                let sharpened = remaining / (rate + (doubled[skill] ?? 0)), spent = (remaining - (stones[skill] ?? 0)) / rate
-                return max(1, Int(max(sharpened, spent).rounded(.up)))
-            }
+            // A stone adds the least of what it has left and what the repeats
+            // earn, so there must be enough of them for either.
+            let sharpened = Self.repeats(remaining: remaining, rate: rate + (doubled[skill] ?? 0))
+            let spent = Self.repeats(remaining: remaining - (stones[skill] ?? 0), rate: rate)
             result[skill] = NextLevel(
                 level: (after.levelsBySkill[skill] ?? 1) + 1,
                 xpRemaining: remaining,
-                repeats: rate > 0 ? repeats() : nil
+                repeats: spent.flatMap { spent in sharpened.map { max(spent, $0) } }
             )
         }
         return result

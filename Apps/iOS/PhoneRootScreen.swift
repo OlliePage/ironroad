@@ -61,6 +61,7 @@ struct PhoneRootScreen: View {
     @State private var presentsFind = false
     @State private var waitingBannerHeight: CGFloat = 0
     @State private var presentsRandomEvent = false
+    @State private var showsLevelsLost = false
     @State private var challengesPresentation = ChallengesPresentation()
     @State private var widgetDefersRandomEvent = false
     @State private var widgetPresentationRevision = 0
@@ -88,6 +89,8 @@ struct PhoneRootScreen: View {
     /// Missing from the review fixtures, which take no keyboard.
     @Environment(ShellKeyboard.self) private var keyboard: ShellKeyboard?
     @State private var firstRunHidesGame = false
+    /// Last night's Energy is on Home, or has yet to be looked for.
+    @State private var morningIsDue = true
 
     @State private var shell: ShellOverlayPresentation
     // Remains true throughout the panel's closing animation, not just while
@@ -553,7 +556,9 @@ struct PhoneRootScreen: View {
                 .onPreferenceChange(PhoneFitnessGuideSize.self) { if $0.height > 0 { fitnessGuideSize = $0 } }
                 .overlay(alignment: .topTrailing) {
                     PhoneNotificationOverlay(inbox: outcomeInbox,
-                        showsBell: !fight.isInFight && (shell.openDestination == .home || shell.openDestination == .adventureLog),
+                        showsBell: !fight.isInFight && (shell.openDestination == .home || shell.openDestination == .adventureLog)
+                            // New routine stands there.
+                            && !(layout.style == .phone && planHasFoot),
                         topInset: layout.bell.y - 22, trailingInset: proxy.size.width - layout.bell.x - 22,
                         availableHeight: max(240, well.height - 76))
                         .environment(\.shellLayout, layout)
@@ -568,7 +573,7 @@ struct PhoneRootScreen: View {
                         .environment(\.shellLayout, layout)
                 }
                 .overlay(alignment: .top) {
-                    PhoneMorningEnergyOverlay(store: energyStore, mayShow: mayShowMorning)
+                    PhoneMorningEnergyOverlay(store: energyStore, mayShow: mayShowMorning, isDue: $morningIsDue)
                         .shellNoticePlace(layout, isToast: false)
                         .shellNotice(layout, sides: 15)
                         .padding(.top, toastTop(in: layout, well: well))
@@ -619,8 +624,7 @@ struct PhoneRootScreen: View {
             }
         }
         .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
-        .modifier(RoutineHost(store: liveWorkout, place: place.train, forecast: xpForecast, isPhone: shellLayout.style == .phone,
-                              isPlanOpen: place.plan.isOpen))
+        .modifier(RoutineHost(store: liveWorkout, place: place.train, forecast: xpForecast, plan: place.plan, isPhone: shellLayout.style == .phone))
         .modifier(ExercisesHost(store: liveWorkout, place: place.train, isPhone: shellLayout.style == .phone))
         .modifier(PlanExerciseHost(store: xpForecast, live: liveWorkout, place: place, isPhone: shellLayout.style == .phone))
         .modifier(LiveWorkoutHost(store: liveWorkout, place: place.train, layout: shellLayout, isInFront: workoutIsInFront,
@@ -628,7 +632,8 @@ struct PhoneRootScreen: View {
         .modifier(TrainRunHost(desk: place.train.run, isPad: shellLayout.style == .pad, inbox: outcomeInbox, services: pourServices,
                                client: { [settings] in
                                    settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) }
-                               }, refresh: workoutLifecycle.refresh, finishClosed: finishClosed))
+                               }, refresh: workoutLifecycle.refresh, finishClosed: finishClosed,
+                               openTrain: { if showsTrain { openTrain() } }))
         .task { widgetPublisher.synchronize() }
         .onChange(of: xpForecast.holding, initial: true) { _, workouts in widgetPublisher.share(holding: workouts) }
         .onOpenURL { url in
@@ -730,6 +735,7 @@ struct PhoneRootScreen: View {
                     .environment(\.shellLayout, shellLayout)
             }
         }
+        .modifier(LevelsLostHost(skills: viewModel, mayPresent: canTellOfLevelsLost, layout: shellLayout, isPresented: $showsLevelsLost))
         // The diary celebration (nt-diary-celebration, DESIGN.md §2): never
         // covers the outcome sheet, the casket reveal, a random event, the
         // keyboard or a system sheet — the same top-level-panel gate the
@@ -950,7 +956,9 @@ struct PhoneRootScreen: View {
         .environment(\.signInHasEnded, settings.signInHasEnded)
         .modifier(workoutLifecycle)
         .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame,
-                                    openConnection: openConnection(to:saying:), mayAskForAlerts: hasShownSession))
+                                    openConnection: openConnection(to:saying:), mayAskForAlerts: hasShownSession,
+                                    asksAboutHealth: cardioStore.asksAboutHealth && settings.writeConfiguration != nil,
+                                    healthWasAsked: { await cardioStore.healthWasAsked() }))
         .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }
         // Not on the game itself: a player can sign in on the welcome before there is one.
         .onChange(of: settings.configurationVersion) {
@@ -1026,8 +1034,11 @@ struct PhoneRootScreen: View {
             })
             outcomeInbox.setSmallXPActive(scenePhase == .active)
             equipmentModel.onBarbellWriteFinished = { [weak bagStore] in await bagStore?.refresh() }
-            workoutCoordinator.onNewWorkouts = { [weak energyStore] _ in
+            workoutCoordinator.onNewWorkouts = { [weak energyStore, weak bagStore, weak equipmentModel] _ in
                 Task { await energyStore?.refresh() }
+                // A workout wears what was worn, and what broke is off the body.
+                Task { await bagStore?.refresh() }
+                Task { await equipmentModel?.refresh() }
             }
             xpForecast.follow(workoutCoordinator)
             xpForecast.onUpdate = { [weak liveWorkout] library in
@@ -1209,7 +1220,7 @@ struct PhoneRootScreen: View {
 
     private var canPresentRandomEvent: Bool {
         guard runsLiveRefreshes, allows(.visitor), randomEvents.currentEvent != nil, !presentsRandomEvent,
-              !widgetDefersRandomEvent else { return false }
+              !widgetDefersRandomEvent, OpeningMoment.visitor.mayComeUp(waiting: openingMomentsWaiting) else { return false }
         return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
             hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
                 || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
@@ -1263,7 +1274,13 @@ struct PhoneRootScreen: View {
     }
 
     private var canPresentDiaryCelebration: Bool {
-        allows(.diary) && canPresentDiaryCelebration(on: shell.openDestination)
+        allows(.diary) && OpeningMoment.diary.mayComeUp(waiting: openingMomentsWaiting)
+            && canPresentDiaryCelebration(on: shell.openDestination)
+    }
+
+    private var canTellOfLevelsLost: Bool {
+        allows(.levelsLost) && !showsLevelsLost && OpeningMoment.levelsLost.mayComeUp(waiting: openingMomentsWaiting)
+            && canPresentDiaryCelebration(on: shell.openDestination)
     }
 
     /// Only the page open now keeps a tapped diary notification waiting.
@@ -1283,12 +1300,19 @@ struct PhoneRootScreen: View {
             || outcomeInbox.banner != nil || UIApplication.shared.eventHasSystemPresentation
     }
 
-    /// Last night's Energy comes up over Home and nowhere else, after anything
-    /// that has more to say.
+    /// Last night's Energy comes up over Home and nowhere else.
     private var mayShowMorning: Bool {
         allows(.morning) && shell.openDestination == .home && !plansWeek && !firstRunHidesGame && resultsWaiting == nil
-            && !diaryCelebration.isPresenting && !presentsRandomEvent && randomEventReservation == nil
+            && !diaryCelebration.isPresenting && !presentsRandomEvent && randomEventReservation == nil && !showsLevelsLost
             && scenePhase == .active && !pageIsCovered
+    }
+
+    /// What is about to come up by itself, or has.
+    private var openingMomentsWaiting: Set<OpeningMoment> {
+        var waiting: Set<OpeningMoment> = []
+        if mayShowMorning, morningIsDue || energyStore.morning != nil { waiting.insert(.morning) }
+        if showsLevelsLost || viewModel.levelsLost != nil { waiting.insert(.levelsLost) }
+        return waiting
     }
 
     private var diaryCelebrationPresentationKey: String {
@@ -1591,12 +1615,16 @@ struct PhoneRootScreen: View {
     /// The iPhone's list for a day of the week has a button there too.
     private var planHasFoot: Bool { shell.openDestination == .home && place.plan.pickerDay != nil }
 
-    /// On iPad planning the week is a page of its own over Home, with its own name.
+    /// The week is being planned: on iPad a page of its own over Home, with its own name.
     private var plansWeek: Bool { shell.openDestination == .home && place.plan.isOpen }
 
     private func title(for destination: ShellDestination, in layout: ShellLayout) -> PhoneShellTitle? {
-        // On an iPhone the board gives only TRAIN's name another size.
-        guard layout.style == .pad else { return destination == .train ? PhoneShellTitle(text: WorkoutLogCopy.trainNow, size: 26) : nil }
+        // On an iPhone it is the first line of the list, as "ADD TO MONDAY 28" is of the week's (`ChooserHeader`).
+        guard layout.style == .pad else {
+            // That line has its own way back, and stands in the place of HOME.
+            if destination == .home, place.plan.pickerDay != nil { return PhoneShellTitle(text: "", isLeftOut: true) }
+            return destination == .train ? PhoneShellTitle(text: WorkoutLogCopy.trainNow, size: 22, colour: IronroadStyle.cream) : nil
+        }
         switch destination {
         case .home where place.plan.isOpen: return PhoneShellTitle(text: "PLAN YOUR WEEK")
         case .train:
@@ -1619,12 +1647,15 @@ struct PhoneRootScreen: View {
         }
     }
 
+    /// Only beside the routines. While a workout goes there is no other list.
+    private var offersNewRoutine: Bool { liveWorkout.canMakeRoutines && (place.train.list == .routines || liveWorkout.workout != nil) }
+
     /// What is wrong with the list, or else a new routine to put on it.
     @ViewBuilder
     private func trainTrailing(_ layout: ShellLayout) -> some View {
         if liveWorkout.homeProblem != nil {
             TrainProblemNotice(store: liveWorkout)
-        } else if layout.style == .phone, liveWorkout.canMakeRoutines {
+        } else if layout.style == .phone, offersNewRoutine {
             NewRoutineButton { place.train.makeRoutine(liveWorkout) }
         }
     }
@@ -1633,7 +1664,7 @@ struct PhoneRootScreen: View {
     private func titleAccessory(for destination: ShellDestination) -> some View {
         switch destination {
         case .train:
-            if !workoutIsInFront, !place.train.isPageOpenInTrain, !place.train.isEveryExerciseOpen, liveWorkout.canMakeRoutines {
+            if !workoutIsInFront, !place.train.isPageOpenInTrain, !place.train.isEveryExerciseOpen, offersNewRoutine {
                 NewRoutineButton { place.train.makeRoutine(liveWorkout) }
             }
         case .quests: PadChallengesSwitch(presentation: $challengesPresentation)
@@ -1812,6 +1843,7 @@ struct PhoneRootScreen: View {
             .alert(xpForecast.actionMessage ?? "", isPresented: Binding(
                 get: { xpForecast.actionMessage != nil }, set: { if !$0 { xpForecast.actionMessage = nil } }
             )) { Button("OK", role: .cancel) {} }
+            .modifier(FirstForecast(store: xpForecast, plan: place.plan, isPlanning: plansWeek))
             .id(settings.configurationVersion)
         case .skills:
             skillsPage(in: shellLayout)
@@ -1888,6 +1920,7 @@ struct PhoneRootScreen: View {
                 bagItems: bagStore.items, bagReady: bagStore.ready,
                 bagReadStartedAt: bagStore.lastSuccessfulReadStartedAt, bagIsLoading: bagStore.isLoading,
                 bagWorn: bagStore.worn, liftingXPMultiplier: bagStore.liftingXPMultiplier, skillGear: bagStore.skillGear,
+                gear: bagStore.gear,
                 // Rubbing a lamp or opening a clue casket changes the bag
                 // on the server.
                 onBagChanged: {
@@ -1908,6 +1941,12 @@ struct PhoneRootScreen: View {
                 // read follows, whatever the wear's outcome.
                 onWear: { itemID, slot in await changeKit(itemID, in: slot) },
                 onTakeOff: { slot in await changeKit(nil, in: slot) },
+                // The skills hold the Kinetics every other page shows.
+                onRepair: { itemID, price in
+                    let notice = await bagStore.repair(itemID, for: price)
+                    await viewModel.refresh()
+                    return notice
+                },
                 wearIsUpdating: bagStore.isUpdating,
                 mixingAvailable: bagStore.mixingAvailable,
                 mixNeedsRecovery: bagStore.needsMixRecovery,
@@ -1946,7 +1985,7 @@ struct PhoneRootScreen: View {
         case .wornEquipment:
             PhoneEquipmentScreen(
                 viewModel: equipmentModel, bagWorn: bagStore.worn, liftingXPMultiplier: bagStore.liftingXPMultiplier,
-                skillGear: bagStore.skillGear,
+                skillGear: bagStore.skillGear, gear: bagStore.gear,
                 bagIsUpdating: bagStore.isUpdating,
                 onTakeOff: { slot in await changeKit(nil, in: slot) },
                 onRefreshBag: { await bagStore.refresh() })

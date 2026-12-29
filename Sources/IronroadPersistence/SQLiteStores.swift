@@ -910,6 +910,13 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                     guard let skill = Skill(rawValue: row["skill"]) else { throw WorkoutScoring.Error.invalidProgression }
                     return (skill, row["xp"] as Double)
                 })
+                // Paid for by the replay above, so what breaks here still gave
+                // this workout all it had.
+                if kind == .earned, let scoringInput, committedXPBySkill.contains(where: { $0.key.isLifting && $0.value > 0 }) {
+                    let barbells = scoringInput.exercises.contains { !$0.modifiersBySkill.isEmpty } ? EquipmentItemID.allCases : []
+                    try wearGear((scoringInput.outfit?.worn.map(\.itemID) ?? []) + barbells.map { ItemID(rawValue: $0.rawValue) },
+                                 by: .workout, id: workoutID, at: committedAt, in: db, for: user)
+                }
             }
             // Deferred from the loop above: this workout's own historical
             // input now exists, so a settling activity's nested replay can

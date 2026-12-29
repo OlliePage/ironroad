@@ -24,10 +24,12 @@ struct FinishWorkoutScreen: View {
     @State private var questionHeight = AlreadyInLogQuestion.cardSize.height
     @Environment(\.workoutMoment) private var moment
     @Environment(\.openBodyWeight) private var openBodyWeight
+    @Environment(LiveRun.self) private var run: LiveRun?
 
     private var sizes: FinishSizes { isPad ? .pad : .phone }
     private var page: FinishPresentation {
-        FinishPresentation(finish: finish, saved: store.saved, isSaved: store.isSaved, hasWaited: hasWaited, device: DeviceWords.kind)
+        FinishPresentation(finish: finish, saved: store.saved, isSaved: store.isSaved, hasWaited: hasWaited, device: DeviceWords.kind,
+                           unsent: max(1, NotSentYetNotice.count(store, run)))
     }
     private var question: AlreadyInLogPayload? {
         if !isPutAway, case .alreadyInLog(let there)? = store.saved { there } else { nil }
@@ -259,7 +261,7 @@ struct FinishWorkoutScreen: View {
     @ViewBuilder
     private var asked: some View {
         if place.panel == .discard {
-            DiscardQuestion(count: finish.workout.setsDone, isCard: isPad, keep: { place.panel = nil }, discard: discard)
+            DiscardQuestion(count: finish.workout.setsDone, xp: page.total, isCard: isPad, keep: { place.panel = nil }, discard: discard)
         } else if let question {
             AlreadyInLogQuestion(there: question, now: store.now, isCard: isPad, answer: answer)
         }
@@ -381,8 +383,9 @@ struct DiscardQuestion: View {
         (self.isCard, self.isFlat, self.keep, self.discard) = (isCard, isFlat, keep, discard)
     }
 
-    init(count: Int, isCard: Bool, keep: @escaping () -> Void, discard: @escaping () -> Void) {
-        self.init(title: WorkoutLogCopy.discard(sets: count), detail: WorkoutLogCopy.cannotBeBroughtBack(count), keepWords: WorkoutLogCopy.keep(count),
+    /// - Parameter xp: what they would have paid, as it is written. Nil where nobody can say.
+    init(count: Int, xp: String?, isCard: Bool, keep: @escaping () -> Void, discard: @escaping () -> Void) {
+        self.init(title: WorkoutLogCopy.discard(sets: count), detail: WorkoutLogCopy.goes(count, xp: xp), keepWords: WorkoutLogCopy.keep(count),
                   isCard: isCard, keep: keep, discard: discard)
     }
 

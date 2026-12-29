@@ -117,7 +117,11 @@ struct PadHomeMonth: View {
                 }
                 Text(title).font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)
             }
-            if cell.actual == nil && cell.sessions.isEmpty {
+            if !cell.missed.isEmpty {
+                if cell.actual == nil { SectionLabel(title, colour: IronroadStyle.lagging, size: PadPanes.Size.caption) }
+                XPForecastMissedRows(titles: cell.missed, size: 21)
+            }
+            if cell.actual == nil && cell.sessions.isEmpty && cell.missed.isEmpty {
                 SectionLabel("Nothing planned", colour: IronroadStyle.muted, size: PadPanes.Size.caption)
                 HStack {
                     Text("Rest day · \(title)").font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
@@ -239,7 +243,7 @@ private struct PadHomeMonthCell: View {
     let cell: XPForecastMonthModel.Cell
     let isChosen: Bool
 
-    private var titles: [String] { cell.actual?.titles ?? cell.sessions.map(\.title) }
+    private var titles: [String] { cell.actual?.titles ?? cell.sessions.map(\.title) + cell.missed }
 
     private var isPlanned: Bool { cell.state != .done && !cell.sessions.isEmpty }
     private var fill: Color {
@@ -249,6 +253,7 @@ private struct PadHomeMonthCell: View {
     private var edge: Color {
         if isChosen { return PadPanes.outline }
         if cell.state == .done { return Color(hex: 0x2F7A4D) }
+        if cell.state == .missed { return XPForecastMissed.edge }
         return isPlanned ? PadHomeStone.brownEdge : cell.edge
     }
 
@@ -287,7 +292,7 @@ private struct PadHomeMonthCell: View {
                     }
                     Text(cell.sessions.isEmpty || cell.levels > 0 || cell.state == .done ? cell.tag : "?")
                         .font(IronroadStyle.gameFont(size: PadPanes.Size.caption))
-                        .foregroundStyle(cell.isToday && cell.topSkill == nil ? IronroadStyle.figure
+                        .foregroundStyle(cell.state == .missed ? IronroadStyle.lagging : cell.isToday && cell.topSkill == nil ? IronroadStyle.figure
                             : cell.tag.isEmpty ? IronroadStyle.muted : IronroadStyle.progress)
                 }
                 if let top = cell.topSkill {

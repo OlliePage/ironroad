@@ -538,7 +538,9 @@ stays on the player's own devices.
   notification history (`PhoneNotificationArchive.swift:21-22`), opened results
   (`PhoneOutcomeReceiptPersistence.swift:40-41`), unfinished mixes and lamps
   (`ItemMixIntentStorage.swift:9-10`, `PhoneLampSpendBook.swift:18-19`) and the settings, which hold the
-  last 20 Energy changes.
+  last 20 Energy changes. Since 29 December 2026 also a copy of each finished workout that has not been sent
+  (`LiveWorkoutFiles`, `Train/ToSend`), so that a new iPhone can send it: its sets, times, distance, pace and watts,
+  with no heart rate, no route and no weight. It goes once the server has the workout.
 
 ## Who receives it
 

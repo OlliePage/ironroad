@@ -1,5 +1,6 @@
 import Foundation
 import IronroadCore
+import SwiftUI
 import Testing
 
 @testable import Ironroad
@@ -11,8 +12,8 @@ struct WorkoutPourScreenTests {
     private struct Gone: Error {}
     private static let six = Date(timeIntervalSince1970: 1_798_394_400)
 
-    private func summary(hasDistance: Bool = false) -> WorkoutFinishSummary {
-        WorkoutFinishSummary(workoutID: "ironroad-push-a", title: "Push A", minutes: 52, sets: 16, lastXP: 11_571, setsBeaten: 0,
+    private func summary(hasDistance: Bool = false, lastXP: Double = 11_571) -> WorkoutFinishSummary {
+        WorkoutFinishSummary(workoutID: "ironroad-push-a", title: "Push A", minutes: 52, sets: 16, lastXP: lastXP, setsBeaten: 0,
                              skills: [.chest, .triceps, .shoulders], hasDistance: hasDistance)
     }
 
@@ -82,6 +83,26 @@ struct WorkoutPourScreenTests {
         await model.load { TrainLogBoards.pushA }
         #expect(model.tiles == [.record(name: "Bench Press", kind: .oneRepMax, figure: 104, weightKilograms: 80), .kinetics(3)])
         #expect(model.caption == "XP, 879 more than last time")
+        let result = TrainLogBoards.pushAResult(hasChest: true)
+        #expect(WorkoutPourModel(outcome: result, summary: summary(lastXP: 13_021), pours: false).caption == "XP, 571 less than last time")
+        #expect(WorkoutPourModel(outcome: result, summary: summary(lastXP: 12_450), pours: false).caption == "XP, the same as last time")
+    }
+
+    @Test("Eight sets that fell short, of the longest name there is, run down beside the chest and lose nothing")
+    func aLongListRunsDown() throws {
+        func set(_ kilograms: Double, _ repetitions: Int) -> LoggedSet { LoggedSet(kind: "normal", weightKilograms: kilograms, repetitions: repetitions) }
+        func size(_ sets: Int, width: CGFloat) -> CGSize {
+            let name = "Single Leg Standing Calf Raise (Dumbbell)"
+            let group = FinishRecordGroup(id: 0, name: name, worse: (0..<sets).map {
+                .init(exerciseIndex: 0, title: name, number: $0 + 1, kind: .weighted, now: set(102.5, 12), last: set(107.5, 12))
+            }, leftOut: .init(templateID: "calf", title: name, done: sets, planned: sets + 2))
+            return UIHostingController(rootView: FinishRecordList(groups: [group], sizes: .phone))
+                .sizeThatFits(in: CGSize(width: width, height: 10_000))
+        }
+        // 233 points are left of an iPhone's page beside the chest. In half of that each pair of figures has a line of its own.
+        let one = size(1, width: 233), eight = size(8, width: 233), narrow = size(8, width: 150)
+        #expect(eight.width <= 233 && narrow.width <= 150)
+        #expect(eight.height >= one.height + 7 * 14 && narrow.height > eight.height + 7 * 14)
     }
 
     @Test("A run inside the workout is read first, and is in the total only at the end")

@@ -1,0 +1,41 @@
+{
+ "board": "c5e0807e8b2f097d7caa3e0df148a552bcd2c948b9f1763a3451890fabbbb71c",
+ "source": "5f5104d6cd114b397f3ee200a548f734cf7ba5252c964dc5bb2b54c99908d685",
+ "photo": "b7604fb4cb0baf05fdbadd0d27c514e5d4a15711a4c01dd1e4ad9131525429b1",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of slice 22",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "coins-on-the-route": {
+   "verdict": "match",
+   "note": "Picture: gold straight above you, silver below and bronze below silver, each a coin at its place on the road.",
+   "asked": "Each medal is its coin, 22 to 23 across, at its true place on the route. One that would touch you steps straight up when it is in front of you and straight down when it is behind: here gold above you, silver below and bronze below silver."
+  },
+  "none-hidden": {
+   "verdict": "match",
+   "note": "Picture: no coin is behind you or over another. Test: onNoRoadIsACoinHidden, for every road.",
+   "asked": "Whichever way the road runs, no coin is wholly behind you or right over another. One that is clear of you and of the others stands exactly on the road."
+  },
+  "you-on-top": {
+   "verdict": "match",
+   "note": "Picture: the gold square on top of the coins, with \"5:35 /km −3 m\" beside it, whole, the gap in amber.",
+   "asked": "You are the gold square, on top of the coins, and the nearest coin lies on top of those further off. The badge \"5:35 /km −3 m\" is beside you, whole, with the gap in amber."
+  },
+  "ghost-is-a-medal": {
+   "verdict": "match",
+   "note": "Test: whoeverHoldsAMedalIsItsCoinAndNoSecondMark (InkedMapViewTests). This board's ghost holds none.",
+   "asked": "A ghost that is also a medal is its coin and has no pale dot of its own."
+  },
+  "held": {
+   "verdict": "match",
+   "note": "Code: held with medals the map goes from 78 to 2 under the top in 0.3 s and nothing scrolls; without them it stays (TrainRunRace.isRaised). Not photographed on the map; MedalPause has the same page on the road.",
+   "asked": "Held, the map slides up by 76 in 0.3 seconds, and the strip, the figures, the ghost's controls, the three switches and the two buttons are all in sight without scrolling. Without medals the map stays where it is."
+  },
+  "strip-agrees": {
+   "verdict": "match",
+   "note": "Test: \"At every ten metres the road, the tabs, the strip, the figures and the chart agree about who is in front\" (MedalGhostsTests).",
+   "asked": "The map, the strip, the numbers and the chart give the same metres at the same moment."
+  }
+ }
+}

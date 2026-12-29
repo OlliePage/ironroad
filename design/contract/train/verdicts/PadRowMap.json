@@ -1,0 +1,41 @@
+{
+ "board": "099806f386244b6c12449a5b3d61f683c44163cb9e0893a496c14fcfd00ce09a",
+ "source": "f35b91706e7bccd780212365b52e85a62a2528215e65b449fe05993cf6731c48",
+ "photo": "186d887b019c6f87e9474beb5efaf36b5207d6bf6c1fabc9a26400c5aa491c12",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of slice 16",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "matches-run-map": {
+   "verdict": "differs",
+   "note": "Picture: the page, the column's order, the corner square and the bar along the foot are PadRunMap's, but the five zone bars are 28 high for 84. Mended after this photograph (47f494dd9).",
+   "asked": "Page, column, corner square and foot bar match PadRunMap, including \"square-keeps-place\", \"column-order\" and \"heart-and-zones\"."
+  },
+  "course-stays-on-water": {
+   "verdict": "match",
+   "note": "Picture: red dashes for what is rowed and brown for the rest, all on the lake. Test: waterCourseStaysOnWater.",
+   "asked": "The course is a dashed line on the lake. What you have rowed is red dashes and the rest brown dashes, and no part of it crosses land."
+  },
+  "road-left-plain": {
+   "verdict": "match",
+   "note": "Picture: the road round the lake has no red.",
+   "asked": "The road round the lake is drawn but has no red ink on it."
+  },
+  "level-on-shore": {
+   "verdict": "match",
+   "note": "Picture: a brown mountain by the shore with an open flag, \"Back\" and 57.",
+   "asked": "The next level is a mountain by the shore with its flag, \"Back\" and 57 in the map's lettering, brown until reached and red after."
+  },
+  "river-in-corner": {
+   "verdict": "match",
+   "note": "Picture: both boats are in the square. Code: they go by their own metres, a third of a stroke apart, so 600 ms on both are at another part of it.",
+   "asked": "The corner square shows both boats. Photograph it at 0 and 600 ms: both rowers are at a different part of the stroke."
+  },
+  "rowing-words": {
+   "verdict": "match",
+   "note": "Picture: 3,483 m, 15:53 and 2:02.",
+   "asked": "The column reads 3,483 m, Time 15:53 and Pace 2:02."
+  }
+ }
+}

@@ -1,0 +1,61 @@
+{
+ "board": "698952e2c1f50427ea106bcc0cb37e6ebb49802056716bf3376b5f4a8eb29f48",
+ "source": "e7f20d3cc5cb91c2e8e8a9217fdf8f44eb858220c706466f1b071de791681042",
+ "photo": "48a32d5f657bf8fb1110b034c9d906928ceefab7aad87a87ed55788e60ccb8f9",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of slice 16",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "parchment": {
+   "verdict": "match",
+   "note": "Picture: a tea-stained sheet drawn in brown ink, with mountains, trees, a lake and bridges, the full width. It is the app's own drawn country and not the board's.",
+   "asked": "The map is an old tea-stained sheet of parchment, drawn by hand in brown ink with mountains, trees, a lake and bridges, across the full width and about 318 high. It is not a street map, flat colour or blank paper."
+  },
+  "road-is-route": {
+   "verdict": "match",
+   "note": "Picture: the route is the drawn road itself, over the bridges. No line cuts across country.",
+   "asked": "The route is the drawn road itself, winding round the hills and over the bridges. No line cuts across country or floats above the drawing."
+  },
+  "red-ink": {
+   "verdict": "match",
+   "note": "Picture: red inside the road's own width, behind the trees and between the rails; the rest of the road is pale.",
+   "asked": "The part already run is soaked in red inside the road's own width, and passes behind the trees and between the bridge rails. The rest of the road stays pale."
+  },
+  "levels-are-hills": {
+   "verdict": "match",
+   "note": "Picture: \"Calves 48\" on red rock with a red flag, \"Endurance 62\" on brown rock with an open flag. The mountains are smaller than drawn, so the letters stand under them.",
+   "asked": "Each level is one of the map's own mountains, lettered in the map's hand: \"Calves 48\" on red rock with a red flag because it is reached, \"Endurance 62\" on brown rock with an open flag because it is waiting. They are not round icons."
+  },
+  "you-and-ghost": {
+   "verdict": "match",
+   "note": "Picture: the gold square on the road with \"Last time +14 m\" beside it, whole. The ghost is beneath it at this gap. Code: a pale dot with a dark rim, on the same road.",
+   "asked": "You are a gold square about 18 across, on the road. The ghost is a pale round dot about 14 across with a dark rim, on the same road and beneath your square: hidden by it at +14 m, clear of it at +300 m, and the badge \"Last time +14 m\" is beside you, fully on the screen."
+  },
+  "start-and-km": {
+   "verdict": "match",
+   "note": "Picture: a red flag at the start and small pale dots along the road.",
+   "asked": "A red flag marks the start and small pale dots mark each kilometre along the road."
+  },
+  "switch-three": {
+   "verdict": "match",
+   "note": "Picture: road, map and \"12\" at the top right, the map filled brown. Code: one switch for all three views, in the same place.",
+   "asked": "The switch at the top right has three parts, road, map and \"12\", on all three views, with the map filled brown here. It is in the same place on each."
+  },
+  "ink-moves": {
+   "verdict": "match",
+   "note": "Code: the ink is cut at your own metres and only ever removed from the pale road, and the map behind is painted once (InkedMapLayoutTests: growingOnlyRemoves; InkedMapPainterTests: aPageIsMadeOnce). Not filmed.",
+   "asked": "Speed the run up and photograph at 0, 1, 2 and 3 seconds. The gold square follows the bends of the road, the red ink grows with it, and the map behind stays still."
+  },
+  "chart-short": {
+   "verdict": "match",
+   "note": "Picture: the chart is under the figures, shorter, with no caption, and clear of the buttons.",
+   "asked": "The chart is still under the figures but shorter, about 104 high, and has no caption. It does not touch the buttons."
+  },
+  "rest-as-run": {
+   "verdict": "match",
+   "note": "Picture: all below the map is Run's, moved down.",
+   "asked": "Everything below the map matches Run: xp-line, strip, distance, heart, figures and the two buttons, moved down to make room."
+  }
+ }
+}

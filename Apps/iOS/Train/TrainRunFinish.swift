@@ -65,7 +65,8 @@ struct RunFinishSizes {
     }
 }
 
-/// The end of a run: the runner comes in and stops, what the run was, Save, and
+/// The end of a run: the runner comes in and stops, what the run was, Save, the
+/// winner of the race if the ghost was there first or has been beaten back, and
 /// then its XP pours into each skill, the Kinetics are forged, and the chest.
 struct TrainRunFinish: View {
     let reading: RunReading
@@ -76,6 +77,12 @@ struct TrainRunFinish: View {
     let win: MedalWin?
     let owesClimb: Bool
     let climbStarted: () -> Void
+    /// How its race ended. The winner's page comes before everything else, and only once.
+    var race: RaceFinish?
+    var owesRace = false
+    var raceSeen: () -> Void = {}
+    /// RACE IT AGAIN: the next one is against this ghost.
+    var raceAgain: (RaceResult) -> Void = { _ in }
     let isPad: Bool
     let services: WorkoutPourServices
     let actions: RunActions
@@ -87,6 +94,10 @@ struct TrainRunFinish: View {
 
     @State private var pour: WorkoutPourModel?
     @State private var isClimbing = false
+    /// The winner's page, as it was when it came up.
+    @State private var party: RaceFinish.Page?
+    /// Leaving goes on to the same race again.
+    @State private var racesAgain = false
     @State private var pictureFrame = CGRect.zero
     @State private var figuresFoot: CGFloat = 0
     @State private var hasForged = false
@@ -123,12 +134,21 @@ struct TrainRunFinish: View {
                 // An iPad's pages are measured from the edges of its window, as its boards are.
                 .ignoresSafeArea(edges: isPad ? .all : [])
                 // Over either way to stand, so that turning an iPad does not begin it again.
-                if let win, let kind = MedalKind(reading.body.activity, isIndoor: reading.body.isIndoor) {
+                // Under the winner's page it would play to nobody.
+                if let win, party == nil, let kind = MedalKind(reading.body.activity, isIndoor: reading.body.isIndoor) {
                     MedalClimbView(climb: MedalClimb(win: win), kind: kind, picture: pictureFrame, figuresFoot: figuresFoot,
                                    isOver: !isClimbing && (!owesClimb || pour != nil)) { isClimbing = false }
                 }
             }
             if isForging { forge.transition(.opacity) }
+            if let party {
+                GhostPartyPage(page: party, isPad: isPad, again: {
+                    raceAgain(party.end.result)
+                    racesAgain = true
+                    leaveParty()
+                }, goOn: leaveParty)
+                .transition(.opacity)
+            }
         }
         // The keyboard comes over the buttons, and nothing jumps out of its way.
         .ignoresSafeArea(.keyboard)
@@ -142,11 +162,13 @@ struct TrainRunFinish: View {
             pour?.chest?.leave()
         }
         .onChange(of: scenePhase) { _, phase in if phase != .active { pour?.chest?.leave() } }
+        .onChange(of: saved, initial: true) { _, _ in begin() }
         .onChange(of: win, initial: true) { _, _ in begin() }
         .onChange(of: result?.outcome.id, initial: true) { _, _ in begin() }
         // Asked here, and not by the climb itself: it goes on with the page as it
         // was when it began, which still owed a climb and knew of no XP.
         .onChange(of: isClimbing) { _, climbs in if !climbs { begin() } }
+        .onChange(of: party == nil) { _, isOver in if isOver { begin() } }
         // The forge's pictures take a moment to make. By the time it opens they are there.
         .task(id: result?.outcome.id) {
             guard result?.outcome.kinetics != nil else { return }
@@ -155,10 +177,17 @@ struct TrainRunFinish: View {
         .containerIdentifier("train.run.done")
     }
 
-    /// A medal's climb first, and the XP as it ends. With no medal, or with one
+    /// Whoever won the race has it first, for as long as the player looks.
+    private func leaveParty() { withAnimation(.easeOut(duration: 0.25)) { party = nil } }
+
+    /// The race, a medal's climb, and the XP as that ends. With no medal, or with one
     /// heard of once the XP has begun, the XP waits for nothing.
     private func begin() {
-        guard pour == nil, !isClimbing else { return }
+        guard pour == nil, !isClimbing, party == nil else { return }
+        if owesRace, saved != .no, let page = race?.page {
+            party = page
+            return raceSeen()
+        }
         if win != nil, owesClimb {
             isClimbing = true
             return climbStarted()
@@ -256,6 +285,13 @@ struct TrainRunFinish: View {
                     .containerIdentifier("train.run.fact")
                 }
             }
+            if let stopped = page.stopped, race?.tellsStop != true {
+                IronroadStyle.wordsText(RunCopy.stopped(stopped), size: sizes.caption)
+                    .font(IronroadStyle.gameFont(size: sizes.caption))
+                    .foregroundStyle(TrainPalette.rest)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("train.run.stopped")
+            }
             if let both = page.bothTimes {
                 IronroadStyle.wordsText(both, size: sizes.both)
                     .font(IronroadStyle.gameFont(size: sizes.both))
@@ -269,6 +305,21 @@ struct TrainRunFinish: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("train.run.left-going")
                 beside(.minutes, RunCopy.howLongWasIt, sizes)
+            }
+            if let race, !race.race.isEmpty {
+                IronroadStyle.wordsText(race.race.joined(separator: " "), size: sizes.both)
+                    .font(IronroadStyle.gameFont(size: sizes.both))
+                    .foregroundStyle(race.isLost ? TrainPalette.rest : TrainPalette.good)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("train.run.who-won")
+            }
+            // Saved with no medal. One that has a medal is told by its climb.
+            if saved != .no, win == nil, let place = race?.place, !place.isEmpty {
+                IronroadStyle.wordsText(place.joined(separator: " "), size: sizes.both)
+                    .font(IronroadStyle.gameFont(size: sizes.both))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("train.run.place")
             }
             if page.asksHowFar, page.asksWatts {
                 HStack(alignment: .top, spacing: 12) {
@@ -407,6 +458,13 @@ struct TrainRunFinish: View {
                 ScrollView {
                     skills(frame, sizes).padding(.horizontal, sizes.side)
                         .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(Self.space)).minY }) { skillsTop = $0 }
+                    if let frame, let pour {
+                        BrokenGearPanel(items: pour.outcome.brokenGear, picture: isPad ? 80 : 64, size: isPad ? 26 : 22)
+                            .padding(.horizontal, sizes.side)
+                            .padding(.top, 12)
+                            .opacity(frame.isFinished ? 1 : 0)
+                            .animation(moment == nil ? .easeOut(duration: 0.25) : nil, value: frame.isFinished)
+                    }
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
@@ -444,7 +502,7 @@ struct TrainRunFinish: View {
             }, including: isTyping || pour.map { !$0.isOver } == true ? .all : .subviews)
             .onChange(of: frame?.isFinished, initial: true) { _, isFinished in if isFinished == true { poured() } }
             .onChange(of: frame?.banner, initial: true) { _, banner in
-                if let banner, pour?.celebrates(banner) == true { feedback.celebrate(.forLevel(banner.finalLevel)) }
+                if let banner, pour?.celebrates(banner) == true { feedback.celebrate(banner.isRegained ? .small : .forLevel(banner.finalLevel)) }
             }
             .onChange(of: frame?.pet, initial: true) { _, pet in if pet != nil { celebratePets() } }
         }
@@ -484,7 +542,7 @@ struct TrainRunFinish: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, page.bothTimes == nil && !page.asksHowFar && page.leftGoing == nil || sizes.totalTop > 40 ? sizes.totalTop : sizes.totalTop / 2)
+        .padding(.top, page.bothTimes == nil && page.stopped == nil && !page.asksHowFar && page.leftGoing == nil || sizes.totalTop > 40 ? sizes.totalTop : sizes.totalTop / 2)
         .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(Self.space)).maxY }) { totalFoot = $0 }
     }
 
@@ -591,7 +649,7 @@ struct TrainRunFinish: View {
                 IronroadStyle.wordsText(note, size: sizes.caption).font(IronroadStyle.gameFont(size: sizes.caption)).foregroundStyle(IronroadStyle.muted)
                     .accessibilityIdentifier("train.finish.note")
             }
-            Button(WorkoutLogCopy.done, action: actions.leave)
+            Button(racesAgain ? GhostWords.raceAgain : WorkoutLogCopy.done, action: actions.leave)
                 .buttonStyle(TrainStartButtonStyle(height: sizes.button, text: sizes.saveText))
                 .padding(.top, 8)
                 .accessibilityIdentifier("train.finish.done")
@@ -601,7 +659,7 @@ struct TrainRunFinish: View {
     }
 
     private func ending(_ sizes: RunFinishSizes) -> some View {
-        Button(forges ? RunCopy.forge : hasChest ? WorkoutLogCopy.openTheChest : WorkoutLogCopy.done) {
+        Button(forges ? RunCopy.forge : hasChest ? WorkoutLogCopy.openTheChest : racesAgain ? GhostWords.raceAgain : WorkoutLogCopy.done) {
             if forges {
                 withAnimation(.easeOut(duration: 0.25)) { isForging = true }
             } else if hasChest {
@@ -691,7 +749,7 @@ struct TrainRunFinish: View {
         FinishSheet(isOpen: isDiscarding || asked != nil, width: isPad ? 520 : nil,
                     putAway: { if isDiscarding { isDiscarding = false } else { actions.leave() } }) {
             if isDiscarding {
-                DiscardQuestion(title: RunCopy.discard(reading.body.activity), detail: WorkoutLogCopy.cannotBeBroughtBack(1),
+                DiscardQuestion(title: RunCopy.discard(reading.body.activity), detail: WorkoutLogCopy.goes(1, xp: page.total),
                                 keepWords: RunCopy.keepIt, isCard: false, isFlat: true, keep: { isDiscarding = false }, discard: {
                                     isDiscarding = false
                                     actions.discard()

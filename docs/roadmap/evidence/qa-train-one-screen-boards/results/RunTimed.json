@@ -1,0 +1,10 @@
+{
+  "clock": {
+    "verdict": "differs",
+    "note": "The line's words were corrected to its picture on 29 December 2026: \"of 15 min\" stands beside the clock's foot. The app has not changed. To be judged afresh."
+  },
+  "time-up": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. It rings once when the planned seconds are up and the clock goes on (LiveRun.timeIsUp). To be heard in the running app."
+  }
+}

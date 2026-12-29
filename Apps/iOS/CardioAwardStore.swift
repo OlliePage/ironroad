@@ -106,6 +106,10 @@ final class CardioAwardStore: ObservableObject {
     /// refresh skills and the Adventure Log exactly as it does after an
     /// Energy finalisation.
     @Published private(set) var awardRevision = 0
+    /// Nothing here says what this player lets Apple Health count: the app was
+    /// put back, or this is another iPhone. All four switches are off then, and
+    /// outings, sittings, nights and weigh-ins would go uncounted in silence.
+    @Published private(set) var asksAboutHealth = false
 
     private let settings: ConnectionSettings
     private let persistence: CardioAwardPersistence
@@ -368,6 +372,19 @@ final class CardioAwardStore: ObservableObject {
                 errorMessage = "Health workouts were disabled, but the local setting couldn't be saved."
             }
         }
+    }
+
+    /// The player has seen what Apple Health can count, whatever they chose.
+    /// False when that could not be written down.
+    func healthWasAsked() async -> Bool {
+        guard permitsWork else { return false }
+        await acquireOperation()
+        defer { releaseOperation() }
+        guard permitsWork, await switchScopeIfNeeded() else { return false }
+        var candidate = document
+        candidate.healthIsUnasked = nil
+        do { try await commitIfChanged(candidate) } catch { return false }
+        return true
     }
 
     /// A maximum heart rate set by hand, or nil to return to Health's
@@ -1100,6 +1117,12 @@ final class CardioAwardStore: ObservableObject {
 
     // MARK: - Scope, commits and publication
 
+    private func freshDocument(for scope: String) -> CardioAwardLocalDocument {
+        var fresh = CardioAwardLocalDocument(activationAt: now())
+        if scope != RecoveryEnergyScopeIdentity.unconfigured { fresh.healthIsUnasked = true }
+        return fresh
+    }
+
     private func switchScopeIfNeeded(force: Bool = false) async -> Bool {
         guard permitsWork else { return false }
         let scope = currentScope
@@ -1116,12 +1139,12 @@ final class CardioAwardStore: ObservableObject {
                 document = stored
                 errorMessage = nil
             case .missing:
-                let replacement = CardioAwardLocalDocument(activationAt: now())
+                let replacement = freshDocument(for: scope)
                 try await persistence.save(replacement, scope: scope)
                 document = replacement
                 errorMessage = nil
             case .quarantined:
-                let replacement = CardioAwardLocalDocument(activationAt: now())
+                let replacement = freshDocument(for: scope)
                 try await persistence.save(replacement, scope: scope)
                 document = replacement
                 errorMessage = "Health workout records restarted because their saved data couldn't be read. The invalid file was preserved; XP already recorded by the server is unchanged."
@@ -1204,6 +1227,7 @@ final class CardioAwardStore: ObservableObject {
         restingHeartRate = document.restingHeartRate
         restingHeartRateSource = document.restingHeartRateSource
         settings.publishHeartReference(.init(maximum: maximumHeartRate, resting: restingHeartRate))
+        asksAboutHealth = document.healthIsUnasked == true && healthKit.isHealthDataAvailable
     }
 
     private static func resolvedState(

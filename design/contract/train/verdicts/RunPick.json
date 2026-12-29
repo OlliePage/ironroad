@@ -33,9 +33,9 @@
    "asked": "The third row is the best at the distance set: 'Your best 6 km', 23 July, 5:33. When no run belongs to that distance it is the nearest that has one, under its true name. (The picture is older; changed on 28 December 2026.)"
   },
   "row-shape": {
-   "verdict": "match",
-   "note": "Measured: six rows 370 by 58 with 8 between, all alike; the name, a smaller muted line, the pace at the right, nothing cut. The figure fills the height of its row.",
-   "asked": "Every row is the same size, about 370 by 58 with 8 between (70 in the picture; changed on 28 December 2026 to leave room for medals): a drawn figure at the left, the name in 25-point letters with a smaller muted line beneath it, and the pace in 32-point letters at the right. No name is cut off."
+   "verdict": "differs",
+   "note": "Picture: six rows of 370 by 58, all alike, with no name cut off, but 8 apart. Mended after this photograph (36613ef49), as RidePick of d91b908ca shows: the rows 4 apart, the time at the end of the heading's line, and the medals whole over START.",
+   "asked": "Every row is the same size, about 370 by 58 with 4 between (70 in the picture; changed on 28 December 2026 to leave room for medals): a drawn figure at the left, the name in 25-point letters with a smaller muted line beneath it, and the pace in 32-point letters at the right. No name is cut off."
   },
   "one-chosen": {
    "verdict": "match",

@@ -210,7 +210,7 @@ struct PhoneSkillDetailScreen: View {
     private var progressBlock: some View {
         if let nextLevel = snapshot.nextLevelText {
             VStack(alignment: .leading, spacing: 4) {
-                SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying, height: 6, showsTrack: true)
+                SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying, height: 6)
                 Text(nextLevel)
                     .font(.system(size: 11, weight: .heavy))
                     .foregroundStyle(IronroadStyle.header)

@@ -356,6 +356,19 @@ struct RunPresentationTests {
         #expect(page.figures.map(\.caption) == ["km", "Time", "Pace /km"])
     }
 
+    @Test("One that ended before its target says where it stopped, and one that got there or had none does not")
+    func stoppedShort() {
+        func says(_ body: RunBody) -> String? {
+            RunFinish(.init(body: body, now: at(9_000), signal: .good)).stopped.map(RunCopy.stopped)
+        }
+        #expect(says(run(metres: 3_204, seconds: 1_100)) == "Stopped at 3.20 of 6 km")
+        #expect(says(run(.rowing, isIndoor: true, planned: 2_000, metres: 1_640, seconds: 400)) == "Stopped at 1,640 of 2,000 m")
+        #expect(says(run(metres: 6_000, seconds: 2_008)) == nil && says(run(planned: nil, metres: 900, seconds: 300)) == nil)
+        // Nobody has said yet how far this one was.
+        #expect(says(run(isIndoor: true, planned: 3_000, metres: nil, seconds: 0)) == nil)
+        #expect(StoppedShort(.running, target: .seconds(1_800), metres: 3_204, activeSeconds: 1_100).map(RunCopy.stopped) == "Stopped at 18:20 of 30:00")
+    }
+
     @Test("After a pause both times are given, and Last time goes by the race's")
     func finishAfterAPause() {
         var body = run(metres: 6_000, seconds: 2_028)
@@ -544,6 +557,13 @@ struct RunPresentationTests {
         let after = try #require(KineticCard(receipt, isForged: true))
         #expect(after.title == "Next Kinetic" && after.words == "3,328 / 4,000 XP" && !after.hasForged)
         #expect(KineticCard(receipt, isForged: false)?.words == "900 / 4,000 XP")
+    }
+
+    @Test("What is carried agrees with the XP above it, and is never a whole Kinetic that was not made",
+          arguments: [(465.6, "466", "466 / 4,000 XP"), (465.4, "465", "465 / 4,000 XP"), (3_999.7, "4,000", "3,999 / 4,000 XP")])
+    func carriedAsTheTotal(xp: Double, total: String, words: String) throws {
+        let receipt = try Kinetics.forge(xp: xp, bankedUnits: 0), card = try #require(KineticCard(receipt, isForged: true))
+        #expect(XPFormat.whole(xp) == total && card.words == words && !card.hasForged)
     }
 
     @Test("No receipt gives no card")

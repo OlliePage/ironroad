@@ -5,6 +5,8 @@ public enum EquipmentSlotUpdateResult: Sendable, Equatable {
     case updated(EquipmentStatePayload)
     case itemNotOwned
     case slotMismatch
+    /// It has worn to 0 and has to be repaired first (`GearWear`).
+    case broken
 }
 
 /// `discard` is world state, not a soft delete: the row survives with

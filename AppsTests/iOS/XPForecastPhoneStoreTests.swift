@@ -372,7 +372,7 @@ struct XPForecastPhoneStorePastSessionTests {
         await subject.loadLibrary(for: fixedNow, refresh: false)
         #expect(subject.chooser(for: fixedNow).takesLifts)
         func choose(_ id: String) async {
-            plan.pick(for: fixedNow)
+            plan.pick(for: fixedNow, in: subject)
             plan.isEveryExerciseOpen = true
             await plan.choose(TrainExerciseListing(id: id, title: id, entryKind: .weighted, mainSkills: [], otherSkills: []), for: fixedNow, in: subject)
         }
@@ -1172,7 +1172,7 @@ struct XPForecastPhoneStoreRereadTests {
 @Suite("XP forecast phone store: the iPad's page")
 @MainActor
 struct XPForecastPadPlanTests {
-    @Test("The first Save waits for what is still being added, which its forecast would play over; no later one does")
+    @Test("The first forecast waits for what is still being added, which it would play over; no later way out does")
     func firstSaveWaits() async throws {
         let server = DrivenServer(), subject = store(server), plan = PlanPlace()
         await subject.refreshWeek()
@@ -1180,24 +1180,42 @@ struct XPForecastPadPlanTests {
         await server.hold(.save)
         let adding = Task { await plan.save(.adding(routineIDs: ["push"], pastSessionIDs: []), to: fixedNow, in: subject) }
         try await server.waitUntilHeld(.save)
-        #expect(!plan.canSave(in: subject))
+        #expect(!plan.canPlayForecast(in: subject))
         subject.hasSeenReveal = true
-        #expect(plan.canSave(in: subject))
+        #expect(plan.canPlayForecast(in: subject))
         subject.hasSeenReveal = false
         await server.letGo(.save)
         #expect(await adding.value)
-        #expect(plan.canSave(in: subject))
+        #expect(plan.canPlayForecast(in: subject))
     }
 
     @Test("What the iPhone's list could not add is told though the window was made wide meanwhile, and a search on iPad stays")
     func refusedOnceWide() {
         let subject = store(DrivenServer()), plan = PlanPlace()
         _ = plan.arriveOnPhone(on: nil, hasPicked: false)
-        plan.pick(for: fixedNow)
+        plan.pick(for: fixedNow, in: subject)
         plan.search = "legs"
         _ = plan.arriveOnPad(scope: nil)
         plan.closePicker(notAdded: "Nothing was added.", in: subject)
         #expect(subject.actionMessage == "Nothing was added." && plan.search == "legs")
+    }
+
+    @Test("What was ticked and not added is not ticked when the iPhone's list opens again, whichever way it was left")
+    func nothingTickedAtFirst() {
+        let subject = store(DrivenServer()), plan = PlanPlace()
+        plan.open(on: fixedNow)
+        _ = plan.arriveOnPhone(on: nil, hasPicked: false)
+        plan.pick(for: fixedNow, in: subject)
+        subject.pickedRoutineIDs = ["push"]
+        // By its arrow, and then with the whole week left from the list.
+        plan.closePicker(notAdded: nil, in: subject)
+        #expect(!subject.hasPicked)
+        plan.pick(for: fixedNow, in: subject)
+        subject.pickedPastSessionIDs = ["swim"]
+        plan.close()
+        plan.open(on: fixedNow)
+        plan.pick(for: fixedNow.addingTimeInterval(86_400), in: subject)
+        #expect(!subject.hasPicked && plan.pickerDay != nil)
     }
 
     @Test("What the iPad's page could not add is told though the window was made narrow meanwhile, and the ticks stay")
@@ -1239,7 +1257,7 @@ struct XPForecastPadPlanTests {
         #expect(await adding.value)
     }
 
-    @Test("The first forecast is for an account that has never planned, until its first Save here")
+    @Test("The first forecast is for an account that has never planned, until it has played here")
     func revealOnASecondDevice() async throws {
         let server = DrivenServer(), defaults = freshDefaults()
         await server.startWithNoPlan()
@@ -1252,14 +1270,41 @@ struct XPForecastPadPlanTests {
         await first.showWeek(offset: 1)
         await server.letGo(.save)
         #expect(await adding.value == nil)
-        #expect(first.showsRevealOnSave)
+        #expect(first.showsFirstForecast)
         // The app is opened again before anything was saved.
         let again = store(server, defaults: defaults)
         await again.refreshWeek()
-        #expect(again.showsRevealOnSave)
+        #expect(again.showsFirstForecast)
         let second = store(server)
         await second.refreshWeek()
-        #expect(!second.plans.isEmpty && !second.showsRevealOnSave)
+        #expect(!second.plans.isEmpty && !second.showsFirstForecast)
+    }
+
+    @Test("The first forecast is owed whichever way the week is left, once what was on its way is in it, and plays once")
+    func forecastAfterLeaving() async throws {
+        let server = DrivenServer(), subject = store(server, defaults: freshDefaults()), plan = PlanPlace()
+        await server.startWithNoPlan()
+        await subject.refreshWeek()
+        plan.open(on: fixedNow)
+        await server.hold(.save)
+        let adding = Task { await subject.add(routineIDs: ["push"], pastSessionIDs: [], to: fixedNow) }
+        try await server.waitUntilHeld(.save)
+        // By a swipe or by Back, which close it. Another tab leaves it open behind.
+        plan.close()
+        plan.weekIsInFront(false, in: subject)
+        #expect(!plan.isForecastDue(in: subject))
+        await server.letGo(.save)
+        #expect(await adding.value == nil)
+        #expect(plan.isForecastDue(in: subject))
+        plan.playForecast()
+        #expect(plan.showsReveal && !plan.isForecastDue(in: subject))
+        // Gone back to before it could play, it waits for the next way out.
+        plan.weekIsInFront(false, in: subject)
+        plan.weekIsInFront(true, in: subject)
+        #expect(!plan.isForecastDue(in: subject))
+        subject.hasSeenReveal = true
+        plan.weekIsInFront(false, in: subject)
+        #expect(!plan.isForecastDue(in: subject))
     }
 
     @Test("A routine ticked while it is being saved from a drag stays ticked, and one ticked before does not", arguments: [false, true])

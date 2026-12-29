@@ -18,8 +18,8 @@
    "asked": "Each notch is a tenth of a kilometre, and the pace and the XP follow at once."
   },
   "needs-one": {
-   "verdict": "differs",
-   "note": "From the code of this build: at 0.00 \"Save workout\" stays bright with XP over it, and pressing it does nothing. RunFinish.canSave asks only for a second of time (RunPresentation.swift:483), while WatchRun.save wants more than 0 metres (WatchRun.swift:319). Ollie said on 28 December 2026 \"Ask for a distance first\", so the line stands as drawn and the app is to be mended.",
+   "verdict": "match",
+   "note": "Code: at 0.00 there is no XP and \"Save workout\" is dim and cannot be pressed, mended after this photograph (79e1750d9; WatchRunTests: \"With no distance Save waits, also with the app closed and opened, until the crown has said how far\"). The photograph has a distance.",
    "asked": "At 0.00 there is no XP and 'Save workout' is dim."
   }
  }

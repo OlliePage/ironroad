@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Triceps Extension (Suspension), Hevy template 6182EE83
+status: in the app (AD-056)
+prompt: The man of the cable overhead triceps extension turned to lean, on straps in place of the cable.

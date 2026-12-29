@@ -179,7 +179,7 @@ struct PhoneInventoryScreen: View {
         .sheet(isPresented: $showsWhetstone) {
             if let book = bag.whetstones { PhoneWhetstoneSheet(book: book, skills: skills, onUsed: bag.whetstoneWasUsed) }
         }
-        .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable) }
+        .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable, bag: bag) }
         .fullScreenCover(item: $rubbingLamp) { selection in
             if let grade = LampGrade(itemID: selection.stack.itemID) {
                 PhoneLampRitualScreen(grade: grade,
@@ -193,7 +193,7 @@ struct PhoneInventoryScreen: View {
                 List {
                     ForEach(bag.items, id: \.id) { item in
                         NavigationLink {
-                            PhoneInventoryItemDetail(viewModel: viewModel, copyID: item.id)
+                            PhoneInventoryItemDetail(viewModel: viewModel, copyID: item.id, bag: bag)
                                 .onAppear { bag.place.overflowChoice = item.id }
                         } label: {
                             HStack {
@@ -207,7 +207,7 @@ struct PhoneInventoryScreen: View {
                     }
                     ForEach(bagItems, id: \.itemID) { stack in
                         NavigationLink {
-                            PhoneBagItemDetail(stack: stack, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable, embedded: true)
+                            PhoneBagItemDetail(stack: stack, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable, embedded: true, bag: bag)
                                 .onAppear { bag.place.overflowChoice = "bag:\(stack.itemID.rawValue)" }
                         } label: {
                             HStack {
@@ -240,7 +240,7 @@ struct PhoneInventoryScreen: View {
         .onChange(of: fingerIsDown) { _, down in if !down { cancelDrag() } }
         .onAppear { bag.opensOnPhone(isActive: isActive) }
         .navigationDestination(item: $examinedCopyID) { copyID in
-            PhoneInventoryItemDetail(viewModel: viewModel, copyID: copyID)
+            PhoneInventoryItemDetail(viewModel: viewModel, copyID: copyID, bag: bag)
         }
         .confirmationDialog(
             pendingDrop.map(InventoryCopy.dropQuestion) ?? "Drop this item?",
@@ -385,6 +385,7 @@ enum PhoneBagItemMenu {
         case drink
         case equip
         case wear
+        case repair
         case drop
         case rub
         case whetstone
@@ -393,10 +394,11 @@ enum PhoneBagItemMenu {
     }
 
     /// `equipVerb` is how the piece is put on in the traveller's words: Wield
-    /// for a weapon, Equip where the catalogue does not say.
-    static func rows(itemName: String, equipVerb: String, isUpdating: Bool) -> [Row] {
+    /// for a weapon, Equip where the catalogue does not say. A broken piece
+    /// offers its repair there instead.
+    static func rows(itemName: String, equipVerb: String, isUpdating: Bool, isBroken: Bool = false) -> [Row] {
         [
-            Row(action: .equip, verb: equipVerb, itemName: itemName, isEnabled: !isUpdating,
+            isBroken ? repairRow(itemName) : Row(action: .equip, verb: equipVerb, itemName: itemName, isEnabled: !isUpdating,
                 accessibilityIdentifier: "phone.inventory.menu.equip"),
             Row(action: .drop, verb: "Drop", itemName: itemName, isEnabled: !isUpdating,
                 accessibilityIdentifier: "phone.inventory.menu.drop"),
@@ -405,6 +407,11 @@ enum PhoneBagItemMenu {
             Row(action: .cancel, verb: "Cancel", itemName: nil, isEnabled: true,
                 accessibilityIdentifier: "phone.inventory.menu.cancel")
         ]
+    }
+
+    private static func repairRow(_ itemName: String?) -> Row {
+        Row(action: .repair, verb: GearWearCopy.repair, itemName: itemName, isEnabled: true,
+            accessibilityIdentifier: "phone.inventory.menu.repair")
     }
 
     /// An ingredient's or a drink's menu: what `BagDrinkPresentation` offers it,
@@ -435,11 +442,11 @@ enum PhoneBagItemMenu {
     /// Wield, then Examine. Nil for an item with no slot, which keeps opening
     /// its detail sheet on a tap. Keeps the equipment menu's `equip` identifier
     /// so a test that taps the first row finds it on either menu.
-    static func wearRows(for itemID: ItemID, isUpdating: Bool) -> [Row]? {
+    static func wearRows(for itemID: ItemID, isUpdating: Bool, isBroken: Bool = false) -> [Row]? {
         guard let verb = BagWearAction.verb(for: itemID) else { return nil }
         let name = ItemCatalog.item(itemID)?.name
         return [
-            Row(action: .wear, verb: verb, itemName: name, isEnabled: !isUpdating,
+            isBroken ? repairRow(name) : Row(action: .wear, verb: verb, itemName: name, isEnabled: !isUpdating,
                 accessibilityIdentifier: "phone.inventory.menu.equip"),
             Row(action: .examine, verb: "Examine", itemName: name, isEnabled: true,
                 accessibilityIdentifier: "phone.inventory.menu.examine"),

@@ -91,12 +91,13 @@ public struct ShopStockEntry: Sendable, Equatable {
     }
 }
 
-/// Whether a shop transaction sold an item for Kinetics or bought one with
-/// them. `rawValue` is what reaches SQLite and `ShopTransactionResponse.kind`
-/// on the wire: `"sell"`/`"buy"`.
+/// Whether an item was sold for Kinetics, bought with them, or repaired
+/// (`GearWear`). `rawValue` is what reaches SQLite, and
+/// `ShopTransactionResponse.kind` for the shop's own two.
 public enum ShopTransactionKind: String, Codable, Sendable, Equatable {
     case sell
     case buy
+    case repair
 }
 
 /// Why an item in the bag cannot be sold (Decision 3).

@@ -15,8 +15,8 @@ public struct TrainService: Sendable {
     let workouts: any LoggedWorkoutStore
     let ownRoutines: (any OwnRoutineStore)?
     let ownExercises: (any OwnExerciseStore)?
-    private let history: any WorkoutHistoryStore
-    private let templates: PlayerExerciseTemplates
+    let history: any WorkoutHistoryStore
+    let templates: PlayerExerciseTemplates
     private let library: (any TrainExerciseStore)?
     private let countsHistory: Bool
     private let records: (any LiftRecordsStore)?
@@ -86,7 +86,7 @@ public struct TrainService: Sendable {
 
     /// The one reader of a player's routines: Hevy's, their own, and, for a
     /// player with neither, the ready-made ones they have not deleted.
-    private func routines(for user: UserID) async throws -> (all: [Routine], fetchedAt: Date?, standing: [String: String]) {
+    func routines(for user: UserID) async throws -> (all: [Routine], fetchedAt: Date?, standing: [String: String]) {
         let library = try await forecasts.currentLibrary(for: user)
         let all = (library?.library.folders ?? []).flatMap { folder in
             folder.routines.map { routine -> Routine in

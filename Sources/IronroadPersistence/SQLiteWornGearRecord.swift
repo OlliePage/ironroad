@@ -113,11 +113,7 @@ struct WornGearHistory {
     mutating func worn(at date: Date) throws -> [WornSlot: ItemID] {
         guard let index = rows.firstIndex(where: { $0.recordedAt <= date.timeIntervalSince1970 }) else { return [:] }
         if let known = read[index] { return known }
-        let snapshot = try APIJSONCoding.decode(EquipmentStateSnapshot.self, from: Data(rows[index].wornJSON.utf8))
-        var worn: [WornSlot: ItemID] = [:]
-        for piece in snapshot.generic {
-            if let slot = WornSlot(rawValue: piece.slot) { worn[slot] = ItemID(rawValue: piece.itemID) }
-        }
+        let worn = try APIJSONCoding.decode(EquipmentStateSnapshot.self, from: Data(rows[index].wornJSON.utf8)).wornBySlot
         read[index] = worn
         return worn
     }

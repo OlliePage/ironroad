@@ -113,6 +113,21 @@ struct ChooserModelTests {
         #expect(first.ticked == [.routine("push")] && Self.rows(first).allSatisfy { $0.reason == nil })
     }
 
+    @Test("While planning, what is in the week already says on which days, and TRAIN says only of today")
+    func whatIsInTheWeekAlready() throws {
+        let monday = Self.now, wednesday = monday.addingTimeInterval(2 * 86_400)
+        let week = ["push": [wednesday, monday, monday.addingTimeInterval(3_600)], "activity:run": [wednesday]]
+        func model(_ way: ChooserWay) -> ChooserModel {
+            ChooserModel(way: way, home: Self.home(), library: Self.library(), past: Self.past, ticked: nil, search: "", newIDs: [], week: week, now: Self.now,
+                         calendar: Self.calendar)
+        }
+        let planning = model(.planning(day: wednesday)), push = try Self.row(planning, .routine("push"))
+        #expect(push.reason == "Planned for Monday, Wednesday" && push.isPlanned && !push.isTicked && planning.ticked.isEmpty)
+        #expect(try Self.row(planning, .pastSession("activity:run")).reason == "Planned for Wednesday")
+        #expect(Self.rows(planning).filter { $0.reason != nil }.count == 2)
+        #expect(try Self.row(model(.training), .routine("push")).reason == nil)
+    }
+
     @Test("In TRAIN a tick takes the last one's place, and in planning it is added or taken out")
     func trainTicksOnePlanningSeveral() {
         let planning = ChooserWay.planning(day: Self.now), push = ChooserPick.routine("push"), old = ChooserPick.pastSession("workout:a")
@@ -122,6 +137,10 @@ struct ChooserModelTests {
         let several = Self.model(planning, ticked: [push, old, .routine("gone")])
         #expect(several.ticked == [push, old] && several.canPress && several.xp == "≈ 15,000" && several.week == "≈ 65,000")
         #expect(several.weekKinetics == "+16" && several.notEstimated == 0)
+        #expect(several.button == "Add 2 to Monday" && Self.model(planning, ticked: [push]).button == "Add to Monday")
+        // As TRAIN has them. One that two of the ticked reach is said once.
+        #expect(several.inReach.map(\.skill) == ["chest", "back"] && Self.model(planning, home: nil, ticked: [push]).inReach.isEmpty)
+        #expect(Self.model(planning, ticked: [push, .routine("pull")]).inReach.map(\.to) == [41, 41] && Self.model(planning, ticked: [old]).inReach.isEmpty)
         #expect(several.groups.map(\.summary) == ["3 routines · 1 ticked", "1 routine", "3 sessions · 1 ticked"])
         // The list stays where it opened.
         let other = Self.model(ticked: [push])
@@ -233,8 +252,8 @@ struct ChooserModelTests {
         ], weekXP: 0, weekKinetics: nil)
         let model = Self.model(.planning(day: Self.now), library: library, ticked: [.routine("push"), .routine("legs")])
         let push = try Self.row(model, .routine("push")), legs = try Self.row(model, .routine("legs"))
-        #expect(push.xpText == "≈ 5,000" && push.meta == "6 exercises · 1 not estimated" && !push.isEstimated)
-        #expect(legs.xpText == "?" && legs.meta == "6 exercises · not estimated" && !legs.isEstimated && legs.topSkill == nil)
+        #expect(push.xpText == "≈ 5,000" && push.meta == "5 of 6 estimated" && !push.isEstimated)
+        #expect(legs.xpText == "?" && legs.meta == "0 of 6 estimated" && !legs.isEstimated && legs.topSkill == nil)
         #expect(model.notEstimated == 2 && model.xp == "≈ 5,000" && model.weekKinetics == nil)
         // One that is planned with nothing in it to estimate.
         let planned = Self.model(home: Self.home([Self.plan("p", "push", "Push", xp: nil)]))

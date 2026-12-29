@@ -1,0 +1,18 @@
+{
+ "after-the-levels": {
+  "verdict": "match",
+  "note": "It is the last part of the plan, 2.6 seconds long, and the rows and the levels keep their times. WorkoutPourPlanTests has it."
+ },
+ "banner-words": {
+  "verdict": "match",
+  "note": "Blue at 28 over dark at 21. The sentence takes 259 of the 264 points there are, so it stays on one line."
+ },
+ "one-large-feel": {
+  "verdict": "match",
+  "note": "Once, with the first pet or at the tap that goes to the end. A level has its own as before. WorkoutPourScreenTests has it."
+ },
+ "two-pets": {
+  "verdict": "match",
+  "note": "One after another in Stats order. WorkoutPourPlanTests has it."
+ }
+}

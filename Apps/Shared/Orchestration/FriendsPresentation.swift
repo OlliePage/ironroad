@@ -7,6 +7,15 @@ struct FriendsOrder: Codable, Equatable {
     let ahead: [String]
     let behind: [String]
 
+    /// The player comes first among equals, so nobody level with them is ahead.
+    var place: Int { ahead.count + 1 }
+
+    /// Where the player stood `before` and stands now, if that is lower down:
+    /// somebody passed them, or joined above them.
+    func fall(since before: FriendsOrder) -> (place: Int, was: Int)? {
+        place > before.place ? (place, before.place) : nil
+    }
+
     /// Those who were behind the player and are now ahead of them. A name that
     /// several go by counts as often as it moved, and somebody new, or with a
     /// new name, has passed nobody.

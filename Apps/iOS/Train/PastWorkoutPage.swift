@@ -6,7 +6,7 @@ import SwiftUI
 struct PastWorkoutPage: View {
     let store: LiveWorkoutStore
     let page: TrainPlace.PastPage
-    let button: String
+    let button: RoutineButton
     let margin: CGFloat
     let press: (TrainStartPayload) -> Void
     let close: () -> Void
@@ -60,8 +60,9 @@ struct PastWorkoutPage: View {
         }
         .scrollIndicators(.hidden)
         .contentMargins(.bottom, 0, for: .scrollContent)
-        Button(button) { press(read.start) }
+        Button(button.title) { press(read.start) }
             .buttonStyle(TrainStartButtonStyle(height: 60, text: 24))
+            .modifier(WaitingButton(isBusy: button.isBusy))
             .accessibilityIdentifier("train.start")
     }
 

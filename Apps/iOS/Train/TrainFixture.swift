@@ -23,12 +23,12 @@ import UserNotifications
 enum TrainFixture {
     /// The boards that can be opened, by the names they have in the contract.
     enum Board: String, CaseIterable {
-        // `Train` is `TrainHome` until the tiles of later releases stand on it.
-        case train = "Train", home = "TrainHome", noSignal = "TrainNoSignal", padHome = "PadTrainHome", padPick = "PadTrainPick"
+        case noSignal = "TrainNoSignal"
         case routine = "RoutinePage", routineEdit = "RoutineEdit", routineLoad = "RoutineLoad", routineStart = "RoutineStart"
-        case routines = "Routines", firstRoutines = "RoutineFirst", padRoutines = "PadRoutineList"
         case padRoutine = "PadRoutine", padRoutineSets = "PadRoutineSets"
-        // `design/concepts/2026-12-28-one-routine-screen`: 07 to 10, and 12.
+        // `design/concepts/2026-12-28-one-routine-screen`. Their routines and their week are in `ChooserBoards`.
+        case planRoutines = "PlanRoutines", trainRoutines = "TrainRoutines", trainLongest = "TrainLongest", planAdded = "PlanAdded"
+        case routineInTrain = "RoutineInTrain", padTrainRoutines = "PadTrainRoutines", padUpdate = "PadUpdate"
         case update = "Update", newer = "Newer", hevysVersion = "HevyVersion", folders = "Folders"
         case padNewer = "PadNewer", padHevysVersion = "PadHevyVersion", padFolders = "PadFolders"
         case own = "RoutineOwn", ownBlank = "OwnBlank", ownTyping = "OwnTyping", ownFull = "OwnFull", ownNoSignal = "OwnNoSignal"
@@ -99,8 +99,9 @@ enum TrainFixture {
         case runMap = "RunMap", runNear = "RunNear", rideMap = "RideMap", rowMap = "RowMap"
         case padRunMap = "PadRunMap", padRunGhost = "PadRunGhost", padRideMap = "PadRideMap", padRowMap = "PadRowMap"
         case pickDone = "PickDone", pickFast = "PickFast", pickHistory = "PickHist", pickNear = "PickNear", pickPace = "PickPace"
-        /// The list of ten, and the page of one that nothing measures (`design/concepts/2026-12-28-one-routine-screen`).
-        case exercises = "Exercises", exerciseSwim = "ExerciseSwim", padExercises = "PadExercises"
+        /// The list of ten from TRAIN and from the week, a page of each sort, and a run for a time (`design/concepts/2026-12-28-one-routine-screen`).
+        case exercises = "Exercises", planExercises = "PlanExercises", padExercises = "PadExercises"
+        case exerciseRun = "ExerciseRun", exerciseSwim = "ExerciseSwim", planBike = "PlanBike", runTimed = "RunTimed"
         /// The guided stretches, whose figures are in `RunProof`.
         case stretchList = "StretchList", stretchReady = "StretchReady", stretchSides = "StretchSides", stretchHold = "StretchHold"
         case stretchPaused = "StretchPaused", stretchDone = "StretchDone", padStretchReady = "PadStretchReady", padStretch = "PadStretch"
@@ -157,6 +158,7 @@ enum TrainFixture {
         case .petResult: 1_798_569_120
         case .some(let board) where board.isFinish: 1_798_396_320
         case .some(let board) where board.isRun: board.runInstant
+        case .some(let board) where board.isOfRoutines: ChooserBoards.instant
         default: 1_798_394_640
         }
         return Date(timeIntervalSince1970: seconds)
@@ -207,7 +209,7 @@ enum TrainFixture {
     static var openingPage: ShellDestination? {
         switch board {
         case nil: nil
-        case .shrunkOnHome, .petBanner: .home
+        case .shrunkOnHome, .petBanner, .planRoutines, .planAdded, .planExercises, .planBike: .home
         case .shrunkOnLog, .logRow, .logDetail, .logRowWaiting, .liftPage, .liftPageOnce, .padLiftPage,
              .medalLog, .medalPage: .adventureLog
         case .choice, .heartSwitchOff, .heartSwitchOn, .heartSwitchRefused: .settings
@@ -242,25 +244,31 @@ enum TrainFixture {
                 if board == .exerciseSwim {
                     aim.kind = .init(activity: .swimming, isIndoor: true)
                     (aim.choice, aim.target) = (.time, .seconds(1_200))
+                } else if board == .exerciseRun {
+                    (aim.choice, aim.target) = (.time, .seconds(900))
                 } else {
                     if board.isRide { aim.kind = .init(activity: .cycling, isIndoor: false) }
                     aim.target = board == .runPickNone ? .none : .metres(board.isRide ? 20_000 : board == .medalNear ? 15_000 : 6_000)
                 }
                 place.run.show(aim, isChoosing: false)
             }
-        } else if board == nil || board == .train, let speed = runSpeed ?? (board == .train ? 3 : nil) {
+        } else if board == nil, let speed = runSpeed {
             place.run.source = RunProof(speed: speed)
+        } else if ChooserBoards.isOn {
+            place.run.source = RunProof(speed: 3)
         }
         switch board {
-        case .exercises, .padExercises:
-            place.run.source = RunProof(speed: 3)
+        case .exercises: place.list = .exercises
+        case .padExercises:
             place.list = .exercises
+            var aim = RunAim()
+            (aim.choice, aim.target) = (.time, .seconds(900))
+            place.run.show(aim, isChoosing: false, isAlone: false)
         case .stretchList: place.list = .exercises
         case .stretchReady: place.run.setUpStretches()
         case .padStretchReady:
             place.run.chooseStretches()
             place.list = .exercises
-        case .padPick: place.ticked = [.routine("pull-b")]
         case .padPlan, .routine, .routineEdit, .routineLoad, .routineStart, .padRoutine, .padRoutineSets:
             place.isRoutineOpen = true
             guard let routine, [.routineEdit, .routineLoad, .padRoutineSets].contains(board) else { return }
@@ -269,12 +277,13 @@ enum TrainFixture {
             if board == .routineLoad, let set = open.sets.first(where: { !$0.set.isWarmUp }) {
                 place.panel = .weight(.init(block: open.id, row: set.id))
             }
-        case .newer, .padNewer: place.isRoutineOpen = true
-        case .hevysVersion, .padHevysVersion, .folders, .padFolders:
+        case .newer, .padNewer, .routineInTrain: place.isRoutineOpen = true
+        case .padHevysVersion: place.lookedAtID = ChooserBoards.newerID
+        case .hevysVersion, .folders, .padFolders:
             place.isRoutineOpen = true
             place.panel = [.folders, .padFolders].contains(board) ? .folders : .hevysVersion
-        // The list itself, which TRAIN is.
-        case .update, .routines, .firstRoutines, .padRoutines: break
+        // The list itself, which TRAIN is, or the week, which is `ChooserBoards.arrange`'s.
+        case .some(let board) where board.isOfRoutines: break
         case .some(let board) where board.isOwnInRoutine || board == .pick:
             place.isRoutineOpen = true
             if board != .padOwn { place.panel = .addExercises }
@@ -318,7 +327,7 @@ enum TrainFixture {
         store.skillsAsDrawn = board.isFinish ? TrainBoards.finishGains : nil
         store.adopt(home: shelf.withLock { $0.shown }, routine: routine, workout: scene?.workout,
                     problem: isOffline ? .noSignal : nil)
-        if board == .update { Task { await store.refreshRoutines() } }
+        if [Board.update, .padUpdate].contains(board) { Task { await store.refreshRoutines() } }
         // By the app's own way, so its XP is on its way as it would be.
         if let tap = scene?.tap { store.log(tap) }
         // Its first set, so the rest after the second goes on.
@@ -371,13 +380,16 @@ enum TrainFixture {
         if path == ["train", "figures"], board != .noRoutine { return try figures(url) }
         if path == ["forecast", "routines", "refresh"] {
             let brought = XPForecastRoutineLibraryPayload(fetchedAt: instant, problem: nil, folders: [], weekXP: nil, weekKinetics: nil,
-                                                          update: board == .update ? .init(added: ["legs"], updated: 1, newer: 1) : .init(added: [], updated: 0, newer: 0))
+                                                          update: [Board.update, .padUpdate].contains(board) ? ChooserBoards.update : .init(added: [], updated: 0, newer: 0))
             return (try APIJSONCoding.encode(brought), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         let body: Data? = switch (request.httpMethod ?? "GET", path.count) {
         case ("GET", 1) where path == ["train"]: try APIJSONCoding.encode(shelf.withLock { $0.shown })
         case ("GET", 4) where path.prefix(2) == ["train", "routines"] && path[3] == "hevy":
-            try APIJSONCoding.encode(HevyVersionPayload(revision: "two", start: TrainBoards.hevys))
+            try APIJSONCoding.encode(HevyVersionPayload(revision: "two", start: ChooserBoards.hevys))
+        case ("GET", 3) where path.prefix(2) == ["train", "plans"] && ChooserBoards.isOn: try ChooserBoards.start(plan: path[2]).map(APIJSONCoding.encode)
+        case ("GET", 3) where path.prefix(2) == ["train", "routines"] && ChooserBoards.isOn && kept.withLock({ $0.isEmpty }):
+            try ChooserBoards.start(routine: path[2]).map(APIJSONCoding.encode)
         case ("GET", 3) where path.prefix(2) == ["train", "routines"]: try APIJSONCoding.encode(kept.withLock { kept in kept[path[2]] ?? kept.values.first { $0.sourceRoutineID == path[2] } }.map(start.carrying) ?? routine ?? (board == nil ? start : TrainBoards.planned))
         default: nil
         }
@@ -390,7 +402,8 @@ enum TrainFixture {
     case .routine, .routineEdit, .routineLoad, .padRoutine, .padRoutineSets, .pick: TrainBoards.own(TrainBoards.planned)
     case .some(let board) where board.isOwnInRoutine: TrainBoards.own(TrainBoards.planned)
     case .routineStart: TrainBoards.starter.carrying(StarterRoutines.all[1].document(at: instant))
-    case .newer, .hevysVersion, .folders, .padNewer, .padHevysVersion, .padFolders: TrainBoards.own(TrainBoards.planned, id: "push-a")
+    case .routineInTrain: ChooserBoards.dayFive
+    case .newer, .hevysVersion, .folders, .padNewer, .padHevysVersion, .padFolders: TrainBoards.own(ChooserBoards.fullBody, id: "re")
     default: nil
     }
 
@@ -431,11 +444,10 @@ enum TrainFixture {
     /// The routines as a server would keep them: which are gone, and where each is.
     private struct Shelf {
         var gone: Set<String> = []
-        var folders: [(id: Int, title: String)] = [(7, "Opus 5.5"), (-1, "Winter block")]
-        var places: [String: Int] = ["pull-b": 7, "legs": 7, "shoulders": -1]
-        var isNewer = [Board.newer, .hevysVersion, .padNewer, .padHevysVersion, .update].contains(board)
-        /// The one Hevy has a newer version of: a row, or the routine that is open.
-        private let newer = board == .update ? "shoulders" : "push-a"
+        var folders = ChooserBoards.folders
+        var places: [String: Int] = ChooserBoards.isOn ? ChooserBoards.places : ["pull-b": 7, "legs": 7, "shoulders": -1]
+        var isNewer = ChooserBoards.hasNewer
+        private let newer = ChooserBoards.newerID
 
         func count(_ id: Int?) -> Int { home.routines.count { !gone.contains($0.routineID) && places[$0.routineID] == id } }
 
@@ -535,50 +547,32 @@ enum TrainFixture {
     // MARK: - The routines on the boards
 
     private static func card(_ id: String, _ title: String, source: String = "hevy", sets: Int, minutes: Int, xp: Double? = nil,
-                             skills: [Skill], templates: [String], inReach: [XPForecastLevelUpPayload] = [],
-                             record: TrainRecordInReach? = nil) -> TrainRoutineCard {
+                             skills: [Skill], templates: [String], inReach: [XPForecastLevelUpPayload] = []) -> TrainRoutineCard {
         TrainRoutineCard(routineID: id, title: title, folderTitle: nil, source: source, exerciseCount: templates.count,
                          setCount: sets, minutes: minutes, lastXP: xp, lastDoneAt: nil, skills: skills.map(\.rawValue),
-                         templateIDs: templates, inReach: inReach, recordInReach: record)
-    }
-
-    /// What a set of Push A could be today, on the boards that say it.
-    private static let record: TrainRecordInReach? = switch board {
-    case .train: .init(templateID: "79D0BB3A", title: "Bench", weightKilograms: 80, repetitions: 9)
-    case .padRecord: .init(templateID: "7B8D84E8", title: "Overhead Press", weightKilograms: 45, repetitions: 9)
-    default: nil
+                         templateIDs: templates, inReach: inReach)
     }
 
     private static func pushACard(inReach: [XPForecastLevelUpPayload]) -> TrainRoutineCard {
         card("push-a", "Push A", source: "ironroad", sets: 16, minutes: 52, xp: 11_571, skills: [.chest, .triceps, .shoulders],
-             templates: ["79D0BB3A", "07B38369", "7B8D84E8", "422B08F1", "94B7239B"], inReach: inReach, record: inReach.isEmpty ? nil : record)
+             templates: ["79D0BB3A", "07B38369", "7B8D84E8", "422B08F1", "94B7239B"], inReach: inReach)
     }
 
     static let home: TrainHomePayload = {
-        if board == .firstRoutines {
-            let cards = StarterRoutines.all.map { starter -> TrainRoutineCard in
-                let document = starter.document(at: instant)
-                return card(starter.id, starter.title, source: "starter", sets: document.workingSetCount,
-                            minutes: RoutineEdits.minutes(document.exercises, recentSeconds: []) ?? 0, skills: [], templates: document.exercises.map(\.templateID))
-            }
-            return TrainHomePayload(schemaVersion: 1, parts: .init([.lift]), suggested: nil, routines: cards, problem: nil, fetchedAt: instant)
-        }
+        if ChooserBoards.isOn { return ChooserBoards.home }
         if board == .noRoutine {
             return TrainHomePayload(schemaVersion: 1, parts: .init([.lift]), suggested: nil, routines: [], problem: nil, fetchedAt: instant)
         }
-        var routines = [
+        let routines = [
             pushACard(inReach: []),
             card("pull-b", "Pull B", sets: 16, minutes: 42, xp: 11_908, skills: [.back, .biceps, .forearms],
                  templates: ["55E6546F", "6A6C31A5", "F1E57334", "37FCC2BB", "7E3BC8B6"],
                  inReach: [.init(skill: Skill.biceps.rawValue, from: 49, to: 50), .init(skill: Skill.forearms.rawValue, from: 47, to: 48)]),
             card("legs", "Legs", sets: 16, minutes: 49, skills: [.quads, .hamstrings, .calves],
                  templates: ["D04AC939", "B8127AD1", "AA52E8D2"]),
+            card("shoulders", "Shoulders, Arms and a Bit of Core", source: "ironroad", sets: 12, minutes: 29,
+                 skills: [.shoulders, .biceps, .core], templates: ["7B8D84E8", "422B08F1", "7E3BC8B6"]),
         ]
-        // `Train` and `TrainHome` list the two that fit above its foot.
-        if ![Board.home, .train, .noSignal].contains(board) {
-            routines.append(card("shoulders", "Shoulders, Arms and a Bit of Core", source: "ironroad", sets: 12, minutes: 29,
-                                 skills: [.shoulders, .biceps, .core], templates: ["7B8D84E8", "422B08F1", "7E3BC8B6"]))
-        }
         let running: Set<TrainPart> = board?.machineScript == nil ? [.lift, .run] : [.lift, .run, .machines]
         // With `--ironroad-train-run` as well, `--ironroad-train-stretch` can be played by hand.
         let stretches = board?.isStretch == true || arguments.contains("--ironroad-train-stretch")
@@ -586,7 +580,7 @@ enum TrainFixture {
             schemaVersion: 1, parts: stretches ? .init([.lift, .run, .stretch])
                 : .init(board?.isLock == true || board?.hasHeartSwitch == true ? [.lift, .lockScreen]
                                            : arguments.contains("--ironroad-train-records-runs") ? [.lift, .run, .lockScreen]
-                                           : board == .train || board?.isRun == true || runSpeed != nil ? running : [.lift]),
+                                           : board?.isRun == true || runSpeed != nil ? running : [.lift]),
             suggested: pushACard(inReach: [.init(skill: Skill.chest.rawValue, from: 55, to: 56),
                                            .init(skill: Skill.triceps.rawValue, from: 50, to: 51)]),
             routines: routines, problem: nil, fetchedAt: instant)
@@ -594,7 +588,7 @@ enum TrainFixture {
 
     /// How far off each level is on the boards, for the tiles in reach and
     /// Home's strongest skills.
-    static let skills: [(skill: Skill, level: Int, xpLeft: Int)] =
+    static let skills: [(skill: Skill, level: Int, xpLeft: Int)] = ChooserBoards.isOn ? ChooserBoards.levels :
         [(.chest, 55, 2_429), (.triceps, 50, 4_900), (.biceps, 49, 2_691), (.forearms, 47, 1_104),
          (.endurance, 61, 30_300), (.back, 58, 16_200)]
 

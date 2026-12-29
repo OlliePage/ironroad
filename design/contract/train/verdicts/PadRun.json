@@ -1,0 +1,71 @@
+{
+ "board": "4d1713a661f6816185275de5d21e6c309c940f6988e2409df7286dae986d88a3",
+ "source": "88c5b2e7475297760fa780344962957579d080ba3f77105586a007bcd19b601e",
+ "photo": "7674ba39d0f92d9f20b1e0c9a6dc427aff9d7b55221859f54c46412584e12696",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of slice 15",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "road-over-numbers": {
+   "verdict": "match",
+   "note": "Picture: the road fills the top half from edge to edge, the figures are on near-black, and Pause and FINISH stand side by side at the foot. Everything under the road stands 12 to 20 points higher than drawn, for the bar at the foot of the screen.",
+   "asked": "The painted road fills the top half of the whole window, edge to edge (430 high, no rail): hills at sunrise, a stone wall, grass and a stony path. The figures are on near-black beneath it, with Pause and FINISH side by side at the foot, 66 high."
+  },
+  "real-stride": {
+   "verdict": "match",
+   "note": "Code: twelve drawings to 2.2 m, so at 4:55 /km a stride is 0.65 s and these are drawings 1, 4, 7 and 10. The road moves by the same metres, so the foot does not slide (JourneyFrameTests: aStrideTakesItsOwnLengthOfRoad, theGroundGoesByAtTheRunnersOwnScale). Not filmed.",
+   "asked": "Photograph the runner at 0, 165, 330 and 495 ms. Four clearly different drawings of one stride: heel down, knee bending, push-off, both feet off the ground. The foot on the ground moves back with the path, so it never slides."
+  },
+  "switch-is-quiet": {
+   "verdict": "match",
+   "note": "Picture: small and see-through under the corner square, road first and \"12\" last, only the road lit.",
+   "asked": "The view switch is small and faint (each part 66 by 48, so still easy to press): see-through, the current view softly lit, the others faded. It is at the top right, road first and \"12\" last, and directly under the corner square once that arrives."
+  },
+  "heart-and-zones": {
+   "verdict": "match",
+   "note": "Picture: the heart and 159 right of the distance, and five bars with 3:46, 6:24, 12:03, 1:15 and 0:00, the fourth in full colour.",
+   "asked": "When there is a reading, a drawn red heart (50) and 159 in cream 66-point letters stand right of the distance. At the far right are five zone bars, up to 112 high, each with its number and time beneath, 1 3:46 to 5 0:00: taller the longer you have been in it, the current zone in full colour and the others dimmed."
+  },
+  "nothing-made-up": {
+   "verdict": "match",
+   "note": "Code: with no reading there is no heart, number or bar, and with no distance no ghost, badge, gap or chart (PadTrainRow; RunPresentationTests; board PadRowClock).",
+   "asked": "With no reading there is no heart, number or zone bar. With no live distance the road still moves, at the set pace or else at 6:00 a kilometre, and the time runs, but there is no distance, ghost, badge, gap or chart. None of them ever shows as 0 or a dash."
+  },
+  "distance-biggest": {
+   "verdict": "match",
+   "note": "Picture: 4.18 km is the largest figure under the road, over 23:28, 4:55 and 5:26, the last two green.",
+   "asked": "4.18 km is the largest figure under the road (116-point letters, yellow). Time 23:28, Pace 4:55 and the last kilometre 5:26 stand under it, in 50-point letters, green when faster than the ghost."
+  },
+  "ghost-and-gap": {
+   "verdict": "match",
+   "note": "Picture: the same runner, pale and see-through, behind you at another part of the stride, \"Last time\" in pale blue and \"+14 m\" in green over it.",
+   "asked": "The ghost is the same runner in pale see-through blue-grey, running out of step with you. A badge above it reads \"Last time +14 m\": the name pale blue, the gap green with a plus when you are in front and amber with a minus when behind."
+  },
+  "ghost-off-screen": {
+   "verdict": "match",
+   "note": "Code: you stay in the middle; past 47 m or so the ghost leaves an arrow, its name and its signed gap at the edge it went off (GhostRaceTests: itLeavesTheScreenBetween47And48Metres, theGapHasItsSign; GhostMarker).",
+   "asked": "You never leave your place on the screen. When the ghost is too far away to see, a marker holds the edge it went off with an arrow, its name and the gap with its sign, for example \"Last time +60 m\"."
+  },
+  "overtake": {
+   "verdict": "match",
+   "note": "Code: \"You're in front\" is told at the crossing and again only after 3 m behind (GhostRaceTests: passingIsToldOnceAndNotAtEveryWobble; JourneyFrameTests: youGoPastWhereTheGhostStandsBesideYou). The words are whole by 225 ms, hold until 1,050 and are gone at 1,500, and the badge is not drawn meanwhile (FrontWords, JourneyScene.swift). Not filmed.",
+   "asked": "Pass the ghost and photograph at 0, 250, 900 and 1,600 ms. \"You're in front\" pops up large and yellow over the road at 250, holds at 900, and has risen and faded by 1,600. It comes at the crossing itself, and again only after you have fallen 3 metres behind. The badge steps aside while it shows."
+  },
+  "stone-and-fireworks": {
+   "verdict": "match",
+   "note": "Code: 34 drawings in 2.35 s, three bursts of gold, blue and red, once for a level, drifting back with the stone (JourneyFrameTests: fireworksHaveAnEnd, aLevelComesOnceAndNotAgainAfterTheAppWasClosed). Not filmed. No figure changes, and the ring on the line turns green (TrainRunStrip).",
+   "asked": "A milestone carved with 62 comes up beside the path as 5 km is reached. Photograph at 0, 600, 1,200 and 2,400 ms after passing it: small drawn fireworks go up behind you, once, and are gone by 2,400. No level figure changes. On the line above the numbers its circle turns green."
+  },
+  "gap-chart": {
+   "verdict": "match",
+   "note": "Picture: a dotted level line, amber below it and green above, a curve that ends in your yellow square. Its shape is the made-up run's.",
+   "asked": "Right of the figures a chart draws the gap to the ghost: a dotted level line for the ghost, amber below it while you were behind and green above it in front, ending in your yellow square. It is a curve from the real gaps, not a straight line."
+  },
+  "corner-map": {
+   "verdict": "match",
+   "note": "Picture: a square map with a bronze edge in the top right corner over the switch. Code: a press opens it full size with the road in the square, and another swaps back (PadTrainRow).",
+   "asked": "A square map (about 206 a side, bronze border) sits in the top right corner above the switch and follows you. Pressing it makes the map full size and puts the road in the square (PadRunMap); pressing that swaps back."
+  }
+ }
+}

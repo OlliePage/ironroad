@@ -11,7 +11,7 @@ struct KineticsWalletView: View {
     let wallet: KineticsWallet
 
     static func balance(_ wallet: KineticsWallet) -> String { "\(CountFormat.whole(wallet.balance)) Kinetics" }
-    static func progress(_ wallet: KineticsWallet) -> String { "\(XPFormat.whole(wallet.progressXP)) / 4,000 XP" }
+    static func progress(_ wallet: KineticsWallet) -> String { "\(XPFormat.whole(wallet.wholeXP)) / 4,000 XP" }
 
     private var walletFontSize: CGFloat {
         #if os(watchOS)

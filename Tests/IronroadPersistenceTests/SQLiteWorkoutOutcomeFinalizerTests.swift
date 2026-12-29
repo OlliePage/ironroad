@@ -69,7 +69,12 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
         #expect(outcome.totalLevelBefore == before.reduce(0) { $0 + $1.level })
         #expect(outcome.totalLevelAfter == after.reduce(0) { $0 + $1.level })
         if balance == 50 {
-            #expect(outcome.presentation.title == "5 levels gained!")
+            #expect(outcome.presentation.title == "1 level gained, 4 won back")
+            #expect(chest.bestLevelBefore == 9 && triceps.bestLevelBefore == 1)
+            let words = try await database.writer.read { db in
+                try String.fetchAll(db, sql: "SELECT presentation_json ->> 'title' FROM workout_level_up_notice ORDER BY skill")
+            }
+            #expect(words == ["Back to level 9", "Congratulations!"])
             #expect(outcome.presentation.body == "Chest 5 → 9 · Triceps 1 → 2 · 687 XP earned.")
         }
         let history = try #require(try await SQLiteWorkoutHistoryStore(database: database)

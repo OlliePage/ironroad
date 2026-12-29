@@ -31,6 +31,15 @@ public enum XPForecastText {
         return "\(weekday) \(day.day) \(months[day.month - 1])"
     }
 
+    /// "6 exercises", or "4 of 6 estimated" where its XP leaves some of them out.
+    public static func exercises(_ count: Int, coverage: XPForecastCoveragePayload?) -> String {
+        let exercises = "\(count) exercise\(count == 1 ? "" : "s")"
+        guard let coverage, !coverage.isComplete, coverage.exerciseCount > 0 else { return exercises }
+        // Every one of them may have a figure, and one only for some of its sets.
+        return coverage.notEstimatedExerciseCount == 0 ? exercises + " · partly estimated"
+            : "\(coverage.estimatedExerciseCount) of \(coverage.exerciseCount) estimated"
+    }
+
     /// A past session's line in the picker: when, then the exercise count
     /// or the distance and time ("Sat 3 Oct · 1.5 km · 35 min").
     public static func pastSessionMeta(_ session: XPForecastPastSessionPayload, calendar: XPForecastCalendar) -> String {
@@ -237,6 +246,12 @@ public enum XPForecastPower {
     }
 }
 
+private extension XPForecastPayload {
+    var missedByDay: [String: [String]] {
+        Dictionary(grouping: (endedPlans ?? []).filter { !$0.isDone }, by: \.day).mapValues { $0.map(\.title) }
+    }
+}
+
 /// The skill that gains the most XP on a day, from what was earned and the
 /// sessions still ahead together.
 private func leadingSkill(_ actual: XPForecastActualDayPayload?, _ sessions: [XPForecastSessionPayload]) -> Skill? {
@@ -259,6 +274,9 @@ public struct XPForecastWeekModel: Sendable, Equatable {
         /// The sessions still ahead: none on a done day.
         public let sessions: [XPForecastSessionPayload]
         public let actual: XPForecastActualDayPayload?
+        /// The names of what was planned for a day gone by and not done on it,
+        /// whatever else was.
+        public let missed: [String]
 
         public var id: Date { day.start }
 
@@ -269,10 +287,12 @@ public struct XPForecastWeekModel: Sendable, Equatable {
         }
 
         /// What the tile draws: the day's top skill; without one, a tick once
-        /// it is done, a plus while it is empty and can be planned, else nothing.
+        /// it is done, a cross where it was missed, a plus while it is empty and
+        /// can be planned, else nothing.
         public enum Icon: Sendable, Equatable {
             case skill(Skill)
             case done
+            case missed
             case add
             case blank
         }
@@ -280,6 +300,7 @@ public struct XPForecastWeekModel: Sendable, Equatable {
         public var icon: Icon {
             if let topSkill { return .skill(topSkill) }
             if state == .done { return .done }
+            if state == .missed { return .missed }
             return canPlan && sessions.isEmpty ? .add : .blank
         }
 
@@ -305,6 +326,20 @@ public struct XPForecastWeekModel: Sendable, Equatable {
     /// "+11 levels" against no training over the same period.
     public let againstRest: String
     public let hasPlan: Bool
+    /// How much of its plan a week that has ended kept. Nil while it runs, and
+    /// where nothing was planned.
+    public let kept: Kept?
+
+    public struct Kept: Sendable, Equatable {
+        /// Sessions done on the day they were planned for.
+        public let done: Int
+        public let planned: Int
+
+        public static let title = "Done as planned"
+        public var isShort: Bool { done < planned }
+        /// "3 of 5 sessions".
+        public var words: String { "\(done) of \(planned) session\(planned == 1 ? "" : "s")" }
+    }
 
     /// Without a payload this is a week that has not been read: only its name
     /// and its days, drawn like days gone by, with nothing to plan on them.
@@ -312,19 +347,23 @@ public struct XPForecastWeekModel: Sendable, Equatable {
         let days = calendar.week(containing: today, offset: weekOffset)
         let sessionsByDay = Dictionary(grouping: payload?.sessions ?? [], by: \.day)
         let actualByDay = Dictionary(uniqueKeysWithValues: (payload?.actualDays ?? []).map { ($0.day, $0) })
+        let missedByDay = payload?.missedByDay ?? [:]
         tiles = days.map { day in
             let key = String(format: "%04d-%02d-%02d", day.year, day.month, day.day)
             let actual = actualByDay[key]
-            let planned = sessionsByDay[key] ?? []
+            let planned = sessionsByDay[key] ?? [], missed = missedByDay[key] ?? []
             let state = payload == nil ? .past
-                : calendar.state(of: day, today: today, hasActual: actual != nil, plannedCount: planned.count)
+                : calendar.state(of: day, today: today, hasActual: actual != nil, plannedCount: planned.count, missedCount: missed.count)
             // An answer read before midnight can still list a session on a
             // day that has since passed.
             return Tile(day: day, weekday: calendar.shortWeekday(day).uppercased(), state: state,
                         isToday: calendar.isToday(day, today: today),
                         canPlan: payload != nil && calendar.canPlan(day, today: today),
-                        sessions: state == .done ? [] : planned, actual: actual)
+                        sessions: state == .done ? [] : planned, actual: actual, missed: missed)
         }
+        kept = if let payload, payload.isOver, let ended = payload.endedPlans, !ended.isEmpty {
+            Kept(done: ended.filter(\.isDone).count, planned: ended.count)
+        } else { nil }
         label = calendar.weekLabel(days, today: today)
         self.weekOffset = weekOffset
         guard let payload else {
@@ -407,6 +446,8 @@ public struct XPForecastMonthModel: Sendable, Equatable {
         /// The sessions still ahead: none on a done day.
         public let sessions: [XPForecastSessionPayload]
         public let actual: XPForecastActualDayPayload?
+        /// As on a week's tile.
+        public let missed: [String]
 
         public var id: Date { day.start }
         /// The one icon. With nothing earned yet it is the first session's.
@@ -445,15 +486,16 @@ public struct XPForecastMonthModel: Sendable, Equatable {
         grid += trailing.filter { $0.start > last.start }
         let sessionsByDay = Dictionary(grouping: payload?.sessions ?? [], by: \.day)
         let actualByDay = Dictionary(uniqueKeysWithValues: (payload?.actualDays ?? []).map { ($0.day, $0) })
+        let missedByDay = payload?.missedByDay ?? [:]
         cells = grid.map { day in
             let key = String(format: "%04d-%02d-%02d", day.year, day.month, day.day)
             let inMonth = day.month == first.month
             let actual = inMonth ? actualByDay[key] : nil
-            let planned = inMonth ? (sessionsByDay[key] ?? []) : []
+            let planned = inMonth ? (sessionsByDay[key] ?? []) : [], missed = inMonth ? (missedByDay[key] ?? []) : []
             let state = payload == nil ? .past
-                : calendar.state(of: day, today: today, hasActual: actual != nil, plannedCount: planned.count)
+                : calendar.state(of: day, today: today, hasActual: actual != nil, plannedCount: planned.count, missedCount: missed.count)
             return Cell(day: day, inMonth: inMonth, state: state, isToday: calendar.isToday(day, today: today),
-                        sessions: state == .done ? [] : planned, actual: actual)
+                        sessions: state == .done ? [] : planned, actual: actual, missed: missed)
         }
         label = calendar.monthLabel(days, today: today)
         self.monthOffset = monthOffset

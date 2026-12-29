@@ -44,6 +44,8 @@ struct PadLogHero: View {
     let badge: PhoneXPBadge
     /// The app the workout came from, on a workout's own page.
     var logBadge: LogBadge?
+    /// How a workout stands beside the last one.
+    var comparison: [ComparisonLine] = []
     @Environment(\.logLook) private var look
 
     private var isJournal: Bool { if case .journal = icon { true } else { false } }
@@ -52,6 +54,13 @@ struct PadLogHero: View {
     private var titleSize: CGFloat { isJournal ? (look.isCompact ? 23 : 26) : (look.isCompact ? 18 : 21) }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            heading
+            ComparisonLines(lines: comparison, size: 16).padding(.leading, iconSize + (look.isCompact ? 11 : 13))
+        }
+    }
+
+    private var heading: some View {
         HStack(spacing: look.isCompact ? 11 : 13) {
             PadLogPicture(icon: icon, size: iconSize)
             VStack(alignment: .leading, spacing: 4) {
@@ -90,6 +99,7 @@ struct PadLogExerciseRow: View {
     let setsLine: String
     let badge: PhoneXPBadge
     var newBest: WorkoutNewBestPayload?
+    var shortfall: FinishRecordGroup?
     @Environment(\.logLook) private var look
     @Environment(\.isPadLogChosen) private var isChosen
 
@@ -114,6 +124,7 @@ struct PadLogExerciseRow: View {
                         .lineLimit(look.isCompact ? 2 : 1)
                         .minimumScaleFactor(0.85)
                 }
+                if let shortfall { PhoneShortfallLine(group: shortfall, size: 15) }
             }
             Spacer(minLength: 2)
             badge.fixedSize()
@@ -450,6 +461,7 @@ struct PadLogWorkoutCard: View {
                 if let badge = workout.logBadge { LogBadgeMark(badge: badge) }
                 PhoneLinkChevron().foregroundStyle(IronroadStyle.cream).padding(.leading, 3)
             }
+            ComparisonLines(lines: ComparisonLine.lines(workout.comparison), size: 16).padding(.leading, 49).padding(.top, -4)
             if words.isSummaryOnly {
                 PhoneLogRecordFlag(title: "SUMMARY ONLY", colour: IronroadStyle.lagging)
             }

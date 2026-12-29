@@ -172,7 +172,7 @@ public struct XPForecastCoveragePayload: Codable, Sendable, Equatable {
                   })
     }
 
-    /// Exercises with nothing estimated, for "1 not estimated".
+    /// Exercises with nothing estimated.
     public var notEstimatedExerciseCount: Int { max(0, exerciseCount - estimatedExerciseCount) }
 }
 
@@ -660,6 +660,22 @@ public struct XPForecastPowerDatePayload: Codable, Sendable, Equatable {
 /// training, the sessions in it, and the days already done. `plan` and `rest`
 /// run from now to `to`, so for a later week they hold the sessions before it
 /// too. What belongs to the period alone is counted from `sessions`.
+/// A session planned for a day that has ended, and whether it was done on that day.
+public struct XPForecastEndedPlanPayload: Codable, Sendable, Equatable {
+    public let planID: String
+    public let title: String
+    /// "2026-10-08", as on `XPForecastActualDayPayload`.
+    public let day: String
+    public let isDone: Bool
+
+    public init(planID: String, title: String, day: String, isDone: Bool) {
+        self.planID = planID
+        self.title = title
+        self.day = day
+        self.isDone = isDone
+    }
+}
+
 public struct XPForecastPayload: Codable, Sendable, Equatable {
     public let asOf: Date
     public let from: Date
@@ -672,6 +688,9 @@ public struct XPForecastPayload: Codable, Sendable, Equatable {
     public let plan: XPForecastScenarioPayload
     public let sessions: [XPForecastSessionPayload]
     public let actualDays: [XPForecastActualDayPayload]
+    /// What was planned for the days of this period that have ended, in their
+    /// order. Nil when nothing was, and from a server too old to say.
+    public let endedPlans: [XPForecastEndedPlanPayload]?
     /// The first planned session that raises Power, from any later plan
     /// too, not only this period's.
     public let nextPower: XPForecastPowerDatePayload?
@@ -685,6 +704,7 @@ public struct XPForecastPayload: Codable, Sendable, Equatable {
     public init(asOf: Date, from: Date, to: Date, timeZone: String, periodStart: XPForecastStandingPayload,
                 now: XPForecastStandingPayload, rest: XPForecastScenarioPayload, plan: XPForecastScenarioPayload,
                 sessions: [XPForecastSessionPayload], actualDays: [XPForecastActualDayPayload],
+                endedPlans: [XPForecastEndedPlanPayload]? = nil,
                 nextPower: XPForecastPowerDatePayload?, nextLevellingPlanID: String?,
                 milestone: XPForecastPowerDatePayload?, assumptions: [String],
                 kineticsBalance: Int64, kineticsRemainderXP: Double) {
@@ -698,6 +718,7 @@ public struct XPForecastPayload: Codable, Sendable, Equatable {
         self.plan = plan
         self.sessions = sessions
         self.actualDays = actualDays
+        self.endedPlans = endedPlans
         self.nextPower = nextPower
         self.nextLevellingPlanID = nextLevellingPlanID
         self.milestone = milestone

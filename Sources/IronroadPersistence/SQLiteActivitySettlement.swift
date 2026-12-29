@@ -36,7 +36,7 @@ func settleActivity(
         SELECT NOT EXISTS (SELECT 1 FROM activity_settlement WHERE user_id = ? AND activity_id = ?)
         """, arguments: [user.rawValue, activityID]) == true else { return nil }
     guard let activityRow = try Row.fetchOne(db, sql: """
-        SELECT occurred_at, activity_type FROM activity WHERE user_id = ? AND activity_id = ?
+        SELECT occurred_at, activity_type, scoring_version FROM activity WHERE user_id = ? AND activity_id = ?
         """, arguments: [user.rawValue, activityID]) else {
         throw SQLiteActivityAwardError.unknownStoredActivity(activityID)
     }
@@ -114,6 +114,15 @@ func settleActivity(
                                         clueScrollRules: rules.clueScrollRules, mixingEnabled: rules.mixingEnabled,
                                         dropRoll: roller.next, gearRoll: gearRoll)
     let beforeTotals = try totalsWithoutActivity(activityID, in: db, for: user)
+    // What was on as it was first recorded, as `readActivityEntries` pays it.
+    if let skillGear = ScoringVersion.supported(id: activityRow["scoring_version"])?.skillGear,
+       let arrivedAt = try Double.fetchOne(db, sql: "SELECT MIN(recorded_at) FROM activity_record WHERE user_id = ? AND activity_id = ?",
+                                           arguments: [user.rawValue, activityID]),
+       let worn = try readWornGear(at: Date(timeIntervalSince1970: arrivedAt), in: db, for: user) {
+        try wearGear(skillGear.used(worn: worn.wornBySlot, levelsBySkill: peakLevels(beforeTotals),
+                                    inSessionEarning: baseXPBySkill, activity: activityType),
+                     by: .workout, id: activityID, at: now, in: db, for: user)
+    }
     // A Hevy-held activity opens no outcome of its own (owner decision 6):
     // it is shown inside its workout's entry (stage 5).
     let opensOutcome = hevyWorkoutID == nil

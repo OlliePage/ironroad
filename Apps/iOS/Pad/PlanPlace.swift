@@ -15,6 +15,14 @@ final class PlanPlace {
     enum RoutinePage: Hashable {
         case routine(String)
         case pastSession(String)
+
+        /// Its row in the list.
+        var pick: ChooserPick {
+            switch self {
+            case .routine(let id): .routine(id)
+            case .pastSession(let id): .pastSession(id)
+            }
+        }
     }
 
     /// An exercise by itself, open in full: to add to a day, or as it is planned there.
@@ -64,6 +72,8 @@ final class PlanPlace {
     /// The day the iPhone's list of routines stands in the week's place for.
     private(set) var pickerDay: Date?
     var showsReveal = false
+    /// The week was left before the first forecast had played.
+    private var owesForecast = false
     /// How far the first forecast has played.
     var revealStep = 0
 
@@ -96,6 +106,7 @@ final class PlanPlace {
 
     func clear() {
         close()
+        owesForecast = false
         (list, aim) = (.routines, nil)
         folded = XPForecastFolderFolding(defaults: .standard, storageKey: nil)
         openAtFirst = nil
@@ -142,16 +153,19 @@ final class PlanPlace {
         return false
     }
 
-    /// The iPhone's list of routines, opened for one day.
-    func pick(for day: Date) {
+    /// The iPhone's list of routines, opened for one day with nothing ticked.
+    func pick(for day: Date, in store: XPForecastPhoneStore?) {
+        store?.ticked = []
         search = ""
         routinePage = nil
         pickerDay = day
     }
 
-    /// Back to the week, with what to say if something was not added.
+    /// Back to the week, with what to say if something was not added. What was
+    /// ticked and not added is not ticked again beside the week either.
     func closePicker(notAdded: String?, in store: XPForecastPhoneStore) {
         if pickerDay != nil {
+            if notAdded == nil { store.ticked = [] }
             search = ""
             routinePage = nil
             pickerDay = nil
@@ -223,23 +237,46 @@ final class PlanPlace {
         await store.remove(planID: plan.id)
     }
 
-    /// "Add to Wednesday" on a routine open in full: it is ticked in the list.
-    func take(_ page: RoutinePage, in store: XPForecastPhoneStore) {
-        switch page {
-        case .routine(let id): store.pickedRoutineIDs.insert(id)
-        case .pastSession(let id): store.pickedPastSessionIDs.insert(id)
+    /// "Add to Wednesday" on the page of one row of the list: that one, ticked or
+    /// not, goes into the week, and the week is what it goes back to.
+    func add(_ pick: ChooserPick, to day: Date, in store: XPForecastPhoneStore) async {
+        guard !store.isSaving else { return }
+        dayPage = nil
+        let page = routinePage, drag: PlanDrag
+        switch pick {
+        case .pastSession(let id): drag = .adding(routineIDs: [], pastSessionIDs: [id])
+        case .routine(let id), .plan(let id): drag = .adding(routineIDs: [id], pastSessionIDs: [])
         }
-        routinePage = nil
+        let isAdded = await save(drag, to: day, in: store)
+        // The player may have gone back to the list while it was on its way.
+        if routinePage == page { routinePage = nil }
+        if isAdded { closePicker(notAdded: nil, in: store) }
     }
 
-    /// The first Save plays the week out as it was saved, over everything. It
+    /// The first forecast plays the week out as it was saved, over everything. It
     /// waits for what is on its way there, and for the word that it was refused.
-    func canSave(in store: XPForecastPhoneStore) -> Bool {
+    func canPlayForecast(in store: XPForecastPhoneStore) -> Bool {
         store.hasSeenReveal || (!store.isSaving && landings.isEmpty)
     }
 
+    /// The week has come in front, or was left with something in it, or on its way there.
+    func weekIsInFront(_ isInFront: Bool, in store: XPForecastPhoneStore) {
+        owesForecast = !isInFront && !store.hasSeenReveal && (store.isSaving || !store.plans.isEmpty || store.week?.sessions.isEmpty == false)
+    }
+
+    func isForecastDue(in store: XPForecastPhoneStore) -> Bool {
+        owesForecast && store.showsFirstForecast && store.week != nil && canPlayForecast(in: store)
+    }
+
+    /// For a week that was left. What was open on it is there to come back to.
+    func playForecast() {
+        owesForecast = false
+        revealStep = 0
+        showsReveal = true
+    }
+
+    /// Over the week itself.
     func showReveal() {
-        // The iPhone's plan plays it only while nothing covers it.
         dayPage = nil
         revealStep = 0
         showsReveal = true

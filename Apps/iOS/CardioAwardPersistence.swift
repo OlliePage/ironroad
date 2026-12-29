@@ -260,6 +260,9 @@ struct CardioAwardLocalDocument: Codable, Sendable, Equatable {
     var activityOutboxBySubmissionID: [String: HealthActivityOutboxRequest]
     var recordedAwardCount: Int
     var lastRecordedAward: CardioAwardRecordedSummary?
+    /// True until this player has been asked, on this device, what Apple Health
+    /// may count. Nil once they have, and in a document from before 29 December 2026.
+    var healthIsUnasked: Bool? = nil
 
     init(activationAt: Date) {
         schemaVersion = Self.currentSchemaVersion
@@ -286,7 +289,7 @@ struct CardioAwardLocalDocument: Codable, Sendable, Equatable {
              healthKitAnchor, lastRefreshFailed, bodyMassKilograms, bodyMassReadAt,
              maximumHeartRate, maximumHeartRateReadAt, maximumHeartRateSource, maximumHeartRateOverride,
              restingHeartRate, restingHeartRateReadAt, restingHeartRateSource, restingHeartRateOverride,
-             workoutsByID, outboxByAwardID, activityOutboxBySubmissionID, recordedAwardCount, lastRecordedAward
+             workoutsByID, outboxByAwardID, activityOutboxBySubmissionID, recordedAwardCount, lastRecordedAward, healthIsUnasked
     }
 
     init(from decoder: Decoder) throws {
@@ -316,6 +319,7 @@ struct CardioAwardLocalDocument: Codable, Sendable, Equatable {
         ) ?? [:]
         recordedAwardCount = try container.decode(Int.self, forKey: .recordedAwardCount)
         lastRecordedAward = try container.decodeIfPresent(CardioAwardRecordedSummary.self, forKey: .lastRecordedAward)
+        healthIsUnasked = try container.decodeIfPresent(Bool.self, forKey: .healthIsUnasked)
     }
 
     func validated() throws -> Self {

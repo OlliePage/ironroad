@@ -11,6 +11,14 @@ public enum ChooserPick: Hashable, Sendable {
     /// Today's plan of a routine that has gone, or of a past session that is
     /// not in the list.
     case plan(String)
+
+    /// What the lists and the plans call it. Nil for a plan with no row of its own there.
+    fileprivate var listedID: String? {
+        switch self {
+        case .routine(let id), .pastSession(let id): id
+        case .plan: nil
+        }
+    }
 }
 
 /// "Your routines", the same list for planning a workout and for starting one.
@@ -23,9 +31,9 @@ public struct ChooserModel: Equatable, Sendable {
         /// "≈ 9,738", or "?" when nothing in it could be estimated. Nil with no
         /// estimate.
         public let xpText: String?
-        /// Why TRAIN ticks it.
+        /// Why TRAIN ticks it, or the days that it is in the week already.
         public let reason: String?
-        /// `reason` is that it is planned for today.
+        /// `reason` is that it is planned.
         public let isPlanned: Bool
         /// The raw skill it trains most, for its picture.
         public let topSkill: String?
@@ -79,15 +87,18 @@ public struct ChooserModel: Equatable, Sendable {
     public let weekHead: String
     /// How many of those ticked are not in `xp` whole.
     public let notEstimated: Int
-    /// The levels the ticked one would bring if it were done now, two at most.
+    /// The levels that the ticked would bring if they were done now, two at most.
     public let inReach: [XPForecastLevelUpPayload]
 
-    /// `library` as it was read for the day being planned, or, in training, for
+    /// Planning asks `home` only for the levels in reach, which are then the same
+    /// in both. `library` as it was read for the day being planned, or, in training, for
     /// today: leave out one read for another day. `past` is read with it, and
     /// with no `library` its rows have no XP. `ticked` is one place's alone, and
-    /// nil until the player ticks something there.
+    /// nil until the player ticks something there. `week` is for planning: when
+    /// each routine and past session is planned for in the day's week, by its ID.
     public init(way: ChooserWay, home: TrainHomePayload?, library: XPForecastRoutineLibraryPayload?, past: XPForecastPastSessionListPayload?,
-                ticked: Set<ChooserPick>?, search: String, newIDs: Set<String>, now: Date, calendar: XPForecastCalendar) {
+                ticked: Set<ChooserPick>?, search: String, newIDs: Set<String>, week plannedFor: [String: [Date]] = [:], now: Date,
+                calendar: XPForecastCalendar) {
         let isTraining = way == .training
         let folders = isTraining ? home.map { Folder.training($0, in: library) } ?? Folder.planning(library) : Folder.planning(library)
         let routines = folders.flatMap(\.routines), sessions = past?.sessions ?? []
@@ -141,10 +152,12 @@ public struct ChooserModel: Equatable, Sendable {
 
         func row(_ pick: ChooserPick, title: String, meta: String, skill: String? = nil, isFromHevy: Bool = false,
                  isNew: Bool = false, isNewer: Bool = false, hasPage: Bool) -> Row {
-            let isPlanned = planned[pick] != nil, figure = worth[pick] ?? Figure()
+            let figure = worth[pick] ?? Figure()
+            var plannedWords = planned[pick] == nil ? nil : WorkoutLogCopy.plannedForToday
+            if !isTraining, let id = pick.listedID, let dates = plannedFor[id] { plannedWords = ChooserCopy.planned(for: dates, in: calendar) }
             return Row(id: pick, title: title, meta: meta, xpText: figure.xpText,
-                       reason: isPlanned ? WorkoutLogCopy.plannedForToday : isTraining && pick == reasonForLongest ? WorkoutLogCopy.longestSince : nil,
-                       isPlanned: isPlanned, topSkill: figure.estimate == nil ? skill : figure.estimate?.topSkill, isEstimated: figure.isEstimated,
+                       reason: plannedWords ?? (isTraining && pick == reasonForLongest ? WorkoutLogCopy.longestSince : nil),
+                       isPlanned: plannedWords != nil, topSkill: figure.estimate == nil ? skill : figure.estimate?.topSkill, isEstimated: figure.isEstimated,
                        isTicked: marks.contains(pick), isFromHevy: isFromHevy, isNew: isNew, isNewer: isNewer, hasPage: hasPage)
         }
         func isFound(_ title: String) -> Bool { search.isEmpty || title.localizedCaseInsensitiveContains(search) }
@@ -164,7 +177,7 @@ public struct ChooserModel: Equatable, Sendable {
                 id: folder.key, title: folder.title, summary: XPForecastFolderFolding.summary(routineCount: folder.routines.count, tickedCount: count),
                 isTicked: count > 0, rows: found.map { routine in
                     row(.routine(routine.id), title: routine.title,
-                        meta: ChooserText.meta(exerciseCount: routine.exerciseCount, coverage: routine.estimate?.coverage),
+                        meta: XPForecastText.exercises(routine.exerciseCount, coverage: routine.estimate?.coverage),
                         skill: routine.firstSkill, isFromHevy: routine.isFromHevy, isNew: newIDs.contains(routine.id), isNewer: routine.isNewer, hasPage: true)
                 }, empty: nil))
         }
@@ -198,7 +211,19 @@ public struct ChooserModel: Equatable, Sendable {
         week = library?.weekXP.map { XPForecastText.estimate(max(0, $0 + difference)) }
         weekKinetics = library?.weekKinetics(adding: difference).map { "+\($0)" }
         notEstimated = library == nil ? 0 : chosen.filter { worth[$0]?.isWhole != true }.count
-        inReach = isTraining ? Array(chosen.first.flatMap { pick in routines.first { .routine($0.id) == pick } }?.inReach.prefix(2) ?? []) : []
+        func levels(of pick: ChooserPick) -> [XPForecastLevelUpPayload] {
+            home?.routines.first { ChooserPick.routine($0.routineID) == pick }?.inReach ?? []
+        }
+        // Two of them may reach the same skill, which is said once, at the higher level.
+        var reached: [XPForecastLevelUpPayload] = []
+        for level in chosen.flatMap(levels) {
+            if let index = reached.firstIndex(where: { $0.skill == level.skill }) {
+                if level.to > reached[index].to { reached[index] = level }
+            } else {
+                reached.append(level)
+            }
+        }
+        inReach = Array(reached.prefix(2))
 
         self.ticked = marks
         startsPlan = chosen.first.flatMap { planned[$0] }.flatMap { $0.isActivity ? nil : $0.planID }
@@ -219,7 +244,7 @@ public struct ChooserModel: Equatable, Sendable {
         case .planning(let day):
             topLine = ChooserCopy.addTo(day, in: calendar)
             weekHead = calendar.weekOffset(of: day, from: now) == 0 ? ChooserText.thisWeek : "THAT WEEK"
-            button = ChooserCopy.add(to: day, in: calendar)
+            button = ChooserCopy.add(chosen.count, to: day, in: calendar)
             canPress = !chosen.isEmpty
         }
     }
@@ -258,10 +283,21 @@ public enum ChooserCopy {
         "ADD TO \(calendar.dayTitle(calendar.day(containing: day)).uppercased())"
     }
 
-    /// "Add to Wednesday".
-    public static func add(to day: Date, in calendar: XPForecastCalendar) -> String {
+    /// "Add to Wednesday", or "Add 2 to Wednesday".
+    public static func add(_ count: Int = 1, to day: Date, in calendar: XPForecastCalendar) -> String {
+        "Add \(count > 1 ? "\(count) " : "")to \(weekday(day, in: calendar))"
+    }
+
+    /// "Planned for Monday, Wednesday".
+    static func planned(for dates: [Date], in calendar: XPForecastCalendar) -> String {
+        var days: [String] = []
+        for day in dates.sorted().map({ weekday($0, in: calendar) }) where !days.contains(day) { days.append(day) }
+        return "Planned for " + days.joined(separator: ", ")
+    }
+
+    private static func weekday(_ day: Date, in calendar: XPForecastCalendar) -> String {
         let title = calendar.dayTitle(calendar.day(containing: day))
-        return "Add to \(title.split(separator: " ").first.map(String.init) ?? title)"
+        return title.split(separator: " ").first.map(String.init) ?? title
     }
 }
 
@@ -290,7 +326,6 @@ private struct Routine {
     let isFromHevy, isNewer: Bool
     var firstSkill: String?
     var lastDoneAt: Date?
-    var inReach: [XPForecastLevelUpPayload] = []
 
     init(_ summary: XPForecastRoutineSummaryPayload) {
         id = summary.id
@@ -311,7 +346,6 @@ private struct Routine {
         isNewer = card.isNewerInHevy == true
         firstSkill = card.skills.first
         lastDoneAt = card.lastDoneAt
-        inReach = card.inReach
     }
 }
 
@@ -360,13 +394,6 @@ private struct Folder {
 
 private enum ChooserText {
     static let thisWeek = "THIS WEEK"
-
-    /// "6 exercises · 1 not estimated".
-    static func meta(exerciseCount count: Int, coverage: XPForecastCoveragePayload?) -> String {
-        let exercises = "\(count) exercise\(count == 1 ? "" : "s")"
-        guard let coverage, !coverage.isComplete else { return exercises }
-        return exercises + " · " + (coverage.estimatedExerciseCount == 0 ? "not estimated" : "\(coverage.notEstimatedExerciseCount) not estimated")
-    }
 
     /// What the list calls the activities that Ironroad can record itself.
     static let recorded: [String: WorkoutRecordingKind] = Dictionary(uniqueKeysWithValues: WorkoutRecordingKind.exercises.map { kinds in

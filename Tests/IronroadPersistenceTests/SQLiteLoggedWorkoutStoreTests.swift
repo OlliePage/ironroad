@@ -269,6 +269,39 @@ struct SQLiteLoggedWorkoutStoreTests {
         #expect(try await world.store.runs(routineID: "R1", title: "Push", limit: 1, for: .owner).count == 1)
     }
 
+    @Test("Each exercise of a workout stands beside the newest one before it that had it")
+    func againstLastTime() async throws {
+        let world = try world()
+        func sets(_ counts: Int...) -> [LoggedSet] { counts.map { .init(kind: "normal", weightKilograms: 80, repetitions: $0) } }
+        try await world.score("first", 0, 60, exercises: [("BENCH", sets(5)), ("ROW", sets(6))])
+        try await world.score("second", 100, 160, exercises: [("BENCH", sets(8, 8)), ("DIP", sets(3)), ("BENCH", sets(7))])
+        try await world.score("gone", 170, 180, exercises: [("BENCH", sets(20))], deleted: true)
+        try await world.score("theirs", 170, 180, exercises: [("BENCH", sets(20))], for: Self.friend)
+        try await world.score("third", 200, 260, exercises: [("ROW", sets(4)), ("BENCH", sets(8, 6))])
+        let found = try await world.store.againstLastTime(workoutIDs: ["third", "first", "theirs", "gone"], for: .owner)
+        #expect(found["third"] == [
+            .init(exerciseIndex: 0, templateID: "ROW", title: "ROW", sets: sets(4), last: sets(6)),
+            .init(exerciseIndex: 1, templateID: "BENCH", title: "BENCH", sets: sets(8, 6), last: sets(8, 8, 7)),
+        ])
+        #expect(found["first"]?.map(\.last) == [[], []] && found["theirs"] == nil)
+        #expect(try await world.store.againstLastTime(workoutIDs: [], for: .owner).isEmpty)
+    }
+
+    @Test("Every lift in the Log says which routine it was done from, newest first")
+    func liftsDone() async throws {
+        let world = try world()
+        try await world.log("1", 300, 360, routineID: "R1", title: "Push")
+        try await world.score("ironroad-" + Self.id("1"), 300, 360, title: "Push")
+        try await world.score("hevy", 0, 60, title: "Pull")
+        try await world.score("activity-run", 400, 460, title: "Running", exercises: [])
+        try await world.score("gone", 500, 560, deleted: true)
+        try await world.score("theirs", 500, 560, for: Self.friend)
+        #expect(try await world.store.liftsDone(for: .owner) == [
+            .init(workoutID: "ironroad-" + Self.id("1"), title: "Push", routineID: "R1", isLoggedHere: true, endedAt: Self.at(360)),
+            .init(workoutID: "hevy", title: "Pull", routineID: nil, isLoggedHere: false, endedAt: Self.at(60)),
+        ])
+    }
+
     @Test("The migration adds two empty tables to a database that is in use")
     func migration() throws {
         let queue = try DatabaseQueue()
