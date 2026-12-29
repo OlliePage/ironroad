@@ -1,0 +1,51 @@
+{
+ "board": "565cad8f2ca2c5a63f32c5317af291f436638d17da711c9af95a7a3ecae95188",
+ "source": "61cc8532aaec3b5c7077e40a6276e9ab04ca7f581387dc479ec9e0abb62606cb",
+ "photo": "dc7eb9f89e46184ecb7e71020e847eebcc42c03ea2aa6a2c0825d98d7f2214d0",
+ "commit": "d91b908ca",
+ "builtBy": "the builder of lifting from the Watch",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "four-buttons": {
+   "verdict": "match",
+   "note": "WatchTrainActions draws four buttons and no fifth: \"Add exercise\", \"Swap exercise\", \"Finish\", \"Discard\", in that order.",
+   "asked": "Four buttons and no others, top to bottom: \"Add exercise\", \"Swap exercise\", \"Finish\", \"Discard\"."
+  },
+  "finish-gold": {
+   "verdict": "match",
+   "note": "Picture: \"Finish\" is the one gold button; \"Add exercise\" and \"Swap exercise\" are dark brown with cream words.",
+   "asked": "\"Finish\" is the one bronze-gold button with a yellow edge. \"Add exercise\" and \"Swap exercise\" are dark brown with cream words."
+  },
+  "discard-red": {
+   "verdict": "match",
+   "note": "Picture: \"Discard\" is dark red with a red edge and pale red words, and last.",
+   "asked": "\"Discard\" is dark red with a red edge and pale red words, and it is last."
+  },
+  "all-four-fit": {
+   "verdict": "match",
+   "note": "Picture: four full-width buttons, evenly spaced and all on the screen.",
+   "asked": "All four are full width (184 points), about 43 points high, evenly spaced and on the screen at once on a 46 mm Watch."
+  },
+  "swap-wording": {
+   "verdict": "match",
+   "note": "The words are always \"Swap exercise\". With nothing left to swap the button is dim, and never a question or a name.",
+   "asked": "The button says \"Swap exercise\". It never asks a question and never has an exercise's name in it."
+  },
+  "routine-name": {
+   "verdict": "match",
+   "note": "The workout's own title in gold at 18 points, at the top left of the foot of the page.",
+   "asked": "The routine's name, \"Push A\", is in gold at the top left."
+  },
+  "below-the-workout": {
+   "verdict": "match",
+   "note": "It is the foot of the same scrolling page as the workout, so the crown reaches it and turning back changes nothing.",
+   "asked": "This page is reached by turning the crown down from the workout, and turning back up returns to it with nothing changed."
+  },
+  "where-each-goes": {
+   "verdict": "match",
+   "note": "Finish opens the finish and saves nothing. Discard asks first where any set is logged, and only its own button throws the workout away.",
+   "asked": "Finish leads to WatchSave and Discard to WatchDiscard. Neither saves or deletes anything on the first tap."
+  }
+ }
+}

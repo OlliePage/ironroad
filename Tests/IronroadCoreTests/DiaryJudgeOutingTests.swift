@@ -51,6 +51,7 @@ struct DiaryJudgeOutingTests {
                              [outing("a", .running, startHours: 0, minutes: 30, metres: 4_940)])
         #expect(short.completion == nil)
         #expect(short.progress?.text == "best 4.94 km of 5 km")
+        #expect(short.progress?.shortfall == "Your best is Run 4.94 km in 30:00. It is 60 m short.")
 
         let parkrun = standing(.outingDistance([.running], metres: 5_000),
                                [outing("a", .running, startHours: 0, minutes: 30, metres: 4_960)])
@@ -66,9 +67,11 @@ struct DiaryJudgeOutingTests {
         let slow = standing(requirement, [outing("slow", .running, startHours: 0, minutes: 25.5, metres: 5_000)])
         #expect(slow.completion == nil)
         #expect(slow.progress?.text == "best 25:30 of 25:00")
+        #expect(slow.progress?.shortfall == "Your best is Run 5 km in 25:30. It is 0:30 too slow over 5 km.")
 
         let short = standing(requirement, [outing("short", .running, startHours: 0, minutes: 15, metres: 3_200)])
         #expect(short.progress?.text == "longest 3.2 km of 5 km")
+        #expect(short.progress?.shortfall == "Your best is Run 3.2 km in 15:00. It is 1.8 km short.")
 
         let walk = standing(requirement, [outing("walk", .walking, startHours: 0, minutes: 20, metres: 5_000)])
         #expect(walk.completion == nil)
@@ -150,10 +153,12 @@ struct DiaryJudgeOutingTests {
         let low = standing(.outingAscent(DiaryOutingKind.onFoot, metres: 1_345),
                            [outing("hill", .hiking, startHours: 0, minutes: 120, metres: 8_000, ascent: 320)])
         #expect(low.progress?.text == "best 320 m of 1,345 m")
+        #expect(low.progress?.shortfall?.hasSuffix(" with 320 m of ascent. It is 1,025 m short.") == true)
 
         let yoga = standing(.outingDuration(DiaryOutingKind.mobility, seconds: 3_600),
                             [outing("yoga", .yoga, startHours: 0, minutes: 45)])
         #expect(yoga.progress?.text == "best 45 of 60 minutes")
+        #expect(yoga.progress?.shortfall == "Your best is Yoga for 45 minutes. It is 15 minutes short.")
     }
 
     @Test("The Three Peaks window adds climbs that start and end inside 24 hours")
@@ -174,6 +179,7 @@ struct DiaryJudgeOutingTests {
         ])
         #expect(late.completion == nil)
         #expect(late.progress?.text == "best 2,100 m of 3,064 m inside 24 hours")
+        #expect(late.progress?.shortfall == "Your best is 2,100 m inside 24 hours. It is 964 m short.")
     }
 
     @Test("Streak weeks run Monday to Sunday in London and break on an empty week")
@@ -195,6 +201,7 @@ struct DiaryJudgeOutingTests {
         ])
         #expect(broken.completion == nil)
         #expect(broken.progress?.text == "best 2 of 3 weeks in a row")
+        #expect(broken.progress?.shortfall == "Your best is 2 weeks in a row. It is 1 week short.")
 
         let thin = standing(requirement, [
             outing("w1", .yoga, startHours: 0, minutes: 15),

@@ -1,0 +1,41 @@
+{
+ "board": "172e41003a3107cea5d535fca61035ff2cced379ee37a06426b2684f813670b1",
+ "source": "e30228ef44b80afaea1ecd4350018fd67b5cd61dd1c899aec214555f2e18c6db",
+ "photo": "58ab713651bc51b41f9d787e9adaa1cbe82049b440480615aa5b0c7770190eb8",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of rowing",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "at-rest": {
+   "verdict": "match",
+   "note": "Picture: you sit upright with the oars resting; code: the ghost rows on, and one you have just changed to waits as you do.",
+   "asked": "You sit upright in the boat with the oars resting, not held in the middle of a pull. The ghost rows on past you. One you have just changed to waits the same way as you."
+  },
+  "still-water": {
+   "verdict": "match",
+   "note": "Picture: the whole scene is dusky blue; code: water and glints go by your own metres, which have stopped.",
+   "asked": "The river and its glints have stopped moving, and the whole scene is dusky blue."
+  },
+  "headline": {
+   "verdict": "match",
+   "note": "Picture: \"Paused 0:00\" in gold at the top left, taken at its first instant. Code: it counts up while the row's own time stands.",
+   "asked": "\"Paused 0:42\" is at the top left of the scene in gold 34-point letters, with the time counting up."
+  },
+  "ghost-pace": {
+   "verdict": "match",
+   "note": "Picture: \"2:17 /500 m\" on one line between Slower and Faster, whole.",
+   "asked": "Between \"Slower\" and \"Faster\" the ghost's pace reads \"2:17 /500 m\" on one line, not cut or shrunk out of step with the buttons."
+  },
+  "rest-as-runpause": {
+   "verdict": "match",
+   "note": "Picture: the word Paused, the ghost's control, the four choices and the two buttons are RunPause's, over Row's figures.",
+   "asked": "Everything else matches RunPause (time-word, ghost-control, four-choices, buttons), with Row's figures above."
+  },
+  "medals-have-room": {
+   "verdict": "match",
+   "note": "Picture: the three switches stand under the four choices and over RESUME, clear of both.",
+   "asked": "The board has no medals, because its figures have none. In the app a row at a distance that has some shows their three switches under the four choices, where MedalPause has them for a run: 8 below the choices and 18 above RESUME, touching neither. With no medals there is no row and the controls stand where the board has them."
+  }
+ }
+}

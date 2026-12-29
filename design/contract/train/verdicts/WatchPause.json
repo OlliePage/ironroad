@@ -1,0 +1,51 @@
+{
+ "board": "178b67769d595dee0cb4604ecf842813a45789fb1e3efd289054721f4677da54",
+ "source": "c4d5daac892bc78e8cb12113e212348654cf5033d353fbee6c5b8515b49b39ed",
+ "photo": "c307fd4e6cf93d122e5f5132b2f5c1411865c64ff8297032896910d6db952386",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of runs from the Watch",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "dusk-and-paused": {
+   "verdict": "match",
+   "note": "Picture: the road is darker and bluer, with \"Paused 0:43\" in yellow at the upper left.",
+   "asked": "The road stays in the top half but dusk has fallen over it, darker and bluer than WatchRun, with \"Paused 0:42\" in yellow at the upper left, counting up."
+  },
+  "both-stopped": {
+   "verdict": "match",
+   "note": "Your place stops with the clock and the figure becomes the stretching one, breathing by a pixel. The ghost runs on until it is off the road, or waits where it was put. No badge is drawn while paused.",
+   "asked": "Photograph at 0, 1 and 3 s. The road does not move and you do not run: you stand stretching an arm across the chest. The ghost runs on until it is out of sight, or waits at the right, grey and half see-through, once made faster. No name badge shows while paused."
+  },
+  "ghost-pace-biggest": {
+   "verdict": "match",
+   "note": "Picture: \"5:25 /km\" is the biggest thing in the panel, pale blue, in a dark drum with a yellow edge and \"Ghost\" above it.",
+   "asked": "In the panel the ghost's pace, \"5:25\" with \"/km\", is the biggest thing, pale blue-white (32-point letters), in a dark drum with a yellow edge and the small word \"Ghost\" above it."
+  },
+  "crown-sets-pace": {
+   "verdict": "match",
+   "note": "5:38 to 5:35, 5:30 and 5:25, then \"faster\" in green, and the marker goes up. WatchRunTests has these very figures.",
+   "asked": "Turning the crown up from last time's 5:38 gives 5:35, 5:30, then 5:25: the first notch goes to the next round five, then five seconds a kilometre a notch. The word \"faster\" appears in green at the right of the drum, and the small upright marker beside it moves up."
+  },
+  "resume-gold": {
+   "verdict": "match",
+   "note": "Picture: two equal buttons, gold \"RESUME\" at the left and dark brown \"Finish\" at the right.",
+   "asked": "Two equal buttons at the foot: \"RESUME\" at the left, bronze-gold with a yellow edge, and \"Finish\" at the right, plain dark brown."
+  },
+  "ghost-slides": {
+   "verdict": "match",
+   "note": "It slides in 0.45 s to 9 metres in front, drawn while paused. RESUME keeps it there and the badge says \"5:25 /km\" in the place of a name. WatchRunTests has it.",
+   "asked": "The ghost slides at each notch, in about half a second and while still paused, to 9 metres in front of you. RESUME keeps it there, and the badge shows the new pace in place of a name."
+  },
+  "untouched-ghost": {
+   "verdict": "match",
+   "note": "Left alone or turned back to 5:38 it is the same ghost, where its own run has got to, with the gap it has by then. WatchRunTests has it.",
+   "asked": "Leave the crown alone, or turn it back to 5:38, and press RESUME: the same ghost carries on from where it has got to, with the gap it has by then."
+  },
+  "no-named-ghosts": {
+   "verdict": "match",
+   "note": "The page has the ghost's pace and two buttons. No names.",
+   "asked": "The four named ghosts are not offered here. The iPhone and iPad have them."
+  }
+ }
+}

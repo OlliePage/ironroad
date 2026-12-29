@@ -114,6 +114,8 @@ final class WatchWorkoutListViewModel: ObservableObject {
             return $0.id > $1.id
         }
     }
+    /// Lifts the server cannot pay until the player has said what they weigh.
+    var waiting: [WaitingWorkoutPayload] { read.value?.waiting ?? [] }
     var isLoading: Bool { read.isLoading }
     var errorMessage: String? { read.failure?.message }
     var hasLoadedOnce: Bool { read.value != nil }
@@ -199,9 +201,9 @@ enum WatchWorkoutMetadata {
         let date = workout.endedAt.formatted(
             .dateTime.day().month(.abbreviated)
         ).uppercased()
-        if let app = ActivityReceipts.recordingApp(entryID: workout.id) {
+        if ActivityReceipts.recordingApp(entryID: workout.id) != nil {
             let fact = length(startedAt: workout.startedAt, endedAt: workout.endedAt)
-                ?? ActivityReceipts.appName(for: app).uppercased()
+                ?? ActivityReceipts.appName(for: workout.logBadge ?? LogBadge(entryID: workout.id)).uppercased()
             return "\(date) | \(fact)"
         }
         let noun = workout.exerciseCount == 1 ? "EXERCISE" : "EXERCISES"

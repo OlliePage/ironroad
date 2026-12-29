@@ -175,7 +175,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                     WorkoutPourScreen(model: pour, services: .init(readWorkout: readWorkout, openSealedReward: openSealedReward, drops: drops,
                                                                    itemLog: itemLog, settings: settings),
                                       isPad: isWide, contentPadding: 24, words: pour.outcome.workoutTitle,
-                                      ended: { inbox.finishForge(pour.outcome.id, identity: renderIdentity) }, close: { dismiss() }) { _ in EmptyView() }
+                                      ended: { inbox.finishPour(pour.outcome.id, identity: renderIdentity) }, close: { dismiss() }) { _ in EmptyView() }
                         .padding(.top, isWide ? 24 : 0)
                 } else if let (outcome, receipt) = forging {
                     PhoneKineticsForgeView(awards: outcome.skillAwards, totalXP: outcome.totalXP,
@@ -375,6 +375,10 @@ struct PhoneWorkoutOutcomeScreen: View {
                 // shows the Kinetics, and Workout details keeps the wallet.
                 if displayedPhase >= 1 {
                     levelRewards(outcome)
+                        .transition(.opacity)
+                    BrokenGearPanel(items: outcome.brokenGear, picture: 76, size: 24)
+                        .transition(.opacity)
+                    petCard(outcome)
                         .transition(.opacity)
                     savedPanel(outcome)
                 }
@@ -602,8 +606,15 @@ struct PhoneWorkoutOutcomeScreen: View {
         outcome.progression != nil ? "WORKOUT XP BY SKILL" : "SKILL XP"
     }
 
-    static func levelsGained(_ row: WorkoutOutcomeSkillProgression) -> String {
-        "+\(row.levelChange) " + (row.levelChange == 1 ? "LEVEL" : "LEVELS")
+    /// "+2 LEVELS", "2 WON BACK", or "+1, 2 WON BACK" for one that went past its best.
+    static func levelsGained(_ row: WorkoutOutcomeSkillProgression, best: Int? = nil) -> String {
+        let back = max(0, min(row.levelAfter, best ?? row.levelBefore) - row.levelBefore), new = row.levelChange - back
+        if back > 0 { return (new > 0 ? "+\(new), " : "") + "\(back) WON BACK" }
+        return "+\(new) " + (new == 1 ? "LEVEL" : "LEVELS")
+    }
+
+    static func bests(before outcome: WorkoutOutcomePayload) -> [Skill: Int] {
+        outcome.skillAwards.reduce(into: [:]) { $0[$1.skill] = $1.bestLevelBefore }
     }
 
     static func levelLine(_ row: WorkoutOutcomeSkillProgression) -> String {
@@ -659,7 +670,7 @@ struct PhoneWorkoutOutcomeScreen: View {
         let rows = Self.levelIncreases(in: outcome)
         // Ollie, 10 Oct 2026: a muscle-memory boost is marked on the card of
         // the skill it applied to, with the same green edge as the Log tiles.
-        let boosted = Set(outcome.skillAwards.filter { $0.muscleMemoryBonusXP > 0 }.map(\.skill))
+        let boosted = Set(outcome.skillAwards.filter { $0.muscleMemoryBonusXP > 0 }.map(\.skill)), bests = Self.bests(before: outcome)
         return VStack(alignment: .leading, spacing: 10) {
             if !rows.isEmpty {
                 Text("SKILLS GROWN")
@@ -679,7 +690,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                                 Text("→").font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.header)
                                 Text("\(row.levelAfter)").foregroundStyle(IronroadStyle.figure)
                             }.font(IronroadStyle.gameFont(size: 34)).monospacedDigit()
-                            Text(Self.levelsGained(row))
+                            Text(Self.levelsGained(row, best: bests[row.skill]))
                                 .font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.levelUp)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading).padding(12)
@@ -693,9 +704,21 @@ struct PhoneWorkoutOutcomeScreen: View {
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// Straight after the raised levels, never above them. It stays with the
+    /// result; the feel of it comes once, where no banner gave it.
+    @ViewBuilder
+    func petCard(_ outcome: WorkoutOutcomePayload) -> some View {
+        if !outcome.petWins.isEmpty {
+            PetWinCard(pets: outcome.petWins, look: .result)
+                .stoneSurface(IronroadStyle.well, border: IronroadStyle.phoneBronze, cornerRadius: isWide ? 6 : 5, seed: 9_480)
+                .modifier(FeelsPetWin(isShown: displayedPhase >= 1) { inbox.celebratesPets(of: outcome.id) })
+        }
+    }
+
     private func finalFacts(_ outcome: WorkoutOutcomePayload) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(outcome.bonuses) { PhoneBonusWeekendReceiptLine(bonus: $0) }
+            PhoneWhetstonePayments(workoutID: outcome.workoutID ?? outcome.sourceWorkoutID)
             if outcome.progression != nil || outcome.kinetics != nil {
                 PhoneFoldSection(title: "WORKOUT DETAILS", isExpanded: $detailsExpanded, seed: 9_310,
                                  toggleIdentifier: "phone.outcome.details") {

@@ -16,11 +16,14 @@ public struct FightInput: Codable, Sendable, Equatable {
     public let speciesID: SpeciesID
     public let seed: UInt64
     public let rulesVersion: Int
+    /// Who the opponent is, when it is the player's former self, and absent for
+    /// every other: an older fight's JSON, and so its fingerprint, is unchanged.
+    public let formerSelf: FormerSelf?
 
     public init(
         character: CombatStatistics, weapon: ItemID?, armourDefence: Int,
         prayersUnlocked: [PrayerID], bag: [ItemStack], speciesID: SpeciesID,
-        seed: UInt64, rulesVersion: Int
+        seed: UInt64, rulesVersion: Int, formerSelf: FormerSelf? = nil
     ) {
         self.character = character
         self.weapon = weapon
@@ -30,6 +33,17 @@ public struct FightInput: Codable, Sendable, Equatable {
         self.speciesID = speciesID
         self.seed = seed
         self.rulesVersion = rulesVersion
+        self.formerSelf = formerSelf
+    }
+
+    /// Who is fought: a creature from the registry, as strong as the rules make
+    /// it for this traveller, or the former self this input carries. Nil when
+    /// it names neither.
+    public func opponent(rules: CombatRules) -> Species? {
+        guard speciesID != FormerSelf.speciesID else { return formerSelf?.species(rules: rules) }
+        return SpeciesRegistry.species(speciesID).map {
+            CreatureStrength.species($0, against: character.fightingLevel, rules: rules)
+        }
     }
 }
 

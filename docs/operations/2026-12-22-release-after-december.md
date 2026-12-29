@@ -103,5 +103,6 @@ The server half of each is built. The last column is what still keeps it from pl
 | What players get | Switch | Before it goes on |
 |---|---|---|
 | An email when the server stops | `HEALTH_HEARTBEAT_URL`, a secret | A free account at a heartbeat service (runbook, section 9) |
-| Two more visitors, the Quarryman and the Ironbelly | `LIFTING_VISITORS_ENABLED` | Their final names and paintings, which Ollie approves (`it-random-events-ui`) |
+| Two more visitors, the Drystone Waller and the Gatepost | `LIFTING_VISITORS_ENABLED` | The app that shows them, on the phone first (`it-random-events-ui`, 28 December 2026) |
+| Three visitors judged on Apple Health: the Floating Llama, the Stoker and the Withy | `HEALTH_VISITORS_ENABLED` | The app that shows them, on the phone first (`it-visitors-three-pictures`, 29 December 2026) |
 | The world, its fights and its shop | hidden by the app outside test builds | The journey screen, drawn creatures and a second region (`go-game-loop`) |

@@ -4,7 +4,7 @@ import SwiftUI
 /// Local presentation progress only. It neither computes XP nor acknowledges
 /// receipts; the mounted canonical outcome view owns that existing boundary.
 /// Since 14 September the phone shows raised levels only as banners and
-/// notification rows; there is no paged dialog.
+/// notification rows; there is no paged dialog. A won pet comes after the last.
 @MainActor
 final class PhoneLevelUpSequence: ObservableObject {
     struct Gain: Equatable {
@@ -40,11 +40,17 @@ final class PhoneLevelUpSequence: ObservableObject {
         fileprivate let render: PhoneOutcomeRenderTaskIdentity
     }
 
+    struct PetPage: Equatable {
+        let pet: Skill
+        fileprivate let render: PhoneOutcomeRenderTaskIdentity
+    }
+
     private struct Progress {
         let outcome: WorkoutOutcomePayload
         let identity: PhoneOutcomePresentationIdentity
         var consumed: Set<LevelUpSubject> = []
         var completed = false
+        var dismissedPets: Set<Skill> = []
     }
 
     @Published private var progress: Progress?
@@ -75,7 +81,8 @@ final class PhoneLevelUpSequence: ObservableObject {
         if let progress, progress.outcome == outcome, progress.identity == identity { return }
         let previous = matchingProgress(outcome, identity: identity)
         progress = .init(outcome: outcome, identity: identity,
-                         consumed: previous?.consumed ?? [], completed: previous?.completed ?? false)
+                         consumed: previous?.consumed ?? [], completed: previous?.completed ?? false,
+                         dismissedPets: previous?.dismissedPets ?? [])
     }
 
     var currentPage: Page? {
@@ -92,8 +99,25 @@ final class PhoneLevelUpSequence: ObservableObject {
         let remaining = gains.filter { previous?.consumed.contains($0.subject) != true }
         guard let gain = remaining.first else { return nil }
         return .init(gain: gain, number: gains.count - remaining.count + 1, count: gains.count,
-            render: .init(eventID: outcome.id, presentation: identity, isCanonical: true,
-                          canonicalContent: .outcome(outcome)))
+            render: Self.render(outcome, identity))
+    }
+
+    var currentPetPage: PetPage? {
+        guard let progress else { return nil }
+        return petPage(for: progress.outcome, identity: progress.identity)
+    }
+
+    /// One page a won pet, in Stats order, and none while a level is still to be shown.
+    func petPage(for outcome: WorkoutOutcomePayload, identity: PhoneOutcomePresentationIdentity) -> PetPage? {
+        guard page(for: outcome, identity: identity) == nil else { return nil }
+        let dismissed = matchingProgress(outcome, identity: identity)?.dismissedPets ?? []
+        guard let pet = outcome.petWins.first(where: { !dismissed.contains($0) }) else { return nil }
+        return .init(pet: pet, render: Self.render(outcome, identity))
+    }
+
+    private static func render(_ outcome: WorkoutOutcomePayload,
+                               _ identity: PhoneOutcomePresentationIdentity) -> PhoneOutcomeRenderTaskIdentity {
+        .init(eventID: outcome.id, presentation: identity, isCanonical: true, canonicalContent: .outcome(outcome))
     }
 
     func advance(_ page: Page) {
@@ -113,7 +137,14 @@ final class PhoneLevelUpSequence: ObservableObject {
     func dismissNotice(_ page: Page) -> Bool {
         guard page == currentPage else { return false }
         advance(page)
-        return page.number == page.count
+        return page.number == page.count && currentPetPage == nil
+    }
+
+    /// The same for a won pet's notice.
+    func dismissNotice(_ page: PetPage) -> Bool {
+        guard page == currentPetPage else { return false }
+        progress?.dismissedPets.insert(page.pet)
+        return currentPetPage == nil
     }
 
     private func matchingProgress(

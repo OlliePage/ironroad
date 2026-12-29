@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Sled Pull, Hevy template 7D1BD41D
+status: in the app (AD-056)
+prompt: The man of the step up leaning well forward, a strap from his hand to a loaded sled behind.

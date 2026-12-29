@@ -7,8 +7,8 @@ import Testing
 @testable import IronroadPersistence
 
 /// `fi-bosses`: a boss a player has beaten in a region cannot be fought there
-/// again, and the journey says so. Nothing is stored for either: a win is read
-/// from the fight log, and its region from the walk log.
+/// again, and the journey says so. Both read the win from the fight log. A boss
+/// met again in another region is in `SQLiteJourneyRegionsTests`.
 @Suite("A beaten boss stays dead")
 struct SQLiteBeatenBossTests {
     private typealias Ending = SQLiteFightStoreTests.Ending
@@ -65,42 +65,6 @@ struct SQLiteBeatenBossTests {
         let warden = try await open("warden", at: 40)
         guard case .opened(let ticket) = warden else { Issue.record("expected the warden, got \(warden)"); return }
         #expect(try await open(at: 41) == .encounterOpen(ticket))
-    }
-
-    // MARK: Regions
-
-    /// The Lowlands, and a second region whose road ends at the same boss.
-    private static let twoRegions = Journey.Constants(
-        regionLegCounts: ["lowlands": 12, "highlands": 24],
-        regionBosses: ["lowlands": "anvil", "highlands": "anvil"]
-    )
-
-    @Test("The same boss in a second region is a boss of its own, and a fight counts where it was opened")
-    func sameBossInTwoRegions() async throws {
-        try await fundWalks()
-        let lowlands = try await walk(to: 11, in: "lowlands", ordinal: 1, at: 0)
-        #expect(lowlands.bossDefeated == false)
-
-        // Opened in the Lowlands and won after walking on: the Lowlands' boss.
-        let ticket = try await openedTicket(at: 1)
-        #expect(try await walk(to: 12, in: "highlands", ordinal: 2, at: 2).bossDefeated == false)
-        _ = try await submit(try Self.play(ticket, to: .won), at: 3)
-        #expect(try await journey.state(for: .owner).bossDefeated == true)
-        #expect(try await walk(to: 13, in: "highlands", ordinal: 3, at: 4).bossDefeated == false)
-
-        // The Highlands' own Anvil still stands, and is beaten once as well.
-        try await fight(to: .won, at: 5)
-        #expect(try await walk(to: 14, in: "highlands", ordinal: 4, at: 20).bossDefeated == true)
-        #expect(try await open(at: 21) == .bossDefeated)
-    }
-
-    @Test("A win in the second region, even at the moment of arriving there, leaves the first region's boss standing")
-    func winElsewhereLeavesThisRegionsBoss() async throws {
-        try await fundWalks()
-        _ = try await walk(to: 1, in: "highlands", ordinal: 1, at: 0)
-        try await fight(to: .won, at: 0)
-        #expect(try await open(at: 10) == .bossDefeated)
-        #expect(try await journey.state(for: .owner).bossDefeated == false)
     }
 
     // MARK: Fights opened before the win
@@ -192,7 +156,7 @@ struct SQLiteBeatenBossTests {
     }
 
     private func submit(_ fight: PlayedFight, at minute: Double, for user: UserID = .owner) async throws -> FightSubmission {
-        try await fights.submit(
+        try await fights.finish(
             fightID: fight.fightID, plays: fight.plays, fingerprint: fight.fingerprint, at: Self.minute(minute), for: user)
     }
 
@@ -209,22 +173,16 @@ struct SQLiteBeatenBossTests {
         try await database.writer.read { try String?.fetchAll($0, sql: "SELECT outcome FROM fight ORDER BY id") }
     }
 
-    private func walk(to leg: Int, in region: String, ordinal: Int64, at minute: Double) async throws -> JourneySpendResponsePayload {
-        let answer = try await SQLiteJourneyStore(database: database, constants: Self.twoRegions).spend(
-            regionID: region, toLeg: leg, ordinal: ordinal, at: Self.minute(minute), for: .owner)
-        guard case .spent(let arrived) = answer else { throw FixtureError(message: "expected a walk, got \(answer)") }
-        return arrived
-    }
-
-    /// One session worth 50 Move Points to the owner.
-    private func fundWalks() async throws {
-        let ended = Self.start.addingTimeInterval(-3_600)
+    /// One session worth 50 Move Points.
+    static func fundWalks(in database: IronroadDatabase, for user: UserID) async throws {
+        let ended = start.addingTimeInterval(-3_600)
+        let id = "session-\(user)"
         let debit = RecoveryEnergyWorkoutDebit(
-            workoutID: "session", startedAt: ended.addingTimeInterval(-3_600), occurredAt: ended,
+            workoutID: id, startedAt: ended.addingTimeInterval(-3_600), occurredAt: ended,
             title: "Session", cost: 20, formulaVersion: 1)
         let chest = [WorkoutXPAttributionPayload(skill: .chest, xp: 50_000)]
         let workout = WorkoutDetailPayload(
-            id: "session", title: "Session", startedAt: ended.addingTimeInterval(-3_600), endedAt: ended,
+            id: id, title: "Session", startedAt: ended.addingTimeInterval(-3_600), endedAt: ended,
             attributions: chest,
             exercises: [WorkoutExercisePayload(index: 0, title: "Exercise", templateID: "template", sets: [
                 WorkoutSetPayload(index: 0, type: "normal", weightKilograms: 100, repetitions: 5,
@@ -232,8 +190,8 @@ struct SQLiteBeatenBossTests {
                                   isScored: true, message: nil)
             ])],
             detailsAvailable: true, detailMessage: nil, recoveryEnergyDebit: debit)
-        _ = try await SQLiteWorkoutScoreStore(database: database, now: { ended }, user: .owner, pilotDropRoll: { 0.999 }).commit(
-            workoutID: "session", xpBySkill: [.chest: 50_000], kind: .earned, occurredAt: ended, rollingBests: [:],
+        _ = try await SQLiteWorkoutScoreStore(database: database, now: { ended }, user: user, pilotDropRoll: { 0.999 }).commit(
+            workoutID: id, xpBySkill: [.chest: 50_000], kind: .earned, occurredAt: ended, rollingBests: [:],
             workout: workout, recoveryEnergyDebit: debit, equipmentDrops: [], petRolls: [:], sessionDrops: [],
             clueScrollRoll: nil, clueScrollChance: nil, scoringVersion: ScoringVersion.v1.id, attribution: [:], unitRolls: [])
     }

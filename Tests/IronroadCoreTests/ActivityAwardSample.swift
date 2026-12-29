@@ -19,6 +19,8 @@ struct ActivityAwardSample {
     var weekend = 1.0
     var comeback: Double?
     var energy = 1.0
+    /// What the gear worn that day multiplied each skill's base by.
+    var gear: [Skill: Double] = [:]
     /// The version that graded it. Version 7's rules price its base in each.
     var version = ScoringVersion.v7
 
@@ -63,7 +65,7 @@ struct ActivityAwardSample {
             totals[held.key] = SkillTotals(skill: held.key, earned: Double(LevelCurve.xp(forLevel: held.value)), granted: 0)
         }
         return try WorkoutScoring.grade(
-            baseXPBySkill: base, version: version, totalsBefore: totals, creditedMultiplier: bonuses)
+            baseXPBySkill: base, version: version, totalsBefore: totals, creditedMultiplier: bonuses, gear: gear)
     }
 
     func earned(from base: [Skill: Double]) throws -> [Skill: Double] {

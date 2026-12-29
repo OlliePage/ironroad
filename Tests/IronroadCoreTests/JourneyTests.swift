@@ -237,6 +237,23 @@ struct JourneyTests {
         )
     }
 
+    /// The build on the phone in December 2026 decodes these types as they
+    /// were then. It must read a walk with something on the road as the walk
+    /// it always was, and this build must read a server from before.
+    @Test("A phone from before wild encounters reads the same walk, and a server from before them says nothing met")
+    func wildEncountersAreAnAddition() throws {
+        struct ArrivalThen: Codable, Equatable {
+            let leg: Int
+            let kind: String
+            let outcome: JourneyArrivalOutcomePayload?
+        }
+        let met = JourneyArrivalPayload(leg: 9, kind: "campfire", outcome: .rest, wildSpeciesID: "moor_bandit")
+        let then = try APIJSONCoding.decode(ArrivalThen.self, from: try APIJSONCoding.encode(met))
+        #expect(then == ArrivalThen(leg: 9, kind: "campfire", outcome: .rest))
+        #expect(try APIJSONCoding.decode(JourneyArrivalPayload.self, from: try APIJSONCoding.encode(then))
+            == JourneyArrivalPayload(leg: 9, kind: "campfire", outcome: .rest))
+    }
+
     private func rest(_ ordinal: Int64, leg: Int, in regionID: String = "lowlands") -> Journey.Rest {
         Journey.Rest(spendOrdinal: ordinal, regionID: regionID, leg: leg)
     }

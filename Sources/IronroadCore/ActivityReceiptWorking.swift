@@ -214,12 +214,18 @@ extension ActivityReceiptPayload {
 
     private func creditText(_ line: ActivitySkillXPBasisPayload, name: String, in basis: ActivityXPBasisPayload) -> String {
         let percent = percentText(line.share)
-        let took = percent == "100%"
+        let share = percent == "100%"
             ? ActivityReceiptCopy.wholeShare(skill: name)
             : ActivityReceiptCopy.partShare(skill: name, percent: percent, xp: XPFormat.whole(line.baseXP * basis.scale))
+        let took = gearText(line).map { ActivityReceiptCopy.multiplied(share, byGear: $0) } ?? share
         guard let level = line.levelBefore else { return took }
         let atLevel = ActivityReceiptCopy.multiplied(took, by: multiplierText(line.levelMultiplier), forLevel: level)
         return neglectText(line).map { ActivityReceiptCopy.multiplied(atLevel, byNeglectBonus: $0) } ?? atLevel
+    }
+
+    /// Nil for a skill that no worn gear raised.
+    private func gearText(_ line: ActivitySkillXPBasisPayload) -> String? {
+        line.gearMultiplier.map(multiplierText).flatMap { $0 == "1" ? nil : $0 }
     }
 
     /// Nil for a skill that is not catching up, and for a bonus that reads as 1.
@@ -232,6 +238,7 @@ extension ActivityReceiptPayload {
         var notes: [ActivityReceiptCopy] = []
         if basis.skills.contains(where: { $0.levelBefore != nil }) { notes.append(.levelsHeldBefore) }
         if basis.skills.contains(where: { neglectText($0) != nil }) { notes.append(.neglectBonus) }
+        if basis.skills.contains(where: { gearText($0) != nil }) { notes.append(.gearWornThen) }
         if founder?.source == .health { notes.append(.energyLeavesHealthAlone) }
         notes.append(.figuresRounded)
         return notes.map(\.message)

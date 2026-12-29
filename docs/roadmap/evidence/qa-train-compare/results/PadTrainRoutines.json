@@ -1,0 +1,38 @@
+{
+ "columns": {
+  "verdict": "match",
+  "note": "The list is 392 wide at the right with all of TrainRoutines in it. The rest is the ticked routine's."
+ },
+ "title": {
+  "verdict": "match",
+  "note": "\"TRAIN\" in gold with \"+ New routine\" beside it, and none over the list."
+ },
+ "card": {
+  "verdict": "match",
+  "note": "The name at 46, or 34 for a long one, the facts under it and three skills at the right."
+ },
+ "exercises": {
+  "verdict": "match",
+  "note": "All of them in two columns with picture, name and sets, in the routine's order."
+ },
+ "in-reach": {
+  "verdict": "match",
+  "note": "Two stone tiles, 104 high, with level, XP left and bar."
+ },
+ "reason": {
+  "verdict": "match",
+  "note": "As on TrainRoutines."
+ },
+ "follows": {
+  "verdict": "match",
+  "note": "Another tick changes the card and the tiles. Nothing slides up and START stays."
+ },
+ "last-time": {
+  "verdict": "match",
+  "note": "\"Last time\" and its XP under the facts."
+ },
+ "planning": {
+  "verdict": "match",
+  "note": "The same list and rows with \"ADD TO MONDAY 28\" and \"Add to Monday\" beside the week. A row can be dragged to a day."
+ }
+}

@@ -12,7 +12,7 @@ enum SQLiteProjectedSessionDropError: Error, Equatable {
     case invalidBundle
 }
 
-/// Reconciles only ordinary session-table and gear rewards, using the caller's writer
+/// Reconciles only ordinary session-table, gear and Whetstone rewards, using the caller's writer
 /// transaction and unmodified pre-P/pre-Energy base. Missing base is unknown
 /// legacy input, not zero. Opened bundles and completed clue rewards are world
 /// state; a clue contribution can share a physical row with an ordinary win.
@@ -80,6 +80,8 @@ func reconcileUnopenedSessionDrops(workoutID: String, baseWorkoutXP: Double?, ou
         return SessionDropRoll(itemID: ItemID(rawValue: item), quantity: 1, roll: roll, chance: chance)
     }
 
+    let whetstone = try readWhetstoneFind(workoutID: workoutID, correctedBaseXP: baseWorkoutXP, in: db, for: user)
+
     var existing: [String: Row] = [:]
     for row in rows {
         guard let item: String = row["item_id"], !item.isEmpty,
@@ -118,7 +120,7 @@ func reconcileUnopenedSessionDrops(workoutID: String, baseWorkoutXP: Double?, ou
     // unopened weapon. Content keeps gear to weapons, armour and mixing
     // ingredients, which the session table never drops; a shared item would
     // still keep both wins.
-    for gear in gearWins + [outfitFind].compactMap({ $0 }) {
+    for gear in gearWins + [outfitFind, whetstone].compactMap({ $0 }) {
         let ordinary = desired[gear.itemID.rawValue]
         desired[gear.itemID.rawValue] = ordinary.map {
             .init(itemID: $0.itemID, quantity: $0.quantity + 1, roll: $0.roll, chance: $0.chance)

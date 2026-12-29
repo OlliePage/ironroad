@@ -47,8 +47,8 @@ struct WatchEdgeLight: View {
     let time: TimeInterval
     /// Its glow and its middle, and the wider line under them.
     var bright = WatchTrainColour.figure, wide = WatchTrainColour.amber
-    /// Where the spark stands on the board.
-    var spark = CGPoint(x: 112, y: 28)
+    /// Where the spark stands on the board. Nil has none.
+    var spark: CGPoint? = CGPoint(x: 112, y: 28)
     let scale: WatchBoardScale
 
     var body: some View {
@@ -69,10 +69,12 @@ struct WatchEdgeLight: View {
             }
             .padding(scale(3))
             .frame(width: scale.size.width, height: scale.size.height)
-            SparkStar().fill(Color(hex: 0xFFF6C8), style: FillStyle(antialiased: false))
-                .scaleEffect(Moments.frames(closing, [(0, 0.1), (0.3, 1.2), (0.6, 1), (1, 0.2)]))
-                .opacity(Moments.frames(closing, [(0, 0), (0.3, 1), (0.6, 1), (1, 0)]))
-                .placed(scale, spark.x, spark.y, 34, 34)
+            if let spark {
+                SparkStar().fill(Color(hex: 0xFFF6C8), style: FillStyle(antialiased: false))
+                    .scaleEffect(Moments.frames(closing, [(0, 0.1), (0.3, 1.2), (0.6, 1), (1, 0.2)]))
+                    .opacity(Moments.frames(closing, [(0, 0), (0.3, 1), (0.6, 1), (1, 0)]))
+                    .placed(scale, spark.x, spark.y, 34, 34)
+            }
         }
         .allowsHitTesting(false)
     }

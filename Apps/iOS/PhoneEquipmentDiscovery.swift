@@ -9,11 +9,13 @@ struct PhoneEquipmentDiscoveryScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.celebrationFeedback) private var feedback
     @State private var revealed = false
+    /// "Equipped: ...", for two seconds, as in the bag.
+    @State private var worn: SmallCelebrationNotice?
 
     var body: some View {
         Group {
             if let card {
-                PadItemFound(store: store, size: card, revealed: revealed, done: { dismiss() })
+                PadItemFound(store: store, size: card, revealed: revealed, worn: worn, equip: equip, done: { dismiss() })
             } else {
                 column
             }
@@ -32,7 +34,21 @@ struct PhoneEquipmentDiscoveryScreen: View {
             withAnimation(.easeOut(duration: 0.38)) { revealed = true }
             if isNewFind { feedback.celebrate(.medium) }
         }
+        .task(id: worn?.id) {
+            guard worn != nil else { return }
+            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            worn = nil
+        }
+        .animation(.easeOut(duration: 0.2), value: worn?.id)
         .accessibilityIdentifier("equipment.discovery.phone")
+    }
+
+    private func equip() {
+        Task {
+            guard let notice = await store.equip() else { return }
+            feedback.celebrate(.small)
+            worn = notice
+        }
     }
 
     private var column: some View {
@@ -54,6 +70,13 @@ struct PhoneEquipmentDiscoveryScreen: View {
             }
             .background(IronroadStyle.background.ignoresSafeArea())
             .foregroundStyle(IronroadStyle.cream)
+            .overlay(alignment: .top) {
+                if let worn {
+                    PhoneSmallCelebrationToast(notice: worn)
+                        .padding(.horizontal, 25).padding(.top, 8)
+                        .transition(.opacity)
+                }
+            }
             .navigationTitle("Item found")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -85,7 +108,7 @@ struct PhoneEquipmentDiscoveryScreen: View {
             if (find.quantityOwned > 0 && !find.isEquipped) || find.seenAt == nil {
                 HStack(spacing: 12) {
                     if find.quantityOwned > 0 && !find.isEquipped {
-                        Button("Equip") { Task { await store.choose(.equip) } }
+                        Button("Equip", action: equip)
                             .disabled(store.isActing)
                             .buttonStyle(.borderedProminent)
                             .tint(IronroadStyle.figure)

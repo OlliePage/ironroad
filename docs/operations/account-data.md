@@ -9,9 +9,20 @@ Steps carry the labels of the [production runbook](production-runbook.md):
 **READ-ONLY** or **PRODUCTION MUTATION**.
 
 This page describes two tools. It is not a privacy policy and promises players
-nothing. The [privacy audit](../product/2026-12-22-privacy-audit.md) says what is
-still missing: a way to correct or erase one kind of information (its fault 12),
-an answer to the question at the end, and the app's own button.
+nothing. One kind of information (weigh-ins, Apple Health's workouts, mindful
+minutes, Energy readings or Hevy's data) needs neither: the player deletes it in
+the app's Settings, and the [privacy audit](../product/2026-12-22-privacy-audit.md#deleting-one-kind-of-data)
+says what goes and what stays. Still missing is an answer to the question at the
+end.
+
+A player who signs in with Apple can also delete their own account, in Settings,
+Connection. The server then closes it at once, erases every row straight after, and
+looks again within a day for anything that arrived late
+([design](../superpowers/specs/2026-12-22-sign-in-design.md), section 8). It needs
+none of the steps below, except these two: put the account in the erase record
+(step 6), whose id is in the server's log beside "Closed an account to delete it",
+and work through [what neither command reaches](#what-neither-command-reaches). The
+app never offers it to `owner`, and the server refuses it.
 
 ## Before either command
 
@@ -81,7 +92,8 @@ The file is JSON and explains itself. It holds:
 - the custom exercises that the account's own rows use (see below);
 - the time, and the last migration the database had;
 - each credential it holds back: notification tokens, the one-time codes of
-  Energy readings, the fingerprint of the Hevy key, the fingerprints of the keys
+  Energy readings, the player's own Hevy key as it is sealed, the fingerprint of a
+  Hevy key, the fingerprints of the keys
   their iPhone and Watch sign in with, Apple's identifier for the player, and the
   name their iPhone gives their files;
 - everything it does not cover.
@@ -101,6 +113,10 @@ unfinished file before you try again.
      in its place, or made-up text if nobody else uses Hevy. With their key the
      server would fetch its exercise list again, the names they typed included. Ask
      them to revoke the key at `hevy.com/settings?developer`.
+   - A Hevy key they gave in the app themselves: close the account first
+     (`account-close`). That deletes the key, and within a minute the server has
+     finished with that Hevy account. None of the settings above are needed for
+     such a player; those are for the owner's Hevy. Ask them to revoke the key too.
    - The Energy check: set `ENERGY_CHECK_INTERVAL_SECONDS=0`. It keeps its place
      by row numbers that the clean-up can change.
    - The Hevy webhook: remove it at `hevy.com/settings?developer`.
@@ -203,7 +219,9 @@ allows for exactly those records.
 ### Custom exercises
 
 The server's copy of Hevy's exercise list includes custom exercises, whose names
-somebody typed. It does not record who.
+somebody typed. For one that came from a player's own Hevy key it records whose
+(`hevy_custom_exercise`), and nobody else is ever shown it. For the rest, which
+came from the owner's Hevy, it does not record who.
 
 - An export copies the ones the account's own rows use, and says that they may
   not all be this account's.
@@ -236,7 +254,12 @@ it says that they were erased. After any restore, and before the server takes
 traffic, run `account-erase` again for every account in the erase record whose
 date is the day of the backup or later. Follow steps 1 to 6 above each time. Step
 6 matters again, because a backup made between the restore and the new erase also
-holds the account. All this is part of step 6 of
+holds the account.
+
+What a player deleted in Settings comes back with an older backup too, and so does
+the note that kept it out. No record of those deletions is kept outside the
+database, so tell every player the date of the backup and ask them to delete it
+again. All this is part of step 6 of
 [restoring the database](production-runbook.md#bad-data-or-sqlite-corruption-is-proven).
 
 ## What neither command reaches
@@ -247,6 +270,7 @@ be gone within 30 days of the erase.
 | Where | What to do |
 | --- | --- |
 | Webhook archive files in `/data/webhook-archive` (`WEBHOOK_ARCHIVE_DIR`) | Each file holds whatever Hevy sent, so it can name the player and what they did. Read them, and delete this player's straight away. An erase request overrides the 30 days of the [archive rule](production-runbook.md#8-backup-retention-and-disk-monitoring). |
+| The key a player gave to their own Hevy | Closing or erasing the account deletes it from the live database. A backup from before still holds it, sealed with a secret that is not in the backup. The player should also revoke the key in Hevy. |
 | The server's `HEVY_API_KEY` and `BODY_MASS_KG`, if they are this player's | Step 1 replaces both. The player should also revoke the key in Hevy. |
 | Copies of the database in `/data`, such as `/data/reattribute.rehearsal.sqlite` | List `/data` and delete each copy with its `-wal` and `-shm` files. Never delete `ironroad.sqlite` or its own two. |
 | Fly's daily volume snapshots | They go after 14 days. Fly gives no way to delete one sooner. |
@@ -286,7 +310,7 @@ them by its number in the
   every later one, and copies older ones for counting only, so the XP they had
   does not come back.
 - **D9, who runs these.** Ollie, by command at first. AI assistants never see
-  friends' records, or a copy of the live database once a friend is on it. The
-  button in the app comes with sign-in.
-
-Still a question for Ollie: what disconnecting Hevy should do without an erase.
+  friends' records, or a copy of the live database once a friend is on it. A player
+  who signs in with Apple deletes their own account with the button in the app.
+- **Taking a Hevy key back.** It is deleted at once, and nothing more is read. What
+  was already read stays, with the XP it earned.

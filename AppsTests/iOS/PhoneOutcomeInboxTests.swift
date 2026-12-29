@@ -1627,7 +1627,8 @@ func phoneOutcomeFixture(
     kinetics: KineticsForgeReceipt? = nil,
     source: WorkoutOutcomeSource = .hevy,
     workoutID: String = "workout-1",
-    reward: WorkoutOutcomeReward? = nil
+    reward: WorkoutOutcomeReward? = nil,
+    petWins: [Skill] = []
 ) throws -> WorkoutOutcomePayload {
     try WorkoutOutcomePayload(
         id: id,
@@ -1666,7 +1667,7 @@ func phoneOutcomeFixture(
         ],
         reward: reward,
         presentation: presentation,
-        seenAt: seenAt, kinetics: kinetics
+        seenAt: seenAt, kinetics: kinetics, petWins: petWins
     ).validated()
 }
 
@@ -1691,7 +1692,7 @@ func phoneOutcomeCopy(
         reward: outcome.reward,
         presentation: outcome.presentation,
         seenAt: seenAt,
-        progression: outcome.progression, kinetics: outcome.kinetics
+        progression: outcome.progression, kinetics: outcome.kinetics, petWins: outcome.petWins
     )
 }
 

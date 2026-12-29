@@ -8,8 +8,9 @@
  "checkedOn": "2026-12-28",
  "results": {
   "keyboard-over": {
-   "verdict": "differs",
-   "note": "Nothing moves. The last key is blue with a tick and does not say \"done\": iOS 27 draws the key so for an app that asks for \"done\", as this one does.",
+   "verdict": "agreed",
+   "note": "Nothing moves. The last key is blue with a tick and does not say \"done\": iOS 27 draws the key so for an app that asks for \"done\", as this one does. Accepted by Claude under those words.",
+   "ollieSaid": "28 December 2026, 23:16: \"you can decide and ship\"",
    "asked": "The keyboard comes over the foot of the page and moves nothing. Its last key says done."
   },
   "muscle-closes": {

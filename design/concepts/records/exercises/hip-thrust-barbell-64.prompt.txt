@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Hip Thrust (Barbell), Hevy template D57C2EC7
+status: in the app (AD-056)
+prompt: The hip thrust with a bar across the hips, its plates those of the weighted Russian twist.

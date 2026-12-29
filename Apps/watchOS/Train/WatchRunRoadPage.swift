@@ -394,7 +394,7 @@ struct WatchRunBadgeView: View {
     /// Off the screen, at that side of it. In front, over you.
     private var place: CGFloat {
         switch badge {
-        case .inFront: scale.size.width / 2
+        case .inFront, .behind: scale.size.width / 2
         case .ghost(_, _, _, .behind?): -.greatestFiniteMagnitude / 4
         case .ghost(_, _, _, .ahead?): .greatestFiniteMagnitude / 4
         case .ghost(_, _, _, nil): middle
@@ -404,6 +404,7 @@ struct WatchRunBadgeView: View {
     private var words: Text {
         switch badge {
         case .inFront: return Text(verbatim: RaceWords.inFront).foregroundStyle(WatchTrainColour.figure)
+        case .behind: return Text(verbatim: RaceWords.behind).foregroundStyle(WatchTrainColour.amber)
         case .ghost(let name, let gap, let isInFront, let edge):
             let name = Text(verbatim: name).foregroundStyle(JourneyScene.ghostName)
             let gap = IronroadStyle.numberText(gap, size: scale(17)).foregroundStyle(isInFront ? WatchTrainColour.done : WatchTrainColour.amber)

@@ -108,6 +108,25 @@ public struct ServerWorldCredentials: Equatable, Sendable, Codable {
     }
 }
 
+/// Developer settings are for whoever builds Ironroad. A friend signs in with
+/// Apple and never meets them, so they stand in Settings › Connection only on a
+/// device that has a use for them, or where five taps on the build number at the
+/// foot of Settings asked for them. Five more put them away.
+struct DeveloperSettingsDoor: Equatable {
+    static let tapsToTurn = 5
+    static let choiceKey = "ironroad.settings.developer.shown"
+
+    /// What the taps last asked for. Nil until somebody has tapped.
+    var choice: Bool?
+    /// Made by Xcode on a Mac, or with its owner's keys inside.
+    var isDeveloperBuild = false
+    /// On a setup code, or on another server than Ironroad's own.
+    var isConnectedAnotherWay = false
+    var knowsTestWorld = false
+
+    var isOpen: Bool { choice ?? (isDeveloperBuild || isConnectedAnotherWay || knowsTestWorld) }
+}
+
 /// The player's choices above the closed Developer settings section. A
 /// keyless build leads with its setup code, which already names the world.
 public struct ConnectionPageLayout: Equatable, Sendable {

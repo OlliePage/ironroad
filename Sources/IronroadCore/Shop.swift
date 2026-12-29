@@ -1,7 +1,8 @@
 import Foundation
 
 /// The merchant's rules: how often stock rotates, how much rotating gear it
-/// carries, and how buying is priced against the catalogue's own sell price.
+/// carries, and how buying is priced against what selling pays
+/// (`KineticsPrices`).
 ///
 /// `docs/product/2026-09-02-world-map-and-journey-progression.md`, *Coins and
 /// the shop*: "Coins come from selling loot and never from training directly
@@ -17,9 +18,8 @@ public struct ShopRules: Sendable, Equatable {
     /// **Assumption**, per the plan: a visit is a UTC day until `wd-nodes`
     /// makes the merchant a place you arrive at, rather than a clock.
     public var rotationSeconds: Double
-    /// Buying costs `sellPrice × buyPriceMultiplier`: the sell-for-a-quarter
-    /// convention that makes selling a sink rather than a swap.
-    /// **Assumption**, per the plan.
+    /// Buying costs this many times what selling pays, so selling is a sink
+    /// rather than a swap. Ollie, 22 December 2026: four times.
     public var buyPriceMultiplier: Int
 
     public init(
@@ -60,10 +60,7 @@ public enum ShopConstants {
 
     /// The largest `quantity` a single sell or buy will act on. Named so the
     /// bound is never invented twice: without it, `quantity: 9223372036854775807`
-    /// (`Int.max`) reaches `buyPrice × quantity` before any coin-balance
-    /// check, and Swift's `*` traps on overflow rather than returning a
-    /// refusal — this is the ceiling that keeps that multiplication in
-    /// range for every real catalogue price.
+    /// (`Int.max`) reaches a price multiplication before any balance check.
     public static let maximumTransactionQuantity = 1_000
 
     /// The prefix every shop transaction id carries, mirroring
@@ -94,23 +91,54 @@ public struct ShopStockEntry: Sendable, Equatable {
     }
 }
 
-/// Whether a shop transaction sold an item for coins or bought one with
-/// them. Kept as an enum rather than a bare string: a bare string leaves
-/// `signedCoins` (`SQLiteShopStore.swift`) to fail open — anything not
-/// exactly `"sell"` would be treated as a debit — where this makes the two
-/// cases exhaustive at compile time. `rawValue` is what reaches SQLite and
-/// `ShopTransactionResponse.kind` on the wire, unchanged: `"sell"`/`"buy"`.
+/// Whether an item was sold for Kinetics, bought with them, or repaired
+/// (`GearWear`). `rawValue` is what reaches SQLite, and
+/// `ShopTransactionResponse.kind` for the shop's own two.
 public enum ShopTransactionKind: String, Codable, Sendable, Equatable {
     case sell
     case buy
+    case repair
 }
 
-/// Why an item in the bag cannot be sold (Decision 3).
+/// Why something the player holds cannot be sold (Decision 3).
 public enum ShopSellRefusal: Error, Sendable, Equatable {
-    case isCoins
     case worn
+    /// The last Ironbound Barbell.
+    case lastOne
     case ledgerSide
+    /// A visitor's gift or a diary's reward.
+    case keepsake
+    case unpriced
     case unknownItem
+    case insufficientHeld
+    case heldForOpenFight
+}
+
+/// How many of one item a player has, and what holds some of them back.
+public struct ShopHolding: Sendable, Equatable {
+    public let held: Int
+    /// One of them is being worn.
+    public let worn: Bool
+    /// Food or draughts that the open fight counts on.
+    public let packed: Int
+
+    public init(held: Int, worn: Bool = false, packed: Int = 0) {
+        self.held = held
+        self.worn = worn
+        self.packed = packed
+    }
+}
+
+/// The most a player may sell of one item now, and what the shop pays for one,
+/// in thousandths of a Kinetic.
+public struct ShopSale: Sendable, Equatable {
+    public let most: Int
+    public let thousandths: Int64
+
+    public init(most: Int, thousandths: Int64) {
+        self.most = most
+        self.thousandths = thousandths
+    }
 }
 
 /// A pure function of the user and the day (Decision 1): the same inputs
@@ -135,8 +163,8 @@ public enum ShopStock {
     /// Every catalogue item of kind `food` and every fight-side `potion`
     /// (never ledger-side) is always stocked, unlimited quantity. On top,
     /// `rules.rotatingGearCount` distinct weapons and armour — also never
-    /// ledger-side — are drawn without replacement from
-    /// `SeededStream(seed: userSeed, name: "shop", ordinals: [day])`, using
+    /// ledger-side, and never without a price — are drawn without replacement
+    /// from `SeededStream(seed: userSeed, name: "shop", ordinals: [day])`, using
     /// `draw` in the contract's style (`WildEncounter.roll`,
     /// `DropRoll.roll`). No equip-level ceiling: the equip requirement is
     /// the gate, as the fights design says, not the shop.
@@ -147,40 +175,53 @@ public enum ShopStock {
     ) -> [ShopStockEntry] {
         let staples = stapleItems(in: ItemCatalog.all).map { ShopStockEntry(itemID: $0.id, staple: true) }
 
-        var candidates = ItemCatalog.all
-            .filter { !$0.ledgerSide && $0.soldInShop && ($0.kind == .weapon || $0.kind == .armour) }
+        var candidates = Self.gear
         var stream = SeededStream(seed: userSeed, name: "shop", ordinals: [day])
-        var gear: [ShopStockEntry] = []
-        while gear.count < rules.rotatingGearCount, !candidates.isEmpty {
+        var drawn: [ShopStockEntry] = []
+        while drawn.count < rules.rotatingGearCount, !candidates.isEmpty {
             let index = stream.draw(0, candidates.count - 1)
-            gear.append(ShopStockEntry(itemID: candidates.remove(at: index).id, staple: false))
+            drawn.append(ShopStockEntry(itemID: candidates.remove(at: index).id, staple: false))
         }
-        return staples + gear
+        return staples + drawn
     }
 
-    /// Unticking `sold_in_shop` takes a staple off the shelf as it does a
-    /// piece of gear.
+    /// Every piece the daily draw can put on the shelf.
+    static let gear = ItemCatalog.all.filter { stocked($0) && KineticsPrices.isGear($0.kind) }
+
     static func stapleItems(in items: [ItemDefinition]) -> [ItemDefinition] {
-        items.filter { !$0.ledgerSide && $0.soldInShop && ($0.kind == .food || $0.kind == .potion) }
+        items.filter { stocked($0) && ($0.kind == .food || $0.kind == .potion) }
     }
 
-    /// `sellPrice × buyPriceMultiplier` (Decision 2).
-    public static func buyPrice(_ item: ItemDefinition, rules: ShopRules = .default) -> Int {
-        item.sellPrice * rules.buyPriceMultiplier
+    /// Unticking `sold_in_shop`, or leaving `sell_thousandths` blank, keeps an
+    /// item off the shelf.
+    private static func stocked(_ item: ItemDefinition) -> Bool {
+        !item.ledgerSide && item.soldInShop && KineticsPrices.sell(item.id) != nil
     }
 
-    /// Decision 3: a catalogue item may be sold unless it is coins, worn, or
-    /// ledger-side (the Ironbound Barbell is unique and never re-rolls, and
-    /// lamps, fragments and the ledger potions are XP-shaped, not
-    /// coin-shaped). Returns the resolved definition on success, so the
-    /// caller need not look it up a second time to price the sale.
-    public static func sellable(
-        _ itemID: ItemID, worn: Bool
-    ) -> Result<ItemDefinition, ShopSellRefusal> {
+    /// What visitors and diaries give. A diary pays once, so one sold by
+    /// mistake would be gone for good.
+    static let keepsakes = Set(RandomEventVisitors.all.map(\.cosmeticItemID))
+        .union(DiaryCatalogue.builtIn.document.rewards.map { ItemID(rawValue: $0.itemID) })
+
+    /// Whether `quantity` of an item can be sold. The list of what a player may
+    /// sell and the sale itself both ask this, so they cannot disagree.
+    ///
+    /// Lamps, fragments and the ledger's own potions are XP in another shape and
+    /// never sell. The Ironbound Barbell is on that side too, but spare copies
+    /// do sell, always leaving one. Of anything worn, one stays.
+    public static func sale(
+        of itemID: ItemID, quantity: Int = 1, from holding: ShopHolding
+    ) -> Result<ShopSale, ShopSellRefusal> {
         guard let item = ItemCatalog.item(itemID) else { return .failure(.unknownItem) }
-        guard itemID != ItemCatalog.coins else { return .failure(.isCoins) }
-        guard !worn else { return .failure(.worn) }
-        guard !item.ledgerSide else { return .failure(.ledgerSide) }
-        return .success(item)
+        guard quantity <= holding.held else { return .failure(.insufficientHeld) }
+        let isBarbell = EquipmentItemID(rawValue: itemID.rawValue) != nil
+        guard !item.ledgerSide || isBarbell else { return .failure(.ledgerSide) }
+        guard !keepsakes.contains(itemID) else { return .failure(.keepsake) }
+        guard let price = KineticsPrices.sell(itemID) else { return .failure(.unpriced) }
+        let stays = holding.worn || isBarbell ? 1 : 0
+        guard quantity <= holding.held - stays else { return .failure(holding.worn ? .worn : .lastOne) }
+        guard quantity <= holding.held - holding.packed else { return .failure(.heldForOpenFight) }
+        return .success(ShopSale(
+            most: min(holding.held - max(stays, holding.packed), ShopConstants.maximumTransactionQuantity), thousandths: price))
     }
 }

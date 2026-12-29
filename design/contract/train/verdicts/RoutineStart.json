@@ -1,0 +1,46 @@
+{
+ "board": "ab1a0917bbde68543e71df0b172761ae50ba8c2f435394468812bfd0a4864d37",
+ "source": "d6b5622a179ab91ddd0dfa2a50fbbcc5e9e1247f430f0e6321677f80d4cc2b51",
+ "photo": "99d6249e9d1c67b384523a6ac5bd4f1ae515b8860f6474f470ecb2a96fe4abc2",
+ "commit": "d91b908ca",
+ "builtBy": "the routines' builder",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "rest-as-page": {
+   "verdict": "match",
+   "note": "Picture: the name, the pencil, the cards with handles, \"+ Add exercises\", \"Delete routine\" and the fixed START are the main page's. All of it stands 18 points higher than drawn.",
+   "asked": "Name, pencil, cards, handles, '+ Add exercises', 'Delete routine' and the fixed START match the main page (RoutinePage: top, cards, add-delete, start-fixed)."
+  },
+  "no-weight": {
+   "verdict": "match",
+   "note": "\"3 sets, no weight yet\" wherever no set but a warm-up has a weight.",
+   "asked": "Each card reads like '3 sets, no weight yet'. No invented weight, no '0 kg' and no dash is shown."
+  },
+  "no-xp": {
+   "verdict": "match",
+   "note": "No total and none on a card. It ends in \"+\" while some have a weight and some not. RoutinePlanTests has both.",
+   "asked": "No XP is shown anywhere, neither a total nor on a card, because nothing has a weight. Once some exercises have one, the total appears and ends in '+' until all do."
+  },
+  "skills-plain": {
+   "verdict": "match",
+   "note": "Picture: four drawn icons in a row, back, biceps, forearms and shoulders, with no bar and no figure.",
+   "asked": "The skills it raises are four drawn icons in a row (back, biceps, forearms, shoulders) without bars or figures."
+  },
+  "names-whole": {
+   "verdict": "match",
+   "note": "Picture: \"Bent Over Row (Barbell)\" and \"Bicep Curl (Dumbbell)\" are whole.",
+   "asked": "'Bent Over Row (Barbell)' and 'Bicep Curl (Dumbbell)' are shown whole."
+  },
+  "start-works": {
+   "verdict": "match",
+   "note": "START begins it as it stands, with no weights too.",
+   "asked": "START begins the workout even with no weights set."
+  },
+  "starter-delete": {
+   "verdict": "match",
+   "note": "It asks nothing first. The page closes and \"Routine deleted\" with Undo stands on the list for six seconds, once the server has said so. With no signal nothing is removed and it says that, as plan 9 has it. RoutineStoreTests has it.",
+   "asked": "'Delete routine' stands under a starter in plain red, as under any other routine. It goes back to the list at once and shows 'Routine deleted' with Undo for about 6 seconds."
+  }
+ }
+}

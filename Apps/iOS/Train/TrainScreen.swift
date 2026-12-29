@@ -1,7 +1,7 @@
 import IronroadCore
 import SwiftUI
 
-/// The sizes the boards give TRAIN: `TrainHome` on iPhone, `PadTrainHome` on iPad.
+/// The sizes the boards give TRAIN's cards and tiles, on iPhone and on iPad.
 struct TrainSizes {
     let cardPadding: EdgeInsets
     let title: CGFloat, facts: CGFloat, skill: CGFloat, skillGap: CGFloat

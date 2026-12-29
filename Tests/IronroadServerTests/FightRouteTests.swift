@@ -27,6 +27,7 @@ struct FightRouteTests {
         private(set) var submitted: [(Int64, [FightPlay], String)] = []
         var submission: FightSubmission = .rejected(.notFound)
         var openState: Bool?
+        var openedLegs: [Int?] = []
         /// When set, every open is refused as this encounter still being open.
         var stillOpen: FightTicket?
         /// When set, every open is refused as a boss this player has beaten.
@@ -51,13 +52,14 @@ struct FightRouteTests {
             return FightTicket(fightID: fightID, input: input, species: SpeciesRegistry.species(speciesID)!)
         }
 
-        func open(speciesID: SpeciesID, levelsBySkill: [Skill: Int], bodyMassKilograms: Double?, rules: CombatRules, seed: UInt64,
+        func open(speciesID: SpeciesID, onLeg leg: Int?, levelsBySkill: [Skill: Int], bodyMassKilograms: Double?, rules: CombatRules, seed: UInt64,
                   at date: Date, for user: UserID) async throws -> FightOpening {
             guard SpeciesRegistry.species(speciesID) != nil else { return .unknownSpecies }
             if let stillOpen { return .encounterOpen(stillOpen) }
             if bossBeaten { return .bossDefeated }
             if unplayable { throw FightOpenError.unplayable(.missingMaxHitByAttack) }
             opened.append((speciesID, seed, date))
+            openedLegs.append(leg)
             openedBodyMass.append(bodyMassKilograms)
             openedRules.append(rules.schemaVersion)
             return .opened(Self.ticket(species: speciesID, seed: seed, levelsBySkill: levelsBySkill, rules: rules))
@@ -75,6 +77,18 @@ struct FightRouteTests {
                                        weapon: nil, rulesVersion: rules.schemaVersion)
         }
 
+        private(set) var sentToKeep: [(Int64, [FightPlay])] = []
+        var keeping: FightKeeping = .rejected(.notFound)
+        func setKeeping(_ value: FightKeeping) { keeping = value }
+        func keepPlays(fightID: Int64, plays: [FightPlay], at date: Date, for user: UserID) async throws -> FightKeeping {
+            sentToKeep.append((fightID, plays))
+            return keeping
+        }
+
+        /// When each request asked whether a fight had been left open too long.
+        private(set) var clockReads: [Date] = []
+        func loseFightLeftOpen(at date: Date, for user: UserID) async throws { clockReads.append(date) }
+
         func submit(fightID: Int64, plays: [FightPlay], fingerprint: String,
                     at date: Date, for user: UserID) async throws -> FightSubmission {
             submitted.append((fightID, plays, fingerprint))
@@ -89,6 +103,11 @@ struct FightRouteTests {
         func records(for user: UserID) async throws -> [SpeciesRecordCounts] {
             recordCounts
         }
+
+        static let formerSelf = FormerSelfRecordPayload(
+            ending: .lost, totalLevel: 553, totalLevelNow: 512, date: Date(timeIntervalSince1970: 1_809_172_800))
+
+        func formerSelves(for user: UserID) async throws -> [FormerSelfRecordPayload] { [Self.formerSelf] }
     }
 
     /// Every player weighs `kilograms`, as the seven-day average reports it.
@@ -103,8 +122,24 @@ struct FightRouteTests {
         }
     }
 
+    /// Every player has walked `biomes`, and nothing more is asked.
+    private struct WalkedJourney: JourneyStore {
+        let biomes: Set<String>
+        func walkedBiomes(for user: UserID) async throws -> Set<String> { biomes }
+        func state(for user: UserID) async throws -> JourneyStatePayload {
+            JourneyStatePayload(balance: 0, position: 0, regionID: "lowlands", spendable: 0)
+        }
+        func regionDocument(for user: UserID) async throws -> String { "{}" }
+        func spend(regionID: String, fromLeg: Int?, toLeg: Int, by shortcuts: [String], ordinal: Int64, at date: Date,
+                   for user: UserID) async throws -> JourneySpendResult {
+            Issue.record("no fight route walks")
+            return .unknownRegion
+        }
+    }
+
     private func makeApplication(
-        fights: (any FightStore)?, bodyMass: (any BodyMassStore)? = nil, xpStore: any SkillXPStore = InMemorySkillXPStore()
+        fights: (any FightStore)?, bodyMass: (any BodyMassStore)? = nil, journey: (any JourneyStore)? = nil,
+        xpStore: any SkillXPStore = InMemorySkillXPStore()
     ) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
@@ -121,6 +156,7 @@ struct FightRouteTests {
             appWriteAPIKey: Self.writeKey,
             bodyMass: bodyMass,
             fights: fights,
+            journey: journey,
             seedGenerator: { 0xDEAD_BEEF },
             now: { Self.instant }
         ))
@@ -191,6 +227,21 @@ struct FightRouteTests {
         #expect(await store.previewedBodyMass == [160])
     }
 
+    @Test("The leg the phone names reaches the store, and an older phone names none")
+    func openOnALeg() async throws {
+        let store = RecordingFightStore()
+        try await makeApplication(fights: store).test(.router) { client in
+            for body in [#"{"speciesID":"anvil","leg":7}"#, #"{"speciesID":"anvil"}"#] {
+                try await client.execute(
+                    uri: "/fights", method: .post, headers: Self.encounterAware, body: ByteBuffer(string: body)
+                ) { response in
+                    #expect(response.status == .created)
+                }
+            }
+        }
+        #expect(await store.openedLegs == [7, nil])
+    }
+
     @Test("Opening needs the write key, issues the seed and snapshots the inputs")
     func open() async throws {
         let store = RecordingFightStore()
@@ -240,6 +291,7 @@ struct FightRouteTests {
             (FightSubmission.rejected(.notFound), HTTPResponse.Status.notFound),
             (.rejected(.alreadySubmitted), .conflict),
             (.rejected(.invalidPlays), .badRequest),
+            (.rejected(.turnsMissing), .preconditionFailed),
             (.rejected(.replayMismatch), .unprocessableContent),
             (.rejected(.staleRules), .gone),
             (.rejected(.abandoned), .gone)
@@ -256,6 +308,59 @@ struct FightRouteTests {
                 #expect(response.status == status)
             }
         }
+    }
+
+    @Test("The plays of an open fight go to the store as they are made, and the answer is what it holds")
+    func turnsKept() async throws {
+        let store = RecordingFightStore()
+        await store.setKeeping(.kept([.endTurn, .run]))
+        try await makeApplication(fights: store).test(.router) { client in
+            func send(_ body: String, to path: String = "/fights/7/turns", key: String = Self.writeKey) async throws
+                -> (HTTPResponse.Status, ByteBuffer) {
+                try await client.execute(
+                    uri: path, method: .put, headers: [.authorization: key, .contentType: "application/json"],
+                    body: ByteBuffer(string: body)
+                ) { ($0.status, $0.body) }
+            }
+            let kept = try await send(#"{"plays":[{"endTurn":{}}]}"#)
+            #expect(kept.0 == .ok)
+            #expect(try Self.decode(kept.1, as: FightTurnsPayload.self).plays == [.endTurn, .run])
+
+            #expect(try await send(#"{"plays":[]}"#, key: Self.readKey).0 == .unauthorized)
+            #expect(try await send(#"{"plays":[]}"#, to: "/fights/seven/turns").0 == .notFound)
+            #expect(try await send(#"{"plays":"#).0 == .badRequest)
+            #expect(try await send(#"{"plays":[],"fingerprint":"0"}"#).0 == .badRequest)
+            #expect(await store.sentToKeep.map(\.0) == [7])
+            #expect(await store.sentToKeep.map(\.1) == [[.endTurn]])
+
+            let refusals: [(FightRejection, HTTPResponse.Status)] = [
+                (.notFound, .notFound), (.alreadySubmitted, .conflict), (.invalidPlays, .badRequest),
+                (.staleRules, .gone), (.abandoned, .gone)
+            ]
+            for (rejection, status) in refusals {
+                await store.setKeeping(.rejected(rejection))
+                #expect(try await send(#"{"plays":[{"endTurn":{}}]}"#).0 == status, "\(rejection)")
+            }
+        }
+    }
+
+    @Test("Everything that asks about the road or a fight first asks whether a fight was left open too long")
+    func theClockIsReadFirst() async throws {
+        let store = RecordingFightStore()
+        try await makeApplication(fights: store, journey: WalkedJourney(biomes: [])).test(.router) { client in
+            for path in ["/watch/character", "/fights/records", "/journey"] {
+                try await client.execute(uri: path, method: .get, headers: [.authorization: Self.readKey]) { _ in }
+            }
+            try await client.execute(uri: "/fights/open", method: .get, headers: [.authorization: Self.writeKey]) { _ in }
+            let writes: [(HTTPRequest.Method, String, String)] = [
+                (.post, "/fights", #"{"speciesID":"anvil"}"#), (.put, "/fights/7/turns", #"{"plays":[]}"#),
+                (.post, "/fights/7/plays", #"{"plays":[],"fingerprint":"0"}"#)
+            ]
+            for (method, path, body) in writes {
+                try await client.execute(uri: path, method: method, headers: Self.encounterAware, body: ByteBuffer(string: body)) { _ in }
+            }
+        }
+        #expect(await store.clockReads == Array(repeating: Self.instant, count: 7))
     }
 
     @Test("An accepted submission returns the result")
@@ -313,6 +418,20 @@ struct FightRouteTests {
                 let compendium = try Self.decode(response.body, as: CompendiumPayload.self)
                 #expect(compendium.encounteredCount == 1)
                 #expect(compendium.records.first { $0.speciesID == "anvil" }?.revealState == .killedRepeatedly)
+                #expect(compendium.formerSelves == [RecordingFightStore.formerSelf])
+            }
+        }
+    }
+
+    @Test("The records say what a land follows once it has been walked, and not a word before",
+          arguments: [[], ["lowland_moor"]] as [Set<String>])
+    func recordsExplainWalkedLand(biomes: Set<String>) async throws {
+        let application = makeApplication(fights: RecordingFightStore(), journey: WalkedJourney(biomes: biomes))
+        try await application.test(.router) { client in
+            try await client.execute(uri: "/fights/records", method: .get,
+                                     headers: [.authorization: Self.readKey]) { response in
+                let compendium = try Self.decode(response.body, as: CompendiumPayload.self)
+                #expect(compendium.biomes?.map(\.name) == (biomes.isEmpty ? [] : ["Lowland moor"]))
             }
         }
     }
@@ -568,9 +687,26 @@ struct FightRouteTests {
 
     // MARK: End to end over the real store
 
-    private static func sqliteFights() throws -> SQLiteFightStore {
+    private static func sqliteFights(opensOnlyWhatWasMet: Bool = false) throws -> SQLiteFightStore {
         let database = try IronroadDatabase.inMemory()
-        return SQLiteFightStore(database: database, equipment: SQLiteEquipmentStore(database: database))
+        return SQLiteFightStore(
+            database: database, equipment: SQLiteEquipmentStore(database: database), opensOnlyWhatWasMet: opensOnlyWhatWasMet
+        )
+    }
+
+    @Test("What was not met on the road answers 404 and opens nothing")
+    func whatWasNotMetIsRefused() async throws {
+        try await makeApplication(fights: try Self.sqliteFights(opensOnlyWhatWasMet: true)).test(.router) { client in
+            try await client.execute(uri: "/fights", method: .post, headers: Self.encounterAware,
+                                     body: ByteBuffer(string: #"{"speciesID":"moor_bandit","leg":7}"#)) { response in
+                #expect(response.status == .notFound)
+                let code = try Self.errorCode(response.body)
+                #expect(code == "species_not_met")
+            }
+            try await client.execute(uri: "/fights/open", method: .get, headers: Self.encounterAware) { response in
+                #expect(response.status == .notFound)
+            }
+        }
     }
 
     /// The first attack while Stamina allows, after every prayer that would do something.
@@ -590,6 +726,22 @@ struct FightRouteTests {
             FightSubmitRequest(plays: state.plays, fingerprint: try log.fingerprint())))
     }
 
+    /// Sends the plays of a fight ahead of its end, as a phone does.
+    private static func keepPlays(
+        of submission: ByteBuffer, in ticket: FightTicketPayload, _ client: some TestClientProtocol
+    ) async throws {
+        let turns = FightTurnsPayload(plays: try decode(submission, as: FightSubmitRequest.self).plays)
+        try await client.execute(
+            uri: "/fights/\(ticket.fightID)/turns", method: .put,
+            headers: [.authorization: writeKey, .contentType: "application/json"],
+            body: ByteBuffer(data: try APIJSONCoding.encode(turns))
+        ) { response in
+            let kept = try decode(response.body, as: FightTurnsPayload.self)
+            #expect(response.status == .ok)
+            #expect(kept == turns)
+        }
+    }
+
     @Test("secondOpenIs409: a second open answers 409 until the first ends, then opens")
     func secondOpenIs409() async throws {
         try await makeApplication(fights: try Self.sqliteFights()).test(.router) { client in
@@ -607,9 +759,11 @@ struct FightRouteTests {
 
             // A win, a death or a Flee ends it; whichever this level-one
             // character earns, the next open then succeeds.
+            let submission = try Self.submitBody(for: ticket)
+            try await Self.keepPlays(of: submission, in: ticket, client)
             try await client.execute(uri: "/fights/\(ticket.fightID)/plays", method: .post,
                                      headers: [.authorization: Self.writeKey, .contentType: "application/json"],
-                                     body: try Self.submitBody(for: ticket)) { response in
+                                     body: submission) { response in
                 #expect(response.status == .ok)
             }
             try await client.execute(uri: "/fights", method: .post, headers: Self.encounterAware,
@@ -634,6 +788,10 @@ struct FightRouteTests {
                                          body: body)
             }
 
+            let early = try await submit(submission)
+            #expect(early.status == .preconditionFailed)
+            #expect(try Self.errorCode(early.body) == "turns_missing")
+            try await Self.keepPlays(of: submission, in: ticket, client)
             let first = try await submit(submission)
             #expect(first.status == .ok)
             let again = try await submit(submission)
@@ -675,9 +833,11 @@ struct FightRouteTests {
                 let actual = try Self.decode(response.body, as: FightTicketPayload.self)
                 #expect(actual == issued)
             }
+            let submission = try Self.submitBody(for: issued)
+            try await Self.keepPlays(of: submission, in: issued, client)
             try await client.execute(uri: "/fights/\(issued.fightID)/plays", method: .post,
                                      headers: [.authorization: Self.writeKey, .contentType: "application/json"],
-                                     body: try Self.submitBody(for: issued)) { response in
+                                     body: submission) { response in
                 #expect(response.status == .ok)
             }
             try await client.execute(uri: "/fights/open", method: .get,
@@ -718,6 +878,7 @@ struct FightRouteTests {
                          #"{"temper":{"_0":"staminaToChi"}}"#] {
                 #expect(sent.contains(#"{"play":{"_0":\#(card)}}"#), "\(card)")
             }
+            try await Self.keepPlays(of: submission, in: ticket, client)
             let first = try await send(.post, "/fights/\(ticket.fightID)/plays", rules: 6, body: submission)
             #expect(first.status == .ok)
             let again = try await send(.post, "/fights/\(ticket.fightID)/plays", rules: 6, body: submission)

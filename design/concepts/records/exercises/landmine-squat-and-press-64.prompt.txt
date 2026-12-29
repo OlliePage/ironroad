@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Landmine Squat and Press, Hevy template 983274DD
+status: in the app (AD-056)
+prompt: The man of the cable twist down to up, both hands on the bar of the single arm landmine press.

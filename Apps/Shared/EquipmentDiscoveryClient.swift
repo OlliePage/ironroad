@@ -90,18 +90,19 @@ final class EquipmentDiscoveryChangeSignal: ObservableObject {
 
 enum EquipmentDiscoveryClientError: Error, LocalizedError, Equatable {
     case notConfigured, writeNotConfigured, invalidRequest, unauthorized, notFound
-    case itemNotOwned, requirementNotMet, staleSlot, operationConflict
+    case itemNotOwned, requirementNotMet, broken, staleSlot, operationConflict
     case transport, malformedResponse, server(Int)
 
     var errorDescription: String? {
         switch self {
-        case .notConfigured: "Set up the server and read key in Settings."
+        case .notConfigured: ConnectionCopy.notConnected
         case .writeNotConfigured: ConnectionCopy.needsFullAccess(to: "equip or keep this find")
         case .invalidRequest: "The server refused this item action. Refresh and try again."
         case .unauthorized: "The server rejected this connection. Check Settings."
         case .notFound: "This saved find is no longer available."
         case .itemNotOwned: "This item is no longer in your inventory. The find remains in your history."
         case .requirementNotMet: "You do not yet meet this item's wear requirement. It remains in your inventory."
+        case .broken: GearWearCopy.broken
         case .staleSlot: "That worn slot changed. Its current item has been refreshed. Choose again."
         case .operationConflict: "This action ID was already used for a different choice. Refresh and choose again."
         case .transport: "Couldn't reach the server. Retry to check the same action."
@@ -127,6 +128,7 @@ enum EquipmentDiscoveryClientError: Error, LocalizedError, Equatable {
         case .notFound: "notFound"
         case .itemNotOwned: "itemNotOwned"
         case .requirementNotMet: "requirementNotMet"
+        case .broken: "broken"
         case .staleSlot: "staleSlot"
         case .operationConflict: "operationConflict"
         case .transport: "transport"
@@ -243,6 +245,7 @@ struct EquipmentDiscoveryClient: Sendable {
             case (404, _): throw EquipmentDiscoveryClientError.notFound
             case (409, "item_not_owned"): throw EquipmentDiscoveryClientError.itemNotOwned
             case (409, "requirement_not_met"): throw EquipmentDiscoveryClientError.requirementNotMet
+            case (409, "item_broken"): throw EquipmentDiscoveryClientError.broken
             case (409, "stale_slot"): throw EquipmentDiscoveryClientError.staleSlot
             case (409, "operation_conflict"): throw EquipmentDiscoveryClientError.operationConflict
             default: throw EquipmentDiscoveryClientError.server(http.statusCode)
@@ -392,6 +395,15 @@ final class EquipmentDiscoveryStore: ObservableObject {
         }
     }
 
+    /// Puts the find on, and gives the notice to show for it: nil when nothing was put on.
+    func equip() async -> SmallCelebrationNotice? {
+        guard let find = selected, !find.isEquipped else { return nil }
+        let version = settings.configurationVersion
+        guard await choose(.equip), version == settings.configurationVersion,
+              let worn = selected, worn.id == find.id, worn.isEquipped else { return nil }
+        return SmallCelebrationNotice.worn(itemID: worn.item.id, configurationVersion: version)
+    }
+
     /// Whether the server confirmed it.
     @discardableResult
     func choose(_ choice: EquipmentDiscoveryChoice) async -> Bool {
@@ -449,7 +461,7 @@ final class EquipmentDiscoveryStore: ObservableObject {
             if typed?.canRetrySameOperation != true {
                 pending = nil
                 operationPersistence.save(nil, scope: scope.scope, id: find.id)
-                if typed == .staleSlot || typed == .itemNotOwned || typed == .requirementNotMet {
+                if typed == .staleSlot || typed == .itemNotOwned || typed == .requirementNotMet || typed == .broken {
                     await reloadSelected(id: find.id, owner: owner, scope: scope)
                 }
             }

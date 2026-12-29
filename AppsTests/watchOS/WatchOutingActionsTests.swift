@@ -53,6 +53,7 @@ struct WatchOutingActionsTests {
         #expect(request.httpMethod == "POST")
         #expect(request.url?.absoluteString == "https://a.invalid/api/activities/health")
         #expect(request.value(forHTTPHeaderField: "Authorization") == "irw1_fixture-watch-key")
+        #expect(request.value(forHTTPHeaderField: HealthActivitySubmission.recordedHereHeader) == "0", "it was read in Health")
         #expect(request.httpBody == body)
     }
 

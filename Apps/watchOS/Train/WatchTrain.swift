@@ -22,6 +22,8 @@ final class WatchTrain {
         var release: (_ workoutID: String) -> Void = { _ in }
         var find: (_ workoutID: String) async -> ProgressionInboxItem? = { _ in nil }
         var markSeen: (ProgressionInboxItem) -> Void = { _ in }
+        /// The workout as the Log has it. Nil when it cannot be read now.
+        var read: (_ workoutID: String) async -> WorkoutDetailPayload? = { _ in nil }
         /// Why this Watch cannot send just now, if that is not for want of signal.
         var obstacle: () -> WatchNotSent? = { nil }
         /// Has the iPhone bring a key, where that is what is missing.
@@ -104,6 +106,8 @@ final class WatchTrain {
     private var pulseBefore: (rest: Date, pulse: Int?, row: LiveWorkout.RowReference?)?
     private(set) var result: ProgressionInboxItem?
     private(set) var resultAt: Date?
+    /// What of the workout just paid fell short of last time, and what was left out.
+    private(set) var shortfalls: [FinishRecordGroup] = []
     private(set) var hasWaited = false
     private(set) var isSaving = false
     private(set) var isStarting = false
@@ -330,8 +334,8 @@ final class WatchTrain {
 
     /// The page before a run or a walk. The others that can be planned are not recorded here.
     func openRun(_ activity: ActivityType) {
-        let today = store.home?.plannedToday(now: store.now, calendar: .current).compactMap(\.exercise) ?? []
-        run?.open(activity, planned: today.first { $0.kind.activity == activity })
+        let today = store.home?.plannedToday(now: store.now, calendar: .current) ?? []
+        run?.open(activity, plan: today.first { $0.exercise?.kind.activity == activity })
     }
 
     var homeWords: String {
@@ -716,9 +720,11 @@ final class WatchTrain {
         skillsBefore = after
         guard let hit = store.hit, hit.id != seenHit else { return }
         seenHit = hit.id
-        if hit.gain >= 0.5 {
-            let gains = Dictionary(uniqueKeysWithValues: after.map { ($0.key, $0.value - (before[$0.key] ?? 0)) })
-            strike = Strike(xp: hit.gain, shares: SetXPShares.shown(total: hit.gain, gains: gains), until: now.addingTimeInterval(Self.strikeSeconds))
+        if abs(hit.gain) >= 0.5 {
+            // What a set cost the others is shown as what one brings, with the muscles that lost it.
+            let way: Double = hit.gain < 0 ? -1 : 1, skills = Set(after.keys).union(before.keys)
+            let gains = Dictionary(uniqueKeysWithValues: skills.map { ($0, way * ((after[$0] ?? 0) - (before[$0] ?? 0))) })
+            strike = Strike(xp: hit.gain, shares: SetXPShares.shown(total: abs(hit.gain), gains: gains), until: now.addingTimeInterval(Self.strikeSeconds))
         }
         guard hit.row != nil, let workout else { return }
         if let next = workout.current { show(next) } else { hasLoggedAll = true }
@@ -905,6 +911,8 @@ final class WatchTrain {
                 resultAt = now
                 services.markSeen(found)
                 if let outcome = found.workoutOutcome { services.haptic(WatchOutcomeFeedback.haptic(for: .outcome(outcome))) }
+                let shortfalls = FinishRecordGroup.shortfalls(await services.read(id))
+                if savedID == id { self.shortfalls = shortfalls }
                 return
             }
             do { try await services.sleep(.seconds(5)) } catch { return }
@@ -923,6 +931,7 @@ final class WatchTrain {
     private func forgetFinish() {
         result = nil
         resultAt = nil
+        shortfalls = []
         hasWaited = false
         hasLoggedAll = false
     }

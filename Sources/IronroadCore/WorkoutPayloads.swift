@@ -185,6 +185,8 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
     /// The best it holds, for one of its player's three fastest at a distance.
     /// Worked out when the Log is read, so it moves when another is deleted.
     public var medal: MedalHolder?
+    /// How it stands beside the last one, in counts. Nil with none before it, and from an older server.
+    public var comparison: WorkoutComparison?
     public let id: String
     public let title: String
     public let startedAt: Date?
@@ -214,7 +216,7 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
     public let pictureTemplateID: String?
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, startedAt, endedAt, totalXP, exerciseCount, attributions, detailsAvailable, recoveryEnergyDebit, recoveryEnergyXP, bonusWeekend, comeback, drinks, bonusAttributions, historyAdjustments, badge, pictureTemplateID, medal
+        case id, title, startedAt, endedAt, totalXP, exerciseCount, attributions, detailsAvailable, recoveryEnergyDebit, recoveryEnergyXP, bonusWeekend, comeback, drinks, bonusAttributions, historyAdjustments, badge, pictureTemplateID, medal, comparison
         case newBest = "hasNewBest"
     }
 
@@ -259,9 +261,30 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
 
 public struct WorkoutListPayload: Codable, Sendable, Equatable {
     public let workouts: [WorkoutSummaryPayload]
+    /// Missing with none, and from an older server.
+    public let waiting: [WaitingWorkoutPayload]?
 
-    public init(workouts: [WorkoutSummaryPayload]) {
+    public init(workouts: [WorkoutSummaryPayload], waiting: [WaitingWorkoutPayload] = []) {
         self.workouts = workouts
+        self.waiting = waiting.isEmpty ? nil : waiting
+    }
+}
+
+/// A lift logged in Ironroad that is not paid yet, because its player has not
+/// said what they weigh. It has no XP to show and no page to open.
+public struct WaitingWorkoutPayload: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let title: String
+    public let startedAt: Date
+    public let endedAt: Date
+    public let setCount: Int
+
+    public init(id: String, title: String, startedAt: Date, endedAt: Date, setCount: Int) {
+        self.id = id
+        self.title = title
+        self.startedAt = startedAt
+        self.endedAt = endedAt
+        self.setCount = setCount
     }
 }
 
@@ -274,6 +297,8 @@ public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
     public var records: [WorkoutRecordPayload]?
     /// What it holds now, the best first. Nil with none, and from an older server.
     public var medals: [MedalHolder]?
+    /// How it stands beside the last one. Nil with nothing to say, and from an older server.
+    public var comparison: WorkoutComparison?
     /// The result this workout or activity came to, read or not, for
     /// `GET /outcomes/<id>`. The list of unread ones holds the oldest first and
     /// only so many, so today's may be on no page of it.

@@ -40,7 +40,8 @@ extension XPForecastService {
             schemaVersion: 1, scoringVersion: context.version.id, instant: instant, bodyMassKilograms: context.bodyMass,
             energyMultiplier: context.energyMultiplier, trainingMultiplier: weekend == nil ? nil : BonusWeekend.multiplier,
             comebackMultiplier: comeback, drinkMultiplier: drink,
-            flexibilityMinutesEarlierToday: context.flexibilityMinutesEarlierToday, totalsBefore: scoring.totalsBefore), scoring)
+            flexibilityMinutesEarlierToday: context.flexibilityMinutesEarlierToday, totalsBefore: scoring.totalsBefore,
+            skillGear: context.skillGear.isEmpty ? nil : context.skillGear), scoring)
     }
 
     /// The levels each of `routines` would bring if it were done now, in the
@@ -61,8 +62,10 @@ extension XPForecastService {
     }
 
     /// The plans still ahead today, the first first, each with what it pays in
-    /// the week: its changes on it, beside the others. With none planned the
-    /// player's history is not read.
+    /// the week: its changes on it, beside the others. What a Whetstone adds is
+    /// not in it, as it is not in the figure the workout itself runs up and is
+    /// paid, but on a line of its own there. With none planned the player's
+    /// history is not read.
     func plannedToday(at instant: Date, timeZone: String, energy: RecoveryEnergyXPTier?, for user: UserID) async throws
         -> [(plan: XPForecastPlanRecord, xp: Double?)] {
         let calendar = XPForecastCalendar(timeZone: try Self.zone(timeZone))
@@ -78,7 +81,7 @@ extension XPForecastService {
         let paid = try XPForecast.forecast(state: context.state, sessions: sessions, horizon: last).sessions
         return today.map { next in
             let session = paid.first { $0.id == next.plan.id }
-            return (next.plan, session.flatMap { $0.coverage.estimatedExerciseCount == 0 ? nil : $0.xp })
+            return (next.plan, session.flatMap { $0.coverage.estimatedExerciseCount == 0 ? nil : $0.xp - $0.whetstoneXP })
         }
     }
 }

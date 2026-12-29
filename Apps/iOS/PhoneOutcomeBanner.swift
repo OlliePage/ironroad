@@ -33,25 +33,38 @@ struct PhoneOutcomeBanner: View {
     let open: () -> Void
     let dismiss: () -> Void
     let didRenderCanonical: (PhoneRenderedOutcome) async -> Void
+    /// Whether the feel of this workout's pets is still to come. True once.
+    let celebratesPets: () -> Bool
 
     init(content: PhoneOutcomeBannerContent, renderIdentity: PhoneOutcomePresentationIdentity,
          open: @escaping () -> Void, dismiss: @escaping () -> Void,
          didRenderCanonical: @escaping (PhoneRenderedOutcome) async -> Void,
+         celebratesPets: @escaping () -> Bool = { false },
          levelUps: PhoneLevelUpSequence? = nil) {
         self.content = content
         self.renderIdentity = renderIdentity
         self.open = open
         self.dismiss = dismiss
         self.didRenderCanonical = didRenderCanonical
+        self.celebratesPets = celebratesPets
         _levelUps = StateObject(wrappedValue: levelUps ?? PhoneLevelUpSequence())
     }
 
     var body: some View {
         Group {
-            if let page = levelUpPage, let notice = try? LevelUpNotificationContent.make(
-                eventID: content.id, subject: page.gain.subject, finalLevel: page.gain.after) {
+            if let page = levelUpPage, let notice = notice(for: page) {
                 Button(action: open) {
-                    PhoneAnimatedLevelUpBanner(page: page, notice: notice)
+                    // One climbed back to has its words, and no ring, rays or sparks.
+                    if notice.isRegained {
+                        LevelUpNotice(subject: notice.subject, title: notice.title, bodyText: notice.body)
+                    } else {
+                        PhoneAnimatedBanner(page: page) { PhoneLevelUpBannerArt(notice: notice, frame: $0) }
+                    }
+                }
+                .accessibilityIdentifier("phone.outcome.banner.open")
+            } else if let page = petPage {
+                Button(action: open) {
+                    PhoneAnimatedBanner(page: page) { PhonePetBannerArt(pet: page.pet, frame: $0) }
                 }
                 .accessibilityIdentifier("phone.outcome.banner.open")
             } else {
@@ -100,10 +113,12 @@ struct PhoneOutcomeBanner: View {
             }
         }
         .buttonStyle(.plain)
-        .padHover(cornerRadius: levelUpPage == nil ? 8 : 0)
+        .padHover(cornerRadius: levelUpPage == nil && petPage == nil ? 8 : 0)
         .overlay(alignment: .topTrailing) {
             Button {
                 if let page = levelUpPage {
+                    if levelUps.dismissNotice(page) { dismiss() }
+                } else if let page = petPage {
                     if levelUps.dismissNotice(page) { dismiss() }
                 } else {
                     dismiss()
@@ -111,7 +126,7 @@ struct PhoneOutcomeBanner: View {
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 10, weight: .black))
-                    .foregroundStyle(levelUpSubject == nil ? IronroadStyle.muted : LevelUpNotice.ink)
+                    .foregroundStyle(levelUpSubject == nil && petPage == nil ? IronroadStyle.muted : LevelUpNotice.ink)
                     .frame(width: 30, height: 30)
                     .frame(width: isPad ? 44 : 30, height: isPad ? 44 : 30, alignment: .topTrailing)
                     .contentShape(Rectangle())
@@ -121,9 +136,10 @@ struct PhoneOutcomeBanner: View {
         }
         .containerIdentifier("phone.outcome.banner")
         .onChange(of: levelUpKey, initial: true) { _, key in
-            guard let key, celebratedLevelUps.insert(key).inserted else { return }
-            feedback.celebrate(.medium)
+            guard let key, let page = levelUpPage, celebratedLevelUps.insert(key).inserted else { return }
+            feedback.celebrate(notice(for: page)?.isRegained == true ? .small : .forLevel(page.gain.after))
         }
+        .modifier(FeelsPetWin(isShown: petPage != nil, celebrates: celebratesPets))
         .task(id: renderTaskIdentity) {
             if let item = content.item {
                 if case .outcome(let outcome) = item { levelUps.activate(outcome, identity: renderIdentity) }
@@ -147,6 +163,17 @@ struct PhoneOutcomeBanner: View {
     private var levelUpPage: PhoneLevelUpSequence.Page? {
         guard case .canonical(let outcome) = content else { return nil }
         return levelUps.page(for: outcome, identity: renderIdentity)
+    }
+
+    private func notice(for page: PhoneLevelUpSequence.Page) -> LevelUpNotificationPreview? {
+        guard case .canonical(let outcome) = content else { return nil }
+        return (try? LevelUpNotificationContent.notices(for: outcome))?.first { $0.subject == page.gain.subject }
+    }
+
+    /// Once no level is left, and at once for a workout that raised none.
+    private var petPage: PhoneLevelUpSequence.PetPage? {
+        guard case .canonical(let outcome) = content else { return nil }
+        return levelUps.petPage(for: outcome, identity: renderIdentity)
     }
 
     @ViewBuilder
@@ -264,15 +291,17 @@ struct PhoneLevelUpBannerFrame {
     }
 }
 
+typealias PhoneLevelUpBannerAnimationState = PhoneBannerAnimationState<PhoneLevelUpSequence.Page>
+
 /// The actual canonical Page includes event facts and account/render identity.
 /// Tokens prevent a cancelled old task from finishing or clearing a newer run.
-struct PhoneLevelUpBannerAnimationState {
-    private var page: PhoneLevelUpSequence.Page?
+struct PhoneBannerAnimationState<Page: Equatable> {
+    private var page: Page?
     private var token: UUID?
     private var startedAt: Date = .distantPast
     private var finished = false
 
-    mutating func start(page: PhoneLevelUpSequence.Page, at date: Date) -> UUID {
+    mutating func start(page: Page, at date: Date) -> UUID {
         let token = UUID()
         self.page = page
         self.token = token
@@ -292,25 +321,26 @@ struct PhoneLevelUpBannerAnimationState {
         page = nil
     }
 
-    func isAnimating(page: PhoneLevelUpSequence.Page) -> Bool {
+    func isAnimating(page: Page) -> Bool {
         self.page == page && token != nil && !finished
     }
 
-    func elapsed(page: PhoneLevelUpSequence.Page, at date: Date) -> TimeInterval {
+    func elapsed(page: Page, at date: Date) -> TimeInterval {
         guard self.page == page, token != nil else { return 0 }
         return finished ? PhoneLevelUpBannerFrame.duration : date.timeIntervalSince(startedAt)
     }
 }
 
-private struct PhoneAnimatedLevelUpBanner: View {
-    let page: PhoneLevelUpSequence.Page
-    let notice: LevelUpNotificationPreview
-    @State private var animation = PhoneLevelUpBannerAnimationState()
+private struct PhoneAnimatedBanner<Page: Equatable, Art: View>: View {
+    let page: Page
+    @ViewBuilder let art: (PhoneLevelUpBannerFrame) -> Art
+    @State private var animation = PhoneBannerAnimationState<Page>()
+    /// A picture of one moment (contract).
+    @Environment(\.workoutMoment) private var moment
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !animation.isAnimating(page: page))) { context in
-            PhoneLevelUpBannerArt(notice: notice,
-                frame: PhoneLevelUpBannerFrame(elapsed: animation.elapsed(page: page, at: context.date)))
+            art(PhoneLevelUpBannerFrame(elapsed: moment ?? animation.elapsed(page: page, at: context.date)))
         }
         .task(id: page) {
             let token = animation.start(page: page, at: .now)
@@ -338,6 +368,34 @@ struct PhoneLevelUpBannerArt: View {
 
     var body: some View {
         LevelUpNotice(subject: notice.subject, title: notice.title, bodyText: notice.body)
+            .modifier(PhoneBannerDecoration(frame: frame))
+    }
+}
+
+/// A won pet's banner: the levels' own, with the little pet at the foot of its skill.
+struct PhonePetBannerArt: View {
+    let pet: Skill
+    let frame: PhoneLevelUpBannerFrame
+
+    var body: some View {
+        LevelUpNotice(subject: .skill(pet), title: PetWinPresentation.title(pet), bodyText: PetWinPresentation.note(pets: 1))
+            .modifier(PhoneBannerDecoration(frame: frame))
+            .overlay(alignment: .leading) {
+                // `LevelUpNotice`'s unchanged 18 pt inset and 44 pt icon.
+                Color.clear.frame(width: 44, height: 44)
+                    .overlay(alignment: .bottomTrailing) { PixelIcon(rows: InterfacePixelArt.pet).frame(width: 24, height: 24) }
+                    .padding(.leading, 18)
+                    .allowsHitTesting(false)
+            }
+    }
+}
+
+/// The ring round the picture, the rays above and the sparks at the far end.
+private struct PhoneBannerDecoration: ViewModifier {
+    let frame: PhoneLevelUpBannerFrame
+
+    func body(content: Content) -> some View {
+        content
             .background(alignment: .top) {
                 Canvas { context, size in
                     for cell in frame.rays(width: size.width) {

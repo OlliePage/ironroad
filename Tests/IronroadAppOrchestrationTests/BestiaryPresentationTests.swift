@@ -36,7 +36,7 @@ struct BestiaryPresentationTests {
         _ state: RevealState, won: Int = 0, isBoss: Bool = false, card: SpeciesCardPayload?
     ) -> SpeciesRecordPayload {
         SpeciesRecordPayload(speciesID: "marsh_troll", art: "species_marsh_troll", isBoss: isBoss, revealState: state,
-                             fought: won + 2, killed: won, killedYou: 1, card: card)
+                             fought: won + 2, killed: won, killedYou: 1, walkedPast: 3, card: card)
     }
 
     private static func payload(_ records: [SpeciesRecordPayload]) -> CompendiumPayload {
@@ -133,7 +133,29 @@ struct BestiaryPresentationTests {
         #expect(Self.strings(in: slot).isEmpty)
         #expect(slot.visibleText.isEmpty)
         // Nothing beside the card can say more, such as that it is a boss.
-        #expect(Mirror(reflecting: slot).children.map(\.label) == ["id", "art", "card"])
+        #expect(Mirror(reflecting: slot).children.map(\.label) == ["id", "art", "card", "walkedPast"])
+    }
+
+    @Test("Walking past is counted beside won and lost, teaches nothing, and is counted on a dark shape too")
+    func walkedPast() throws {
+        func slot(_ id: SpeciesID, fought: Int, won: Int = 0, walkedPast: Int) throws -> BestiaryPresentation.Slot {
+            try Self.slot(SpeciesRecordCounts(
+                speciesID: id, fought: fought, killed: won, killedYou: 0, dropsSeen: [], walkedPast: walkedPast))
+        }
+        let seen = try slot("moor_bandit", fought: 0, walkedPast: 1_250)
+        #expect(seen.card == nil)
+        #expect(seen.visibleText == ["Walked past 1,250"])
+
+        let fought = try slot("moor_bandit", fought: 3, won: 1, walkedPast: 3)
+        #expect(fought.walkedPast == nil, "its card says so")
+        #expect(fought.card?.record.map(\.visibleText)
+            == [["Won", "1"], ["Lost", "0"], ["Fled", "2"], ["Walked past", "3"]])
+        #expect(try slot("moor_bandit", fought: 1, walkedPast: 0).card?.record.last?.visibleText == ["Walked past", "0"])
+        #expect(try slot("anvil", fought: 1, walkedPast: 0).card?.record.map(\.label) == ["Won", "Lost", "Fled"],
+                "nobody can walk past a boss")
+        // The number met is of creatures fought.
+        #expect(try BestiaryPresentation(payload: Compendium.build(records: [SpeciesRecordCounts(
+            speciesID: "moor_bandit", fought: 0, killed: 0, killedYou: 0, dropsSeen: [], walkedPast: 3)])).metCount == 0)
     }
 
     // MARK: A card in each state
@@ -146,7 +168,7 @@ struct BestiaryPresentationTests {
             "Marsh Troll", "Troll • Tier 2", "HITS HARD • WEAK: FIRE • RESISTS: NONE",
             "Hit points", "1,250", "Accuracy", "31", "Defence", "17",
             "Max Hit 42 with a critical, 28 without. Before your defence and Block.",
-            "Fought", "2", "Beaten", "0", "Knocked you out", "1",
+            "Won", "0", "Lost", "1", "Fled", "1", "Walked past", "3",
             "0 / 5 wins to learn the rest",
             "Bite", "Warning", "?", "Max Hit ?",
             "Stomp", "Warning", "?", "Max Hit ?",
@@ -185,7 +207,7 @@ struct BestiaryPresentationTests {
             "Marsh Troll", "Boss • Troll • Tier 2", "HITS HARD • WEAK: FIRE • RESISTS: NONE",
             "Hit points", "1,250", "Accuracy", "31", "Defence", "17",
             "Max Hit 42 with a critical, 28 without. Before your defence and Block.",
-            "Fought", "8", "Beaten", "6", "Knocked you out", "1",
+            "Won", "6", "Lost", "1", "Fled", "1",
             "Bite", "Warning", "None", "Max Hit 27 with a critical, 18 without. Before your defence and Block.",
             "Stomp", "Warning", "The troll draws breath.",
             "Max Hit 42 with a critical, 28 without. Before your defence and Block.",
@@ -314,6 +336,48 @@ struct BestiaryPresentationTests {
         #expect(try Self.shown(.killedRepeatedly, won: 5, table: [entry]).drops.rows.map(\.quantity) == [quantity])
     }
 
+    @Test("Armour a win may leave is a row for each grade, and a creature met again says when it falls")
+    func gear() throws {
+        func drops(_ id: SpeciesID, won: Int, seen: [ItemID] = []) throws -> BestiaryPresentation.Drops {
+            let sent = Compendium.build(records: [Self.counts(id, fought: won, won: won, seen: seen)], outfits: .live)
+            let book = try BestiaryPresentation(payload: sent)
+            return try #require(book.slots.first { $0.id == id.rawValue }?.card).drops
+        }
+        let bandit = try drops("moor_bandit", won: 5, seen: ["leather_jerkin"])
+        let row = try #require(bandit.rows.first { $0.name.hasPrefix("Any ") })
+        #expect(row.name == "Any Leather piece" && row.quantity == "1" && row.rate != nil && row.isSeen)
+        #expect(bandit.rows.filter { $0.name == "Leather Jerkin" }.map(\.rate) == [nil], "found, and its old rate is gone")
+        #expect(bandit.gearNote != nil)
+
+        let boss = try drops("anvil", won: 1)
+        let grades = boss.rows.filter { $0.name.hasPrefix("Any ") }
+        #expect(grades.map(\.name) == ["Any Leather piece", "Any Ironbound piece"])
+        #expect(grades.allSatisfy { !$0.isSeen })
+        #expect(boss.gearNote == nil, "a boss is beaten once")
+        #expect(try drops("moor_bandit", won: 1).rows.isEmpty)
+    }
+
+    @Test("What else a win may leave has a row and a chance for each thing, and one for all the junk")
+    func finds() throws {
+        func drops(_ id: SpeciesID, won: Int, seen: [ItemID] = []) throws -> BestiaryPresentation.Drops {
+            let sent = Compendium.build(records: [Self.counts(id, fought: won, won: won, seen: seen)], outfits: .live)
+            let book = try BestiaryPresentation(payload: sent)
+            return try #require(book.slots.first { $0.id == id.rawValue }?.card).drops
+        }
+        let bandit = try drops("moor_bandit", won: 5, seen: ["sandbag_cosh", "odd_glove"])
+        let cosh = bandit.rows.filter { $0.name == "Sandbag Cosh" }
+        #expect(cosh.map(\.rate) == ["1 in 60"] && cosh.first?.isSeen == true, "one row, though it has been found")
+        #expect(bandit.rows.first { $0.name == "Heather Kilt" }?.rate == "1 in 3,000")
+        #expect(!bandit.rows.contains { $0.name == "Larch Caber" }, "found only in harder country")
+        let junk = try #require(bandit.rows.last)
+        #expect(junk.name == "Odds and ends" && junk.rate == "1 in 4" && junk.isSeen)
+        #expect(!Self.strings(in: bandit).contains("Bent Collar Clip"))
+
+        let king = try drops("quarry_king", won: 1)
+        #expect(king.rows.first { $0.name == "Wheelwright's Axle" }?.rate == "1 in 25")
+        #expect(try drops("moor_bandit", won: 1).rows.isEmpty, "nothing before the creature is known")
+    }
+
     // MARK: Nothing early, and some things never
 
     /// The builder holds most of this back itself, so it also runs under rules
@@ -426,15 +490,45 @@ struct BestiaryPresentationTests {
         #expect(drops.allSatisfy { $0.rate != nil })
     }
 
+    @Test("The score with your former selves leads, then every meeting, the latest first; before the first there are none")
+    func formerSelves() throws {
+        #expect(try BestiaryPresentation(payload: Compendium.build(records: [])).formerSelves.isEmpty)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        // 1 May 2027, and the days after it.
+        func day(_ days: Double) -> Date { Date(timeIntervalSince1970: 1_809_172_800 + days * 86_400) }
+        let book = try BestiaryPresentation(payload: Compendium.build(records: [], formerSelves: [
+            FormerSelfRecordPayload(ending: .walkedPast, totalLevel: 553, totalLevelNow: 512, date: day(0)),
+            FormerSelfRecordPayload(ending: .lost, totalLevel: 553, totalLevelNow: 512, date: day(1)),
+            FormerSelfRecordPayload(ending: .lost, totalLevel: 553, totalLevelNow: 553, date: day(2)),
+            FormerSelfRecordPayload(ending: .fled, totalLevel: 512, totalLevelNow: 513, date: day(3)),
+            FormerSelfRecordPayload(ending: .won, totalLevel: 553, totalLevelNow: 552, date: day(4)),
+            FormerSelfRecordPayload(ending: .won, totalLevel: 512, totalLevelNow: 553, date: day(370))
+        ]), now: day(370), calendar: calendar)
+        #expect(book.formerSelves == [
+            "You 2, who you were 2.",
+            "Outgrown. Beaten by 41 total levels. 5 May.",
+            "Won. 1 total level down. 5 May 2027.",
+            "Fled. 1 total level up. 4 May 2027.",
+            "Beaten by who you were. The same total level. 3 May 2027.",
+            "Beaten by who you were. 41 total levels down. 2 May 2027.",
+            "Walked past. 41 total levels down. 1 May 2027."
+        ])
+        #expect(book.slots.count == SpeciesRegistry.all.count)
+        #expect(book.metCount == 0)
+    }
+
     @Test("Every word the book can show is registered and passes the copy rules")
     func registeredCopyPassesPolicy() throws {
         BestiaryPresentation.registerDisplayStrings()
         let entries = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "bestiary" }.map(\.text)
-        #expect(entries.contains(BestiaryPresentation.title))
+        let titles = [BestiaryPresentation.title, BestiaryPresentation.landsTitle, BestiaryPresentation.movesTitle,
+                      BestiaryPresentation.formerSelvesTitle]
+        #expect(Set(entries).isSuperset(of: titles))
         #expect(entries.contains { $0.hasSuffix(" MET") })
-        for (fought, won) in [(1, 0), (1, 1), (5, 5)] {
+        for (fought, won, outfits) in [(1, 0, nil), (1, 1, nil), (5, 5, nil), (5, 5, OutfitLadder.live)] as [(Int, Int, OutfitLadder?)] {
             let book = try BestiaryPresentation(payload: Compendium.build(
-                records: SpeciesRegistry.all.map { Self.counts($0.id, fought: fought, won: won) }
+                records: SpeciesRegistry.all.map { Self.counts($0.id, fought: fought, won: won) }, outfits: outfits
             ))
             let words = book.slots.flatMap(\.visibleText).filter { !$0.allSatisfy(\.isNumber) }
             let missing = Set(words).subtracting(entries)
@@ -445,5 +539,17 @@ struct BestiaryPresentationTests {
             #expect(FightSurfaceStyle.violations(in: text).isEmpty, "\(text)")
             #expect(DeveloperWords.found(in: text).isEmpty, "\(text)")
         }
+        let lands = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "biomes" }.map(\.text)
+        #expect(lands.count == WorldRegistry.biomes.count * 2)
+        for text in lands {
+            #expect(DisplayCopyPolicy.violations(in: text, context: "biomes").isEmpty, "\(text)")
+        }
+    }
+
+    @Test("The lands walked are the server's own words, and an older server's silence is an empty page")
+    func lands() throws {
+        let walked = try BestiaryPresentation(payload: Compendium.build(records: [], walkedBiomes: ["lowland_moor"]))
+        #expect(walked.lands.map(\.id) == ["lowland_moor"])
+        #expect(try BestiaryPresentation(payload: Self.payload([])).lands.isEmpty)
     }
 }

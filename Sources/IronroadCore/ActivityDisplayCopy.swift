@@ -30,6 +30,7 @@ public enum ActivityDisplayCopy {
         case .golf: "Golf"
         case .pilates: "Pilates"
         case .yoga: "Yoga"
+        case .stretching: "Stretching"
         }
     }
 

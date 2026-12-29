@@ -244,6 +244,22 @@ table_fingerprint() {
                 "$(read_database "$database_path" "SELECT COUNT(*) FROM game_event;")" \
                 "$game_event_hash"
             ;;
+        exercise_template)
+            # Every row, column by column. The server adds Ironroad's own
+            # exercises as it starts, but this script starts no server, so here
+            # nothing may change. Only the columns the table had are read,
+            # because a migration that adds one changes none of them.
+            local exercise_hash
+            exercise_hash=$(read_database "$database_path" \
+                "SELECT $exercise_columns FROM exercise_template ORDER BY id;" \
+                | python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())') || {
+                echo "The exercises could not be read." >&2
+                exit 70
+            }
+            printf '%s:%s' \
+                "$(read_database "$database_path" "SELECT COUNT(*) FROM exercise_template;")" \
+                "$exercise_hash"
+            ;;
         *)
             read_database "$database_path" "SELECT COUNT(*) FROM $table;"
             ;;
@@ -294,9 +310,12 @@ while IFS= read -r child_table; do
 done < <(read_database "$database_path" \
     "SELECT DISTINCT m.name FROM sqlite_schema m JOIN pragma_foreign_key_list(m.name) f
      WHERE m.type='table' AND lower(f.\"table\")='game_event' ORDER BY m.name;")
+exercise_columns=$(read_database "$database_path" \
+    "SELECT group_concat('quote(\"' || name || '\")', ', ') FROM pragma_table_info('exercise_template');")
 before_fingerprints=()
 for table in "${protected_tables[@]}"; do
-    before_fingerprints+=("$(table_fingerprint "$table")")
+    before=$(table_fingerprint "$table")
+    before_fingerprints+=("$before")
 done
 
 repository_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
@@ -448,4 +467,4 @@ done
 
 last_migration=$(printf '%s\n' "$actual_migrations" | tail -n 1)
 echo "Migration rehearsal passed: $database_path"
-echo "Applied through ${last_migration}; integrity and foreign keys pass; protected row counts, XP sum and game_event rows are unchanged."
+echo "Applied through ${last_migration}; integrity and foreign keys pass; protected row counts, XP sum, game_event rows and exercises are unchanged."

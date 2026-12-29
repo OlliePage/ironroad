@@ -57,6 +57,8 @@ public struct RaceInstant: Sendable, Equatable {
     public var bursts: [Burst] = []
     /// Seconds since you went past.
     public var inFrontFor: Double?
+    /// Seconds since the ghost went past you.
+    public var behindFor: Double?
 
     public init(you: Double) { self.you = you }
 
@@ -99,6 +101,8 @@ public struct RaceState: Codable, Sendable, Equatable {
     /// figures the ghost must not seem to get away. After this long without
     /// one you may have stopped.
     public static let runsOn = 6.0
+    /// Two who run side by side go past each other again and again, and it is said no more often than this.
+    public static let secondsBetweenTurns = 20.0
 
     public let activity: ActivityType
     public let plannedMetres: Double?
@@ -112,6 +116,11 @@ public struct RaceState: Codable, Sendable, Equatable {
     private var glide = RoadGlide()
     /// Race time at the moment you last went past. Nil once the ghost has been changed.
     public private(set) var passedAt: Double?
+    /// The same for the last time it went past you. Missing in a run that an older app began.
+    public private(set) var wasPassedAt: Double?
+    /// Who the player was last told is in front, and when.
+    private var toldInFront: Bool?
+    private var toldAtTurn: Double?
     /// Race time of the last reading the gap was told by, where they are seconds apart.
     private var toldAt: Double?
     private var bursts: [Burst] = []
@@ -167,7 +176,10 @@ public struct RaceState: Codable, Sendable, Equatable {
         toldAt = measuredAt
         if isNews {
             let measured = isQuiet ? raceSeconds : raceSeconds - old
-            if let gap = gap(at: measured), lead.update(gap: gap, raceSeconds: raceSeconds) == .passed { passedAt = raceSeconds }
+            if let gap = gap(at: measured) {
+                _ = lead.update(gap: gap, raceSeconds: raceSeconds)
+                tellWhoPassed(at: raceSeconds)
+            }
             pacers = pacers?.map { pacer in
                 var pacer = pacer
                 let gap = self.metres - pacer.runs.ghost.metres(atRaceSeconds: measured, you: self.metres)
@@ -183,6 +195,29 @@ public struct RaceState: Codable, Sendable, Equatable {
         }
         bursts.removeAll { raceSeconds - $0.raceSeconds > Self.burstSeconds }
         return passed
+    }
+
+    /// Going past is told at once, and so is being passed. A turn that comes too soon after another waits, and then it is told who is in front by now.
+    private mutating func tellWhoPassed(at seconds: Double) {
+        guard let isInFront = lead.isInFront, isInFront != toldInFront else { return }
+        // Whoever leads first has gone past nobody.
+        guard toldInFront != nil else { return toldInFront = isInFront }
+        if let last = toldAtTurn, seconds - last < Self.secondsBetweenTurns { return }
+        (toldInFront, toldAtTurn) = (isInFront, seconds)
+        if isInFront { passedAt = seconds } else { wasPassedAt = seconds }
+    }
+
+    /// Another ghost, or its own place again: nobody has gone past anybody.
+    private mutating func startLead(at gap: Double) {
+        lead.changed(to: gap)
+        (toldInFront, toldAtTurn) = (lead.isInFront, nil)
+    }
+
+    /// Who has gone past whom since `before`, which is this race a moment ago.
+    public func turn(since before: RaceState?) -> GhostTurn? {
+        if let wasPassedAt, wasPassedAt != before?.wasPassedAt { return .itPassed }
+        if let passedAt, passedAt != before?.passedAt { return .youPassed }
+        return nil
     }
 
     /// Until the next reading nobody is told to be nearer or further than they
@@ -202,7 +237,7 @@ public struct RaceState: Codable, Sendable, Equatable {
         slide = nil
         let isJoining = race.isWaiting
         race.resume(atRaceSeconds: seconds, you: metres)
-        if isJoining { lead.changed(to: gap(at: seconds) ?? 0) }
+        if isJoining { startLead(at: gap(at: seconds) ?? 0) }
     }
 
     public mutating func choose(_ ghost: Ghost, atRaceSeconds seconds: Double) {
@@ -226,8 +261,8 @@ public struct RaceState: Codable, Sendable, Equatable {
         let now = gap(at: seconds)
         guard now != was else { return }
         slide = from.map { Slide(raceSeconds: seconds, fromGap: $0) }
-        passedAt = nil
-        lead.changed(to: now ?? 0)
+        (passedAt, wasPassedAt) = (nil, nil)
+        startLead(at: now ?? 0)
     }
 
     // MARK: - What it says
@@ -272,6 +307,7 @@ public struct RaceState: Codable, Sendable, Equatable {
         instant.bursts = bursts.filter { seconds >= $0.raceSeconds && seconds < $0.raceSeconds + Self.burstSeconds }
             .map { .init(atMetres: $0.atMetres, seconds: seconds - $0.raceSeconds) }
         if let passedAt, !isPaused, seconds < passedAt + FrontWords.seconds { instant.inFrontFor = max(0, seconds - passedAt) }
+        if let wasPassedAt, !isPaused, seconds < wasPassedAt + FrontWords.seconds { instant.behindFor = max(0, seconds - wasPassedAt) }
         return instant
     }
 
@@ -282,7 +318,7 @@ public struct RaceState: Codable, Sendable, Equatable {
     }
 }
 
-/// "You're in front": it pops up, stays, and floats away.
+/// "You are past it" and "Your ghost is past you": it pops up, stays, and floats away.
 public struct FrontWords: Sendable, Equatable {
     public static let seconds = 1.5
     public let scale: Double

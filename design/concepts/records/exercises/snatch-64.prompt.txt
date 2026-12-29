@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-28
+subject: Snatch, Hevy template FB09C938
+status: in the app (AD-056)
+prompt: Caught in a full squat: the bar and arms of the hang snatch, on the legs of the front squat drawn at the same size.

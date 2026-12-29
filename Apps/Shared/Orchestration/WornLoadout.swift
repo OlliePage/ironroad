@@ -6,15 +6,25 @@ struct WornLoadout: Equatable {
     enum Occupant: Equatable {
         case barbell(OwnedEquipmentItemPayload)
         case bagItem(ItemID)
+
+        var itemID: ItemID {
+            switch self {
+            case .barbell(let owned): ItemID(rawValue: owned.item.id.rawValue)
+            case .bagItem(let itemID): itemID
+            }
+        }
     }
 
     let bySlot: [WornSlot: Occupant]
     /// `BagPayload.liftingXPMultiplier`.
     private let liftingXPMultiplier: Double?
+    /// `BagPayload.skillGear`.
+    private let skillGear: [SkillGearBoost]?
 
     /// The bag's worn weapon wins over the Barbell record if both claim the slot: the server
     /// clears the Barbell when a bag weapon goes on, and a stale equipment read must not resurrect it.
-    init(equipment: EquipmentStatePayload?, bagWorn: [WornSlot: ItemID], liftingXPMultiplier: Double? = nil) {
+    init(equipment: EquipmentStatePayload?, bagWorn: [WornSlot: ItemID], liftingXPMultiplier: Double? = nil,
+         skillGear: [SkillGearBoost]? = nil) {
         var bySlot: [WornSlot: Occupant] = [:]
         if let barbell = equipment?.equippedItem(in: .weapon) { bySlot[.weapon] = .barbell(barbell) }
         for (slot, itemID) in bagWorn { bySlot[slot] = .bagItem(itemID) }
@@ -26,6 +36,7 @@ struct WornLoadout: Equatable {
         }
         self.bySlot = bySlot
         self.liftingXPMultiplier = liftingXPMultiplier
+        self.skillGear = skillGear
     }
 
     var totalDefence: Int {
@@ -41,7 +52,14 @@ struct WornLoadout: Equatable {
         EquipmentBoostSummary.rows(equippedItems: bySlot.values.compactMap { occupant in
             guard case .barbell(let owned) = occupant else { return nil }
             return owned.item
-        }, liftingXPMultiplier: liftingXPMultiplier)
+        }, liftingXPMultiplier: liftingXPMultiplier, skillGear: skillGear, barbell: countedBarbell)
+    }
+
+    /// The bag's own barbell in the hand. A server that counts outfits counts
+    /// it too, and lets nobody hold one their best level does not allow.
+    private var countedBarbell: ItemID? {
+        guard liftingXPMultiplier != nil, case .bagItem(let itemID)? = bySlot[.weapon] else { return nil }
+        return itemID
     }
 
     /// The XP boosts follow what is drawn in the hand, so a Barbell record hidden as stale earns none.

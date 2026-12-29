@@ -51,7 +51,7 @@ struct PhoneKineticsForgeView: View {
     static let title = "The Kinetic Forge", forgedCaption = "Kinetics forged"
     static let nothingForged = "Effort carried forward"
     var toNextKinetic: String {
-        "\(XPFormat.whole(Double(Kinetics.unitsPerCoin - receipt.remainderAfter) / Double(Kinetics.unitsPerXP))) XP to your next Kinetic"
+        "\(XPFormat.whole(Kinetics.xpPerCoin - receipt.walletAfter.wholeXP)) XP to your next Kinetic"
     }
 
     var body: some View {
@@ -290,7 +290,7 @@ struct PhoneKineticsForgeView: View {
             Text("Your pouch").font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
             IronroadStyle.numberText(CountFormat.whole(forge.pouch.count), size: 46 + 5 * forge.pouch.pulse)
                 .foregroundStyle(IronroadStyle.figure).frame(height: 42)
-            IronroadStyle.numberText("\(XPFormat.whole(forge.gauge.xp)) / 4,000 XP to the next", size: 16)
+            IronroadStyle.numberText("\(XPFormat.whole(Kinetics.wholeXP(carried: forge.gauge.xp))) / 4,000 XP to the next", size: 16)
                 .foregroundStyle(IronroadStyle.muted)
         }
         .fixedSize()

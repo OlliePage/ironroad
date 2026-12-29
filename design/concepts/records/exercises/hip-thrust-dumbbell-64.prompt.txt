@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Hip Thrust (Dumbbell), Hevy template DA5430FC
+status: in the app (AD-056)
+prompt: The hip thrust with a dumbbell of the standing dumbbell press held on the hips, the arm that of the arm circles.

@@ -10,18 +10,21 @@ public struct RunBody: Codable, Sendable, Equatable {
     public let plannedMetres: Double?
     /// The time set in its place. Missing in a run kept by an older build.
     public let plannedSeconds: Double?
+    /// The plan it was started from. Nil without one, and in a run kept by an older build.
+    public let planID: String?
     public var clock: ActiveClock
     public var distanceSource: ActivityDistanceSource
     /// Nil while nothing measures it.
     public private(set) var metres: Double?
     /// The total at every ten seconds of race time, pauses and all.
-    public private(set) var track: [Double] = []
+    public internal(set) var track: [Double] = []
     public private(set) var pace = RunSplits()
     public var zones = HeartZoneClock()
     public var finishPressedAt: Date?
     /// What the player says at the finish, where nothing measured it to the end.
     public var typedMetres: Double?
-    /// The figures on screen never tick down (`RunPreview`).
+    /// The figures as they were last shown, for a moment when none can be told (`RunPreview`).
+    /// They fall as the run's do. The names are of a time when they did not, and runs on the disk have them.
     public private(set) var highestXP: [Skill: Double] = [:]
     public private(set) var highestTotal = 0.0
     /// The skill `highestXP` was mostly paid to.
@@ -33,6 +36,8 @@ public struct RunBody: Codable, Sendable, Equatable {
     public private(set) var healthAnswer: WorkoutRecorderSave?
     /// Why the server will never take it. It is kept, and not sent again.
     public var setAsideReason: String?
+    /// Nil until the server has turned away what comes after the run itself.
+    public var turnedAway: TurnedAway?
     /// The ghost, the gap and the milestones (`RunBody+Race`). Nil in a run kept by an older build.
     public var race: RaceState?
     /// Read at START and again at Finish. Nil while neither got through.
@@ -47,15 +52,27 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var turns: TurnCount?
     /// The machine this one is joined to, and its running total (`SavedMachine`). Nil without one.
     public var machine: SavedMachine?
+    /// When it was last known to go on. Nil in a run begun by an older build, which ends when Finish is pressed.
+    public internal(set) var signs: OutingSigns?
+    /// Finish was pressed long after it was over. Nil in every other run.
+    public internal(set) var leftGoing: LeftGoing?
     /// What came on the machine long after the last press (`MachineTurn`), until the player says whose it was.
     public var unclaimed: Unclaimed?
+    /// The guided list of a stretch, and how far it has got. Nil for all else.
+    public var stretches: StretchSession?
     /// Race time at the last reading.
     private var reachedSeconds = 0.0
     /// The same by the reading's own time, on the Watch, which has it a few seconds late.
     var measuredAt: Double?
+    /// The time of the run itself, without its pauses, when the metres last went up. Nil in a run begun by an older build.
+    private var wentOnSeconds: Double?
+
+    /// Metres come in steps, from a satellite, a belt and a wrist alike. For so long the time since the last step is not held against the player.
+    static let waitsForMetres = 10.0
 
     public init(runID: UUID, activity: ActivityType, isIndoor: Bool, plannedMetres: Double?, plannedSeconds: Double? = nil, startedAt: Date,
-                distanceSource: ActivityDistanceSource, figures: TrainPlayerFigures? = nil) {
+                distanceSource: ActivityDistanceSource, figures: TrainPlayerFigures? = nil, planID: String? = nil) {
+        self.planID = planID
         self.runID = runID
         self.activity = activity
         self.isIndoor = isIndoor
@@ -64,6 +81,7 @@ public struct RunBody: Codable, Sendable, Equatable {
         clock = ActiveClock(startedAt: startedAt)
         self.distanceSource = distanceSource
         self.figures = figures
+        signs = OutingSigns(startedAt: startedAt)
         pace = RunSplits(splitMetres: JourneyKit.kit(for: activity).splitMetres)
     }
 
@@ -71,7 +89,7 @@ public struct RunBody: Codable, Sendable, Equatable {
     public static let wattsAnybodyHolds = 1.0...999
 
     /// Of a ride, over the seconds ridden. Nil when nobody knows, which is never nought.
-    public var averageWatts: Double? { typedWatts ?? power?.averageWatts }
+    public var averageWatts: Double? { typedWatts ?? power?.averageWatts(until: leftGoing == nil ? nil : finishPressedAt) }
 
     /// A ride indoors is paid by its watts and its time. How far it went is the
     /// machine's own guess, is raced and kept, and is worth nothing.
@@ -103,8 +121,11 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var hasDistance: Bool { (typedMetres ?? 0) > 0 || isMeasured }
 
     /// Whether Save waits until the player has said how far it was. A gym bike's is
-    /// asked for and not needed, because it earns nothing (Ollie, 28 December 2026).
-    public var needsDistance: Bool { !hasDistance && !isPaidByPower }
+    /// asked for and not needed, because it earns nothing (Ollie, 28 December 2026). A stretch goes nowhere.
+    public var needsDistance: Bool { !hasDistance && !isPaidByPower && stretches == nil }
+
+    /// Finish was pressed, and there is something to pay: a second at least, or of a stretch a second held.
+    public var canBeSaved: Bool { finishPressedAt.map { paidSeconds(at: $0) >= 1 } == true && !needsDistance }
 
     /// When it ended, if Finish has been pressed, or now.
     public func end(at now: Date) -> Date { finishPressedAt ?? now }
@@ -148,9 +169,15 @@ public struct RunBody: Codable, Sendable, Equatable {
         return left > 0 ? now.addingTimeInterval(left) : nil
     }
 
-    /// Remembers what was shown, so that it is never shown lower.
+    /// Remembers what was shown.
     public mutating func keep(_ shown: RunPreviewFigures) {
         (highestXP, highestTotal, lead) = (shown.bySkill, shown.total, shown.lead)
+    }
+
+    /// The time that the metres so far took: up to the last of them, or up to now once no more have come for a while.
+    func secondsPaid(at now: Date) -> Double {
+        let active = clock.activeSeconds(at: end(at: now))
+        return wentOnSeconds.map { active - $0 < Self.waitsForMetres ? min($0, active) : active } ?? active
     }
 
     /// Takes in the total as it stands. The ten-second points passed since the
@@ -166,9 +193,12 @@ public struct RunBody: Codable, Sendable, Equatable {
             track.append(from + share * (to - from))
         }
         if distanceSource == .watch, metres == nil || to > from { measuredAt = min(seconds, max(0, now.timeIntervalSince(clock.startedAt))) }
+        let active = clock.activeSeconds(at: now)
+        if metres == nil || to > from { wentOnSeconds = active }
         metres = to
+        signs?.reach(to, at: now)
         reachedSeconds = max(reachedSeconds, seconds)
-        pace.add(metres: to, activeSeconds: clock.activeSeconds(at: now))
+        pace.add(metres: to, activeSeconds: active)
     }
 }
 
@@ -191,6 +221,7 @@ extension RunBody {
         guard let asked = unclaimed else { return }
         unclaimed = nil
         guard isOurs else { return }
+        takeBackTheEnd()
         asked.since.forEach { clock.countAfterAll(from: $0) }
         // Finish was pressed over the question, and ended it then.
         if let end = finishPressedAt { clock.pause(at: end) }

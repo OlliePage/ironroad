@@ -128,15 +128,13 @@ struct BuiltInContentTests {
     /// split. Read through the compiled table the app and server actually
     /// score with, not the sqlite file, so a stale `BuiltInContent.swift`
     /// fails here too.
-    @Test("Every lifting exercise in the Hevy library has a row in the compiled attribution table")
-    func everyLiftingTemplateHasAttribution() throws {
+    @Test("Every lifting exercise in the library has a row in the compiled attribution table")
+    func everyLiftingTemplateHasAttribution() {
         let nonLiftingTypes: Set<String> = ["distance_duration", "floors_duration", "steps_duration"]
-        let lifting = try Self.hevyLibrary().filter {
-            !$0.isCustom && $0.primaryMuscleGroup != "cardio" && !nonLiftingTypes.contains($0.type ?? "")
-        }
-        #expect(lifting.count > 400, "the fixture should hold the full lifting library")
-        let missing = lifting.filter { ExerciseAttributionTable.builtIn.roles(for: $0.id ?? "") == nil }
-        #expect(missing.isEmpty, "no attribution row for: \(missing.map { "\($0.id ?? "?") \($0.title)" })")
+        let lifting = ExerciseLibrary.all.filter { $0.mainMuscle != "cardio" && !nonLiftingTypes.contains($0.type) }
+        #expect(lifting.count > 400)
+        let missing = lifting.filter { ExerciseAttributionTable.builtIn.roles(for: $0.id) == nil }
+        #expect(missing.isEmpty, "no attribution row for: \(missing.map { "\($0.id) \($0.name)" })")
     }
 
     @Test("The app's rest facts are the file's rows, in the file's order")

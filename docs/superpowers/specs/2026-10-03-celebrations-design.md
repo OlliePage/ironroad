@@ -133,3 +133,28 @@ The Phone casket adds native stone/bronze framing and adaptive rows around the a
 ## Remaining Watch plate qualification, 18 October 2026
 
 The approved 08 Watch plate remains in PR #415. The independent Phone presenters and workout XP notice have merged in #417/#419; their native proofs do not qualify the Watch. The canonical outcome and native notification keep their existing actions, frozen copy, receipt and haptic owners. At source `69c6fe31`, actual 162/198-point canonical scrolling/action→Skills/dismissal, four native component originals, signed Simulator Phone/embedded Watch and host gates passed. At `f9048e15`, both native notification sizes passed scrolling, complete frozen level-61 copy and the real app-icon default response to the canonical receipt, with root and independent original visual review. Later notification-method-only changes reuse other gates through exact input equivalence; they do not relabel old executions. Welcome art, physical Watch acceptance and activation remain deferred.
+
+## What stands today, 28 December 2026
+
+This corrects the notes above, which were written while the pieces were on their own branches.
+
+**Built and with players:** the small toast (workout XP, equipping, a Lesser or Standard lamp, common drops), the upgraded level-up banner, the framed casket, the Watch plate, one Sound switch for rewards, and the three sizes of feel on the iPhone and in the Watch's boxes.
+
+**Added by `claude/nt-celebrations-rest`:**
+
+- Reaching 99 is large wherever it happens: the banner, a finished workout or run, a rubbed lamp, and the Watch's result. Until now it felt like any level.
+- A lamp that gives a level feels at least as large as that level.
+- The Watch's lamp taps by its size, also when Check result settles it. It gave the same tap for every lamp.
+- An item found taps once when the Watch first shows it, as it does on the iPhone.
+- Equip on the "Item found" page gives the light tap and the "Equipped" toast that the bag gives.
+
+**Left as it is, on purpose:**
+
+- Putting something on from the Watch keeps the Watch's plain "done" tap. The same button also takes things off and drinks, and its tap answers the press.
+- The end of a rest and "time is up" in Train ring whatever the Sound switch says. They are alarms the player set, not rewards.
+
+**Not built, and why:**
+
+- The welcome back, all of it. Ollie rejected its pictures on 19 October (AD-046: S02, S03 and S04) and the iron door stays. Choices 2 and 4 above no longer stand.
+- The full screen at level 99. Ollie approved its direction on 19 October (S01), but it has never been drawn with the player's own growth, kit and pet, and it waits for the traveller's face.
+- A won pet's moment belongs to `nt-pet-won`, and a won fight's to the closed world.

@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Squat (Band), Hevy template F1258206
+status: in the app (AD-056)
+prompt: The man of the front squat without the bar, a band on each side from his shoulders to his feet.

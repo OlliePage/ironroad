@@ -78,6 +78,12 @@ enum WatchOutcomeHaptic: Sendable, Equatable {
     case record
     /// You have just gone past the ghost.
     case overtake
+    /// The ghost has just gone past you: heavy, and twice.
+    case overtaken
+    /// The ghost has won, and stands in front of you with its arms in the air.
+    case ghostWins
+    /// A level lost to atrophy: the Watch's own falling blow.
+    case levelLost
 
     /// The Watch's three taps for the three sizes of the celebrations design (3 October 2026).
     init(_ size: CelebrationSize) {
@@ -397,12 +403,20 @@ final class SystemWatchHaptics: WatchHapticPlaying {
         case .smallReward: WKInterfaceDevice.current().play(.click)
         case .refused: WKInterfaceDevice.current().play(.failure)
         case .restOver: WKInterfaceDevice.current().play(.start)
-        case .overtake: WKInterfaceDevice.current().play(.directionUp)
-        case .diaryComplete:
-            WKInterfaceDevice.current().play(.notification)
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(180))
-                WKInterfaceDevice.current().play(.click)
+        case .overtake: WKInterfaceDevice.current().play(.click)
+        case .overtaken: Self.play([.directionDown, .directionDown], apart: 350)
+        case .ghostWins: Self.play([.failure, .notification, .success], apart: 450)
+        case .levelLost: WKInterfaceDevice.current().play(.directionDown)
+        case .diaryComplete: Self.play([.notification, .click], apart: 180)
+        }
+    }
+
+    /// One after another. Two that come too close are felt as one.
+    private static func play(_ types: [WKHapticType], apart milliseconds: Int) {
+        Task { @MainActor in
+            for (index, type) in types.enumerated() {
+                if index > 0 { try? await Task.sleep(for: .milliseconds(milliseconds)) }
+                WKInterfaceDevice.current().play(type)
             }
         }
     }
@@ -473,6 +487,9 @@ final class WatchNotificationCoordinator: ObservableObject {
     private var configurationObservation: AnyCancellable?
     /// Nobody plays on the paired iPhone, so nothing should be delivered here.
     private var isSignedOut: @MainActor () -> Bool = { false }
+    /// Says when a different person has signed in, and is told once the server
+    /// may know this device by a new name.
+    private weak var settings: ConnectionSettings?
     private var connection = WatchOutcomeConnectionIdentity.isolated
     private var generation = 0
     private var fetch: (id: UUID, eventID: String, task: Task<Void, Never>, cancellation: WatchOutcomeRequestCancellation)?
@@ -537,6 +554,7 @@ final class WatchNotificationCoordinator: ObservableObject {
             return clientFactory(read.url, read.key, settings.notificationWriteConfiguration?.key)
         }, retryImmediately: retryImmediately, connection: .current(settings))
         isSignedOut = { [weak settings] in settings?.isSignedOut ?? false }
+        self.settings = settings
         configurationObservation = settings.$configurationVersion.dropFirst().sink {
             [weak self, weak settings] version in
             guard let self, let settings else { return }
@@ -580,11 +598,8 @@ final class WatchNotificationCoordinator: ObservableObject {
     /// and all of them when they sign out.
     private func followSignIn(_ settings: ConnectionSettings) {
         if settings.isSignedOut { application.unregisterForRemoteNotifications() }
-        if settings.isSignedOut || settings.signInHasEnded {
-            center.removeDelivered()
-        } else if settings.isSignedIn {
-            Task { await retryRegistration() }
-        }
+        if settings.isSignedOut || settings.signInHasEnded || settings.newPlayerNeedsInstallation { center.removeDelivered() }
+        if settings.isSignedIn, !settings.signInHasEnded { Task { await retryRegistration() } }
     }
 
     private func retireConnection(_ next: WatchOutcomeConnectionIdentity) {
@@ -1049,6 +1064,10 @@ final class WatchNotificationCoordinator: ObservableObject {
 
     private func synchronizeInstallationPass(conflictRetries: Int) async {
         do {
+            if let settings, settings.newPlayerNeedsInstallation {
+                _ = try await installation.renew()
+                settings.newPlayerNeedsInstallation = false
+            }
             let snapshot = try await installation.snapshot()
             switch snapshot.pendingAction {
             case .none:

@@ -247,7 +247,7 @@ Cardio XP from MyZone bands with the low-intensity "AFK path" so a gentle walk i
 - **The living world's NPCs**, keyed only to worn set, aura and kill counts, with valence limited to neutral or admiring. *"A smith impressed by your hammer is allowed; a shopkeeper disappointed in your programme cannot be expressed."*
 - **Boss weaknesses by gear type** as the first genuinely actionable thing the app can say: *"bring the maul"* is not training advice.
 - **Wild encounters** rolled per leg from the spend-log entry so a replay reproduces them.
-- **Death pile priced in Move Points**, rotting one item every three days, lowest value first. *"Losing the best item immediately would read as arbitrary; losing it on the twelfth day is a story."*
+- **Death pile priced in Move Points**, rotting one item every three days, the dearest first. Fall again before fetching it and it is gone for good (both corrected 29 December 2026).
 - **Skill-gated shortcuts that unlock forever, in every region**, deliberately late because an unlock needs several regions to feel like anything.
 - **The art pipeline as a repeatable method.** Concept by image model with a human choosing; geometry as Blender scripts, never a `.blend` file; integration by a different session; the game's own camera as the only admissible evidence; a stranger session scoring blind against a rubric written first (ship at mean 8 with nothing below 6); a decision log with every row marked USER or AI. *"A person chooses the look, code makes the geometry, the game's own camera is the judge, and every choice is written down with its author."*
 - **A rendering amendment**: drawn 2D props and monsters over a 3D-authored character (Hades, Disco Elysium as precedents), and BG3-style bestiary cards.
@@ -269,7 +269,7 @@ Multiple lamp variants (echo, banked echo, focused, amplified, best-session, ave
 | Scaling XP on lift progress instead of level | Rewards starting weak and is fragile to one light exploratory session. Level is accumulated progress with the gaming removed. |
 | Session-sized lamps only | At level 94 a session-sized lamp is 1.5 per cent of a level: confetti — computed at the pre-decision-27 base and not yet recalibrated. Lamp grades pay a percentage of the next level. |
 | Achievements for a max single | The badge would cause the injury. Standards are judged on working sets of two or more reps. |
-| Permadeath or hardcore mode | Unrecoverable loss in a training app means the user deletes it. |
+| Permadeath or hardcore mode | The character keeps every level it has earned. Things can be lost for good (corrected 29 December 2026). |
 | A "cooler biome" ban | Would have forbidden variety itself. Variety is not a hierarchy. |
 | A god-mode toggle or a second QA app | A toggle writes cheat rows into an append-only ledger of real training; a second app does not help because the server owns the state. Replay reaches every state legitimately. |
 | Live Activities and active-workout tracking | Ironroad receives no trustworthy start event; nothing to show. Reversed for cardio on the Watch (decision 25; since 28 December 2026 a run there counts live and taps the wrist as you pass the ghost); lifting has no start event and stays out. |

@@ -1,0 +1,26 @@
+{
+  "reason": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. Third line in gold with the calendar, on the planned row only (ChooserRow, ChooserModel.reason)."
+  },
+  "ticks-plan": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. suggested is the first of today's plans that the server still lists; opensAt scrolls to it (ChooserModelTests)."
+  },
+  "one": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. Training's tick replaces, and a row only ticks. The reason is of the plan, not of the tick (ChooserModel)."
+  },
+  "week": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. What is ticked counts in place of today's first plan; the planned one itself adds nothing twice (ChooserModel.difference, ChooserModelTests)."
+  },
+  "starts": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. startsPlan reads /train/plans/:id, which has the day's own sets, and START begins that (TrainPage.press)."
+  },
+  "settles": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. One workout settles one plan (TrainServiceTests twoToday). That test was mended on 28 December and has not been run since."
+  }
+}

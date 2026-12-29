@@ -1,55 +1,29 @@
 import SwiftUI
 
-/// Lays out `FightCopy.intentText`, which owns every word and symbol here so
-/// the no-number rule is tested where the strings are made.
+/// What the opponent is about to do, small enough to stand beside it: the line
+/// under the stage has the rest. `FightCopy.intentText` owns every word and
+/// symbol, so the no-number rule is tested where they are made.
 struct FightIntentPanel: View {
     let panel: FightSession.IntentPanel
 
     var body: some View {
         let text = FightCopy.intentText(for: panel)
-        VStack(spacing: 4) {
-            Text(text.header)
-                .font(IronroadStyle.gameFont(size: 11))
-                .tracking(1)
-                .foregroundStyle(IronroadStyle.header)
-            if let tell = text.tell {
-                Text(tell)
-                    .font(.system(size: 12, design: .serif))
-                    .italic()
-                    .foregroundStyle(IronroadStyle.cream)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-            }
+        VStack(spacing: 3) {
             Image(systemName: text.symbol)
                 .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(panel == .staggered ? IronroadStyle.levelUp : IronroadStyle.decayText)
-            if let kind = text.kind {
-                Text(kind.uppercased())
-                    .font(IronroadStyle.gameFont(size: 11))
-                    .lineLimit(1)
-                    .tracking(1)
-                    .foregroundStyle(IronroadStyle.cream)
-            }
-            Text(text.name)
-                .font(IronroadStyle.gameFont(size: isUnknown ? 20 : 13))
-                .foregroundStyle(isUnknown ? IronroadStyle.muted : IronroadStyle.cream)
+            Text(text.plaque)
+                .font(IronroadStyle.gameFont(size: 11))
+                .foregroundStyle(IronroadStyle.cream)
                 .multilineTextAlignment(.center)
-            if let gloss = text.gloss {
-                Text(gloss)
-                    .font(.system(size: 11))
-                    .foregroundStyle(IronroadStyle.muted)
-                    .multilineTextAlignment(.center)
-            }
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
         }
-        .padding(8)
-        .frame(width: 118)
+        .padding(5)
+        .frame(width: 74)
         .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 4, seed: 7_300)
+        .allowsHitTesting(false)
         .containerIdentifier("phone.fight.intent")
-    }
-
-    private var isUnknown: Bool {
-        if case .unknown = panel { return true }
-        return false
     }
 }
 

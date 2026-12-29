@@ -23,7 +23,11 @@ struct BagRouteTests {
         private(set) var recoveries: [Date] = []
         var wearResult: BagUpdateResult = .updated(.empty)
 
+        private(set) var repairs: [GearRepairRequest] = []
+        var repairResult: GearRepairResult = .repaired(.empty)
+
         func setWearResult(_ value: BagUpdateResult) { wearResult = value }
+        func setRepairResult(_ value: GearRepairResult) { repairResult = value }
 
         func bag(for user: UserID) async throws -> BagPayload {
             BagPayload(stacks: [ItemStack(itemID: "coins", quantity: 5)], worn: [], coins: 5)
@@ -33,6 +37,11 @@ struct BagRouteTests {
                   at date: Date, for user: UserID) async throws -> BagUpdateResult {
             wears.append((itemID, slot, date))
             return wearResult
+        }
+
+        func repair(_ request: GearRepairRequest, at date: Date, for user: UserID) async throws -> GearRepairResult {
+            repairs.append(request)
+            return repairResult
         }
 
         func pile(at date: Date, for user: UserID) async throws -> PilePayload {
@@ -88,7 +97,8 @@ struct BagRouteTests {
             (.unknownItem, .notFound),
             (.notOwned, .conflict),
             (.wrongSlot, .badRequest),
-            (.requirementNotMet(EquipRequirement(skill: .back, level: 25)), .conflict)
+            (.requirementNotMet(EquipRequirement(skill: .back, level: 25)), .conflict),
+            (.broken, .conflict)
           ])
     func wear(result: BagUpdateResult, status: HTTPResponse.Status) async throws {
         let store = RecordingBagStore()
@@ -138,6 +148,46 @@ struct BagRouteTests {
         }
         let wears = await store.wears
         #expect(wears.count == 1 && wears.first?.0 == nil)
+    }
+
+    // MARK: Repairs
+
+    private static let repairAnswers: [(GearRepairResult, HTTPResponse.Status, String)] =
+        [(.repaired(BagPayload(stacks: [ItemStack(itemID: "strongmans_harness", quantity: 1)], worn: [], coins: 0)), .ok, ""),
+         (.conflict, .conflict, "gear_repair_conflict")]
+            + GearRepairRefusal.allCases.map { (GearRepairResult.refused($0), HTTPResponse.Status.conflict, $0.rawValue) }
+
+    @Test("A repair answers with the bag, or with why not in words the app shows", arguments: repairAnswers)
+    func repairs(result: GearRepairResult, status: HTTPResponse.Status, code: String) async throws {
+        let store = RecordingBagStore()
+        await store.setRepairResult(result)
+        let request = GearRepairRequest(transactionID: GearRepairRequest.newTransactionID(), itemID: "strongmans_harness", thousandths: 8_000)
+        @Sendable func body(_ id: String, extra: String = "") -> ByteBuffer {
+            ByteBuffer(string: #"{"transactionID":"\#(id)","itemID":"strongmans_harness","thousandths":8000\#(extra)}"#)
+        }
+        try await makeApplication(bag: store).test(.router) { client in
+            func send(_ body: ByteBuffer, key: String = Self.writeKey) async throws -> (HTTPResponse.Status, String) {
+                let answer = try await client.execute(uri: "/bag/repairs", method: .post,
+                    headers: [.authorization: key, .contentType: "application/json"], body: body)
+                return (answer.status, String(decoding: answer.body.readableBytesView, as: UTF8.self))
+            }
+            let answer = try await send(body(request.transactionID))
+            #expect(answer.0 == status)
+            if case .repaired(let bag) = result {
+                #expect(try APIJSONCoding.decode(BagPayload.self, from: Data(answer.1.utf8)).stacks == bag.stacks)
+            } else {
+                #expect(answer.1.contains(code))
+            }
+            if case .refused(let refusal) = result { #expect(answer.1.contains(GearWearCopy.refusal(refusal))) }
+
+            let readOnly = try await send(body(request.transactionID), key: Self.readKey)
+            #expect(readOnly.0 == .unauthorized)
+            for bad in [body("shop-11111111-1111-4111-8111-111111111111"), body(request.transactionID, extra: #","payWith":"spare""#)] {
+                let refused = try await send(bad)
+                #expect(refused.0 == .badRequest)
+            }
+        }
+        #expect(await store.repairs == [request])
     }
 
     // MARK: Gear is worn by best-ever level (accepted rule EP13)

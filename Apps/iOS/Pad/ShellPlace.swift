@@ -34,6 +34,7 @@ final class ShellPlace {
             open(argument.dropFirst("--ironroad-open=".count).split(separator: "/").map(String.init))
         }
         TrainFixture.arrange(train)
+        ChooserBoards.arrange(plan)
         if let words = TrainFixture.board?.logWords { open(words) }
         if let lift = TrainFixture.board?.lift { log.openLift(lift) }
         #endif

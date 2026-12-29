@@ -27,8 +27,73 @@ public enum FightCopy {
         let name = weapon.flatMap { ItemCatalog.item($0)?.name } ?? "Bare hands"
         let types = Set(moves.map { $0.type.cardLabel.lowercased() }).sorted().joined(separator: " and ")
         guard sight.showsWeakness else { return "\(name): \(types). Its weakness is unknown." }
+        guard species.weakness != nil else { return "\(name): \(types). It has no weakness." }
         let hitsWeakness = moves.contains { $0.type == species.weakness }
         return "\(name): \(types). " + (hitsWeakness ? "It hits the weakness." : "It does not hit the weakness.")
+    }
+
+    /// Under a former self's name on its card, where a creature's kind and tier
+    /// stand.
+    public static let formerSelfLine = "As you were \(FormerSelf.daysBack) days ago"
+
+    /// The card's two totals and what lies between them, whichever way it goes.
+    public static func formerSelfTotals(_ former: FormerSelf) -> String {
+        let margin = former.totalLevelNow - former.totalLevel
+        let standing = margin == 0 ? "You are level with it."
+            : "You are \(CountFormat.whole(abs(margin))) \(margin > 0 ? "up" : "down")."
+        return "Total level \(CountFormat.whole(former.totalLevel)) then, "
+            + "\(CountFormat.whole(former.totalLevelNow)) now. \(standing)"
+    }
+
+    /// How a meeting with one ended, over the margin and in the bestiary.
+    public static func formerSelfEnding(
+        _ ending: FormerSelfRecordPayload.Ending, totalLevel: Int, totalLevelNow: Int
+    ) -> String {
+        switch ending {
+        case .won: totalLevelNow > totalLevel ? "Outgrown" : "Won"
+        case .lost: "Beaten by who you were"
+        case .fled: "Fled"
+        case .walkedPast: "Walked past"
+        }
+    }
+
+    /// What was between the two of them. For a win by the stronger it is the
+    /// whole reward, and for a loss it is what the loss was by.
+    public static func formerSelfMargin(
+        _ ending: FormerSelfRecordPayload.Ending, totalLevel: Int, totalLevelNow: Int
+    ) -> String {
+        let margin = totalLevelNow - totalLevel
+        guard margin != 0 else { return "The same total level." }
+        let levels = "\(CountFormat.whole(abs(margin))) total level\(abs(margin) == 1 ? "" : "s")"
+        if ending == .won, margin > 0 { return "Beaten by \(levels)." }
+        return "\(levels) \(margin > 0 ? "up" : "down")."
+    }
+
+    /// Where the one that won stands next.
+    public static func formerSelfStandsAgain(at place: String) -> String {
+        "It stands on the road again, on the way to \(place)."
+    }
+
+    /// The bestiary's line for one meeting: how it ended, by how much and when.
+    public static func formerSelfRecord(_ record: FormerSelfRecordPayload, now: Date, calendar: Calendar) -> String {
+        let ending = formerSelfEnding(record.ending, totalLevel: record.totalLevel, totalLevelNow: record.totalLevelNow)
+        let margin = formerSelfMargin(record.ending, totalLevel: record.totalLevel, totalLevelNow: record.totalLevelNow)
+        return "\(ending). \(margin) \(RaceWords.day(record.date, now: now, calendar: calendar))."
+    }
+
+    /// The score between the player and who they were.
+    public static func formerSelfScore(_ records: [FormerSelfRecordPayload]) -> String {
+        let won = records.filter { $0.ending == .won }.count
+        let lost = records.filter { $0.ending == .lost }.count
+        return "You \(CountFormat.whole(won)), who you were \(CountFormat.whole(lost))."
+    }
+
+    /// What fleeing took. It moves nobody back along the road.
+    public static func flightCost(stamina: Int, used: [ItemStack]) -> String {
+        var costs: [String] = []
+        if stamina > 0 { costs.append("Fleeing took \(CountFormat.whole(stamina)) Stamina.") }
+        if !used.isEmpty { costs.append("You used up \(ItemCatalog.names(of: used)).") }
+        return costs.isEmpty ? "It cost you nothing but the fight." : costs.joined(separator: " ")
     }
 
     /// Shown when the server will not hand back the open fight, because it was
@@ -39,6 +104,22 @@ public enum FightCopy {
     /// Shown when the server cannot read a finished fight, as one from before a
     /// play this build knows cannot.
     public static let notRecorded = "The server could not read this fight, so nothing was recorded."
+
+    /// Shown when the server holds this fight otherwise than the phone does.
+    public static let playsNotKept = "What you played last was not saved. The fight goes on from the last play that was."
+
+    /// Shown when the server refuses an ending that it lacks some plays of.
+    public static let playsMissing = "Part of this fight had not been saved. Try again."
+
+    /// On the card of a fight still open: the moment it is lost.
+    public static func lostIfOpen(at date: Date, now: Date, calendar: Calendar) -> String {
+        let time = calendar.dateComponents([.hour, .minute], from: date)
+        let clock = String(format: "%02d:%02d", time.hour ?? 0, time.minute ?? 0)
+        return "If it is still open on \(RaceWords.day(date, now: now, calendar: calendar)) at \(clock), you have lost it."
+    }
+
+    /// Why a fight was lost that nobody came back to.
+    public static let lostByLeaving = "You left this fight open for \(OpenFight.daysUntilLost) days, so you lost it."
 
     /// What the intent panel says once fights or aura sight have shown what the
     /// move means.
@@ -232,8 +313,24 @@ public enum FightCopy {
     /// and once, every gloss, every intent the panel can show and the line for
     /// a fight that needs a newer app.
     private static func allSampleLines() -> [String] {
-        var samples: [String] = []
-        for species in SpeciesRegistry.all {
+        let former = FormerSelf(
+            character: CombatStatistics.project(levelsBySkill: [:], weapon: nil), weapon: nil, armourDefence: 0,
+            totalLevel: 512, totalLevelNow: 553
+        )
+        let records = FormerSelfRecordPayload.Ending.allCases.flatMap { ending in
+            [512, 553, 554].map {
+                FormerSelfRecordPayload(ending: ending, totalLevel: 553, totalLevelNow: $0, date: .distantPast)
+            }
+        }
+        var samples = [
+            formerSelfLine, formerSelfTotals(former), formerSelfStandsAgain(at: "the campfire"), formerSelfScore(records)
+        ]
+        samples += [
+            flightCost(stamina: 0, used: []),
+            flightCost(stamina: 10, used: [ItemStack(itemID: "stew", quantity: 2), ItemStack(itemID: "bread", quantity: 1)])
+        ]
+        samples += records.map { formerSelfRecord($0, now: .distantPast, calendar: .current) }
+        for species in SpeciesRegistry.all + [former.species(rules: .default)] {
             let events: [FightEvent] = [
                 .attacked(
                     actor: .character, move: "Punch", hit: true, damage: 3,
@@ -277,7 +374,8 @@ public enum FightCopy {
         }
         samples += FightSession.AttackKind.allCases.map { gloss(for: $0) }
         samples.append(needsNewerApp)
-        samples.append(notRecorded)
+        samples += [notRecorded, playsNotKept, playsMissing, lostByLeaving]
+        samples.append(lostIfOpen(at: .distantPast, now: .distantPast, calendar: .current))
         return samples
     }
 }

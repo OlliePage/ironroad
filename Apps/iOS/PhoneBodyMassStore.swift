@@ -40,6 +40,13 @@ final class PhoneBodyMassStore: ObservableObject {
         pending.map { confirmedMutationIDs.contains($0.request.readingID) } ?? false
     }
 
+    /// The server has said that it holds no weight for this player. False while
+    /// it has not answered, so nobody is asked for a weight it may already have.
+    var hasNoneRecorded: Bool {
+        guard pending == nil else { return false }
+        return snapshot.map { $0.latest == nil } ?? (readError == .neverGiven)
+    }
+
     var hasRetryableReadFailure: Bool {
         readError != nil && readError != .readNotConfigured
     }
