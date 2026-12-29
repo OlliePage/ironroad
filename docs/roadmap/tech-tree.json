@@ -3641,11 +3641,12 @@
       ],
       "evidence": [
         "LICENSE.md",
-        "PR #762 merged; waits for master to be protected, which needs a paid GitHub plan"
+        "PR #762 merged; waits for master to be protected, which needs a paid GitHub plan",
+        "README.md"
       ],
       "updated": "2026-12-29",
       "releaseExemption": "Ollie asked for it on 29 December 2026 for friends who want the source; the iPhone game does not wait for it.",
-      "branch": "claude/pl-share-source"
+      "branch": "claude/pl-readme-brochure"
     },
     {
       "id": "pl-sign-in-every-device",
