@@ -15614,7 +15614,7 @@
       "id": "sh-train-steps",
       "area": "shell",
       "title": "The iPhone measures a treadmill run from your steps",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "A treadmill run or walk with no machine joined is measured by the iPhone's own step counter, raced, and put right at the finish.",
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
@@ -15623,10 +15623,10 @@
       ],
       "evidence": [
         "AppsTests/iOS/StepDistanceSourceTests.swift",
-        "Tests/IronroadAppOrchestrationTests/RunPresentationTests.swift"
+        "Tests/IronroadAppOrchestrationTests/RunPresentationTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/765"
       ],
-      "updated": "2026-12-29",
-      "branch": "claude/sh-train-steps"
+      "updated": "2026-12-29"
     },
     {
       "id": "sh-train-watch-reasons",
@@ -16270,7 +16270,7 @@
       "id": "sh-train-machines-look",
       "area": "shell",
       "title": "Train looks for gym machines by itself",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Opening Treadmill, Gym bike or Row: Machine starts the search, and the page says what is near. START then asks: join and start, or start without it. Nothing is joined without a tap.",
       "depends": [
@@ -16278,11 +16278,11 @@
       ],
       "evidence": [
         "AppsTests/iOS/MachineSessionTests.swift",
-        "Tests/iOSUITests/TrainRunTests.swift"
+        "Tests/iOSUITests/TrainRunTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/760"
       ],
       "updated": "2026-12-29",
-      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-machines-look"
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-treadmill-bike",
