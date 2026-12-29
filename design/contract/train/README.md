@@ -69,6 +69,10 @@ Its picture was drawn from the board's file with the app's own art. The answer b
 are still listed) is newer than two lines slice 1 was judged by, which say they are not: `last-exercise` of `SetsCable` and `comes-next`
 of `SetsDumbbell`. Whoever compares those two screens next answers both lines with it.
 
+`radio` of `MachineList` was changed on 29 December 2026. It had Bluetooth left alone until the list was opened. Asked "Should Train look for a
+machine by itself when you open its page?", Ollie said "yes". The row on the page then says what is near, which no board shows: `PhotoMachineNear`
+opens it in the app. `page-behind` still holds, because the row has its old words while the list is open over it.
+
 With no distance Save is dim and there is no XP until the player has said how far, as `needs-one` of `RunDoneAsk`, `RowDoneAsk` and `WatchRunDoneAsk` says (Ollie,
 28 December 2026: "Ask for a distance first"). A ride on a gym bike alone is saved either way, as `neither-needed` of `RideDoneAsk` says (Ollie, later that day: "Save
 either way"), because its distance earns nothing. So `typed-if-no-machine` of `PadRideDone`, which has the distance asked for before it can be saved, is out of date:

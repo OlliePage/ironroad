@@ -253,6 +253,8 @@ final class RunDesk {
             // Where it could not start, the page stays and says why.
             if source.stage != nil {
                 runs?.forgetRematch()
+                // Beside TRAIN's list the page stays where it is, under the workout.
+                source.machine?.stopLooking()
                 isSettingUp = false
             }
         }

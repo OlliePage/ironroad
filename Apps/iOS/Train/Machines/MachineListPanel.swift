@@ -110,6 +110,8 @@ struct TrainMachineLine: View {
     /// The sort that this exercise is done on.
     let kind: MachineKind
     let isPad: Bool
+    /// The list itself is open over it.
+    var isListOpen = false
     let open: () -> Void
 
     var body: some View {
@@ -151,7 +153,14 @@ struct TrainMachineLine: View {
         case .joining: (MachineCopy.joining, IronroadStyle.muted)
         case .joined: (MachineCopy.joined, IronroadStyle.progress)
         case .reconnecting: (MachineCopy.reconnecting, IronroadStyle.lagging)
-        case .idle, .looking, .blocked: session.noteWords.map { ($0, IronroadStyle.lagging) } ?? (MachineCopy.joinDetail(kind), IronroadStyle.muted)
+        case .idle, .looking, .blocked:
+            if let note = session.noteWords {
+                (note, IronroadStyle.lagging)
+            } else if !isListOpen, let near = session.nearWords {
+                (near, session.rows.isEmpty ? IronroadStyle.muted : IronroadStyle.cream)
+            } else {
+                (MachineCopy.joinDetail(kind), IronroadStyle.muted)
+            }
         }
     }
 

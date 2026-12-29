@@ -384,7 +384,41 @@ struct MachineSessionTests {
 
     // MARK: - The list
 
-    @Test("There is no radio until the list opens, and one used before comes first however far away")
+    @Test("The page looks by itself and joins nothing, and what it has found is in the list from the first")
+    func thePageLooks() {
+        let gym = Gym(.running)
+        _ = gym.open()
+        #expect(gym.link.asked.isEmpty)
+        gym.session.look(for: .running)
+        #expect(gym.link.asked == [.startRadio] && gym.session.nearWords == MachineCopy.lookingNear)
+        gym.link.onInput?(.ready)
+        gym.link.hear(Self.machine, "Machine 7", isConcept2: false, signal: -70)
+        #expect(gym.session.nearWords == MachineCopy.near("Machine 7") && !gym.session.isHeld)
+        gym.session.open(for: .running)
+        #expect(gym.session.rows.map(\.id) == [Self.machine])
+        gym.session.close()
+        #expect(gym.session.nearWords == MachineCopy.near("Machine 7"))
+        gym.session.stopLooking()
+        #expect(gym.session.state == .idle && gym.link.asked.last == .stopLooking)
+    }
+
+    @Test("It stops when the player carries on without one, and after two minutes with nothing pressed", arguments: [true, false])
+    func thePageStops(isLetGo: Bool) {
+        let gym = Gym(.cycling)
+        _ = gym.open()
+        gym.session.look(for: .cycling)
+        gym.link.onInput?(.ready)
+        gym.now = gym.now.addingTimeInterval(119)
+        gym.session.tick()
+        #expect(gym.session.state != .idle)
+        if isLetGo { gym.session.letGo() } else {
+            gym.now = gym.now.addingTimeInterval(2)
+            gym.session.tick()
+        }
+        #expect(gym.session.state == .idle && gym.session.nearWords == nil)
+    }
+
+    @Test("There is no radio until a page or the list opens, and one used before comes first however far away")
     func list() async {
         let gym = Gym(), run = gym.open()
         await run.load()

@@ -44,6 +44,7 @@ struct ExercisePage: View {
     @State private var showsHistory = false
     @State private var isFindingMachine = false
     @Environment(\.workoutInstant) private var still
+    @Environment(\.scenePhase) private var scenePhase
 
     private var ghosts: RunsToRace? { hasGhosts ? runs : nil }
     /// On an iPhone the six rows, the pace under one of them and the medals all stand over START
@@ -60,7 +61,7 @@ struct ExercisePage: View {
                 heading
                 TrainTargetPicker(aim: $aim, about: about, isPad: isPad, isClose: isClose)
                 if let machine, let kind = aim.kind.machine {
-                    TrainMachineLine(session: machine, kind: kind, isPad: isPad) { isFindingMachine = true }
+                    TrainMachineLine(session: machine, kind: kind, isPad: isPad, isListOpen: isFindingMachine) { isFindingMachine = true }
                         .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { isFindingMachine ? PanelAnchors(button: $0) : nil }
                 }
             }
@@ -101,6 +102,11 @@ struct ExercisePage: View {
         .onChange(of: machine != nil, initial: true) { if findsMachine, $1 { isFindingMachine = true } }
         .onChange(of: aim, initial: true) { if let runs { (runs.target, runs.isIndoor) = (aim.target, aim.kind.isIndoor) } }
         .task(id: runs?.activity) { await runs?.refresh() }
+        // It looks for as long as the page is in sight. Apple's own question over it does not count as out of sight.
+        .onChange(of: scenePhase == .background || machine == nil ? nil : aim.kind.machine, initial: true) { _, kind in
+            if let kind { machine?.look(for: kind) } else { machine?.stopLooking() }
+        }
+        .onDisappear { machine?.stopLooking() }
         .onChange(of: isFindingMachine) { _, isOpen in
             if isOpen, let kind = aim.kind.machine { machine?.open(for: kind) } else { machine?.close() }
         }

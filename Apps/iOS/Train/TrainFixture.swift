@@ -148,12 +148,15 @@ enum TrainFixture {
         case ridePickNoRides = "PhotoRidePickNoRides"
         /// The question of `MachineWho`, over a gym's bike that tells no distance.
         case machineWhoBike = "PhotoMachineWhoBike"
+        /// `MachineList` before its list is opened, with a treadmill near.
+        case machineNear = "PhotoMachineNear"
 
         var board: Board {
             switch self {
             case .choiceFoot: .choice
             case .ridePickNoRides: .ridePick
             case .machineWhoBike: .rideClock
+            case .machineNear: .machineList
             }
         }
     }
@@ -256,7 +259,7 @@ enum TrainFixture {
             place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest, .medalHistory: .fastest][board]
             if board.isOnMap { place.run.view = .map }
             place.run.isChoosing = board == .runDoneDiscard
-            place.run.findsMachine = board.machineScript != nil
+            place.run.findsMachine = board.machineScript != nil && photograph != .machineNear
             if board.setsUpRun {
                 var aim = RunAim()
                 if board.machineScript != nil { aim.kind = .init(activity: .running, isIndoor: true) }

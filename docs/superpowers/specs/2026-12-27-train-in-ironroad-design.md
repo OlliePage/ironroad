@@ -311,7 +311,8 @@ account and no server work for the live figures. The older PM3 and PM4 monitors 
 machine: connecting mid-workout, and whether the monitor will talk to a second app at the same time.
 
 **Connecting (Ollie asked).** The app does it, not the iPhone's Bluetooth settings: choose the workout, stand by the
-machine, tap it in the list. On a PM5 the player first presses Menu, then Connect. Rowers use Concept2's own format first, because
+machine, tap it in the list. Since 29 December 2026 the page of a treadmill, a gym bike or a rowing machine looks by itself as it opens and
+says what is near, and joining still takes the tap (Ollie, asked whether Train should look by itself: "yes"). On a PM5 the player first presses Menu, then Connect. Rowers use Concept2's own format first, because
 it gives distance to a tenth of a metre and strokes a minute, with the common standard behind it. Every other machine uses the
 common standard. A PM5 made since 2017 speaks both. A machine talks to one app at a time, so the iPhone or iPad holds it and
 the Watch shows heart rate and time. A stationary bike is paid from its watts, not its distance, by the rules already there.
