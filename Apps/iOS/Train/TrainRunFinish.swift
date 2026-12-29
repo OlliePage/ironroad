@@ -286,7 +286,7 @@ struct TrainRunFinish: View {
                     .font(IronroadStyle.gameFont(size: sizes.both))
                     .foregroundStyle(race.isLost ? TrainPalette.rest : TrainPalette.good)
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("train.run.race")
+                    .accessibilityIdentifier("train.run.who-won")
             }
             // Saved with no medal. One that has a medal is told by its climb.
             if saved != .no, win == nil, let place = race?.place, !place.isEmpty {
