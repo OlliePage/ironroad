@@ -7,7 +7,7 @@ import SwiftUI
 /// the real ones; every answer comes from this file and nothing is stored.
 ///
 /// `bell`, `bell/empty`, `bell/cleared`, `bell/long`
-/// `banner/result`, `banner/levelup`, `banner/waiting`
+/// `banner/result`, `banner/levelup`, `banner/pet`, `banner/waiting`
 /// `toast/xp`, `toast/item`
 /// `visitor/<stage>`, then `quarryman` for one whose painting is still to come,
 /// `open` for a challenge not yet met, or `leaving` for one that never was
@@ -49,6 +49,7 @@ struct PadNoticesProof<Shell: View>: View {
         }
         .background { if window != nil { Color(red: 0.2, green: 0.2, blue: 0.2).ignoresSafeArea() } }
         .environment(\.celebrationFeedback, celebrations)
+        .environment(\.workoutMoment, TrainFixture.moment)
         .preferredColorScheme(.dark)
         .task { await act() }
         .task {
@@ -116,6 +117,7 @@ private enum PadNoticesSample {
     nonisolated static let now = Date(timeIntervalSince1970: 1_791_313_500)
 
     static let words: [String] = {
+        if TrainFixture.board == .petBanner { return ["banner", "pet"] }
         let prefix = "--ironroad-open="
         return ProcessInfo.processInfo.arguments.first { $0.hasPrefix(prefix) }
             .map { $0.dropFirst(prefix.count).split(separator: "/").map(String.init) } ?? []
@@ -176,6 +178,7 @@ private enum PadNoticesSample {
         switch (words.first, words.dropFirst().first) {
         case ("banner", "waiting"): return [all[1], all[0]]
         case ("banner", "levelup"): return [result(9, "Pull A", at: 0, [.back: (61, 63)], power: nil)]
+        case ("banner", "pet"): return [result(10, "Push A", at: 0, [:], power: nil, pets: [.chest])]
         case ("toast", _): return [all[3]]
         case ("banner", _): return [result(8, "Bench day", at: 0, [:], power: nil, reward: .sealed(dropID: "proof", clueCasket: false))]
         default: return []
@@ -215,7 +218,7 @@ private enum PadNoticesSample {
     }
 
     private static func result(_ number: Int, _ title: String, at daysAgo: Int, _ raised: [Skill: (Int, Int)],
-                               power: Bool?, reward: WorkoutOutcomeReward? = nil) -> WorkoutOutcomePayload {
+                               power: Bool?, reward: WorkoutOutcomeReward? = nil, pets: [Skill] = []) -> WorkoutOutcomePayload {
         let date = now.addingTimeInterval(-86_400 * Double(daysAgo))
         let isQuiet = raised.isEmpty
         let rows = Skill.allCases.map { skill -> WorkoutOutcomeSkillProgression in
@@ -243,7 +246,7 @@ private enum PadNoticesSample {
             energyXP: .init(status: .neutralUnavailable, tier: nil, multiplierNumerator: 1, multiplierDenominator: 1),
             totalXP: total, totalLevelBefore: rows.reduce(0) { $0 + $1.levelBefore },
             totalLevelAfter: rows.reduce(0) { $0 + $1.levelAfter }, skillAwards: awards, reward: reward,
-            presentation: words, seenAt: nil, progression: progression)
+            presentation: words, seenAt: nil, progression: progression, petWins: pets)
     }
 
     // MARK: Equipment

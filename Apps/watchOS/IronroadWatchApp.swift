@@ -67,6 +67,8 @@ struct IronroadWatchApp: App {
             #if DEBUG
             if WatchNotificationRetryProof.isRequested {
                 WatchNotificationRetryProof()
+            } else if WatchPetProof.isRequested {
+                WatchPetProof(coordinator: notifications)
             } else if EquipmentArtProof.isRequested {
                 EquipmentArtProof()
             } else if EquipmentDiscoveryProof.isRequested {
@@ -195,6 +197,7 @@ struct IronroadWatchApp: App {
                     .toolbar(destination == .tab(.train) ? .hidden : .visible, for: .navigationBar)
                 }
             }
+            .modifier(WatchSignInUpkeep(settings: settings))
             .sheet(item: $notifications.presentedOutcome) { presentation in
                 NavigationStack {
                     WatchWorkoutOutcomeScreen(

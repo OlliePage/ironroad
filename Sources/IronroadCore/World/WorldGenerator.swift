@@ -98,6 +98,24 @@ public enum WorldGenerator {
             "air": max(150, uOf("flexibility")),
         ]
     }
+
+    /// A road through stops that are already chosen, one after another in one
+    /// land: how a region made by hand gets ground to stand on. The generator's
+    /// own steps lay it (§4.4 steps 16 and 17), so it bends and climbs as any
+    /// other. It has no costs, forks, chart or music, and is never stored.
+    static func road(
+        id: String, name: String, seed: UInt64, biome: String, boss: String, legMetres: Int,
+        stops: [(id: String, kind: String, name: String)]
+    ) throws -> WorldRegion {
+        var run = Run(streams: WorldStreams(seed: seed), params: .default, levels: WorldRegistry.skillIDs.map { _ in 1 })
+        try run.layRoad(through: stops, legMetres: legMetres)
+        run.region.id = id
+        run.region.name = name
+        run.region.seed = Run.hex(seed)
+        run.region.biomeBands = [.init(fromDepth: 0, toDepth: stops.count, biome: biome)]
+        run.region.boss = (boss, stops[stops.count - 1].id)
+        return run.region
+    }
 }
 
 public enum WorldGenerationError: Error {
@@ -383,6 +401,24 @@ private struct Run {
         }
     }
 
+    /// Steps 16 and 17 for a road whose stops are given.
+    mutating func layRoad(through stops: [(id: String, kind: String, name: String)], legMetres: Int) throws {
+        region.nodes = stops.enumerated().map { depth, stop in
+            var node = Self.node(depth, depth: depth, lane: 0)
+            (node.id, node.kind, node.name) = (stop.id, stop.kind, stop.name)
+            return node
+        }
+        legCount = stops.count - 1
+        region.legs = (0..<legCount).map { index in
+            let (from, to) = (stops[index].id, stops[index + 1].id)
+            var leg = Self.leg(index, from: from, to: to)
+            (leg.id, leg.lengthM) = ("\(from)_\(to)", legMetres)
+            return leg
+        }
+        try mainPathGeometry()
+        try roadLegGeometry()
+    }
+
     /// Step 18: a branch node sits 20 m to one side of its main-path twin.
     mutating func branchGeometry() {
         for fork in forks {
@@ -589,8 +625,12 @@ private struct Run {
             region.nodes[index].position = (laneX[node.lane]! + jitter, 95 + (maxDepth - node.depth) * 130)
         }
 
-        let hex = String(seed, radix: 16)
-        region.seed = String(repeating: "0", count: 16 - hex.count) + hex
+        region.seed = Self.hex(seed)
         region.id = "region_" + region.seed
+    }
+
+    static func hex(_ seed: UInt64) -> String {
+        let hex = String(seed, radix: 16)
+        return String(repeating: "0", count: 16 - hex.count) + hex
     }
 }

@@ -29,12 +29,11 @@ enum AccountDataFixture {
 
     /// The account tables `played` leaves empty (as of v108), so these tests
     /// only ever see made-up rows in them. The first two are written by one-off
-    /// operator repairs of old mistakes, the shop has refused every sale since
-    /// coins were retired, and nobody here beats a boss with
-    /// `IRONROAD_REGION_TIERS` on.
-    static let notPlayed: Set<String> = [
-        "activity_correction_operation", "recovery_energy_debit_revision", "shop_transaction", "journey_region"
-    ]
+    /// operator repairs of old mistakes, `shop_transaction` holds trades in
+    /// coins, the shop is shut until the world opens, and nobody here beats a
+    /// boss with `IRONROAD_REGION_TIERS` on.
+    static let notPlayed: Set<String> = ["activity_correction_operation", "recovery_energy_debit_revision", "shop_transaction",
+                                         "kinetics_ledger", "journey_region"]
 
     // MARK: Files
 

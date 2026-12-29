@@ -11,6 +11,8 @@ struct PhoneEquipmentScreen: View {
     var bagWorn: [WornSlot: ItemID] = [:]
     /// What the server says the worn outfit multiplies lifting XP by.
     var liftingXPMultiplier: Double?
+    /// What it says the worn Prayer and Endurance gear raises.
+    var skillGear: [SkillGearBoost]?
     var bagIsUpdating = false
     /// Takes the bag's piece off `slot`; the sentence to show when the server refused, else nil.
     var onTakeOff: @MainActor (WornSlot) async -> String? = { _ in nil }
@@ -18,7 +20,7 @@ struct PhoneEquipmentScreen: View {
     @KitKept(\.takeOffNotice) private var takeOffNotice
 
     private var loadout: WornLoadout {
-        WornLoadout(equipment: viewModel.state, bagWorn: bagWorn, liftingXPMultiplier: liftingXPMultiplier)
+        WornLoadout(equipment: viewModel.state, bagWorn: bagWorn, liftingXPMultiplier: liftingXPMultiplier, skillGear: skillGear)
     }
 
     var body: some View {

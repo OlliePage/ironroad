@@ -255,10 +255,16 @@ public struct ServerComposition {
         xpForecastNudges: (any XPForecastNudgeStore)? = nil,
         // The one call to Apple that signing in needs. Without it nobody can.
         fetchAppleKeys: ApplePublicKeys.Transport? = nil,
+        // Has Apple forget a player who deletes their account. Nil if this
+        // server has no key to ask with; the deletion does not need it.
+        appleRemoval: AppleRemoval? = nil,
         // The outside check's one GET, built by the entrypoint because this
         // library has no HTTP client. Nil (no `HEALTH_HEARTBEAT_URL`, and
         // always the QA server) runs no heartbeat.
         sendHealthHeartbeat: HealthHeartbeatService.Send? = nil,
+        // `pl-dev-forwarder`. Nil (either of its two secrets missing, and
+        // always the QA server) copies nothing anywhere.
+        devServer: DevServer? = nil,
         logger: Logger
     ) async throws -> ServerComposition {
         // `ShopRules.validate()` had no caller anywhere in production before
@@ -341,9 +347,21 @@ public struct ServerComposition {
         }
 
         let player = try currentUser.user(origin: .webhookDelivery)
+        // The one place that says whose workouts are copied: the owner's. All
+        // that comes from Hevy is `player`'s, whose key it is. When others have
+        // keys of their own (`pl-hevy-per-user`), theirs stay here.
+        let copies = player == .owner ? devServer.map { ($0, WorkoutHandOff()) } : nil
+        let handOff = copies?.1
+        let dev: any DevForwarding = copies.map { devServer, handOff in
+            DevServerClient(
+                configuration: devServer.configuration, webhookPath: DevServerConfiguration.webhookPath,
+                transport: devServer.transport, workoutSource: { try await handOff.take($0) }, logger: logger)
+        } ?? NoDevServer()
+        // Without a dev server this is the fetch it was given, and nothing is held.
+        let fetchFromHevy = handOff?.keeping(fetchWorkout) ?? fetchWorkout
         // Scoring alone reads both. The importers below ask Hevy what Hevy has.
         let fetchToScore: @Sendable (String) async throws -> HevyWorkout = { workoutID in
-            guard LoggedWorkouts.isLoggedHere(workoutID: workoutID) else { return try await fetchWorkout(workoutID) }
+            guard LoggedWorkouts.isLoggedHere(workoutID: workoutID) else { return try await fetchFromHevy(workoutID) }
             guard let kept = try await stores.loggedWorkouts?.stored(workoutID: workoutID, for: player) else {
                 throw LoggedWorkoutNotStored(workoutID: workoutID)
             }
@@ -366,12 +384,17 @@ public struct ServerComposition {
                 return reading.kilograms
             },
             isRepeat: { workoutID, interval, sets in
-                try await stores.loggedWorkouts?.markRepeat(
+                let isRepeat = try await stores.loggedWorkouts?.markRepeat(
                     workoutID: workoutID, sharing: interval, sets: sets, at: now(), for: player) ?? false
+                // Not scored, so there is nothing to copy.
+                if isRepeat { await handOff?.drop(workoutID) }
+                return isRepeat
             },
             leavesOut: { workoutID, endedAt in
                 guard let sources = stores.workoutSources, try await !sources.hevy(for: player).wasOn(at: endedAt) else { return false }
                 try await sources.leaveOut(workoutID: workoutID, endedAt: endedAt, at: now(), for: player)
+                // Nor here.
+                await handOff?.drop(workoutID)
                 return true
             },
             clueScrollRules: settings.clueScrollRules,
@@ -385,9 +408,11 @@ public struct ServerComposition {
             authenticator: WebhookAuthenticator(expectedHeader: settings.webhookSecret),
             ledger: stores.ingestLedger,
             processor: MeteredWorkoutProcessor(
-                processor: processor, meter: meter, user: player),
+                processor: handOff.map { HandingOffProcessor(processor: processor, handOff: $0) } ?? processor,
+                meter: meter, user: player),
             archive: FileRawBodyArchive(directory: settings.archiveDirectory, now: now),
             runner: runner,
+            dev: dev,
             logger: logger,
             now: now
         )
@@ -538,7 +563,8 @@ public struct ServerComposition {
             callers: callers,
             meter: meter,
             signIn: SignInRoutes(mode: settings.signIn, publicURL: settings.publicURL, transport: fetchAppleKeys,
-                                 store: stores.signIns, now: now, logger: logger),
+                                 store: stores.signIns, deletions: stores.accountDeletion, removal: appleRemoval,
+                                 runner: runner, now: now, logger: logger),
             watchKeys: WatchKeyRoutes(store: watchKeys, now: now, logger: logger),
             workoutEnergyDebits: stores.workoutEnergyDebits,
             workoutEnergyCostRevisions: stores.workoutEnergyCostRevisions,
@@ -633,7 +659,7 @@ public struct ServerComposition {
         // Whether or not sign-in is on: what the database holds runs out all
         // the same.
         if let signIns {
-            services.append(AccountUpkeepService(store: signIns, now: now, logger: logger))
+            services.append(AccountUpkeepService(store: signIns, deletions: stores.accountDeletion, now: now, logger: logger))
         }
 
         if let bonusWeekends = stores.bonusWeekends {

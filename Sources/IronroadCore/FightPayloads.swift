@@ -54,16 +54,21 @@ public struct FightPreviewPayload: Codable, Sendable, Equatable {
     /// the card's Flee lock line reads the same rules a real fight would
     /// (`Flee.locked`/`Flee.unlockLevel`) without opening one to find out.
     public let rulesVersion: Int
+    /// Present when the card is the player's former self.
+    public let formerSelf: FormerSelf?
 
-    public init(species: Species, character: CombatStatistics, weapon: ItemID?, rulesVersion: Int) {
+    public init(
+        species: Species, character: CombatStatistics, weapon: ItemID?, rulesVersion: Int, formerSelf: FormerSelf? = nil
+    ) {
         self.species = species
         self.character = character
         self.weapon = weapon
         self.rulesVersion = rulesVersion
+        self.formerSelf = formerSelf
     }
 
     private enum CodingKeys: String, CodingKey {
-        case species, character, weapon, rulesVersion
+        case species, character, weapon, rulesVersion, formerSelf
     }
 
     public init(from decoder: Decoder) throws {
@@ -77,6 +82,7 @@ public struct FightPreviewPayload: Codable, Sendable, Equatable {
         // explicit version; this fallback never chooses a replay's rules.
         rulesVersion = try container.decodeIfPresent(Int.self, forKey: .rulesVersion)
             ?? CombatRules.v3.schemaVersion
+        formerSelf = try container.decodeIfPresent(FormerSelf.self, forKey: .formerSelf)
     }
 }
 
@@ -109,21 +115,27 @@ public struct BagPayload: Codable, Sendable, Equatable {
     /// What the worn outfit multiplies lifting XP by right now: 1 with none on,
     /// nil from a server that does not count outfits.
     public let liftingXPMultiplier: Double?
+    /// What the worn Prayer and Endurance gear raises right now: empty with
+    /// none on, nil from a server that does not count it.
+    public let skillGear: [SkillGearBoost]?
     /// Drinks taken but not used by a workout yet. Sent only beside
     /// `mixingAvailable`, because one switch holds both.
     public let waitingDrinks: [ItemID]
 
     public init(stacks: [ItemStack], worn: [WornItemPayload], coins: Int, mixingAvailable: Bool = false,
-                liftingXPMultiplier: Double? = nil, waitingDrinks: [ItemID] = []) {
+                liftingXPMultiplier: Double? = nil, skillGear: [SkillGearBoost]? = nil, waitingDrinks: [ItemID] = []) {
         self.stacks = stacks
         self.worn = worn
         self.coins = coins
         self.mixingAvailable = mixingAvailable
         self.liftingXPMultiplier = liftingXPMultiplier
+        self.skillGear = skillGear
         self.waitingDrinks = waitingDrinks
     }
 
-    private enum CodingKeys: String, CodingKey { case stacks, worn, coins, mixingAvailable, liftingXPMultiplier, waitingDrinks }
+    private enum CodingKeys: String, CodingKey {
+        case stacks, worn, coins, mixingAvailable, liftingXPMultiplier, skillGear, waitingDrinks
+    }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         stacks = try c.decode([ItemStack].self, forKey: .stacks)
@@ -131,6 +143,7 @@ public struct BagPayload: Codable, Sendable, Equatable {
         coins = try c.decode(Int.self, forKey: .coins)
         mixingAvailable = try c.decodeIfPresent(Bool.self, forKey: .mixingAvailable) ?? false
         liftingXPMultiplier = try c.decodeIfPresent(Double.self, forKey: .liftingXPMultiplier)
+        skillGear = try c.decodeIfPresent([SkillGearBoost].self, forKey: .skillGear)
         waitingDrinks = try c.decodeIfPresent([ItemID].self, forKey: .waitingDrinks) ?? []
     }
     public func encode(to encoder: any Encoder) throws {
@@ -144,14 +157,19 @@ public struct BagPayload: Codable, Sendable, Equatable {
             if !waitingDrinks.isEmpty { try c.encode(waitingDrinks, forKey: .waitingDrinks) }
         }
         try c.encodeIfPresent(liftingXPMultiplier, forKey: .liftingXPMultiplier)
+        try c.encodeIfPresent(skillGear, forKey: .skillGear)
     }
     public func withMixingAvailable(_ available: Bool) -> Self {
         Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: available, liftingXPMultiplier: liftingXPMultiplier,
-             waitingDrinks: waitingDrinks)
+             skillGear: skillGear, waitingDrinks: waitingDrinks)
     }
     public func withLiftingXPMultiplier(_ multiplier: Double?) -> Self {
         Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: mixingAvailable, liftingXPMultiplier: multiplier,
-             waitingDrinks: waitingDrinks)
+             skillGear: skillGear, waitingDrinks: waitingDrinks)
+    }
+    public func withSkillGear(_ boosts: [SkillGearBoost]?) -> Self {
+        Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: mixingAvailable, liftingXPMultiplier: liftingXPMultiplier,
+             skillGear: boosts, waitingDrinks: waitingDrinks)
     }
 
     /// What is worn, slot by slot. An entry naming a slot this build does not
@@ -435,16 +453,20 @@ public struct CompendiumPayload: Codable, Sendable, Equatable {
     public let encounteredCount: Int
     public let killedCount: Int
     public let killedRepeatedlyThreshold: Int
+    /// Every former self beaten, oldest first. Nil before the first, so the
+    /// book says nothing of them until there is one.
+    public let formerSelves: [FormerSelfRecordPayload]?
 
     public init(
         records: [SpeciesRecordPayload], speciesCount: Int, encounteredCount: Int,
-        killedCount: Int, killedRepeatedlyThreshold: Int
+        killedCount: Int, killedRepeatedlyThreshold: Int, formerSelves: [FormerSelfRecordPayload]? = nil
     ) {
         self.records = records
         self.speciesCount = speciesCount
         self.encounteredCount = encounteredCount
         self.killedCount = killedCount
         self.killedRepeatedlyThreshold = killedRepeatedlyThreshold
+        self.formerSelves = formerSelves
     }
 }
 
@@ -452,6 +474,7 @@ public struct CompendiumPayload: Codable, Sendable, Equatable {
 public enum Compendium {
     public static func build(
         records: [SpeciesRecordCounts],
+        formerSelves: [FormerSelfRecordPayload] = [],
         rules: CombatRules = .default
     ) -> CompendiumPayload {
         let countsByID = Dictionary(records.map { ($0.speciesID, $0) }, uniquingKeysWith: { first, second in
@@ -469,6 +492,8 @@ public enum Compendium {
         var encountered = 0
         var killed = 0
         for species in SpeciesRegistry.all {
+            // Every creature in the registry has one, and `SpeciesRegistryTests` holds it.
+            guard let weakness = species.weakness else { continue }
             let counts = countsByID[species.id]
                 ?? SpeciesRecordCounts(speciesID: species.id, fought: 0, killed: 0, killedYou: 0, dropsSeen: [])
             // A beaten boss stays dead, so its one kill has to teach
@@ -489,7 +514,7 @@ public enum Compendium {
 
             let card: SpeciesCardPayload? = state == .undiscovered ? nil : SpeciesCardPayload(
                 name: species.name, kind: species.kind, tier: species.tier, lean: species.lean,
-                weakness: species.weakness, resistances: species.resistances,
+                weakness: weakness, resistances: species.resistances,
                 accuracy: species.accuracy, defence: species.defence,
                 hitPoints: species.hitPoints, escapeThreshold: species.escapeThreshold,
                 ceiling: state >= rules.creatureMaxHitRevealState
@@ -516,7 +541,8 @@ public enum Compendium {
         return CompendiumPayload(
             records: payloads, speciesCount: SpeciesRegistry.all.count,
             encounteredCount: encountered, killedCount: killed,
-            killedRepeatedlyThreshold: rules.killedRepeatedlyThreshold
+            killedRepeatedlyThreshold: rules.killedRepeatedlyThreshold,
+            formerSelves: formerSelves.isEmpty ? nil : formerSelves
         )
     }
 }

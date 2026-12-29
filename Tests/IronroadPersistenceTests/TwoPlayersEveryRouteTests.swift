@@ -14,7 +14,8 @@ import Testing
 /// new route fails the first test until it has a step here.
 ///
 /// A leak need not name anyone: it can be one too many in a count. So each
-/// answer is compared with the same server's had the other never joined.
+/// answer is compared with the same server's had the other never joined. One
+/// route is let off, for four fields: `Leaderboard`.
 @Suite("Two players on one server, through every route")
 struct TwoPlayersEveryRouteTests {
     /// 08:00 UTC on 15 February 2027, past everything that the fixture played.
@@ -23,7 +24,7 @@ struct TwoPlayersEveryRouteTests {
     @Test("Every player's route is asked here, and each of the two can use them")
     func everyRoute() async throws {
         let lived = try await Self.lived.value
-        let asked = Set(Step.all.map(\.route))
+        let asked = Set(Step.asked(on: lived.routes).map(\.route))
         #expect(asked == lived.routes, "\(asked.symmetricDifference(lived.routes).sorted())")
         #expect(lived.surprises.isEmpty, "\(lived.surprises.joined(separator: "\n"))")
     }
@@ -47,19 +48,77 @@ struct TwoPlayersEveryRouteTests {
         #expect(found.all.isEmpty, "\(found.all.joined(separator: "\n"))")
     }
 
+    @Test("The leaderboard tells a name, a total level and the fifteen levels, and any more is a fault")
+    func leaderboard() throws {
+        func levels(_ level: Int, of skills: [Skill] = Skill.allCases) -> [String: Any] {
+            ["totalLevel": level * skills.count, "skills": skills.map { ["skill": $0.rawValue, "level": level] as [String: Any] }]
+        }
+        func player(_ name: String, _ levels: [String: Any]) -> [String: Any] { ["name": name, "levels": levels] }
+        let rowan = player("Rowan", levels(3)), alex = player("Alex", levels(7))
+        func faults(_ rows: [[String: Any]], _ more: [String: Any] = [:]) throws -> [String] {
+            let alone: [String: Any] = ["you": levels(3), "friends": [rowan]]
+            let together = alone.merging(["friends": rows]) { $1 }.merging(more) { $1 }
+            return Leaderboard.faults(in: String(decoding: try Step.json(together), as: UTF8.self),
+                                      alone: String(decoding: try Step.json(alone), as: UTF8.self), hiding: ["subject-of-alex"])
+        }
+        #expect(try faults([alex, rowan]) == [])
+
+        let tooMuch: [String: Any] = ["linkID": "5e0c1f52", "rank": 1, "email": "alex@example.com", "xp": 9_000, "weight": 80,
+                                      "lastWorkoutAt": "2027-02-15T08:00:00Z", "joinedAt": NSNull(), "bag": [Any]()]
+        for (field, value) in tooMuch {
+            #expect(try !faults([rowan, alex.merging([field: value]) { $1 }]).isEmpty, "\(field) beside the name")
+            #expect(try !faults([rowan, player("Alex", levels(7).merging([field: value]) { $1 })]).isEmpty, "\(field) beside the total level")
+            let tiles = Skill.allCases.map { ["skill": $0.rawValue, "level": 7, field: value] as [String: Any] }
+            #expect(try !faults([rowan, player("Alex", ["totalLevel": 105, "skills": tiles])]).isEmpty, "\(field) beside a level")
+            #expect(try !faults([rowan, alex], [field: value]).isEmpty, "\(field) beside the list")
+        }
+        #expect(try !faults([rowan, player("Alex", levels(7, of: Array(Skill.allCases.dropLast())))]).isEmpty, "one level short")
+        #expect(try !faults([rowan, player("Alex", levels(7, of: Skill.allCases + [.chest]))]).isEmpty, "one level twice")
+        #expect(try !faults([rowan, player("Alex", levels(7).merging(["totalLevel": 9_000]) { $1 })]).isEmpty, "XP as a level")
+        #expect(try !faults([rowan, player("alex@example.com", levels(7))]).isEmpty, "an email as the name")
+        #expect(try !faults([rowan, player("subject-of-alex", levels(7))]).isEmpty, "an account's id as the name")
+        #expect(try !faults([rowan, alex, alex]).isEmpty, "one player twice")
+        #expect(try !faults([rowan]).isEmpty, "a player who does not show")
+        #expect(try !faults([player("Rowan", levels(4)), alex]).isEmpty, "the player's own levels changed")
+    }
+
     // MARK: What is compared
 
     private static func read(as asker: UserID, beside other: UserID, in both: World, and one: World, _ found: Notes) async throws {
         let keys = try await (both.signIn(asker), one.signIn(asker))
         for named in [asker, other] {
-            for step in Step.all where step.isRead {
+            for step in both.steps where step.isRead {
                 let uri = try step.uri(for: Belongings(user: named, database: both.database))
                 let answers = try await (both.ask(step, uri, nil, keys.0), one.ask(step, uri, nil, keys.1))
+                if step.route == Leaderboard.route, (answers.0.status, answers.1.status) == (200, 200) {
+                    let ids: [String] = try Belongings(user: other, database: both.database).row("""
+                        SELECT user_id, local_tag, apple_subject FROM account WHERE user_id = :user
+                        """).databaseValues.compactMap(String.fromDatabaseValue)
+                    Leaderboard.faults(in: answers.0.text, alone: answers.1.text, hiding: ids).forEach { found.add("\(step.route): \($0)") }
+                    continue
+                }
                 if let difference = answers.0.difference(from: answers.1) {
                     found.add("\(step.route), with \(named)'s ids: \(difference)")
                 }
             }
         }
+        // An account that is closed is on nobody's leaderboard.
+        func setClosed(_ date: Double?) async throws {
+            try await both.database.writer.write { db in
+                try db.execute(sql: "UPDATE account SET closed_at = ? WHERE user_id = ?", arguments: [date, other.rawValue])
+            }
+        }
+        try await setClosed(1)
+        if let answers = try await leaderboards(in: both, and: one, keys), let difference = answers.0.difference(from: answers.1) {
+            found.add("\(Leaderboard.route), once \(other)'s account is closed: \(difference)")
+        }
+        try await setClosed(nil)
+    }
+
+    /// As the asker is given it in each, or nil on a server without one.
+    private static func leaderboards(in both: World, and one: World, _ keys: (SignInKeys, SignInKeys)) async throws -> (Answer, Answer)? {
+        guard let step = both.steps.first(where: { $0.route == Leaderboard.route }) else { return nil }
+        return try await (both.ask(step, "/friends", nil, keys.0), one.ask(step, "/friends", nil, keys.1))
     }
 
     /// The other's own requests, sent again with the asker's keys.
@@ -67,8 +126,13 @@ struct TwoPlayersEveryRouteTests {
         let keys = try await (both.signIn(asker), one.signIn(asker))
         let theirs = Belongings(user: other, database: both.database)
         let marks = ["-\(other)", "of \(other)", "by \(other)"] + (1...40).map { AccountDataFixture.uuid($0, of: other) }
+        // Their name is for the leaderboard to tell, and for no answer to a change.
+        var names: [String] = []
+        if let answers = try await leaderboards(in: both, and: one, keys) {
+            names = Leaderboard.others(in: answers.0.text, alone: answers.1.text).compactMap { $0["name"] as? String }.map { "\"\($0)\"" }
+        }
         var before = try AccountDataFixture.rows(of: other, in: both.database)
-        for step in Step.all where !step.isRead {
+        for step in both.steps where !step.isRead {
             let uri = try step.uri(for: theirs), body = try step.body?(theirs, asker)
             let answers = try await (both.ask(step, uri, body, keys.0), one.ask(step, uri, body, keys.1))
             let after = try AccountDataFixture.rows(of: other, in: both.database)
@@ -81,6 +145,7 @@ struct TwoPlayersEveryRouteTests {
             }
             let sent = uri + String(decoding: body ?? Data(), as: UTF8.self)
             let told = marks.filter { answers.0.text.contains($0) && !sent.contains($0) }
+                + names.filter { answers.0.text.contains($0) && !answers.1.text.contains($0) }
             if !told.isEmpty { found.add("\(step.route) told of \(told)") }
         }
     }
@@ -98,12 +163,16 @@ struct TwoPlayersEveryRouteTests {
                 world.routes.forEach(routes.add)
                 for user in AccountDataFixture.users {
                     let keys = try await world.signIn(user), mine = Belongings(user: user, database: world.database)
-                    for step in Step.all {
+                    var shut: [String] = []
+                    for step in world.steps {
                         let answer = try await world.ask(step, step.uri(for: mine), step.body?(mine, user), keys)
+                        if step.isLifting, user != .owner, answer.status == 403 { shut.append(step.route); continue }
                         let isRight = step.isOwnersAlone && user != .owner ? answer.status == 403
                             : 200..<300 ~= answer.status || step.or.contains(answer.status)
                         if !isRight { notes.add("\(step.route) answered \(user) with \(answer.status): \(answer.text.prefix(200))") }
                     }
+                    // Lifting opens to everybody at once (`sh-train-friends`), or is not open yet.
+                    if !shut.isEmpty, shut.count < world.steps.filter(\.isLifting).count { notes.add("\(user) may lift, but not \(shut)") }
                 }
             }
             return try Data(contentsOf: URL(fileURLWithPath: path))
@@ -187,15 +256,7 @@ struct TwoPlayersEveryRouteTests {
         }
 
         private var plain: String {
-            func spell(_ value: Any) -> String {
-                switch value {
-                case let object as [String: Any]: "{\(object.map { "\($0.key): \(spell($0.value))" }.sorted().joined(separator: ", "))}"
-                case let list as [Any]: "[\(list.map(spell).sorted().joined(separator: ", "))]"
-                case let number as NSNumber: String(format: "%.12g", number.doubleValue)
-                default: "\(value)"
-                }
-            }
-            return (try? JSONSerialization.jsonObject(with: Data(text.utf8), options: .fragmentsAllowed)).map(spell) ?? text
+            (try? JSONSerialization.jsonObject(with: Data(text.utf8), options: .fragmentsAllowed)).map(spell) ?? text
         }
     }
 
@@ -206,6 +267,8 @@ struct TwoPlayersEveryRouteTests {
         let clock: Clock
         let routes: [String]
         let client: any TestClientProtocol
+
+        var steps: [Step] { Step.asked(on: Set(routes)) }
 
         func signIn(_ user: UserID) async throws -> SignInKeys { try await signIns.begin(for: user, at: clock.now) }
 
@@ -264,6 +327,84 @@ struct TwoPlayersEveryRouteTests {
     }
 }
 
+private func spell(_ value: Any) -> String {
+    switch value {
+    case let object as [String: Any]: "{\(object.map { "\($0.key): \(spell($0.value))" }.sorted().joined(separator: ", "))}"
+    case let list as [Any]: "[\(list.map(spell).sorted().joined(separator: ", "))]"
+    case let number as NSNumber: String(format: "%.12g", number.doubleValue)
+    default: "\(value)"
+    }
+}
+
+/// The one thing that a player is told of another: on the leaderboard, the name,
+/// the total level and the fifteen levels of everybody with an account (Ollie,
+/// 28 December 2026). It is let off for one route and for these fields. Nothing
+/// is added here without Ollie's word and a change to the privacy policy.
+private enum Leaderboard {
+    static let route = "GET /friends"
+    private static let list = "friends"
+    private static let fields: Set<String> = ["name", "levels.totalLevel", "levels.skills[].skill", "levels.skills[].level"]
+
+    /// Those in the list who are not there alone.
+    static func others(in together: String, alone: String) -> [[String: Any]] {
+        var before = rows(alone).map(spell)
+        return rows(together).filter { row in
+            guard let place = before.firstIndex(of: spell(row)) else { return true }
+            before.remove(at: place)
+            return false
+        }
+    }
+
+    /// What `together` tells beyond that of the one other player there is.
+    /// `ids` are the account's own, which are nobody's name.
+    static func faults(in together: String, alone: String, hiding ids: [String]) -> [String] {
+        guard var rest = object(together), var before = object(alone), rest[list] is [[String: Any]], before[list] is [[String: Any]] else {
+            return ["it has no list named \(list)"]
+        }
+        rest.removeValue(forKey: list)
+        before.removeValue(forKey: list)
+        var faults: [String] = []
+        if spell(rest) != spell(before) { faults.append("beside the list, \(spell(rest)), and alone \(spell(before))") }
+        let others = Self.others(in: together, alone: alone)
+        if others.count != 1 || rows(together).count != rows(alone).count + 1 {
+            faults.append("\(rows(together).count) in the list, and \(rows(alone).count) alone, for one more player")
+        }
+        for row in others {
+            let told = Set(paths(of: row))
+            if told != fields { faults.append("it tells \(told.subtracting(fields).sorted()), and not \(fields.subtracting(told).sorted())") }
+            let name = row["name"] as? String ?? ""
+            if name.isEmpty || name.contains("@") || ids.contains(name) { faults.append("the name is \"\(name)\"") }
+            let levels = row["levels"] as? [String: Any], tiles = levels?["skills"] as? [[String: Any]] ?? []
+            var bySkill: [Skill: Int] = [:]
+            for tile in tiles {
+                if let skill = (tile["skill"] as? String).flatMap(Skill.init(rawValue:)) { bySkill[skill] = tile["level"] as? Int }
+            }
+            if tiles.count != Skill.allCases.count || bySkill.count != tiles.count
+                || !bySkill.values.allSatisfy({ (LevelCurve.minimumLevel...LevelCurve.maximumLevel).contains($0) })
+                || levels?["totalLevel"] as? Int != HeadlineNumbers.totalLevel(levelsBySkill: bySkill) {
+                faults.append("the levels are not the fifteen and their total: \(spell(levels ?? [:]))")
+            }
+        }
+        return faults
+    }
+
+    private static func object(_ text: String) -> [String: Any]? {
+        (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any]
+    }
+
+    private static func rows(_ text: String) -> [[String: Any]] { object(text)?[list] as? [[String: Any]] ?? [] }
+
+    /// Every field there is, an empty one too: `levels.skills[].level`.
+    private static func paths(of value: Any, at path: String = "") -> [String] {
+        switch value {
+        case let object as [String: Any] where !object.isEmpty:
+            object.flatMap { paths(of: $0.value, at: path.isEmpty ? $0.key : "\(path).\($0.key)") }
+        case let list as [Any] where !list.isEmpty: list.flatMap { paths(of: $0, at: "\(path)[]") }
+        default: [path]
+        }
+    }
+}
+
 /// What one player has, by the names a request would use. Each is looked up when
 /// it is asked for, because the requests before have changed things.
 private struct Belongings: Sendable {
@@ -301,7 +442,10 @@ private struct Step: Sendable {
     let route: String
     /// What it may tell its own player besides yes.
     let or: Set<Int>
+    /// Hevy's switch, until each player has a Hevy of their own (`pl-hevy-per-user`).
     let isOwnersAlone: Bool
+    /// The owner's alone until everybody with an account may lift (`sh-train-friends`).
+    let isLifting: Bool
     /// One run, walk or workout is one account's, whoever sends it next. So its
     /// id may be refused beside the player who has it, and taken without them.
     let meetsTheOthers: Bool
@@ -311,9 +455,11 @@ private struct Step: Sendable {
     let parts: @Sendable (Belongings) throws -> [String]
     let body: Body?
 
-    init(_ route: String, or: Set<Int> = [], ownersAlone: Bool = false, meetsTheOthers: Bool = false, takes: Set<String> = [],
-         query: String = "", parts: @escaping @Sendable (Belongings) throws -> [String] = { _ in [] }, body: Body? = nil) {
-        (self.route, self.or, isOwnersAlone, self.meetsTheOthers, self.takes) = (route, or, ownersAlone, meetsTheOthers, takes)
+    init(_ route: String, or: Set<Int> = [], ownersAlone: Bool = false, lifting: Bool = false, meetsTheOthers: Bool = false,
+         takes: Set<String> = [], query: String = "", parts: @escaping @Sendable (Belongings) throws -> [String] = { _ in [] },
+         body: Body? = nil) {
+        (self.route, self.or, isOwnersAlone, isLifting) = (route, or, ownersAlone, lifting)
+        (self.meetsTheOthers, self.takes) = (meetsTheOthers, takes)
         (self.query, self.parts, self.body) = (query, parts, body)
     }
 
@@ -331,7 +477,12 @@ private struct Step: Sendable {
         return isRead && route != "GET /fights/open" ? keys.read : keys.appWrite
     }
 
-    static let all = [devices, game, health, forecast, train, reads, readsOfOne, leaving].flatMap { $0 }
+    private static let all = [devices, game, health, forecast, train, reads, readsOfOne, leaving].flatMap { $0 }
+
+    /// The leaderboard comes with `sh-friends`, and is asked from that day on.
+    static func asked(on routes: Set<String>) -> [Step] {
+        all.filter { $0.route != Leaderboard.route || routes.contains(Leaderboard.route) }
+    }
 
     // MARK: Bodies
 
@@ -527,22 +678,22 @@ private struct Step: Sendable {
     ]
 
     private static let train: [Step] = [
-        Step("PUT /train/exercises/{exerciseID}", ownersAlone: true, parts: ownExercise, body: { mine, _ in
+        Step("PUT /train/exercises/{exerciseID}", lifting: true, parts: ownExercise, body: { mine, _ in
             try wire(OwnExercisePayload(exercise: exercise(of: mine.user)))
         }),
-        Step("DELETE /train/exercises/{exerciseID}", ownersAlone: true, parts: ownExercise),
-        Step("PUT /train/routines/{routineID}", ownersAlone: true, parts: ownRoutine, body: { mine, _ in
+        Step("DELETE /train/exercises/{exerciseID}", lifting: true, parts: ownExercise),
+        Step("PUT /train/routines/{routineID}", lifting: true, parts: ownRoutine, body: { mine, _ in
             try wire(RoutineSaveRequest(baseRevision: 0, routine: routine(of: mine.user)))
         }),
-        Step("DELETE /train/routines/{routineID}", ownersAlone: true, parts: ownRoutine),
-        Step("POST /train/routines/{routineID}/restore", ownersAlone: true, parts: ownRoutine),
-        Step("PUT /train/routines/{routineID}/folder", ownersAlone: true, parts: ownRoutine, body: { mine, _ in
+        Step("DELETE /train/routines/{routineID}", lifting: true, parts: ownRoutine),
+        Step("POST /train/routines/{routineID}/restore", lifting: true, parts: ownRoutine),
+        Step("PUT /train/routines/{routineID}/folder", lifting: true, parts: ownRoutine, body: { mine, _ in
             try wire(RoutineMoveRequest(place: .new("Folder of \(mine.user)")))
         }),
-        Step("PUT /train/routines/{routineID}/hevy", or: [409], ownersAlone: true, parts: ownRoutine, body: { _, _ in
+        Step("PUT /train/routines/{routineID}/hevy", or: [409], lifting: true, parts: ownRoutine, body: { _, _ in
             try wire(HevyVersionAnswer(takes: false, revision: "an older one"))
         }),
-        Step("POST /train/workouts", ownersAlone: true, meetsTheOthers: true, body: { mine, _ in
+        Step("POST /train/workouts", lifting: true, meetsTheOthers: true, body: { mine, _ in
             try wire(LoggedWorkoutSubmission(
                 schemaVersion: 1, id: mine.uuid(33), routineID: nil, title: "Logged by \(mine.user)", startedAt: start.addingTimeInterval(-3_600),
                 endedAt: start.addingTimeInterval(-1_800), keepBoth: false, exercises: [
@@ -567,8 +718,8 @@ private struct Step: Sendable {
         "/equipment-discoveries", "/events", "/fights/open", "/fights/records", "/forecast/holding?timeZone=Europe/London", "/forecast/plans",
         "/forecast/exercise?activity=running&indoor=false&metres=5000", "/forecast/past-sessions?timeZone=Europe/London",
         "/forecast/routines?timeZone=Europe/London", "/forecast?from=2027-02-01T00:00:00Z&to=2027-02-28T00:00:00Z&timeZone=Europe/London",
-        "/item-log", "/journey", "/notification-preferences", "/outcomes?state=unseen&limit=50", "/pets", "/pile", "/quests", "/shop",
-        "/skills", "/strength-standards", "/sync", "/train?timeZone=Europe/London", "/watch/character", "/workout-sources", "/workouts"
+        "/friends", "/item-log", "/journey", "/notification-preferences", "/outcomes?state=unseen&limit=50", "/pets", "/pile", "/quests",
+        "/shop", "/skills", "/strength-standards", "/sync", "/train?timeZone=Europe/London", "/watch/character", "/workout-sources", "/workouts"
     ].map { uri in
         let halves = uri.split(separator: "?", maxSplits: 1).map(String.init)
         return Step("GET \(halves[0])", query: halves.count > 1 ? halves[1] : "")
@@ -590,12 +741,12 @@ private struct Step: Sendable {
         Step("GET /skills/{skill}/lifts/sessions", query: "lift=bench%20press", parts: { _ in ["chest"] }),
         Step("GET /workouts/{workoutID}", parts: latest),
         Step("GET /workouts/{workoutID}/counts", parts: latest),
-        Step("GET /train/exercises", ownersAlone: true),
-        Step("GET /train/figures", ownersAlone: true, query: "ids=bench"),
-        Step("GET /train/past/{pastSessionID}", ownersAlone: true, parts: pastSession),
-        Step("GET /train/plans/{planID}", ownersAlone: true, parts: plan),
-        Step("GET /train/routines/{routineID}", ownersAlone: true, parts: ownRoutine),
-        Step("GET /train/routines/{routineID}/hevy", or: [404], ownersAlone: true, parts: ownRoutine)
+        Step("GET /train/exercises", lifting: true),
+        Step("GET /train/figures", lifting: true, query: "ids=bench"),
+        Step("GET /train/past/{pastSessionID}", lifting: true, parts: pastSession),
+        Step("GET /train/plans/{planID}", lifting: true, parts: plan),
+        Step("GET /train/routines/{routineID}", lifting: true, parts: ownRoutine),
+        Step("GET /train/routines/{routineID}/hevy", or: [404], lifting: true, parts: ownRoutine)
     ]
 
     /// Last, because it ends the keys.

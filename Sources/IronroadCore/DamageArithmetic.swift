@@ -151,7 +151,7 @@ public enum MaxHit {
     }
 
     public static func ceiling(of move: EnemyMove, species: Species, rules: CombatRules = .default) -> MaxHitCeiling {
-        ceiling(power: move.power, attackerMaxHit: species.maxHit, attackerAccuracy: species.accuracy, rules: rules)
+        ceiling(power: move.power, attackerMaxHit: move.maxHit ?? species.maxHit, attackerAccuracy: species.accuracy, rules: rules)
     }
 
     /// The creature's: the highest of its moves'. A creature with no moves

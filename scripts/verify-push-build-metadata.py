@@ -2,8 +2,9 @@
 """Read-only APNs metadata gate for the actual signed phone and embedded Watch.
 
 Pass --expected-environment explicitly for the intended signing configuration.
-An optional --baseline-info JSON object, keyed ios/watchos with their prior
-Info.plist dictionaries, also proves every existing system value is preserved.
+Each app must also carry all that its own Info.plist in this checkout declares:
+its background modes, the words Apple shows, one window. So a new key needs no
+baseline made by hand; it is one as soon as it is in the source.
 No device, provisioning, registration or notification operation is performed.
 """
 
@@ -12,6 +13,15 @@ import json
 from pathlib import Path
 import plistlib
 import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def declared_info(identifier):
+    """What the source says, without what Xcode fills in as it builds."""
+    platform = "watchOS" if identifier.endswith(".watch") else "iOS"
+    info = plistlib.loads((ROOT / "Apps" / platform / "Info.plist").read_bytes())
+    return {key: value for key, value in info.items() if "$(" not in str(value)}
 
 
 def read_entitlements(bundle):
@@ -26,7 +36,7 @@ def read_entitlements(bundle):
     return plistlib.loads(result.stdout)
 
 
-def check_bundle(bundle, identifier, expected_environment, baseline=None):
+def check_bundle(bundle, identifier, expected_environment):
     info = plistlib.loads((bundle / "Info.plist").read_bytes())
     entitlements = read_entitlements(bundle)
     if not isinstance(info, dict) or not isinstance(entitlements, dict):
@@ -47,12 +57,8 @@ def check_bundle(bundle, identifier, expected_environment, baseline=None):
             isinstance(info.get(key), str) and bool(info[key].strip())
             for key in ("NSHealthShareUsageDescription", "NSHealthUpdateUsageDescription")),
     }
-    if baseline is not None:
-        checks["allExistingInfoValuesPreserved"] = all(
-            key in info and info[key] == value
-            for key, value in baseline.items() if key != "IronroadAPSEnvironment"
-        )
-        checks["onlyPushEnvironmentAdded"] = set(info) - set(baseline) <= {"IronroadAPSEnvironment"}
+    not_as_declared = sorted(key for key, value in declared_info(identifier).items() if info.get(key) != value)
+    checks["everythingDeclaredIsThere"] = not not_as_declared
     if identifier.endswith(".watch"):
         checks.update({
             "independentWatch": info.get("WKRunsIndependentlyOfCompanionApp") is True,
@@ -75,6 +81,7 @@ def check_bundle(bundle, identifier, expected_environment, baseline=None):
         "metadataEnvironment": metadata_environment,
         "signedEnvironment": signed_environment,
         "checks": checks,
+        "notAsDeclared": not_as_declared,
         "passed": all(checks.values()),
     }
 
@@ -85,20 +92,10 @@ def main():
     product.add_argument("--app", type=Path, help="iPhone app including the embedded Watch app.")
     product.add_argument("--watch-app", type=Path, help="Standalone Watch build product.")
     parser.add_argument("--expected-environment", required=True, choices=("development", "production"))
-    parser.add_argument("--baseline-info", type=Path)
     args = parser.parse_args()
-    baseline = None
     try:
-        if args.baseline_info:
-            baseline = json.loads(args.baseline_info.read_text())
-            if not isinstance(baseline, dict) or any(
-                not isinstance(baseline.get(platform), dict) or not baseline[platform]
-                for platform in (("watchos",) if args.watch_app else ("ios", "watchos"))
-            ):
-                raise ValueError("Invalid Info.plist baseline")
         watch, watch_result = check_bundle(
             args.watch_app or args.app / "Watch/Ironroad.app", "uk.co.ollie.ironroad.watch", args.expected_environment,
-            baseline["watchos"] if baseline else None,
         )
         if args.watch_app:
             print(json.dumps({"passed": watch_result["passed"], "expectedEnvironment": args.expected_environment,
@@ -106,7 +103,6 @@ def main():
             return 0 if watch_result["passed"] else 1
         phone, phone_result = check_bundle(
             args.app, "uk.co.ollie.ironroad", args.expected_environment,
-            baseline["ios"] if baseline else None,
         )
         matching_versions = all(phone.get(key) == watch.get(key)
             for key in ("CFBundleShortVersionString", "CFBundleVersion"))

@@ -111,6 +111,22 @@ struct DevServerClientTests {
         await client(wire: statuses).forward(workoutID: "4821")
     }
 
+    @Test("The limit is for both calls together")
+    func oneLimitForBoth() async {
+        let wire = Wire(), workout = workout
+        let slow = DevServerClient(
+            configuration: configuration(), webhookPath: "/webhooks/hevy",
+            transport: { request in
+                let status = try await wire.perform(request)
+                try await Task.sleep(for: request.url.path == "/webhooks/hevy" ? .seconds(600) : .milliseconds(1))
+                return status
+            },
+            workoutSource: { _ in workout }, timeLimit: .milliseconds(300))
+        let began = ContinuousClock.now
+        await slow.forward(workoutID: "4821")
+        #expect(ContinuousClock.now - began < .seconds(60))
+    }
+
     @Test("A workout source that throws never reaches the network")
     func aFailedSourceSendsNothing() async {
         let wire = Wire()

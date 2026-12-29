@@ -10,9 +10,9 @@ public struct DeathResolution: Sendable, Equatable {
     }
 }
 
-/// On a knock-out the character keeps its most valuable units, valued at
-/// sell price, and drops the rest where it fell. Units are the atom: five
-/// stews are five units, five hundred coins are five hundred. Items in
+/// On a knock-out the character keeps its most valuable units, valued in
+/// Kinetics (`KineticsPrices.pileValue`), and drops the rest where it fell.
+/// Units are the atom: five stews are five units. Items in
 /// `alwaysKept` stay whatever their number, on top of those units.
 public enum DeathResolver {
     public static func resolve(
@@ -39,19 +39,19 @@ public enum DeathResolver {
     }
 
     /// How many units of each item fall in the first `count` when every unit
-    /// is ordered by sell price (descending when `mostValuableFirst`, else
+    /// is ordered by value (descending when `mostValuableFirst`, else
     /// ascending) and then by item id, so ties are deterministic.
     static func keptUnits(bag: [ItemStack], count: Int, mostValuableFirst: Bool) -> [ItemID: Int] {
-        var units: [(itemID: ItemID, price: Int)] = []
+        var units: [(itemID: ItemID, value: KineticsPrices.PileValue)] = []
         for stack in bag {
-            let price = ItemCatalog.item(stack.itemID)?.sellPrice ?? 0
+            let value = KineticsPrices.pileValue(of: stack.itemID)
             for _ in 0..<max(0, stack.quantity) {
-                units.append((stack.itemID, price))
+                units.append((stack.itemID, value))
             }
         }
         units.sort { lhs, rhs in
-            if lhs.price != rhs.price {
-                return mostValuableFirst ? lhs.price > rhs.price : lhs.price < rhs.price
+            if lhs.value != rhs.value {
+                return mostValuableFirst ? lhs.value > rhs.value : lhs.value < rhs.value
             }
             return lhs.itemID.rawValue < rhs.itemID.rawValue
         }

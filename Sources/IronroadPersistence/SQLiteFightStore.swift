@@ -30,6 +30,8 @@ public struct SQLiteFightStore: FightStore, Sendable {
     /// A lost fight never takes these pieces.
     let outfits: OutfitLadder?
     let regions: SQLiteJourneyRegions
+    /// What the player weighed on a date, for a former self's hit points.
+    let bodyMassResolver: ProjectionBodyMassResolver
 
     public init(
         database: IronroadDatabase,
@@ -37,13 +39,15 @@ public struct SQLiteFightStore: FightStore, Sendable {
         rules: CombatRules = .default,
         outfits: OutfitLadder? = nil,
         // `IRONROAD_REGION_TIERS`. Give `SQLiteJourneyStore` the same.
-        regionTiersEnabled: Bool = false
+        regionTiersEnabled: Bool = false,
+        bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil }
     ) {
         self.database = database
         self.equipment = equipment
         self.rules = rules
         self.outfits = outfits
         self.regions = SQLiteJourneyRegions(enabled: regionTiersEnabled, constants: .default)
+        self.bodyMassResolver = bodyMassResolver
     }
 
     // MARK: FightStore
@@ -58,7 +62,8 @@ public struct SQLiteFightStore: FightStore, Sendable {
         at date: Date,
         for user: UserID
     ) async throws -> FightOpening {
-        guard let species = SpeciesRegistry.species(speciesID) else { return .unknownSpecies }
+        let isFormerSelf = speciesID == FormerSelf.speciesID
+        guard let isBoss = isFormerSelf ? true : SpeciesRegistry.species(speciesID)?.isBoss else { return .unknownSpecies }
         guard date.timeIntervalSince1970.isFinite else { throw SQLiteFightStoreError.invalidDate }
         return try await database.writer.write { db in
             try closeUnresumableEncounters(db, at: date, for: user)
@@ -66,16 +71,20 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 return .encounterOpen(open)
             }
             let road = try regions.current(db, for: user)
-            // The boss at the end of this road is one of its own, even if the
-            // player has beaten its like elsewhere. Any other, once beaten,
-            // stays dead: a phone that has not read the journey since the win
-            // still offers the last region's.
-            if species.isBoss,
-               try fightWon(db, against: speciesID, in: speciesID == road.boss ? road.regionID : nil, for: user) != nil {
-                return .bossDefeated
+            if isBoss {
+                // This road's own boss, and the former self on it, are there to
+                // be beaten even by a player who has beaten one elsewhere. Any
+                // other boss, once beaten, stays dead: a phone that has not read
+                // the journey since the win still offers the last region's.
+                let isOnThisRoad = isFormerSelf || speciesID == road.boss
+                if try fightWon(db, against: speciesID, in: isOnThisRoad ? road.regionID : nil, for: user) != nil {
+                    return .bossDefeated
+                }
             }
             let input = try snapshotInput(db, speciesID: speciesID, levelsBySkill: levelsBySkill,
                                           bodyMassKilograms: bodyMassKilograms, seed: seed, rules: rules, for: user)
+            // Nil only for a former self the latest walk did not meet.
+            guard let species = input.opponent(rules: rules) else { return .unknownSpecies }
             if let reason = Self.unplayableReason(weapon: input.weapon, character: input.character, rules: rules) {
                 throw FightOpenError.unplayable(reason)
             }
@@ -107,8 +116,11 @@ public struct SQLiteFightStore: FightStore, Sendable {
         return try journey.standing(db, in: regionID, for: user).position
     }
 
-    /// Only for where the traveller stands, which no constant decides.
-    private var journey: SQLiteJourneyStore { SQLiteJourneyStore(database: database) }
+    /// Only for where the traveller stands, which no constant decides, and for
+    /// the former self the latest walk met.
+    private var journey: SQLiteJourneyStore {
+        SQLiteJourneyStore(database: database, regionTiersEnabled: regions.enabled, bodyMassResolver: bodyMassResolver)
+    }
 
     public func openEncounter(for user: UserID) async throws -> FightTicket? {
         try await database.writer.read { db in
@@ -123,14 +135,14 @@ public struct SQLiteFightStore: FightStore, Sendable {
         rules: CombatRules,
         for user: UserID
     ) async throws -> FightPreviewPayload? {
-        guard let species = SpeciesRegistry.species(speciesID) else { return nil }
-        return try await database.writer.read { db in
+        try await database.writer.read { db in
             // The snapshot needs a seed; a preview's is discarded unread.
             let input = try snapshotInput(db, speciesID: speciesID, levelsBySkill: levelsBySkill,
                                           bodyMassKilograms: bodyMassKilograms, seed: 0, rules: rules, for: user)
+            guard let species = input.opponent(rules: rules) else { return nil }
             return FightPreviewPayload(
                 species: species, character: input.character, weapon: input.weapon,
-                rulesVersion: input.rulesVersion
+                rulesVersion: input.rulesVersion, formerSelf: input.formerSelf
             )
         }
     }
@@ -160,6 +172,8 @@ public struct SQLiteFightStore: FightStore, Sendable {
         let weapon = wornWeapon ?? (barbellEquipped ? ItemID(rawValue: EquipmentItemID.ironboundBarbell.rawValue) : nil)
         let character = CombatStatistics.project(
             levelsBySkill: levelsBySkill, weapon: weapon, bodyMassKilograms: bodyMassKilograms, rules: rules)
+        let formerSelf = try speciesID == FormerSelf.speciesID
+            ? journey.onCurrentRoad(db, for: user).formerSelf(db, rules: rules, for: user)?.former : nil
         return FightInput(
             character: character,
             weapon: weapon,
@@ -168,7 +182,8 @@ public struct SQLiteFightStore: FightStore, Sendable {
             bag: consumables,
             speciesID: speciesID,
             seed: seed,
-            rulesVersion: rules.schemaVersion
+            rulesVersion: rules.schemaVersion,
+            formerSelf: formerSelf
         )
     }
 
@@ -319,8 +334,10 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 // Protect Item is a perk of the prayer level, never lit in a fight.
                 let protectItem = input.character.prayer >= storedRules.protectItemPrayerLevel
                 let bag = try readStacks(db, for: user).map { ItemStack(itemID: $0.itemID, quantity: $0.quantity) }
+                // Where gear counts for XP, no fight takes any that raises it.
+                let gear = outfits.map { $0.itemIDs.union(SkillGearRules.live.itemIDs) } ?? []
                 let resolution = DeathResolver.resolve(bag: bag, protectItem: protectItem,
-                                                       alwaysKept: outfits?.itemIDs ?? [], rules: storedRules)
+                                                       alwaysKept: gear, rules: storedRules)
                 kept = resolution.kept
                 dropped = resolution.dropped
                 for stack in dropped {
@@ -411,6 +428,25 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 ))
             }
             return records
+        }
+    }
+
+    public func formerSelves(for user: UserID) async throws -> [FormerSelfRecordPayload] {
+        try await database.writer.read { db in
+            try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT input_json, submitted_at FROM fight
+                    WHERE user_id = ? AND species_id = ? AND outcome = 'won' ORDER BY id
+                    """,
+                arguments: [user.rawValue, FormerSelf.speciesID.rawValue]
+            ).compactMap { row in
+                let input = try APIJSONCoding.decode(FightInput.self, from: Data((row["input_json"] as String).utf8))
+                return input.formerSelf.map {
+                    FormerSelfRecordPayload(totalLevel: $0.totalLevel, totalLevelNow: $0.totalLevelNow,
+                                            beatenAt: Date(timeIntervalSince1970: row["submitted_at"]))
+                }
+            }
         }
     }
 
@@ -647,6 +683,15 @@ func fightOpenEncounter(_ db: Database, for user: UserID) throws -> FightTicket?
     try openFightRows(db, for: user).lazy.compactMap(resumableTicket).first
 }
 
+/// Whether the player has beaten `boss` in `regionID` (`fi-bosses`). Shared
+/// with `SQLiteJourneyStore`, so what the journey says and what `open` refuses
+/// cannot disagree. `before` leaves out a fight opened then or later.
+func fightBossDefeated(
+    _ db: Database, boss: SpeciesID, regionID: String, before: Double? = nil, for user: UserID
+) throws -> Bool {
+    try fightWon(db, against: boss, in: regionID, before: before, for: user) != nil
+}
+
 /// Where a fight was. One from before v108 keeps no region and was in the
 /// Lowlands; one from before v109 keeps no leg either, so it is taken to be
 /// where the latest walk by then had ended.
@@ -671,9 +716,9 @@ private func openFightRows(_ db: Database, for user: UserID) throws -> [Row] {
 /// Nil for a row that can never be resumed. Never throws: an unreadable row
 /// must not turn every later fight into a server error.
 private func resumableTicket(_ row: Row) -> FightTicket? {
-    guard CombatRules.supported(schemaVersion: row["rules_version"]) != nil,
+    guard let rules = CombatRules.supported(schemaVersion: row["rules_version"]),
           let input = try? APIJSONCoding.decode(FightInput.self, from: Data((row["input_json"] as String).utf8)),
-          let species = SpeciesRegistry.species(input.speciesID) else { return nil }
+          let species = input.opponent(rules: rules) else { return nil }
     return FightTicket(fightID: row["id"], input: input, species: species)
 }
 

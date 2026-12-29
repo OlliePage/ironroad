@@ -190,6 +190,23 @@ struct XPForecastNudgeServiceTests {
         #expect(nudge.body.hasPrefix("Fit it in today and "))
     }
 
+    @Test("Nor is one that was finished after midnight")
+    func finishedAfterMidnight() async throws {
+        let fixture = try await fixture()
+        let legs = try #require(try await fixture.forecasts.store.plans(for: .owner).first { $0.plannedAt == instant("2026-10-09T09:00:00Z") })
+        try await SQLiteAccountStore(database: fixture.database).prepareOwner(readKey: "the owner's read key", at: fixture.clock.now)
+        // Saturday 00:20 in London.
+        let end = instant("2026-10-09T23:20:00Z"), set = LoggedSet(kind: "normal", weightKilograms: 112.5, repetitions: 8)
+        let sent = LoggedWorkoutSubmission(
+            schemaVersion: 1, id: UUID().uuidString.lowercased(), routineID: "legs", title: "Legs A", startedAt: end.addingTimeInterval(-3_600),
+            endedAt: end, keepBoth: false, exercises: [.init(templateID: "SQUAT", title: "Squat", supersetID: nil, sets: [set])], planID: legs.id)
+        _ = try await SQLiteLoggedWorkoutStore(database: fixture.database)
+            .record(sent, body: APIJSONCoding.encode(sent), receivedAt: end, for: .owner)
+        try await score(fixture.database, id: LoggedWorkouts.workoutID(for: sent.id), template: "SQUAT", weight: 112.5, at: end)
+        fixture.clock.set(instant("2026-10-10T07:05:00Z"))
+        #expect(try await fixture.tick() == 0)
+    }
+
     @Test("A session that was trained is not called slipped")
     func trainedIsNotSlipped() async throws {
         let fixture = try await fixture()
