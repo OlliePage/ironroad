@@ -124,7 +124,8 @@ final class VistaStage {
         self.clock = clock
         loader = VistaMeshLoader(load: load)
         let cooling = VistaCooling(VistaReview.ease())
-        (self.cooling, ease) = (cooling, cooling.ease)
+        self.cooling = cooling
+        ease = cooling.ease
         for entity in [camera, sun, glow, traveller, cloud, dome] { root.addChild(entity) }
         // `VistaLook.film` of claude/wd-lowlands-light goes on the camera too, here.
         camera.components.set(PerspectiveCameraComponent(

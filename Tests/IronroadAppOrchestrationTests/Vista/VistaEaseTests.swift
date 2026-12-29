@@ -9,7 +9,7 @@ import Testing
 struct VistaEaseTests {
     @Test("Hot is simpler, too hot stands still, and Low Power Mode counts as hot")
     func wanted() {
-        let heats: [ProcessInfo.ThermalState] = [.nominal, .fair, .serious, .critical]
+        let heats: [WorldRunRecord.Heat] = [.nominal, .fair, .serious, .critical]
         #expect(heats.map { VistaEase.wanted(heat: $0, isLowPower: false) } == [.whole, .whole, .simpler, .still])
         #expect(heats.map { VistaEase.wanted(heat: $0, isLowPower: true) } == [.simpler, .simpler, .simpler, .still])
     }

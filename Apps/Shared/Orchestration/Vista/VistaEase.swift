@@ -14,12 +14,11 @@ enum VistaEase: Int, Codable, Sendable, CaseIterable, Comparable {
     /// person does not need.
     /// https://developer.apple.com/documentation/foundation/processinfo/thermalstate-swift.enum/serious
     /// Somebody who has asked for less power is given the same as at `serious`.
-    static func wanted(heat: ProcessInfo.ThermalState, isLowPower: Bool) -> VistaEase {
+    static func wanted(heat: WorldRunRecord.Heat, isLowPower: Bool) -> VistaEase {
         switch heat {
         case .nominal, .fair: isLowPower ? .simpler : .whole
         case .serious: .simpler
         case .critical: .still
-        @unknown default: .simpler
         }
     }
 
