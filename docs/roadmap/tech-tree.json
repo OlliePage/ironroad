@@ -5521,9 +5521,9 @@
       "id": "qa-economy-balance",
       "area": "quality",
       "title": "Full-career progression and economy rehearsal",
-      "status": "paused",
+      "status": "active",
       "size": "M",
-      "summary": "A repeatable rehearsal of whole careers. The report half is done: what a beginner, a mid-game, a maxed, a lopsided and a returning player earn, find and could buy, with each bonus on and off, counted in workouts. With the release after December's on, a hard trainee's first level 99 comes after 293 workouts, inside the 260 to 365 Ollie asked for. It reports and never changes a number. Left: the same questions on a signed phone, once players can see fights, deaths and regions.",
+      "summary": "A repeatable rehearsal of whole careers. The report half is done: what a beginner, a mid-game, a maxed, a lopsided and a returning player earn, find and could buy, with each bonus on and off, counted in workouts. With the release after December's on, a hard trainee's first level 99 comes after 293 workouts, inside the 260 to 365 Ollie asked for. It reports and never changes a number. The second program lives ten years of whole weeks, with running, yoga and quiet sittings beside the lifting, and prints what six people would have; it has yet to run. Left: the same questions on a signed phone, once players can see fights, deaths and regions.",
       "depends": [
         "pr-level-multiplier",
         "in-strength-term",
@@ -5537,10 +5537,10 @@
         "docs/roadmap/2026-09-08-full-game-audit.md",
         "qa/calibration/economy/report.md"
       ],
-      "updated": "2026-12-23",
+      "updated": "2026-12-28",
       "releaseRequired": true,
-      "branch": "claude/keen-dirac-1qeos2",
-      "pauseReason": "The report half is done, on pull request 428. The phone half waits until players can see fights, deaths and regions (go-game-loop)."
+      "branch": "claude/qa-economy-balance",
+      "session": "claude/qa-economy-balance — Whole careers in weeks: lifting, outings and quiet sittings together, over five years"
     },
     {
       "id": "qa-content-complete",

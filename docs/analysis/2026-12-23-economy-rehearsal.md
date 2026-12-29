@@ -1,5 +1,7 @@
 # Does the climb hold with every bonus on?
 
+Whole weeks, with running, stretching and sitting beside the lifting, are in [the note of 29 December](2026-12-29-career-years.md).
+
 **Yes.** Measured on 23 December 2026 for `qa-economy-balance`. With everything in the
 release after December's switched on, a hard trainee reaches their first level 99 after
 293 workouts. The luckiest tenth take 275 and the unluckiest 308. The target is 260 to
