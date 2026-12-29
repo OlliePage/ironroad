@@ -25,4 +25,7 @@ struct ItemDetails: Sendable, Equatable {
     let logWhenFound: Bool
     let examine: String?
     let rarity: ItemRarity?
+    /// What the shop pays for one, in thousandths of a Kinetic
+    /// (`KineticsPrices`). Nil when nobody has priced it.
+    let sellThousandths: Int64?
 }

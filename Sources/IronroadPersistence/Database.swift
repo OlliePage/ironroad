@@ -2749,6 +2749,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v101-routine-library") { db in
             try migrateRoutineLibrary(in: db)
         }
+        // `wd-move-point-economy`: what has been sold and bought, in Kinetics
+        // (`KineticsLedger.swift`). v102 to v106 belong to other branches.
+        migrator.registerMigration("v107-kinetics-ledger") { db in
+            try migrateKineticsLedger(in: db)
+        }
         return migrator
     }
 }
