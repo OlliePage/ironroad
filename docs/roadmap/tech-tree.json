@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 61's server",
-      "commit": "abbc37b32 / cbfab9e5c",
+      "label": "Version 61, TestFlight build 3658",
+      "commit": "f73dfedb6 / cbfab9e5c",
       "date": "2026-12-29"
     }
   },
@@ -3320,7 +3320,7 @@
       "id": "pl-folder-drag",
       "area": "shell",
       "title": "Drag a routine into a folder",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Hold a routine on the list and drop it on a folder; the ready-made Push, Pull and Legs stay until deleted; a stretch says each side before it starts.",
       "depends": [
@@ -3423,7 +3423,7 @@
       "id": "sh-onboarding",
       "area": "shell",
       "title": "Onboarding",
-      "status": "dark",
+      "status": "live",
       "size": "M",
       "summary": "Everyone starts at level 1: sign in with Apple, give a weight, connect Hevy or say you have none, and one recent session is brought in and scored; a first session lands near level 17 under decision 27. There is no prologue: Ollie said the welcome is enough. Asks once for alerts, once for Apple Health (four switches that start off, one sheet), and says whether Hevy is linked. The screens are written (sh-welcome-frames), and sh-first-run-on opens new installs on them. A new player's Hevy is read in one go and not over half an hour; a page whose answer was lost is asked for again; the first session keeps its page behind Apple's sheets; Home says when a weight is missing, Hevy is being read or Hevy is silent; and a session from before joining earns no weekend or comeback bonus. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing. Decisions 7, 14, 19 and 27.",
       "depends": [
@@ -3435,11 +3435,11 @@
         "AppsTests/iOS/PhoneFirstRunTests.swift",
         "docs/handover.md#still-open",
         "docs/operations/2026-12-29-night-2-note.md",
+        "docs/operations/2026-12-29-version-61-release.md",
         "docs/superpowers/specs/2026-10-04-welcome-frames-design.md",
         "teardown 2026-12-29: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-29",
-      "switchedOffBy": "Nobody but the owner has been let in"
+      "updated": "2026-12-29"
     },
     {
       "id": "sh-one-routine-screen",
@@ -3905,7 +3905,7 @@
       "id": "pl-one-version",
       "area": "platform",
       "title": "One version number everywhere",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "TestFlight, Settings, What's new and every session say the same release number: 60, then 60.1 for an app-only release. The upload script works it out.",
       "depends": [
@@ -3923,7 +3923,7 @@
       "id": "pl-one-xp-figure",
       "area": "platform",
       "title": "Rehearse with the body mass the copy was scored with",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "On a copy, GET /skills gave two totals because the boot check set a made-up body mass of 80. It now takes the one the copy's own workouts recorded, so both totals agree. The live server never had the fault.",
       "depends": [
@@ -4410,16 +4410,19 @@
       "id": "qa-fights-hard",
       "area": "quality",
       "title": "Fights are hard, measured and held by a test",
-      "status": "active",
+      "status": "dark",
       "size": "M",
       "summary": "How often a careful and a careless player win, at levels 10 to 90, against the smallest creature, a middling one and every boss, at the first meeting and the tenth. The numbers are set so that careless play always loses, a boss wins nine first meetings in ten and half once its blows are known, and an ordinary creature wins one in four. Fight rules v7; a quick test holds it. The targets are Claude's.",
-      "session": "claude/qa-fights-hard — Measuring how often fights are won and setting the numbers",
       "depends": [
         "fi-compendium",
         "fi-former-self"
       ],
-      "evidence": [],
-      "updated": "2026-12-29"
+      "evidence": [
+        "docs/operations/2026-12-29-version-60-release.md",
+        "teardown 2026-12-29: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-29",
+      "switchedOffBy": "The world, its fights and its shop stay hidden until the 3D world is finished."
     },
     {
       "id": "qa-fleet-docs",
@@ -5271,16 +5274,16 @@
       "id": "qa-watch-resend-test",
       "area": "quality",
       "title": "The Watch's resend test holds on a busy Mac",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "The test of a workout saved without signal moved its clock before the Watch had begun to wait, and stopped version 61's app once.",
       "depends": [],
       "evidence": [
-        "AppsTests/watchOS/WatchTrainTests.swift"
+        "AppsTests/watchOS/WatchTrainTests.swift",
+        "teardown 2026-12-29: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-12-29",
-      "releaseExemption": "A test's own mend; the game's release does not wait for it.",
-      "branch": "claude/qa-watch-resend-test"
+      "releaseExemption": "A test's own mend; the game's release does not wait for it."
     },
     {
       "id": "qa-grill-punch-cards",
@@ -7158,7 +7161,7 @@
       "id": "fi-fights-souls",
       "area": "fights",
       "title": "Fights hard enough to be worth winning",
-      "status": "merged",
+      "status": "dark",
       "size": "M",
       "summary": "Fight rules v7 measured with the engine and tuned until careless play always loses, a known boss is won about half the time and an ordinary creature three times in four; then new fights open under it.",
       "depends": [
@@ -7168,7 +7171,8 @@
         "https://github.com/OlliePage/ironroad/pull/753",
         "teardown 2026-12-29: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-29"
+      "updated": "2026-12-29",
+      "switchedOffBy": "The world, its fights and its shop stay hidden until the 3D world is finished."
     },
     {
       "id": "fi-former-self",
@@ -9337,18 +9341,18 @@
       "id": "qa-linux-compile",
       "area": "quality",
       "title": "The package tests compile on Linux again",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "One line in ActivityTrackTests was too much for the Linux compiler, so nobody on Linux could run the tests.",
       "depends": [
         "pl-share-source"
       ],
       "evidence": [
-        "Tests/IronroadCoreTests/ActivityTrackTests.swift"
+        "Tests/IronroadCoreTests/ActivityTrackTests.swift",
+        "teardown 2026-12-29: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-12-29",
-      "releaseExemption": "A test that did not compile on Linux; the iPhone game does not wait for it.",
-      "branch": "claude/qa-linux-compile"
+      "releaseExemption": "A test that did not compile on Linux; the iPhone game does not wait for it."
     },
     {
       "id": "qa-xcode27-test-compile",
@@ -12531,7 +12535,7 @@
       "id": "xp-stretch-forecast",
       "area": "progression",
       "title": "A second stretch on one day is forecast at what it pays",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "A day pays its first hour of flexibility in full, the next half hour at half and then nothing. The forecast priced every planned stretch as the first of its day; it now counts what was stretched that day and what is planned before it, by the scorer's own rule.",
       "depends": [
@@ -14035,7 +14039,7 @@
       "id": "qa-train-small-points",
       "area": "quality",
       "title": "Six smaller points the photographs found",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "All of a medal run's skills in sight, a milestone's level clear of the ghost's tab, the week's title in the middle, and three smaller mends on iPad and the gym bike.",
       "depends": [
@@ -14051,7 +14055,7 @@
       "id": "qa-train-stone",
       "area": "quality",
       "title": "The milestone cut clean, and the photographs' figures",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "The milestone on the road has an outline of its own. The photograph states that showed other figures than their boards are mended, and four that were missing are added.",
       "depends": [
@@ -14133,7 +14137,7 @@
       "id": "qa-train-last-faults",
       "area": "quality",
       "title": "Three faults the photographs found",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "A level's mountain keeps clear of the medal on a run's finish, the cyclist fits inside its box, and Settings has whole commas.",
       "depends": [
@@ -14181,7 +14185,7 @@
       "id": "qa-train-plan-mends",
       "area": "quality",
       "title": "Planning, routines and pet banners as drawn",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "What a checker found different between the agreed drawings and the built screens of planning, the routine list and the pet banners, mended.",
       "depends": [
@@ -14197,7 +14201,7 @@
       "id": "qa-train-pad-mends",
       "area": "quality",
       "title": "Train on iPad and Watch as drawn",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "What a second look at the built app beside its drawings found on iPad and Watch, mended: the rest road's size, the exercise pictures, the dashes still to row, and five small ones.",
       "depends": [
@@ -15406,7 +15410,7 @@
       "id": "sh-watch-own-settings",
       "area": "shell",
       "title": "The Watch keeps to its own player",
-      "status": "dark",
+      "status": "live",
       "size": "M",
       "summary": "A Watch with its own sign-in takes nothing from an iPhone that another player uses: no connection, bag order, heart rate, medal switches or running workout. A Watch with no sign-in follows its iPhone as before.",
       "releaseExemption": "Only matters once two people play on one pair of devices; the game's release does not wait for it.",
@@ -15419,10 +15423,10 @@
         "AppsTests/Shared/WatchConnectionOwnershipTests.swift",
         "AppsTests/watchOS/WatchSignInTests.swift",
         "docs/operations/2026-12-29-night-2-note.md",
+        "docs/operations/2026-12-29-version-61-release.md",
         "teardown 2026-12-29: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-29",
-      "switchedOffBy": "Nobody but the owner has been let in"
+      "updated": "2026-12-29"
     },
     {
       "id": "sh-ipad-native",
