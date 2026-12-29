@@ -11,6 +11,8 @@ public struct RouteChartPage: Equatable, Sendable {
     public let entry: [PagePoint]
     /// Room for the name of each place, and for what each short cut asks, by the id of either. One there was no room for has none.
     public let names: [String: PageBox]
+    /// Where on each short cut its lock hangs.
+    public let locks: [String: PagePoint]
 
     /// How much of the page a mark covers, from its middle.
     static let mark = 32.0
@@ -32,17 +34,17 @@ public struct RouteChartPage: Equatable, Sendable {
         var pen = RouteChartPen(graph: graph, spots: spots, height: graph.height * scale)
         pen.layRoads()
         pen.layShortcuts()
-        return RouteChartPage(height: pen.height, spots: spots, lines: pen.lines, entry: pen.entry,
-                              names: names(graph, spots: spots, lines: pen.entry + pen.lines.values.joined(), height: pen.height,
-                                           shortcuts: pen.lines))
+        let room = names(graph, spots: spots, lines: pen.entry + pen.lines.values.joined(), height: pen.height, shortcuts: pen.lines)
+        return RouteChartPage(height: pen.height, spots: spots, lines: pen.lines, entry: pen.entry, names: room.names, locks: room.locks)
     }
 
     /// Beside its place, on whichever side leaves the roads, the marks and the other names clear.
     private static func names(_ graph: RouteGraph, spots: [String: PagePoint], lines: [PagePoint], height: Double,
-                              shortcuts: [String: [PagePoint]]) -> [String: PageBox] {
+                              shortcuts: [String: [PagePoint]]) -> (names: [String: PageBox], locks: [String: PagePoint]) {
         let near = MapNear(lines, height: height)
-        var taken: [String: PageBox] = [:]
-        func put(_ id: String, _ words: String, beside spot: PagePoint, first side: Double, gaps: [Double]) {
+        var taken: [String: PageBox] = [:], locks: [String: PagePoint] = [:]
+        @discardableResult
+        func put(_ id: String, _ words: String, beside spot: PagePoint, first side: Double, gaps: [Double]) -> Bool {
             // The game's font at 40 units is seldom wider than this. The screen sets a longer line smaller.
             let wide = Double(17 * words.count + 14)
             for side in [side, -side] {
@@ -53,9 +55,10 @@ public struct RouteChartPage: Equatable, Sendable {
                     if left < 20 || box.right > MapPage.width - 20 || marks || near.hasAny(in: box.grown(by: MapRoad.half + 2)) { continue }
                     if taken.values.contains(where: { !box.isApart(from: $0, by: 6) }) { continue }
                     taken[id] = box
-                    return
+                    return true
                 }
             }
+            return false
         }
         for place in graph.places.sorted(by: { ($0.depth, $0.lane) < ($1.depth, $1.lane) }) {
             guard let spot = spots[place.id] else { continue }
@@ -64,11 +67,13 @@ public struct RouteChartPage: Equatable, Sendable {
         }
         for leg in graph.legs {
             guard let gate = leg.gate, let line = shortcuts[leg.id], let foot = line.first, line.count > 8 else { continue }
-            // By its lower end, but off the road that both leave from.
-            let spot = line[line.count / 4]
-            put(leg.id, gate.words, beside: spot, first: spot.x < foot.x ? -1 : 1, gaps: [22, 34, 50])
+            // As near its lower end as there is room for the words beside it, but off the road that both leave from.
+            let along = [0.25, 0.35, 0.45, 0.55, 0.65, 0.75].map { line[Int(Double(line.count) * $0)] }
+            locks[leg.id] = along.first { spot in
+                put(leg.id, gate.words, beside: spot, first: spot.x < foot.x ? -1 : 1, gaps: [24, 34, 50])
+            } ?? along[0]
         }
-        return taken
+        return (taken, locks)
     }
 }
 
@@ -198,7 +203,7 @@ extension RouteChartPage {
         }
         return RouteChartPage(height: 1_448.0 / 1_086 * MapPage.width, spots: spots, lines: lines,
                               entry: MapGeometry.evenly(Array(road[...paintedStops[0]]), gap: MapRoad.step),
-                              names: names(graph, spots: spots, lines: road, height: 1_334, shortcuts: [:]))
+                              names: names(graph, spots: spots, lines: road, height: 1_334, shortcuts: [:]).names, locks: [:])
     }
 
     private static let paintedStops = [5, 12, 27, 39, 48, 53, 58, 63, 68, 74, 82, 88]

@@ -109,13 +109,12 @@ struct RouteChartPicture: View {
     /// A faded path in dashes, with a lock on it, until there is the level for it. Then it is a path like any other.
     private func shortcuts(_ context: GraphicsContext) {
         for leg in chart.legs where leg.gate != nil {
-            guard let line = sheet.page.lines[leg.id], line.count > 8 else { continue }
             let mark = chart.mark(of: leg), way = path([leg]), isLocked = mark == .locked
             func style(_ width: Double) -> StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round, dash: isLocked ? [14, 16] : []) }
             context.stroke(way, with: .color(RouteChartInk.ink.opacity(0.55)), style: style(9))
             context.stroke(way, with: .color(mark == .walked ? RouteChartInk.red : RouteChartInk.paper), style: style(6))
-            if isLocked {
-                let foot = line[line.count / 4], box = CGRect(x: foot.x - 19, y: foot.y - 19, width: 38, height: 38)
+            if isLocked, let foot = sheet.page.locks[leg.id] {
+                let box = CGRect(x: foot.x - 19, y: foot.y - 19, width: 38, height: 38)
                 context.fill(Path(ellipseIn: box), with: .color(RouteChartInk.paper))
                 context.stroke(Path(ellipseIn: box), with: .color(RouteChartInk.ink), lineWidth: 3)
                 context.fill(RouteGlyph.lock.path(in: box.insetBy(dx: 8, dy: 8)), with: .color(RouteChartInk.ink))
@@ -149,8 +148,8 @@ struct RouteChartPicture: View {
         }
         for leg in chart.legs {
             guard let gate = leg.gate, chart.mark(of: leg) == .locked, let room = sheet.page.names[leg.id],
-                  let line = sheet.page.lines[leg.id], line.count > 8 else { continue }
-            write(gate.words, in: room, beside: line[line.count / 4].x)
+                  let lock = sheet.page.locks[leg.id] else { continue }
+            write(gate.words, in: room, beside: lock.x)
         }
     }
 }

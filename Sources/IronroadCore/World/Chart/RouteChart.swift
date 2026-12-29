@@ -65,8 +65,9 @@ public struct RouteChart: Sendable, Equatable {
     }
 
     public func mark(of place: RouteGraph.Place) -> Mark {
-        guard trail.stood.contains(place.id) else { return .seen }
+        // Before anything else: a beaten boss stays beaten for whoever a fight has sent back behind it.
         if trail.used.contains(place.id) { return .used }
+        guard trail.stood.contains(place.id) else { return .seen }
         // These give what they have to whoever arrives, once.
         return [.treasure, .event, .gather].contains(place.kind) ? .used : .reached
     }

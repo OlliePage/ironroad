@@ -1603,7 +1603,7 @@ struct PhoneRootScreen: View {
                 .allowsHitTesting(!workoutIsInFront)
         case .map:
             if Self.previewsWorld {
-                RouteChartPage3D(journey: journey, canWalk: fight.phase == .idle, close: { shell.dismiss() })
+                JourneyChartPage(journey: journey, canWalk: fight.phase == .idle, close: { shell.dismiss() })
             } else {
                 PhoneClosedWorldView()
             }
