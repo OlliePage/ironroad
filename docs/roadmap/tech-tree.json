@@ -15537,6 +15537,24 @@
       "releaseExemption": "Part of an addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-steps",
+      "area": "shell",
+      "title": "The iPhone measures a treadmill run from your steps",
+      "status": "branch",
+      "size": "S",
+      "summary": "A treadmill run or walk with no machine joined is measured by the iPhone's own step counter, raced, and put right at the finish.",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
+      "depends": [
+        "sh-train-machines-look"
+      ],
+      "evidence": [
+        "AppsTests/iOS/StepDistanceSourceTests.swift",
+        "Tests/IronroadAppOrchestrationTests/RunPresentationTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/sh-train-steps"
+    },
+    {
       "id": "sh-train-watch-reasons",
       "area": "shell",
       "title": "The Watch understands why it was refused",
@@ -16180,12 +16198,13 @@
       "title": "Train looks for gym machines by itself",
       "status": "branch",
       "size": "S",
-      "summary": "Opening Treadmill, Gym bike or Row: Machine starts the search, and the page says what is near. Nothing is joined without a tap.",
+      "summary": "Opening Treadmill, Gym bike or Row: Machine starts the search, and the page says what is near. START then asks: join and start, or start without it. Nothing is joined without a tap.",
       "depends": [
         "sh-train-treadmill"
       ],
       "evidence": [
-        "AppsTests/iOS/MachineSessionTests.swift"
+        "AppsTests/iOS/MachineSessionTests.swift",
+        "Tests/iOSUITests/TrainRunTests.swift"
       ],
       "updated": "2026-12-29",
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
