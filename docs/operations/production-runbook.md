@@ -1640,6 +1640,16 @@ python3 scripts/snapshot_rehearsal.py report --label <label>
 it. Without one, `report` answers for the rehearsal used last, and names it. The
 answer never stops a deploy: a release may rightly be one-way.
 
+**A release that only switches something on** (a change in `fly.toml`, perhaps with a
+test, and none in the server's code) is a release like any other: `all` with a label of
+its own, `freshsnapshot`, `predeploy`, the deploy, `predeploy`. Undoing it means putting
+the old settings back, also when both use one image. So the rehearsal starts
+production's image with the settings production has today, and the command has
+`--config` with a file of them. It must say "its own settings, those of commit …". It
+says NOT TESTED if production's settings are not exactly those of the commit its image
+was built from, for example after a switch was turned off by hand. Any other release is
+undone with the settings it brought.
+
 - **PROVEN:** the old server starts on the upgraded database, stops cleanly, and
   leaves the migration ledger and the protected tables as they were. The exact
   command is printed. It is a **PRODUCTION MUTATION**: run it from the rehearsed
