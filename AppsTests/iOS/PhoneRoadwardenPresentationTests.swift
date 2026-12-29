@@ -237,6 +237,10 @@ extension PhoneRoadwardenPresentationTests {
         XCTAssertTrue(text.contains("challenge failed"), text)
         XCTAssertTrue(text.replacingOccurrences(of: " ", with: "").contains("40/60seconds"), text)
         XCTAssertTrue(text.contains("lesser lamp"), text)
+        // It won, and crows before it says goodbye.
+        let crow = try XCTUnwrap(text.range(of: "neither did my lamp"), text)
+        let goodbye = try XCTUnwrap(text.range(of: "stands aside"), text)
+        XCTAssertLessThan(crow.lowerBound, goodbye.lowerBound, text)
     }
 
     func testTheBareBoardKeepsEveryVisitMetOrFailed() async throws {

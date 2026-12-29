@@ -82,7 +82,12 @@ struct PadVisitorsBoard: View {
         VStack(spacing: 14) {
             if let notice {
                 if notice.isDeparture {
-                    PadNoticePaper { departure(notice) }
+                    PadNoticePaper {
+                        ViewThatFits(in: .vertical) {
+                            departure(notice)
+                            ScrollView { departure(notice) }
+                        }
+                    }
                 } else {
                     PadNoticePaper(isShort: isShort) {
                         ViewThatFits(in: .vertical) {
@@ -132,6 +137,7 @@ struct PadVisitorsBoard: View {
         VStack(alignment: .leading, spacing: 16) {
             Text(notice.title).font(IronroadStyle.gameFont(size: 36))
             RandomEventFailure(notice: notice, isPad: true)
+            Text(notice.visitor.failureLine).font(IronroadStyle.gameFont(size: 22)).lineSpacing(6)
             Text(notice.visitor.farewellLine).font(IronroadStyle.gameFont(size: 22)).lineSpacing(6)
         }
         .fixedSize(horizontal: false, vertical: true)

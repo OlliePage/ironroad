@@ -213,6 +213,7 @@ struct PhoneRandomEventBoard: View {
                         EventParchment(artwork: artwork) {
                             Text(notice.title).font(IronroadStyle.font(.title))
                             RandomEventFailure(notice: notice)
+                            Text(notice.visitor.failureLine).font(IronroadStyle.font(.body))
                             Text(notice.visitor.farewellLine).font(IronroadStyle.font(.body))
                         }
                     } else {
@@ -447,13 +448,18 @@ struct PhoneRandomEventEncounter: View {
                             if artwork.hasScene {
                                 RandomEventRoadScene(artwork: artwork, portrait: false,
                                                     farewell: stage == .farewell, arrived: moved)
+                                    // Lower over a failed challenge, so that all its words are in view.
                                     .containerRelativeFrame(.vertical) { height, _ in
-                                        min(350, max(180, height * 0.57))
+                                        min(notice.isDeparture ? 250 : 350, max(180, height * 0.57))
                                     }
                             }
                             EventParchment(artwork: artwork) {
                                 heading
-                                if notice.isDeparture, stage == .farewell { RandomEventFailure(notice: notice) }
+                                if notice.isDeparture, stage == .farewell {
+                                    RandomEventFailure(notice: notice)
+                                    Text(notice.visitor.failureLine).font(IronroadStyle.font(.body))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                                 Text(notice.words(at: stage)).font(IronroadStyle.font(.body)).fixedSize(horizontal: false, vertical: true)
                                 if stage == .challenge {
                                     Text(notice.familyLabel).font(IronroadStyle.font(.label))

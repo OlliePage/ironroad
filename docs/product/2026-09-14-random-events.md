@@ -78,7 +78,8 @@ the server keeps is under "Departure" below; this is what the player sees.
 
 - **On the farewell page,** iPhone and iPad: "Challenge failed", what was asked, how far
   it got and "You lost: Greater lamp". A keepsake is named only if this visit would have
-  given it. The visitor's own last words, which Ollie asked for in September, come after.
+  given it. Then the visitor crows (`failureLine`), and then come its last words
+  (`farewellLine`), which Ollie asked for in September.
 - **On the Watch:** the same facts in Challenges, for three days or until a device has
   shown them.
 - **On the visitors' board:** every visit that has ended, met or failed, and how often

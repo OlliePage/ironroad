@@ -299,6 +299,7 @@ private struct PadVisitorNote: View {
             VStack(alignment: .leading, spacing: isRoomy ? 24 : 16) {
                 name
                 RandomEventFailure(notice: notice, isPad: true)
+                line(notice.visitor.failureLine, size: isRoomy ? 27 : 22)
                 line(notice.visitor.farewellLine, size: isRoomy ? 27 : 22)
             }
         } else if notice.showsBoard(at: stage) {
