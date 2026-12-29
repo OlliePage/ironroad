@@ -9,7 +9,7 @@ enum NearbyEvent: Equatable {
     case left(UUID)
 }
 
-/// One end of the way between an iPad and an iPhone in the same room. It
+/// One end of the way between two of a player's devices in the same room. It
 /// carries pieces and knows nothing of what they say or whose they are.
 @MainActor
 protocol NearbyRadio: AnyObject {
@@ -23,19 +23,23 @@ protocol NearbyRadio: AnyObject {
     func dismiss(_ peer: UUID)
 }
 
-/// The one service, which has no name and says nothing of whose it is.
+/// The services, which have no name and say nothing of whose they are. Whoever is found has the first part and whoever looks the other.
 @MainActor
-private enum NearbyService {
-    static let id = CBUUID(string: "52A80547-9C5B-47F1-A10E-0A7A2C5EC19E")
-    /// iPad to iPhone.
+enum NearbyService {
+    /// An iPhone is found, by an iPad.
+    static let phone = CBUUID(string: "52A80547-9C5B-47F1-A10E-0A7A2C5EC19E")
+    /// An iPad is found, by a Watch, which cannot itself be found.
+    static let pad = CBUUID(string: "7B0D2F6A-41C3-4E58-9A6D-3C1E8F5B9A27")
+    /// From the one that looks.
     static let states = CBUUID(string: "CC8F5721-423C-44A4-9712-0E8FC9F5E5B1")
-    /// iPhone to iPad.
+    /// From the one that is found.
     static let pulses = CBUUID(string: "F8A33B23-0203-45E0-9B19-B15967BA2B74")
 }
 
-// MARK: - The iPhone's end
+// MARK: - The end that is found
 
-/// The iPhone's: it can be found while it is locked in a pocket.
+#if os(iOS)
+/// An iPhone's, which can be found while it is locked in a pocket, or an iPad's.
 @MainActor
 final class BluetoothHost: NSObject, NearbyRadio {
     private var manager: CBPeripheralManager?
@@ -43,16 +47,40 @@ final class BluetoothHost: NSObject, NearbyRadio {
     private var pulses: CBMutableCharacteristic?
     private var centrals: [UUID: CBCentral] = [:]
     private var waiting: [(peer: UUID, piece: Data)] = []
+    private let service: CBUUID
+    /// Ending, once the last word is out.
+    private var closing: Task<Void, Never>?
+
+    init(_ service: CBUUID = NearbyService.phone) { self.service = service }
 
     func start(_ hear: @escaping (NearbyEvent) -> Void) {
         self.hear = hear
-        guard manager == nil else { return }
+        closing?.cancel()
+        closing = nil
+        guard manager == nil else {
+            // It was ending, and whoever listened still does.
+            for central in centrals.values { hear(.joined(central.identifier, limit: central.maximumUpdateValueLength)) }
+            return
+        }
         // With the identifier iOS starts the app again for an iPad, had it been ended to make room.
         manager = CBPeripheralManager(delegate: self, queue: .main,
-                                      options: [CBPeripheralManagerOptionRestoreIdentifierKey: "uk.co.ollie.ironroad.nearby-heart"])
+                                      options: service == NearbyService.phone
+                                          ? [CBPeripheralManagerOptionRestoreIdentifierKey: "uk.co.ollie.ironroad.nearby-heart"]
+                                          : [CBPeripheralManagerOptionShowPowerAlertKey: false])
     }
 
     func stop() {
+        guard service == NearbyService.pad, !centrals.isEmpty else { return close() }
+        // A Watch is told that the workout is over before it is let go.
+        hear = nil
+        closing = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            if !Task.isCancelled { self?.close() }
+        }
+    }
+
+    private func close() {
+        closing = nil
         if manager?.state == .poweredOn {
             manager?.stopAdvertising()
             manager?.removeAllServices()
@@ -94,14 +122,14 @@ final class BluetoothHost: NSObject, NearbyRadio {
 
     private func advertise() {
         guard let manager, !manager.isAdvertising else { return }
-        manager.startAdvertising([CBAdvertisementDataServiceUUIDsKey: [NearbyService.id]])
+        manager.startAdvertising([CBAdvertisementDataServiceUUIDsKey: [service]])
     }
 }
 
 extension BluetoothHost: @preconcurrency CBPeripheralManagerDelegate {
     func peripheralManager(_ peripheral: CBPeripheralManager, willRestoreState dict: [String: Any]) {
         let services = dict[CBPeripheralManagerRestoredStateServicesKey] as? [CBMutableService] ?? []
-        pulses = services.first { $0.uuid == NearbyService.id }?.characteristics?
+        pulses = services.first { $0.uuid == service }?.characteristics?
             .first { $0.uuid == NearbyService.pulses } as? CBMutableCharacteristic
     }
 
@@ -119,7 +147,7 @@ extension BluetoothHost: @preconcurrency CBPeripheralManagerDelegate {
         peripheral.removeAllServices()
         let states = CBMutableCharacteristic(type: NearbyService.states, properties: .write, value: nil, permissions: .writeable)
         let pulses = CBMutableCharacteristic(type: NearbyService.pulses, properties: .notify, value: nil, permissions: .readable)
-        let service = CBMutableService(type: NearbyService.id, primary: true)
+        let service = CBMutableService(type: self.service, primary: true)
         service.characteristics = [states, pulses]
         self.pulses = pulses
         peripheral.add(service)
@@ -148,9 +176,11 @@ extension BluetoothHost: @preconcurrency CBPeripheralManagerDelegate {
     func peripheralManagerIsReady(toUpdateSubscribers peripheral: CBPeripheralManager) { pump() }
 }
 
-// MARK: - The iPad's end
+#endif
 
-/// The iPad's: it looks for as long as a workout goes on.
+// MARK: - The end that looks
+
+/// An iPad's, which looks for as long as a workout goes on, or a Watch's.
 @MainActor
 final class BluetoothSeeker: NSObject, NearbyRadio {
     private struct Found {
@@ -164,6 +194,9 @@ final class BluetoothSeeker: NSObject, NearbyRadio {
 
     /// In a full gym there may be other players' iPhones, and an iPad holds only so many at once.
     private static let most = 6
+    private let service: CBUUID
+
+    init(_ service: CBUUID = NearbyService.phone) { self.service = service }
 
     private var manager: CBCentralManager?
     private var hear: ((NearbyEvent) -> Void)?
@@ -226,7 +259,7 @@ final class BluetoothSeeker: NSObject, NearbyRadio {
     /// Looking again also finds one it has found before.
     private func look() {
         guard let manager, manager.state == .poweredOn, hear != nil else { return }
-        manager.scanForPeripherals(withServices: [NearbyService.id])
+        manager.scanForPeripherals(withServices: [service])
     }
 
     private func pump(_ peer: UUID) {
@@ -280,7 +313,7 @@ extension BluetoothSeeker: @preconcurrency CBCentralManagerDelegate {
         }
     }
 
-    func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) { peripheral.discoverServices([NearbyService.id]) }
+    func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) { peripheral.discoverServices([service]) }
 
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: (any Error)?) { lost(peripheral.identifier) }
 
@@ -291,7 +324,7 @@ extension BluetoothSeeker: @preconcurrency CBCentralManagerDelegate {
 
 extension BluetoothSeeker: @preconcurrency CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: (any Error)?) {
-        guard let service = peripheral.services?.first(where: { $0.uuid == NearbyService.id }) else { return }
+        guard let service = peripheral.services?.first(where: { $0.uuid == self.service }) else { return }
         peripheral.discoverCharacteristics([NearbyService.states, NearbyService.pulses], for: service)
     }
 
@@ -321,7 +354,7 @@ extension BluetoothSeeker: @preconcurrency CBPeripheralDelegate {
 
     /// The player has turned it off on the iPhone.
     func peripheral(_ peripheral: CBPeripheral, didModifyServices invalidatedServices: [CBService]) {
-        guard invalidatedServices.contains(where: { $0.uuid == NearbyService.id }), let manager else { return }
+        guard invalidatedServices.contains(where: { $0.uuid == service }), let manager else { return }
         manager.cancelPeripheralConnection(peripheral)
     }
 }

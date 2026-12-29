@@ -11,9 +11,13 @@ enum WatchBesideBoards {
         case run = "WatchBesideRun", paused = "WatchBesidePaused", gone = "WatchBesideGone", noHeart = "WatchBesideNoHeart"
         case down = "WatchBesideDown", long = "WatchBesideLong"
         case row = "WatchRow", rowPlain = "WatchRowPlain", ride = "WatchRide", ridePlain = "WatchRidePlain"
+        case riverPassed = "WatchRiverPassed", riverFell = "WatchRiverFell", riverLevel = "WatchRiverLevel", riverFinding = "WatchRiverFinding"
+        case riverPaused = "WatchRiverPaused", riverDown = "WatchRiverDown", riverMinute = "WatchRiverMinute", riverPad = "WatchRiverPad"
 
-        var isRace: Bool { [.row, .rowPlain, .ride, .ridePlain].contains(self) }
-        var isRow: Bool { self == .row || self == .rowPlain }
+        var isRiver: Bool { rawValue.hasPrefix("WatchRiver") }
+        var isDown: Bool { [.down, .riverDown, .riverMinute].contains(self) }
+        var isRace: Bool { [.row, .rowPlain, .ride, .ridePlain].contains(self) || isRiver }
+        var isRow: Bool { self == .row || self == .rowPlain || isRiver }
         var isRun: Bool { self == .run || self == .paused || isRace }
         /// 15:53 of the row, and 27:45 of the ride.
         var gone: Double { isRow ? 953 : isRace ? 1_665 : 1_408 }
@@ -33,6 +37,9 @@ enum WatchBesideBoards {
             case .run: 159
             case .paused: 128
             case .row, .rowPlain: 158
+            case .riverFinding: 123
+            case .riverPaused: 128
+            case .riverPassed, .riverFell, .riverLevel, .riverDown, .riverMinute, .riverPad: 158
             case .ride, .ridePlain: 161
             case .record, .noHeart, .down: nil
             }
@@ -61,6 +68,17 @@ enum WatchBesideBoards {
                            next: page == .long ? "Chest Supported Incline Row (Dumbbell)" : isBench ? "Bench Press" : "Overhead Press")
     }
 
+    /// What the iPhone says next, on the boards where something has just happened.
+    private static func after(_ page: Page) -> BesideState? {
+        let now = page.instant, first = state(page), isPaused = page == .riverPaused
+        guard [.riverPassed, .riverFell, .riverLevel, .riverPaused, .riverPad].contains(page) else { return nil }
+        let ghost: Double = page == .riverPassed ? 3_482 : page == .riverFell ? 3_487 : 3_473
+        let race = BesideState.Race(plannedMetres: 5_000, metresPerSecond: 500 / 122, usualSpeed: 4, ghostName: RaceWords.lastTime, ghostMetres: ghost, ghostMetresPerSecond: 4,
+                                    levels: [.init(skill: .back, level: 57, atMetres: page == .riverLevel ? 3_480 : 3_983, isReached: page == .riverLevel)], at: 3_483)
+        return BesideState(workoutID: first.workoutID, revision: 3, kind: .row, startedAt: first.startedAt, pausedAt: isPaused ? now : nil, metres: 3_483,
+                           overtakes: page == .riverPassed ? 1 : 0, overtaken: page == .riverFell ? 1 : 0, race: isPaused || page == .riverPad ? nil : race)
+    }
+
     static func make(_ page: Page, _ practice: WatchTrainPractice) -> WatchTrain {
         // By which 159 is in the fourth zone.
         practice.heartReference = WatchRunBoards.heart
@@ -74,7 +92,7 @@ enum WatchBesideBoards {
             if page.isRace {
                 // From START, so that the heart has been heard all the way.
                 let start = practice.now
-                session.hear(BesideState(workoutID: state(page).workoutID, revision: 1, kind: state(page).kind, startedAt: start))
+                if page != .riverFinding { session.hear(BesideState(workoutID: state(page).workoutID, revision: 1, kind: state(page).kind, startedAt: start)) }
                 for heart in page.hearts {
                     practice.now = start + heart.from
                     session.latest = WatchPulse(beatsPerMinute: heart.beats, at: practice.now)
@@ -83,7 +101,9 @@ enum WatchBesideBoards {
                 }
             }
             practice.now = page.instant
-            session.hear(state(page))
+            if page != .riverFinding { session.hear(state(page)) }
+            if let next = after(page) { session.hear(next) }
+            if page == .riverLevel { practice.now += 0.8 }
             if let beats = page.beats { session.latest = WatchPulse(beatsPerMinute: beats, at: practice.now) }
             if page == .gone { session.loseLink() }
             await settle()

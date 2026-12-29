@@ -42,29 +42,14 @@ struct HeartChip: View {
                     .accessibilityIdentifier("train.heart")
             }
             .allowsHitTesting(false)
-        case .lost:
-            Button(action: beside.askAgain) {
-                plate {
-                    heart.grayscale(1).brightness(0.2).opacity(0.7)
-                    TurningArrows().stroke(IronroadStyle.cream, style: .init(lineWidth: look.heart * 0.1, lineCap: .round, lineJoin: .round))
-                        .frame(width: look.heart * 0.68, height: look.heart * 0.68)
-                }
-                // A finger needs more than the pill.
-                .contentShape(Rectangle().inset(by: -8))
+        case .gone:
+            // Words where the page has room for them, and on the line of the totals the Watch alone.
+            ViewThatFits(in: .horizontal) {
+                WatchGoneNotice()
+                plate { WatchMark(isGone: true, size: look.heart) }.containerIdentifier("train.watch.gone")
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("train.heart.again")
-        case .asking:
-            plate {
-                heart.grayscale(1).brightness(0.2).opacity(0.7)
-                HStack(spacing: look.heart * 0.18) {
-                    ForEach([1.0, 0.66, 0.33], id: \.self) { light in
-                        Circle().fill(IronroadStyle.muted.opacity(light)).frame(width: look.heart * 0.23, height: look.heart * 0.23)
-                    }
-                }
-            }
+            .frame(maxWidth: look.width)
             .allowsHitTesting(false)
-            .containerIdentifier("train.heart.asking")
         }
     }
 
@@ -97,26 +82,6 @@ struct HeartInTotals: View {
                     Color.clear.frame(width: 0, height: 0)
                 }
                 .frame(maxWidth: .infinity)
-            }
-        }
-    }
-}
-
-/// Two arrows, each after the other.
-private struct TurningArrows: Shape {
-    func path(in rect: CGRect) -> Path {
-        let centre = CGPoint(x: rect.midX, y: rect.midY), radius = min(rect.width, rect.height) / 2
-        func point(_ degrees: Double, _ reach: Double) -> CGPoint {
-            let angle = degrees * .pi / 180
-            return CGPoint(x: centre.x + radius * reach * cos(angle), y: centre.y + radius * reach * sin(angle))
-        }
-        return Path { path in
-            for start in [200.0, 20] {
-                path.move(to: point(start, 1))
-                path.addArc(center: centre, radius: radius, startAngle: .degrees(start), endAngle: .degrees(start + 130), clockwise: false)
-                path.move(to: point(start + 100, 1.4))
-                path.addLine(to: point(start + 134, 1))
-                path.addLine(to: point(start + 92, 0.56))
             }
         }
     }

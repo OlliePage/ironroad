@@ -144,4 +144,54 @@ struct PadBesideLinkTests {
         try say(try pulse(122), from: iPhone, to: pad)
         #expect(pad.link.state == .helping && pad.link.latest?.beats == 122)
     }
+
+    @Test("A Watch that joins before START is there to be seen, hears of the workout at once, and goes when the page is left")
+    func beforeStart() async throws {
+        let pad = bench.pad(bench.key)
+        pad.link.prepare()
+        #expect(pad.radio.starts == 1 && !pad.link.isReady)
+        let watch = ScriptedRadio()
+        watch.start { _ in }
+        pad.radio.meet(watch)
+        try say(BesideState.hello, from: watch, to: pad)
+        #expect(pad.link.isReady)
+        // It is answered, or it would take this iPad for a stranger's.
+        #expect(!(pad.radio.sent[watch.id] ?? []).isEmpty && told(watch, by: pad).isEmpty)
+        await pad.link.ask(bench.lift())
+        #expect(pad.radio.starts == 1 && told(watch, by: pad).map(\.workoutID) == ["a-lift"])
+        pad.link.standDown()
+        #expect(pad.radio.isOn)
+        await pad.link.end(bench.lift())
+        #expect(!pad.radio.isOn && told(watch, by: pad).last?.ended == true)
+    }
+
+    @Test("The Watch alone is enough, and one that has not joined is not called a Watch that is gone")
+    func twoWays() async throws {
+        let watch = bench.pad(bench.key), phone = bench.pad(nil), both = PadBesideLinks(watch: watch.link, phone: phone.link)
+        await both.ask(bench.lift())
+        #expect(watch.link.state == .asking && both.state == .none)
+        let wrist = try iPhone(near: watch)
+        try say(try pulse(128), from: wrist, to: watch)
+        #expect(both.state == .helping && both.latest?.beats == 128)
+        watch.radio.part(from: wrist)
+        #expect(both.state == .lost)
+        await both.end(bench.lift())
+        #expect(both.state == .none && phone.radio.starts == 0)
+    }
+
+    @Test("Nobody is asked for Bluetooth until a Watch holds the key too, and a deleted player's goes")
+    func watchKey() throws {
+        var kept: [String: SymmetricKey] = [:], handed: [String: SymmetricKey] = [:]
+        let made = bench.key
+        let keys = NearbyWatchKey(keys: .init(read: { kept[$0] }, make: { kept[$0] = made; return made }, delete: { kept[$0] = nil }),
+                                  handed: .init(read: { handed[$0] }, make: { handed[$0] = made; return made }, delete: { handed[$0] = nil }))
+        #expect(keys.toHand("one").isEmpty)
+        #expect(keys.onPad("one") == nil && kept["one"] != nil)
+        let came = try #require(NearbyWatchKey.Handed(keys.toHand("one")))
+        #expect(SymmetricKey(data: came.key) == made && came.player == BesideState.mark(of: "one"))
+        keys.wasHanded("one")
+        #expect(keys.onPad("one") == made && keys.toHand("two").isEmpty)
+        keys.delete("one")
+        #expect(kept.isEmpty && handed.isEmpty)
+    }
 }

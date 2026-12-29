@@ -334,10 +334,13 @@ struct RoutinePage: View {
         }
         .overlay(alignment: .bottom) {
             if !isOpen, !page.document.exercises.isEmpty {
-                Button(button.title, action: button.press)
-                    .buttonStyle(TrainStartButtonStyle(height: 60, text: 24))
-                    .modifier(WaitingButton(isBusy: button.isBusy))
-                    .accessibilityIdentifier("train.start")
+                VStack(spacing: 8) {
+                    if button.title == WorkoutLogCopy.start { WatchReadyNotice() }
+                    Button(button.title, action: button.press)
+                        .buttonStyle(TrainStartButtonStyle(height: 60, text: 24))
+                        .modifier(WaitingButton(isBusy: button.isBusy))
+                        .accessibilityIdentifier("train.start")
+                }
                     // The cards fade over 20 and are gone 12 above it: 32, 60 and 8 are the 100 of its ground.
                     .padding(EdgeInsets(top: 32, leading: margin, bottom: 8, trailing: margin))
                     .background {
