@@ -950,6 +950,13 @@ run the app from step 14.
 week after step 15. `account-list` shows when one was last used. Do not wait for
 that to go quiet: a use he cannot explain is a reason to go sooner.
 
+**[28 December 2026: prepared and not done.]** `fly.toml` names the setting, still
+`"true"`. The day's steps, with what to check first, are in
+[section 10 of the runbook](../../operations/production-runbook.md#retiring-the-three-shared-keys),
+and `scripts/snapshot_rehearsal.py` turns the shared keys on for its own copy
+whatever the live server does. Item 4 below, the app that takes typed keys for the
+test server only, is not written.
+
 1. Set `IRONROAD_SHARED_KEYS=false`. It can be turned back on.
 2. Run `account-sign-out --user owner` and sign in again. That switches off any
    older device that had registered again with a shared key, and proves he can

@@ -61,10 +61,11 @@ sign in again, and link them to the old one.
 |---|---|---|
 | A lost phone, iPad or Watch | `sign-out` | All their devices stop working at once. They sign in again on the ones they still have. |
 | Somebody should not play any more | `close` | They are signed out and cannot sign in again. Their record is kept. |
-| Somebody wants their data gone | `close`, then [erase it](account-data.md#erase) | Nothing is left but backups, for up to 30 days. |
+| Somebody wants their data gone | Nothing: they tap Delete my account in Settings, Connection. If they cannot sign in, `close`, then [erase it](account-data.md#erase) | Nothing is left but backups, for up to 30 days. |
 
 Your own account cannot be closed. Signing yourself out does not switch off the
-three shared keys that your phone uses today; those go when you have moved over.
+three shared keys that your phone uses today; those go when you have moved over
+([how](production-runbook.md#retiring-the-three-shared-keys)).
 
 ## Putting a player's record right
 

@@ -31,7 +31,7 @@ public enum ConnectionCopy {
     public static let deleteTitle = "Delete your Ironroad account?"
     public static let deleteHint = "Everything Ironroad keeps about you is deleted for good: your levels, items, workouts and weight. It can't be brought back. What is in Apple Health or Hevy stays there. Apple will ask you to sign in once more."
     public static let deleteAction = "Delete for good"
-    public static let deleted = "Your account is deleted, and nothing of it is left here. The server clears the rest within a day, and its safety copies within 30 days."
+    public static let deleted = "Your account is deleted, and nothing of it is left here. The server clears the rest within a day, and its safety copies within 30 days. If you also played on another iPhone or iPad, delete Ironroad there too."
     /// Apple's own list, for when the server could not take Ironroad off it.
     public static let deletedAtApple = "If your Apple Account still lists Ironroad, you can take it off: open the Settings app, tap your name, then Sign in with Apple, then Ironroad."
     public static let joinAsNew = "Play as a new player"
