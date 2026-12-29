@@ -23,10 +23,12 @@ struct FinishWorkoutScreen: View {
     @State private var isPutAway = false
     @State private var questionHeight = AlreadyInLogQuestion.cardSize.height
     @Environment(\.workoutMoment) private var moment
+    @Environment(LiveRun.self) private var run: LiveRun?
 
     private var sizes: FinishSizes { isPad ? .pad : .phone }
     private var page: FinishPresentation {
-        FinishPresentation(finish: finish, saved: store.saved, isSaved: store.isSaved, hasWaited: hasWaited, device: DeviceWords.kind)
+        FinishPresentation(finish: finish, saved: store.saved, isSaved: store.isSaved, hasWaited: hasWaited, device: DeviceWords.kind,
+                           unsent: max(1, NotSentYetNotice.count(store, run)))
     }
     private var question: AlreadyInLogPayload? {
         if !isPutAway, case .alreadyInLog(let there)? = store.saved { there } else { nil }

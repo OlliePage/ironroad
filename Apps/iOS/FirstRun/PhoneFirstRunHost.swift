@@ -24,9 +24,11 @@ extension EnvironmentValues {
 }
 
 /// Puts the first run over the app: on a new install, and its opening screens,
-/// or all of it against a chosen server, whenever Settings asks for them.
+/// or all of it against a chosen server, whenever Settings asks for them. Its
+/// Apple Health page comes by itself to somebody back on a device that has
+/// nothing of theirs.
 struct PhoneFirstRunHost: ViewModifier {
-    enum Showing: Equatable { case firstRun, tour, joining(ServerWorld) }
+    enum Showing: Equatable { case firstRun, tour, joining(ServerWorld), returning }
 
     @ObservedObject var settings: ConnectionSettings
     /// Given the server to sign in to, when there is one.
@@ -36,10 +38,20 @@ struct PhoneFirstRunHost: ViewModifier {
     /// Opens Settings › Connection at the setup code, for somebody who has one or
     /// whom the server will not let in, with what it said, if anything.
     let openConnection: (ServerWorld, String?) -> Void
+    /// What Apple Health may count was never asked here (`CardioAwardStore`).
+    let asksAboutHealth: Bool
+    /// They have been. False when that could not be written down.
+    let healthWasAsked: @MainActor () async -> Bool
     /// What is on show, with the services it began with: made afresh whenever
     /// the game behind redraws, they would lose a sign-in half way through.
     @State private var open: (showing: Showing, services: FirstRunServices)?
+    /// Their answer is being written down, or could not be: then the next launch asks.
+    @State private var isAnswering = false
     private var showing: Showing? { open?.showing }
+
+    private var owesHealth: Bool {
+        asksAboutHealth && open == nil && !isAnswering && !FirstRunLaunchPolicy.isDevelopment(ProcessInfo.processInfo.arguments)
+    }
 
     private func show(_ showing: Showing) { open = (showing, services(showing.world)) }
 
@@ -53,12 +65,17 @@ struct PhoneFirstRunHost: ViewModifier {
             .environment(\.joinAsNewPlayer, { show(.joining($0)) })
             .overlay {
                 if let (showing, services) = open {
-                    PhoneFirstRunScreen(startingAt: Self.start(waitingWords: showing == .tour ? nil : services.waitingWords()),
-                                        isTourOnly: showing == .tour, services: services) { ending, problem in
+                    PhoneFirstRunScreen(startingAt: showing == .returning ? .health
+                                            : Self.start(waitingWords: showing == .tour ? nil : services.waitingWords()),
+                                        isTourOnly: showing == .tour, isReturning: showing == .returning, services: services) { ending, problem in
                         // Also for whoever goes to Connection: with a setup code
                         // to fetch, the next launch must not start the welcome again.
                         // Nor for somebody new who signed in on the way.
                         if showing != .tour { Self.markCompleted(.standard) }
+                        if showing != .tour, ending == .game {
+                            isAnswering = true
+                            Task { if await healthWasAsked() { isAnswering = false } }
+                        }
                         open = nil
                         if ending == .connection, let world = showing.world { openConnection(world, problem) }
                     }
@@ -67,6 +84,7 @@ struct PhoneFirstRunHost: ViewModifier {
             }
             .animation(.easeOut(duration: 0.25), value: showing)
             .onChange(of: showing) { _, now in hidesGame = now != nil }
+            .onChange(of: owesHealth, initial: true) { _, owes in if owes { show(.returning) } }
             // Somebody else has just signed in, from Settings.
             .onChange(of: settings.configurationVersion) {
                 guard open == nil, settings.isSignedIn,
@@ -125,7 +143,7 @@ private extension PhoneFirstRunHost.Showing {
     var world: ServerWorld? {
         switch self {
         case .firstRun: .production
-        case .tour: nil
+        case .tour, .returning: nil
         case .joining(let world): world
         }
     }

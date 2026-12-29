@@ -29,6 +29,8 @@ struct FinishPresentation {
     /// The result has had the time it is given (`Services.resultWait`).
     let hasWaited: Bool
     let device: String
+    /// How many finished workouts this device still has to send, with this one.
+    var unsent = 1
 
     private var workout: LiveWorkout { finish.workout }
     private var seconds: TimeInterval {
@@ -59,12 +61,12 @@ struct FinishPresentation {
         guard isSaved else { return workout.hasLoggedSets ? .ask : .empty }
         let onThisDevice = WorkoutLogCopy.saved(on: device)
         return switch saved {
-        case .waitingForSignal: .saved(words: onThisDevice, note: WorkoutLogCopy.sendsWithSignal)
+        case .waitingForSignal: .saved(words: onThisDevice, note: WorkoutLogCopy.notSentYetNote(unsent))
         case .setAside(let reason): .saved(words: onThisDevice, note: Self.reason(reason))
         case .alreadyInLog: .ask
         case .pending, .scored: hasWaited ? .saved(words: WorkoutLogCopy.saved, note: nil) : .waiting
         // No answer is no signal, as far as the player can tell.
-        case nil: hasWaited ? .saved(words: onThisDevice, note: WorkoutLogCopy.sendsWithSignal) : .waiting
+        case nil: hasWaited ? .saved(words: onThisDevice, note: WorkoutLogCopy.notSentYetNote(unsent)) : .waiting
         }
     }
 

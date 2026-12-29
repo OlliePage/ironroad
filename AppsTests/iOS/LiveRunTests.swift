@@ -714,6 +714,43 @@ struct LiveRunTests {
         #expect(Set(device.server.runs) == [bytes])
     }
 
+    @Test("On a new iPhone, filled from a backup, it is sent as it would have been, and Health is given no second one", arguments: [true, false])
+    func newPhone(hasFigures: Bool) async throws {
+        let old = Device(), new = Device()
+        old.server.hasFigures = hasFigures
+        old.reference = .init(maximumHeartRate: 190, restingHeartRate: 60)
+        let run = old.open(Self.steady(100), heart: [.init(second: 10, beats: 150), .init(second: 15, beats: 150)])
+        #expect(await run.start(Self.outdoors, target: .none))
+        await old.pass(run, through: 100)
+        await run.finish()
+        old.server.answer = .noSignal
+        await run.save()
+        try FileManager.default.restoreBackup(of: old.folder, to: new.folder)
+        let kept = try #require(try new.files.unsentRuns(scope: "one").first?.body)
+        #expect(kept.figures == nil && kept.zones == HeartZoneClock() && kept.distance == 300)
+        #expect(run.unsent.first.map { $0.zones == HeartZoneClock() } == false)
+        (old.now, new.now) = (old.now + 86_400, old.now + 86_400)
+        let next = new.open()
+        await next.load()
+        #expect(next.unsent.count == 1 && next.body == nil)
+        await next.sendUnsent()
+        #expect(!new.recorder.asked.contains("finish"))
+        (old.server.answer, old.server.hasFigures) = (.ok, true)
+        await run.sendUnsent()
+        #expect(try new.server.submissions() == old.server.submissions() && new.server.runs.count == 1)
+        #expect(try new.server.tracks.map { try APIJSONCoding.decode(ActivityTrackSubmission.self, from: $0) }
+            == old.server.tracks.map { try APIJSONCoding.decode(ActivityTrackSubmission.self, from: $0) })
+        for device in [old, new] { #expect(device.kept("run-").isEmpty && device.kept("copy").isEmpty) }
+    }
+
+    @Test("Once the server has a run no backup has it, though its track still waits")
+    func copyGoesWhenPaid() async throws {
+        let device = Device(), run = await finished(device)
+        device.server.track = 503
+        await run.save()
+        #expect(device.kept("run-").count == 1 && device.kept("copy").isEmpty)
+    }
+
     @Test("Refused by Health it is sent under Ironroad's own ID")
     func refused() async throws {
         let device = Device(), run = await finished(device)

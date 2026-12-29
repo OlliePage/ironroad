@@ -640,13 +640,14 @@ struct LiveWorkoutStoreTests {
         #expect(try files.unsent(scope: "one").workouts == [asked])
         #expect(try files.unsent(scope: "two").workouts == [])
         // One of a newer app is told of (`SaveWorkoutTests.unreadable`) and not touched.
-        let newer = try #require(device.kept.first).deletingLastPathComponent().appendingPathComponent("unsent-new.json")
+        let newer = try #require(device.kept.first { $0.lastPathComponent.hasPrefix("unsent-") }).deletingLastPathComponent()
+            .appendingPathComponent("unsent-new.json")
         try Data(#"{"schemaVersion":2}"#.utf8).write(to: newer)
         #expect(try files.unsent(scope: "one").workouts == [asked])
         #expect(FileManager.default.fileExists(atPath: newer.path))
     }
 
-    @Test("None of it goes into a backup")
+    @Test("None of it goes into a backup while it is in hand")
     func noBackup() async throws {
         let device = Device()
         _ = try await started(device)
@@ -654,6 +655,9 @@ struct LiveWorkoutStoreTests {
         #expect(try folder.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)
         // The account's name is not the folder's.
         #expect(folder.lastPathComponent.count == 64)
+        let other = device.folder.appendingPathExtension("other")
+        try FileManager.default.restoreBackup(of: device.folder, to: other)
+        #expect(try FileManager.default.subpathsOfDirectory(atPath: other.path).isEmpty)
     }
 
     // MARK: - Switched off
@@ -681,5 +685,18 @@ struct LiveWorkoutStoreTests {
         store.load()
         #expect(store.workout == going && store.reading == nil && store.strip == [])
         #expect(try contents() == before)
+    }
+}
+
+extension FileManager {
+    /// What an iPhone filled from a backup of `folder` has: all that iOS was not told to leave out.
+    func restoreBackup(of folder: URL, to other: URL) throws {
+        try createDirectory(at: other, withIntermediateDirectories: true)
+        for item in try contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isExcludedFromBackupKey, .isDirectoryKey]) {
+            let values = try item.resourceValues(forKeys: [.isExcludedFromBackupKey, .isDirectoryKey])
+            guard values.isExcludedFromBackup != true else { continue }
+            let copy = other.appendingPathComponent(item.lastPathComponent)
+            if values.isDirectory == true { try restoreBackup(of: item, to: copy) } else { try copyItem(at: item, to: copy) }
+        }
     }
 }

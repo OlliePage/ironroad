@@ -283,7 +283,7 @@ final class RunProof: RunSource {
         stage = switch board {
         case .runHeld, .padRunHeld: .paused
         case .runDoneNoSignal, .padRunDoneNoSignal:
-            .finish(.kept(words: WorkoutLogCopy.saved(on: DeviceWords.kind), note: WorkoutLogCopy.sendsWithSignal))
+            .finish(.kept(words: WorkoutLogCopy.saved(on: DeviceWords.kind), note: WorkoutLogCopy.notSentYetNote(1)))
         case .runDoneSame, .padRunDoneSame: .finish(.asks(RunBoards.question))
         default: isDone ? .finish(board.isPaidRun || win != nil ? .waiting : .no) : .going
         }
