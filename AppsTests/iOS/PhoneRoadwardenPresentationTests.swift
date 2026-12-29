@@ -246,14 +246,15 @@ extension PhoneRoadwardenPresentationTests {
     func testTheBareBoardKeepsEveryVisitMetOrFailed() async throws {
         let day = Date(timeIntervalSince1970: 1_800_000_000)
         let record = RandomEventRecordPage(
-            visits: [.init(id: 2, visitorID: .quarryman, isMet: false, reached: "3 / 5 efforts", endedAt: day),
-                     .init(id: 1, visitorID: .quarryman, isMet: true, reached: "5 / 5 efforts", endedAt: day.addingTimeInterval(-1_000_000))],
+            visits: [.init(id: 2, visitorID: .quarryman, isMet: false, howFar: "3 / 5 efforts", endedAt: day),
+                     .init(id: 1, visitorID: .quarryman, isMet: true, howFar: "5 / 5 efforts", endedAt: day.addingTimeInterval(-1_000_000))],
             tallies: [.init(visitorID: .quarryman, met: 1, failed: 1)])
         let host = try WorkoutViewHost(PhoneRandomEventBoard(notice: nil, continueAction: {}, record: record)
             .frame(width: 402, height: 1_400))
         defer { host.close() }
         let text = try await host.renderedText(test: self, name: "visitors-record") { $0.contains("your record") }
-        XCTAssertTrue(text.contains("met 1 of 2"), text)
+        // The reader loses a space between a figure and a word.
+        XCTAssertTrue(text.replacingOccurrences(of: " ", with: "").contains("met1of2"), text)
         XCTAssertTrue(text.contains("failed"), text)
         XCTAssertTrue(text.replacingOccurrences(of: " ", with: "").contains("3/5efforts"), text)
     }

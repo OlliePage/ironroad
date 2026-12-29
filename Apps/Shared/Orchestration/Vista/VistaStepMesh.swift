@@ -16,7 +16,7 @@ extension VistaMeshData {
             mesh.prism(circle(0.34, sides: 20), top: top * 0.6, stone)
             mesh.prism(circle(0.13, sides: 12), top: top, bronze)
         case .underfoot:
-            mesh.ring(from: 0.54, to: 0.6, sides: 32, top: top * 0.4, gold)
+            mesh.ring(from: 0.54, to: 0.6, sides: 30, top: top * 0.4, gold)
         case .affordable:
             mesh.ring(from: 0.27, to: 0.36, sides: 20, top: top, gold)
             mesh.prism(circle(0.18, sides: 14), top: top, light)

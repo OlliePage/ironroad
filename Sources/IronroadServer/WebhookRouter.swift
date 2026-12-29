@@ -1149,6 +1149,7 @@ public enum WebhookRouter {
             workoutSources, playerData, train?.ownRoutines, train?.ownExercises, friends
         ]
         let writeStoresReady = writeStores.allSatisfy { $0 != nil } && (xpForecast != nil || !xpForecastEnabled)
+            && signIn.hasItsStores
 
         // The checks made of the live server at every release
         // (`docs/operations/production-runbook.md`), in one answer. For the

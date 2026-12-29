@@ -167,9 +167,17 @@ extension XCUIApplication {
     /// What the Skills page says under its skills: "Total level: 312".
     func totalLevel() throws -> Int {
         buttons["phone.navigation.skills"].firstMatch.tap()
-        let words = staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Total level: '")).firstMatch
-        XCTAssertTrue(words.waitForExistence(timeout: 20), "The Skills page has no total level")
-        return try XCTUnwrap(Int(words.label.filter(\.isNumber)))
+        let line = totalLevelLine()
+        XCTAssertTrue(line.waitForExistence(timeout: 20), "The Skills page has no total level")
+        let words = line.label
+        return try XCTUnwrap(Int(words.dropFirst("Total level: ".count).prefix(while: \.isNumber)), words)
+    }
+
+    /// That line, or nothing while it gives another level. It opens the friends' ladder, so it is a button,
+    /// and it can go on to what there is to win back: "Total level: 312, 5 to win back".
+    func totalLevelLine(_ level: Int? = nil) -> XCUIElement {
+        let words = "Total level: \(level.map(String.init) ?? "[0-9]+")([^0-9].*)?"
+        return descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", words)).firstMatch
     }
 
     /// Scrolls its page until it lies clear of the tabs. A tap on what they cover lands on a tab instead.

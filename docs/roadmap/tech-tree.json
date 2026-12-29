@@ -2011,9 +2011,9 @@
       "id": "wd-campfire-services",
       "area": "world",
       "title": "Campfire services",
-      "status": "designed",
+      "status": "active",
       "size": "S",
-      "summary": "Settled 2026-09-06: a campfire sets the respawn point and repairs worn gear, at a price. It does not restore Energy, because Energy is a real-world cooldown and recovery is not the world's to write. The respawn half is built: a knock-out wakes at the last campfire. Gear wears out since December 2026 and is repaired for Kinetics on its own page in the bag (it-degradation); once the world opens, a campfire may repair it as well, at the same prices.",
+      "summary": "A campfire has a page of its own: where a fall wakes you and how far back that is, the food you carry, and your worn gear, repaired there for Kinetics by the same route and at the same price as on the piece's own page in the inventory (Ollie: gear wears out, and only Kinetics repair it). It restores neither Energy nor hit points, and nothing is free or cheaper there. Closed with the world.",
       "depends": [
         "it-degradation",
         "wd-nodes"
@@ -2021,7 +2021,8 @@
       "evidence": [
         "docs/product/2026-09-02-world-map-and-journey-progression.md#nodes"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-29",
+      "session": "claude/wd-campfire-services — The page at a campfire: where a fall brings you back to, the food you carry, and your gear repaired for Kinetics"
     },
     {
       "id": "wd-region-lifecycle",
@@ -2763,7 +2764,8 @@
       "evidence": [
         "Apps/iOS/WorldMap/WorldMapView.swift",
         "Tests/iOSUITests/IronroadFightAcceptanceTests.swift",
-        "docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md"
+        "docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md",
+        "scripts/fight-acceptance.sh"
       ],
       "updated": "2026-12-27"
     },
@@ -3324,7 +3326,8 @@
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level",
-        "docs/product/2026-12-28-friends-everybody.md"
+        "docs/product/2026-12-28-friends-everybody.md",
+        "docs/superpowers/plans/2026-12-22-next-features/friends.md"
       ],
       "updated": "2026-12-29",
       "session": "claude/sh-friends — the name each player chooses, and everybody's levels, on iPhone and iPad"
@@ -3341,7 +3344,8 @@
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level",
-        "docs/product/2026-12-28-friends-everybody.md"
+        "docs/product/2026-12-28-friends-everybody.md",
+        "docs/superpowers/plans/2026-12-22-next-features/friends.md"
       ],
       "updated": "2026-12-29",
       "session": "claude/sh-friends — everybody ranked on their current total level"
@@ -3533,12 +3537,12 @@
       "status": "active",
       "size": "M",
       "summary": "One branch for what the night of 28 to 29 December 2026 finishes: guided stretches, the morning moment, a pet that says so, gear for Prayer and Endurance, and the proof that two players stay apart, with one build and one sweep of tests before their release.",
-      "session": "claude/pl-night-1 — joining what the night finishes, in one branch, for one build and one sweep",
+      "session": "claude/b3-comma — Version 58's comma scan: the names that carried grouped figures into other files, mended where they start",
       "depends": [
         "pl-train-next"
       ],
       "evidence": [],
-      "updated": "2026-12-28"
+      "updated": "2026-12-29"
     },
     {
       "id": "pl-user-seams",
@@ -4090,8 +4094,10 @@
       "tier": 1,
       "summary": "The Fly server runs the current master with every migration applied and every route live, backups and secrets in place, the seams scoped, and an alert fires when Hevy deliveries stop.",
       "depends": [
+        "pl-release-notes-next",
         "pl-deploy-energy-push",
         "pl-monitoring",
+        "it-wear-switch",
         "in-retry",
         "in-reconcile",
         "pl-alerting",
@@ -4133,7 +4139,8 @@
         "pl-train-tonight",
         "pl-train-next",
         "pl-night-1",
-        "pl-join-train"
+        "pl-join-train",
+        "pl-rehearsal-settings"
       ],
       "evidence": [],
       "updated": "2026-12-28"
@@ -6634,7 +6641,7 @@
       "title": "Your former self: a boss built from your own record",
       "status": "active",
       "size": "M",
-      "summary": "A boss on the road that is your own traveller as you were 90 days ago, with the hit points, accuracy, defence, armour and weapon of that day. Once a region, on the last leg before its boss that does not end at a den, and only when your total level has risen since. Beating it gives the margin, on the ending and in the bestiary, and no loot. The first can be met on 24 March 2027, 90 days after the server began to keep what each player wears. Ollie approved the idea on 3 October 2026; Claude answered its open questions on 28 December and Ollie may change them. It stands as the plain silhouette until fi-former-self-art.",
+      "summary": "A boss on the road that is your own traveller as you were 90 days ago, with the hit points, accuracy, defence, armour and weapon of that day. It is there whether you have grown since or not, at everything it had, and most often beats you if you are the weaker: then it cheers, you lose what any boss would cost you, and it stands on the road again. On the last leg before a region's boss that does not end at a den, until it is beaten there. The bestiary keeps the score, with every win, loss and one walked past. Beating it gives the margin and no loot. The first can be met on 24 March 2027, 90 days after the server began to keep what each player wears. Ollie approved the idea on 3 October 2026; On 28 December Ollie settled that a weaker player meets it and loses; Claude answered the rest, and Ollie may change it. It stands as the plain silhouette until fi-former-self-art.",
       "depends": [
         "fi-bosses",
         "fi-e2e",
@@ -6653,7 +6660,7 @@
       "title": "Your former self, drawn in what you wore",
       "status": "designed",
       "size": "S",
-      "summary": "Your former self fights today as the plain silhouette, because the traveller has never been drawn in the fight's style. Once that drawing exists (ch-fight-treatment), draw it as the opponent, facing the player, in the gear the fight keeps for that day. The fight already carries the weapon; it needs the armour pieces by slot as well, which the worn gear record holds. No new creature art.",
+      "summary": "Your former self fights today as the plain silhouette, because the traveller has never been drawn in the fight's style. Once that drawing exists (ch-fight-treatment), draw it as the opponent, facing the player, in the gear the fight keeps for that day, and with its weapon raised for the cheer when it wins. The fight already carries the weapon; it needs the armour pieces by slot as well, which the worn gear record holds. No new creature art.",
       "depends": [
         "fi-former-self",
         "ch-fight-treatment"
@@ -10140,6 +10147,20 @@
       "updated": "2026-12-22"
     },
     {
+      "id": "it-wear-switch",
+      "area": "items",
+      "title": "Stop wear and repairs with one setting",
+      "status": "active",
+      "size": "S",
+      "summary": "IRONROAD_GEAR_WEAR stops gear wearing out and stops repairs being paid, on the same server. Nothing worn or paid changes, and a broken piece stays off. The app says that repairs are stopped and shows no button. On again, wear goes on from where it stood.",
+      "session": "claude/pl-wear-switch — The setting, the server's answer, the app's words and the tests",
+      "depends": [
+        "it-degradation"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "tf-log-item-images",
       "area": "items",
       "title": "Item collection shows the pictures it already has",
@@ -11344,6 +11365,22 @@
         "teardown 2026-10-12: freed 3.4 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "pl-release-notes-next",
+      "area": "platform",
+      "title": "The next two releases, ready on paper",
+      "status": "branch",
+      "size": "S",
+      "summary": "One page for each of the two releases after the sign-in release: what changes on the server, every database step and what it does to the player's rows, the switches, the order of server and app, the checks on a copy with the answers expected, what to try, the What's new lines, and the command that moves the cards.",
+      "depends": [
+        "pl-train-tonight"
+      ],
+      "evidence": [
+        "docs/operations/2026-12-29-night-1-note.md"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-release-notes-next"
     },
     {
       "id": "release-speed",
@@ -12930,6 +12967,22 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "pl-rehearsal-settings",
+      "area": "platform",
+      "title": "The way back from a release that only changes settings",
+      "status": "branch",
+      "size": "S",
+      "summary": "A release can change nothing but settings: the same server with something switched on. The rehearsal then called the way back untested, or tested it with the new settings, which undoes nothing. It now starts the server as it runs today, with the settings it has today, on the upgraded copy, and prints a command that puts both back.",
+      "depends": [
+        "pl-rehearsal-rollback"
+      ],
+      "evidence": [
+        "scripts/tests/test_snapshot_rehearsal_bootcheck.py"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-rehearsal-settings"
+    },
+    {
       "id": "pl-release-20-minutes",
       "area": "platform",
       "title": "A release takes 20 minutes at most",
@@ -13185,7 +13238,8 @@
         "tools/qa/check_train.py",
         "tools/qa/journeys.py",
         "tools/qa/test_check_train.py",
-        "tools/qa/test_journeys.py"
+        "tools/qa/test_journeys.py",
+        "https://github.com/OlliePage/ironroad/pull/593"
       ],
       "updated": "2026-12-28",
       "branch": "claude/qa-practice-server-command"

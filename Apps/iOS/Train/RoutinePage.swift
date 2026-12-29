@@ -147,8 +147,8 @@ private struct RoutineSummary: View {
                 }
             }
             .frame(minHeight: 36)
-            if let xp = page.start.lastXP {
-                IronroadStyle.numberText(WorkoutLogCopy.lastTime(XPFormat.whole(xp)), size: 18)
+            if let lastXP = page.start.lastXP {
+                IronroadStyle.numberText(WorkoutLogCopy.lastTime(XPFormat.whole(lastXP)), size: 18)
                     .font(IronroadStyle.gameFont(size: 18))
                     .foregroundStyle(IronroadStyle.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)

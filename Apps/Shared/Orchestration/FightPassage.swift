@@ -373,6 +373,8 @@ struct FightPassage: Sendable, Equatable {
             posture.go(to: next, at: now + 0.18 + 0.14 * Double(stride), over: 0.14)
         }
         traveller.go(to: Self.gone, at: now + 0.18, over: 0.7, .gathering)
+        // There is nobody left to strike.
+        opponent.go(to: Self.stands(.idle), at: now + 0.3, over: 0.4)
         say()
         cue(at: now + 0.5, takesPlays: false)
         now += 1.1

@@ -127,6 +127,9 @@ BUILD_INPUTS = (
     "Dockerfile",
     "fly.toml",
 )
+# What the server program is compiled from, as the Dockerfile copies it. A test or
+# fly.toml changes none of it.
+SERVER_SOURCE = ("Sources", "Apps/Shared/Orchestration", "Package.swift", "Package.resolved", "Dockerfile")
 RELEASE_LIMIT_MINUTES = 20
 LISTENING = "Server started and listening"
 CLEAN_SHUTDOWN = "Shut down cleanly"
@@ -746,6 +749,24 @@ def serving_digest_of(serving):
     return digest
 
 
+def other_settings(serving, settings):
+    """The names of the settings in which the live server differs from these. Fly adds
+    a few of its own."""
+    running = (serving.get("config") or {}).get("env") or {}
+    asked_for = {name for name in running if name != "PRIMARY_REGION" and not name.startswith("FLY_")}
+    return sorted(name for name in settings.keys() | asked_for if running.get(name) != settings.get(name))
+
+
+def settings_commit(serving):
+    """The commit whose fly.toml the live server has its settings from, or None. An
+    image built here has its commit in its tag. It is believed only when the Machine
+    has exactly the settings of that commit."""
+    named = re.fullmatch(r"rehearsed-([0-9a-f]{12})", (serving.get("image_ref") or {}).get("tag") or "")
+    if not named or git("cat-file", "-e", f"{named[1]}:fly.toml", check=False).returncode:
+        return None
+    return None if other_settings(serving, server_settings(named[1])) else named[1]
+
+
 def inventory_digest(state):
     reference = state["image_digest_ref"] or ""
     if "@sha256:" not in reference:
@@ -827,6 +848,7 @@ def inventory(state, options):
         else None,
         canonical_snapshot_retention=retention,
         canonical_auto_backup_enabled=canonical.get("auto_backup_enabled"),
+        settings_commit=settings_commit(serving),
         other_machines_at_inventory=[
             describe(m) for m in machines if m.get("id") != serving.get("id")
         ],
@@ -834,7 +856,12 @@ def inventory(state, options):
     )
     print(
         f"\nServing Machine {serving['id']} (attached to {canonical['id']}), image {digest_ref}, "
-        f"release v{state['release_version']} ({state['release_status']})."
+        f"release v{state['release_version']} ({state['release_status']}). "
+        + (
+            f"Its settings are those of commit {state['settings_commit']}."
+            if state["settings_commit"]
+            else "Which commit its settings are from is not known here."
+        )
     )
     if newest_image and digest not in newest_image:
         print(
@@ -2084,8 +2111,19 @@ def server_settings(commit=None):
     return {key: str(value) for key, value in fly_settings(commit).get("env", {}).items()}
 
 
-def boot_environment(path):
+PRACTICE_KEYS = (
+    "HEVY_API_KEY",
+    "HEVY_WEBHOOK_SECRET",
+    "READ_API_KEY",
+    "APP_WRITE_API_KEY",
+    "NOTIFICATION_WRITE_API_KEY",
+)
+
+
+def boot_environment(path, commit=None, keys_from=None):
     """Disposable credentials, and every outbound or background path disabled.
+    `commit` takes the settings of that commit instead of this checkout's, and
+    `keys_from` the practice keys that another such file has already.
 
     PUSH_ENABLED=false builds no APNs client. IRONROAD_IMPORT_INTERVAL_SECONDS=0
     and IRONROAD_RECONCILE_INTERVAL_SECONDS=0 build no Hevy discovery or
@@ -2107,7 +2145,7 @@ def boot_environment(path):
 
     # Preserve the deployed Workout XP policy, including the server default
     # when fly.toml omits it; rehearsal must never silently choose another.
-    values = server_settings() | {
+    values = server_settings(commit) | {
         "HEVY_API_KEY": token(),
         "HEVY_WEBHOOK_SECRET": "Bearer " + token(),
         "BODY_MASS_KG": "80",
@@ -2132,6 +2170,10 @@ def boot_environment(path):
     if values.get("IRONROAD_SIGN_IN", "").lower() == "friends":
         # The server refuses to start with that and the shared keys together.
         values["IRONROAD_SIGN_IN"] = "owner"
+    if keys_from:
+        # The copy it will start on belongs to these.
+        had = dict(line.split("=", 1) for line in Path(keys_from).read_text().splitlines())
+        values |= {name: had[name] for name in PRACTICE_KEYS}
     private_file(path, "".join(f"{key}={value}\n" for key, value in values.items()))
     return sorted(values)
 
@@ -2768,15 +2810,33 @@ def gone_from(boot):
     return None
 
 
+def settings_to_go_back_to(state):
+    """For a release that changes only the settings: the commit whose settings
+    production has today, because undoing it means putting those back. None for any
+    other release, which is undone with the settings it brought."""
+    commit, source = state["settings_commit"], state["rehearsal_source"]
+    if not commit or fly_settings(commit) == fly_settings(source):
+        return None
+    if inventory_digest(state) != boot_checked_digest(state):
+        # A changed test is enough to build another image of the same server.
+        if git("diff", "--quiet", commit, source, "--", *SERVER_SOURCE, check=False).returncode:
+            return None
+    return commit
+
+
 def start_previous_image(state, options):
     """Start the image production ran at inventory on a copy of the database
     the release image has upgraded, with the same settings: `fly deploy
-    --image` would take them from this checkout's fly.toml too. Returns what
-    to record."""
-    if inventory_digest(state) == boot_checked_digest(state):
+    --image` would take them from this checkout's fly.toml too. A release that
+    changes only the settings is undone with production's own, so there the
+    image starts with those. Returns what to record."""
+    commit = settings_to_go_back_to(state)
+    if inventory_digest(state) == boot_checked_digest(state) and not commit:
+        known = state["settings_commit"]
         return {
             "status": "same image",
-            "reason": "production already runs this exact image",
+            "reason": "production already runs this exact image"
+            + (", with these settings" if known else ", and which commit its settings are from is not known"),
         }
     record = state["bootcheck"]
     gone = gone_from(record)
@@ -2817,6 +2877,13 @@ def start_previous_image(state, options):
     # The whole folder, as it would find its volume, and its own, so that
     # another try never starts from what this one leaves behind.
     shutil.copytree(upgraded / "data", data)
+    own = {}
+    if commit:
+        own = {"settings_commit": commit, "settings_file": str(directory / "fly.toml")}
+        private_file(own["settings_file"], git("show", f"{commit}:fly.toml", echo=False).stdout)
+        boot_environment(directory / "boot.env", commit, keys_from=upgraded / "boot.env")
+        # Where the server finds its settings.
+        record = record | {"directory": str(directory)}
     try:
         result = boot_on_copy(
             image, f"{prefix}{number}", data, log_path, record, state["rehearsed_ledger"]
@@ -2830,18 +2897,19 @@ def start_previous_image(state, options):
             "status": "failed",
             "reason": f"the copy cannot be read after its image ran: {error}".rstrip("."),
             "log": str(log_path),
+            **own,
         }
     failed = [check for check, ok in result["checks"].items() if not ok]
     if not failed:
-        return {"status": "passed", **result}
+        return {"status": "passed", **own, **result}
     if "crash" in result:
         # No answer until it is known whose fault that was.
-        return {"status": "not run", "reason": f"{crash_words(result['crash'])} (log: {log_path})", **result}
+        return {"status": "not run", "reason": f"{crash_words(result['crash'])} (log: {log_path})", **own, **result}
     if result["checks"]["listened"]:
         reason = "its image starts on the upgraded copy but fails " + ", ".join(failed)
     else:
         reason = f"its image does not start on the upgraded copy (exit code {result['exit_code']})"
-    return {"status": "failed", "reason": reason, **result}
+    return {"status": "failed", "reason": reason, **own, **result}
 
 
 def check_previous_image(state, options):
@@ -2916,12 +2984,14 @@ def check_routines(state):
     run([ROOT / "scripts/verify-sqlite-backup.sh", Path(state["download_dir"]) / DATABASE, data / DATABASE])
     tie_routines_to_practice_key(data / DATABASE, upgraded / "boot.env")
     held = hevys_routines_kept(data / DATABASE)
+    settings = previous.get("settings_file")
     boot_on_copy(
         state["image_digest_ref"],
         f"ironroad-bootcheck-{state['label']}-{record['number']}-today{number}",
         data,
         log_path,
-        record,
+        # With the settings it has today, where those are what the release changes.
+        record | ({"directory": str(Path(settings).parent)} if settings else {}),
         ledger(data / DATABASE),
     )
 
@@ -2975,7 +3045,7 @@ def flyctl_supports_only_machines():
     return "--only-machines" in text
 
 
-def deploy_command(state, only_machines=True, image=None):
+def deploy_command(state, only_machines=True, image=None, settings=None):
     # --only-machines follows the 9 September precedent: only the serving
     # Machine is updated, so no other Machine can be touched by the deploy.
     # The tag, not the digest reference: flyctl appends the resolved digest,
@@ -2990,6 +3060,8 @@ def deploy_command(state, only_machines=True, image=None):
         "--image",
         image or state["release_image_tag_ref"] or state["release_image_digest_ref"],
     ]
+    if settings:
+        arguments += ["--config", settings]
     if only_machines:
         arguments += ["--only-machines", state["serving_machine"]]
     return shlex.join(arguments + ["--ha=false", "--strategy", "immediate"])
@@ -3031,9 +3103,14 @@ def way_back(state):
             "First stop `make update-after-server` if it is still running, because it uploads the app "
             "once it has seen the new server. "
         )
+        settings = previous.get("settings_file")
+        if settings:
+            brings = f"its own settings, those of commit {previous['settings_commit']}, and leaves"
+        else:
+            brings = "this release's settings, and leaves"
         return (
-            f"Going back to {release} is PROVEN {tested}: its image starts on the upgraded copy "
-            f"and leaves workouts, XP and events as they were.{earlier} {waiting if changed else ''}"
+            f"Going back to {release} is PROVEN {tested}: its image starts on the upgraded copy with "
+            f"{brings} workouts, XP and events as they were.{earlier} {waiting if changed else ''}"
             f"Only to undo the new server, quit Docker and run this "
             f"from this checkout at {boot['source'][:12]}:"
             # A line to itself only once there is a deploy to undo. Until then
@@ -3043,6 +3120,7 @@ def way_back(state):
                 state,
                 only_machines=found[-1:] != [False],
                 image=rehearsal_run_image(state),
+                settings=settings,
             )
         )
     reason = (previous.get("reason") or "the boot check has not got that far").rstrip(".")
@@ -3325,12 +3403,7 @@ def predeploy(state, options):
                     "wait a minute and run this again"
                 )
         settings = server_settings(source)
-        running = (serving.get("config") or {}).get("env") or {}
-        # Fly adds a few of its own.
-        asked_for = {name for name in running if name != "PRIMARY_REGION" and not name.startswith("FLY_")}
-        differing = sorted(
-            name for name in settings.keys() | asked_for if running.get(name) != settings.get(name)
-        )
+        differing = other_settings(serving, settings)
         if differing:
             problems.append(
                 f"the serving Machine's settings are not those of the rehearsed fly.toml: {', '.join(differing)}"
