@@ -23,8 +23,10 @@ trousers was 296 square centimetres at every level, and is none.
 lining it was 356, 369, 389, 418, 445 and 474. Pressing the lining down instead would have taken 40 mm of a finished
 body away, so the iron is lifted.
 
-**Left.** One to two soft corners in a hundred still stand outside, all on the rim along the top of the shoulders, where the
-iron slides sideways as it is stretched. The models need a rim of their own there. The straps of the cuirass were
+**Left.** One to two soft corners in a hundred still stand outside, and the worst of them by as much as before: up to 29 mm at
+level 99. In the cuirass, looked at one by one, all are on the rim along the top, at the neck and shoulders, where the iron
+slides sideways as it is stretched. The brigandine's were counted and not looked at one by one. The models need a rim of
+their own there. The straps of the cuirass were
 fitted 1 mm under the lining and were never seen; they now lie on it.
 
 **The stills** that `tools/character` bakes are laid on the body by its own code and have the old faults.
