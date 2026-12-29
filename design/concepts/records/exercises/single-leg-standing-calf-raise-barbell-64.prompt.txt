@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Single Leg Standing Calf Raise (Barbell), Hevy template E51CCBE5
+status: in the app (AD-056)
+prompt: The legs of the single leg calf raise, under the upper body and bar of the barbell calf raise.

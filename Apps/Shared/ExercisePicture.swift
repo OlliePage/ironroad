@@ -454,6 +454,19 @@ enum ExercisePicture {
         "EAC7D9C5": "ExerciseChestPressBand", // Chest Press (Band)
         "DDB7C19F": "ExerciseChestFlyBand", // Chest Fly (Band)
         "10313AFD": "ExerciseThrusterKettlebell", // Thruster (Kettlebell)
+
+        // Suspension straps and the rest, put together the same way (AD-056)
+        "9B13BA4B": "ExerciseKettlebellHighPull", // Kettlebell High Pull
+        "983274DD": "ExerciseLandmineSquatAndPress", // Landmine Squat and Press
+        "A8814C06": "ExerciseSquatRow", // Squat Row
+        "B82D6418": "ExerciseSquatSuspension", // Squat (Suspension)
+        "0B4C1902": "ExerciseBicepCurlSuspension", // Bicep Curl (Suspension)
+        "796E8E2C": "ExerciseFrontRaiseSuspension", // Front Raise (Suspension)
+        "720B0D70": "ExerciseChestFlySuspension", // Chest Fly (Suspension)
+        "2348AB72": "ExerciseSpiderCurlBarbell", // Spider Curl (Barbell)
+        "19A38071": "ExerciseShrugMachine", // Shrug (Machine)
+        "B05C2C29": "ExerciseSingleLegStandingCalfRaiseMachine", // Single Leg Standing Calf Raise (Machine)
+        "E51CCBE5": "ExerciseSingleLegStandingCalfRaiseBarbell", // Single Leg Standing Calf Raise (Barbell)
     ]
 
     static func assetName(templateID: String?) -> String? {

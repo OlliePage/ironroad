@@ -83,6 +83,9 @@ public enum ExerciseArtworkCoverage {
         // Bands, put together the same way (AD-056).
         "47B036EF", "DF200976", "1D4B3D6B", "99507114", "D2FE7B2E", "EA820646",
         "F1258206", "EAC7D9C5", "DDB7C19F", "10313AFD",
+        // Suspension straps and the rest, put together the same way (AD-056).
+        "9B13BA4B", "983274DD", "A8814C06", "B82D6418", "0B4C1902", "796E8E2C",
+        "720B0D70", "2348AB72", "19A38071", "B05C2C29", "E51CCBE5",
     ]
     /// Deliberate owner exclusions, not an allowlist for unreviewed candidates.
     /// Source: docs/art/2026-09-28-approved-lift-art.json (AD-036).

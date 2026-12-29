@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Chest Fly (Suspension), Hevy template 720B0D70
+status: in the app (AD-056)
+prompt: The man of the plate front raise leaning forward on two straps, the chest at work.
