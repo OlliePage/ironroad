@@ -302,7 +302,8 @@ a stationary bike is a bicycle on the road, racing the ghost in the same way. Th
 - **Where the distance comes from:** a live race needs the machine to send its distance. Many gym machines
   share it over Bluetooth using a common standard (Fitness Machine Service). [ASSUMPTION] Which machines
   Ollie uses do so is not checked. Where one does not, there is no ghost: the scene keeps moving, time and
-  heart rate still show, and the distance is typed in on the finish screen. A made-up distance is never shown.
+  heart rate still show, and the distance is typed in on the finish screen. A made-up distance is never shown. On a treadmill
+  an iPhone that is carried measures it by the player's steps instead, since 29 December 2026 (`StepDistanceSource`).
 
 **Concept2 machines.** The PM5 monitor sends distance, time, pace, stroke rate and heart rate over Bluetooth, up to ten
 times a second, and Concept2 publishes the format and invites other developers to use it ([its developer

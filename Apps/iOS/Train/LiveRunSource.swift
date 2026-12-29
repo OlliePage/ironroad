@@ -69,6 +69,9 @@ final class LiveRunSource: RunSource {
         if kind.isMeasured, RunRecording.measures, GPSDistanceSource.isRefused {
             lines.append(RunCopy.locationIsOff(on: DeviceWords.kind))
         }
+        if kind.countsSteps, RunRecording.measures, StepDistanceSource.isRefused {
+            lines.append(RunCopy.motionIsOff(on: DeviceWords.kind))
+        }
         if HKHealthStore.isHealthDataAvailable(), HKHealthStore().authorizationStatus(for: .workoutType()) == .sharingDenied {
             lines.append(RunCopy.healthIsOff)
         }
@@ -88,6 +91,7 @@ final class LiveRunSource: RunSource {
     func say(isOurs: Bool) { run.say(isOurs: isOurs) }
 
     var measures: Bool { RunRecording.measures }
+    var countsSteps: Bool { RunRecording.countsSteps }
     var machine: MachineSession? { RunRecording.machine }
 
     func runsToRace(_ activity: ActivityType) -> RunsToRace? {

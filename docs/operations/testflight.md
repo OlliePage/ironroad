@@ -250,6 +250,7 @@ What was accepted, word for word as read back from the exported app:
 | iPhone | `UIBackgroundModes` | `remote-notification`, `location`, `bluetooth-central` |
 | iPhone | `NSLocationWhenInUseUsageDescription` | Ironroad uses your location during a run to measure it and draw its map. It stays on your devices. |
 | iPhone | `NSBluetoothAlwaysUsageDescription` | Ironroad joins a rower, treadmill or bike to read its distance. |
+| iPhone | `NSMotionUsageDescription` | Ironroad counts your steps while you run or walk on a treadmill, to measure how far you have gone. |
 | iPhone, Watch | `NSHealthUpdateUsageDescription` | Ironroad saves the workouts you record with it to Apple Health. |
 | Watch | `WKBackgroundModes` | `workout-processing` |
 | Watch | `UIBackgroundModes` | `remote-notification` |

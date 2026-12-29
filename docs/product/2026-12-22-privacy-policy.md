@@ -60,6 +60,9 @@ gets neither, and none of these messages go through it.
 
 Workouts, mindful sessions and weigh-ins also come with an id number from Health, so that nothing counts twice.
 
+**Your steps on a treadmill, if you allow it:** when you run or walk on a treadmill without joining it, your iPhone works out how far you went from your
+steps, between START and Finish. My server gets the distance as it gets any run's, and never your steps.
+
 **A rowing machine, a treadmill or a bike, if you join one:** Ironroad looks for machines over Bluetooth only while the page of a
 treadmill, a gym bike or a rowing machine is open in Train, for two minutes at most unless its list is open, or to
 find yours again when the link drops, and joins only the one you tap. While it looks it hears everything near you that uses Bluetooth, because

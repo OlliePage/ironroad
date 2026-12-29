@@ -42,6 +42,7 @@ class PreparationTests(unittest.TestCase):
             if relative == '':
                 info.update(NSSupportsLiveActivities=True)
                 info.update(NSLocationWhenInUseUsageDescription='Measures a run.', NSBluetoothAlwaysUsageDescription='Reaches your iPad.',
+                            NSMotionUsageDescription='Counts your steps.',
                             UIBackgroundModes=['remote-notification', 'location', 'bluetooth-central', 'bluetooth-peripheral'])
             if relative == 'Watch/Ironroad.app':
                 info.update(WKCompanionAppBundleIdentifier=tf.MAIN_ID, WKApplication=True, WKBackgroundModes=['workout-processing'],
@@ -298,6 +299,7 @@ class PreparationTests(unittest.TestCase):
         path = app / 'Info.plist'
         original = path.read_bytes()
         for change, fault in [({'NSBluetoothAlwaysUsageDescription': ' '}, 'NSBluetoothAlwaysUsageDescription'),
+                              ({'NSMotionUsageDescription': ' '}, 'NSMotionUsageDescription'),
                               ({'UIBackgroundModes': ['remote-notification', 'location', 'bluetooth-peripheral']}, 'missing: bluetooth-central'),
                               ({'UIBackgroundModes': ['remote-notification', 'location', 'bluetooth-central']}, 'missing: bluetooth-peripheral')]:
             path.write_bytes(plistlib.dumps(plistlib.loads(original) | change))

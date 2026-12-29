@@ -270,6 +270,9 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
             # machine stops being measured when the iPhone locks, and without the second a pocketed iPhone is not found.
             if not str(info.get('NSBluetoothAlwaysUsageDescription') or '').strip():
                 raise UpdateError('Missing Bluetooth purpose string: NSBluetoothAlwaysUsageDescription')
+            # The same of the first treadmill run that is measured by steps.
+            if not str(info.get('NSMotionUsageDescription') or '').strip():
+                raise UpdateError('Missing motion purpose string: NSMotionUsageDescription')
             for mode in ('bluetooth-central', 'bluetooth-peripheral'):
                 if mode not in modes:
                     raise UpdateError('Background mode missing: ' + mode)

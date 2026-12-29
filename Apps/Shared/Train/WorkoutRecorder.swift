@@ -44,6 +44,8 @@ protocol RaceDistanceSource: AnyObject {
     /// `metres` is 0 at START, and the total so far for a run taken up again,
     /// whose way while the app was closed counts too.
     func start(from metres: Double, at: Date) async
+    /// Before `start`, for a run taken up again: when its distance was last read.
+    func tookUp(from last: Date)
     func pause(at: Date)
     func resume(at: Date)
     func stop()
@@ -72,6 +74,7 @@ protocol RaceDistanceSource: AnyObject {
 }
 
 extension RaceDistanceSource {
+    func tookUp(from last: Date) {}
     var beforeStart: MachineFigures? { nil }
     func keep() -> SavedMachine? { nil }
     var newest: DistanceReading? { nil }

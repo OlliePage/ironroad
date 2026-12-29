@@ -77,6 +77,12 @@ gold edge. Then: "Shouldn't it just be that you press start? And then it asks yo
 asks when one is near. Asked whether the row should stay as well, for joining early and choosing whom to race, Ollie said "both". No board shows either:
 `PhotoMachineNear`, `PhotoMachineFar`, `PhotoPadMachineNear`, `PhotoStartAsks`, `PhotoStartAsksWhich` and `PhotoPadStartAsks` open them in the app.
 
+A treadmill run is measured by the iPhone's step counter since the same day, with no machine joined. Ollie asked whether the iPhone could do it "if you have it
+in your pocket. Or on your wrist or on your arm as people do. Basically using the built-in step counter and accelerometer", and to the offer to build it said
+"both". `run-with` of `MachineJoined` has the runs to race there from the first on an iPhone; the boards, which a simulator draws, keep the picture. The finish
+then has `RunDoneAsk`'s field with what the steps came to already in it, beside "By your steps. Is it right?", because the treadmill's own screen knows better:
+`PhotoStepsDone`. On an iPad, on a gym bike and on a rowing machine nothing changes.
+
 With no distance Save is dim and there is no XP until the player has said how far, as `needs-one` of `RunDoneAsk`, `RowDoneAsk` and `WatchRunDoneAsk` says (Ollie,
 28 December 2026: "Ask for a distance first"). A ride on a gym bike alone is saved either way, as `neither-needed` of `RideDoneAsk` says (Ollie, later that day: "Save
 either way"), because its distance earns nothing. So `typed-if-no-machine` of `PadRideDone`, which has the distance asked for before it can be saved, is out of date:

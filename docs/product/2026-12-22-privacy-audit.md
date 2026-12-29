@@ -105,6 +105,9 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   presses "Send trial record".
 - **Location** is asked for at the first outdoor run, "while using the app", and read only from START to Finish. Two files may
   name it, and a test holds them to that (`LocationScanTests.swift`).
+- **Steps on a treadmill** (added 29 December 2026): on an iPhone, a treadmill run or walk with no machine joined is measured by Apple's step
+  counter (`StepDistanceSource.swift`). Apple's question comes before the first such run's clock starts, never at launch. Only the metres from START
+  to Finish are asked for, without the pauses. The server gets them as it gets any run's, with `steps` as what measured it, and never the steps.
 - **A rowing machine, a treadmill or a bike** (added 28 December 2026): the app looks over
   Bluetooth while the page of a treadmill, a gym bike or a rowing machine is open in Train (since 29 December 2026, for two minutes at most), while the list of machines is open, or after a dropped link, and joins the one that is tapped (`BluetoothMachineLink.swift`). Before one is
   joined the look has no filter, because some Life Fitness machines do not say what they are. What has none of the four services and no name

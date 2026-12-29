@@ -125,6 +125,8 @@ final class RunProof: RunSource {
     }
 
     var measures: Bool { DeviceWords.kind == "iPhone" }
+    /// As a real iPhone does. The boards were drawn before it did.
+    var countsSteps: Bool { measures && TrainFixture.photograph != nil }
 
     func runsToRace(_ activity: ActivityType) -> RunsToRace? {
         let swim = RunHistoryItem(id: "swim", recordID: nil, title: "Swimming", startedAt: TrainFixture.instant.addingTimeInterval(-86_400 * 7),
@@ -240,15 +242,18 @@ final class RunProof: RunSource {
         }
         let seconds: Double = isDone || isWalk ? whole.seconds : isRide ? 1_665 : 1_408
         let isShort = isRow || [B.runDoneAsk, .padRunDoneAsk].contains(board), planned: Double? = isWalk ? nil : isRide ? 20_000 : isShort ? 5_000 : 6_000
-        let measures: ActivityDistanceSource = isTyped ? .typed : isRow || isRide ? .machine : .gps
+        let isSteps = TrainFixture.photograph == .stepsDone
+        let measures: ActivityDistanceSource = isSteps ? .steps : isTyped ? .typed : isRow || isRide ? .machine : .gps
         if TrainFixture.photograph == .machineWhoBike { unclaimed = 0 }
         let hold: Double = [B.runHeld, .padRunHeld].contains(board) ? 48 : unclaimed != nil ? 42 : 0
         let start = now.addingTimeInterval(-seconds - hold)
-        var made = RunBody(runID: UUID(uuidString: "00000000-0000-0000-0000-000000000006")!, activity: activity, isIndoor: isRow || isRide,
+        var made = RunBody(runID: UUID(uuidString: "00000000-0000-0000-0000-000000000006")!, activity: activity, isIndoor: isRow || isRide || isSteps,
                            plannedMetres: planned, startedAt: start, distanceSource: measures, figures: RunBoards.figures(activity))
         if board == .runLooking {
             made = RunBody(runID: made.runID, activity: activity, isIndoor: false, plannedMetres: 6_000, startedAt: now.addingTimeInterval(-9),
                            distanceSource: .gps, figures: made.figures)
+        } else if isSteps {
+            made.reach(4_830, at: start.addingTimeInterval(whole.seconds))
         } else if isTyped {
             // The finish types the distance that was set.
         } else {
