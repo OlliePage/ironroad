@@ -606,11 +606,15 @@ public enum Compendium {
     /// world may explain itself afterwards and never before (decision 34), so
     /// nothing else is ever sent. With `outfits`, a card's drops are what a win
     /// really leaves: `FightGearOdds` in place of the outfit pieces its table names.
+    /// `fightingLevel` is the player's own, for rules under which a creature rises
+    /// to meet it: the card then shows the creature they would meet now, and its
+    /// Max Hit says so.
     public static func build(
         records: [SpeciesRecordCounts],
         walkedBiomes: Set<String> = [],
         outfits: OutfitLadder? = nil,
         formerSelves: [FormerSelfRecordPayload] = [],
+        fightingLevel: Int = LevelCurve.minimumLevel,
         rules: CombatRules = .default
     ) -> CompendiumPayload {
         let countsByID = Dictionary(records.map { ($0.speciesID, $0) }, uniquingKeysWith: { first, second in
@@ -628,7 +632,9 @@ public enum Compendium {
         var payloads: [SpeciesRecordPayload] = []
         var encountered = 0
         var killed = 0
-        for species in SpeciesRegistry.all {
+        let condition = rules.creatureLevelsBelowTraveller == nil ? nil : "at your level now"
+        for registered in SpeciesRegistry.all {
+            let species = CreatureStrength.species(registered, against: fightingLevel, rules: rules)
             // Every creature in the registry has one, and `SpeciesRegistryTests` holds it.
             guard let weakness = species.weakness else { continue }
             let counts = countsByID[species.id]
@@ -658,13 +664,13 @@ public enum Compendium {
                 accuracy: species.accuracy, defence: species.defence,
                 hitPoints: species.hitPoints, escapeThreshold: species.escapeThreshold,
                 ceiling: state >= rules.creatureMaxHitRevealState
-                    ? MaxHit.ceiling(of: species, rules: rules) : nil,
+                    ? MaxHit.ceiling(of: species, rules: rules).conditional(condition) : nil,
                 moves: species.moves.map { move in
                     BestiaryMovePayload(
                         name: move.name,
                         tell: isKnown ? move.tell : nil,
                         ceiling: state >= rules.moveMaxHitRevealState
-                            ? MaxHit.ceiling(of: move, species: species, rules: rules) : nil,
+                            ? MaxHit.ceiling(of: move, species: species, rules: rules).conditional(condition) : nil,
                         retiredPower: move.power
                     )
                 },

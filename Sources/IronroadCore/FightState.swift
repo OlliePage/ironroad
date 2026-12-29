@@ -56,6 +56,7 @@ public struct FightState: Sendable, Equatable {
     /// Quickening works once per enemy move, and Temper once a turn.
     private var quickenedThisMove = false
     private var temperedThisTurn = false
+    private var stoneSkinsPlayed = 0
 
     /// With no rules given, the fight runs under the rules its input names,
     /// so a log replays under the version it was opened with whatever the
@@ -321,6 +322,7 @@ public struct FightState: Sendable, Equatable {
             switch prayer.effect {
             case .negatesHeavyMove:
                 useful = !enemyStaggered && intent == species.heaviestMoveIndex
+                    && stoneSkinsPlayed < rules.stoneSkinsPerFight ?? .max
             case .readsHighestLifting:
                 useful = attackMaxHits.contains { $0 < input.character.highestLifting ?? 0 }
             case .restoresHitPoints:
@@ -371,6 +373,7 @@ public struct FightState: Sendable, Equatable {
         }
         spendChi(cost)
         if prayer.effect == .grantsTurn { quickenedThisMove = true }
+        if prayer.effect == .negatesHeavyMove { stoneSkinsPlayed += 1 }
         litPrayers.append(prayerID)
         events.append(.prayerLit(prayerID))
     }
@@ -554,7 +557,8 @@ public struct FightState: Sendable, Equatable {
             defenderDefence: input.character.defence,
             defenderRating: input.character.defence + input.armourDefence,
             multipliersPercent: DamageArithmetic(rules: rules)
-                .enemyMultipliersPercent(defenceBuffPercent: activeBuffPercent(.defence))
+                .enemyMultipliersPercent(defenceBuffPercent: activeBuffPercent(.defence)),
+            alwaysLands: rules.heavyMoveAlwaysLands && intent == species.heaviestMoveIndex
         )
         var damage = result.damage
         var absorbed = 0
@@ -599,12 +603,13 @@ public struct FightState: Sendable, Equatable {
     /// Draw order is contract: hit roll, then on a hit the variance draw,
     /// then the crit roll. `FightEngineTests` pins it with a fingerprint.
     /// The arithmetic between the draws is `DamageArithmetic`, which the
-    /// bestiary's Max Hit shares.
+    /// bestiary's Max Hit shares. A blow that always lands still takes its
+    /// hit roll, so the draws keep their order.
     private mutating func resolve(
         power: Int, attackerMaxHit: Int, attackerAccuracy: Int,
-        defenderDefence: Int, defenderRating: Int, multipliersPercent: [Int]
+        defenderDefence: Int, defenderRating: Int, multipliersPercent: [Int], alwaysLands: Bool = false
     ) -> AttackResult {
-        let hitChance = clamp(
+        let hitChance = alwaysLands ? 100 : clamp(
             rules.baseHitChancePercent
                 + (attackerAccuracy - defenderDefence) * rules.hitChancePerPointPercent,
             rules.minimumHitChancePercent, rules.maximumHitChancePercent

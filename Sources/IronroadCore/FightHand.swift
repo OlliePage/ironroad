@@ -128,7 +128,7 @@ public enum FightHand {
             damageType: nil, effect: "Restore \(rules.catchBreathRestore) Stamina. Ends your turn.", count: nil
         ))
         for prayer in PrayerRegistry.all(rules: rules) where input.prayersUnlocked.contains(prayer.id) {
-            cards += prayerCards(prayer)
+            cards += prayerCards(prayer, rules: rules)
         }
         for stack in bag where stack.quantity > 0 {
             guard let item = ItemCatalog.item(stack.itemID) else { continue }
@@ -160,7 +160,7 @@ public enum FightHand {
     }
 
     /// A prayer's card, or Temper's two. The older switches have none.
-    static func prayerCards(_ prayer: Prayer) -> [Card] {
+    static func prayerCards(_ prayer: Prayer, rules: CombatRules = .default) -> [Card] {
         guard let cost = prayer.cost else { return [] }
         func card(_ id: CardID, stamina: Int = 0, chi: Int?, _ effect: String) -> Card {
             Card(id: id, name: prayer.name, kind: .chi, staminaCost: stamina, chiCost: chi,
@@ -168,7 +168,8 @@ public enum FightHand {
         }
         switch prayer.effect {
         case .negatesHeavyMove:
-            return [card(.prayer(prayer.id), chi: cost, "The heavy attack does nothing.")]
+            return [card(.prayer(prayer.id), chi: cost,
+                         "The heavy attack does nothing." + (rules.stoneSkinsPerFight == 1 ? " Once a fight." : ""))]
         case .readsHighestLifting:
             return [card(.prayer(prayer.id), chi: cost, "Next attack at your best strength.")]
         case .restoresHitPoints:

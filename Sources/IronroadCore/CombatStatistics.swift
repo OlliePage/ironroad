@@ -50,6 +50,11 @@ public struct CombatStatistics: Codable, Sendable, Equatable {
         self.highestLifting = highestLifting
     }
 
+    /// The one level a creature measures a traveller by under rules v7: the mean
+    /// of the three figures it has too. Levels alone set them, so gear taken
+    /// off, food left behind or a fight lost never makes a creature weaker.
+    public var fightingLevel: Int { (maxHit + accuracy + defence) / 3 }
+
     /// `weapon` has no default: under v3 it decides every attack's figure, and
     /// a caller that forgot it would silently get Punch and Kick's. Pass nil
     /// only for a character who really is bare-handed. `bodyMassKilograms` is
