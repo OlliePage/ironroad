@@ -523,17 +523,15 @@ public struct BiomeNotePayload: Codable, Sendable, Equatable, Identifiable {
 /// The spec's four reveal states over the registry and the counts, and what
 /// may be said about the land once it has been walked.
 public enum Compendium {
-    /// `walkedRegionIDs` are the regions the player has walked a leg of. The
+    /// `walkedBiomes` are the kinds of country the player has walked a leg of. The
     /// world may explain itself afterwards and never before (decision 34), so
     /// nothing else is ever sent.
     public static func build(
         records: [SpeciesRecordCounts],
-        walkedRegionIDs: Set<String> = [],
+        walkedBiomes: Set<String> = [],
         formerSelves: [FormerSelfRecordPayload] = [],
-        rules: CombatRules = .default,
-        journey: Journey.Constants = .default
+        rules: CombatRules = .default
     ) -> CompendiumPayload {
-        let walked = Set(walkedRegionIDs.compactMap { journey.regionWilds[$0]?.biome })
         let countsByID = Dictionary(records.map { ($0.speciesID, $0) }, uniquingKeysWith: { first, second in
             // Two records for one species are two partial counts; merging keeps the
             // read-model total rather than trapping a route on a data anomaly.
@@ -600,7 +598,7 @@ public enum Compendium {
             records: payloads, speciesCount: SpeciesRegistry.all.count,
             encounteredCount: encountered, killedCount: killed,
             killedRepeatedlyThreshold: rules.killedRepeatedlyThreshold,
-            biomes: WorldRegistry.biomes.filter { walked.contains($0.id) }.map { BiomeNotePayload($0) },
+            biomes: WorldRegistry.biomes.filter { walkedBiomes.contains($0.id) }.map { BiomeNotePayload($0) },
             formerSelves: formerSelves.isEmpty ? nil : formerSelves
         )
     }

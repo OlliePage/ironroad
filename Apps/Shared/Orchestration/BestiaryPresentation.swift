@@ -302,7 +302,7 @@ public struct BestiaryPresentation: Sendable, Equatable {
     /// `Compendium.build` makes nothing `validate` rejects; the tests build
     /// every creature in every state.
     private static func book(_ counts: [SpeciesRecordCounts]) -> BestiaryPresentation {
-        try! BestiaryPresentation(payload: Compendium.build(records: counts, walkedRegionIDs: ["lowlands"]))
+        try! BestiaryPresentation(payload: Compendium.build(records: counts, walkedBiomes: ["lowland_moor"]))
     }
 }
 

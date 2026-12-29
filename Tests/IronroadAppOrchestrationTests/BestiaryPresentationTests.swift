@@ -506,7 +506,7 @@ struct BestiaryPresentationTests {
 
     @Test("The lands walked are the server's own words, and an older server's silence is an empty page")
     func lands() throws {
-        let walked = try BestiaryPresentation(payload: Compendium.build(records: [], walkedRegionIDs: ["lowlands"]))
+        let walked = try BestiaryPresentation(payload: Compendium.build(records: [], walkedBiomes: ["lowland_moor"]))
         #expect(walked.lands.map(\.id) == ["lowland_moor"])
         #expect(try BestiaryPresentation(payload: Self.payload([])).lands.isEmpty)
     }

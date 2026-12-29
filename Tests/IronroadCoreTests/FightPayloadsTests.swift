@@ -61,7 +61,7 @@ struct FightPayloadsTests {
     @Test("Only land already walked says what it follows, in the names the skills go by")
     func landsWalked() throws {
         #expect(Compendium.build(records: []).biomes == [])
-        #expect(Compendium.build(records: [], walkedRegionIDs: ["lowlands", "nowhere"]).biomes == [
+        #expect(Compendium.build(records: [], walkedBiomes: ["lowland_moor", "nowhere"]).biomes == [
             BiomeNotePayload(id: "lowland_moor", name: "Lowland moor", line: "Follows no skill. It is there for everyone.")
         ])
         func line(_ id: String) throws -> String {

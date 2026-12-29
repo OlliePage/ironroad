@@ -110,10 +110,10 @@ struct FightRouteTests {
         }
     }
 
-    /// Every player has walked `regions`, and nothing more is asked.
+    /// Every player has walked `biomes`, and nothing more is asked.
     private struct WalkedJourney: JourneyStore {
-        let regions: Set<String>
-        func walkedRegionIDs(for user: UserID) async throws -> Set<String> { regions }
+        let biomes: Set<String>
+        func walkedBiomes(for user: UserID) async throws -> Set<String> { biomes }
         func state(for user: UserID) async throws -> JourneyStatePayload {
             JourneyStatePayload(balance: 0, position: 0, regionID: "lowlands", spendable: 0)
         }
@@ -357,14 +357,14 @@ struct FightRouteTests {
     }
 
     @Test("The records say what a land follows once it has been walked, and not a word before",
-          arguments: [[], ["lowlands"]] as [Set<String>])
-    func recordsExplainWalkedLand(regions: Set<String>) async throws {
-        let application = makeApplication(fights: RecordingFightStore(), journey: WalkedJourney(regions: regions))
+          arguments: [[], ["lowland_moor"]] as [Set<String>])
+    func recordsExplainWalkedLand(biomes: Set<String>) async throws {
+        let application = makeApplication(fights: RecordingFightStore(), journey: WalkedJourney(biomes: biomes))
         try await application.test(.router) { client in
             try await client.execute(uri: "/fights/records", method: .get,
                                      headers: [.authorization: Self.readKey]) { response in
                 let compendium = try Self.decode(response.body, as: CompendiumPayload.self)
-                #expect(compendium.biomes?.map(\.name) == (regions.isEmpty ? [] : ["Lowland moor"]))
+                #expect(compendium.biomes?.map(\.name) == (biomes.isEmpty ? [] : ["Lowland moor"]))
             }
         }
     }

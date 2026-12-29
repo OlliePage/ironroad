@@ -64,11 +64,14 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         self.bodyMassResolver = bodyMassResolver
     }
 
-    public func walkedRegionIDs(for user: UserID) async throws -> Set<String> {
+    /// The kinds of country the player has walked a leg of, on every road of
+    /// theirs: `WorldBiome` ids.
+    public func walkedBiomes(for user: UserID) async throws -> Set<String> {
         try await database.writer.read { db in
-            try String.fetchSet(
+            let regions = try String.fetchSet(
                 db, sql: "SELECT DISTINCT region_id FROM journey_spend WHERE user_id = ?", arguments: [user.rawValue]
             )
+            return Set(regions.compactMap { self.constants.regionWilds[$0]?.biome })
         }
     }
 

@@ -43,7 +43,7 @@ struct JourneyRouteTests {
             return spendResult
         }
 
-        func walkedRegionIDs(for user: UserID) async throws -> Set<String> { [] }
+        func walkedBiomes(for user: UserID) async throws -> Set<String> { [] }
     }
 
     private func makeApplication(

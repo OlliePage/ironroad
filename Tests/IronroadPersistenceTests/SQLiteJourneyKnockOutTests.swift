@@ -499,6 +499,17 @@ struct SQLiteJourneyKnockOutTests {
         #expect(reeve.killedYou == 1 && reeve.walkedPast == 0)
     }
 
+    @Test("The land under a walk is walked land, for the one who walked it, and a knock-out does not undo it")
+    func landWalked() async throws {
+        let world = try await makeWorld()
+        #expect(try await world.journey.walkedBiomes(for: .owner).isEmpty)
+        try await walk(world, to: 8, ordinal: 1, at: Self.minute(1))
+        #expect(try await world.journey.walkedBiomes(for: .owner) == ["lowland_moor"])
+        try await knockOut(world, onLeg: 4, at: Self.minute(2))
+        #expect(try await world.journey.walkedBiomes(for: .owner) == ["lowland_moor"])
+        #expect(try await world.journey.walkedBiomes(for: try UserID("friend")).isEmpty)
+    }
+
     @Test("What is met on a leg takes nothing from what the leg's stop pays")
     func anEncounterAndAStopOnOneLeg() async throws {
         var constants = Journey.Constants.default
