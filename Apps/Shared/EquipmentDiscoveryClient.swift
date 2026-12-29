@@ -95,7 +95,7 @@ enum EquipmentDiscoveryClientError: Error, LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .notConfigured: "Set up the server and read key in Settings."
+        case .notConfigured: ConnectionCopy.notConnected
         case .writeNotConfigured: ConnectionCopy.needsFullAccess(to: "equip or keep this find")
         case .invalidRequest: "The server refused this item action. Refresh and try again."
         case .unauthorized: "The server rejected this connection. Check Settings."

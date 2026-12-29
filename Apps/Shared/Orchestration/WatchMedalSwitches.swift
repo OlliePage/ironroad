@@ -5,15 +5,17 @@ import IronroadCore
 /// outing. The Watch has no switches of its own: the iPhone sends it these
 /// beside the connection, and an older one sends nothing. The server is never
 /// told.
-public struct WatchMedalSwitches: Codable, Equatable, Sendable {
+public struct WatchMedalSwitches: WatchFigures {
     public static let contextKey = "medalGhosts"
 
     /// By their names, so that a kind or a metal this Watch has never heard of spoils nothing.
     private let on: [String: [String]]
+    public let revision: Int64?
 
     /// Nil while no switch was ever touched.
-    public init?(_ on: [ActivityType: Set<Medal>]) {
+    public init?(_ on: [ActivityType: Set<Medal>], revision: Int64? = nil) {
         guard !on.isEmpty else { return nil }
+        self.revision = revision
         self.on = Dictionary(uniqueKeysWithValues: on.map { activity, medals in
             (activity.rawValue, Medal.allCases.filter(medals.contains).map(\.rawValue))
         })

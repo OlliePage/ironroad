@@ -17,7 +17,7 @@ enum WorkoutOutcomeClientError: Error, LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .readNotConfigured:
-            "Add an HTTPS server address and read key in Settings."
+            ConnectionCopy.notConnected
         case .notificationWriteNotConfigured:
             ConnectionCopy.needsFullAccess(to: "sync notifications")
         case .appWriteNotConfigured:

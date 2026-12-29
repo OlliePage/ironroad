@@ -489,6 +489,26 @@ struct WatchRunTests {
         #expect(watch.settings.medalSwitches == nil)
     }
 
+    @Test("A message that the iPhone sent before its last one, and that arrives after it, changes nothing")
+    func lateMessage() {
+        let watch = ActionFixture()
+        func hear(medals: WatchMedalSwitches?, heart: WatchHeartReference?) {
+            var context = ConnectionSettings.watchApplicationContext(serverURL: "https://a.invalid/api", readKey: "a-read", notificationWriteKey: "alerts",
+                                                                     connectivityGeneration: 1, recoveryEnergySnapshot: .initial(now: Date(timeIntervalSince1970: 0)))
+            context[WatchMedalSwitches.contextKey] = medals?.data
+            context[WatchHeartReference.contextKey] = heart?.data
+            if let heard = WatchConnectionTransfer.parse(context) { _ = watch.settings.applyTransferredContext(heard) }
+        }
+        let on = WatchMedalSwitches([.running: [.gold]], revision: 1), off = WatchMedalSwitches([.running: []], revision: 2)
+        let tired = WatchHeartReference(maximum: 190, resting: 60, revision: 1), rested = WatchHeartReference(maximum: 190, resting: 50, revision: 2)
+        hear(medals: on, heart: tired)
+        #expect(watch.settings.medalSwitches == on && watch.settings.heartReference == tired)
+        hear(medals: off, heart: rested)
+        hear(medals: on, heart: tired)
+        hear(medals: WatchMedalSwitches([.running: [.gold]]), heart: WatchHeartReference(maximum: 190, resting: 60))
+        #expect(watch.settings.medalSwitches == off && watch.settings.heartReference == rested)
+    }
+
     @Test("On its own sign-in the Watch keeps nothing that the iPhone still sends for somebody else")
     func switchesForSomebodyElse() async throws {
         let watch = ActionFixture(connected: false, holdsKey: false), settings = watch.settings

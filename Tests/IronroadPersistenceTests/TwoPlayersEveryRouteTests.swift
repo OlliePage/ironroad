@@ -48,6 +48,43 @@ struct TwoPlayersEveryRouteTests {
         #expect(found.all.isEmpty, "\(found.all.joined(separator: "\n"))")
     }
 
+    @Test("Somebody let in today finds every part on, and all that they read is as if nobody had ever played")
+    func newcomer() async throws {
+        let lived = try await Self.lived.value.file, found = Notes()
+        try await AccountDataFixture.inFolder { folder in
+            let (together, alone) = (folder.appendingPathComponent("together.sqlite"), folder.appendingPathComponent("alone.sqlite"))
+            try lived.write(to: together)
+            let newcomer = try Self.letIn(to: together.path)
+            try FileManager.default.copyItem(at: together, to: alone)
+            for user in AccountDataFixture.users {
+                try Self.fill(user, in: together.path)
+                try Self.takeOut(user, of: alone.path, leaving: newcomer)
+            }
+            try await Self.withWorld(together.path, startingAt: Self.start.addingTimeInterval(600)) { all in
+                try await Self.withWorld(alone.path, startingAt: Self.start.addingTimeInterval(600)) { one in
+                    let keys = try await (all.signIn(newcomer), one.signIn(newcomer))
+                    for named in AccountDataFixture.users {
+                        for step in all.steps where step.isRead && step.route != Leaderboard.route {
+                            let uri = try step.uri(for: Belongings(user: named, database: all.database))
+                            let answers = try await (all.ask(step, uri, nil, keys.0), one.ask(step, uri, nil, keys.1))
+                            if [401, 403].contains(answers.0.status) || answers.0.status >= 500 {
+                                found.add("\(step.route) is not open: \(answers.0.status) \(answers.0.text.prefix(200))")
+                            }
+                            if let difference = answers.0.difference(from: answers.1) {
+                                found.add("\(step.route), with \(named)'s ids: \(difference)")
+                            }
+                            if step.route == "GET /train" {
+                                let parts = try APIJSONCoding.decode(TrainHomePayload.self, from: Data(answers.0.text.utf8)).parts
+                                for part in TrainPart.allCases where !parts[part] { found.add("Train's \(part) is off") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        #expect(found.all.isEmpty, "\(found.all.joined(separator: "\n"))")
+    }
+
     @Test("The leaderboard tells a name, a total level and the fifteen levels, and any more is a fault")
     func leaderboard() throws {
         func levels(_ level: Int, of skills: [Skill] = Skill.allCases) -> [String: Any] {
@@ -163,16 +200,12 @@ struct TwoPlayersEveryRouteTests {
                 world.routes.forEach(routes.add)
                 for user in AccountDataFixture.users {
                     let keys = try await world.signIn(user), mine = Belongings(user: user, database: world.database)
-                    var shut: [String] = []
                     for step in world.steps {
                         let answer = try await world.ask(step, step.uri(for: mine), step.body?(mine, user), keys)
-                        if step.isLifting, user != .owner, answer.status == 403 { shut.append(step.route); continue }
                         let isRight = step.isRefusedToTheOwner && user == .owner ? answer.status == 403
                             : 200..<300 ~= answer.status || step.or.contains(answer.status)
                         if !isRight { notes.add("\(step.route) answered \(user) with \(answer.status): \(answer.text.prefix(200))") }
                     }
-                    // Lifting opens to everybody at once (`sh-train-friends`), or is not open yet.
-                    if !shut.isEmpty, shut.count < world.steps.filter(\.isLifting).count { notes.add("\(user) may lift, but not \(shut)") }
                 }
             }
             return try Data(contentsOf: URL(fileURLWithPath: path))
@@ -180,9 +213,8 @@ struct TwoPlayersEveryRouteTests {
         return (file, Set(routes.all), notes.all)
     }
 
-    /// What is only the owner's to make today, the friend has from the stores.
     private static func openAccounts(in path: String) async throws {
-        let database = try IronroadDatabase(path: path), friend = AccountDataFixture.friend
+        let database = try IronroadDatabase(path: path)
         try await SQLiteAccountStore(database: database).prepareOwner(readKey: "a-read-key", at: AccountDataFixture.day(-90))
         try await database.writer.write { db in
             try db.execute(sql: "INSERT INTO account (user_id, local_tag, joined_at) VALUES ('friend', ?, 1)",
@@ -197,9 +229,20 @@ struct TwoPlayersEveryRouteTests {
                 }
             }
         }
-        _ = try await SQLiteOwnExerciseStore(database: database).save(Step.exercise(of: friend), at: start, for: friend)
-        _ = try await SQLiteOwnRoutineStore(database: database).save(Step.routine(of: friend), baseRevision: 0, at: start, for: friend)
         try database.writer.close()
+    }
+
+    /// By the operator's own command, which gives them all that an account begins with.
+    private static func letIn(to path: String) throws -> UserID {
+        let database = try IronroadDatabase(path: path)
+        try database.writer.write { db in
+            try db.execute(sql: "INSERT INTO join_request (words, apple_subject, requested_at) VALUES ('amber otter', 'subject-of-newcomer', 1)")
+        }
+        _ = try SQLiteAccountCommands(database: database).admit(words: "amber otter", label: "Newcomer", at: start)
+        let user = try database.writer.read { try String.fetchOne($0, sql: "SELECT user_id FROM account WHERE label = 'Newcomer'") }
+        try database.writer.writeWithoutTransaction { _ = try $0.checkpoint(.truncate) }
+        try database.writer.close()
+        return try UserID(try #require(user))
     }
 
     /// So that there is something of the other's in every table there is.
@@ -485,8 +528,6 @@ private struct Step: Sendable {
     /// The owner's Hevy key is one of the server's settings, and not theirs to
     /// give or take back in the app.
     let isRefusedToTheOwner: Bool
-    /// The owner's alone until everybody with an account may lift (`sh-train-friends`).
-    let isLifting: Bool
     /// One run, walk or workout is one account's, whoever sends it next. So its
     /// id may be refused beside the player who has it, and taken without them.
     let meetsTheOthers: Bool
@@ -496,10 +537,10 @@ private struct Step: Sendable {
     let parts: @Sendable (Belongings) throws -> [String]
     let body: Body?
 
-    init(_ route: String, or: Set<Int> = [], refusedToTheOwner: Bool = false, lifting: Bool = false, meetsTheOthers: Bool = false,
+    init(_ route: String, or: Set<Int> = [], refusedToTheOwner: Bool = false, meetsTheOthers: Bool = false,
          takes: Set<String> = [], query: String = "", parts: @escaping @Sendable (Belongings) throws -> [String] = { _ in [] },
          body: Body? = nil) {
-        (self.route, self.or, isRefusedToTheOwner, isLifting) = (route, or, refusedToTheOwner, lifting)
+        (self.route, self.or, isRefusedToTheOwner) = (route, or, refusedToTheOwner)
         (self.meetsTheOthers, self.takes) = (meetsTheOthers, takes)
         (self.query, self.parts, self.body) = (query, parts, body)
     }
@@ -726,22 +767,22 @@ private struct Step: Sendable {
     ]
 
     private static let train: [Step] = [
-        Step("PUT /train/exercises/{exerciseID}", lifting: true, parts: ownExercise, body: { mine, _ in
+        Step("PUT /train/exercises/{exerciseID}", parts: ownExercise, body: { mine, _ in
             try wire(OwnExercisePayload(exercise: exercise(of: mine.user)))
         }),
-        Step("DELETE /train/exercises/{exerciseID}", lifting: true, parts: ownExercise),
-        Step("PUT /train/routines/{routineID}", lifting: true, parts: ownRoutine, body: { mine, _ in
+        Step("DELETE /train/exercises/{exerciseID}", parts: ownExercise),
+        Step("PUT /train/routines/{routineID}", parts: ownRoutine, body: { mine, _ in
             try wire(RoutineSaveRequest(baseRevision: 0, routine: routine(of: mine.user)))
         }),
-        Step("DELETE /train/routines/{routineID}", lifting: true, parts: ownRoutine),
-        Step("POST /train/routines/{routineID}/restore", lifting: true, parts: ownRoutine),
-        Step("PUT /train/routines/{routineID}/folder", lifting: true, parts: ownRoutine, body: { mine, _ in
+        Step("DELETE /train/routines/{routineID}", parts: ownRoutine),
+        Step("POST /train/routines/{routineID}/restore", parts: ownRoutine),
+        Step("PUT /train/routines/{routineID}/folder", parts: ownRoutine, body: { mine, _ in
             try wire(RoutineMoveRequest(place: .new("Folder of \(mine.user)")))
         }),
-        Step("PUT /train/routines/{routineID}/hevy", or: [409], lifting: true, parts: ownRoutine, body: { _, _ in
+        Step("PUT /train/routines/{routineID}/hevy", or: [409], parts: ownRoutine, body: { _, _ in
             try wire(HevyVersionAnswer(takes: false, revision: "an older one"))
         }),
-        Step("POST /train/workouts", lifting: true, meetsTheOthers: true, body: { mine, _ in
+        Step("POST /train/workouts", meetsTheOthers: true, body: { mine, _ in
             try wire(LoggedWorkoutSubmission(
                 schemaVersion: 1, id: mine.uuid(33), routineID: nil, title: "Logged by \(mine.user)", startedAt: start.addingTimeInterval(-3_600),
                 endedAt: start.addingTimeInterval(-1_800), keepBoth: false, exercises: [
@@ -797,12 +838,12 @@ private struct Step: Sendable {
         Step("GET /skills/{skill}/lifts/sessions", query: "lift=bench%20press", parts: { _ in ["chest"] }),
         Step("GET /workouts/{workoutID}", parts: latest),
         Step("GET /workouts/{workoutID}/counts", parts: latest),
-        Step("GET /train/exercises", lifting: true),
-        Step("GET /train/figures", lifting: true, query: "ids=bench"),
-        Step("GET /train/past/{pastSessionID}", lifting: true, parts: pastSession),
-        Step("GET /train/plans/{planID}", lifting: true, parts: plan),
-        Step("GET /train/routines/{routineID}", lifting: true, parts: ownRoutine),
-        Step("GET /train/routines/{routineID}/hevy", or: [404], lifting: true, parts: ownRoutine)
+        Step("GET /train/exercises"),
+        Step("GET /train/figures", query: "ids=bench"),
+        Step("GET /train/past/{pastSessionID}", parts: pastSession),
+        Step("GET /train/plans/{planID}", parts: plan),
+        Step("GET /train/routines/{routineID}", parts: ownRoutine),
+        Step("GET /train/routines/{routineID}/hevy", or: [404], parts: ownRoutine)
     ]
 
     /// Last, because signing out ends the keys. Deleting needs Apple's word, which

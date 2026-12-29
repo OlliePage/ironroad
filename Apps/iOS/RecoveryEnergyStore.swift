@@ -711,7 +711,7 @@ final class RecoveryEnergyStore: ObservableObject {
             guard permitsWork else { return false }
             if case .notYet = opening {
                 // Nothing is saved, so the next refresh opens it again.
-                errorMessage = "Your Energy will show once Iron Road reaches your server."
+                errorMessage = "Your Energy will show once Ironroad reaches its server."
                 return false
             }
             let sleepIsOn = await openingSleepSetting(for: stored, scope: scope)

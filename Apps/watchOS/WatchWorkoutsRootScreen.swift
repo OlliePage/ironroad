@@ -156,7 +156,7 @@ private struct WatchDatedWorkouts: View {
     var body: some View {
         let identity = ReadRequestIdentity.current(settings)
         if history.workouts.isEmpty, history.waiting.isEmpty {
-            Text(history.isLoading ? "Loading workouts…" : "No imported workouts yet.")
+            Text(history.isLoading ? "Loading workouts…" : "No workouts yet.")
                 .foregroundStyle(WatchMasterStyle.muted)
         }
         ForEach(groups, id: \.date) { group in
@@ -222,7 +222,7 @@ struct WatchSourceStatusCard: View {
     }
 
     static func summary(_ state: WorkoutSyncPayload) -> String {
-        if !state.configured { return "Hevy import is not configured." }
+        if !state.configured { return "Hevy isn't connected." }
         if let failure = state.failureCode { return failure.message }
         if state.failedCount > 0 { return "\(state.failedCount) imports need a server retry." }
         if state.queuedCount > 0 || state.processingCount > 0 {
@@ -244,7 +244,7 @@ private struct WatchRecentWorkouts: View {
         WatchWorkoutPanel(title: "RECENT WORKOUTS", seed: 3_724) {
             if history.workouts.isEmpty {
                 Text(history.isLoading ? "Loading workouts…"
-                     : history.errorMessage == nil ? "No imported workouts yet." : "Workouts could not be loaded.")
+                     : history.errorMessage == nil ? "No workouts yet." : "Workouts could not be loaded.")
                 if history.errorMessage == nil && !history.isLoading {
                     Text("Imported workouts and their XP will appear here.")
                         .foregroundStyle(WatchWorkoutStyle.muted)
