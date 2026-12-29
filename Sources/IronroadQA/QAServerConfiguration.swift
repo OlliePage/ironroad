@@ -210,6 +210,9 @@ public struct QAServerConfiguration: Sendable, Equatable {
     public let roadwardenEnabled: Bool
     /// Ingredient drops, mixing and drinking: off until asked for, as in production.
     public let mixingEnabled: Bool
+    /// What the shop stocks and charges, and whether it trades: shut until asked for, as in production.
+    public let shopRules: ShopRules
+    public let shopOpen: Bool
     /// Defaults on here as well: `ScoringVersion.current` carries activity
     /// rules, and `ServerComposition.build` refuses to boot when they are
     /// ahead of this flag.
@@ -255,6 +258,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
         liftingVisitorsEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
         mixingEnabled: Bool = false,
+        shopRules: ShopRules,
+        shopOpen: Bool,
         activityScoringEnabled: Bool = false,
         scoringVersion: ScoringVersion = .current,
         outfits: OutfitLadder? = nil,
@@ -290,6 +295,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.roadwardenEnabled = roadwardenEnabled
         self.mixingEnabled = mixingEnabled
+        self.shopRules = shopRules
+        self.shopOpen = shopOpen
         self.activityScoringEnabled = activityScoringEnabled
         self.scoringVersion = scoringVersion
         self.outfits = outfits
@@ -504,6 +511,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
             liftingVisitorsEnabled: base.liftingVisitorsEnabled,
             roadwardenEnabled: base.roadwardenEnabled,
             mixingEnabled: base.mixingEnabled,
+            shopRules: base.shopRules,
+            shopOpen: base.shopOpen,
             activityScoringEnabled: base.activityScoringEnabled,
             scoringVersion: base.scoringVersion,
             outfits: base.outfits,
