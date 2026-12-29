@@ -12865,6 +12865,22 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "pl-rehearsal-settings",
+      "area": "platform",
+      "title": "The way back from a release that only changes settings",
+      "status": "branch",
+      "size": "S",
+      "summary": "A release can change nothing but settings: the same server with something switched on. The rehearsal then called the way back untested, or tested it with the new settings, which undoes nothing. It now starts the server as it runs today, with the settings it has today, on the upgraded copy, and prints a command that puts both back.",
+      "depends": [
+        "pl-rehearsal-rollback"
+      ],
+      "evidence": [
+        "scripts/tests/test_snapshot_rehearsal_bootcheck.py"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-rehearsal-settings"
+    },
+    {
       "id": "pl-release-20-minutes",
       "area": "platform",
       "title": "A release takes 20 minutes at most",
