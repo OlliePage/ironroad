@@ -420,56 +420,83 @@ struct SQLiteFightStoreTests {
         #expect(try await store.bag(for: .owner).worn == worn.worn)
     }
 
-    @Test("The pile merges duplicate items across two open piles, summed")
-    func pileMergesAcrossOpenPiles() async throws {
+    /// Lost at level one, with the plays that lost it.
+    private static func fall(
+        _ store: SQLiteFightStore
+    ) async throws -> (result: FightResultPayload, plays: [FightPlay]) {
+        let ticket = try #require(try await store.openFresh(
+            speciesID: "reeve", levelsBySkill: uniform(1), seed: 8, at: submittedAt, for: .owner
+        ))
+        let played = try play(ticket)
+        let submission = try await store.submit(
+            fightID: ticket.fightID, plays: played.plays, fingerprint: try played.log.fingerprint(),
+            at: submittedAt, for: .owner
+        )
+        guard case .accepted(let result) = submission, result.outcome == .knockedOut else { throw NotLost() }
+        return (result, played.plays)
+    }
+
+    private struct NotLost: Error {}
+
+    private static func farm(_ store: SQLiteFightStore) async throws -> BagPayload {
+        try await farmPurse(store, above: CombatRules.default.keptItemsOnDeath,
+                            openedAt: submittedAt, submittedAt: submittedAt, for: .owner)
+    }
+
+    @Test("Falling again takes the pile left behind for good, even when nothing new falls")
+    func aSecondFallTakesTheFirstPile() async throws {
         let store = try Self.makeStore()
-        // Two knock-outs without recovering between, through real fights:
-        // two open piles that can share an item.
-        try await Self.farmPurse(
-            store, above: CombatRules.default.keptItemsOnDeath,
-            openedAt: Self.openedAt, submittedAt: Self.submittedAt, for: .owner
-        )
+        _ = try await Self.farm(store)
+        let first = try await Self.fall(store).result
+        try #require(!first.dropped.isEmpty)
+        #expect(first.lostForGood == nil)
 
-        let firstKO = try #require(try await store.openFresh(
-            speciesID: "reeve", levelsBySkill: Self.uniform(1), seed: 8,
-            at: Self.submittedAt, for: .owner
-        ))
-        let firstKOPlay = try Self.play(firstKO)
-        guard case .accepted(let firstResult) = try await store.submit(
-            fightID: firstKO.fightID, plays: firstKOPlay.plays,
-            fingerprint: try firstKOPlay.log.fingerprint(), at: Self.submittedAt, for: .owner
-        ) else { Issue.record("expected acceptance"); return }
-        try #require(!firstResult.dropped.isEmpty)
+        // Three things left, so all three are kept and nothing falls.
+        let second = try await Self.fall(store).result
+        #expect(second.dropped.isEmpty)
+        #expect(second.lostForGood == first.dropped)
+        #expect(try await store.pile(at: Self.submittedAt, for: .owner) == .empty)
 
-        try await Self.farmPurse(
-            store, above: CombatRules.default.keptItemsOnDeath,
-            openedAt: Self.submittedAt, submittedAt: Self.submittedAt, for: .owner
-        )
+        // Asked for before the second fall, and arriving after it.
+        #expect(try await store.recoverPile(at: Self.submittedAt, for: .owner) == .empty)
+        #expect(try await Set(store.bag(for: .owner).stacks) == Set(second.kept))
+    }
 
-        let secondKO = try #require(try await store.openFresh(
-            speciesID: "reeve", levelsBySkill: Self.uniform(1), seed: 8,
-            at: Self.submittedAt, for: .owner
-        ))
-        let secondKOPlay = try Self.play(secondKO)
-        guard case .accepted(let secondResult) = try await store.submit(
-            fightID: secondKO.fightID, plays: secondKOPlay.plays,
-            fingerprint: try secondKOPlay.log.fingerprint(), at: Self.submittedAt, for: .owner
-        ) else { Issue.record("expected acceptance"); return }
-        try #require(!secondResult.dropped.isEmpty)
+    @Test("There is one pile, the last, and whatever is sent twice or late, everything is in the bag, in the pile or gone")
+    func onePileAtATime() async throws {
+        let store = try Self.makeStore()
+        _ = try await Self.farm(store)
+        let first = try await Self.fall(store)
+        let carried = try await Self.farm(store)
+        let second = try await Self.fall(store)
+        try #require(!first.result.dropped.isEmpty && !second.result.dropped.isEmpty)
+        #expect(second.result.lostForGood == first.result.dropped)
 
-        _ = try #require(
-            Set(firstResult.dropped.map(\.itemID)).intersection(secondResult.dropped.map(\.itemID)).first,
-            "the two knock-outs should share a dropped item"
-        )
-
-        var expected: [ItemID: Int] = [:]
-        for stack in firstResult.dropped { expected[stack.itemID, default: 0] += stack.quantity }
-        for stack in secondResult.dropped { expected[stack.itemID, default: 0] += stack.quantity }
-
-        // No rot yet: both piles were dropped at Self.submittedAt.
         let pile = try await store.pile(at: Self.submittedAt, for: .owner)
-        #expect(Set(pile.remaining.map(\.itemID)).count == pile.remaining.count)
-        #expect(Dictionary(uniqueKeysWithValues: pile.remaining.map { ($0.itemID, $0.quantity) }) == expected)
+        #expect(pile.fightID == second.result.fightID)
+        #expect(pile.piles?.map(\.fightID) == [second.result.fightID])
+        #expect(pile.remaining == second.result.dropped)
+
+        // The first fight's plays arrive again: answered as before, and nothing moves.
+        for fall in [first, second, first] {
+            let again = try await store.submit(
+                fightID: fall.result.fightID, plays: fall.plays, fingerprint: fall.result.fingerprint,
+                at: Self.submittedAt, for: .owner
+            )
+            #expect(again == .accepted(fall.result))
+        }
+        #expect(try await store.pile(at: Self.submittedAt, for: .owner) == pile)
+        #expect(try await Set(store.bag(for: .owner).stacks) == Set(second.result.kept))
+
+        // Fetched, the bag is what it was before the second fall, and no more.
+        #expect(try await store.recoverPile(at: Self.submittedAt, for: .owner) == pile)
+        #expect(try await store.recoverPile(at: Self.submittedAt, for: .owner) == .empty)
+        #expect(try await Set(store.bag(for: .owner).stacks) == Set(carried.stacks))
+
+        // Fetched in time, it is not lost again by the next fall.
+        let third = try await Self.fall(store).result
+        #expect(third.lostForGood == nil)
+        #expect(third.dropped.map(\.quantity).reduce(0, +) == second.result.dropped.map(\.quantity).reduce(0, +))
     }
 
     @Test("At the Protect Item prayer level a knock-out keeps four items, with nothing lit")

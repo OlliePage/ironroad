@@ -73,7 +73,8 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             return self.state(
                 regionID: Self.currentRegionID, awards: awards, spends: spends,
                 standing: standing, bossDefeated: bossDefeated, recentGathers: recentGathers,
-                recentEncounters: try self.lastWalkEncounters(db, regionID: Self.currentRegionID, for: user)
+                recentEncounters: try self.lastWalkEncounters(db, regionID: Self.currentRegionID, for: user),
+                openFight: try fightOnTheRoad(db, for: user)
             )
         }
     }
@@ -107,6 +108,8 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             // walk priced from before one would cost more than its card said.
             // It gets the answer that makes the phone read again.
             guard fromLeg == nil || fromLeg == position else { return .wrongOrdinal }
+            // After those two, so that a walk already paid for is still told.
+            guard try fightOpenEncounter(db, for: user) == nil else { return .fightOpen }
             // Legs are indexed from 0, so the furthest reachable leg is legCount - 1.
             guard toLeg > position, toLeg < legCount else { return .invalidLeg }
 
@@ -159,7 +162,8 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         standing: Journey.Standing,
         bossDefeated: Bool?,
         recentGathers: [JourneyRecentGatherPayload]? = nil,
-        recentEncounters: [JourneyRecentEncounterPayload]? = nil
+        recentEncounters: [JourneyRecentEncounterPayload]? = nil,
+        openFight: JourneyOpenFightPayload? = nil
     ) -> JourneyStatePayload {
         let balance = Journey.balance(awards: awards, spends: spends)
         let spendable = constants.movePointsPerLeg > 0
@@ -173,7 +177,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             recentGathers: recentGathers,
             lastSpendOrdinal: spends.map(\.ordinal).max() ?? 0,
             movePointsPerLeg: constants.movePointsPerLeg,
-            bossDefeated: bossDefeated, recentEncounters: recentEncounters
+            bossDefeated: bossDefeated, recentEncounters: recentEncounters, openFight: openFight
         )
     }
 
@@ -395,19 +399,52 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         )
     }
 
-    /// What the latest walk met, rolled again from its own row, so a phone
-    /// whose spend answer was lost still meets it. Nil when it met nothing, or
-    /// walked another region.
+    /// What the latest walk met and has not fought, rolled again from its own
+    /// row, so a phone whose spend answer was lost still meets it. Fought once,
+    /// however it ended, it is gone, and a knock-out ends the walk. Nil when
+    /// there is none, or the walk was in another region.
     private func lastWalkEncounters(
         _ db: Database, regionID: String, for user: UserID
     ) throws -> [JourneyRecentEncounterPayload]? {
-        guard let walk = try journeyLastWalk(db, for: user), walk.regionID == regionID else { return nil }
-        let met = Journey.arrivals(from: walk.fromLeg, to: walk.toLeg).compactMap { leg in
+        guard let walk = try walkStillOn(db, for: user), walk.regionID == regionID else { return nil }
+        // One the server had to close itself was never fought out.
+        let fought = Set(try Int.fetchAll(
+            db,
+            sql: """
+                SELECT leg FROM fight
+                WHERE user_id = ? AND opened_at >= ? AND leg IS NOT NULL AND abandoned_at IS NULL
+                """,
+            arguments: [user.rawValue, walk.spentAt]
+        ))
+        let met = Journey.arrivals(from: walk.fromLeg, to: walk.toLeg).filter { !fought.contains($0) }.compactMap { leg in
             Journey.wildEncounter(regionID: regionID, leg: leg, ordinal: walk.ordinal, constants: constants).map {
                 JourneyRecentEncounterPayload(leg: leg, speciesID: $0.rawValue, spendOrdinal: walk.ordinal)
             }
         }
         return met.isEmpty ? nil : met
+    }
+
+    /// The latest walk, unless a knock-out since has taken the traveller off it.
+    private func walkStillOn(_ db: Database, for user: UserID) throws -> JourneyWalkRow? {
+        guard let walk = try journeyLastWalk(db, for: user),
+              try readKnockOuts(db, for: user).allSatisfy({ $0.occurredAt.timeIntervalSince1970 < walk.spentAt })
+        else { return nil }
+        return walk
+    }
+
+    /// Whether `speciesID` waits for the traveller on `leg` of the walk they
+    /// are on, or on any leg of it when none is named. A den and a boss wait
+    /// however often they are fought; what is met in the wild waits once.
+    /// `SQLiteFightStore.open` asks before it opens anything.
+    func waits(_ speciesID: SpeciesID, onLeg leg: Int?, _ db: Database, for user: UserID) throws -> Bool {
+        guard let walk = try walkStillOn(db, for: user) else { return false }
+        let crossed = Journey.arrivals(from: walk.fromLeg, to: walk.toLeg).filter { leg == nil || $0 == leg }
+        if crossed.contains(where: { constants.resident(regionID: walk.regionID, leg: $0) == speciesID }) {
+            return true
+        }
+        return try lastWalkEncounters(db, regionID: walk.regionID, for: user)?.contains {
+            crossed.contains($0.leg) && $0.speciesID == speciesID.rawValue
+        } ?? false
     }
 
     /// Every campfire rest, in every region: `Journey.standing` picks out the
@@ -578,6 +615,7 @@ struct JourneyWalkRow: Sendable, Equatable {
     let regionID: String
     let fromLeg: Int
     let toLeg: Int
+    let spentAt: Double
 }
 
 /// The player's latest walk, or their latest by `time` when one is given.
@@ -586,12 +624,15 @@ func journeyLastWalk(_ db: Database, by time: Double? = nil, for user: UserID) t
     try Row.fetchOne(
         db,
         sql: """
-            SELECT ordinal, region_id, from_leg, to_leg FROM journey_spend
+            SELECT ordinal, region_id, from_leg, to_leg, spent_at FROM journey_spend
             WHERE user_id = ? AND (? IS NULL OR spent_at <= ?)
             ORDER BY ordinal DESC LIMIT 1
             """,
         arguments: [user.rawValue, time, time]
     ).map {
-        JourneyWalkRow(ordinal: $0["ordinal"], regionID: $0["region_id"], fromLeg: $0["from_leg"], toLeg: $0["to_leg"])
+        JourneyWalkRow(
+            ordinal: $0["ordinal"], regionID: $0["region_id"], fromLeg: $0["from_leg"], toLeg: $0["to_leg"],
+            spentAt: $0["spent_at"]
+        )
     }
 }

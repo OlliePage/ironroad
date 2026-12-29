@@ -33,7 +33,7 @@ public struct SQLiteDecayDigestStore: DecayDigestStore {
             let forecast = try SkillDecayForecastPayload(generatedAt: now, forecastAt: forecastAt,
                 validUntil: now.addingTimeInterval(SkillDecayForecastPayload.freshnessSeconds), skills: skills).validated()
             return DecaySkillSnapshot(totals: Skill.allCases.compactMap { snapshots.current[$0] }, forecast: forecast, decayStartsAt: snapshots.decayStartsAt,
-                dropDates: try isPaused(at: now, in: db, for: user) ? [:] : snapshots.dropDates)
+                dropDates: try decayIsPaused(at: now, in: db, for: user) ? [:] : snapshots.dropDates)
         }
     }
 
@@ -205,7 +205,8 @@ private func readDecayedStanding(at dates: [Date], in db: Database, for user: Us
 }
 
 /// Whether a pause is holding every skill still at `now`, allowance included.
-private func isPaused(at now: Date, in db: Database, for user: UserID) throws -> Bool {
+/// It holds a dropped pile as well (`SQLiteFightStore`).
+func decayIsPaused(at now: Date, in db: Database, for user: UserID) throws -> Bool {
     let raw = try rawPauseIntervals(in: db, for: user)
     guard raw.contains(where: { $0.end == nil && $0.start <= now }) else { return false }
     let held = SkillDecay.effectiveIntervals(raw, rules: .default, now: now)

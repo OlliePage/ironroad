@@ -81,10 +81,10 @@ struct SQLiteBeatenBossTests {
         let lowlands = try await walk(to: 11, in: "lowlands", ordinal: 1, at: 0)
         #expect(lowlands.bossDefeated == false)
 
-        // Opened in the Lowlands and won after walking on: the Lowlands' boss.
+        // Opened in the Lowlands and won there: the Lowlands' boss.
         let ticket = try await openedTicket(at: 1)
-        #expect(try await walk(to: 12, in: "highlands", ordinal: 2, at: 2).bossDefeated == false)
-        _ = try await submit(try Self.play(ticket, to: .won), at: 3)
+        _ = try await submit(try Self.play(ticket, to: .won), at: 2)
+        #expect(try await walk(to: 12, in: "highlands", ordinal: 2, at: 3).bossDefeated == false)
         #expect(try await journey.state(for: .owner).bossDefeated == true)
         #expect(try await walk(to: 13, in: "highlands", ordinal: 3, at: 4).bossDefeated == false)
 

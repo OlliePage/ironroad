@@ -582,6 +582,8 @@ public enum JourneySpendResult: Sendable, Equatable {
     /// `toLeg` was not strictly ahead of the current position, or past the
     /// region's authored leg count.
     case invalidLeg
+    /// A fight is open, and the road is closed until it is won, lost or fled.
+    case fightOpen
 }
 
 /// The map's read model and its one genuinely new persisted state: an

@@ -2675,7 +2675,7 @@
       "title": "Death, the pile and the walk back",
       "status": "dark",
       "size": "M",
-      "summary": "Keep three items, four at the Protect Item prayer level, drop the rest at the stage, respawn at the last campfire, rot. The engine, the store and the routes are built, and the fight's last screen shows what was kept and what was left. The map shows where the pile lies, a walk stops at it, and it can be picked up once the traveller has come that far again (built with fi-wild-encounters, not yet compiled). The pile is still ordered by the old coin price until wd-move-point-economy prices items in Kinetics.",
+      "summary": "Keep the three dearest things, four at the Protect Item prayer level, worn or carried; the outfit falls with the rest (Ollie's rule of 29 December: no soft landings). Respawn at the last campfire; the pile rots, the dearest first; a second fall before it is fetched takes it for good, and the page says so before the fight. The engine, the store and the routes are built, and the fight's last screen shows what was kept and what was left. The map shows where the pile lies, a walk stops at it, and it can be picked up once the traveller has come that far again (all built with fi-wild-encounters, not yet compiled). The pile is still ordered by the old coin price until wd-move-point-economy prices items in Kinetics.",
       "depends": [
         "fi-core"
       ],
@@ -2777,7 +2777,7 @@
       "title": "Wild encounters",
       "status": "active",
       "size": "S",
-      "summary": "The per-leg roll off the spend-log entry that interrupts the walk with a lesser species of the biome, reproducible on replay; built: every leg walked rolls once, except the road to a den or a boss, on a walk's answer and again on the next read.",
+      "summary": "The per-leg roll off the spend-log entry that interrupts the walk with a lesser species of the biome, reproducible on replay; built: every leg walked rolls once, except the road to a den or a boss, on a walk's answer and again on the next read. A walk whose answer was lost, or that the app was closed in, still shows what it met; a fight left open is the first thing on the road and closes it until it is won, lost or fled; and only what the walk met can be fought.",
       "depends": [
         "fi-core",
         "wd-nodes"
@@ -13196,7 +13196,7 @@
       "title": "Lifting outfits, and gear counts for XP",
       "status": "live",
       "size": "L",
-      "summary": "The gear engine goes on by default (Ollie, 22 December: something built and switched off is forgotten). Four full lifting outfits become real items: Leather, Ironbound, Plate and Blackiron, each piece asking for a level in any lifting skill, with its XP bonus shown in the app and explained in the guide. Existing players start with nothing on (Ollie). Runs, rows and rides pay leg, back and core skills at the same quarter rate as sets, so they keep today's worth beside lifting. A lost fight never takes an outfit piece. Players feel it once this is merged and deployed, which comes after the December release. Before that it needs a build in Xcode. The cap on very long sets is in (pr-neglect-bonus-on). Ollie approved the six recoloured pictures on 22 December.",
+      "summary": "The gear engine goes on by default (Ollie, 22 December: something built and switched off is forgotten). Four full lifting outfits become real items: Leather, Ironbound, Plate and Blackiron, each piece asking for a level in any lifting skill, with its XP bonus shown in the app and explained in the guide. Existing players start with nothing on (Ollie). Runs, rows and rides pay leg, back and core skills at the same quarter rate as sets, so they keep today's worth beside lifting. A lost fight never took an outfit piece until 29 December 2026 (fi-death); fights are still closed. Players feel it once this is merged and deployed, which comes after the December release. Before that it needs a build in Xcode. The cap on very long sets is in (pr-neglect-bonus-on). Ollie approved the six recoloured pictures on 22 December.",
       "depends": [
         "it-progression-contracts",
         "it-catalogue"

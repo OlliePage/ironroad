@@ -116,7 +116,100 @@ struct SQLiteJourneyKnockOutTests {
             speciesID: "reeve", levelsBySkill: SQLiteFightStoreTests.uniform(1), seed: 8,
             at: Self.minute(4), for: .owner
         ) else { throw UnexpectedAnswer(answer: "the last fight did not open") }
-        #expect(try await world.journey.state(for: .owner) == atTheDen)
+        #expect(try await world.journey.state(for: .owner).position == atTheDen.position)
+    }
+
+    @Test("While a fight is open the road says so and nobody walks on; it opens again when the fight ends")
+    func anOpenFightClosesTheRoad() async throws {
+        let world = try await makeWorld()
+        try await walk(world, to: 8, ordinal: 1, at: Self.minute(1))
+        #expect(try await world.journey.state(for: .owner).openFight == nil)
+        guard case .opened(let ticket) = try await world.fights.open(
+            speciesID: "moor_bandit", onLeg: 7, levelsBySkill: SQLiteFightStoreTests.uniform(99), seed: 5,
+            at: Self.minute(2), for: .owner
+        ) else { throw UnexpectedAnswer(answer: "it did not open") }
+        let open = try await world.journey.state(for: .owner)
+        #expect(open.openFight == JourneyOpenFightPayload(speciesID: "moor_bandit", leg: 7))
+
+        func spend(ordinal: Int64) async throws -> JourneySpendResult {
+            try await world.journey.spend(
+                regionID: "lowlands", toLeg: 9, ordinal: ordinal, at: Self.minute(3), for: .owner)
+        }
+        #expect(try await spend(ordinal: 2) == .fightOpen)
+        #expect(try await spend(ordinal: 1) == .wrongOrdinal, "a walk already paid for is still told")
+        #expect(try await world.journey.state(for: .owner) == open)
+
+        let played = try SQLiteFightStoreTests.play(ticket)
+        guard case .accepted = try await world.fights.submit(
+            fightID: ticket.fightID, plays: played.plays, fingerprint: try played.log.fingerprint(),
+            at: Self.minute(4), for: .owner
+        ) else { throw UnexpectedAnswer(answer: "it was not taken") }
+        #expect(try await world.journey.state(for: .owner).openFight == nil)
+        try await walk(world, to: 9, ordinal: 2, at: Self.minute(5))
+    }
+
+    // MARK: Only what was met is fought
+
+    @Test("Only what waits on the walk can be fought, where it waits, and what is met in the wild only once")
+    func onlyWhatWasMetIsFought() async throws {
+        let world = try await makeWorld()
+        // The store the game runs on; `world.fights` plays whatever it is asked to.
+        let strict = SQLiteFightStore(
+            database: world.database, equipment: SQLiteEquipmentStore(database: world.database), opensOnlyWhatWasMet: true
+        )
+        func refuses(_ speciesID: SpeciesID, onLeg leg: Int?) async throws -> Bool {
+            try await strict.open(
+                speciesID: speciesID, onLeg: leg, levelsBySkill: SQLiteFightStoreTests.uniform(99), seed: 5,
+                at: Self.minute(9), for: .owner
+            ) == .notMet
+        }
+        #expect(try await refuses("moor_bandit", onLeg: nil), "nothing is met before the first walk")
+
+        // It meets a bandit on legs 1 and 7, and ends at the den.
+        try await walk(world, to: 8, ordinal: 1, at: Self.minute(1))
+        #expect(try await refuses("reeve", onLeg: 7))
+        #expect(try await refuses("reeve", onLeg: nil))
+        #expect(try await refuses("moor_bandit", onLeg: 5))
+        #expect(try await refuses("moor_bandit", onLeg: 9))
+        #expect(try await refuses("anvil", onLeg: 11), "the boss is further on")
+
+        _ = try await fight(world, onLeg: 7, level: 99, seed: 5, at: Self.minute(2), for: .owner)
+        #expect(try await refuses("moor_bandit", onLeg: 7), "it was fought")
+        #expect(try await world.journey.state(for: .owner).recentEncounters?.map(\.leg) == [1])
+
+        // A den's creature is there however often it is fought.
+        _ = try await fight(world, onLeg: 8, level: 99, seed: 5, at: Self.minute(3), for: .owner)
+        guard case .opened(let ticket) = try await strict.open(
+            speciesID: "moor_bandit", onLeg: 8, levelsBySkill: SQLiteFightStoreTests.uniform(99), seed: 5,
+            at: Self.minute(4), for: .owner
+        ) else { throw UnexpectedAnswer(answer: "the den was empty") }
+        // Still open, it is handed back whatever is asked for.
+        #expect(try await strict.open(
+            speciesID: "reeve", onLeg: 7, levelsBySkill: SQLiteFightStoreTests.uniform(99), seed: 6,
+            at: Self.minute(5), for: .owner
+        ) == .encounterOpen(ticket))
+    }
+
+    @Test("Knocked out, the traveller has nothing left to fight until they walk again")
+    func nothingIsMetAfterAKnockOut() async throws {
+        let world = try await makeWorld()
+        try await walk(world, to: 8, ordinal: 1, at: Self.minute(1))
+        try await knockOut(world, at: Self.minute(2))
+        #expect(try await world.journey.state(for: .owner).recentEncounters == nil)
+        let strict = SQLiteFightStore(
+            database: world.database, equipment: SQLiteEquipmentStore(database: world.database), opensOnlyWhatWasMet: true
+        )
+        for leg in [1, 8, nil] as [Int?] {
+            #expect(try await strict.open(
+                speciesID: "moor_bandit", onLeg: leg, levelsBySkill: SQLiteFightStoreTests.uniform(99), seed: 5,
+                at: Self.minute(3), for: .owner
+            ) == .notMet)
+        }
+        try await walk(world, to: 8, ordinal: 2, at: Self.minute(4))
+        guard case .opened = try await strict.open(
+            speciesID: "moor_bandit", onLeg: 8, levelsBySkill: SQLiteFightStoreTests.uniform(99), seed: 5,
+            at: Self.minute(5), for: .owner
+        ) else { throw UnexpectedAnswer(answer: "the den was empty") }
     }
 
     // MARK: What the walk back costs and pays
@@ -264,8 +357,8 @@ struct SQLiteJourneyKnockOutTests {
         #expect(try await world.fights.pile(at: Self.minute(3), for: .owner).piles?.map(\.leg) == [recorded])
     }
 
-    @Test("Picking up takes the pile that has been reached and leaves the one ahead")
-    func onlyTheReachedPileIsPickedUp() async throws {
+    @Test("Falling again on the way back takes the pile still ahead for good, and only the new one is picked up")
+    func fallingAgainTakesThePileAhead() async throws {
         let world = try await makeWorld()
         func fillTheBag() async throws {
             try await SQLiteFightStoreTests.farmPurse(
@@ -280,6 +373,7 @@ struct SQLiteJourneyKnockOutTests {
         try await walk(world, to: 6, ordinal: 2, at: Self.minute(3))
         let near = try await knockOut(world, onLeg: 4, at: Self.minute(4))
         try #require(!far.dropped.isEmpty && !near.dropped.isEmpty)
+        #expect(near.lostForGood == far.dropped)
 
         try await walk(world, to: 4, ordinal: 3, at: Self.minute(5))
         let before = try await bag(world)
@@ -288,10 +382,40 @@ struct SQLiteJourneyKnockOutTests {
         var expected = before
         for stack in near.dropped { expected[stack.itemID.rawValue, default: 0] += stack.quantity }
         #expect(try await bag(world) == expected)
-        #expect(try await world.fights.pile(at: Self.minute(6), for: .owner).piles?.map(\.fightID) == [far.fightID])
-        // Sent again after a lost answer, it takes nothing twice.
-        #expect(try await world.fights.recoverPile(at: Self.minute(6), for: .owner) == .empty)
+
+        // Neither the end of the road nor a second request brings the first back.
+        try await walk(world, to: 8, ordinal: 4, at: Self.minute(7))
+        #expect(try await world.fights.pile(at: Self.minute(8), for: .owner) == .empty)
+        #expect(try await world.fights.recoverPile(at: Self.minute(8), for: .owner) == .empty)
         #expect(try await bag(world) == expected)
+    }
+
+    @Test("The pause that holds the skills holds the pile too, and rot goes on where it was when the pause ends")
+    func thePauseHoldsThePile() async throws {
+        let world = try await makeWorld()
+        try await SQLiteFightStoreTests.farmPurse(
+            world.fights, above: CombatRules.default.keptItemsOnDeath,
+            openedAt: Self.minute(0), submittedAt: Self.minute(0), for: .owner
+        )
+        let fell = Self.minute(2)
+        let fall = try await knockOut(world, at: fell)
+        let units = fall.dropped.map(\.quantity).reduce(0, +)
+        let interval = TimeInterval(CombatRules.default.pileRotIntervalDays) * 86_400
+        let pauses = SQLiteDecayPauseStore(database: world.database)
+        func pile(_ days: TimeInterval) async throws -> FallenPilePayload? {
+            try await world.fights.pile(at: fell.addingTimeInterval(days), for: .owner).piles?.first
+        }
+
+        _ = try await pauses.start(at: fell, for: .owner)
+        let held = try #require(try await pile(interval * 2))
+        #expect(held.items == fall.dropped && held.isHeld == true)
+        #expect(held.nextLossAt == fell.addingTimeInterval(interval * 3))
+        _ = try await pauses.end(at: fell.addingTimeInterval(interval * 2), for: .owner)
+
+        let still = try #require(try await pile(interval * 3 - 1))
+        #expect(still.items == fall.dropped && still.isHeld == nil)
+        let left = try await pile(interval * 3)?.items.map(\.quantity).reduce(0, +) ?? 0
+        #expect(left == units - 1)
     }
 
     /// The road only runs forward, so a pile behind the campfire the traveller
