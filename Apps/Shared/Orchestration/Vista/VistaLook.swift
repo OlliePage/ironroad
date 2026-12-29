@@ -100,7 +100,10 @@ struct VistaCost: Sendable, Equatable {
 
     /// A tile is one mesh of land and at most one of water. Growth is one draw
     /// for each of its models, however many of it there are; a thing is its own.
-    static func of(things: [WorldThing], tiles: [WorldGroundTile], register: VistaMeshRegister) -> VistaCost {
+    /// With a `load`, what has no model yet counts as the stand-in for it.
+    static func of(
+        things: [WorldThing], tiles: [WorldGroundTile], register: VistaMeshRegister, load: VistaLoad? = nil
+    ) -> VistaCost {
         var cost = VistaCost()
         let (corner, index) = (MemoryLayout<VistaMeshData.Vertex>.stride, MemoryLayout<UInt32>.stride)
         func add(_ mesh: VistaMeshData) {
@@ -114,17 +117,38 @@ struct VistaCost: Sendable, Equatable {
         }
         let block = VistaMeshData.block(halfWidth: 1, height: 1, colour: WorldTint(0, 0, 0)).triangles
         for thing in things {
-            let entry = register.entry(for: register.asset(for: thing))
-            cost.triangles += entry?.triangles ?? block
+            let asset = register.asset(for: thing)
+            let entry = register.entry(for: asset)
+            cost.triangles += entry?.triangles ?? load?.triangles(for: asset, plain: block) ?? block
             cost.draws += entry?.materials ?? 1
         }
         let growth = Dictionary(grouping: tiles.flatMap(\.scatter), by: \.asset)
         for (asset, places) in growth {
             let entry = register.entry(for: asset)
-            cost.triangles += (entry?.triangles ?? block) * places.count
+            cost.triangles += (entry?.triangles ?? load?.triangles(for: asset, plain: block) ?? block) * places.count
             cost.draws += entry?.materials ?? 1
             cost.meshBytes += places.count * MemoryLayout<SIMD16<Float>>.stride
         }
         return cost
+    }
+}
+
+/// How heavy to make the stand-in for a model nobody has made yet, so that a
+/// phone can be tried with the art it will one day carry. Players never see it.
+struct VistaLoad: Sendable, Equatable {
+    /// 0 is a plain block, 1 the most triangles a model of the kind may have.
+    let share: Double
+
+    func triangles(for asset: String, plain: Int) -> Int {
+        guard let most = VistaMeshRegister.triangleLimit(asset: asset), most > plain else { return plain }
+        return plain + Int((Double(most - plain) * share).rounded(.down))
+    }
+
+    /// As much as a scene may have in all, or every model at its own limit if
+    /// that is less. `plain` and `full` are the scene with blocks and with those.
+    static func filling(plain: VistaCost, full: VistaCost, limit: VistaCost = .limit) -> VistaLoad {
+        guard full.triangles > plain.triangles else { return VistaLoad(share: 1) }
+        let part = Double(limit.triangles - plain.triangles) / Double(full.triangles - plain.triangles)
+        return VistaLoad(share: min(1, max(0, part)))
     }
 }

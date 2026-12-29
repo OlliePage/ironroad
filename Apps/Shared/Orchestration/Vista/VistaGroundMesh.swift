@@ -112,6 +112,32 @@ extension VistaMeshData {
         face(round.map { point($0.0, $0.1, top: true) })
         return mesh
     }
+
+    /// The same shape in more pieces, every one halved before any is halved again.
+    func cut(into wanted: Int) -> VistaMeshData {
+        guard triangles > 0 else { return self }
+        var mesh = self
+        var (next, whole) = (0, triangles)
+        while mesh.triangles < wanted {
+            let at = next * 3
+            let corners = (0..<3).map { mesh.indices[at + $0] }
+            func length(_ side: Int) -> Float {
+                let way = mesh.vertices[Int(corners[(side + 1) % 3])].position - mesh.vertices[Int(corners[side])].position
+                return (way * way).sum()
+            }
+            let side = (0..<3).max { length($0) < length($1) } ?? 0
+            let (a, b, c) = (corners[side], corners[(side + 1) % 3], corners[(side + 2) % 3])
+            var middle = mesh.vertices[Int(a)]
+            middle.position = (middle.position + mesh.vertices[Int(b)].position) / 2
+            let made = UInt32(mesh.vertices.count)
+            mesh.vertices.append(middle)
+            mesh.indices.replaceSubrange(at..<(at + 3), with: [a, made, c])
+            mesh.indices += [made, b, c]
+            next += 1
+            if next == whole { (next, whole) = (0, mesh.triangles) }
+        }
+        return mesh
+    }
 }
 
 extension WorldGroundTile {

@@ -29,7 +29,8 @@ struct VistaView: View {
 
     init(
         region: WorldRegion, music: WorldMusicMix, stop: Int, purse: VistaPurse?, stops: VistaStops, dress: TravellerDress,
-        isActive: Bool, onTapRoad: @escaping (Int?) -> Void, onOpen: @escaping (@escaping @MainActor (Int) -> Bool) -> Void
+        isActive: Bool, stage: VistaStage? = nil, onTapRoad: @escaping (Int?) -> Void,
+        onOpen: @escaping (@escaping @MainActor (Int) -> Bool) -> Void
     ) {
         self.region = region
         self.music = music
@@ -40,7 +41,7 @@ struct VistaView: View {
         self.isActive = isActive
         self.onTapRoad = onTapRoad
         self.onOpen = onOpen
-        _stage = State(initialValue: VistaStage(stop: stop, clock: VistaReview.clock))
+        _stage = State(initialValue: stage ?? VistaStage(stop: stop, clock: VistaReview.clock))
     }
 
     @State private var frames: EventSubscription?
