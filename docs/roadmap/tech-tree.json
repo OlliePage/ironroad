@@ -8136,16 +8136,18 @@
       "id": "pl-refused-sign-in-words",
       "area": "platform",
       "title": "A device that isn't signed in says so, and stops saying it once it is",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The shared keys have gone, but a refused device still said to check its access key, and the Energy message stayed after signing in. Every refusal now says to sign in with Apple, and the message goes with the first read that works.",
-      "session": "claude/cranky-lichterman-b4f89f — TestFlight, 29 December 2026: correct the wording and clear the message",
       "releaseExemption": "A mend Ollie asked for on 29 December 2026; the game's release does not wait for it.",
       "depends": [
         "pl-sign-in-every-device"
       ],
-      "evidence": [],
-      "updated": "2026-12-29"
+      "evidence": [
+        "app/tests/iOS/PhoneEnergyOnTwoDevicesTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/cranky-lichterman-b4f89f"
     },
     {
       "id": "pl-device-updater-watch-delivery",
