@@ -26,6 +26,8 @@ final class PhoneBagStore: ObservableObject {
     /// What the server says the worn outfit multiplies lifting XP by; nil when
     /// it does not count outfits, so no screen promises a boost nobody pays.
     var liftingXPMultiplier: Double? { snapshot?.liftingXPMultiplier }
+    /// The same for the worn Prayer and Endurance gear.
+    var skillGear: [SkillGearBoost]? { snapshot?.skillGear }
     /// Drinks the server says no workout has used yet, for this account only.
     var waitingDrinks: [ItemID] { snapshot?.waitingDrinks ?? [] }
     @Published private(set) var isLoading = false
