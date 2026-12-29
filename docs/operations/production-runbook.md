@@ -495,7 +495,8 @@ First see that the newest label in `app/sources/Shared/releases.json` on `master
 the app takes its own version from it ("One version number" in `AGENTS.md`).
 
 Start both halves together, in two terminals on the Mac, from the same up-to-date
-`master`. Give the rehearsal the new server's number: without a name it takes up any older one that was left
+`master`. While anybody but Ollie has an account, the second one is his to run: for an
+assistant it refuses ("Who may run it" in section 3). Give the rehearsal the new server's number: without a name it takes up any older one that was left
 unfinished, and stops:
 
 ```sh
@@ -1194,11 +1195,22 @@ Local database copies contain private workout history. Keep them only on
 encrypted storage with mode `0600`; never upload a plaintext copy to a ticket,
 chat, source control or generic cloud drive.
 
+### Who may run it: Ollie, while a friend has an account
+
+The download holds every player's records, and AI assistants may not have those
+(decision D9). A friend joined on 29 December 2026, so Ollie runs the rehearsal
+himself, in a terminal of his own. For an assistant, `restore`, `fetch`, `rehearse`,
+`bootcheck` and `all` stop with "An AI assistant may not do this step", before anything
+is made. They also stop when the number of accounts cannot be read. An assistant does
+not work round that, and does not open a copy that is there already. It may still run
+`inventory`, `snapshot`, `stop`, `freshsnapshot`, `predeploy`, `status` and `report`:
+none of them reads the data.
+
 ### The same without a copy on the Mac (not in use yet)
 
-`scripts/rehearse_on_fly.py` does this rehearsal on Fly and brings back counts,
-yes or no, and never the data. It has been tested on made-up data only. Do not
-release with it until Ollie has said so: see
+`tools/scripts/rehearse_on_fly.py` does this rehearsal on Fly and brings back counts,
+yes or no, and never the data, so an assistant may run it. It has been tested on
+made-up data only. Do not release with it until Ollie has said so: see
 [2026-12-29-rehearsal-without-a-copy.md](2026-12-29-rehearsal-without-a-copy.md).
 
 ### When a server crashes in the boot check ("Signal 4")

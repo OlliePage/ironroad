@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A rehearsal that copies nobody's data to a Mac.
 
-The same rehearsal as scripts/snapshot_rehearsal.py, which is still the one a
+The same rehearsal as tools/scripts/snapshot_rehearsal.py, which is still the one a
 release uses: Ollie decides when this takes its place. There, the live database
 is copied to the Mac that releases, and agents work on it. Here it stays on Fly.
 A Machine with no services gets a volume made from the snapshot, starts the new
@@ -14,14 +14,15 @@ Its receipts have a folder of their own and hold nothing private. It needs no
 Docker. What each step proves, and what is not tried yet, is in
 docs/operations/2026-12-29-rehearsal-without-a-copy.md.
 
-    python3 scripts/rehearse_on_fly.py all            # every rehearsal step, in order
-    python3 scripts/rehearse_on_fly.py status         # what has been done
-    python3 scripts/rehearse_on_fly.py <step>         # inventory | snapshot | restore |
-                                                      # bootcheck | stop | report
-    python3 scripts/rehearse_on_fly.py predeploy      # before AND after `fly deploy`
-    python3 scripts/rehearse_on_fly.py freshsnapshot  # a new snapshot just before deploy
+    python3 tools/scripts/rehearse_on_fly.py all            # every rehearsal step, in order
+    python3 tools/scripts/rehearse_on_fly.py status         # what has been done
+    python3 tools/scripts/rehearse_on_fly.py <step>         # inventory | snapshot | restore |
+                                                            # bootcheck | stop | report
+    python3 tools/scripts/rehearse_on_fly.py predeploy      # before AND after `fly deploy`
+    python3 tools/scripts/rehearse_on_fly.py freshsnapshot  # a new snapshot just before deploy
 """
 
+import base64
 import datetime
 import importlib.util
 import json
@@ -54,14 +55,25 @@ OLD_BASE, OLD_VERIFY, OLD_PREFLIGHT, OLD_WAY_BACK, OLD_ARGUMENTS = (
     old.way_back,
     old.parse_arguments,
 )
-INSIDE = "/room/scripts/rehearsal_room/inside.py"
+INSIDE = "/room/tools/scripts/rehearsal_room/inside.py"
 GUIDE = "docs/operations/2026-12-29-rehearsal-without-a-copy.md"
-ROOM_FILE = "scripts/rehearsal_room/Dockerfile"
+ROOM_FILE = "tools/scripts/rehearsal_room/Dockerfile"
 # Two servers started four times take about five minutes. Each is given up on
 # inside long before this.
 ANSWER_LIMIT_SECONDS = 5_400
 # As long after a release as the privacy policy allows a copy made by hand.
 KEEP_DAYS = 30
+
+
+class Instead:
+    """The receipt with something else in a place or two, for the old functions
+    that read it there. Nothing of it is saved."""
+
+    def __init__(self, state, **values):
+        self.state, self.values = state, values
+
+    def __getitem__(self, key):
+        return self.values[key] if key in self.values else self.state[key]
 
 
 # ---------------------------------------------------------------- the two images
@@ -98,7 +110,8 @@ def build_images(state, options, head):
                 old.build_release_image(state, options, head, log=log)
         digest = digest_in(path.read_text(), state["release_image_tag_ref"])
         state.update(release_image_digest_ref=by_digest(digest), release_image_platform="linux/amd64")
-    wanted = [head, state["release_image_digest_ref"], state["image_digest_ref"]]
+    back = settings_of_today(state, head)
+    wanted = [head, state["release_image_digest_ref"], state["image_digest_ref"], back]
     if state["room_made_from"] == wanted and state["room_image_digest_ref"]:
         return
     tag = f"room-{head[:12]}-{state['label']}"
@@ -116,10 +129,15 @@ def build_images(state, options, head):
     path = new_log(state, "room-image")
     state.update(production_before_build=before, room_image_digest_ref=None, room_image_tag_ref=tag_ref)
     values = {"COMMIT": head, "RELEASE": wanted[1], "TODAY": wanted[2]}
+    if back:
+        # From the repository, so nothing private; in base64 because it holds quotes.
+        settings = json.dumps(old.server_settings(back), sort_keys=True)
+        values |= {"SETTINGS_COMMIT": back, "SETTINGS": base64.b64encode(settings.encode()).decode()}
     try:
         with open(path, "a") as log:
             old.run(
-                [old.FLY, "deploy", "--build-only", "--push", "--remote-only", "--dockerfile", ROOM_FILE]
+                [old.FLY, "deploy", "--config", old.FLY_TOML, "--build-only", "--push", "--remote-only"]
+                + ["--dockerfile", ROOM_FILE, "--ignorefile", old.FLY_TOML.replace("fly.toml", "Dockerfile.dockerignore")]
                 + [part for name, value in values.items() for part in ("--build-arg", f"{name}={value}")]
                 + ["--image-label", tag, "-a", old.APP],
                 cwd=old.ROOT,
@@ -139,6 +157,13 @@ def build_images(state, options, head):
                 f"and `fly status -a {old.APP}`, then follow section 7 of the production runbook."
             )
     state.update(room_image_digest_ref=by_digest(digest_in(path.read_text(), tag_ref)), room_made_from=wanted)
+
+
+def settings_of_today(state, head):
+    """For a release that changes only settings, the commit whose settings today's
+    server is to start with in the room, because going back puts those back. As
+    the old script decides it, which reads the commit from a rehearsal that passed."""
+    return old.settings_to_go_back_to(Instead(state, rehearsal_source=head))
 
 
 def new_log(state, name):
@@ -161,19 +186,9 @@ class EarlyImages(old.EarlyImageBuild):
 # -------------------------------------------------------- the volume and the room
 
 
-class RoomsImage:
-    """The receipt, for the old check of the rehearsal Machine: here the image it
-    must run is the room's and not the live server's."""
-
-    def __init__(self, state):
-        self.state = state
-
-    def __getitem__(self, key):
-        return self.state["room_image_digest_ref" if key == "image_digest_ref" else key]
-
-
 def verify_room(state, machines, serving):
-    return OLD_VERIFY(RoomsImage(state), machines, serving)
+    """The old check, but the image it must run is the room's and not the live server's."""
+    return OLD_VERIFY(Instead(state, image_digest_ref=state["room_image_digest_ref"]), machines, serving)
 
 
 def restore(state, options):
@@ -313,6 +328,11 @@ def in_words(answer):
             lines.append(f"  {who}: it ended with {boot['exit_code']}")
         if "exercises" in boot:
             lines.append("  {}: exercises in the database  {} before, {} after".format(who, *boot["exercises"]))
+        logs = boot.get("xp_logs", {})
+        for key, what in {"not_compared": "accounts whose two XP logs were not compared", "differ": "skills whose two XP logs differ"}.items():
+            if logs.get(key):
+                named = f": {', '.join(logs['skills'])}" if key == "differ" and logs["skills"] else ""
+                lines.append(f"  {who}: {logs[key]} {what}{named}")
         for table in boot.get("changed", []):
             lines.append(f"  {who}: {table['table']}: " + changed_table(table))
         ledger = boot.get("ledger")
@@ -392,7 +412,7 @@ def bootcheck(state, options):
     """Every check of the old boot check, in the room. This Mac only waits."""
     old.refuse_after_production_change(state)
     if options.skip_bootcheck or options.local_build:
-        raise old.RehearsalError("--skip-bootcheck and --local-build belong to scripts/snapshot_rehearsal.py.")
+        raise old.RehearsalError("--skip-bootcheck and --local-build belong to tools/scripts/snapshot_rehearsal.py.")
     state.require("rehearsal_volume")
     head, _, _ = old.check_git_tree()
     previous = state["bootcheck"] or {}
@@ -430,7 +450,7 @@ def bootcheck(state, options):
         record.update(status="failed", finished_at=old.now())
         state.update(bootcheck=record)
         raise old.RehearsalError(f"The rehearsal in the room broke off ({answer.get('fault')}); it proves nothing. Do not deploy.")
-    made_from = [answer.get("commit"), by_digest(answer.get("release")), by_digest(answer.get("today"))]
+    made_from = [answer.get("commit"), by_digest(answer.get("release")), by_digest(answer.get("today")), answer.get("settings")]
     if made_from != state["room_made_from"]:
         raise old.RehearsalError("The room rehearsed other images than this release's; do not deploy.")
     state.update(**receipt(state, record, answer, number, head))
@@ -458,14 +478,20 @@ def receipt(state, record, answer, number, head):
     }
     if way:
         failed = [check for check, ok in way.get("boot", {}).get("checks", {}).items() if not ok]
+        known = ", with these settings" if state["settings_commit"] else ", and which commit its settings are from is not known"
         boot["previous_image"] = {
             "status": way["status"],
             "release_version": state["release_version"],
             "image": state["image_digest_ref"],
-            "reason": "production already runs this exact image"
+            "reason": "production already runs this exact image" + known
             if way["status"] == "same image"
             else f"on the upgraded copy its image fails {', '.join(failed)}",
         }
+        if answer.get("settings"):
+            # The command to go back names this file, as the old way's does.
+            path = state.directory / f"settings-{number}.toml"
+            old.private_file(path, old.committed_settings(answer["settings"]))
+            boot["previous_image"] |= {"settings_commit": answer["settings"], "settings_file": str(path)}
     if "routines" in answer:
         boot["routines"] = answer["routines"] | {"at": old.now()}
     pending = answer.get("pending", [])
@@ -574,7 +600,7 @@ def base():
 
 
 def command(state, step, *extra):
-    return shlex.join(["python3", "scripts/rehearse_on_fly.py", step, "--label", state["label"], *extra])
+    return shlex.join(["python3", "tools/scripts/rehearse_on_fly.py", step, "--label", state["label"], *extra])
 
 
 def preflight(state, options, docker=True):
@@ -584,7 +610,7 @@ def preflight(state, options, docker=True):
 def parse_arguments(argv):
     parser, options = OLD_ARGUMENTS(argv)
     if options.local_build or options.skip_bootcheck or options.build_work_root:
-        parser.error("--local-build, --build-work-root and --skip-bootcheck belong to scripts/snapshot_rehearsal.py")
+        parser.error("--local-build, --build-work-root and --skip-bootcheck belong to tools/scripts/snapshot_rehearsal.py")
     return parser, options
 
 
@@ -604,12 +630,14 @@ EXCHANGED = {
     "preflight": preflight,
     "command": command,
     "parse_arguments": parse_arguments,
+    # Nothing is copied here, so there is nothing to keep from an assistant.
+    "refuse_a_copy_to_an_assistant": lambda state: None,
     # Without Docker here, no copy of the image can be found and pushed again.
     "local_copy_of_release_image": lambda state: False,
 }
 for _name, _part in EXCHANGED.items():
     if not hasattr(old, _name):
-        raise SystemExit(f"scripts/snapshot_rehearsal.py no longer has `{_name}`, which this script exchanges.")
+        raise SystemExit(f"tools/scripts/snapshot_rehearsal.py no longer has `{_name}`, which this script exchanges.")
     setattr(old, _name, _part)
 
 

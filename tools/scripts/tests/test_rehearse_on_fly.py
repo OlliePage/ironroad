@@ -4,11 +4,13 @@ The stand-in keeps Machines, volumes and releases, and what it runs "in the room
 is the real `inside.py` on a made-up database. Nothing here reaches Fly.
 """
 
+import base64
 from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -23,6 +25,7 @@ import rehearse_on_fly as on_fly
 
 old = on_fly.old
 HEAD = "c" * 40
+LIVE = "0" * 12
 ROOM = "sha256:" + "d" * 64
 TAG = "registry.fly.io/ironroad:"
 
@@ -36,7 +39,8 @@ class Fly:
         self.version, self.serving, self.release_ref = 57, rooms.TODAY, TAG + "deployment-old"
         self.volumes = [{"id": "vol_live", "name": "ironroad_data", "attached_machine_id": "serving1", "snapshot_retention": 14}]
         self.machines, self.snapshots = [], []
-        self.settings = {key: str(value) for key, value in tomllib.loads((old.ROOT / "fly.toml").read_text())["env"].items()}
+        self.settings = {key: str(value) for key, value in tomllib.loads((old.ROOT / old.FLY_TOML).read_text())["env"].items()}
+        self.todays_toml, self.server_changed = None, False
         self.while_building = lambda label: None
         self.says = None  # instead of what the room says
         self.deaf = 0
@@ -66,7 +70,14 @@ class Fly:
         if words[0] == "rev-parse":
             return 0, self.head
         if words[0] == "show":
-            return 0, (old.ROOT / words[1].split(":")[1]).read_text()
+            commit, path = words[1].split(":")
+            text = (old.ROOT / path).read_text()
+            # The live server's own commit, when a test gives it other settings.
+            return 0, self.todays_toml if commit == LIVE and path == old.FLY_TOML and self.todays_toml else text
+        if words[0] == "cat-file":
+            return 0, ""
+        if words[0] == "diff":
+            return int(self.server_changed), ""
         assert words[0] in ("status", "fetch", "merge-base"), words
         return 0, ""
 
@@ -78,7 +89,7 @@ class Fly:
             live = {
                 "id": "serving1",
                 "state": "started",
-                "image_ref": {"digest": self.serving, "tag": "deployment-old"},
+                "image_ref": {"digest": self.serving, "tag": self.release_ref.removeprefix(TAG)},
                 "config": {"mounts": [{"volume": "vol_live"}], "env": self.settings, "guest": {"cpus": 1, "memory_mb": 512}},
                 "checks": [{"name": "health", "status": "passing"}],
             }
@@ -97,15 +108,19 @@ class Fly:
             return ("volume" in self.lost), ""
         if words == ["deploy", "--help"]:
             return 0, "--only-machines"
-        if words[:2] == ["deploy", "--build-only"]:
+        if words[0] == "deploy" and "--build-only" in words:
+            assert option("--config") == old.FLY_TOML, words
             label = option("--image-label")
             self.while_building(label)
             digest = rooms.RELEASE
             if label.startswith("room-"):
                 digest = ROOM
                 built = dict(words[at + 1].split("=", 1) for at, word in enumerate(words) if word == "--build-arg")
-                self.case.room.made_from.write_text(json.dumps(
-                    {"commit": built["COMMIT"], "release": built["RELEASE"].split("@")[1], "today": built["TODAY"].split("@")[1]}))
+                made = {"commit": built["COMMIT"], "release": built["RELEASE"].split("@")[1], "today": built["TODAY"].split("@")[1]}
+                if built.get("SETTINGS_COMMIT"):
+                    made["settings"] = built["SETTINGS_COMMIT"]
+                self.case.room.made_from.write_text(json.dumps(made))
+                self.case.room.todays_settings.write_bytes(base64.b64decode(built.get("SETTINGS", "")))
             return 0, f"#9 exporting layers\n#9 pushing manifest for {TAG}{label}@{digest} 0.9s done\n"
         if words[:2] == ["machine", "run"]:
             assert words[2].startswith(TAG + "room-") and words[3:5] == ["sleep", "infinity"], words
@@ -199,18 +214,48 @@ class AWholeRelease(OnFly):
         before = len(self.fly.ran("ssh", "console"))
         self.assertEqual(self.do("all"), 0, self.said)
         self.assertEqual([len(self.fly.ran(*words)) for words in
-                          (("volumes", "create"), ("machine", "run"), ("deploy", "--build-only"), ("ssh", "console"))], [1, 1, 2, before])
+                          (("volumes", "create"), ("machine", "run"), ("deploy", "--config"), ("ssh", "console"))], [1, 1, 2, before])
         self.assertEqual(self.do("status"), 0)
         self.assertRegex(self.said, r"bootcheck +passed")
 
         # The old checks around the deploy read this receipt as their own.
         self.assertEqual(self.do("freshsnapshot", "--preapprove-rehearsal"), 0, self.said)
         self.assertEqual(self.do("predeploy"), 0, self.said)
-        self.assertIn(f"fly deploy -a ironroad --image {TAG}rehearsed-cccccccccccc --only-machines serving1", self.said)
+        self.assertIn(f"fly deploy -a ironroad --image {TAG}rehearsed-cccccccccccc --config game/deploy/fly.toml --only-machines serving1", self.said)
         self.fly.version, self.fly.serving, self.fly.release_ref = 58, rooms.RELEASE, TAG + "rehearsed-cccccccccccc"
         self.assertEqual(self.do("predeploy"), 0, self.said)
         self.assertIn("Post-deploy check passed", self.said)
         self.assertIn(f"--image {TAG}deployment-old", self.said)
+
+    def test_a_release_that_only_changes_settings_goes_back_with_todays(self):
+        """The same server with something switched on: once built as the image that
+        runs already, and once as another, because a test had changed."""
+        now = (old.ROOT / old.FLY_TOML).read_text()
+        self.fly.todays_toml = now.replace('IRONROAD_BONUS_WEEKENDS = "true"', 'IRONROAD_BONUS_WEEKENDS = "false"')
+        self.assertNotEqual(self.fly.todays_toml, now)
+        self.fly.settings["IRONROAD_BONUS_WEEKENDS"] = "false"
+        self.fly.release_ref = TAG + "rehearsed-" + LIVE
+        for number, serving in enumerate((rooms.RELEASE, rooms.TODAY)):
+            with self.subTest(serving=serving):
+                label = f"set{number}"
+                shutil.rmtree(self.room.work, ignore_errors=True)
+                self.fly.machines, self.fly.volumes[1:], self.fly.serving = [], [], serving
+                self.assertEqual(self.do("all", "--preapprove-rehearsal", label=label), 0, self.said)
+                self.assertIn("is PROVEN", self.said)
+                self.assertIn(f"its own settings, those of commit {LIVE}", self.said)
+                saw = json.loads((self.folder / "today/saw.json").read_text())
+                self.assertEqual(saw["IRONROAD_BONUS_WEEKENDS"], "false")
+                previous = json.loads((self.base / label / "state.json").read_text())["bootcheck"]["previous_image"]
+                self.assertIn(f"--config {shlex.quote(previous['settings_file'])}", self.said)
+                self.assertEqual(Path(previous["settings_file"]).read_text(), self.fly.todays_toml)
+
+    def test_a_release_that_changes_the_server_too_goes_back_with_its_settings(self):
+        self.fly.todays_toml = (old.ROOT / old.FLY_TOML).read_text().replace('IRONROAD_BONUS_WEEKENDS = "true"', 'IRONROAD_BONUS_WEEKENDS = "false"')
+        self.fly.settings["IRONROAD_BONUS_WEEKENDS"], self.fly.server_changed = "false", True
+        self.fly.release_ref = TAG + "rehearsed-" + LIVE
+        self.assertEqual(self.rehearsed(), 0, self.said)
+        self.assertIn("this release's settings", self.said)
+        self.assertEqual(json.loads((self.folder / "today/saw.json").read_text())["IRONROAD_BONUS_WEEKENDS"], "true")
 
     def test_it_asks_before_everything_it_makes(self):
         for asked, answers in enumerate((["no"], ["yes", "no"], ["yes", "yes", "no"], ["yes"] * 3 + ["no"], ["yes"] * 4 + ["no"])):
@@ -243,7 +288,7 @@ class WhenItFails(OnFly):
         self.fly.head = "e" * 40
         self.assertEqual(self.do("bootcheck", "--preapprove-rehearsal"), 1)
         self.assertIn("start a new one with --label <new name>", self.said)
-        self.assertEqual(len(self.fly.ran("deploy", "--build-only")), 2)
+        self.assertEqual(len(self.fly.ran("deploy", "--config")), 2)
 
     def test_a_way_back_that_does_not_work_is_said_and_stops_nothing(self):
         self.does("today", migrations=rooms.MIGRATIONS[:-1], exits=78)

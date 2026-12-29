@@ -9100,7 +9100,7 @@
       "id": "pl-rehearsal-no-copy",
       "area": "platform",
       "title": "A release rehearsal that copies nobody's data to a Mac",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "The rehearsal before a server release runs on Fly, on a volume made from the snapshot. Only counts and yes or no come back. Built beside the old way, which stays until Ollie changes over.",
       "depends": [
@@ -9111,7 +9111,8 @@
         "docs/operations/2026-12-29-rehearsal-without-a-copy.md"
       ],
       "updated": "2026-12-29",
-      "branch": "claude/pl-rehearsal-no-copy"
+      "branch": "claude/pl-rehearsal-no-copy",
+      "session": "claude/pl-rehearsal-no-copy — finishing it: joins master, the way back from a settings-only release, and the ordinary rehearsal refuses to download a copy for an assistant"
     },
     {
       "id": "pl-release-0925",

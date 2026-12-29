@@ -21,6 +21,7 @@ BOOT_CHECKS = (
     "foreign_keys_ok",
     "ledger_matches_rehearsal",
     "protected_tables_unchanged",
+    "xp_logs_agree",
 )
 STAGES = (
     "copy",
@@ -46,7 +47,7 @@ class Refused(Exception):
 def vocabulary(root):
     """Every word that Ironroad's code can lend to an answer. Read from the same
     commit on both sides, so the room cannot bring in a word of its own."""
-    files = sorted((Path(root) / "Sources").rglob("*.swift"))
+    files = sorted((Path(root) / "game/sources").rglob("*.swift"))
     texts = [path.read_text(encoding="utf-8") for path in files]
     code = "\n".join(texts)
     said = re.findall(r'logger\s*\.\s*(?:notice|warning|error|critical|info)\(\s*"((?:[^"\\\n]|\\.)*)"', code)
@@ -190,6 +191,8 @@ BOOT = parts(
     # Migrations the database should have and has not, or has and should not.
     ledger=parts(missing=several(word("migrations")), extra=several(word("migrations")), unknown=count, order=yes_or_no),
     changed=several(CHANGE),
+    # Each account's two XP logs, set side by side by the server itself.
+    xp_logs=parts(differ=count, not_compared=count, skills=several(word("names"))),
     log=LOG,
 )
 
@@ -206,6 +209,8 @@ ANSWER = parts(
     commit=COMMIT,
     release=DIGEST,
     today=DIGEST,
+    # The commit whose settings today's server had in the room, if not this one's.
+    settings=like(r"[0-9a-f]{12}"),
     status=one_of("running", "passed", "failed", "broken"),
     stage=one_of(*STAGES),
     # What stopped it, when it was the rehearsal itself and not a server.

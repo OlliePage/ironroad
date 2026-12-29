@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The rehearsal itself, on the machine on Fly that holds the restored volume.
 
-It does what `rehearse` and `bootcheck` in scripts/snapshot_rehearsal.py do on a
+It does what `rehearse` and `bootcheck` in tools/scripts/snapshot_rehearsal.py do on a
 Mac, with their own functions: the new server upgrades a copy of the snapshot,
 starts a second time, and today's server starts on the result. Docker is not
 here, so each server image is unpacked beside this program and starts with its
@@ -30,7 +30,7 @@ import sys
 import time
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parents[1] / "tools/qa")]
+sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parents[1] / "qa")]
 
 import facts
 import snapshot_rehearsal as old
@@ -53,6 +53,8 @@ class Room:
     source = Path("/data")
     work = Path("/work")
     made_from = Path("/room/made-from.json")
+    # What today's server is set to, when the release changes only settings.
+    todays_settings = Path("/room/todays-settings.json")
     itself = (sys.executable, str(Path(__file__).resolve()))
     user = 10001
     pause = 1.0
@@ -192,6 +194,21 @@ def orphans(database, words):
     ]
 
 
+def xp_logs(database, checked, words):
+    """What old.xp_checks finds: whose two XP logs the server found to differ since
+    the check with that number. Here only how many, and in which skills."""
+    with contextlib.closing(sqlite3.connect(database)) as db:
+        differ = [skill for (skill,) in db.execute(
+            "SELECT skill FROM xp_check WHERE id > ? AND ABS(phone_xp - books_xp) > 1 ORDER BY id", (checked,))]
+        missing = db.execute(
+            "SELECT COUNT(*) FROM account WHERE closed_at IS NULL "
+            "AND user_id NOT IN (SELECT user_id FROM xp_check WHERE id > ?)", (checked,)).fetchone()[0]
+        any_at_all = db.execute("SELECT COUNT(*) FROM xp_check WHERE id > ?", (checked,)).fetchone()[0]
+    if not differ and not missing and any_at_all:
+        return {}
+    return {"differ": len(differ), "not_compared": missing, "skills": sorted(set(differ) & words["names"])}
+
+
 def read_log(text, names, words):
     """A server's log, in Ironroad's own words. A message with a value in it is
     only counted. Of an error: which it was, and where in the code."""
@@ -261,8 +278,8 @@ def boot(room, image, name, data, plan, own=None):
     before = room.work / f"{name}.before.sqlite"
     copy_database(database, before)
     fingerprints, words = plan["fingerprints"], plan["words"]
-    read_exercises = getattr(old, "exercise_rows", None)
-    exercises = read_exercises(database) if read_exercises else None
+    exercises = old.exercise_rows(database)
+    checked_before = old.xp_checks(database) if plan["compares_xp"] else None
     began = time.monotonic()
     with open(log_path, "wb") as log:
         process = room.start(image, data, plan["settings"], ["./ironroad-server"], log)
@@ -293,6 +310,8 @@ def boot(room, image, name, data, plan, own=None):
         started = watch(plan["limit"], old.LISTENING)
         if started == "said" and plan["questions"]:
             routines = room.ask(process, plan["settings"], plan["questions"])
+        if started == "said" and plan["compares_xp"]:
+            watch(plan["compare_limit"], old.COMPARED)
         if started in ("said", "out of time") and process.poll() is None:
             process.send_signal(signal.SIGTERM)
             watch(plan["stop_limit"])
@@ -317,8 +336,8 @@ def boot(room, image, name, data, plan, own=None):
                     was, now = (float(value[table].split(":")[1]) for value in (fingerprints, after))
                     changed[-1]["xp"] = "the same" if was == now else "higher" if now > was else "lower"
         if exercises is not None:
-            faults = old.exercise_faults(exercises, read_exercises(database), own or {})
-            told["exercises"] = [len(exercises), len(read_exercises(database) or {})]
+            faults = old.exercise_faults(exercises, old.exercise_rows(database), own or {})
+            told["exercises"] = [len(exercises), len(old.exercise_rows(database) or {})]
             if faults:
                 changed.append({"table": old.EXERCISES, "exercises": faults})
         if whole and not met:
@@ -338,6 +357,11 @@ def boot(room, image, name, data, plan, own=None):
         }
     if changed:
         told["changed"] = changed
+    if plan["compares_xp"]:
+        # A database without the server's migrations has no such log to read.
+        found = xp_logs(database, checked_before, words) if applied == plan["ledger"] else {}
+        if found:
+            told["xp_logs"] = found
     told["checks"] = {
         "listened": old.LISTENING in text and started != "out of time",
         "exit_code_0": code == 0,
@@ -347,6 +371,8 @@ def boot(room, image, name, data, plan, own=None):
         "ledger_matches_rehearsal": applied == plan["ledger"],
         "protected_tables_unchanged": read and not changed,
     }
+    if plan["compares_xp"]:
+        told["checks"]["xp_logs_agree"] = not found
     log = read_log(text, names, words)
     if log:
         told["log"] = log
@@ -377,6 +403,21 @@ def shut_in(room, image, data, settings):
     }
 
 
+def read_settings(path):
+    return dict(line.split("=", 1) for line in path.read_text().splitlines())
+
+
+@contextlib.contextmanager
+def exchanged(module, **parts):
+    """The old script with another part or two, for as long as this lasts."""
+    kept = {name: getattr(module, name) for name in parts}
+    vars(module).update(parts)
+    try:
+        yield
+    finally:
+        vars(module).update(kept)
+
+
 def rehearse(room, run, compare_routines, tell):
     """Every check of the old way, in its order. `tell` writes how far it is."""
     work, words = room.work, tell.words
@@ -395,7 +436,7 @@ def rehearse(room, run, compare_routines, tell):
         # that a server closed tidily for reading alone.
         with contextlib.closing(sqlite3.connect(raw / DATABASE)) as held:
             held.execute("SELECT COUNT(*) FROM sqlite_schema").fetchone()
-            old.run([old.ROOT / "scripts/verify-sqlite-backup.sh", raw / DATABASE, base], timeout=900)
+            old.run([old.ROOT / "tools/scripts/verify-sqlite-backup.sh", raw / DATABASE, base], timeout=900)
     except (old.CommandFailed, sqlite3.DatabaseError) as error:
         if isinstance(error, sqlite3.OperationalError) or (
             # 65 is the script's own word for a copy that is not sound.
@@ -409,9 +450,17 @@ def rehearse(room, run, compare_routines, tell):
         copied["tables"] = db.execute("SELECT COUNT(*) FROM sqlite_schema WHERE type = 'table'").fetchone()[0]
     tell(copy=copied | {"integrity_ok": True, "foreign_keys_ok": True}, stage="room")
 
-    old.boot_environment(work / "boot.env")
-    settings = dict(line.split("=", 1) for line in (work / "boot.env").read_text().splitlines())
-    registered = old.registered_migrations((old.ROOT / "Sources/IronroadPersistence/Database.swift").read_text())
+    old.boot_environment(work / "boot.env", database=base)
+    settings = read_settings(work / "boot.env")
+    todays = settings
+    if tell.answer.get("settings"):
+        # A release that changes only settings is undone by putting today's back.
+        kept, here = json.loads(room.todays_settings.read_text()), old.server_settings
+        with exchanged(old, server_settings=lambda commit=None: dict(kept) if commit else here()):
+            old.boot_environment(work / "today.env", tell.answer["settings"], keys_from=work / "boot.env")
+        # The port is the room's own, and not one of the settings.
+        todays = read_settings(work / "today.env") | {"PORT": settings["PORT"]}
+    registered = old.registered_migrations((old.ROOT / "game/sources/IronroadPersistence/Database.swift").read_text())
     nothing = work / "nothing"
     nothing.mkdir()
     shut = shut_in(room, "release", nothing, settings)
@@ -446,7 +495,9 @@ def rehearse(room, run, compare_routines, tell):
         "ledger": wanted,
         "words": words,
         "questions": old.routine_questions() if compare_routines else None,
+        "compares_xp": old.XP_HISTORY in wanted,
         "limit": 900,
+        "compare_limit": 300,
         "stop_limit": 120,
     } | getattr(room, "limits", {})
     pending = [old.pending_outcome_count(data / DATABASE)]
@@ -454,7 +505,7 @@ def rehearse(room, run, compare_routines, tell):
         rows={table: int(value.split(":")[0]) for table, value in plan["fingerprints"].items() if value != "absent"},
         pending=pending,
     )
-    own = old.own_exercises() if hasattr(old, "own_exercises") else None
+    own = old.own_exercises()
     boots, new_routines = [], None
     for number in (1, 2):
         tell(stage=f"boot {number}")
@@ -470,7 +521,9 @@ def rehearse(room, run, compare_routines, tell):
     tell(stage="today's server on the result")
     made_from = tell.answer
     back_routines = None
-    if made_from["today"] == made_from["release"]:
+    # Today's server knows nothing of a log it may be older than.
+    plan |= {"settings": todays, "compares_xp": False}
+    if made_from["today"] == made_from["release"] and not made_from.get("settings"):
         tell(way_back={"status": "same image"})
     else:
         previous = work / "previous"

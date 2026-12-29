@@ -31,12 +31,13 @@ RELEASE, TODAY = "sha256:" + "a" * 64, "sha256:" + "b" * 64
 # What must never be seen outside the room, as a player might have it.
 PRIVATE = ["rowan", "Rowan Ash", "Heavy Tuesday", "81.4", "wk-7781", "Granny's lunge", "4242"]
 MIGRATIONS = inside.old.registered_migrations(
-    (inside.old.ROOT / "Sources/IronroadPersistence/Database.swift").read_text()
+    (inside.old.ROOT / "game/sources/IronroadPersistence/Database.swift").read_text()
 )
 
 # A server that does to its database what `does.json` beside it says.
 SERVER = '''
 import json, os, signal, sqlite3, sys, time
+CHECKS = [["owner", "chest", 12.5, 12.5], ["rowan", "legs", 4242, 4242]]
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 does = json.loads((Path(__file__).parent / "does.json").read_text())
@@ -45,6 +46,9 @@ if "--print-migrations" in sys.argv:
     sys.exit(0)
 (Path(__file__).parent / "saw.json").write_text(json.dumps(dict(os.environ)))
 db = sqlite3.connect(os.environ["DATABASE_PATH"])
+if "v121-xp-history" in does["migrations"]:
+    db.execute("CREATE TABLE IF NOT EXISTS xp_check (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, skill TEXT, phone_xp REAL, books_xp REAL)")
+    db.executemany("INSERT INTO xp_check (user_id, skill, phone_xp, books_xp) VALUES (?, ?, ?, ?)", does.get("checks", CHECKS))
 for name in does["migrations"]:
     db.execute("INSERT OR IGNORE INTO grdb_migrations VALUES (?)", (name,))
 db.commit()
@@ -74,6 +78,7 @@ def stop(*_):
 signal.signal(signal.SIGTERM, stop)
 if does.get("listens", True):
     print("2026-12-29T02:00:01+0000 info ironroad: [server] Server started and listening on 0.0.0.0:8080", flush=True)
+    print("2026-12-29T02:00:02+0000 info ironroad: [server] Compared the XP logs", flush=True)
 server.serve_forever()
 '''
 
@@ -88,12 +93,13 @@ class PlainRoom(inside.Room):
     """A room without walls: the server is a program of this Mac."""
 
     pause = 0.02
-    limits = {"limit": 15, "stop_limit": 5}
+    limits = {"limit": 15, "compare_limit": 5, "stop_limit": 5}
 
     def __init__(self, folder):
         self.folder = Path(folder)
         self.source, self.work = self.folder / "volume", self.folder / "work"
         self.made_from = self.folder / "made-from.json"
+        self.todays_settings = self.folder / "todays-settings.json"
         self.itself = (sys.executable, str(self.folder / "itself.py"))
         self.routes, self.adds = "Iface\tDestination\n", {}
 
@@ -139,8 +145,8 @@ class RoomCase(unittest.TestCase):
         self.does("today", migrations=MIGRATIONS[:-1])
         real = inside.old.boot_environment
 
-        def with_a_free_port(path):
-            names = real(path)
+        def with_a_free_port(path, *words, **more):
+            names = real(path, *words, **more)
             path.write_text(path.read_text().replace("PORT=8080\n", f"PORT={free_port()}\n"))
             return names
 
@@ -155,6 +161,8 @@ class RoomCase(unittest.TestCase):
                 CREATE TABLE workout_log (user_id TEXT, workout_id TEXT, title TEXT, kilograms REAL, deleted_at REAL,
                                           PRIMARY KEY (user_id, workout_id));
                 INSERT INTO workout_log VALUES ('owner', 'one', 'Push', 80, NULL), ('rowan', 'wk-7781', 'Heavy Tuesday', 81.4, NULL);
+                CREATE TABLE account (user_id TEXT PRIMARY KEY, closed_at REAL);
+                INSERT INTO account VALUES ('owner', NULL), ('rowan', NULL), ('gone', 5);
                 CREATE TABLE xp_event (id INTEGER PRIMARY KEY, user_id TEXT, xp DOUBLE NOT NULL);
                 INSERT INTO xp_event VALUES (1, 'owner', 12.5), (2, 'rowan', 4242);
                 CREATE TABLE game_event (id TEXT PRIMARY KEY, user_id TEXT);
@@ -182,8 +190,8 @@ class RoomCase(unittest.TestCase):
             import test_rehearsal_room as tests
             room = tests.PlainRoom({str(self.folder)!r})
             real = tests.inside.old.boot_environment
-            def with_a_free_port(path):
-                names = real(path)
+            def with_a_free_port(path, *words, **more):
+                names = real(path, *words, **more)
                 path.write_text(path.read_text().replace("PORT=8080\\n", f"PORT={{tests.free_port()}}\\n"))
                 return names
             tests.inside.old.boot_environment = with_a_free_port
@@ -200,9 +208,8 @@ class RoomCase(unittest.TestCase):
 
     @staticmethod
     def own_list():
-        """A new server adds Ironroad's own exercises, which the old script looks
-        for once #716 has reached master."""
-        own = getattr(inside.old, "own_exercises", dict)()
+        """A new server adds Ironroad's own exercises, which the old script looks for."""
+        own = inside.old.own_exercises()
         return "".join(
             f"INSERT OR IGNORE INTO exercise_template (id, {', '.join(row)}) VALUES ({key}, {', '.join(row.values())});"
             for key, row in own.items())
@@ -292,6 +299,28 @@ class WhatIsProven(RoomCase):
         self.assertEqual((answer["status"], answer["stage"]), ("failed", "copy"))
         self.assertEqual((answer["copy"]["integrity_ok"], answer["copy"]["foreign_keys_ok"]), (False, False))
 
+    def test_a_release_that_only_changes_settings_is_undone_with_todays(self):
+        """Today's server gets the settings it has today, the new one the release's,
+        and both the same made-up keys: the copy belongs to those."""
+        for today in (TODAY, RELEASE):
+            with self.subTest(today=today):
+                shutil.rmtree(self.room.work, ignore_errors=True)
+                self.room.made_from.write_text(json.dumps(
+                    {"commit": "c" * 40, "release": RELEASE, "today": today, "settings": "0" * 12}))
+                self.room.todays_settings.write_text(json.dumps(
+                    inside.old.server_settings() | {"IRONROAD_BONUS_WEEKENDS": "as today", "IRONROAD_SIGN_IN": "friends"}))
+                answer = self.rehearse(compare_routines=True)
+                self.assertEqual((answer["status"], answer["way_back"]["status"]), ("passed", "passed"))
+                new, back = (json.loads((self.folder / image / "saw.json").read_text()) for image in ("release", "today"))
+                self.assertEqual((new["IRONROAD_BONUS_WEEKENDS"], back["IRONROAD_BONUS_WEEKENDS"]), ("true", "as today"))
+                self.assertEqual((back["PUSH_ENABLED"], back["IRONROAD_SIGN_IN"]), ("false", "owner"))
+                for key in (*inside.old.PRACTICE_KEYS, "BODY_MASS_KG"):
+                    self.assertEqual(new[key], back[key], key)
+
+    def test_one_image_with_the_same_settings_has_nothing_to_go_back_to(self):
+        self.room.made_from.write_text(json.dumps({"commit": "c" * 40, "release": RELEASE, "today": RELEASE}))
+        self.assertEqual(self.rehearse()["way_back"], {"status": "same image"})
+
     def test_todays_server_failing_on_the_result_is_said_and_stops_nothing(self):
         self.does("today", migrations=MIGRATIONS[:-1], exits=78)
         answer = self.rehearse()
@@ -312,6 +341,15 @@ class WhatIsSaidOfAFault(RoomCase):
         self.assertEqual((log["before"], log["after"], log["new"], log["changed"]), (2, 3, 1, 1))
         self.assertEqual(log["columns"]["kilograms"], {"changed": 1, "emptied": 0, "filled": 0, "higher": 0, "lower": 1})
         self.assertEqual(log["columns"]["title"]["emptied"], 1)
+
+    def test_two_xp_logs_that_differ_or_were_not_compared_stop_it_without_a_name_or_a_sum(self):
+        self.does("release", migrations=MIGRATIONS, checks=[["owner", "chest", 12.5, 12.5], ["rowan", "legs", 4242, 4141]])
+        boot = self.failed(self.rehearse(), "xp_logs_agree")
+        self.assertEqual(boot["xp_logs"], {"differ": 1, "not_compared": 0, "skills": ["legs"]})
+        shutil.rmtree(self.room.work)
+        self.does("release", migrations=MIGRATIONS, checks=[["owner", "chest", 12.5, 12.5]])
+        boot = self.failed(self.rehearse(), "xp_logs_agree")
+        self.assertEqual(boot["xp_logs"], {"differ": 0, "not_compared": 1, "skills": []})
 
     def test_a_change_only_the_second_start_makes_is_found_there(self):
         self.does("release", migrations=MIGRATIONS, sql=[
@@ -481,7 +519,7 @@ class TheRoomItself(unittest.TestCase):
         self.assertEqual(options["env"], {"PATH": inside.PATH_IN_IMAGE, "HOME": "/nonexistent", "HEVY_API_KEY": "made up"})
         script = (SCRIPTS / "rehearsal_room/enter.sh").read_text()
         self.assertRegex(script, r'exec chroot --userspec=10001:10001 "\$root"')
-        image = (inside.old.ROOT / "Dockerfile").read_text()
+        image = (inside.old.ROOT / "game/deploy/Dockerfile").read_text()
         self.assertIn("USER 10001:10001", image)
         self.assertIn("WORKDIR /app", image)
         subprocess.run(["bash", "-n", SCRIPTS / "rehearsal_room/enter.sh"], check=True)
@@ -496,12 +534,12 @@ class TheRoomItself(unittest.TestCase):
             for name in copied:
                 target = Path(folder) / name
                 target.parent.mkdir(parents=True, exist_ok=True)
-                if name == "Sources":
+                if name == "game/sources":
                     target.symlink_to(inside.old.ROOT / name)
                 else:
                     (shutil.copytree if (inside.old.ROOT / name).is_dir() else shutil.copy)(inside.old.ROOT / name, target)
-            asked = "import inside; print(len(inside.facts.vocabulary(inside.old.ROOT)['migrations']), len(inside.old.server_settings()), len(inside.old.re.findall('xp_award', (inside.old.ROOT / 'scripts/rehearse-sqlite-migrations.sh').read_text())))"
-            said = subprocess.run([sys.executable, "-B", "-c", asked], cwd=Path(folder) / "scripts/rehearsal_room", capture_output=True, text=True)
+            asked = "import inside; print(len(inside.facts.vocabulary(inside.old.ROOT)['migrations']), len(inside.old.server_settings()), len(inside.old.re.findall('xp_award', (inside.old.ROOT / 'tools/scripts/rehearse-sqlite-migrations.sh').read_text())))"
+            said = subprocess.run([sys.executable, "-B", "-c", asked], cwd=Path(folder) / "tools/scripts/rehearsal_room", capture_output=True, text=True)
             self.assertEqual(said.returncode, 0, said.stderr)
             self.assertTrue(all(int(number) for number in said.stdout.split()), said.stdout)
 
