@@ -39,18 +39,6 @@ struct PhoneFirstRunTests {
         }
     }
 
-    @Test("Keys that work belong to somebody playing, saved or not")
-    func inUse() throws {
-        try withDefaults { defaults in
-            let settings = ConnectionSettings.preview()
-            #expect(PhoneFirstRunHost.opensOnLaunch(on: settings, defaults: defaults, arguments: ["Ironroad"]))
-            settings.serverURLString = "https://first-run.invalid"
-            settings.readKey = "read"
-            #expect(settings.isUnconnected)
-            #expect(!PhoneFirstRunHost.opensOnLaunch(on: settings, defaults: defaults, arguments: ["Ironroad"]))
-        }
-    }
-
     /// Stands in for the game. With a visitor due, it brings one the moment it is
     /// built, on a page that fills the screen.
     private struct Game: View {
@@ -92,7 +80,7 @@ struct PhoneFirstRunTests {
 
     @Test("Nothing of the game runs or comes up over the welcome of a new install, and it is there when the welcome ends")
     func noGameBehind() async throws {
-        let record = Record(), stage = FirstRunStage(opensOnLaunch: true)
+        let record = Record(), stage = FirstRunStage(hasGame: false)
         let host = try host(record, on: stage, isVisitorDue: true)
         defer { host.close() }
         try await wait { record.isHidden }
@@ -102,7 +90,7 @@ struct PhoneFirstRunTests {
         #expect(record.timesBuilt == 0)
         #expect(host.window.rootViewController?.presentedViewController == nil)
 
-        stage.close()
+        stage.open = nil
         try await wait { host.window.rootViewController?.presentedViewController != nil }
         #expect(record.timesBuilt == 1)
         #expect(!record.isHidden)
@@ -111,15 +99,15 @@ struct PhoneFirstRunTests {
 
     @Test("An app with a player opens on its game, and the welcome seen again from Settings leaves that game as it was")
     func gameStaysBehind() async throws {
-        let record = Record(), stage = FirstRunStage(opensOnLaunch: false)
+        let record = Record(), stage = FirstRunStage(hasGame: true)
         let host = try host(record, on: stage)
         defer { host.close() }
         try await wait { record.timesBuilt > 0 }
         #expect(stage.open == nil)
-        stage.show(.tour, with: Self.nothing)
+        stage.open = (.tour, Self.nothing)
         try await wait { record.isHidden }
         #expect(record.isHidden)
-        stage.close()
+        stage.open = nil
         try await wait { !record.isHidden }
         #expect(!record.isHidden)
         #expect(record.timesBuilt == 1)

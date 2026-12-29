@@ -13365,7 +13365,7 @@
       "status": "active",
       "size": "S",
       "summary": "A new iPhone or iPad opens on the welcome and signs in with Apple in it. One that has ever been connected never sees it, not even when its saved connection cannot be read. Somebody the server will not let in is told so and taken to Settings, Connection, with the setup code open. Whoever has a setup code can go straight there. The game is not built until the welcome ends, so nothing of it runs or comes up behind it. A journey opens the app as a new install does, with nothing told to it.",
-      "session": "claude/sh-first-run-on — It compiles. Its journey failed once: the game stood behind the welcome. Mended and handed in again",
+      "session": "claude/sh-first-run-on — It compiles. Its journey failed once, because the game stood behind the welcome. Mended and handed in again",
       "depends": [
         "sh-welcome-frames",
         "sh-first-run-policy",

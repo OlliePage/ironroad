@@ -26,22 +26,20 @@ extension EnvironmentValues {
 /// What of the first run is on show, and whether there is a game behind it yet.
 @MainActor
 final class FirstRunStage: ObservableObject {
-    /// With the services it began with: made afresh whenever the game behind
-    /// redraws, they would lose a sign-in half way through.
-    @Published private(set) var open: (showing: PhoneFirstRunHost.Showing, services: FirstRunServices)?
-    /// An app that opens on the welcome has none until it ends. A game that is
-    /// only out of sight is at work as soon as the player is let in, and its
-    /// visitor, result or diary would come up over the pages still to go:
-    /// a full-screen page is not hidden with what opened it.
-    @Published private(set) var hasGame: Bool
+    @Published var open: (showing: PhoneFirstRunHost.Showing, services: FirstRunServices)? {
+        didSet { if open == nil { hasGame = true } }
+    }
+    /// Nil until it is first asked.
+    private(set) var hasGame: Bool?
 
-    init(opensOnLaunch: Bool) { hasGame = !opensOnLaunch }
+    init(hasGame: Bool? = nil) { self.hasGame = hasGame }
 
-    func show(_ showing: PhoneFirstRunHost.Showing, with services: FirstRunServices) { open = (showing, services) }
-
-    func close() {
-        hasGame = true
-        open = nil
+    /// Settled once, as the app opens and before there could be a game.
+    func buildsGame(unless opensOnLaunch: @autoclosure () -> Bool) -> Bool {
+        if let hasGame { return hasGame }
+        let isThere = !opensOnLaunch()
+        hasGame = isThere
+        return isThere
     }
 }
 
@@ -58,70 +56,55 @@ struct PhoneFirstRunHost: ViewModifier {
     /// Opens Settings › Connection at the setup code, for somebody who has one or
     /// whom the server will not let in, with what it said, if anything.
     let openConnection: (ServerWorld, String?) -> Void
-    @StateObject private var stage: FirstRunStage
-    private var showing: Showing? { stage.open?.showing }
-
-    /// Whether to open on the welcome is settled here, once, before the game could be built.
-    init(settings: ConnectionSettings, services: @escaping (ServerWorld?) -> FirstRunServices, hidesGame: Binding<Bool>,
-         openConnection: @escaping (ServerWorld, String?) -> Void, stage: FirstRunStage? = nil) {
-        self.settings = settings
-        self.services = services
-        _hidesGame = hidesGame
-        self.openConnection = openConnection
-        _stage = StateObject(wrappedValue: stage ?? FirstRunStage(opensOnLaunch: Self.opensOnLaunch(
-            on: settings, defaults: .standard, arguments: ProcessInfo.processInfo.arguments)))
+    /// What is on show, with the services it began with: made afresh whenever
+    /// the game behind redraws, they would lose a sign-in half way through.
+    private var open: (showing: Showing, services: FirstRunServices)? {
+        get { stage.open }
+        nonmutating set { stage.open = newValue }
     }
+    @StateObject var stage = FirstRunStage()
+    private var showing: Showing? { open?.showing }
 
-    private func show(_ showing: Showing) { stage.show(showing, with: services(showing.world)) }
+    private func show(_ showing: Showing) { open = (showing, services(showing.world)) }
 
     func body(content: Content) -> some View {
-        ZStack {
-            IronroadStyle.background.ignoresSafeArea()
-            if stage.hasGame {
-                content
-                    // Opened again from Settings, the welcome only covers the
-                    // game, which is as it was afterwards.
-                    .opacity(showing == nil ? 1 : 0)
-                    .allowsHitTesting(showing == nil)
-                    // Whole at once, and the welcome fades away from over it.
-                    .transition(.identity)
-            }
-        }
-        .environment(\.openWelcome, { show(.tour) })
-        .environment(\.joinAsNewPlayer, { show(.joining($0)) })
-        .overlay {
-            if let (showing, services) = stage.open {
-                PhoneFirstRunScreen(startingAt: Self.start(waitingWords: showing == .tour ? nil : services.waitingWords()),
-                                    isTourOnly: showing == .tour, services: services) { ending, problem in
-                    // Also for whoever goes to Connection: with a setup code
-                    // to fetch, the next launch must not start the welcome again.
-                    // Nor for somebody new who signed in on the way.
-                    if showing != .tour { Self.markCompleted(.standard) }
-                    stage.close()
-                    if ending == .connection, let world = showing.world { openConnection(world, problem) }
+        game(content)
+            .background(IronroadStyle.background.ignoresSafeArea())
+            .environment(\.openWelcome, { show(.tour) })
+            .environment(\.joinAsNewPlayer, { show(.joining($0)) })
+            .overlay {
+                if let (showing, services) = open {
+                    PhoneFirstRunScreen(startingAt: Self.start(waitingWords: showing == .tour ? nil : services.waitingWords()),
+                                        isTourOnly: showing == .tour, services: services) { ending, problem in
+                        // Also for whoever goes to Connection: with a setup code
+                        // to fetch, the next launch must not start the welcome again.
+                        // Nor for somebody new who signed in on the way.
+                        if showing != .tour { Self.markCompleted(.standard) }
+                        open = nil
+                        if ending == .connection, let world = showing.world { openConnection(world, problem) }
+                    }
+                    .transition(.opacity)
                 }
-                .transition(.opacity)
             }
-        }
-        .animation(.easeOut(duration: 0.25), value: showing)
-        .onChange(of: showing) { _, now in hidesGame = now != nil }
-        // Somebody else has just signed in, from Settings.
-        .onChange(of: settings.configurationVersion) {
-            guard stage.open == nil, settings.isSignedIn,
-                  Self.opensOnLaunch(on: settings, defaults: .standard, arguments: ProcessInfo.processInfo.arguments) else { return }
-            show(signedInWorld.map { Showing.joining($0) } ?? .firstRun)
-        }
-        // Not a task, which would show an empty screen before the welcome.
-        .onAppear {
-            #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("--ironroad-open=welcome") { show(.tour) }
-            #endif
-            if !stage.hasGame, stage.open == nil {
-                var atOnce = Transaction()
-                atOnce.disablesAnimations = true
-                withTransaction(atOnce) { show(signedInWorld.map { Showing.joining($0) } ?? .firstRun) }
+            .animation(.easeOut(duration: 0.25), value: showing)
+            .onChange(of: showing) { _, now in hidesGame = now != nil }
+            // Somebody else has just signed in, from Settings.
+            .onChange(of: settings.configurationVersion) {
+                guard open == nil, settings.isSignedIn,
+                      Self.opensOnLaunch(on: settings, defaults: .standard, arguments: ProcessInfo.processInfo.arguments) else { return }
+                show(signedInWorld.map { Showing.joining($0) } ?? .firstRun)
             }
-        }
+            // Not a task, which would let the game be seen before the welcome.
+            .onAppear {
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("--ironroad-open=welcome") { show(.tour) }
+                #endif
+                if stage.hasGame == false, open == nil {
+                    var atOnce = Transaction()
+                    atOnce.disablesAnimations = true
+                    withTransaction(atOnce) { show(signedInWorld.map { Showing.joining($0) } ?? .firstRun) }
+                }
+            }
     }
 
     /// The welcome goes on with the server somebody has signed in to.
@@ -132,12 +115,32 @@ struct PhoneFirstRunHost: ViewModifier {
     /// Somebody already waiting to be let in has seen the opening screens.
     static func start(waitingWords: [String]?) -> FirstRunStep { waitingWords == nil ? .gate : .waiting }
 
+    /// An app that opens on the welcome has no game until the welcome lets go. One
+    /// that was only out of sight would be at work as soon as the player is let in,
+    /// and its visitor, result or diary would come up over the pages still to go:
+    /// a full-screen page is not hidden with what opened it.
+    private func game(_ content: Content) -> some View {
+        ZStack {
+            // Fills the screen while there is nothing else.
+            Color.clear
+            if stage.buildsGame(unless: Self.opensOnLaunch(on: settings, defaults: .standard,
+                                                           arguments: ProcessInfo.processInfo.arguments)) {
+                content
+                    // Opened again from Settings, the welcome only covers the
+                    // game, which is as it was afterwards.
+                    .opacity(showing == nil ? 1 : 0)
+                    .allowsHitTesting(showing == nil)
+                    // Whole at once, and the welcome fades away from over it.
+                    .transition(.identity)
+            }
+        }
+    }
+
     /// Asks what is saved, not whether it works: keys the server has refused,
     /// or that have lost their player's name, still belong to somebody playing.
-    /// So do keys that work and are not saved, as in the tests of the whole app.
     static func opensOnLaunch(on settings: ConnectionSettings, defaults: UserDefaults, arguments: [String],
                               isOpen: Bool = FirstRunLaunchPolicy.isOpen) -> Bool {
-        opensOnLaunch(defaults: defaults, isConnected: !settings.isUnconnected || settings.configuration != nil,
+        opensOnLaunch(defaults: defaults, isConnected: !settings.isUnconnected,
                       isUnreadable: settings.isConnectionUnreadable, arguments: arguments, isOpen: isOpen)
     }
 
