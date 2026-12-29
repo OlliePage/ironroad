@@ -119,7 +119,7 @@ struct PhoneDiaryCelebrationReviewScreen: View {
             let name = index < named.count ? named[index] : ("\(diary)-\(tier.rawValue)-\(index)", "Sample \(tier.rawValue) task \(index + 1)")
             let completedAt: Date? = index < done ? Date() : nil
             return DiaryTaskPayload(id: name.0, text: name.1, detail: nil, completedAt: completedAt,
-                                    evidence: completedAt == nil ? nil : "done", progress: nil, strike: nil)
+                                    evidence: completedAt == nil ? nil : "done", progress: nil, strike: nil, points: 10)
         }
         let lamp = lamps[tier]!
         var items = [DiaryRewardItemPayload(itemID: lamp.0, name: lamp.1, quantity: 1)]
@@ -155,7 +155,7 @@ struct PhoneDiaryCelebrationReviewScreen: View {
         case "diary": return diaryCompleteBook()
         case "catchUp": return catchUpBook()
         case "rank":
-            return singleTaskBook().scoring(AchievementScore.payload(points: 610, kept: 3, isNew: true))
+            return singleTaskBook().scoring(AchievementScore.payload(points: 610, reached: 3, isNew: true))
         default: return singleTaskBook()
         }
     }

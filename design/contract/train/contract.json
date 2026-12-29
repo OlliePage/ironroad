@@ -3368,7 +3368,7 @@
     {
      "id": "start-at-foot",
      "kind": "layout",
-     "text": "START is the full-width button at the foot of the left column. \"Delete routine\" is small and red above the card, and is absent on a routine that came from Hevy."
+     "text": "START is the full-width button at the foot of the left column. \"Delete routine\" is small and red above the card, on a routine that came from Hevy too. (The picture is older; changed on 29 December 2026.)"
     },
     {
      "id": "search-and-muscles",
@@ -6425,12 +6425,12 @@
     {
      "id": "hevy-kept",
      "kind": "behaviour",
-     "text": "A routine still from Hevy shows Hevy's white badge beside its sets and minutes and has no 'Delete routine'."
+     "text": "A routine from Hevy shows Hevy's white badge beside its sets and minutes, and has 'Delete routine' like any other. (The picture is older; changed on 29 December 2026.)"
     },
     {
      "id": "own-version",
      "kind": "behaviour",
-     "text": "The first change to a routine from Hevy makes it the player's own: the badge goes, 'Delete routine' appears, and a line says 'Your own version now. The one in Hevy stays as it was.'"
+     "text": "The first change to a routine from Hevy makes it the player's own: the white badge stays, for it says that the routine came from Hevy, 'Delete routine' is there as before, and a line says 'Your own version now. The one in Hevy stays as it was.' (The picture is older; changed on 29 December 2026.)"
     },
     {
      "id": "xp-counts",
