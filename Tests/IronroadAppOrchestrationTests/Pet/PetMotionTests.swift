@@ -9,7 +9,7 @@ struct PetMotionTests {
     enum Animal: String, CaseIterable { case fox, deer }
 
     private static let rigs = Result {
-        try Dictionary(uniqueKeysWithValues: Animal.allCases.map { animal in
+        try Dictionary(uniqueKeysWithValues: Animal.allCases.map { animal -> (Animal, PetRig) in
             let file = TravellerModels.root.appendingPathComponent("assets/pets/\(animal.rawValue).glb")
             let manner = PetModels.manners[animal.rawValue] ?? PetManner()
             return (animal, try PetBody(Data(contentsOf: file), manner: manner).rig)
@@ -38,7 +38,7 @@ struct PetMotionTests {
 
     @Test("A paw stays where it is put down, through a stop, uphill and to a stand", arguments: Animal.allCases, [1, 4, 8])
     func steps(_ animal: Animal, past stop: Int) throws {
-        let rig = try rig(animal)
+        let rig = try self.rig(animal)
         let from = try Self.world.get().route.alongMM(stop: stop) - 4_500
         let walk = try #require(VistaWalk(fromMM: from, toMM: from + 9_000))
         var motion = PetMotion()
@@ -70,7 +70,7 @@ struct PetMotionTests {
     @Test("It settles as they do, and on the player's return begins to rise 0.4 s before them",
           arguments: [CampState.seated, .unpacked, .camped])
     func camp(_ camp: CampState) throws {
-        let (rig, lie) = (try rig(.fox), try place(60_000))
+        let (rig, lie) = (try self.rig(.fox), try place(60_000))
         let theirs = try TravellerModels.wardrobe.get().rig
         let build = TravellerBuild(AvatarChannels(levels: [:]))
         for hasPet in [true, false] {
@@ -94,7 +94,7 @@ struct PetMotionTests {
     @Test("A deer never sits. Up again, it draws out each hind leg in turn, unless a walk cuts that short",
           arguments: [false, true])
     func stretch(isCutShort: Bool) throws {
-        let rig = try rig(.deer)
+        let rig = try self.rig(.deer)
         let hind = rig.legs.indices.filter { !rig.legs[$0].corner.isFront }
         let walk = try #require(VistaWalk(fromMM: 60_000, toMM: 69_000))
         var motion = PetMotion()
@@ -124,7 +124,7 @@ struct PetMotionTests {
 
     @Test("At rest nothing of it is under the ground", arguments: Animal.allCases, PetPosture.allCases)
     func postures(_ animal: Animal, _ posture: PetPosture) throws {
-        let rig = try rig(animal)
+        let rig = try self.rig(animal)
         // No animal with hooves sits.
         guard !rig.manner.isHoofed || posture != .sitting else { return }
         let shape = posture.shape(rig)

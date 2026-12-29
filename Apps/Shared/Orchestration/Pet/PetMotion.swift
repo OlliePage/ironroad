@@ -120,7 +120,7 @@ struct PetMotion: Sendable {
         if isGoing, !wasGoing {
             // A walk cuts a stretch short: that paw goes on from where it is.
             for (index, out) in out.enumerated() where out != .zero {
-                feet[index] = Foot(spot: feet[index].spot + place.way * out.x + SIMD3<Double>(place.up) * out.y, step: 0)
+                feet[index] = Foot(spot: place.moved(feet[index].spot, out), step: 0)
             }
             setOff(rig)
         }
@@ -198,8 +198,7 @@ struct PetMotion: Sendable {
         let foot = feet[index]
         func heel(_ spot: SIMD3<Double>) -> Double { rig.heel(place.local(spot).z - rig.legs[index].paw.z) }
         guard let step = foot.step else {
-            let out = drawnOut(index, rig)
-            let spot: SIMD3<Double> = foot.spot + place.way * out.x + SIMD3<Double>(place.up) * out.y
+            let spot = place.moved(foot.spot, drawnOut(index, rig))
             return PetRig.Paw(at: spot, heel: heel(spot))
         }
         let way = landing(index, place, rig) - foot.spot
@@ -231,7 +230,8 @@ struct PetMotion: Sendable {
     private func stretching(_ rig: PetRig) -> (isLeft: Bool, part: Double)? {
         guard rig.manner.stretches, posture == .standing, !isGoing else { return nil }
         let turn = (since - PetPosture.risingSeconds) / Self.stretchSeconds
-        return turn >= 0 && turn < 2 ? (turn < 1, turn - turn.rounded(.down)) : nil
+        guard turn >= 0, turn < 2 else { return nil }
+        return (isLeft: turn < 1, part: turn - turn.rounded(.down))
     }
 
     /// How far a paw is from its place while that leg is stretched, along the
@@ -384,6 +384,12 @@ extension VistaLie {
         let across = SIMD3<Double>(left) * local.x
         let high = SIMD3<Double>(up) * local.y
         return SIMD3<Double>(position) + across + high + way * local.z
+    }
+
+    /// A place in the world, moved so far along the road and up.
+    func moved(_ world: SIMD3<Double>, _ by: SIMD2<Double>) -> SIMD3<Double> {
+        let high = SIMD3<Double>(up) * by.y
+        return world + way * by.x + high
     }
 
     /// The other way about.
