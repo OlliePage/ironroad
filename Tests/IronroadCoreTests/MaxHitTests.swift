@@ -26,7 +26,7 @@ struct MaxHitTests {
             arithmetic.damage(power: CombatRules.v3.unarmedPower, attackerMaxHit: maxHit, multipliersPercent: multipliers,
                               variancePercent: DamageArithmetic.topVariancePercent, critical: critical, defenderRating: 0)
         }
-        let ceiling = MaxHit.playerCeiling(character: hands, weapon: nil, against: Self.anvil, sight: Self.met)
+        let ceiling = MaxHit.playerCeiling(character: hands, weapon: nil, against: Self.anvil, sight: Self.met, rules: .v3)
         #expect(ceiling.maximum == top(60, critical: true))
         #expect(ceiling.withoutCritical == top(60, critical: false))
         // Chest and triceps (Punch) sit apart from the other nine, so the
@@ -34,16 +34,16 @@ struct MaxHitTests {
         #expect(hands.maxHit == 27)
         #expect(ceiling.maximum != top(hands.maxHit, critical: true), "v3 read the single maxHit")
 
-        let unknown = MaxHit.playerCeiling(character: hands, weapon: nil, against: Self.anvil, sight: Self.unmet)
+        let unknown = MaxHit.playerCeiling(character: hands, weapon: nil, against: Self.anvil, sight: Self.unmet, rules: .v3)
         #expect(unknown.maximum < ceiling.maximum, "an undiscovered creature's weakness must not show through")
 
         let v2 = CombatStatistics.project(levelsBySkill: levels, weapon: nil, rules: .v2)
-        #expect(MaxHit.playerCeiling(character: v2, weapon: nil, against: Self.anvil, sight: Self.met).maximum
+        #expect(MaxHit.playerCeiling(character: v2, weapon: nil, against: Self.anvil, sight: Self.met, rules: .v2).maximum
             == top(v2.maxHit, critical: true))
     }
 
     /// The Anvil is weak to crush (Punch and Kick) and resists slash (the
-    /// axe). At a scaling stat of 20, worked by hand with each step truncated:
+    /// axe). At a scaling stat of 20, worked by hand under v6, each step truncated:
     /// a Kick of power 4 is 6, and 9 against the weakness, so 9 and 13 with a
     /// critical; a Cleave of power 11 is 17, and 8 when resisted, so 25 and 12.
     @Test("Your Max Hit counts the weakness and the resistances only once the trait line shows them",
@@ -60,10 +60,10 @@ struct MaxHitTests {
             stamina: 10, staminaRegen: 2, escape: 20, prayer: prayer, chi: 10, maxHitByAttack: [20, 20]
         )
         let sight = AuraSight.sight(prayerLevel: character.prayer, revealState: state)
-        #expect(MaxHit.playerCeiling(character: character, weapon: nil, against: Self.anvil, sight: sight).maximum
-            == hands)
-        #expect(MaxHit.playerCeiling(character: character, weapon: "wood_axe", against: Self.anvil, sight: sight).maximum
-            == axe)
+        #expect(MaxHit.playerCeiling(character: character, weapon: nil, against: Self.anvil, sight: sight, rules: .v6)
+            .maximum == hands)
+        #expect(MaxHit.playerCeiling(character: character, weapon: "wood_axe", against: Self.anvil, sight: sight, rules: .v6)
+            .maximum == axe)
     }
 
     @Test("The design's worked check: Anvil Hammerfall tops out at 28, or 42 with a critical")
@@ -84,21 +84,43 @@ struct MaxHitTests {
             for move in species.moves {
                 let before = MaxHit.ceiling(of: move, species: species, rules: .v6)
                 let now = MaxHit.ceiling(of: move, species: species, rules: .v7)
-                let times = move == heavy ? 3 : 1
-                #expect(now.withoutCritical == before.withoutCritical * times, "\(species.id.rawValue) \(move.name)")
+                // Before defence only one step of the lighter one cuts anything, so it is as it was.
+                let least = before.withoutCritical * (move == heavy ? 3 : 1)
+                #expect((least...(move == heavy ? least + 2 : least)).contains(now.withoutCritical),
+                        "\(species.id.rawValue) \(move.name)")
                 #expect(now.condition == (move == heavy ? "unguarded" : nil), "\(species.id.rawValue) \(move.name)")
             }
             #expect(MaxHit.ceiling(of: species, rules: .v7).condition == "unguarded")
         }
     }
 
-    @Test("Each step truncates in the engine's order, so a critical scales the already rounded hit")
+    @Test("Up to v6 each step truncates in the engine's order, so a critical scales the already rounded hit; v7 truncates once")
     func rounding() {
         // 13 × (100 + 20 × 3) / 100 = 20.8, truncated to 20, and 20 × 150 / 100 = 30.
-        // Carrying the fraction through would give 31.
-        let ceiling = MaxHit.ceiling(power: 13, attackerMaxHit: 20, attackerAccuracy: 20)
+        // Carrying the fraction through gives 31.2.
+        let ceiling = MaxHit.ceiling(power: 13, attackerMaxHit: 20, attackerAccuracy: 20, rules: .v6)
         #expect(ceiling.withoutCritical == 20)
         #expect(ceiling.maximum == 30)
+        let once = MaxHit.ceiling(power: 13, attackerMaxHit: 20, attackerAccuracy: 20, rules: .v7)
+        #expect(once.withoutCritical == 20)
+        #expect(once.maximum == 31)
+    }
+
+    /// 7 × (100 + 23 × 3) / 100 is 11.83, against a weakness 17.745, and against
+    /// defence 18 it is 15.03. Cut at each step it is 11, 16 and 13, and a level
+    /// more made it 12, 18 and 15: three levels of nothing and then all at once.
+    @Test("Under v7 a level gained is felt when it is gained, and a hit is never below one")
+    func everyLevelCounts() {
+        func hit(_ level: Int, _ rules: CombatRules) -> Int {
+            DamageArithmetic(rules: rules).damage(
+                power: 7, attackerMaxHit: level, multipliersPercent: [150, 100], variancePercent: 100,
+                critical: false, defenderRating: 18)
+        }
+        #expect([20, 21, 22, 23, 24].map { hit($0, .v6) } == [13, 13, 13, 13, 15])
+        #expect([20, 21, 22, 23, 24].map { hit($0, .v7) } == [14, 14, 14, 15, 15])
+        let nothing = DamageArithmetic(rules: .v7).damage(
+            power: 1, attackerMaxHit: 1, multipliersPercent: [50, 100], variancePercent: 85, critical: false, defenderRating: 99)
+        #expect(nothing == 1)
     }
 
     @Test("An attacker with no chance of a critical has no ceiling above its ordinary hit")

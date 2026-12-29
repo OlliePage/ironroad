@@ -10,7 +10,8 @@ import Testing
 ///
 /// measures what ships, at every level. With `"fit":true` it first gives the
 /// numbers a row at every level where a traveller steps up, read from the item
-/// catalogue, and finds each creature's hit points there, and a former self's.
+/// catalogue, and finds each creature's hit points there, how hard a boss's
+/// second blow has to be, and a former self's hit points.
 /// Shares are always printed for seeds that no number was found on. "strength"
 /// lays other values over the shipped `CreatureStrength`, by its own names.
 @Suite("Fight numbers tried")
@@ -21,7 +22,7 @@ struct FightSweepTests {
         var notVeryEffectivePercent: Int?
         var unguardedHeavyPercent: Int?
         var stoneSkinsPerFight: Int?
-        /// Finds hit points before it measures.
+        /// Finds the numbers before it measures.
         var fit: Bool?
         var seeds: UInt64?
         /// Everything stops after this many seconds, a search half done too.
@@ -123,6 +124,8 @@ struct FightSweepTests {
                 strength = try await Self.fitted(strength, plan, until: end)
                 let creatures = try Self.written(strength)
                 print("NUMBERS \(after()): \(creatures)")
+                strength.secondBlowPercent = try await Self.secondBlow(strength, plan, until: end)
+                print("SECOND BLOW \(after()): \(strength.secondBlowPercent)")
                 strength.formerSelfHitPointsPercent = try await Self.formerSelf(strength, plan, until: end)
                 let everything = try Self.written(strength)
                 print("NUMBERS \(after()), the former self's too: \(everything)")
@@ -153,9 +156,10 @@ struct FightSweepTests {
     /// The share of wins aimed at for a creature whose blows are known.
     static func aim(_ species: Species) -> Double { species.isBoss ? 0.5 : 0.75 }
 
-    /// The hit points between `low` and `high` at which `share` comes to `aim`,
-    /// looked for in logarithms: as many times too few as too many.
-    static func hitPoints(
+    /// The number between `low` and `high` at which `share`, which falls as the
+    /// number rises, comes to `aim`. Looked for in logarithms: as many times too
+    /// few as too many.
+    static func number(
         from low: Double, to high: Double, steps: Int, aim: Double, until end: Date, share: (Int) throws -> Double
     ) throws -> Double {
         var (low, high) = (log(low), log(high))
@@ -173,6 +177,7 @@ struct FightSweepTests {
         func given(_ values: [Int]) -> [Int] { levels.map { strength.row(values, at: $0) } }
         rowed.rowLevels = levels
         rowed.heaviestBlow = given(strength.heaviestBlow)
+        rowed.secondBlowPercent = given(strength.secondBlowPercent)
         rowed.hitPoints = strength.hitPoints.mapValues(given)
         rowed.formerSelfHitPointsPercent = given(strength.formerSelfHitPointsPercent)
         return rowed
@@ -189,12 +194,12 @@ struct FightSweepTests {
         let found: [Double] = try await together(Array(cells.indices), until: end) { index in
             let cell = cells[index]
             var alone = start
-            return try Self.hitPoints(
+            return try Self.number(
                 from: near[index] / 1.6, to: near[index] * 1.6, steps: 6, aim: aim(cell.species), until: end
             ) { hitPoints in
                 alone.hitPoints[cell.species.id.rawValue] = levels.map { _ in hitPoints }
                 return try FightPlayer.tenth.meets(
-                    .creature(cell.species), level: cell.level, seeds: 10_001...10_150, rules: plan.rules(with: alone)).share
+                    .creature(cell.species), level: cell.level, seeds: 10_001...10_120, rules: plan.rules(with: alone)).share
             }
         }
         var strength = start
@@ -216,6 +221,32 @@ struct FightSweepTests {
             if !moved.isEmpty { print("MOVED \(species.id.rawValue): \(moved.joined(separator: "; "))") }
         }
         return strength
+    }
+
+    /// What a boss's second blow does to somebody with no Block up, so that
+    /// whoever meets a boss of a level for the first time wins about one time in
+    /// nine. One number for all of them: it changes nothing for whoever knows it.
+    static func secondBlow(_ start: CreatureStrength, _ plan: Plan, until end: Date) async throws -> [Int] {
+        let levels = start.rowLevels
+        let found: [Double?] = try await together(levels, until: end) { level in
+            let met = SpeciesRegistry.all.filter { $0.isBoss && start.ownLevel(of: $0) <= level }
+            guard !met.isEmpty else { return nil }
+            let seeds: ClosedRange<UInt64> = 10_001...(10_000 + UInt64(320 / met.count))
+            var alone = start
+            return try Self.number(from: 150, to: 500, steps: 6, aim: 0.11, until: end) { percent in
+                alone.secondBlowPercent = levels.map { _ in percent }
+                let rules = plan.rules(with: alone)
+                var all = Tally()
+                for species in met {
+                    let its = try FightPlayer.first.meets(.creature(species), level: level, seeds: seeds, rules: rules)
+                    all = all + its
+                }
+                return all.share
+            }
+        }
+        // Whoever comes below a boss's own level meets what somebody at it would.
+        let first = found.compactMap(\.self).first ?? 100
+        return found.map { Int(($0 ?? first).rounded()) }
     }
 
     /// The nearest row to `values` that never falls: where one does, it and
@@ -241,7 +272,7 @@ struct FightSweepTests {
         let levels = start.rowLevels
         let found: [Double] = try await together(levels, until: end) { level in
             var alone = start
-            return try Self.hitPoints(from: 40, to: 700, steps: 8, aim: 0.5, until: end) { percent in
+            return try Self.number(from: 40, to: 700, steps: 8, aim: 0.5, until: end) { percent in
                 alone.formerSelfHitPointsPercent = levels.map { _ in percent }
                 return try FightPlayer.tenth.meets(
                     .formerSelf(ahead: 0), level: level, seeds: 10_001...10_200, rules: plan.rules(with: alone)).share

@@ -9,7 +9,7 @@ import Foundation
 /// `damageFromWeaponSkills` (the mechanic v3 changes),
 /// `fleeIsEnduranceGamble` (the mechanic v4 changes),
 /// `hitPointsFromLiftingAndMass` (the mechanic v5 changes),
-/// `prayersAreCards` (the mechanic v6 changes) and the three under
+/// `prayersAreCards` (the mechanic v6 changes) and those under
 /// "How hard a fight is" (the mechanics v7 changes).
 public struct CombatRules: Sendable, Equatable {
     public let schemaVersion: Int
@@ -126,6 +126,11 @@ public struct CombatRules: Sendable, Equatable {
     public let unguardedHeavyPercent: Int
     /// How often Stone Skin can be played in one fight. Nil is no limit.
     public let stoneSkinsPerFight: Int?
+    /// When true, a hit is cut to a whole number once, at its end; when false,
+    /// at every step on the way. Cut at every step, a weapon that should do 11.9
+    /// did 11 until a level made it 12, so fights grew harder for three levels
+    /// and easier at the fourth.
+    public let damageRoundsOnce: Bool
 
     // Death.
     public let keptItemsOnDeath: Int
@@ -201,6 +206,7 @@ public struct CombatRules: Sendable, Equatable {
         heavyMoveAlwaysLands: Bool = false,
         unguardedHeavyPercent: Int = 100,
         stoneSkinsPerFight: Int? = nil,
+        damageRoundsOnce: Bool = false,
         keptItemsOnDeath: Int = 3,
         protectItemBonus: Int = 1,
         pileRotIntervalDays: Int = 3,
@@ -309,6 +315,7 @@ public struct CombatRules: Sendable, Equatable {
         self.heavyMoveAlwaysLands = heavyMoveAlwaysLands
         self.unguardedHeavyPercent = unguardedHeavyPercent
         self.stoneSkinsPerFight = stoneSkinsPerFight
+        self.damageRoundsOnce = damageRoundsOnce
         self.keptItemsOnDeath = keptItemsOnDeath
         self.protectItemBonus = protectItemBonus
         self.pileRotIntervalDays = pileRotIntervalDays
@@ -379,9 +386,10 @@ public struct CombatRules: Sendable, Equatable {
     )
     /// v6 made hard (qa-fights-hard, fi-fights-souls): creatures rise
     /// with the traveller and open with their heavy move, that move always lands,
-    /// three times as hard on somebody with no Block up, and Stone Skin works
-    /// once a fight. `FightDifficultyTests` holds how often it is won. Not frozen
-    /// yet: no fight has been opened under it.
+    /// three times as hard on somebody with no Block up, a boss follows it with a
+    /// second blow it does not warn of, Stone Skin works once a fight, and a hit
+    /// is cut to a whole number once. `FightDifficultyTests` holds how often it is
+    /// won. Not frozen yet: no fight has been opened under it.
     public static let v7 = hard(.v7)
     /// v7 with other numbers, for a test that looks for them. Nothing else
     /// calls it: the numbers a fight is played by are `v7`'s.
@@ -405,11 +413,12 @@ public struct CombatRules: Sendable, Equatable {
             creatureStrength: strength,
             heavyMoveAlwaysLands: true,
             unguardedHeavyPercent: unguardedHeavyPercent,
-            stoneSkinsPerFight: stoneSkinsPerFight
+            stoneSkinsPerFight: stoneSkinsPerFight,
+            damageRoundsOnce: true
         )
     }
     /// The rules a new fight opens under, for a client that can play them.
-    public static let `default` = v6
+    public static let `default` = v7
     /// What every phone built before v3 could play: those phones name no
     /// version when they open a fight.
     public static let legacyClientMaximumVersion = 2

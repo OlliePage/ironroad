@@ -65,7 +65,8 @@ struct FightDifficultyTests {
 
     @Test("Careful play loses the first meeting with a boss about nine times in ten")
     func firstMeeting() throws {
-        let all = try Self.pool(.first, Self.bosses).all + Self.formerSelf(.first, ahead: 0)
+        // Nobody is a stranger to who they were, so a former self is not here.
+        let all = try Self.pool(.first, Self.bosses).all
         #expect((0.03...0.20).contains(all.share), "\(all.wins) of \(all.fights)")
     }
 
@@ -141,15 +142,36 @@ struct FightDifficultyTests {
         #expect(broken.share <= 0.01, "\(broken.wins) of \(broken.fights)")
     }
 
-    /// What the shop dressed a player in when the numbers were set. A new item
-    /// that changes it changes every share above, so it is measured again:
+    /// What the shop dressed a player in when the numbers were set, at the last
+    /// level of each stretch on which it sells the same. A new item that changes
+    /// it changes every share above, so it is measured again:
     /// `IRONROAD_FIGHT_SWEEP='{}' swift test --filter FightSweepTests` prints the
     /// shares and these lines.
-    static let kitMeasured: [Int: [String]] = [:]
+    static let kitMeasured: [Int: String] = [
+        4: "ironbound_barbell leather_hood leather_jerkin linen_wrist_wraps road_amulet rusted_dirk wayfarer_boots "
+                + "wayfarer_shield",
+        9: "ironbound_barbell leather_hood leather_jerkin leather_leggings linen_wrist_wraps pitch_torch "
+                + "road_amulet rusted_dirk wayfarer_boots wayfarer_shield wood_axe",
+        19: "chalked_hatchet ironbound_barbell leather_hood leather_jerkin leather_leggings linen_wrist_wraps "
+                + "pitch_torch road_amulet rusted_dirk wayfarer_boots wayfarer_shield",
+        24: "ash_spear chain_coif chalked_hatchet leather_jerkin leather_leggings linen_wrist_wraps road_amulet "
+                + "wayfarer_boots wayfarer_shield",
+        29: "ash_spear chain_coif chain_hauberk iron_maul leather_leggings linen_wrist_wraps quarry_blade "
+                + "road_amulet wayfarer_boots wayfarer_shield",
+        49: "ash_spear chain_coif chain_hauberk chain_leggings ember_brand iron_maul linen_wrist_wraps quarry_blade "
+                + "road_amulet wayfarer_boots wayfarer_shield",
+        54: "chain_hauberk chain_leggings ember_brand hart_spear iron_maul linen_wrist_wraps plate_helm quarry_blade "
+                + "road_amulet wayfarer_boots wayfarer_shield",
+        59: "abbot_blade chain_leggings hart_spear linen_wrist_wraps plate_cuirass plate_helm reeve_hammer "
+                + "road_amulet wayfarer_boots wayfarer_shield",
+        99: "abbot_blade ash_king_brand basalt_tower_shield hart_spear linen_wrist_wraps plate_cuirass plate_greaves "
+                + "plate_helm reeve_hammer road_amulet wayfarer_boots"
+    ]
 
-    @Test("The shop's gear is what the numbers were set with", .enabled(if: !FightDifficultyTests.kitMeasured.isEmpty))
+    @Test("The shop's gear is what the numbers were set with")
     func theShopsKit() {
-        for (level, measured) in Self.kitMeasured.sorted(by: { $0.key < $1.key }) {
+        for (level, names) in Self.kitMeasured.sorted(by: { $0.key < $1.key }) {
+            let measured = names.split(separator: " ").map(String.init)
             let now = FightPlayer.shopKit(at: level, rules: Self.rules)
             #expect(now == measured, """
                 level \(level): new \(Set(now).subtracting(measured).sorted()), \
@@ -172,26 +194,32 @@ struct FightDifficultyTests {
                 """)
         }
         #expect(v7.rowLevels == v7.rowLevels.sorted() && Set(v7.rowLevels).count == v7.rowLevels.count)
-        let rows = [v7.heaviestBlow, v7.formerSelfHitPointsPercent] + v7.hitPoints.values
+        let rows = [v7.heaviestBlow, v7.secondBlowPercent, v7.formerSelfHitPointsPercent] + v7.hitPoints.values
         #expect(rows.allSatisfy { $0.count == v7.rowLevels.count })
         #expect(Set(v7.hitPoints.keys) == Set(SpeciesRegistry.all.map(\.id.rawValue)))
     }
 
-    @Test("A traveller one level below a step is in the same game as one who has taken it",
+    @Test("A level below a step is the same game as the step: a stranger to a boss mostly loses, and knowing is never worse",
           arguments: FightPlayer.steps(rules: CombatRules.v7).keys.sorted())
     func noWallBelowAStep(step: Int) throws {
         for level in [step - 1, step] {
             let limits: [([Species], ClosedRange<Double>)] = [(Self.bosses, 0.30...0.70), (Self.lesser, 0.53...0.93)]
             for (species, wins) in limits {
                 let here = species.filter { CreatureStrength.v7.ownLevel(of: $0) <= level }
-                var tally = FightPlayer.Tally()
+                var known = FightPlayer.Tally()
+                var first = FightPlayer.Tally()
                 for creature in here {
-                    let met = try FightPlayer.tenth.meets(
-                        .creature(creature), level: level, seeds: 1...24, rules: Self.rules)
-                    tally = tally + met
+                    let opponent = FightPlayer.Opponent.creature(creature)
+                    known = known + (try FightPlayer.tenth.meets(opponent, level: level, seeds: 1...24, rules: Self.rules))
+                    first = first + (try FightPlayer.first.meets(opponent, level: level, seeds: 1...24, rules: Self.rules))
                 }
-                guard tally.fights > 0 else { continue }
-                #expect(wins.contains(tally.share), "level \(level): \(tally.wins) of \(tally.fights)")
+                guard known.fights > 0 else { continue }
+                #expect(wins.contains(known.share), "level \(level): \(known.wins) of \(known.fights)")
+                // Seventy fights is as few as there are, so luck has its room.
+                #expect(first.share <= known.share + 0.1, "level \(level): \(first.wins), knowing it \(known.wins)")
+                if here.contains(where: \.isBoss) {
+                    #expect(first.share <= 0.3, "level \(level), a first meeting: \(first.wins) of \(first.fights)")
+                }
             }
         }
     }
@@ -238,8 +266,13 @@ struct FightDifficultyTests {
         #expect(card.ceiling?.maximum == MaxHit.ceiling(of: met, rules: Self.rules).maximum)
         // The figure is the heavy blow's with no Block up, and the page says so.
         #expect(card.ceiling?.condition == "unguarded at your level now")
-        let ordinary = try #require(card.moves.indices.first { $0 != met.heaviestMoveIndex })
-        #expect(card.moves[ordinary].ceiling?.condition == "at your level now")
+        // The other's is what it does straight after the opening one.
+        let other = try #require(card.moves.indices.first { $0 != met.heaviestMoveIndex })
+        #expect(card.moves[other].ceiling?.condition == "unguarded after its opening blow at your level now")
+        let sprite = SpeciesRecordCounts(speciesID: "grove_sprite", fought: 9, killed: 9, killedYou: 0, dropsSeen: [])
+        let small = Compendium.build(records: [sprite], fightingLevel: 90, rules: Self.rules)
+        let conditions = try #require(small.records.first { $0.speciesID == "grove_sprite" }?.card).moves.map(\.ceiling?.condition)
+        #expect(Set(conditions) == ["unguarded at your level now", "at your level now"])
         let older = Compendium.build(records: [counts], fightingLevel: 90, rules: .v6)
         #expect(older == Compendium.build(records: [counts], rules: .v6))
     }
@@ -266,9 +299,86 @@ struct FightDifficultyTests {
             let answered = try blow(guarded: true)
             let taken = try blow(guarded: false)
             // The same rolls three times over, but for what whole numbers drop.
-            #expect((answered * 3...answered * 3 + 9).contains(taken), "\(species.id.rawValue): \(answered), then \(taken)")
+            #expect((answered * 3...answered * 3 + 3).contains(taken), "\(species.id.rawValue): \(answered), then \(taken)")
             #expect(taken <= ceiling.maximum && taken >= input.character.hitPoints, "\(species.id.rawValue): \(taken)")
         }
+    }
+
+    @Test("A boss follows its opening blow with one nothing warns of: Block takes it, and a full bar survives it but for a critical",
+          arguments: FightDifficultyTests.bosses)
+    func secondBlow(boss: Species) throws {
+        var seen = 0
+        for level in CreatureStrength.v7.rowLevels where level >= CreatureStrength.v7.ownLevel(of: boss) {
+            let input = FightPlayer.tenth.input(against: .creature(boss), level: level, rules: Self.rules)
+            let met = try #require(input.opponent(rules: Self.rules))
+            let times = try #require(met.secondBlowPercent)
+            let strike = try #require(met.moves.indices.first { $0 != met.heaviestMoveIndex })
+            #expect(met.moves[strike].tell == nil)
+            /// The second blow before Block takes its part, once the opening one
+            /// has been answered. Nil when that one was not survived.
+            func blow(guarded: Bool) throws -> Int? {
+                var state = try FightState(input: input)
+                try state.apply(.play(.block))
+                try state.apply(.endTurn)
+                guard !state.isOver else { return nil }
+                #expect(state.intent == strike && state.pendingTell == nil, "level \(level)")
+                if guarded { try state.apply(.play(.block)) }
+                var damage = 0
+                for event in try state.apply(.endTurn) {
+                    switch event {
+                    case .attacked(actor: .enemy, _, let hit, let taken, _, _):
+                        #expect(hit, "level \(level)")
+                        damage += taken
+                    case .blocked(let absorbed): damage += absorbed
+                    default: break
+                    }
+                }
+                return damage
+            }
+            guard let answered = try blow(guarded: true), let taken = try blow(guarded: false) else { continue }
+            seen += 1
+            // The same rolls, but for what whole numbers drop.
+            #expect((answered * times / 100...(answered + 1) * times / 100).contains(taken), "level \(level): \(answered), then \(taken)")
+            #expect(taken <= MaxHit.ceiling(of: met.moves[strike], species: met, rules: Self.rules).maximum)
+            let arithmetic = DamageArithmetic(rules: Self.rules)
+            let most = arithmetic.damage(
+                power: met.moves[strike].power, attackerMaxHit: met.maxHit,
+                multipliersPercent: arithmetic.enemyMultipliersPercent(defenceBuffPercent: 0, unguardedPercent: times),
+                variancePercent: DamageArithmetic.topVariancePercent, critical: false,
+                defenderRating: input.character.defence + input.armourDefence)
+            #expect(most < input.character.hitPoints, "level \(level): \(most) of \(input.character.hitPoints)")
+        }
+        #expect(seen > 0)
+    }
+
+    @Test("A boss staggered out of its opening blow has no second one, and no other creature has one at all")
+    func secondBlowLost() throws {
+        for species in Self.lesser {
+            #expect(CreatureStrength.v7.meeting(species, against: 60).secondBlowPercent == nil)
+        }
+        let anvil = try #require(SpeciesRegistry.species("anvil"))
+        let base = FightPlayer.careless.input(against: .creature(anvil), level: 50, rules: Self.rules, kit: .broken)
+        let met = try #require(base.opponent(rules: Self.rules))
+        let strike = try #require(met.moves.first { $0 != met.moves[met.heaviestMoveIndex] })
+        let arithmetic = DamageArithmetic(rules: Self.rules)
+        let most = arithmetic.damage(
+            power: strike.power, attackerMaxHit: met.maxHit, multipliersPercent: [100],
+            variancePercent: DamageArithmetic.topVariancePercent, critical: true, defenderRating: base.character.defence)
+        var staggered = 0
+        for seed in UInt64(1)...60 {
+            var state = try FightState(input: FightInput(
+                character: base.character, weapon: nil, armourDefence: 0, prayersUnlocked: [], bag: [],
+                speciesID: "anvil", seed: seed, rulesVersion: Self.rules.schemaVersion))
+            let kick = CardID.attack(1)
+            while !state.enemyStaggered, state.stamina >= state.attackMoves[1].staminaCost { try state.apply(.play(kick)) }
+            guard state.enemyStaggered, !state.isOver else { continue }
+            staggered += 1
+            try state.apply(.endTurn)
+            for case .attacked(actor: .enemy, _, _, let damage, _, _) in try state.apply(.endTurn) {
+                #expect(damage <= most, "seed \(seed): \(damage)")
+            }
+        }
+        #expect(staggered > 0)
     }
 
     @Test("A heavy blow never misses, and Stone Skin answers one of them a fight")

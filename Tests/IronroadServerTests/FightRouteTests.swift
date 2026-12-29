@@ -627,12 +627,12 @@ struct FightRouteTests {
         }
     }
 
-    @Test("A fight opens under the newest rules the phone names: v2 for a phone that names none, the version named up to v6, and v6 for any later one")
+    @Test("A fight opens under the newest rules the phone names: v2 for a phone that names none, the version named up to v7, and v7 for any later one")
     func rulesNegotiation() async throws {
         let store = RecordingFightStore()
         try await makeApplication(fights: store).test(.router) { client in
             let cases: [(header: String?, expected: Int)] = [
-                (nil, 2), ("2", 2), ("3", 3), ("4", 4), ("5", 5), ("6", 6), ("9", 6), ("three", 2)
+                (nil, 2), ("2", 2), ("3", 3), ("4", 4), ("5", 5), ("6", 6), ("7", 7), ("9", 7), ("three", 2)
             ]
             for (header, expected) in cases {
                 var headers: HTTPFields = [.authorization: Self.writeKey, .contentType: "application/json"]
@@ -654,7 +654,7 @@ struct FightRouteTests {
                 let code = try Self.errorCode(response.body)
                 #expect(code == "rules_unsupported")
             }
-            for (header, expected) in [(String?.none, 2), ("3", 3), ("4", 4), ("5", 5), ("6", 6), ("9", 6)] {
+            for (header, expected) in [(String?.none, 2), ("3", 3), ("4", 4), ("5", 5), ("6", 6), ("7", 7), ("9", 7)] {
                 var headers: HTTPFields = [.authorization: Self.readKey]
                 if let header { headers[.init(CombatRules.clientVersionHeader)!] = header }
                 try await client.execute(uri: "/fights/preview/anvil", method: .get, headers: headers) { response in
@@ -667,8 +667,8 @@ struct FightRouteTests {
                 }
             }
         }
-        #expect(await store.openedRules == [2, 2, 3, 4, 5, 6, 6, 2])
-        #expect(await store.previewedRules == [2, 3, 4, 5, 6, 6])
+        #expect(await store.openedRules == [2, 2, 3, 4, 5, 6, 7, 7, 2])
+        #expect(await store.previewedRules == [2, 3, 4, 5, 6, 7, 7])
     }
 
     @Test("A fight the engine would refuse to start answers a clear error and issues no seed")

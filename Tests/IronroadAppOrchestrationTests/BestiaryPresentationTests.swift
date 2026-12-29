@@ -182,7 +182,7 @@ struct BestiaryPresentationTests {
         let card = try #require(try Self.slot(Self.counts(id, fought: 1, won: 0)).card)
         let met = AuraSight.sight(prayerLevel: LevelCurve.minimumLevel, revealState: .encountered)
         #expect(card.traitLine == FightCopy.traitText(for: FightSession.TraitLine(species: species, sight: met)))
-        #expect(card.maxHit == FightCopy.maxHitLine(MaxHit.ceiling(of: species)))
+        #expect(card.maxHit == FightCopy.maxHitLine(MaxHit.ceiling(of: species, rules: .v6)))
     }
 
     @Test("A win adds the drops seen, by name alone, and nothing about the moves")

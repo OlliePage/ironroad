@@ -1,10 +1,11 @@
 import Foundation
 
-/// The fight engine's damage arithmetic with the dice taken out. Each step
-/// divides as it goes, in the engine's order, because that truncation is part
-/// of the rules: `FightState.resolve` feeds this the values it draws and
-/// `MaxHit` feeds it the top of the roll, so a bestiary ceiling and a resolved
-/// hit can never disagree about rounding.
+/// The fight engine's damage arithmetic with the dice taken out. Up to rules v6
+/// each step divides as it goes, in the engine's order, and from v7 a hit is
+/// divided once, at its end (`CombatRules.damageRoundsOnce`). Either way that
+/// truncation is part of the rules: `FightState.resolve` feeds this the values
+/// it draws and `MaxHit` feeds it the top of the roll, so a bestiary ceiling and
+/// a resolved hit can never disagree about rounding.
 public struct DamageArithmetic: Sendable, Equatable {
     /// The top of the variance draw. Its floor is `CombatRules.varianceFloorPercent`.
     public static let topVariancePercent = 100
@@ -25,10 +26,10 @@ public struct DamageArithmetic: Sendable, Equatable {
     }
 
     /// The enemy's multipliers: the player's defence potions and lit prayers
-    /// cut its hits, never below nothing, and a heavy move lands harder on
+    /// cut its hits, never below nothing, and some blows land harder on
     /// somebody with no Block up.
-    public func enemyMultipliersPercent(defenceBuffPercent: Int, isUnguardedHeavy: Bool = false) -> [Int] {
-        [max(0, 100 - defenceBuffPercent), isUnguardedHeavy ? rules.unguardedHeavyPercent : 100]
+    public func enemyMultipliersPercent(defenceBuffPercent: Int, unguardedPercent: Int = 100) -> [Int] {
+        [max(0, 100 - defenceBuffPercent), unguardedPercent]
     }
 
     /// The character's two multipliers: the type chart against the enemy's
@@ -42,7 +43,16 @@ public struct DamageArithmetic: Sendable, Equatable {
         power: Int, attackerMaxHit: Int, multipliersPercent: [Int],
         variancePercent: Int, critical: Bool, defenderRating: Int
     ) -> Int {
-        var damage = power * (100 + attackerMaxHit * rules.maxHitScalePercent) / 100
+        var damage = power * (100 + attackerMaxHit * rules.maxHitScalePercent)
+        if rules.damageRoundsOnce {
+            var whole = 100
+            for multiplier in multipliersPercent + [variancePercent, critical ? rules.critMultiplierPercent : 100] {
+                damage *= multiplier
+                whole *= 100
+            }
+            return max(1, damage * 100 / (whole * (100 + defenderRating)))
+        }
+        damage /= 100
         for multiplier in multipliersPercent {
             damage = damage * multiplier / 100
         }
@@ -94,16 +104,19 @@ public struct MaxHitCeiling: Codable, Sendable, Equatable {
 public enum MaxHit {
     /// An enemy move of `power` from an attacker with these statistics. Under
     /// rules v2 every enemy move is one unconditional hit: enemies carry no
-    /// damage buffs and no move strikes twice. Under v7 a heavy move's figures
-    /// are what it does to somebody with no Block up, and say so.
+    /// damage buffs and no move strikes twice. Under v7 some blows land harder on
+    /// somebody with no Block up, and `unguarded` says which: a heavy move, and
+    /// the blow a boss follows its opening one with.
     public static func ceiling(
-        power: Int, attackerMaxHit: Int, attackerAccuracy: Int, isHeavy: Bool = false, rules: CombatRules = .default
+        power: Int, attackerMaxHit: Int, attackerAccuracy: Int, unguardedPercent: Int = 100, unguarded: String? = nil,
+        rules: CombatRules = .default
     ) -> MaxHitCeiling {
         let arithmetic = DamageArithmetic(rules: rules)
         func top(critical: Bool) -> Int {
             arithmetic.damage(
                 power: power, attackerMaxHit: attackerMaxHit,
-                multipliersPercent: arithmetic.enemyMultipliersPercent(defenceBuffPercent: 0, isUnguardedHeavy: isHeavy),
+                multipliersPercent: arithmetic.enemyMultipliersPercent(
+                    defenceBuffPercent: 0, unguardedPercent: unguardedPercent),
                 variancePercent: DamageArithmetic.topVariancePercent,
                 critical: critical, defenderRating: 0
             )
@@ -114,7 +127,7 @@ public enum MaxHit {
             rulesVersion: rules.schemaVersion,
             maximum: canCrit ? top(critical: true) : ordinary,
             withoutCritical: ordinary,
-            condition: isHeavy && rules.unguardedHeavyPercent > 100 ? "unguarded" : nil
+            condition: unguardedPercent > 100 ? unguarded : nil
         )
     }
 
@@ -161,8 +174,11 @@ public enum MaxHit {
     }
 
     public static func ceiling(of move: EnemyMove, species: Species, rules: CombatRules = .default) -> MaxHitCeiling {
-        ceiling(power: move.power, attackerMaxHit: move.maxHit ?? species.maxHit, attackerAccuracy: species.accuracy,
-                isHeavy: move == species.moves[species.heaviestMoveIndex], rules: rules)
+        let isHeavy = move == species.moves[species.heaviestMoveIndex]
+        return ceiling(
+            power: move.power, attackerMaxHit: move.maxHit ?? species.maxHit, attackerAccuracy: species.accuracy,
+            unguardedPercent: isHeavy ? rules.unguardedHeavyPercent : species.secondBlowPercent ?? 100,
+            unguarded: isHeavy ? "unguarded" : "unguarded after its opening blow", rules: rules)
     }
 
     /// The creature's: the highest of its moves'. A creature with no moves

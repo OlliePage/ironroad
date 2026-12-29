@@ -14,8 +14,9 @@ enum FightPlayer: String, CaseIterable {
     /// attacks with the rest.
     case first
     /// The same player ten meetings later: brings what the creature is weak
-    /// to, knows the turn each heavy blow comes and how big it is, keeps the
-    /// Stamina to answer it, and finishes when it can.
+    /// to, knows the turn each heavy blow comes and how big it is, has Block up
+    /// for the second blow a boss does not warn of, keeps the Stamina to answer
+    /// them, and finishes when it can.
     case tenth
 
     static let foodCarried = 5
@@ -195,9 +196,10 @@ enum FightPlayer: String, CaseIterable {
     }
 
     /// The levels a creature's numbers have to be given at: each step and the
-    /// level below it, and where a creature begins to rise with the traveller.
+    /// level below it, where a creature begins to rise with the traveller, and
+    /// the first few, at each of which a meal is worth less of the bar.
     static func rowLevels(for strength: CreatureStrength, rules: CombatRules) -> [Int] {
-        var levels: Set<Int> = [LevelCurve.minimumLevel, LevelCurve.maximumLevel]
+        var levels: Set<Int> = [LevelCurve.minimumLevel, 2, 3, LevelCurve.maximumLevel]
         for step in steps(rules: rules).keys { levels.formUnion([step - 1, step]) }
         for own in strength.bossOwnLevels + strength.lesserOwnLevels {
             levels.formUnion([own, own + strength.levelsBelowTraveller])
@@ -279,8 +281,30 @@ enum FightPlayer: String, CaseIterable {
         case .uniform, .cycle: 2
         case .heaviestFirst: nil
         }
-        /// What a turn costs this body on average, with every heavy blow guarded.
-        let usual = rounds.map { (ordinaryBlow * ($0 - 1) + max(0, heavyBlow - state.blockValue)) / $0 } ?? ordinaryBlow
+        /// Whether Block against an ordinary blow keeps clearly more than its
+        /// Stamina is worth. That Stamina would have ended the fight sooner, and
+        /// an even fight turns on whether it ends before the next heavy blow, so
+        /// a gain on average is not enough. A full Block may also stagger the
+        /// creature out of the heavy blow it makes `beforeHeavy`.
+        let block = state.blockValue
+        let staggers = Double(state.staggerChancePercent) / 100
+        func paysToBlock(beforeHeavy: Bool) -> Bool {
+            let lands = Double(max(rules.minimumHitChancePercent, min(
+                rules.maximumHitChancePercent, rules.baseHitChancePercent + species.accuracy - character.defence))) / 100
+            let critical = Double(arithmetic.critChancePercent(attackerAccuracy: species.accuracy)) / 100
+            let usually = Double(rules.varianceFloorPercent + DamageArithmetic.topVariancePercent) / 200
+                * (1 + critical * Double(rules.critMultiplierPercent - 100) / 100)
+            let light = lands * Double(ordinaryBlow) * usually
+            let guarded = max(0, Double(heavyBlow) * usually - Double(block))
+            /// What a turn takes from this body, with every heavy blow guarded.
+            let turn = rounds.map { (light * Double($0 - 1) + guarded) / Double($0) } ?? light
+            let cost = turn * Double(rules.blockStaminaCost) / Double(max(1, character.staminaRegen))
+            var kept = lands * Double(min(ordinaryBlow, block))
+            if beforeHeavy, ordinaryBlow <= block { kept += lands * staggers * (guarded + cost) }
+            return kept > cost * 1.75
+        }
+        let blocksAnyTurn = paysToBlock(beforeHeavy: false)
+        let blocksBeforeHeavy = paysToBlock(beforeHeavy: true)
         let stoneSkinChi = PrayerRegistry.prayer(PrayerRegistry.stoneSkin, rules: rules)?.cost ?? 0
         let knowsStoneSkin = state.input.prayersUnlocked.contains(PrayerRegistry.stoneSkin)
         var stoneSkins = 0
@@ -376,20 +400,16 @@ enum FightPlayer: String, CaseIterable {
                     blow = heavyBlow * rules.unguardedHeavyPercent / 100
                 }
             } else if state.intent != nil {
+                // The second blow of a boss, which nothing warns of.
+                let second = state.turn == 2 ? species.secondBlowPercent : nil
                 // A critical of a light blow is cheap to be ready for. One of a
                 // former self's, whose every blow is a turn's attacks, ends it.
                 blow = ordinaryBlow * rules.critMultiplierPercent / 100
-                let saved = min(ordinaryBlow, state.blockValue)
-                // Block is worth its Stamina when it keeps more than the turns
-                // that Stamina would have shortened the fight by, or when a full
-                // Block may stagger it out of the heavy blow coming next.
-                let shortens = usual * rules.blockStaminaCost
-                let keepsMore = character.staminaRegen > rules.blockStaminaCost
-                    && saved * character.staminaRegen > shortens
-                let mayStagger = heavyNext && ordinaryBlow <= state.blockValue && character.defence >= 50
-                if keepsMore || mayStagger, state.stamina >= rules.blockStaminaCost {
+                if second != nil || (heavyNext ? blocksBeforeHeavy : blocksAnyTurn), state.stamina >= rules.blockStaminaCost {
                     try state.apply(.play(.block))
                     blow = max(0, blow - state.blockValue)
+                } else if let second {
+                    blow = blow * second / 100
                 }
             }
             try eat(&state, until: blow)
