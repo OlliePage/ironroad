@@ -27,19 +27,19 @@ struct FirstRunLiftPage: View {
 
     var body: some View {
         FirstRunEither { column } pad: { pad($0) }
-            .task(id: lift.waiting > 0) { await press() }
+            // The set being pressed, so that a tap in the very moment that one ends still starts the next.
+            .task(id: lift.waiting > 0 ? lift.setsDone : nil) { await press() }
     }
 
-    /// Every press that was tapped for, one after the other. One cut short by leaving the page starts again on return.
+    /// One press. One cut short by leaving the page starts again on return.
     private func press() async {
-        while lift.waiting > 0 {
-            for step in FirstRunLift.press {
-                drawing = step.drawing
-                do { try await Task.sleep(for: .milliseconds(step.milliseconds)) } catch { return }
-            }
-            drawing = 0
-            withAnimation(.easeOut(duration: 0.35)) { lift.finishPress() }
+        guard lift.waiting > 0 else { return }
+        for step in FirstRunLift.press {
+            drawing = step.drawing
+            do { try await Task.sleep(for: .milliseconds(step.milliseconds)) } catch { return }
         }
+        drawing = 0
+        withAnimation(.easeOut(duration: 0.35)) { lift.finishPress() }
     }
 
     private var column: some View {
