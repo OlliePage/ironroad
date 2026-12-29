@@ -2816,6 +2816,16 @@ enum BuiltInContent {
           "verification" : "Castelein 2016 (abstract read, n=26, fine-wire and surface EMG): shrug with the arms at the side holding a weight gave high upper trapezius activity (no significant difference from the overhead variants) and levator scapulae was also active; no %MVIC in the abstract. Ekstrom 2003 (abstract read, n=30): the unilateral shoulder shrug produced the greatest upper trapezius EMG of 10 exercises. Neither study used a barbell, cable, machine or Smith machine, so those variants are equipment-variant extrapolations of the same scapular elevation. CHECKER: re-checked against abstracts this session. Castelein reports that LS activity was lower in the overhead shrug, implying it was active in the side-hanging shrug, but no level is given; trapezius mapping to back is supported, the levator scapulae mapping is an assumption as already flagged."
         },
         {
+          "basis" : "direct",
+          "confidence" : "low",
+          "movementKey" : "sled-push",
+          "notes" : "Hevy's newer Sled Push, counted by weight and distance. It took the place of 7757171F, which is counted by time and distance and paid as general cardio. The roles are Sled Pull's, whose two sources are both about forward sled work and so fit this one better. Not yet looked at by the owner.",
+          "rationale" : "Pushing a loaded sled is a forward drive from the knees and hips, finished at the ankle: the quadriceps lead, with the glutes and calves behind them.",
+          "templateID" : "AC0A1BF3",
+          "title" : "Sled Push",
+          "verification" : "Added 28 Dec 2026 without opening the sources again: this rests on the check of 12 Oct 2026 recorded for Sled Pull (7D1BD41D). It found that Maddigan 2014 (10 men, 20-step sled push) had gastrocnemius EMG 61.2% greater than a squat, with the rectus femoris and biceps femoris differences non-significant, and that Grassadonia 2024 (17 U17 soccer players, 30 m sled sprints with 15 to 60 kg) had the quadriceps and gluteus contribution rise with load and the hamstring contribution fall. Both are small, so confidence is low."
+        },
+        {
           "basis" : "analogy",
           "confidence" : "low",
           "movementKey" : "hack-squat",
@@ -6965,6 +6975,14 @@ enum BuiltInContent {
         {
           "citationID" : "ekstrom-2003",
           "templateID" : "ABEC557F"
+        },
+        {
+          "citationID" : "grassadonia-2024",
+          "templateID" : "AC0A1BF3"
+        },
+        {
+          "citationID" : "maddigan-2014",
+          "templateID" : "AC0A1BF3"
         },
         {
           "citationID" : "escamilla-1998",
@@ -11736,6 +11754,21 @@ enum BuiltInContent {
           "role" : "main",
           "skill" : "back",
           "templateID" : "ABEC557F"
+        },
+        {
+          "role" : "supporting",
+          "skill" : "calves",
+          "templateID" : "AC0A1BF3"
+        },
+        {
+          "role" : "supporting",
+          "skill" : "glutes",
+          "templateID" : "AC0A1BF3"
+        },
+        {
+          "role" : "main",
+          "skill" : "quads",
+          "templateID" : "AC0A1BF3"
         },
         {
           "role" : "supporting",
