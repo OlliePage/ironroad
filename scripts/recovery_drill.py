@@ -109,6 +109,7 @@ class Drill:
         if self.new == self.old:
             raise RehearsalError("This release runs the image that ran before it, so there is nothing to go back to.")
         self.ledger = state["rehearsed_ledger"]
+        self.exercises = {self.new: rehearsal.own_exercises(state["rehearsal_source"])}
         self.boot = {key: boot[key] for key in ("directory", "protected_tables", "fingerprints_before")}
         number = rehearsal.next_numbered(state.directory, "drill")
         self.directory = rehearsal.private_directory(state.directory / f"drill-{number}")
@@ -148,7 +149,7 @@ class Drill:
         log = data.parent / f"{name}.log"
         record = self.boot | {"routine_questions": PAGES}
         try:
-            result = rehearsal.boot_on_copy(image, f"{self.prefix}-{name}", data, log, record, ledger)
+            result = rehearsal.boot_on_copy(image, f"{self.prefix}-{name}", data, log, record, ledger, self.exercises.get(image))
         except CommandFailed as error:
             if not rehearsal.says_damaged(error.result):
                 raise

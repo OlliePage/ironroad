@@ -95,6 +95,7 @@ class SlowMacTests(unittest.TestCase):
                 patch.object(rehearsal, 'run', run), patch.object(rehearsal, 'sqlite', lambda *_, **__: 'ok'), \
                 patch.object(rehearsal, 'ledger', lambda *_: ['v1']), \
                 patch.object(rehearsal, 'fingerprints', lambda *_: {}), \
+                patch.object(rehearsal, 'exercise_rows', lambda *_: None), \
                 patch.object(rehearsal, 'POLL_SECONDS', 60), \
                 patch.object(rehearsal.time, 'monotonic', lambda: clock[0]), \
                 patch.object(rehearsal.time, 'sleep', sleep):
