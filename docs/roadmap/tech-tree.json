@@ -1653,6 +1653,22 @@
       "updated": "2026-12-23"
     },
     {
+      "id": "wd-any-region-road",
+      "area": "world",
+      "title": "Any region's road",
+      "status": "active",
+      "size": "M",
+      "summary": "The 3D road draws the region a player is in from its own stored document, the Lowlands included, and a page in the chart's look lists the regions they have finished and what they lost there.",
+      "session": "claude/wd-any-region-road — the server gives the region's document, the 3D road draws from it, and a page shows the finished regions",
+      "depends": [
+        "wd-region-lifecycle",
+        "wd-composer",
+        "wd-journey-view"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "wd-shell",
       "area": "world",
       "title": "World map shell",
