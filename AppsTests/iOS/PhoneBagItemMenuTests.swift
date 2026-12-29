@@ -34,6 +34,16 @@ struct PhoneBagItemMenuTests {
         #expect(boots.map(\.verb) == ["Wear", "Examine", "Cancel"])
     }
 
+    @Test("A broken piece offers Repair where Wear stood, and opens its page even while the bag is changing")
+    func brokenRows() throws {
+        let hood = try #require(PhoneBagItemMenu.wearRows(for: "leather_hood", isUpdating: true, isBroken: true))
+        #expect(hood.map(\.verb) == ["Repair", "Examine", "Cancel"])
+        #expect(hood.map(\.action) == [.repair, .examine, .cancel])
+        #expect(hood.map(\.isEnabled) == [true, true, true])
+        let barbell = PhoneBagItemMenu.rows(itemName: "Ironbound Barbell", equipVerb: "Wield", isUpdating: false, isBroken: true)
+        #expect(barbell.map(\.verb) == ["Repair", "Drop", "Examine", "Cancel"])
+    }
+
     @Test("Wear disables while a wear is in flight; Examine and Cancel stay available")
     func wearDisablesWhileUpdating() throws {
         let rows = try #require(PhoneBagItemMenu.wearRows(for: "wayfarer_boots", isUpdating: true))

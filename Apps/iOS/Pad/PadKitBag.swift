@@ -51,8 +51,8 @@ struct PadKitBag<Drag: Gesture>: View {
         let isMixSource = place.mixingFrom != nil && bag.stack(id)?.itemID == place.mixingFrom
         let isTarget = lift?.target == .bag(index)
         let isAway = id != nil && (lift?.id == id || place.pending?.id == id)
-        // A pouch does nothing, and an empty place only answers a mix.
-        let answers = id != nil && (id != InventoryArrangement.currencyID || place.mixingFrom != nil)
+        // A pouch opens the stall while there is one, and an empty place only answers a mix.
+        let answers = id != nil && (id != InventoryArrangement.currencyID || bag.stallIsReachable || place.mixingFrom != nil)
         return ZStack {
             RoundedRectangle(cornerRadius: 6)
                 .fill(isChosen || isMixSource ? Color(red: 0.141, green: 0.161, blue: 0.122) : .clear)

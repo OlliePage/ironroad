@@ -36,6 +36,11 @@
    "verdict": "match",
    "note": "Picture: whole over the top edge of 14, 30 points, and over no other cell. As drawn.",
    "asked": "The record rosette hangs over 14 in the strip."
+  },
+  "heart-green": {
+   "verdict": "match",
+   "note": "Picture: 113 in green. Test: a rest's heart is green once it is back where the last set began.",
+   "asked": "The heart number, 113, is green, because it has come down to where the last set began."
   }
  }
 }

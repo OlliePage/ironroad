@@ -860,6 +860,11 @@ struct WatchOutcomeFactsTests {
         #expect(WatchOutcomeFeedback.haptic(for: try watchZeroOutcome()) == .none)
         #expect(WatchOutcomeFeedback.haptic(for: try watchOrdinaryOutcome()) == .success)
         #expect(WatchOutcomeFeedback.haptic(for: try watchLevelOutcome()) == .levelUp)
+        // Chest climbs back to 4; Triceps was never at 2, until it was.
+        #expect(WatchOutcomeFeedback.haptic(for: try watchLevelOutcome(bests: [.chest: 6])) == .levelUp)
+        let regained = try watchLevelOutcome(bests: [.chest: 6, .triceps: 2])
+        #expect(WatchOutcomeFeedback.haptic(for: regained) == .success)
+        #expect(WatchLevelUpGain.gains(in: .outcome(regained)).map(\.congratulations) == ["Back to level 4", "Back to level 2"])
     }
 
     @Test("Schema two level-up haptic includes an actual collateral skill increase")
@@ -1399,7 +1404,7 @@ func watchLevelOutcome(
         actionTitle: "View levels",
         route: .workoutOutcome
     ),
-    seenAt: Date? = nil
+    seenAt: Date? = nil, bests: [Skill: Int] = [:]
 ) throws -> WorkoutOutcomePayload {
     try WorkoutOutcomePayload(
         id: id,
@@ -1425,7 +1430,7 @@ func watchLevelOutcome(
                 totalXPBefore: 0,
                 totalXPAfter: 374.10689745911264,
                 levelBefore: 1,
-                levelAfter: 4
+                levelAfter: 4, bestLevelBefore: bests[.chest]
             ),
             .init(
                 skill: .triceps,
@@ -1433,7 +1438,7 @@ func watchLevelOutcome(
                 totalXPBefore: 0,
                 totalXPAfter: 123.45527616150717,
                 levelBefore: 1,
-                levelAfter: 2
+                levelAfter: 2, bestLevelBefore: bests[.triceps]
             )
         ],
         reward: nil,

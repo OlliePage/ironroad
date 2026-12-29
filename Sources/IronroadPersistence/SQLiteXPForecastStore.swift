@@ -54,6 +54,7 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                 comebackGapStartedAt: comebackGap?.startedAt,
                 paidComebackGaps: comebackGap?.paidGaps ?? [],
                 waitingDrink: mixing ? try readWaitingDrink(in: db, for: user) : nil,
+                whetstonesLeft: try readWhetstonesLeft(in: db, for: user),
                 flexibilityMinutesEarlierToday: try flexibilityMinutesEarlier(
                     than: date, excludingActivityID: nil, in: db, for: user))
         }

@@ -52,6 +52,17 @@ class ChoiceTests(unittest.TestCase):
         self.assertEqual(self.chosen(changed=['Tests/iOSUITests/IronroadPadTests.swift']), ['testAWholeLift'])
         self.assertEqual(self.chosen(changed=['docs/Train/Machine.md', 'Apps/watchOS/RestMachine.swift', 'Tests/IronroadCoreTests/DecayTests.swift']), [])
 
+    def test_an_update_is_run_only_with_the_app_to_update_from(self):
+        self.assertNotIn('testAnUpdateInTheMiddle', self.chosen('--all'))
+        self.assertIn('testAnUpdateInTheMiddle', self.chosen('--all', '--before', 'Ironroad.app'))
+        with self.assertRaises(SystemExit) as refusal:
+            self.chosen('testAnUpdateInTheMiddle')
+        self.assertIn('--before', str(refusal.exception))
+        update, = named('testAnUpdateInTheMiddle')
+        run = journeys.Run('qa-a-card', Path('server'), Path('built'), Path('keys'), Path('out'), Path('old/Ironroad.app'))
+        self.assertIn('--before old/Ironroad.app', ' '.join(run._command(update, 'ONE', Path('out/x'))))
+        self.assertNotIn('--before', run._command(*named('testRestsOnTheRoad'), 'ONE', Path('out/x')))
+
     def test_a_name_chooses_its_own_and_a_wrong_one_is_refused(self):
         self.assertEqual(self.chosen('testAHoldLogsItself', 'IronroadPadTests'), ['testAWholeLift', 'testAHoldLogsItself'])
         self.assertEqual(len(self.chosen('testFightToTheEndingThisLedgerEarns')), 2, 'the beginner and the strong one')
@@ -130,7 +141,7 @@ class RunTests(unittest.TestCase):
         self.assertNotIn('T/next', [journey.test for journey in self.run_.passed])
 
     def test_one_that_did_not_run_fails_the_command(self):
-        options = Mock(list=False, node='qa-a-card', build=False, derived_data=self.folder, server=self.folder / 'server')
+        options = Mock(list=False, before=None, node='qa-a-card', build=False, derived_data=self.folder, server=self.folder / 'server')
         those = [Journey('T/good', 'x'), Journey('T/missed', 'x')]
         run = Mock(passed={those[0]: True})
         with patch.object(journeys, 'chosen', return_value=those), patch.object(journeys, 'require_app'), patch.object(journeys, 'runnable'), \

@@ -66,9 +66,7 @@
    "PadRushUp.dc.html": "678baf85d5ee85352ca77fce21c900e1f492a802bc1475fe247f403ede8e30db",
    "PadSet.dc.html": "50e2ca81f8a675b22b4c0fe31f690e900a99fc7247d4060220be3709f14aed4c",
    "PadSetsAllDone.dc.html": "9ea7318494c6256b385ca623087e7449c0abb360fbe9e84ce0b325526c9388ac",
-   "PadTrainHome.dc.html": "7abca28469f87778510caf6bcaf367fab78aba431c434d891b83b891c433a961",
    "PadTrainNarrow.dc.html": "d1400385e34344a3a621d125ce46525fcd4655ac951487e603f20e9c1ebd48ae",
-   "PadTrainPick.dc.html": "ccf84b8cc39638aafa2ced3f33a0e3dccdf278e3ff4f167d52a4862bd33722ad",
    "PadTrainPortrait.dc.html": "94a41cfc8602b1c8f54957e4ba1db4480c311d9b58efb00ab800162fd9d93b3b",
    "PadTrainShrunk.dc.html": "f05e59c1a297bd86ee1e13eaa0b1ccd264d177a662c25bca0ed29c06d8ec6ebf",
    "RestFirstSet.dc.html": "0a97b84e0fe30604e2f7cab4017efeb46d174ac35dd7bd0dbdc6c688874627d2",
@@ -79,11 +77,9 @@
    "Ride.dc.html": "f1114462fc50b0523140e222f4dd766db81ab09d9b0d98663525f5d27b3b41cf",
    "RideLevel.dc.html": "f715bf952498a120125cbc21399677077efcf6b1310d9a11c10357265766cade",
    "RoutineEdit.dc.html": "a6affbd5dae0af70dc21c3f103e3608c017996d14c774c3046d481ad9b9951e0",
-   "RoutineFirst.dc.html": "fff5c5400e3dbbbdcd3fc041f5635c3454f91cab77be0687a11490b016e775a4",
    "RoutineOwn.dc.html": "668cdccb4ffbe1fc5d37753e58e549eb7b2d1e6b533960e829b052fff232621f",
    "RoutinePage.dc.html": "d6b5622a179ab91ddd0dfa2a50fbbcc5e9e1247f430f0e6321677f80d4cc2b51",
    "RoutinePick.dc.html": "6c9d896c08312222517b81a1901d8fb5f16131513f9349a29d3950e77d8d8b97",
-   "Routines.dc.html": "53ae8891ccd2ff8cf6c1930195a992ae78c208d88d2ad0f5803b6194bada9c4b",
    "Row.dc.html": "e30228ef44b80afaea1ecd4350018fd67b5cd61dd1c899aec214555f2e18c6db",
    "Run.dc.html": "c4fc9604baa9eb85d48e69bd56a80582261a69123cb5462f7f6844a6db0be963",
    "RunDone.dc.html": "a25fd6c4d3df45b395158151628742965e38206b6a85768a3a82da499784ead0",
@@ -114,8 +110,6 @@
    "Stretch.dc.html": "26cb32db17d7c37d598a8bf4394cccc7b9562d7e35ac27e7041435fa3dfdac97",
    "Swap.dc.html": "54f6683d4b1ca09dd291142c02b72a91d642506b05f828ce3c807462a2032367",
    "SwapLong.dc.html": "ff25581d33f6d0650e360fc3f143b5dd7633cc8243cfd5d6ec56bf839a9c3182",
-   "Train.dc.html": "8164386e5b50cc1ac0c2e7c856baafe5f906948935892b93997ef3b308fb5bd4",
-   "TrainHome.dc.html": "56f9958922802dd046bc189873383bf5ea64e1405543e5dd054385e68cb70287",
    "TrainNoRoutine.dc.html": "074604744b2fd496ced658b8d98d53a042eee69e18f0e1974ceae63fe25cdb55",
    "TrainNoSignal.dc.html": "638670ae33f0403b6e0c96a634b49070d2614646895a28d54bf14f8faba3262d",
    "WatchActions.dc.html": "61cc8532aaec3b5c7077e40a6276e9ab04ca7f581387dc479ec9e0abb62606cb",
@@ -232,12 +226,33 @@
    "MedalWatchWon.dc.html": "32ce6304fefabc95128e5466878b3c5371ff119a97df497c8699f14249722ca1",
    "MedalRow.dc.html": "2d2988d0239a6539a81745794a4193d77a4012384ea5892f6329e5fd268c9bc8",
    "MedalPad.dc.html": "5c79720e8d2163afe29ba1fb3761cb259282054f7e24b52764ccb37f2e6e9378",
-   "MedalMap.dc.html": "5f5104d6cd114b397f3ee200a548f734cf7ba5252c964dc5bb2b54c99908d685"
+   "MedalMap.dc.html": "5f5104d6cd114b397f3ee200a548f734cf7ba5252c964dc5bb2b54c99908d685",
+   "PlanRoutines.dc.html": "47bce5862491bbe2555aa23c8040dc5db5888a187d0e4b1ac30b6afad61042a2",
+   "ProposedTraining.dc.html": "6967fddf243c64b5420690969b0924a3660e9f857656b9576d3242d5a02e7fa2",
+   "PadTraining.dc.html": "0d9407bd412d13189b6463266501f04e6ff7b78825ef12c4b06e4f4d1c7c2043",
+   "Update.dc.html": "1aadb3add99d43c5b6b07781add7e51c5ae5a8f9382f8092191c76e0e48884a6",
+   "Newer.dc.html": "68bdf82e5c00d67116a25c14e324c78fc2da811882a45ffb2fc116e91ce81ffb",
+   "HevyVersion.dc.html": "4b1479d381ab8adc82fd0dc09480b7252284436490247310df92c59d7dae1f10",
+   "Folders.dc.html": "0f32dcdff4ad6f9241fdebeea9163efa95bf77265e1927145c364e8f4e2a3d9d",
+   "PadUpdate.dc.html": "435b395ca11fa63ba1f09bc2151724a14b22fd735ff81db2523e0b005a6173bb",
+   "OneTraining.dc.html": "3ef16c0495d786b2494496c1833e531cb2ddd0ad4e92317dc8be723248e59899",
+   "OnePlanning.dc.html": "7f99f54271881e01474127c8a11305bf0836f106e70346bd3c41c29e96a8cd74",
+   "OneRun.dc.html": "385638af9178aa01a55b00118bd01cd45c205c323a5c246d04bf94e7df59cff0",
+   "OneGoing.dc.html": "983ed14543a5537e230bacaa47edbfa1b55239af6d9edb0c85370c3c46962669",
+   "OneSwim.dc.html": "787e6a3b01030a4d44ebf10a383fb25700bb1bb03f0649f054c03d8865bb0f5d",
+   "OneBike.dc.html": "26961c7113f197a33775383e3652105530734c4ef2c8246638084a46ad87d114",
+   "PadExercises.dc.html": "1db904376817c1c10364b50fe8a8df5c4c6f6bf4cd59482bd93b76ac694d3fce"
   },
   "notScreens": [
    "Count.dc.html",
    "Map.dc.html",
-   "Piece-i6t9.dc.html"
+   "PadTrainHome.dc.html",
+   "PadTrainPick.dc.html",
+   "Piece-i6t9.dc.html",
+   "RoutineFirst.dc.html",
+   "Routines.dc.html",
+   "Train.dc.html",
+   "TrainHome.dc.html"
   ]
  },
  "slices": {
@@ -342,7 +357,7 @@
   ],
   "pets": [
    "nt-pet-won"
-   ],
+  ],
   "21": [
    "sh-train-pad-finished"
   ],
@@ -351,6 +366,18 @@
   ],
   "22": [
    "sh-train-medals-everywhere"
+  ],
+  "24": [
+   "in-routine-library",
+   "sh-one-routine-screen"
+  ],
+  "25": [
+   "sh-train-time-target",
+   "sh-train-exercises",
+   "sh-plan-exercises"
+  ],
+  "26": [
+   "sh-train-stretches"
   ]
  },
  "states": {
@@ -505,7 +532,7 @@
     {
      "id": "more-than-last",
      "kind": "words",
-     "text": "The caption reads 'XP, 879 more than last time'. When the workout earned less it says only 'XP' and never mentions less."
+     "text": "The caption reads 'XP, 879 more than last time'. When the workout earned less it says by how much: 'XP, 571 less than last time'."
     },
     {
      "id": "levels-green",
@@ -520,7 +547,7 @@
     {
      "id": "prizes",
      "kind": "layout",
-     "text": "Three small prizes share one row under the skills: the best, the Kinetics and the sets that beat last time, each with its art above its words. A prize that was not won is left out, with no gap."
+     "text": "Three small prizes share one row under the skills: the best, the Kinetics and the sets that beat last time, each with its art above its words. A prize that was not won is left out, with no gap, but sets that fell short of last time are told: '4 sets', 'beat last time' and, in amber, '3 fell short'. With none that beat last time it reads '0 sets'. Under the prizes, by lift, each of them has both figures in amber ('80 kg × 6, was 82.5 kg × 8') and what was left out of the routine is named ('2 of 4 sets'). Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "prize-art",
@@ -1958,7 +1985,7 @@
     {
      "id": "rest-as-today",
      "kind": "layout",
-     "text": "Everything else is the app's workout page as it is today, in this order: Back, the card, NEW BEST, the Energy line, XP GAINED with a stone tile for each skill, then EXERCISES."
+     "text": "Everything else is the app's workout page as it is today, in this order: Back, the card with how it stood beside the last workout, NEW BEST, FELL SHORT with both figures of each set below last time's, LEFT OUT with the exercise at the left and '2 of 4 sets' at the right, the Energy line, XP GAINED with a stone tile for each skill, then EXERCISES. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "sums-match",
@@ -1999,7 +2026,7 @@
     {
      "id": "rest-as-today",
      "kind": "layout",
-     "text": "Everything else in the row is the app's Log as it is today: drawn log book (42), name in gold (22), the date and time it ended in grey capitals, '5 exercises · 52 min', blue rosette for a best, Energy line, and a stone tile for each skill, two in a row."
+     "text": "Everything else in the row is the app's Log as it is today: drawn log book (42), name in gold (22), the date and time it ended in grey capitals, '5 exercises · 52 min', blue rosette for a best, Energy line, and a stone tile for each skill, two in a row. Between the length and the Energy line it says how the workout stood beside the last one, better in green and worse in amber: '571 XP less than last time', '4 sets beat last time, 2 fell short', '11 of 16 sets done', 'Stopped at 3.20 of 5 km'. One with none before it says nothing. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "no-recorded-line",
@@ -3135,7 +3162,7 @@
     {
      "id": "overtake-and-edge",
      "kind": "behaviour",
-     "text": "\"You're in front\" shows once when you pass the ghost, and a ghost out of sight leaves a marker at the edge with its name and signed gap, as on PadRun (\"overtake\" and \"ghost-off-screen\").",
+     "text": "\"You are past it\" shows once when you pass the ghost, \"Your ghost is past you\" when it passes you, and a ghost out of sight leaves a marker at the edge with its name and signed gap, as on PadRun (\"overtake\" and \"ghost-off-screen\").",
      "ruling": "2ad4cd2d-f80a-492b-9915-dcb934f0b7fa"
     },
     {
@@ -3408,56 +3435,6 @@
     }
    ]
   },
-  "PadRoutineList": {
-   "board": "PadRoutine",
-   "device": "ipad",
-   "slice": "9",
-   "picture": "93977861de7b6b241a91e53a751f16434c38e297039af75f0b07ca4c78e5c180",
-   "title": "All your routines",
-   "figures": "Push A 16 sets, about 52 min; Pull B (Hevy) 16 sets, about 42 min; Legs (Hevy) 16 sets, about 49 min; Shoulders, Arms and a Bit of Core 12 sets, about 29 min.",
-   "must": [
-    {
-     "id": "title-routines",
-     "kind": "words",
-     "text": "The page inside the frame is headed \"Routines\", in yellow at the top left."
-    },
-    {
-     "id": "three-across",
-     "kind": "layout",
-     "text": "The routines are cards, three across, all in one grid with the ones from Hevy among them."
-    },
-    {
-     "id": "card-pictures",
-     "kind": "art",
-     "text": "Each card shows up to five of its exercises as small drawn pictures in a row, in the routine's order."
-    },
-    {
-     "id": "sets-and-minutes",
-     "kind": "words",
-     "text": "Under each name is the length in the form \"16 sets, about 52 min\"."
-    },
-    {
-     "id": "long-name-whole",
-     "kind": "look",
-     "text": "\"Shoulders, Arms and a Bit of Core\" is shown whole, in smaller letters on more than one line. It is not cut."
-    },
-    {
-     "id": "hevy-badge",
-     "kind": "look",
-     "text": "Routines from Hevy carry a small white Hevy badge at the corner of the card. Your own carry none."
-    },
-    {
-     "id": "new-routine-tile",
-     "kind": "behaviour",
-     "text": "The last tile is \"+ New routine\" in a dashed bronze border. Pressing it opens an empty routine with the exercise list on the right."
-    },
-    {
-     "id": "card-opens-routine",
-     "kind": "behaviour",
-     "text": "Pressing a card opens that routine as PadRoutine draws it."
-    }
-   ]
-  },
   "PadRoutineOwn": {
    "board": "PadRoutine",
    "device": "ipad",
@@ -3627,7 +3604,7 @@
     {
      "id": "overtake-and-edge",
      "kind": "behaviour",
-     "text": "\"You're in front\" shows once when you pass the ghost, and a ghost out of sight leaves a marker at the edge with its name and signed gap, as on PadRun (\"overtake\" and \"ghost-off-screen\").",
+     "text": "\"You are past it\" shows once when you pass the ghost, \"Your ghost is past you\" when it passes you, and a ghost out of sight leaves a marker at the edge with its name and signed gap, as on PadRun (\"overtake\" and \"ghost-off-screen\").",
      "ruling": "2ad4cd2d-f80a-492b-9915-dcb934f0b7fa"
     },
     {
@@ -3912,7 +3889,7 @@
     {
      "id": "overtake",
      "kind": "motion",
-     "text": "Pass the ghost and photograph at 0, 250, 900 and 1,600 ms. \"You're in front\" pops up large and yellow over the road at 250, holds at 900, and has risen and faded by 1,600. It comes at the crossing itself, and again only after you have fallen 3 metres behind. The badge steps aside while it shows.",
+     "text": "Pass the ghost and photograph at 0, 250, 900 and 1,600 ms. \"You are past it\" pops up large and yellow over the road at 250, holds at 900, and has risen and faded by 1,600. It comes at the crossing itself, and again only after you have fallen 3 metres behind. When the ghost passes you, \"Your ghost is past you\" comes up in the same way, with two heavy taps. Neither is told within 20 seconds of the last. (Ollie, 29 December 2026: \"your ghost can beat you and thrash you\", and \"you have corrupted my app by making sure the user can never fall over and hides the fact of losing\".) The badge steps aside while it shows.",
      "ruling": "2ad4cd2d-f80a-492b-9915-dcb934f0b7fa"
     },
     {
@@ -3991,7 +3968,7 @@
     {
      "id": "last-time-in-metres",
      "kind": "words",
-     "text": "The fourth figure is the difference from last time in metres, green and signed, for example \"+58 m\" over \"Last time\". With no earlier run it is absent."
+     "text": "The fourth figure is the difference from last time in metres, green and signed, for example \"+58 m\" over \"Last time\". With no earlier run it is absent. One that ended before its target says so under them in amber: 'Stopped at 3.20 of 5 km'. Where a ghost won because of it, the ghost's line says both and this one is not there: 'Your ghost won. You stopped at 3.2 of 5 km.' Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "chest-after",
@@ -4625,71 +4602,6 @@
     }
    ]
   },
-  "PadTrainHome": {
-   "board": "PadTrainHome",
-   "device": "ipad",
-   "slice": "1",
-   "picture": "100fbfce318ac0e328b7813fbd06014db9b30fab0fcb9e2abb866b56e2b97079",
-   "title": "TRAIN on the iPad, with today's routine ready to start",
-   "figures": "Status bar 18:04. Push A 16 sets, about 52 min, last time 11,571 XP. In reach: Chest 56 for 2,429 XP (bar 86%), Triceps 51 for 4,900 XP (bar 54%). List: Push A; Pull B 16 sets, about 42 min (Hevy); Legs 16 sets, about 49 min (Hevy); Shoulders, Arms and a Bit of Core 12 sets, about 29 min. Pill 62, 55, 100, 12.",
-   "must": [
-    {
-     "id": "rail-and-page",
-     "kind": "layout",
-     "text": "Same frame as PadPlan: a rail 92 wide, one page 1084 x 800 with a 2 point #C8A452 border, TRAIN lit and joined to the page, the figures pill top right. The title is TRAIN in 36 point yellow capitals."
-    },
-    {
-     "id": "list-left-card-right",
-     "kind": "layout",
-     "text": "Every routine is in a list 340 wide at the left. The chosen one is a card 684 wide at the right, with IN REACH TODAY under it. Both start 96 from the top."
-    },
-    {
-     "id": "chosen-routine-marked",
-     "kind": "look",
-     "text": "The routine shown in the card has a 2 point yellow border (#FFE93F) and a yellow name in the list. Its row shows only its picture and name, because the card already gives its sets and minutes."
-    },
-    {
-     "id": "routine-rows",
-     "kind": "words",
-     "text": "Every other row has a 64 point picture of its first exercise, the name at 26 points and one line such as '16 sets, about 42 min'. Rows are at least 84 high with 8 between them."
-    },
-    {
-     "id": "hevy-badge",
-     "kind": "look",
-     "text": "A routine that came from Hevy has the white 34 point Hevy badge at the right of its row. Ironroad's own routines have no badge."
-    },
-    {
-     "id": "long-name-wraps",
-     "kind": "layout",
-     "text": "'Shoulders, Arms and a Bit of Core' wraps onto a second line and its row grows, with 11 points of ground above and below the words. No name is cut, shrunk or ended with dots."
-    },
-    {
-     "id": "card-words",
-     "kind": "words",
-     "text": "The card reads Push A (46 points, yellow), '16 sets, about 52 min', START, 'Last time 11,571 XP'."
-    },
-    {
-     "id": "card-pictures",
-     "kind": "art",
-     "text": "Five drawn exercise pictures in black squares of 118, in the routine's order, and three drawn skill pictures of 56 at the top right of the card. All are the pixel art used on the agreed boards."
-    },
-    {
-     "id": "start-is-biggest",
-     "kind": "look",
-     "text": "START is the full inside width of the card and 80 high, brown with a yellow border. It is the only filled button on the page."
-    },
-    {
-     "id": "in-reach-two-tiles",
-     "kind": "layout",
-     "text": "IN REACH TODAY has exactly two grey tiles, equal in width and 104 high: 56 with 2,429 XP and 51 with 4,900 XP, each with its skill picture and a green bar."
-    },
-    {
-     "id": "nothing-from-later-slices",
-     "kind": "words",
-     "text": "There is no Run, Stretch, Routines or record tile, and no gap where one would be."
-    }
-   ]
-  },
   "PadTrainNarrow": {
    "board": "PadTrainNarrow",
    "device": "ipad-mini",
@@ -4749,51 +4661,6 @@
      "kind": "behaviour",
      "text": "Swap stands to the left of Finish at the same size, in cream.",
      "slice": "5"
-    }
-   ]
-  },
-  "PadTrainPick": {
-   "board": "PadTrainPick",
-   "device": "ipad",
-   "slice": "1",
-   "picture": "5beee2b8a63353ce615cf208fc051e9eb714b432597c8164dfeac62562931379",
-   "title": "Another routine chosen on the iPad",
-   "figures": "Status bar 18:04. Pull B chosen: 16 sets, about 42 min, last time 11,908 XP. In reach: Biceps 50 for 2,691 XP (bar 72%), Forearms 48 for 1,104 XP (bar 86%).",
-   "must": [
-    {
-     "id": "tap-changes-the-card",
-     "kind": "behaviour",
-     "text": "Tapping a routine in the list changes the card and the tiles beside it on the same page. Nothing slides up and the list does not move or change order."
-    },
-    {
-     "id": "one-row-marked",
-     "kind": "look",
-     "text": "Pull B now has the yellow border and shows its name and Hevy badge only. Push A goes back to a plain row reading '16 sets, about 52 min'."
-    },
-    {
-     "id": "card-follows",
-     "kind": "words",
-     "text": "The card reads Pull B, '16 sets, about 42 min', START, 'Last time 11,908 XP', with back, biceps and forearms at the top right."
-    },
-    {
-     "id": "card-pictures-follow",
-     "kind": "art",
-     "text": "The five pictures are bent over row, lat pulldown, dumbbell row, bicep curl and hammer curl."
-    },
-    {
-     "id": "in-reach-follows",
-     "kind": "words",
-     "text": "IN REACH TODAY shows the levels this routine can reach: 50 with 2,691 XP and 48 with 1,104 XP. A level the routine cannot reach is not shown."
-    },
-    {
-     "id": "same-places",
-     "kind": "layout",
-     "text": "The card, START and the tiles are in exactly the same places as on PadTrainHome."
-    },
-    {
-     "id": "start-starts-it",
-     "kind": "behaviour",
-     "text": "START begins Pull B. Choosing a routine never starts it."
     }
    ]
   },
@@ -6207,56 +6074,6 @@
     }
    ]
   },
-  "RoutineFirst": {
-   "board": "RoutineFirst",
-   "device": "iphone",
-   "slice": "9",
-   "picture": "e78acfc79827a9dd6d9a0d041d2e6a532a06b501a06f3e38f4f3532737b16810",
-   "title": "Routines for a new player, with three to start from",
-   "figures": "Push 13 sets, about 38 min; Pull 13 sets, about 33 min; Legs 13 sets, about 42 min.",
-   "must": [
-    {
-     "id": "heading",
-     "kind": "words",
-     "text": "Under the gold heading 'Routines' it says 'Three to start you off. Change anything you like.' in cream, about 26 points, on two lines."
-    },
-    {
-     "id": "three-cards",
-     "kind": "layout",
-     "text": "Three cards follow in the order Push, Pull, Legs, each the full width and about 130 high: name in gold, sets and minutes in muted text, then a row of pictures."
-    },
-    {
-     "id": "card-words",
-     "kind": "words",
-     "text": "Each card's second line has the form '13 sets, about 38 min'. No card says 'starter', 'example' or 'template'."
-    },
-    {
-     "id": "pictures",
-     "kind": "art",
-     "text": "Each card shows four drawn exercise pictures, all of its own exercises, with none repeated from a stand-in or left blank."
-    },
-    {
-     "id": "make-own",
-     "kind": "layout",
-     "text": "One gold-bordered button about 60 high, MAKE YOUR OWN, stands fixed at the foot."
-    },
-    {
-     "id": "make-own-opens",
-     "kind": "behaviour",
-     "text": "MAKE YOUR OWN opens the exercise list, ready to choose from, with no form or name to fill in first."
-    },
-    {
-     "id": "card-opens",
-     "kind": "behaviour",
-     "text": "Tapping a card opens that routine's page, where START works at once."
-    },
-    {
-     "id": "starters-leave",
-     "kind": "behaviour",
-     "text": "Once the player has any routine, their own or one from Hevy, the three starters and this sentence are gone."
-    }
-   ]
-  },
   "RoutineLoad": {
    "board": "RoutineEdit",
    "device": "iphone",
@@ -6555,52 +6372,6 @@
      "id": "starter-delete",
      "kind": "behaviour",
      "text": "'Delete routine' stands under a starter in plain red, as under any other routine. It goes back to the list at once and shows 'Routine deleted' with Undo for about 6 seconds."
-    }
-   ]
-  },
-  "Routines": {
-   "board": "Routines",
-   "device": "iphone",
-   "slice": "9",
-   "picture": "c33730b4f8077299e66d180d7c74e7119cf49305e10f0b3327c0ddfcb0defb93",
-   "title": "The list of the player's own routines",
-   "figures": "Push A 16 sets, about 52 min; Pull B 16 sets, about 42 min, Hevy; Legs 16 sets, about 49 min, Hevy; Shoulders, Arms and a Bit of Core 12 sets, about 29 min.",
-   "must": [
-    {
-     "id": "cards",
-     "kind": "layout",
-     "text": "Each routine is one full-width card, at least 118 high: name in gold, sets and minutes beneath, then a row of its exercises' pictures."
-    },
-    {
-     "id": "long-name",
-     "kind": "words",
-     "text": "'Shoulders, Arms and a Bit of Core' is shown whole, in smaller type or on more lines. It is not cut, dotted or in capitals.",
-     "ruling": "5538c307-967f-4b39-ab72-714fc22b02f9"
-    },
-    {
-     "id": "hevy-badge",
-     "kind": "look",
-     "text": "Only the routines that came from Hevy (Pull B and Legs) carry Hevy's white badge, about 34 points, at the top right. The player's own carry none."
-    },
-    {
-     "id": "pictures",
-     "kind": "art",
-     "text": "The pictures are the drawn ones for that routine's exercises, up to five in one row. None spills over the card's edge."
-    },
-    {
-     "id": "new-routine",
-     "kind": "layout",
-     "text": "NEW ROUTINE, gold-bordered and about 60 high, stays fixed at the foot while the list scrolls and fades out beneath it."
-    },
-    {
-     "id": "new-opens",
-     "kind": "behaviour",
-     "text": "NEW ROUTINE opens the exercise list first, before any name is asked for."
-    },
-    {
-     "id": "tap-opens",
-     "kind": "behaviour",
-     "text": "Tapping a card opens that routine's page. It does not start a workout."
     }
    ]
   },
@@ -7037,7 +6808,7 @@
     {
      "id": "xp-line",
      "kind": "words",
-     "text": "Just under the scene, \"25,377 XP\" is in gold at the left and \"62 in 820 m\" in green at the right, on one line. The XP climbs as you run and never goes down, even when you slow."
+     "text": "Just under the scene, \"25,377 XP\" is in gold at the left and \"62 in 820 m\" in green at the right, on one line. The XP climbs as you run and falls when the run pays less, as when you stand still."
     },
     {
      "id": "strip",
@@ -7226,7 +6997,7 @@
     {
      "id": "four-figures",
      "kind": "layout",
-     "text": "Exactly four figures stand in equal columns: 6.00 km in gold, '33:28' Time, '5:35' Pace /km and '+58 m' Last time, with the last in green #4CE887. With no earlier run to compare, Last time is absent and three remain."
+     "text": "Exactly four figures stand in equal columns: 6.00 km in gold, '33:28' Time, '5:35' Pace /km and '+58 m' Last time, with the last in green #4CE887. With no earlier run to compare, Last time is absent and three remain. One that ended before its target says so under them in amber: 'Stopped at 3.20 of 5 km'. Where a ghost won because of it, the ghost's line says both and this one is not there: 'Your ghost won. You stopped at 3.2 of 5 km.' Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "last-time",
@@ -7490,7 +7261,7 @@
     {
      "id": "quiet",
      "kind": "behaviour",
-     "text": "The panel has no buttons and no running figure. The screen may light for an overtake and for nothing else."
+     "text": "The panel has no buttons and no running figure. The screen may light for an overtake, yours or the ghost's, and for nothing else."
     },
     {
      "id": "can-be-off",
@@ -7531,7 +7302,7 @@
     {
      "id": "no-light",
      "kind": "behaviour",
-     "text": "Being passed lights nothing and makes no sound. Only your going past does, once a minute at most."
+     "text": "Being passed lights the screen as your going past does, and says \"Your ghost is past you\". Each comes 20 seconds after the last at the soonest. (Ollie, 29 December 2026: \"your ghost can beat you and thrash you\", and \"you have corrupted my app by making sure the user can never fall over and hides the fact of losing\".)"
     }
    ]
   },
@@ -7788,7 +7559,7 @@
     {
      "id": "words",
      "kind": "words",
-     "text": "\"You're in front\" appears at the moment you cross, in the sky above the two figures, centred, gold with a black shadow in 34-point letters. It is on one line and covers neither figure.",
+     "text": "\"You are past it\" appears at the moment you cross, and \"Your ghost is past you\" when it does, in the sky above the two figures, centred, gold with a black shadow in 34-point letters. It is on one line and covers neither figure.",
      "ruling": "2ad4cd2d-f80a-492b-9915-dcb934f0b7fa"
     },
     {
@@ -9235,138 +9006,23 @@
     }
    ]
   },
-  "Train": {
-   "board": "Train",
-   "device": "iphone",
-   "slice": "1",
-   "picture": "e629d86797d6e516113e80e643132a905afd3135e377762055f7e29bc00fd9c6",
-   "title": "The TRAIN page before a workout, with today's routine ready",
-   "figures": "Push A, 16 sets, about 52 min, last time 11,571 XP. In reach: Chest 56 for 2,429 XP, Triceps 51 for 4,900 XP, Bench 80 × 9. Energy pill: heart 62, sword 55, boot 100, coin 12. TRAIN tab selected.",
-   "must": [
-    {
-     "id": "start-biggest",
-     "kind": "layout",
-     "text": "START is the biggest control on the page: inside the suggested card, about 62 points high with 28-point gold capitals on brown #77502B and a 2-point gold #FFE93F border."
-    },
-    {
-     "id": "card-order",
-     "kind": "layout",
-     "text": "The suggested card is the first thing under the heading TRAIN and reads top to bottom: routine name (34-point gold, 'Push A' as typed and not in capitals), '16 sets, about 52 min' in muted text, a row of exercise pictures, START, then 'Last time 11,571 XP' centred. A longer routine name wraps and is whole."
-    },
-    {
-     "id": "card-pictures",
-     "kind": "art",
-     "text": "The card shows the routine's exercises as five drawn pixel pictures (about 54 points each) in one row and up to three drawn skill icons at its top right. None is a plain symbol, an emoji or an empty box."
-    },
-    {
-     "id": "in-reach",
-     "kind": "layout",
-     "text": "Below the card, 'IN REACH TODAY' heads a row of stone tiles 66 high. Each level tile shows the skill's icon, the level it would reach and the XP still wanted. Its green #4CE887 bar runs along the tile's bottom edge, clear of the icon.",
-     "ruling": "10af9e31-4a47-41a6-98d1-905e3779c480"
-    },
-    {
-     "id": "record-tile",
-     "kind": "art",
-     "text": "The third tile in that row is the drawn blue rosette with the exercise's name ('Bench' as drawn here; a longer one wraps and is whole) and '80 × 9' in gold beneath: the weight and reps that would beat its best.",
-     "slice": "4"
-    },
-    {
-     "id": "tab-order",
-     "kind": "layout",
-     "text": "The bottom tabs read MAP, HOME, TRAIN, LOG, SETTINGS from left to right. MAP is greyed out; TRAIN is lit with a gold label on a lighter brown ground."
-    },
-    {
-     "id": "rest-as-today",
-     "kind": "layout",
-     "text": "The top row (SKILLS, CHALLENGES, INVENTORY, EQUIPMENT, WIKI) and the four-figure pill above the bottom tabs are still there and look as they do on every other page today."
-    },
-    {
-     "id": "train-icon",
-     "kind": "art",
-     "text": "The TRAIN tab's icon is a drawn iron dumbbell with a leather grip and bronze caps, with the same thick dark outline and top-left light as the four icons beside it.",
-     "ruling": "fa382627-9f00-4c1a-86c3-5eb41e208dd3"
-    },
-    {
-     "id": "start-works",
-     "kind": "behaviour",
-     "text": "One tap on START opens the workout at its first set with the clock running. No page or question comes between."
-    },
-    {
-     "id": "run-tile",
-     "kind": "layout",
-     "text": "A Run tile stands under IN REACH TODAY, in a row of tiles 112 high, with the board's drawn runner above its word. It opens the run's set-up.",
-     "slice": "6"
-    },
-    {
-     "id": "routines-tile",
-     "kind": "layout",
-     "text": "A Routines tile with the drawn book stands in the same row and opens the Routines page.",
-     "slice": "9"
-    },
-    {
-     "id": "no-dead-tile",
-     "kind": "behaviour",
-     "text": "No tile is shown for something that cannot be used yet: until its slice is in, Run or Routines is absent rather than greyed or dead. Stretch stays absent until after 1.0."
-    }
-   ]
-  },
-  "TrainHome": {
-   "board": "TrainHome",
-   "device": "iphone",
-   "slice": "1",
-   "picture": "b7279a4cff05da59129cf92471d3bc5c22140417c766c5c5366f6a74e4b97184",
-   "title": "The TRAIN tab in slice 1, with a routine suggested and the others below",
-   "figures": "Status bar 18:04. Suggested Push A, 16 sets, about 52 min, last time 11,571 XP. In reach today: chest 56 (2,429 XP, bar 86%) and triceps 51 (4,900 XP, bar 54%). Other routines: Pull B, 16 sets, about 42 min, and Legs, 16 sets, about 49 min, both from Hevy. Pill 62, 55, 100, 12.",
-   "must": [
-    {
-     "id": "suggested-card",
-     "kind": "layout",
-     "text": "The suggested routine is the biggest thing on the page: a dark brown card 348 wide and 262 high holding 'Push A' in yellow at 34, '16 sets, about 52 min', three drawn muscles at the right, five drawn exercise pictures in boxes, a gold-edged START button 62 high and 'Last time 11,571 XP' in grey beneath it."
-    },
-    {
-     "id": "start-one-tap",
-     "kind": "behaviour",
-     "text": "START opens the workout on its first set in one tap, with no page in between."
-    },
-    {
-     "id": "in-reach",
-     "kind": "words",
-     "text": "Under 'IN REACH TODAY' two equal stone tiles, each 66 high and together the full 348 width, show a drawn muscle, the level in reach in yellow (56, 51), the XP it needs (2,429 XP, 4,900 XP) and a green bar. There is no record tile and no gap where one would be."
-    },
-    {
-     "id": "other-routines",
-     "kind": "layout",
-     "text": "Under the tiles, with 9 between, the other routines are a list of rows 348 wide and 56 high with 6 between: a 48-point drawn exercise, the name at 26, sets and minutes at 17 in grey, and a white Hevy badge, 34 square, only on those that came from Hevy. The suggested routine is not repeated in the list."
-    },
-    {
-     "id": "list-scrolls",
-     "kind": "behaviour",
-     "text": "The page scrolls under the pill when there are more routines than fit. Tapping a row puts that routine in the big card with START. A long name wraps to a second line, makes its row taller and is never cut."
-    },
-    {
-     "id": "nothing-missing",
-     "kind": "look",
-     "text": "There is no Run, Stretch, Routines or record tile, no greyed-out tile and no 'coming soon'. The frame is full from the heading to the pill, and at rest the page shows two whole rows, the last one ending about 7 points above the pill."
-    },
-    {
-     "id": "tab",
-     "kind": "look",
-     "text": "TRAIN is the lit middle tab with the drawn dumbbell, and the bars above and below are the same as on every other tab."
-    }
-   ]
-  },
   "TrainNoRoutine": {
    "board": "TrainNoRoutine",
    "device": "iphone",
-   "slice": "5",
+   "slice": "24",
    "picture": "425c053e7cbda653a2d4df4abe94b32e49b87797f963a3429865ac6e6d3ff9b5",
-   "title": "The TRAIN tab for a player with no routines",
+   "title": "TRAIN for a player with no routines",
    "figures": "No routines; an empty workout can be started. Pill 62, 55, 100, 12.",
    "must": [
     {
+     "id": "top",
+     "kind": "layout",
+     "text": "The top is that of TrainRoutines: TRAIN NOW in cream with '+ New routine' at its right, then the switch with Routines lit."
+    },
+    {
      "id": "empty-workout-card",
      "kind": "layout",
-     "text": "In the place of the suggested routine is a card 348 wide and 236 high with 'EMPTY WORKOUT' in yellow at 34, the drawn dumbbell at 96 points in the middle and the same gold-edged START button, 62 high."
+     "text": "In the place of the list, under TRAIN NOW and the switch, is a card 348 wide and 236 high with 'EMPTY WORKOUT' in yellow at 34, the drawn dumbbell at 96 points in the middle and a gold-edged START button, 62 high. There is no box, no search and no other button at the foot."
     },
     {
      "id": "start-empty",
@@ -9376,32 +9032,32 @@
     {
      "id": "where-routines-come-from",
      "kind": "words",
-     "text": "One row beneath, with 8 points between, has the white Hevy badge and exactly 'Your routines show here'. Nothing else on the page explains anything."
+     "text": "One row beneath, with 12 points between, has the white Hevy badge and exactly 'Your routines show here'. Nothing else on the page explains anything."
     },
     {
      "id": "no-empty-boxes",
      "kind": "look",
-     "text": "There is no 'IN REACH TODAY', no zeros, no empty list and no dimmed copy of a routine. Below the Hevy row is plain dark ground."
+     "text": "There are no zeros, no empty folder and no dimmed copy of a routine. Below the Hevy row is plain dark ground."
     }
    ]
   },
   "TrainNoSignal": {
    "board": "TrainNoSignal",
    "device": "iphone",
-   "slice": "1",
+   "slice": "24",
    "picture": "f96cbd3c7c05437da15ece9c9c2cf6a4a4bd74800045861c9c40245a4b760419",
-   "title": "The TRAIN tab with no signal, showing what was saved last",
-   "figures": "The same as TrainHome.",
+   "title": "TRAIN with no signal, showing what was read last",
+   "figures": "The same as TrainRoutines.",
    "must": [
     {
      "id": "no-signal",
      "kind": "words",
-     "text": "On the same line as the TRAIN heading, at the right, are exactly 'No signal' in grey and a 'Try again' button 36 high. There is no banner, pop-up or sentence about it, and nothing else on the page moves to make room."
+     "text": "On the line of TRAIN NOW, at the right, are exactly 'No signal' in grey and a 'Try again' button 36 high, in the place of '+ New routine'. There is no banner, pop-up or sentence about it, and nothing else on the page moves to make room."
     },
     {
      "id": "saved-page-stays",
      "kind": "layout",
-     "text": "Everything under the heading is where it is on TrainHome, with the figures saved last, at full strength and not greyed out."
+     "text": "Everything under that line is where it is on TrainRoutines, with the figures read last, at full strength and not greyed out."
     },
     {
      "id": "still-starts",
@@ -9411,7 +9067,7 @@
     {
      "id": "try-again",
      "kind": "behaviour",
-     "text": "When the signal is back, by itself or after 'Try again', 'No signal' and the button both go and nothing else moves."
+     "text": "When the signal is back, by itself or after 'Try again', 'No signal' and the button both go, '+ New routine' stands there again and nothing else moves."
     }
    ]
   },
@@ -10408,7 +10064,7 @@
     {
      "id": "overtake",
      "kind": "motion",
-     "text": "Photograph as you pass the ghost, then 1 s and 4 s later. One tap on the wrist as you cross, the badge changes to \"You're in front\" in yellow, then the name and gap return. It can come again only after you have fallen 3 metres behind. Being passed gives no tap and no message.",
+     "text": "Photograph as you pass the ghost, then 1 s and 4 s later. One light tap on the wrist as you cross, the badge changes to \"You are past it\" in yellow, then the name and gap return. It can come again only after you have fallen 3 metres behind. Passed by the ghost, there are two heavy taps and the badge says \"Your ghost is past you\". Neither is told within 20 seconds of the last. (Ollie, 29 December 2026: \"your ghost can beat you and thrash you\", and \"you have corrupted my app by making sure the user can never fall over and hides the fact of losing\".)",
      "ruling": "2ad4cd2d-f80a-492b-9915-dcb934f0b7fa"
     },
     {
@@ -10542,7 +10198,7 @@
     {
      "id": "skill-rows",
      "kind": "layout",
-     "text": "One row for each skill: framed muscle picture at the left, then name and level, the XP at the right in yellow, and a thin bar beneath name and XP."
+     "text": "One row for each skill: framed muscle picture at the left, then name and level, the XP at the right in yellow, and a thin bar beneath name and XP. Once all are filled, each lift with a set below last time's follows, with both figures in amber, and so does what was left out. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "new-levels-green",
@@ -10850,7 +10506,7 @@
     {
      "id": "caption-xp-alone",
      "kind": "words",
-     "text": "The caption is just 'XP'. Nothing says that there was no last time, or that this one was less."
+     "text": "The caption is just 'XP'. Nothing says that there was no last time. One that paid less than last time says by how much, in amber: 'XP, 571 less than last time'. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "prize-in-the-middle",
@@ -11483,20 +11139,20 @@
   "PadTrainRecord": {
    "board": "PadTrainRecord",
    "device": "ipad",
-   "slice": "4",
+   "slice": "24",
    "picture": "5c0ac93808cff6f6f377a8785468233c90590a6cdaf9dcb34c38ddb11243d22d",
    "title": "TRAIN on the iPad, with a record in reach",
-   "figures": "1194 x 834, status bar 18:04. As PadTrainHome, with a third tile: Overhead Press 45 x 9. Pill 62, 55, 100, 12.",
+   "figures": "1194 x 834, status bar 18:04. As PadTrainRoutines, with a third tile: Lat Pulldown 60 x 11.",
    "must": [
     {
      "id": "three-tiles",
      "kind": "layout",
-     "text": "IN REACH TODAY has three grey tiles of equal width, 104 high and 12 apart: the two levels, then the record. Everything else is as on PadTrainHome."
+     "text": "IN REACH TODAY has three grey tiles of equal width, 104 high and 12 apart: the two levels, then the record. Everything else is as on PadTrainRoutines."
     },
     {
      "id": "record-tile",
      "kind": "art",
-     "text": "The record's tile has the drawn blue rosette, 62 points, with 'Overhead Press' in cream beside it on two lines and '45 × 9' in yellow beneath. It has no bar."
+     "text": "The record's tile has the drawn blue rosette, 62 points, with 'Lat Pulldown' in cream beside it and '60 × 11' in yellow beneath. It has no bar."
     },
     {
      "id": "name-whole",
@@ -11506,7 +11162,7 @@
     {
      "id": "gone-without",
      "kind": "behaviour",
-     "text": "With no record in reach, or a server that names none, there are two tiles, as wide as on PadTrainHome."
+     "text": "With no record in reach, or a server that names none, there are two tiles, as wide as on PadTrainRoutines."
     }
    ],
    "clock": "18:04"
@@ -12945,7 +12601,7 @@
     {
      "id": "four-figures",
      "kind": "layout",
-     "text": "Distance in yellow, time, average pace and last time stand two by two, each with its word in grey beneath. In front of last time is green, behind it amber."
+     "text": "Distance in yellow, time, average pace and last time stand two by two, each with its word in grey beneath. In front of last time is green, behind it amber. One that ended before its target has 'of 5 km' in amber beneath the distance, or 'of 30:00' beneath the time. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "waiting",
@@ -13974,6 +13630,1209 @@
      "id": "strip-agrees",
      "kind": "behaviour",
      "text": "The map, the strip, the numbers and the chart give the same metres at the same moment."
+    }
+   ]
+  },
+  "StretchList": {
+   "board": "StretchList",
+   "device": "iphone",
+   "slice": "26",
+   "picture": "7daee4ce405b31d9bbce7a28ce673f4a9f4384555c0f3a5e289312ba80e120ae",
+   "title": "Stretch, among the exercises",
+   "figures": "Run, Walk, Cycle, Swim and Row with their two kinds, then Stretch and All exercises.",
+   "clock": "21:36",
+   "must": [
+    {
+     "id": "row",
+     "kind": "layout",
+     "text": "'Stretch' is a row of its own between 'Row' and 'All exercises', as high as the others, with a chevron at the right and no pair of buttons."
+    },
+    {
+     "id": "picture",
+     "kind": "art",
+     "text": "In its square is the drawn figure reaching for his feet, on whole pixels and inside the square."
+    },
+    {
+     "id": "switched-off",
+     "kind": "behaviour",
+     "text": "Without the part 'stretch' from the server there is no such row, and nothing else on the page moves."
+    }
+   ]
+  },
+  "StretchReady": {
+   "board": "StretchReady",
+   "device": "iphone",
+   "slice": "26",
+   "picture": "1fea85d68b3105c01d3eb73e546c62c0764e89d1d30d5fb69778398ed26030ea",
+   "title": "Before START: the five stretches",
+   "figures": "8 holds, about 7 min. Shoulder stretch 0:45 each side, Cat-cow 0:45, Seated hamstring 0:45 each side, Downward dog 0:45, Chest stretch 0:45 each side.",
+   "clock": "21:36",
+   "must": [
+    {
+     "id": "title",
+     "kind": "words",
+     "text": "'TRAIN NOW' over 'Stretching' in gold, with the way back beside them, and '8 holds, about 7 min' in grey below."
+    },
+    {
+     "id": "five",
+     "kind": "layout",
+     "text": "Five rows of one height, all on the screen at once: a drawn figure about 85 across, the name at 26 and '0:45 each side' or '0:45' at 20 in grey."
+    },
+    {
+     "id": "pictures",
+     "kind": "art",
+     "text": "Each figure is doing that stretch, with the stretched muscle in red."
+    },
+    {
+     "id": "start",
+     "kind": "layout",
+     "text": "One gold START, 60 high, at the foot."
+    }
+   ]
+  },
+  "StretchSides": {
+   "board": "StretchSides",
+   "device": "iphone",
+   "slice": "26",
+   "picture": "b3f23a22a6a2af647f312e252b7883daedbe0499afd154eb28d9c48703b73210",
+   "title": "Getting into place for the other side",
+   "figures": "Seated hamstring, Right side, 5 of 8, 3 seconds to get into place, 41 with 844 to go, then Downward dog 0:45.",
+   "clock": "21:41",
+   "must": [
+    {
+     "id": "empty-ring",
+     "kind": "look",
+     "text": "The ring is dark all the way round, with '3' at its foot counting down from 5 and 'Get into place' under it."
+    },
+    {
+     "id": "paid-flash",
+     "kind": "motion",
+     "text": "For the first second and a half after a hold '+130 XP' is there in place of 'Get into place', in yellow, coming up large and fading."
+    },
+    {
+     "id": "other-side",
+     "kind": "art",
+     "text": "The figure of the shoulder and the chest stretch is turned about for the other side. The seated one, both legs out, is not."
+    },
+    {
+     "id": "one-button",
+     "kind": "behaviour",
+     "text": "'Skip' is the only button until the ring begins to fill, and has the whole width. HOLD LONGER comes up at its right then."
+    },
+    {
+     "id": "not-paid",
+     "kind": "behaviour",
+     "text": "The XP and the figure on the tile stand still while getting into place."
+    }
+   ]
+  },
+  "StretchHold": {
+   "board": "StretchHold",
+   "device": "iphone",
+   "slice": "26",
+   "picture": "30f5c23a2c73acd61ca98976fbc8789fd4a5ed4adc9678e892a9e599c1662682",
+   "title": "A stretch being held",
+   "figures": "Seated hamstring, Left side, 4 of 8, 0:17 left of 0:45, +81 XP, 41 with 893 to go, then Right side 0:45.",
+   "clock": "21:40",
+   "must": [
+    {
+     "id": "guided-title",
+     "kind": "words",
+     "text": "The top reads 'STRETCH' and '4 of 8', and the exercise's name has 'Left side' under it."
+    },
+    {
+     "id": "ring",
+     "kind": "look",
+     "text": "The ring is 280 across and 14 thick, green over dark green, about 62% filled with 0:17 of 0:45 left. The figure inside it is about 171 across, on whole pixels."
+    },
+    {
+     "id": "flexibility",
+     "kind": "art",
+     "text": "Under the ring are Flexibility's drawn icon and '+81', what this hold has paid so far. The tile below has the same icon."
+    },
+    {
+     "id": "tile-bar-clear",
+     "kind": "layout",
+     "text": "The level tile reads '41' and '893 to go' for Flexibility. Its green bar lies along the tile's bottom edge and never touches the picture above it."
+    },
+    {
+     "id": "guided-next",
+     "kind": "layout",
+     "text": "Below the ring a card reads 'Then', 'Right side' and '0:45', and the next hold follows by itself. On the last one it reads 'Finish'."
+    },
+    {
+     "id": "buttons",
+     "kind": "layout",
+     "text": "At the foot are two equal buttons 60 high: plain 'Skip', which keeps the seconds held and goes to the next, and gold 'HOLD LONGER', which gives 15 seconds more."
+    },
+    {
+     "id": "pause",
+     "kind": "layout",
+     "text": "A small plain 'Pause' stands at the top right, beside '4 of 8'. It is not on the agreed board Stretch: without it there was no way to stop."
+    },
+    {
+     "id": "after-a-lock",
+     "kind": "behaviour",
+     "text": "With the app away or closed the holds go on by the clock, and the right one is there on the way back."
+    }
+   ]
+  },
+  "StretchPaused": {
+   "board": "StretchPaused",
+   "device": "iphone",
+   "slice": "26",
+   "picture": "f609980949e135cc8cdb4c4ccba26b4bc6e00a7b6c561c14e402942197d87000",
+   "title": "Paused in the middle of a stretch",
+   "figures": "As StretchHold, paused for 0:48.",
+   "clock": "21:41",
+   "must": [
+    {
+     "id": "still",
+     "kind": "look",
+     "text": "The ring, the time left and the tile stand as they were. 'Paused 0:48' in gold is where the XP was, and 'Pause' is gone."
+    },
+    {
+     "id": "buttons",
+     "kind": "layout",
+     "text": "RESUME in gold at the left and plain 'Finish' at the right, as on a paused run."
+    },
+    {
+     "id": "back-into-place",
+     "kind": "behaviour",
+     "text": "RESUME gives five seconds to get into place, and then the same hold goes on from the time it had left."
+    }
+   ]
+  },
+  "StretchDone": {
+   "board": "StretchDone",
+   "device": "iphone",
+   "slice": "26",
+   "picture": "52031b85e9092072eafe675e8b82183ff20c0152e7b59dc095b65d1047b29dc8",
+   "title": "The finish of a stretch session",
+   "figures": "6:00 held, 6:40 in all, 1,038 XP waiting, Flexibility 41 with +1,038.",
+   "clock": "21:43",
+   "must": [
+    {
+     "id": "figure-top",
+     "kind": "art",
+     "text": "Where a run has its road is the drawn figure in the green light of the ring, on whole pixels. No road and no runner."
+    },
+    {
+     "id": "two-times",
+     "kind": "words",
+     "text": "'6:00' over 'Held' and '6:40' over 'In all'. Nothing asks how far."
+    },
+    {
+     "id": "one-skill",
+     "kind": "layout",
+     "text": "One row: Flexibility, 41, its bar and '+1,038'. The level does not move before Save."
+    },
+    {
+     "id": "by-itself",
+     "kind": "behaviour",
+     "text": "The page comes up by itself as the last hold ends."
+    },
+    {
+     "id": "buttons",
+     "kind": "behaviour",
+     "text": "SAVE WORKOUT and Discard. 'Keep going' is beside Discard only where it was finished before the last hold ended."
+    }
+   ]
+  },
+  "PadStretchReady": {
+   "board": "PadStretchReady",
+   "device": "ipad",
+   "slice": "26",
+   "picture": "6c04b6bef2ca6aaba93fae22fd052f958fabf6d55766825e93fb4f5220faecda",
+   "title": "Stretch on the iPad, beside the list",
+   "figures": "As StretchReady, with Stretch chosen in the list.",
+   "must": [
+    {
+     "id": "beside",
+     "kind": "layout",
+     "text": "The five stretches stand at the left where a run's target does, and the list and START at the right do not move when it is chosen."
+    },
+    {
+     "id": "chosen",
+     "kind": "look",
+     "text": "The row 'Stretch' has the gold edge and gold name of the one that is open."
+    },
+    {
+     "id": "five",
+     "kind": "layout",
+     "text": "All five rows are there at once, with figures 96 across on whole pixels."
+    }
+   ]
+  },
+  "PadStretch": {
+   "board": "PadStretch",
+   "device": "ipad",
+   "slice": "26",
+   "picture": "83369fff1abaf7aa5735619cb5f6f2bf1ad9b2878098d267fc433270f30f0568",
+   "title": "A stretch being held, on the iPad",
+   "figures": "As StretchHold. Shoulder stretch and Cat-cow are done.",
+   "must": [
+    {
+     "id": "list",
+     "kind": "layout",
+     "text": "At the left are the five stretches. The one in hand has a gold edge and its side under it, and those done have a green tick."
+    },
+    {
+     "id": "ring",
+     "kind": "look",
+     "text": "The ring is 410 across and 21 thick with the figure 256 across inside it, and the XP and the tile are at its right."
+    },
+    {
+     "id": "whole-window",
+     "kind": "layout",
+     "text": "It has the whole window, as a run does, with 'STRETCH' at the top left and '4 of 8' and 'Pause' at the top right."
+    },
+    {
+     "id": "upright",
+     "kind": "behaviour",
+     "text": "Upright, and in a narrow window, it is the iPhone's page in the middle."
+    }
+   ]
+  },
+  "PlanRoutines": {
+   "board": "PlanRoutines",
+   "device": "iphone",
+   "slice": "24",
+   "picture": "c5470f4db0a4509abea88d361a134d9e168cce9df351ff045220acef8d52a9bc",
+   "title": "Your routines, opened from Monday in the week",
+   "figures": "Monday 28 December. Opus 5.5, 7 routines from Hevy: Day 6: Legs (Size) 0 of 7 estimated; Day 5: Pull (Size) 4 of 8, ≈ 13,010; Day 4: Push (Size) 2 of 6, ≈ 4,902. Day 5 ticked: selected ≈ 13,010 XP, in reach Back 59 and Biceps 42, this week ≈ 13,010, K +3. List read at 18:03.",
+   "must": [
+    {
+     "id": "heading",
+     "kind": "words",
+     "text": "Inside the app's frame, at the top, \"ADD TO MONDAY 28\" is in cream after a cream back arrow, with \"+ New routine\" in an outlined button at the right of the same line. It is the only way back on the screen, and it goes to the week."
+    },
+    {
+     "id": "switch",
+     "kind": "look",
+     "text": "Under it one switch, the width of the frame, has two equal halves: \"Routines\", filled brown with gold words, and \"Exercises\", dark with muted words."
+    },
+    {
+     "id": "tally",
+     "kind": "layout",
+     "text": "A gold-bordered box follows. At the left are SELECTED and \"≈ 13,010 XP\" in large gold figures; after a thin upright line, at the right, THIS WEEK, \"≈ 13,010\" and the coin with \"+3\"."
+    },
+    {
+     "id": "in-reach",
+     "kind": "words",
+     "text": "The last line of the box says \"In reach\" with the drawn back and 59 and the drawn arm and 42: the levels the ticked workouts would reach. They are the same as in TRAIN with the same routine ticked."
+    },
+    {
+     "id": "search",
+     "kind": "layout",
+     "text": "Then come a search field with a glass and \"Routines and past sessions\", and beside it a button with a round arrow and 18:03, the time the list was last read."
+    },
+    {
+     "id": "folder",
+     "kind": "layout",
+     "text": "A folder is one line without a box: an arrow, a folder, \"Opus 5.5\" in cream, and \"7 routines · 1 ticked\" in gold at the right. Pressing it folds its rows away."
+    },
+    {
+     "id": "row",
+     "kind": "layout",
+     "text": "Each routine is one row: a tick box, the drawn skill it raises most in a dark square, its name in cream, a line of facts with Hevy's small white badge, its XP in gold at the right, and after a thin line a › of its own."
+    },
+    {
+     "id": "not-known",
+     "kind": "words",
+     "text": "What is not known is said and never guessed. Day 6 has \"0 of 7 estimated\" in orange, a list mark where the skill would be and \"?\" for its XP. Day 5 has \"4 of 8 estimated\"."
+    },
+    {
+     "id": "planned-already",
+     "kind": "words",
+     "text": "A workout that is in this week already says so in gold under its name, with the calendar: \"Planned for Monday\", or \"Planned for Monday, Wednesday\". On the picture the week is still empty, so none does."
+    },
+    {
+     "id": "ticked",
+     "kind": "look",
+     "text": "The ticked row has a gold border, a brown ground and a gold box with a dark tick. The others have a dark border and an empty box."
+    },
+    {
+     "id": "add",
+     "kind": "layout",
+     "text": "\"Add to Monday\", brown with a gold border and about 56 high, stays at the foot of the frame while the list scrolls behind it. The HOME tab is lit."
+    },
+    {
+     "id": "several",
+     "kind": "behaviour",
+     "text": "Nothing is ticked when it opens. Pressing a row ticks it and pressing it again takes the tick off. Several can be ticked: the box adds them up, and the button says \"Add 2 to Monday\"."
+    },
+    {
+     "id": "adds",
+     "kind": "behaviour",
+     "text": "\"Add to Monday\" puts every ticked workout on that day and goes back to the week."
+    },
+    {
+     "id": "arrow",
+     "kind": "behaviour",
+     "text": "The › opens the routine's own page, whose button says \"Add to Monday\". Coming back, the ticks are as they were."
+    },
+    {
+     "id": "typing",
+     "kind": "behaviour",
+     "text": "While something is typed in the search, the box, the switch and the button make way for the rows. Ticking a row puts the keyboard away and brings them back."
+    }
+   ]
+  },
+  "TrainRoutines": {
+   "board": "ProposedTraining",
+   "device": "iphone",
+   "slice": "24",
+   "picture": "3a2000a207462eb8d1c4bf56b3b8d39f6ae22bf0134768a192879e4ac1ba28e0",
+   "title": "The same screen from TRAIN, with today's routine ticked",
+   "figures": "Monday 28 December. Opus 5.5, 7 routines from Hevy: Day 6: Legs (Size) 0 of 7 estimated; Day 5: Pull (Size) 4 of 8, ≈ 13,010; Day 4: Push (Size) 2 of 6, ≈ 4,902. Day 5 is planned for today and ticked: selected ≈ 13,010 XP, in reach Back 59 and Biceps 42, this week ≈ 13,010, K +3.",
+   "must": [
+    {
+     "id": "same-screen",
+     "kind": "layout",
+     "text": "It is the screen of PlanRoutines: the same switch, box, search, folders and rows, in the same places and sizes. Laid over each other, only the first line, the ticked row's reason, the button and the lit tab differ."
+    },
+    {
+     "id": "heading",
+     "kind": "words",
+     "text": "The first line says \"TRAIN NOW\" in cream, with no arrow before it, and \"+ New routine\" at the right."
+    },
+    {
+     "id": "reason",
+     "kind": "words",
+     "text": "The ticked row has a third line in gold, \"Planned for today\", with a small calendar before it. No other row has a reason."
+    },
+    {
+     "id": "start",
+     "kind": "layout",
+     "text": "The button at the foot says \"START\", and the TRAIN tab is lit."
+    },
+    {
+     "id": "gone",
+     "kind": "layout",
+     "text": "There is no big card of today's workout, no Run tile, no Routines tile and no list of levels under them."
+    },
+    {
+     "id": "ticks-plan",
+     "kind": "behaviour",
+     "text": "It opens with the first workout planned for today that is not done yet ticked, its folder open and its row in view."
+    },
+    {
+     "id": "one",
+     "kind": "behaviour",
+     "text": "Only one is ticked at a time: pressing another row moves the tick there, and the box says what that one brings. The reason stays on the row it is of. Pressing a row never starts a workout."
+    },
+    {
+     "id": "week",
+     "kind": "behaviour",
+     "text": "THIS WEEK is the week if the ticked workout is done now. Ticking another counts that one in place of today's plan."
+    },
+    {
+     "id": "starts",
+     "kind": "behaviour",
+     "text": "START begins the ticked routine, with the sets, reps and weights changed for that day."
+    },
+    {
+     "id": "settles",
+     "kind": "behaviour",
+     "text": "With two workouts planned today, finishing one leaves the other planned, and it is ticked next."
+    },
+    {
+     "id": "train-icon",
+     "kind": "art",
+     "text": "The TRAIN tab's icon is a drawn iron dumbbell with a leather grip and bronze caps, with the same thick dark outline and top-left light as the four icons beside it.",
+     "ruling": "fa382627-9f00-4c1a-86c3-5eb41e208dd3"
+    }
+   ]
+  },
+  "TrainLongest": {
+   "board": "ProposedTraining",
+   "device": "iphone",
+   "slice": "24",
+   "picture": "7bea2d65f0feccb7b1321fa2fa62c8898c5e260491d55e51be408b52c7e6557b",
+   "title": "TRAIN with nothing planned: the one done longest ago",
+   "figures": "Nothing planned today. No folder, 2 routines: Reintro – Full Body A (4 to 6 weeks), 6 exercises, ≈ 42,646, ticked. Above it Pre-Workout Dynamic Stretches, 1 of 6 estimated, ≈ 2,550. This week ≈ 42,646, K +10.",
+   "must": [
+    {
+     "id": "scrolled",
+     "kind": "layout",
+     "text": "The list opens part way down, with the ticked row whole and in view above START. The box and the search stay where they are, and the rows go behind them."
+    },
+    {
+     "id": "reason",
+     "kind": "words",
+     "text": "The ticked row says \"Longest since you did it\" in gold with a small clock before it, where a planned one has its calendar."
+    },
+    {
+     "id": "long-name",
+     "kind": "words",
+     "text": "\"Reintro – Full Body A (4 to 6 weeks)\" is whole, on two lines, in the letters of the other names."
+    },
+    {
+     "id": "facts",
+     "kind": "words",
+     "text": "A routine whose XP is all known has \"6 exercises\" in muted letters and nothing in orange."
+    },
+    {
+     "id": "no-folder",
+     "kind": "words",
+     "text": "Routines in no folder stand last, under a line of their own, \"No folder\", with \"2 routines · 1 ticked\"."
+    },
+    {
+     "id": "tally",
+     "kind": "words",
+     "text": "The box says \"≈ 42,646 XP\", and THIS WEEK \"≈ 42,646\" with the coin and \"+10\"."
+    },
+    {
+     "id": "longest",
+     "kind": "behaviour",
+     "text": "With nothing planned, the routine done longest ago is ticked. A player with no routines of their own sees Push, Pull and Legs here and in planning."
+    }
+   ]
+  },
+  "PlanAdded": {
+   "board": "PlanRoutines",
+   "device": "iphone",
+   "slice": "24",
+   "picture": "1780749f43307bcad973c57541c28882393a7cd8208efc25ec5a21666c78ffbb",
+   "title": "The week, once a routine is added",
+   "figures": "This week, 28 Dec – 3 Jan. Monday 28: Day 5: Pull (Size), 4 of 8 estimated, ≈ 13,010. This week: Power 40, ≈ 13,010, K +3.",
+   "must": [
+    {
+     "id": "in-frame",
+     "kind": "layout",
+     "text": "The week stands in the app's frame under HOME, with Back and \"PLAN YOUR WEEK\" in gold. Nothing slides up over the app."
+    },
+    {
+     "id": "days",
+     "kind": "layout",
+     "text": "Seven days stand side by side, each with its name, a picture or a +, and its date. MON 28 has the gold border and the drawn back; the six others have a +."
+    },
+    {
+     "id": "day",
+     "kind": "words",
+     "text": "Under them \"MONDAY 28\" is in gold with \"≈ 13,010\" in a dashed box at the right."
+    },
+    {
+     "id": "card",
+     "kind": "layout",
+     "text": "The added routine is one card: its picture, \"Day 5: Pull (Size)\", \"4 of 8 estimated\" in orange, \"≈ 13,010\" in a dashed box, then \"XP breakdown ›\" in gold at the left and \"Remove\" in red at the right."
+    },
+    {
+     "id": "another",
+     "kind": "layout",
+     "text": "A dashed \"+ Add another\" the width of the card follows it."
+    },
+    {
+     "id": "week-foot",
+     "kind": "words",
+     "text": "THIS WEEK comes last, with the sword, \"Power 40\", \"≈ 13,010\" and the coin with \"+3\"."
+    },
+    {
+     "id": "back-here",
+     "kind": "behaviour",
+     "text": "It is where \"Add to Monday\" leads, with Monday still open and the new card on it. \"+ Add another\" opens PlanRoutines for the same day."
+    }
+   ]
+  },
+  "RoutineInTrain": {
+   "board": "ProposedTraining",
+   "device": "iphone",
+   "slice": "24",
+   "picture": "c3d2fb07d0724339e0e7a71da7ef7c7dd6b470a10e82ed6363dc966e7c45f686",
+   "title": "What the arrow opens: the routine's page",
+   "figures": "Day 5: Pull (Size), 26 sets, about 71 min, ≈ 13,010 XP. Bent Over Row 4 sets, Lat Pulldown 4, Seated Cable Row 3, Straight Arm Pulldown 3, Face Pull 3, Bicep Curl 3, Hammer Curl 3, Reverse Curl 3.",
+   "must": [
+    {
+     "id": "page",
+     "kind": "layout",
+     "text": "It is the page of RoutinePage, over the whole screen with no tabs: a cream back arrow, the name in gold, the facts, the skills, the exercises and a fixed button."
+    },
+    {
+     "id": "facts",
+     "kind": "words",
+     "text": "\"26 sets, about 71 min\" is in muted letters at the left and \"13,010 XP\" in large gold ones at the right. The XP is the row's, to the figure, without its \"≈\", as on RoutinePage."
+    },
+    {
+     "id": "skills",
+     "kind": "art",
+     "text": "The skills it raises stand in the order of their XP, four at the most: Back, Biceps and Forearms. Each has its drawn icon, its XP and a bar under them, as on RoutinePage, and no name."
+    },
+    {
+     "id": "cards",
+     "kind": "layout",
+     "text": "Each exercise is one card with its drawn picture, its name, its sets and a three-line handle at the right. The names are Hevy's without the brackets: \"Bent Over Row\", not \"Bent Over Row (Barbell)\"."
+    },
+    {
+     "id": "button",
+     "kind": "words",
+     "text": "From TRAIN the button says \"START\". Opened from the week, the same page has \"Add to Monday\" there and nothing else that differs."
+    },
+    {
+     "id": "last-time",
+     "kind": "words",
+     "text": "Once the routine has been done, its last XP stands here in muted letters, as Newer has it: \"Last time 42,646 XP\". Day 5 has not been."
+    },
+    {
+     "id": "presses",
+     "kind": "behaviour",
+     "text": "START begins this routine, whether it was the one ticked or not. \"Add to Monday\" adds it and goes back to the week, in one press. The arrow goes back to the list, where it was."
+    }
+   ]
+  },
+  "PadTrainRoutines": {
+   "board": "PadTraining",
+   "device": "ipad",
+   "slice": "24",
+   "picture": "a8ccb745635fbd61d141329e76ab1964e14f989ecd353916777e59d2f99c6037",
+   "title": "TRAIN on iPad, with the list on the right",
+   "figures": "Day 5: Pull (Size) planned for today: 26 sets, about 71 min, eight exercises, ≈ 13,010 XP. In reach today: Back 59 with 1,997 XP (bar 91%), Biceps 42 with 1,454 XP (67%).",
+   "must": [
+    {
+     "id": "columns",
+     "kind": "layout",
+     "text": "The list is the column at the right, 392 points wide, with TRAIN NOW, the switch, the box, the search, the folders and START, each as on TrainRoutines. The rest of the page is the ticked routine's."
+    },
+    {
+     "id": "title",
+     "kind": "layout",
+     "text": "\"TRAIN\" is in large gold letters at the top left with \"+ New routine\" beside it. The list has none of its own."
+    },
+    {
+     "id": "card",
+     "kind": "layout",
+     "text": "The routine's card has its name in large gold letters, \"26 sets, about 71 min\" under it, and the three skills it raises drawn at the right."
+    },
+    {
+     "id": "exercises",
+     "kind": "art",
+     "text": "Under a thin line are all eight exercises in two columns, each with its drawn picture, its name and its sets, in the routine's order."
+    },
+    {
+     "id": "in-reach",
+     "kind": "layout",
+     "text": "\"IN REACH TODAY\" follows, with two stone tiles as Skills has them: the back and 59 with \"1,997 XP\", and the arm and 42 with \"1,454 XP\", each over a bar."
+    },
+    {
+     "id": "reason",
+     "kind": "words",
+     "text": "In the list Day 5 is ticked and says \"Planned for today\" in gold with its calendar."
+    },
+    {
+     "id": "follows",
+     "kind": "behaviour",
+     "text": "Ticking another row changes the card and the tiles beside it. Nothing slides up, and START stays where it is."
+    },
+    {
+     "id": "last-time",
+     "kind": "words",
+     "text": "A routine that has been done has \"Last time\" and its XP on the card, as PadUpdate has it."
+    },
+    {
+     "id": "planning",
+     "kind": "layout",
+     "text": "In planning the same list stands at the right with \"ADD TO MONDAY 28\" and \"Add to Monday\", and the week at the left. A row can still be dragged to a day there."
+    }
+   ]
+  },
+  "Update": {
+   "board": "Update",
+   "device": "iphone",
+   "slice": "24",
+   "picture": "4cf51d307eedb4ffdbe6ee2802846f1195447a373f3a93cd47047aefe684c408",
+   "title": "The round arrow pressed: what came in from Hevy",
+   "figures": "2 added, 1 updated, 1 newer in Hevy. No folder, 3 routines: Deload: Full Body, 6 exercises, ≈ 21,300, new; Reintro – Full Body A (4 to 6 weeks), 6 exercises, ≈ 42,646, ticked, planned for today and newer in Hevy.",
+   "must": [
+    {
+     "id": "top",
+     "kind": "layout",
+     "text": "Its picture is older than Routines and Exercises. The top is as on TrainRoutines: TRAIN NOW, \"+ New routine\", the switch and the box, with no \"Your routines\" and no Run button."
+    },
+    {
+     "id": "says",
+     "kind": "words",
+     "text": "Under the search one line in cream says \"2 added, 1 updated, 1 newer in Hevy\". What did not happen is left out."
+    },
+    {
+     "id": "new",
+     "kind": "words",
+     "text": "A routine that has just come in has \"New\" in gold under its facts."
+    },
+    {
+     "id": "newer",
+     "kind": "words",
+     "text": "The row that was changed both here and in Hevy has a line in gold, a round arrow and \"Newer in Hevy\". It comes under \"Planned for today\", and the row grows to hold both."
+    },
+    {
+     "id": "in-place",
+     "kind": "layout",
+     "text": "The new routines stand in the folders they have in Hevy, and the counts beside the folders have grown. The tick stays where it was."
+    },
+    {
+     "id": "nothing",
+     "kind": "behaviour",
+     "text": "With nothing to bring in, the line says \"Nothing new in Hevy\". If Hevy does not answer, the list stays as it was and the line says so."
+    },
+    {
+     "id": "asked",
+     "kind": "behaviour",
+     "text": "It reads Hevy only when the round arrow is pressed, never by itself, and nothing is sent to Hevy."
+    },
+    {
+     "id": "deleted",
+     "kind": "behaviour",
+     "text": "A routine deleted in Hevy stays here. One deleted here does not come back, even when Hevy's changes later."
+    }
+   ]
+  },
+  "Newer": {
+   "board": "Newer",
+   "device": "iphone",
+   "slice": "24",
+   "picture": "03d1ed289efd83a4b0ad24f45c8aadfef85368852d6361a6ab2dd68cfe9a1608",
+   "title": "The page of a routine that is newer in Hevy",
+   "figures": "Reintro – Full Body A (4 to 6 weeks), 18 sets, about 57 min, ≈ 42,646 XP, last time 42,646 XP. Back, Shoulders, Glutes. Goblet Squat, Bench Press, Lat Pulldown, Romanian Deadlift, Shoulder Press and Plank, 3 sets each.",
+   "must": [
+    {
+     "id": "name",
+     "kind": "words",
+     "text": "\"Reintro – Full Body A (4 to 6 weeks)\" is whole on two lines, in gold beside the back arrow."
+    },
+    {
+     "id": "last-time",
+     "kind": "words",
+     "text": "Under \"18 sets, about 57 min\" and \"≈ 42,646 XP\" it says \"Last time 42,646 XP\" in muted letters."
+    },
+    {
+     "id": "band",
+     "kind": "layout",
+     "text": "Between the skills and the exercises is one gold-bordered band the width of the page: a round arrow, \"Newer in Hevy\", and a smaller button, \"LOOK\", at its right."
+    },
+    {
+     "id": "yours",
+     "kind": "art",
+     "text": "Below it are the player's own six exercises, unchanged, each with its drawn picture and \"3 sets\"."
+    },
+    {
+     "id": "look",
+     "kind": "behaviour",
+     "text": "LOOK opens Hevy's version (HevyVersion). START still starts the player's own."
+    },
+    {
+     "id": "foot",
+     "kind": "layout",
+     "text": "Under the last exercise are \"Move to a folder\" in cream and \"Delete routine\" in red, on this and every other routine, wherever it came from."
+    },
+    {
+     "id": "delete",
+     "kind": "behaviour",
+     "text": "Delete routine goes back to the list with Undo for six seconds, and asks nothing first. The routine stays in Hevy and does not come back."
+    },
+    {
+     "id": "weights",
+     "kind": "behaviour",
+     "text": "A routine that differs from Hevy's only in its weights has no band and is not marked in the list."
+    }
+   ]
+  },
+  "HevyVersion": {
+   "board": "HevyVersion",
+   "device": "iphone",
+   "slice": "24",
+   "picture": "af24204e6aa3c393b09413eb94ca69028e9ebb64c62696a0694fd07c789c1e2c",
+   "title": "Hevy's version, with what differs outlined",
+   "figures": "Hevy's Reintro – Full Body A (4 to 6 weeks): 19 sets, about 60 min, ≈ 44,120 XP. Goblet Squat 4 sets (yours has 3), Bench Press, Lat Pulldown, Romanian Deadlift and Shoulder Press 3, Bicep Curl 3 (not in yours). Plank only in yours.",
+   "must": [
+    {
+     "id": "heading",
+     "kind": "words",
+     "text": "\"HEVY'S VERSION\" stands in small letters over the routine's name, so it cannot be taken for the player's own."
+    },
+    {
+     "id": "facts",
+     "kind": "words",
+     "text": "The sets, the minutes and the XP are those of Hevy's version: \"19 sets, about 60 min\" and \"44,120 XP\", without \"≈\"."
+    },
+    {
+     "id": "differs",
+     "kind": "look",
+     "text": "What differs has a gold border: Goblet Squat with \"4 sets\" and \"yours has 3\", and Bicep Curl with \"3 sets\" and \"not in yours\". What is the same has the plain dark border."
+    },
+    {
+     "id": "only-yours",
+     "kind": "look",
+     "text": "What Hevy's version lacks comes last and dimmed: Plank, \"Only in yours\"."
+    },
+    {
+     "id": "two-buttons",
+     "kind": "layout",
+     "text": "Two buttons of the same size and the same look, brown with a gold border and 60 high, stay at the foot: \"Keep mine\" at the left and \"Use Hevy's\" at the right. There is no third."
+    },
+    {
+     "id": "no-changes",
+     "kind": "layout",
+     "text": "Nothing can be changed here: no handles, no sets to open and no \"+ Add exercises\"."
+    },
+    {
+     "id": "keep",
+     "kind": "behaviour",
+     "text": "Keep mine goes back to the routine with the band gone. It is not asked again until Hevy's version changes again."
+    },
+    {
+     "id": "use",
+     "kind": "behaviour",
+     "text": "Use Hevy's puts Hevy's exercises in the routine and has Undo for six seconds. From then on the routine follows Hevy again."
+    }
+   ]
+  },
+  "Folders": {
+   "board": "Folders",
+   "device": "iphone",
+   "slice": "24",
+   "picture": "8c23d992b8b04ade52d9f9579b418e18cc19719ca3564f06a123b1de26644dee",
+   "title": "Move to a folder",
+   "figures": "Reintro – Full Body A (4 to 6 weeks) is in no folder. Opus 5.5, 7 routines; Winter block, 1 routine; No folder, 1 routine.",
+   "must": [
+    {
+     "id": "heading",
+     "kind": "words",
+     "text": "\"MOVE TO A FOLDER\" stands in small letters over the routine's name, beside the back arrow."
+    },
+    {
+     "id": "rows",
+     "kind": "layout",
+     "text": "Each folder is one full-width row with a drawn folder, its name in cream and how many it holds, \"7 routines\" or \"1 routine\", in muted letters."
+    },
+    {
+     "id": "where",
+     "kind": "look",
+     "text": "\"No folder\" is the last of them. It has the gold border and a tick, because the routine is there now."
+    },
+    {
+     "id": "new-folder",
+     "kind": "layout",
+     "text": "A dashed \"+ New folder\" the width of the rows follows."
+    },
+    {
+     "id": "no-button",
+     "kind": "layout",
+     "text": "There is no button at the foot and nothing to confirm."
+    },
+    {
+     "id": "moves",
+     "kind": "behaviour",
+     "text": "Pressing a folder moves the routine at once and goes back to its page. A folder with nothing left in it goes from the list."
+    },
+    {
+     "id": "makes",
+     "kind": "behaviour",
+     "text": "\"+ New folder\" asks for a name in place and moves the routine into it."
+    },
+    {
+     "id": "stays",
+     "kind": "behaviour",
+     "text": "Where the player has put it is where it stays: moving it in Hevy later does not move it here."
+    }
+   ]
+  },
+  "PadUpdate": {
+   "board": "PadUpdate",
+   "device": "ipad",
+   "slice": "24",
+   "picture": "847aea13aeebf33446d6fd58b7542b12e6f91803f98d4ed27b05b81ed4e2d7ca",
+   "title": "An update on iPad, with a routine that is newer in Hevy",
+   "figures": "2 added, 1 updated, 1 newer in Hevy. Opus 5.5 folded, 8 routines; No folder, 3 routines: Deload: Full Body ≈ 21,300, new; Reintro – Full Body A (4 to 6 weeks) ≈ 42,646, ticked; Full Body, 9 exercises, ≈ 48,210. In reach Back 59, Biceps 42.",
+   "must": [
+    {
+     "id": "top",
+     "kind": "layout",
+     "text": "Its picture is older than Routines and Exercises: the list's top is as on PadTrainRoutines, with the switch."
+    },
+    {
+     "id": "says",
+     "kind": "words",
+     "text": "Under the search the list says \"2 added, 1 updated, 1 newer in Hevy\". Deload has \"New\", and Reintro \"Planned for today\" and \"Newer in Hevy\", in gold."
+    },
+    {
+     "id": "folded",
+     "kind": "layout",
+     "text": "Opus 5.5 is folded to one line with \"8 routines\" in muted letters. No folder is open with \"3 routines · 1 ticked\" in gold."
+    },
+    {
+     "id": "card",
+     "kind": "layout",
+     "text": "The card at the left has Reintro's name whole, \"18 sets, about 57 min\" with \"Last time 42,646 XP\", the drawn skills at the right and its six exercises in two columns."
+    },
+    {
+     "id": "band",
+     "kind": "layout",
+     "text": "Inside the card, between the facts and the exercises, is the gold-bordered band with a round arrow, \"Newer in Hevy\" and \"LOOK\"."
+    },
+    {
+     "id": "foot",
+     "kind": "layout",
+     "text": "The card has no foot. \"Move to a folder\" and \"Delete routine\" are on the routine's own page, one press on › away."
+    },
+    {
+     "id": "in-reach",
+     "kind": "layout",
+     "text": "IN REACH TODAY and its stone tiles stay under the card, which grows and does not cover them."
+    },
+    {
+     "id": "look",
+     "kind": "behaviour",
+     "text": "LOOK opens Hevy's newer version on the left, where the card is. The list and START stay on the right, and ticking another routine brings that one's card back."
+    }
+   ]
+  },
+  "Exercises": {
+   "board": "OneTraining",
+   "device": "iphone",
+   "slice": "25",
+   "picture": "c246aeae90b943b0033329ab92ffa5c6098e790e4a75fe2da755c0d700845f8e",
+   "title": "One exercise with no routine, from TRAIN",
+   "figures": "Run: Outdoors, Treadmill. Walk: Outdoors, Treadmill. Cycle: Outdoors, Gym bike. Swim: Open water, Pool. Row: Outdoors, Machine. All exercises.",
+   "must": [
+    {
+     "id": "heading",
+     "kind": "words",
+     "text": "The first line says \"TRAIN NOW\", alone: \"+ New routine\" is only beside Routines."
+    },
+    {
+     "id": "switch",
+     "kind": "look",
+     "text": "The switch stands where it stands on TrainRoutines, with \"Exercises\" filled brown in gold words and \"Routines\" muted."
+    },
+    {
+     "id": "five",
+     "kind": "layout",
+     "text": "Five rows follow, the same height, each with a drawn picture, its name in cream and two buttons of the same size. Run, Walk, Cycle, Swim and Row stand in that order and need no scrolling."
+    },
+    {
+     "id": "kinds",
+     "kind": "words",
+     "text": "The buttons say Outdoors and Treadmill for Run and for Walk, Outdoors and Gym bike for Cycle, Open water and Pool for Swim, Outdoors and Machine for Row. Each is whole on one line."
+    },
+    {
+     "id": "pictures",
+     "kind": "art",
+     "text": "The five pictures are the app's own pixel figures: a runner, a walker, a cyclist, a swimmer and a rower. No two are the same."
+    },
+    {
+     "id": "all",
+     "kind": "layout",
+     "text": "\"All exercises\" is the last row, with a list mark and a ›."
+    },
+    {
+     "id": "nothing-else",
+     "kind": "layout",
+     "text": "There is no box of XP, no search, no \"Just one thing\" and no button at the foot. The TRAIN tab is lit."
+    },
+    {
+     "id": "opens",
+     "kind": "behaviour",
+     "text": "Pressing a kind opens that exercise's own page, set as it was last time. Nothing starts from this list."
+    },
+    {
+     "id": "any-lift",
+     "kind": "behaviour",
+     "text": "All exercises opens the app's list of exercises, and the one picked is the whole workout."
+    },
+    {
+     "id": "not-kept",
+     "kind": "behaviour",
+     "text": "What is done this way goes in the Log and pays XP like any other workout, and no routine is made of it."
+    }
+   ]
+  },
+  "PlanExercises": {
+   "board": "OnePlanning",
+   "device": "iphone",
+   "slice": "25",
+   "picture": "01221ed4c734ec6aaeaddccf8c23eb5728917cc08e96eb9a40a41a1dc7d40b39",
+   "title": "The same list, opened from Monday in the week",
+   "figures": "Run: Outdoors, Treadmill. Walk: Outdoors, Treadmill. Cycle: Outdoors, Gym bike. Swim: Open water, Pool. Row: Outdoors, Machine. All exercises.",
+   "must": [
+    {
+     "id": "same",
+     "kind": "layout",
+     "text": "It is the list of Exercises, row for row and button for button, in the same places."
+    },
+    {
+     "id": "heading",
+     "kind": "words",
+     "text": "The first line is \"ADD TO MONDAY 28\" after the cream back arrow, with nothing at its right. The HOME tab is lit."
+    },
+    {
+     "id": "one-back",
+     "kind": "layout",
+     "text": "That arrow is the only way back on the screen."
+    },
+    {
+     "id": "opens",
+     "kind": "behaviour",
+     "text": "Pressing a kind opens its page with \"Add to Monday\" on the button (PlanBike)."
+    },
+    {
+     "id": "lift",
+     "kind": "behaviour",
+     "text": "A lift picked from All exercises goes on the day at once with last time's sets, which can be changed there. A run picked there opens its page."
+    }
+   ]
+  },
+  "ExerciseRun": {
+   "board": "OneRun",
+   "device": "iphone",
+   "slice": "25",
+   "picture": "077a20adb15bd800b397ffa467a0ae10f3da7e001ffebb52e106bbf24e49e52e",
+   "title": "An outdoor run of 15 minutes, before START",
+   "figures": "Time, 15 min, about 2.6 km. Last time Thursday, 5.2 km, 5:38 /km; your usual, last ten runs, 5:45; your best 5 km, 14 November, 5:19; all 47 runs; set a pace, 2.7 km in 15 min, 5:30.",
+   "must": [
+    {
+     "id": "heading",
+     "kind": "words",
+     "text": "\"TRAIN NOW\" stands in small letters over \"Outdoor run\" in gold, beside the back arrow. The name says where: the other kind is \"Treadmill run\"."
+    },
+    {
+     "id": "three",
+     "kind": "look",
+     "text": "One switch in three equal parts says Distance, Time and No target. Time is filled brown with gold words."
+    },
+    {
+     "id": "number",
+     "kind": "layout",
+     "text": "\"15 min\" is the largest thing on the page, all of it in gold and of one size, between a minus and a plus of the same size."
+    },
+    {
+     "id": "usual",
+     "kind": "words",
+     "text": "\"About 2.6 km at your usual pace\" is in muted letters at the right end of the \"Run with\" line, as on RidePick. (The picture has it under the number and no medals. The app has the three medals under the six rows, and with a pace open there are 4 points to spare on an iPhone 17 Pro. The line needs 20 of its own, which would put the medals under START; left on 29 December 2026.)"
+    },
+    {
+     "id": "who",
+     "kind": "layout",
+     "text": "\"Run with\" has the same six rows for a time as for a distance: Last time, Your usual, Your best 5 km, History, Set a pace and Nobody, each with a line of its own and its pace at the right. Last time is chosen."
+    },
+    {
+     "id": "pace",
+     "kind": "words",
+     "text": "Set a pace says what it comes to in the time that is set: \"2.7 km in 15 min\"."
+    },
+    {
+     "id": "start",
+     "kind": "layout",
+     "text": "START stays at the foot, about 60 high, and all six rows are seen above it."
+    },
+    {
+     "id": "steps",
+     "kind": "behaviour",
+     "text": "The minus and the plus change the time by 5 minutes. Pressing the number types it, so that 12 minutes can be set."
+    },
+    {
+     "id": "changes",
+     "kind": "behaviour",
+     "text": "Distance and Time each keep what was set for them. With No target there is no number, and the rows stay."
+    },
+    {
+     "id": "kept",
+     "kind": "behaviour",
+     "text": "It opens next time as it was last set for this exercise. A treadmill run keeps its own."
+    }
+   ]
+  },
+  "RunTimed": {
+   "board": "OneGoing",
+   "device": "iphone",
+   "slice": "25",
+   "picture": "96cca4d774b11b4194e555b53249edd545d1582d2acb70565bbf26073e7a1ad3",
+   "title": "On a run for a time",
+   "figures": "Status bar 07:21. 10:30 of 15 min, 1.87 km, 4:55 /km, Km 1 in 5:43, 11,353 XP, 62 in 370 m, heart 159, last time +14 m at 5:38 /km.",
+   "must": [
+    {
+     "id": "clock",
+     "kind": "layout",
+     "text": "The time is the largest thing on the screen, \"10:30\" in gold where a run for a distance has its kilometres, with a muted \"of 15 min\" beside its foot."
+    },
+    {
+     "id": "three-figures",
+     "kind": "layout",
+     "text": "The distance takes the clock's old place: \"1.87 km\", \"4:55\" with \"Pace /km\", and \"5:43\" with \"Km 1\"."
+    },
+    {
+     "id": "strip",
+     "kind": "layout",
+     "text": "The line under the scene fills to the flag as the minutes pass: at 10:30 of 15 the gold square stands seven tenths along. The calf and the shoe stand where those levels will be met."
+    },
+    {
+     "id": "rest-same",
+     "kind": "layout",
+     "text": "All else is as on Run and in the same places: the scene, the ghost's badge, the XP and the next level, the heart with its zones, the chart, Pause and FINISH."
+    },
+    {
+     "id": "chart",
+     "kind": "layout",
+     "text": "The chart too goes to the end of the fifteen minutes, and its line stops at now."
+    },
+    {
+     "id": "time-up",
+     "kind": "behaviour",
+     "text": "When the time is up it sounds and buzzes once. The clock goes on, and so does the run, until FINISH."
+    },
+    {
+     "id": "paused",
+     "kind": "behaviour",
+     "text": "Paused, the clock and the line stand still. A pause is not counted in the fifteen minutes."
+    }
+   ],
+   "clock": "07:21"
+  },
+  "ExerciseSwim": {
+   "board": "OneSwim",
+   "device": "iphone",
+   "slice": "25",
+   "picture": "487b8f014a53ae1f0bd195ee49c952639c4a0284d6d60c7d987b58a36c085d7a",
+   "title": "A pool swim of 20 minutes, before START",
+   "figures": "Time, 20 min, about 850 m. Last time, 21 December: 1,200 m in 28 min.",
+   "must": [
+    {
+     "id": "heading",
+     "kind": "words",
+     "text": "\"TRAIN NOW\" stands over \"Pool swim\" in gold, and the switch says Distance, Time and No target with Time chosen."
+    },
+    {
+     "id": "number",
+     "kind": "words",
+     "text": "The number is \"20 min\", and under it \"About 850 m at your usual pace\". A swim is told in metres and never in kilometres."
+    },
+    {
+     "id": "picture",
+     "kind": "art",
+     "text": "The app's own swimmer stands large in a bordered box where a run has its ghosts, sharp at the edge of every pixel."
+    },
+    {
+     "id": "last-time",
+     "kind": "words",
+     "text": "Under the picture is \"Last time, 21 December: 1,200 m in 28 min\"."
+    },
+    {
+     "id": "how",
+     "kind": "words",
+     "text": "Then \"Your iPhone times the swim. Enter the distance when you finish.\" There is nobody to race."
+    },
+    {
+     "id": "start",
+     "kind": "layout",
+     "text": "START stays at the foot."
+    },
+    {
+     "id": "asks",
+     "kind": "behaviour",
+     "text": "It keeps the time and asks for the distance at the end. A distance that was not entered is never made up."
+    }
+   ]
+  },
+  "PlanBike": {
+   "board": "OneBike",
+   "device": "iphone",
+   "slice": "25",
+   "picture": "1078f2c15f4bfac696dbb4328c8c297f22a405edad87ff11e4075e20a3b02b01",
+   "title": "The gym bike, opened from Monday in the week",
+   "figures": "Time, 20 min. The gym bike has not been done before.",
+   "must": [
+    {
+     "id": "heading",
+     "kind": "words",
+     "text": "\"ADD TO MONDAY 28\" stands in small letters over \"Gym bike\" in gold, beside the back arrow."
+    },
+    {
+     "id": "three",
+     "kind": "layout",
+     "text": "The switch, the minus, \"20 min\" and the plus stand where they do on ExerciseSwim."
+    },
+    {
+     "id": "no-usual",
+     "kind": "words",
+     "text": "Nothing says how far 20 minutes is, because there is no usual pace yet. No distance is guessed."
+    },
+    {
+     "id": "picture",
+     "kind": "art",
+     "text": "The picture is a gym bike with its rider, large in a bordered box. It is not the cyclist of the road."
+    },
+    {
+     "id": "how",
+     "kind": "words",
+     "text": "Under it: \"Your iPhone times the ride. Enter the distance and watts when you finish.\""
+    },
+    {
+     "id": "worth",
+     "kind": "words",
+     "text": "Over the button one line says what the ride would pay: \"≈ 3,070 XP\", in green. It is there from the first, so nothing moves when the figure comes in."
+    },
+    {
+     "id": "button",
+     "kind": "words",
+     "text": "The button at the foot says \"Add to Monday\"."
+    },
+    {
+     "id": "no-ghosts",
+     "kind": "layout",
+     "text": "Nobody is offered to race while planning, for a run or a walk either: that is chosen on the day."
+    },
+    {
+     "id": "planned",
+     "kind": "behaviour",
+     "text": "Add to Monday goes back to the week, where the day has \"Gym bike, 20 min\" with its picture. That day TRAIN opens with it marked and set."
+    }
+   ]
+  },
+  "PadExercises": {
+   "board": "PadExercises",
+   "device": "ipad",
+   "slice": "25",
+   "picture": "34fb8dbcd405a7ad310965531a5e7793e50fde5da0f3067c27f31281151fc8d1",
+   "title": "Exercises on iPad: the one chosen opens on the left",
+   "figures": "Outdoor run, Time, 15 min, about 2.6 km at your usual pace. Last time Thursday, 5.2 km, 5:38 /km.",
+   "must": [
+    {
+     "id": "columns",
+     "kind": "layout",
+     "text": "The five exercises, All exercises and START are in the column at the right, under TRAIN NOW and the switch. The page of the one chosen is the card at the left."
+    },
+    {
+     "id": "no-new",
+     "kind": "layout",
+     "text": "\"TRAIN\" stands alone at the top left: \"+ New routine\" is only beside Routines."
+    },
+    {
+     "id": "chosen",
+     "kind": "look",
+     "text": "Outdoors of Run has the gold border and the brown ground. The nine other buttons are plain."
+    },
+    {
+     "id": "card",
+     "kind": "layout",
+     "text": "The card has \"Outdoor run\" in large gold letters, then the switch of three, the number between its minus and its plus, and \"About 2.6 km at your usual pace\"."
+    },
+    {
+     "id": "who",
+     "kind": "layout",
+     "text": "An outdoor run has no \"Run with\" on an iPad, which cannot measure one: the runner's picture stands there in a bordered box, large, with the last time under it."
+    },
+    {
+     "id": "start",
+     "kind": "layout",
+     "text": "START is at the foot of the list, in the place it has on PadTrainRoutines. There is no second one in the card."
+    },
+    {
+     "id": "follows",
+     "kind": "behaviour",
+     "text": "Pressing another kind changes the card and nothing else moves. START begins the one that is marked."
+    },
+    {
+     "id": "ipad-words",
+     "kind": "words",
+     "text": "An iPad cannot measure how far. For a cycle or a row outdoors it keeps the time and asks, and the words say \"Your iPad\"."
     }
    ]
   }

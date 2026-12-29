@@ -20,6 +20,8 @@ public struct PlayerTraces {
     /// Copies of what the server said, some named after more than the scope.
     static let copies = "ReadSnapshots"
     static let workouts = "Train"
+    /// Inside it, the copies that iOS backs up (`LiveWorkoutFiles`).
+    public static let toSend = "ToSend"
 
     private let folder: URL
     private let defaults: UserDefaults
@@ -73,9 +75,12 @@ public struct PlayerTraces {
     /// progress, finished lifts and runs, and changed routines (`LiveWorkoutFiles`).
     private func holdsUnsentWorkout(_ scope: String) -> Bool {
         let train = folder.appendingPathComponent(Self.workouts, isDirectory: true)
-            .appendingPathComponent(Self.digest(scope), isDirectory: true)
-        let names = (try? disk.contentsOfDirectory(atPath: train.path)) ?? []
-        return names.contains { name in
+        func names(in folder: URL) -> [String] {
+            (try? disk.contentsOfDirectory(atPath: folder.appendingPathComponent(Self.digest(scope), isDirectory: true).path)) ?? []
+        }
+        // On an iPhone filled from a backup the copies are all there is.
+        if !names(in: train.appendingPathComponent(Self.toSend, isDirectory: true)).isEmpty { return true }
+        return names(in: train).contains { name in
             name == "draft.json" || ["unsent-", "run-", "routine-"].contains { name.hasPrefix($0) }
         }
     }
@@ -102,7 +107,7 @@ public struct PlayerTraces {
         let keeps = keepingUnsentWorkouts && holdsUnsentWorkout(scope)
         var isClear = true
         for url in files(of: scope) {
-            if keeps, url.deletingLastPathComponent().lastPathComponent == Self.workouts { continue }
+            if keeps, [Self.workouts, Self.toSend].contains(url.deletingLastPathComponent().lastPathComponent) { continue }
             do {
                 try disk.removeItem(at: url)
             } catch CocoaError.fileNoSuchFile {

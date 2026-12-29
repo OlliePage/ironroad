@@ -9,6 +9,10 @@ struct VistaStops: Sendable, Equatable {
     /// The last stop on or behind where they are shown. A chest is opened by
     /// whoever gets to it, and not before they are seen to.
     var reached = 0
+    /// The short cuts whose gates stand open. Any other is locked.
+    var openGates: Set<String> = []
+
+    var gates: [String: WorldGate] { Dictionary(uniqueKeysWithValues: openGates.map { ($0, .open) }) }
 }
 
 /// The way through a region that the journey's stops lie on: the main road from

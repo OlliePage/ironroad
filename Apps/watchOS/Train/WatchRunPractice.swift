@@ -11,6 +11,8 @@ final class WatchRunServer {
     var answer = Answer.ok
     /// The status a track is answered with.
     var track = 201
+    /// The status an outing is answered with. Nil while the server has no diaries.
+    var outing: Int?
     var hasFigures = true
     var player = WatchRunServer.newcomer
     /// What every run sent here is said to have won, but for one that is asked about.
@@ -64,7 +66,9 @@ final class WatchRunServer {
             return (track, Data())
         case ("POST", "diaries", "outings"):
             outings.append(body)
-            return (503, Data())
+            if let outing { return (outing, Data(#"{"recorded":1,"duplicates":0,"conflicts":[],"newlyCompleted":[]}"#.utf8)) }
+            // This server has no diaries. A 503 without that word means it is away, and then the outing waits (`RunSender`).
+            return (503, Data(#"{"error":{"code":"diaries_unavailable","message":"No."}}"#.utf8))
         case ("GET", "workouts", _):
             // The Log's entries are sent with plain dates.
             guard let id = path.last, let found = logEntry(id) else { return (404, Data()) }

@@ -40,6 +40,11 @@ struct PracticeServer {
     /// Hevy hands over its own copy of the routine, done since the test began.
     func sendHevysCopy() async throws { try await ask("/hevy/copy") }
 
+    /// The app of the release before, on an iPhone that has never had one. Only with the runner's `--before`.
+    func installTheAppBefore() async throws { try await ask("/app/before") }
+    /// This build over it, as TestFlight does. What the app kept stays.
+    func updateTheApp() async throws { try await ask("/app/update") }
+
     /// That so many workouts have come into the Log since the test began, that
     /// the server's health report is well, and that the skills gained the XP
     /// and stand at the total level the app showed. The runner prints what was wrong.

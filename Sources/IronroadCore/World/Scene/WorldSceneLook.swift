@@ -39,23 +39,73 @@ struct WorldPalette: Sendable {
     }
 }
 
-/// The small growth on a tile, 64 square metres: grass, flowers, shrubs, then
-/// pebbles. The Lowlands' are as thick and as tall as in the approved picture,
-/// inside the 180,000 triangles a scene may have; the others are stand-ins.
+/// The small growth on a tile, 64 square metres: how many grasses, flowers,
+/// shrubs and pebbles may take root, of which `thickness` keeps some. The
+/// Lowlands' are as thick and as tall as in the approved picture, inside the
+/// 180,000 triangles a scene may have; the others are stand-ins.
 enum WorldGrowth {
     static let perTile: [String: [Int]] = [
-        "lowland_moor": [170, 60, 18, 40],
-        "basalt_quarry": [8, 1, 2, 40],
-        "pine_scarp": [26, 6, 10, 12],
-        "flooded_causeway": [22, 2, 3, 12],
-        "shingle_coast": [10, 3, 2, 50],
-        "still_grove": [44, 20, 8, 4],
-        "forge_road": [6, 1, 2, 30],
-        "high_fell": [30, 6, 5, 22],
+        "lowland_moor": [760, 230, 170, 200],
+        "basalt_quarry": [16, 2, 4, 90],
+        "pine_scarp": [60, 14, 20, 40],
+        "flooded_causeway": [50, 5, 6, 40],
+        "shingle_coast": [24, 7, 4, 110],
+        "still_grove": [100, 46, 16, 20],
+        "forge_road": [14, 2, 4, 70],
+        "high_fell": [70, 14, 10, 60],
     ]
     static let heights: [WorldGroundTile.Scatter.Kind: ClosedRange<Int>] = [
-        .grass: 160...420, .flower: 240...520, .shrub: 350...750, .pebble: 30...120,
+        .grass: 200...520, .flower: 220...460, .shrub: 400...950, .pebble: 25...150,
     ]
+    /// How many ways one draw can fall: a place, a turn, a size, whether it is
+    /// kept and which look it has.
+    static let drawn = WorldGroundTile.sideMM * WorldGroundTile.sideMM * 360 * 1_001 * 1_000 * 100
+
+    /// Where a thing meets the ground.
+    struct Foot: Sendable {
+        let x: Int
+        let z: Int
+        let radiusMM: Int
+    }
+
+    /// How near to a thing growth gathers, where feet and wheels do not go.
+    static let huddleMM = 700
+
+    struct Place {
+        let roadPerMille: Int
+        let fromRoadMM: Int
+        /// To the nearest thing's foot, below nought inside it.
+        let fromThingMM: Int?
+        /// 0 to 1, changing over a metre or two.
+        let clump: Double
+    }
+}
+
+extension WorldGroundTile.Scatter.Kind {
+    /// How likely it is to take root at a place, in thousandths: thick at the
+    /// road's edge, in clumps, and round the foot of whatever stands there;
+    /// thinner beyond; and never under a thing or in the middle of the road.
+    func thickness(at place: WorldGrowth.Place) -> Int {
+        func rise(_ value: Double, _ low: Double, _ high: Double) -> Double { min(max((value - low) / (high - low), 0), 1) }
+        let road = Double(place.roadPerMille) / 1000
+        let fromThing = Double(place.fromThingMM ?? 1_000_000)
+        guard fromThing > 0 else { return 0 }
+        let huddle = 1 - rise(fromThing, 150, Double(WorldGrowth.huddleMM))
+        let beyond = 1 - 0.55 * rise(Double(place.fromRoadMM), 2_600, 7_000)
+        // Tufts reach a little way into the road.
+        let verge = 1 - rise(road, 0.36, 0.66)
+        let thick = switch self {
+        case .grass: verge * max(huddle, beyond * (0.45 + 0.55 * rise(place.clump, 0.25, 0.60)))
+        case .flower: verge * max(0.55 * huddle, beyond * (0.10 + 0.90 * rise(place.clump, 0.42, 0.66)))
+        // Not where one would hide the road.
+        case .shrub:
+            rise(Double(place.fromRoadMM), 1_050, 1_500)
+                * max(0.8 * huddle, 0.8 * beyond * (0.12 + 0.88 * rise(place.clump, 0.40, 0.62)))
+        // Kicked to the side of the road, and few left in it.
+        case .pebble: max(rise(road, 0.05, 0.35) * (1 - 0.72 * rise(road, 0.70, 0.98)), 0.25 * beyond)
+        }
+        return Int(thick * 1000)
+    }
 }
 
 /// How big each kind of thing is drawn. The contract's sizes suit a camera at
@@ -83,6 +133,16 @@ struct WorldThingSize: Sendable {
     /// What people built stands at its own size. Everything else by the road is
     /// a little smaller or larger than the next.
     static func isBuilt(_ asset: String) -> Bool { models[asset] != nil }
+
+    /// How far from its middle a thing fills the ground, so that nothing grows
+    /// through it. Growth comes right up to a trunk and to both faces of a wall.
+    static func rootMM(_ kind: WorldThing.Kind, asset: String, radiusMM: Int, spreadMM: Int) -> Int {
+        switch kind {
+        case .tree: 150
+        case .rock: spreadMM * 3 / 4
+        default: ["ruin_moor_02", "ruin_moor_03"].contains(asset) ? 350 : radiusMM
+        }
+    }
 
     static func of(_ kind: WorldThing.Kind, asset: String = "") -> WorldThingSize {
         if let model = models[asset] { return model }

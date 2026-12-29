@@ -1,4 +1,6 @@
 import Foundation
+import IronroadCore
+import Logging
 import Testing
 
 @testable import IronroadServer
@@ -53,14 +55,16 @@ private func makeService(
     processor: any WorkoutProcessor,
     archive: any RawBodyArchive = InMemoryRawBodyArchive(),
     runner: any BackgroundRunner = ImmediateBackgroundRunner(),
-    expectedHeader: String = secret
+    expectedHeader: String = secret,
+    logger: Logger = Logger(label: "ironroad.ingest")
 ) -> WebhookIngestService {
     WebhookIngestService(
         authenticator: WebhookAuthenticator(expectedHeader: expectedHeader),
         ledger: ledger,
         processor: processor,
         archive: archive,
-        runner: runner
+        runner: runner,
+        logger: logger
     )
 }
 
@@ -358,6 +362,22 @@ struct WebhookIngestServiceTests {
         if case .completed = await ledger.status(workoutID: "failed") {} else {
             Issue.record("Expected the failed workout to complete on retry")
         }
+    }
+
+    @Test("A workout that waits for its player's weight is told of once, and every later try is quiet")
+    func waitsForWeight() async throws {
+        let logs = LogCapture(), ledger = InMemoryIngestLedger()
+        let processor = RecordingProcessor(failure: WorkoutScoring.Error.bodyMassRequired)
+        let service = makeService(ledger: ledger, processor: processor, logger: logs.logger)
+
+        #expect(await service.submitLogged(workoutID: "ironroad-1") == .pending)
+        #expect(try await service.retryLogged() == [])
+        #expect(try await service.retryFailedWorkouts() == [])
+        _ = try await service.recoverPendingWorkouts()
+
+        #expect(await processor.processed.count == 4)
+        #expect(await ledger.status(workoutID: "ironroad-1")?.waitsForWeight == true)
+        #expect(logs.lines.count == 1 && logs.lines.allSatisfy { $0.hasPrefix("info: ") }, "\(logs.lines)")
     }
 
     @Test("Recovery repairs the ledger when the earned award already exists")

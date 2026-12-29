@@ -99,6 +99,9 @@ enum FightOpenResult: Sendable, Equatable {
     case opened(FightTicketPayload)
     case encounterOpen
     case bossDefeated
+    /// 404: nothing of that kind waits there, for a fight or a knock-out since
+    /// has ended the walk it was met on.
+    case notMet
 }
 
 /// `GET /fights/open` answers 400 for exactly one reason, that the open fight
@@ -113,6 +116,12 @@ struct FightNeedsNewerApp: Error, Equatable, LocalizedError {
 /// same reason.
 struct FightNotRecorded: Error, Equatable, LocalizedError {
     var errorDescription: String? { FightCopy.notRecorded }
+}
+
+/// The server holds other plays of an open fight than this phone does, or the
+/// bag no longer has what was used in them. What the server holds is the fight.
+struct FightPlaysNotKept: Error, Equatable, LocalizedError {
+    var errorDescription: String? { FightCopy.playsNotKept }
 }
 
 /// `POST /forecast/plans` answers 409 for two reasons: the routines have never
@@ -148,6 +157,9 @@ struct SkillsAPIClient: Sendable {
         self.appWriteKey = appWriteKey
         self.transport = transport ?? { try await session.serverData(for: $0) }
     }
+
+    /// Tells one sign-in from the next. It may be kept, for it is not the key and does not give it away.
+    var signInMark: String { String(SHA256.hexDigest(Array((appWriteKey ?? "").utf8)).prefix(16)) }
 
     func skills() async throws -> SkillsPayload {
         var request = readRequest(path: ["skills"])
@@ -275,6 +287,8 @@ struct SkillsAPIClient: Sendable {
             return .encounterOpen
         } catch SkillsAPIError.fightRetired {
             return .bossDefeated
+        } catch SkillsAPIError.server(status: 404) {
+            return .notMet
         }
     }
 
@@ -308,6 +322,19 @@ struct SkillsAPIClient: Sendable {
     /// newer, and a server that has not deployed them still opens v2.
     static let playableFightRules = String(CombatRules.default.schemaVersion)
 
+    /// Sends every play of an open fight so far. The server keeps those it does
+    /// not hold yet, so sending the same ones again changes nothing.
+    func keepFightPlays(fightID: Int64, plays: [FightPlay]) async throws {
+        let request = try writeRequest(
+            path: ["fights", String(fightID), "turns"], method: "PUT", body: FightTurnsPayload(plays: plays)
+        )
+        do {
+            guard try await sendAPI(request, as: FightTurnsPayload.self).plays == plays else { throw FightPlaysNotKept() }
+        } catch SkillsAPIError.invalidRequest {
+            throw FightPlaysNotKept()
+        }
+    }
+
     func submitFight(fightID: Int64, plays: [FightPlay], fingerprint: String) async throws -> FightResultPayload {
         let request = try writeRequest(
             path: ["fights", String(fightID), "plays"], method: "POST",
@@ -338,6 +365,24 @@ struct SkillsAPIClient: Sendable {
         try await sendAPI(readRequest(path: ["journey"]), as: JourneyStatePayload.self)
     }
 
+    /// The document `journey()`'s `regionDocument` names, as it was sent:
+    /// `RegionDocumentFiles` checks and reads it.
+    func regionDocument() async throws -> Data {
+        let request = readRequest(path: ["journey", "region"])
+        let (data, response): (Data, URLResponse)
+        do {
+            (data, response) = try await transport(request)
+        } catch {
+            throw SkillsAPIError.transport
+        }
+        guard let http = response as? HTTPURLResponse else { throw SkillsAPIError.malformedResponse }
+        switch http.statusCode {
+        case 200: return data
+        case 401, 403: throw SkillsAPIError.unauthorised
+        default: throw SkillsAPIError.server(status: http.statusCode)
+        }
+    }
+
     /// Walks the road. Both refusals are 409, so the error code decides which;
     /// every refusal wrote nothing.
     func spendJourney(_ spend: JourneySpendRequest) async throws -> JourneySpendReply {
@@ -357,6 +402,25 @@ struct SkillsAPIClient: Sendable {
         case .failure(.server(let status)): throw SkillsAPIError.server(status: status)
         case .failure(.malformed): throw SkillsAPIError.malformedResponse
         }
+    }
+
+    func shop() async throws -> ShopPayload {
+        try await sendAPI(readRequest(path: ["shop"]), as: ShopPayload.self)
+    }
+
+    /// One trade at the merchant's stall. Anything thrown leaves it unknown
+    /// whether it happened; every refusal wrote nothing.
+    func trade(_ trade: ShopTrade) async throws -> ShopReply {
+        let request = try writeRequest(path: ["shop", trade.kind.rawValue], method: "POST", body: trade.request)
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await transport(request)
+        } catch {
+            throw SkillsAPIError.transport
+        }
+        guard let http = response as? HTTPURLResponse else { throw SkillsAPIError.malformedResponse }
+        return try ShopReply.read(status: http.statusCode, body: data).get()
     }
 
     func watchQuests() async throws -> QuestsPayload {
@@ -432,6 +496,13 @@ struct SkillsAPIClient: Sendable {
         )
     }
 
+    /// `POST /bag/repairs`: the bag, with the piece whole again. A refusal
+    /// comes in the server's words, as a wear's does.
+    func repair(_ request: GearRepairRequest) async throws -> BagPayload {
+        try await sendAPI(try writeRequest(path: ["bag", "repairs"], method: "POST", body: request),
+                          as: BagPayload.self, identifiesWearRefusal: true)
+    }
+
     /// `GET /drops`. The route writes RFC 3339 dates, so it decodes through
     /// `sendAPI`; the plain `get` path would reject every bundle.
     func drops() async throws -> SessionDropsPayload {
@@ -456,6 +527,17 @@ struct SkillsAPIClient: Sendable {
             try writeRequest(path: ["bag", "lamps", "spend"], method: "POST", body: request),
             as: LampSpendResponse.self, identifiesLampRefusal: true
         )
+    }
+
+    /// `GET /bag/whetstones`: the stones at work, and what they paid lately.
+    func whetstones() async throws -> WhetstonesPayload {
+        try await sendAPI(readRequest(path: ["bag", "whetstones"]), as: WhetstonesPayload.self)
+    }
+
+    /// The request id makes a retry safe, as a lamp's does.
+    func useWhetstone(_ request: WhetstoneUseRequest) async throws -> WhetstoneUseResponse {
+        try await sendAPI(try writeRequest(path: ["bag", "whetstones", "use"], method: "POST", body: request),
+                          as: WhetstoneUseResponse.self, identifiesMixRefusal: true)
     }
 
     func pile() async throws -> PilePayload {
@@ -890,7 +972,9 @@ struct SkillsAPIClient: Sendable {
     /// older, or `ACTIVITY_SCORING_ENABLED` is off) both fall to
     /// `.server(status:)`, which the store keeps queued rather than drops.
     /// `planID` is the plan it was started from, and goes beside the bytes.
-    func submitHealthActivity(body: Data, planID: String? = nil) async throws -> HealthActivityReceiptPayload {
+    /// `isRecordedHere` tells a run of Ironroad's own from one that was read in
+    /// Apple Health, which a player can delete with the rest of Health's.
+    func submitHealthActivity(body: Data, planID: String? = nil, isRecordedHere: Bool) async throws -> HealthActivityReceiptPayload {
         guard let appWriteKey,
               !appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else { throw SkillsAPIError.writeNotConfigured }
@@ -902,6 +986,7 @@ struct SkillsAPIClient: Sendable {
         request.setValue(appWriteKey, forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(isRecordedHere ? "1" : "0", forHTTPHeaderField: HealthActivitySubmission.recordedHereHeader)
         request.timeoutInterval = 15
         request.httpBody = body
         return try await sendAPI(request, as: HealthActivityReceiptPayload.self)

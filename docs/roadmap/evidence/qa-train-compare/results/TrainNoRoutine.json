@@ -1,0 +1,18 @@
+{
+ "top": {
+  "verdict": "match",
+  "note": "TRAIN NOW with \"+ New routine\", then the switch with Routines lit."
+ },
+ "start-empty": {
+  "verdict": "match",
+  "note": "A workout with nothing in it, and the list to add the first one opens."
+ },
+ "where-routines-come-from": {
+  "verdict": "match",
+  "note": "The badge and \"Your routines show here\", 12 points under the card."
+ },
+ "no-empty-boxes": {
+  "verdict": "match",
+  "note": "Neither a nought, a folder nor a copy. Nothing stands under the row."
+ }
+}

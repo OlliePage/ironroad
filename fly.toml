@@ -18,6 +18,11 @@ kill_timeout = 300
   # to be able to sign in with Apple, and it just works"). Anybody else who tries
   # waits, and gets in nowhere. "off" is the way back: setup codes go on working.
   IRONROAD_SIGN_IN = "owner"
+  # The three keys that every device used before signing in, and that setup codes
+  # carry. "false" retires them, on a day that Ollie picks: any device of theirs
+  # still connected by key is shut out from then on. The production runbook's
+  # section 10 says what to check first. "true" brings them back.
+  IRONROAD_SHARED_KEYS = "true"
   # A Watch can have a key of its own, which opens boxes, wears gear, sends
   # finished outings and a short list of other changes with the iPhone away
   # (docs/superpowers/specs/2026-12-26-watch-key-design.md). "false" is the way
@@ -35,6 +40,10 @@ kill_timeout = 300
   # nothing already paid changes.
   IRONROAD_COMEBACK_BONUS = "true"
   IRONROAD_ITEM_MIXING = "true"
+  # A Whetstone, won very rarely from a session, doubles one skill's XP until it
+  # has added half a level (it-charged-items). "false" stops new finds and new
+  # uses; one already at work goes on paying, and nothing already paid changes.
+  IRONROAD_WHETSTONE = "true"
   # New workouts are scored under version 9 while the lifting outfits count, and
   # they do unless IRONROAD_GEAR_ENGINE is "false". This is the version they fall
   # back to then: 8 keeps the neglect bonus and XP for exercises made in Hevy,
@@ -70,6 +79,17 @@ kill_timeout = 300
   # Ollie switched the Roadwarden on on 27 September 2026, after approving the
   # redrawn lamp grades (PR #176). The phone's own capability gate still applies.
   ROADWARDEN_ENABLED = "true"
+  # The Drystone Waller and the Gatepost may come after a gym workout. Ollie saw
+  # their paintings on 28 December 2026 and said "you can decide and ship". Put
+  # the app that shows them on the phone before this is deployed. To stop them,
+  # take this line out: nothing already paid changes. A visit already here is
+  # then hidden, and keeps the Roadwarden away until its time is up.
+  LIFTING_VISITORS_ENABLED = "true"
+  # The Floating Llama, the Stoker and the Withy, judged from Apple Health. Ollie
+  # said "you can decide and ship" on 28 December 2026. The app that shows them
+  # goes on the phone first, as above. To stop them, take this line out: runbook,
+  # section 7.
+  HEALTH_VISITORS_ENABLED = "true"
   # Ollie switched the achievement diaries on on 28 September 2026 (PR #125):
   # tasks tick from real Hevy and Apple Health activity. Publishing a new list
   # needs CONTENT_PUBLISH_API_KEY, which has been set since 10 October 2026.
@@ -98,15 +118,16 @@ kill_timeout = 300
   IRONROAD_XP_FORECAST = "true"
   IRONROAD_XP_FORECAST_NUDGES = "true"
   # The parts of Train that are switched on, with commas between: lift, run,
-  # watch, lockScreen, watchRun, machines. Empty is all of them off. A lift
+  # watch, lockScreen, watchRun, machines, stretch. Empty is all of them off. A lift
   # logged while "lift" was on stays in the Log when it is taken out again.
   # "lift" since 27 December 2026, when Ollie asked for Train a part at a time:
   # app 0.2.0 shows its owner the TRAIN tab and the routines. Earlier apps have
-  # no such tab. "lift" and "watch" are the owner's alone, whatever stands here.
-  # The rest since 28 December 2026. Those are for any player who can sign in, and
-  # until sign-in is switched on that is the owner alone. "machines" too:
-  # Ollie, that day: "if it's merged and deployed, it should be switched on by default".
-  IRONROAD_TRAIN_PARTS = "lift,run,lockScreen,watch,watchRun,machines"
+  # no such tab. The rest since 28 December 2026: Ollie, that day, "if it's merged
+  # and deployed, it should be switched on by default". "stretch" since the release
+  # after it. Every part, "lift" too, is for any player who has been let in, and
+  # IRONROAD_SIGN_IN says who may be. Take a name out here and that part is off for
+  # everybody.
+  IRONROAD_TRAIN_PARTS = "lift,run,lockScreen,watch,watchRun,machines,stretch"
   # Ollie switched decay warnings on on 27 December 2026. A skill that will drop
   # a level within 48 hours is marked, and at most one notice a week names it.
   # Levels are then shown with decay worked out to the minute, and a lamp pays by

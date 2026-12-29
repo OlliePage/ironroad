@@ -423,41 +423,7 @@ def thicket(spot: Spot):
     return np.zeros(len(fine)), colour
 
 
-def blade(spot: Spot):
-    """Moor grass: deep green at its foot, straw at its tip. `q` runs up it."""
-    up = spot.q[:, 0]
-    name = (spot.seed * 0.618) % 1
-    dry = spot.how.get("dry", 0.3) + 0.35 * (name - 0.5)
-    green = ramp(0.12 + 0.88 * up, 0x2B2A15, 0x5C5629, 0x8E8440, 0xBDAE5C)
-    straw = ramp(0.12 + 0.88 * up, 0x33291A, 0x7E6630, 0xC09B4C, 0xE8C980)
-    return np.zeros(len(up)), blend(green, straw, np.full(len(up), np.clip(dry, 0, 1)) * step(0.0, 0.7, up + 0.2))
-
-
-def petals(spot: Spot):
-    """The heads of the picture's flowers: yellow, white, and heather."""
-    up = (spot.at[:, 1] - spot.at[:, 1].min()) / max(np.ptp(spot.at[:, 1]), 1e-3)
-    shades = ((0x7A5316, 0xC98F24, 0xF2C44A), (0xA99C86, 0xE4DAC8, 0xFFF9EC), (0x5A3050, 0x96587F, 0xC98BB4))[spot.how.get("look", 0)]
-    return np.zeros(len(up)), ramp(0.25 + 0.75 * up + 0.25 * noise(spot.at * 30, 161), *shades)
-
-
-def leaves(spot: Spot):
-    """A spray of a bush: many small upright leaves over a dark inside, the
-    outermost lit, and a few of them turning gold or heather."""
-    look = spot.how.get("look", 0)
-    q = spot.at * (15.0, 8.5, 15.0) + spot.seed * 1.7
-    first, _, name = cells(q, 171)
-    deep, _, under = cells(q * 0.8 + 40, 172)
-    up = np.clip(spot.at[:, 1], 0, 1)
-    round_ = np.sqrt(np.clip(1 - (first / 0.66) ** 2, 0, 1))
-    colour = ramp(0.20 + 0.35 * np.sqrt(np.clip(1 - (deep / 0.75) ** 2, 0, 1)) + 0.3 * (under - 0.5) + 0.25 * up, 0x12160C, 0x272E19, 0x474D27, 0x6A6B36)
-    value = 0.04 + 0.34 * round_ + 0.30 * (name - 0.5) + 0.42 * up
-    leaf = ramp(value, 0x1C2212, 0x3A4120, 0x666A34, 0x969048, 0xC2B062)
-    turned = ((0xA8752A, 0xF0B846), (0x94823A, 0xD6C266), (0x7E4868, 0xC488AA))[look]
-    leaf = blend(leaf, ramp(round_, *turned), step(0.70, 0.76, name) * step(0.35, 0.7, up))
-    return np.zeros(len(up)), blend(colour, leaf, step(0.66, 0.52, first))
-
-
 SURFACES = {f.__name__: f for f in (stone, timber, bark, charred, flame, iron, lamplight, ash, slate, rubble, clay,
-                                  dark, needles, thicket, blade, petals, leaves)}
+                                  dark, needles, thicket)}
 # Drawn as bright as they are painted: nothing shades them.
 GLOWS = {"flame", "lamplight"}

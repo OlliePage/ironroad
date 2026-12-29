@@ -17,12 +17,13 @@ struct WorkoutInHand {
 
     var standing: Standing {
         if let lift = store.workout { return .going(BesideState(lift, next: store.nextExercise)) }
-        if let run, let body = run.body { return .going(BesideState(body, race: tellsRace ? .init(body, at: run.now) : nil)) }
+        // The Watch has no page for a stretch yet, so it is not told of one.
+        if let run, let body = run.body { return body.stretches == nil ? .going(BesideState(body, race: tellsRace ? .init(body, at: run.now) : nil)) : .none }
         guard store.problem != .couldNotOpen, run?.problem != .couldNotOpen else { return .unknown }
         guard let run, !run.hasLooked else { return .none }
         // Read, and not taken up: iOS may have started the app unseen, and that waits for the player.
         do {
-            guard case .run(let draft)? = try store.services.files.readDraft(scope: store.services.scope()) else { return .none }
+            guard case .run(let draft)? = try store.services.files.readDraft(scope: store.services.scope()), draft.body.stretches == nil else { return .none }
             return .going(BesideState(draft.body))
         } catch { return .unknown }
     }

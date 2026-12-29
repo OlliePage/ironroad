@@ -33,6 +33,7 @@ struct PhoneKeepsPlayersApartTests {
             "ironroad.notificationInstallation.\\(platform.rawValue).v1": "names this install, which the server passes to whoever signs in",
             "ironroad.train.device": "names this install",
             "ironroad.firstRun.completedVersion": "whether the opening screens have been seen here",
+            "ironroad.firstRun.asksForAlerts": "alerts are this device's to allow, and each welcome sets it again",
             "ironroad.personal-best.sheen-history.v1": "each entry carries its player", "ironroad.train.recordedRuns": shown,
             "ironroad.train.alertsOffShown": "alerts are this device's to allow",
             "ironroad.train.machines": "the machines near this device, and how far each had counted when somebody last left it",
@@ -44,9 +45,6 @@ struct PhoneKeepsPlayersApartTests {
         ]
     }()
 
-    /// A Watch that signs in by itself is on its way (`sign-in-every-device`). Empty this once it has joined.
-    private static let onTheirWay: Set<String> = ["ironroad.watchSignIn.v1"]
-
     /// Files that keep something and never say whose.
     private static let sharedFiles: [String: String] = [
         "LevelUpNotificationService": "which notices this device has shown, by ids no two players share",
@@ -57,9 +55,11 @@ struct PhoneKeepsPlayersApartTests {
         "WatchComplicationStore": "what the clock face reads with, which follows the connection",
         "HealthKitWorkoutClient": "set again from the player's own file", "HealthKitBodyMassClient": "set again from the player's own file",
         "HealthKitMindfulClient": "set again from the player's own file",
-        "PhoneKineticsForgeView": "reads the sound switch", "SettingsLockScreenPanelRow": "a setting of this device",
+        "PhoneKineticsForgeView": "reads the sound switch", "GhostPartyPage": "reads the sound switch",
+        "SettingsLockScreenPanelRow": "a setting of this device",
         "TrainPanelController": "a setting of this device, and the panel now on it", "TrainRunHost": "how the page of a run is drawn here",
-        "KnownMachines": "the machines near this device"
+        "KnownMachines": "the machines near this device",
+        "MorningEnergyMoment": "one time for each account inside"
     ]
 
     @Test("A saved name says whose it is, or is on the list of those that are nobody's")
@@ -74,7 +74,7 @@ struct PhoneKeepsPlayersApartTests {
         }
         let unlisted = found.filter { Self.sharedNames[$0.key] == nil }.map { "\($0.key) in \($0.value)" }.sorted()
         #expect(unlisted.isEmpty, "Name it after ConnectionSettings.accountScope, or say on the list why not:\n\(unlisted.joined(separator: "\n"))")
-        #expect(Self.sharedNames.keys.filter { found[$0] == nil && !Self.onTheirWay.contains($0) }.sorted() == [],
+        #expect(Self.sharedNames.keys.filter { found[$0] == nil }.sorted() == [],
                 "On the list, but no longer in the code")
     }
 

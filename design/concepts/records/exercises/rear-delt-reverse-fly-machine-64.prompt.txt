@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Rear Delt Reverse Fly (Machine), Hevy template D8281C62
+status: in the app (AD-056)
+prompt: The upper body of the cable rear delt fly, on the seat, legs and frame of the machine row.

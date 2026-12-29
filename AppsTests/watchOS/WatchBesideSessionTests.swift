@@ -54,10 +54,10 @@ private final class HelpingBench {
     }
 
     /// The iPhone says how its workout stands.
-    func hear(id: String = HelpingBench.id, rest: BesideState.Rest? = nil, records: Int = 0, overtakes: Int = 0, ended: Bool = false) {
+    func hear(id: String = HelpingBench.id, rest: BesideState.Rest? = nil, records: Int = 0, overtakes: Int = 0, overtaken: Int? = nil, ended: Bool = false) {
         revision += 1
         session.hear(BesideState(workoutID: id, revision: revision, kind: .lift, startedAt: WatchTrainPractice.instant, rest: rest, next: "Bench Press",
-                                 records: records, overtakes: overtakes, ended: ended))
+                                 records: records, overtakes: overtakes, overtaken: overtaken, ended: ended))
     }
 
     func helping() async throws {
@@ -304,7 +304,7 @@ struct WatchBesideSessionTests {
         #expect(!bench.train.taps(for: TimeAlert.category, at: bench.now))
     }
 
-    @Test("A record and an overtake are each felt once, and those from before it joined are not")
+    @Test("A record, going past and being passed are each felt once, and those from before it joined are not")
     func records() async throws {
         let bench = HelpingBench()
         _ = await bench.helper.asked(nil)
@@ -313,6 +313,8 @@ struct WatchBesideSessionTests {
         bench.hear(records: 4, overtakes: 1)
         bench.hear(records: 4, overtakes: 3)
         #expect(bench.haptics == [.record, .overtake])
+        bench.hear(records: 4, overtakes: 3, overtaken: 90)
+        #expect(bench.haptics == [.record, .overtake, .overtaken])
     }
 
     // MARK: - The heart

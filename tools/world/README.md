@@ -96,7 +96,7 @@ revealed`.
 ## Make the props
 
 `ironroad_props` makes the Lowlands' cairn, milestone, campfire, gate, stile, wall, bothy, lantern post, spruces and
-boulders, with the grass, flowers, shrubs and pebbles. Shape, skin and file all come from the script: the same input
+boulders, with the pebbles, and paints the grass, flowers, shrubs and spruce boughs on see-through cards (`cards.py`). Shape, skin and file all come from the script: the same input
 gives the same model, nothing is downloaded, and Blender is not needed. It uses `usdcat` and `sips`, which are on every Mac.
 
 ```
@@ -106,7 +106,10 @@ python -m ironroad_props sheet --models <that folder> --out sheet.png
 ```
 
 `build` writes one `.usdz` for each model and `props.json`, with the numbers a row of `WorldMeshes.json` needs. `sheet`
-draws each model beside the approved picture, at the camera, size and light the phone uses. A model goes into the app
+draws each model beside the approved picture, at the camera, size and light the phone uses. `python -m
+ironroad_props stretch --models <that folder> --out stretch.png` draws a made-up piece of road beside the approved
+picture, grown by the app's own rules, and counts its triangles; `land.py` does the same sums as `vista_land` in
+`VistaShaders.metal`, so change both together. A model goes into the app
 only when somebody other than its maker has seen it there and agreed, and it has a row in `docs/art/decision-log.md`:
 `python -m ironroad_props install --models <that folder> --approved AD-062 cairn milestone`. Then run
 `scripts/regenerate-project.sh`.

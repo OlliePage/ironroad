@@ -1,0 +1,46 @@
+{
+ "board": "92006efd585c11bb6b8f5320854c07abc1e1c9add66c4510ff0b68b63f0e9357",
+ "source": "51370cc12c92c88760a84bcff67c0ada73615e55488dce72a14830517a19603c",
+ "photo": "983f7063641b59d2fedccca46303ba122233362bfc1e840fa2787c05539836dc",
+ "commit": "d91b908ca",
+ "builtBy": "the builder of lifting from the Watch",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "xp-biggest": {
+   "verdict": "match",
+   "note": "Picture: \"12,450\" is the biggest thing, yellow with a dark edge, centred at the top.",
+   "asked": "\"12,450\" is the biggest thing, yellow with a dark outline (50-point letters), centred at the top."
+  },
+  "xp-waiting": {
+   "verdict": "match",
+   "note": "\"XP waiting, 16 sets\".",
+   "asked": "Beneath it, in cream: \"XP waiting, 16 sets\". The word is waiting, not earned."
+  },
+  "three-buttons": {
+   "verdict": "match",
+   "note": "\"Save workout\", \"Keep going\", \"Discard\".",
+   "asked": "Three buttons, top to bottom: \"Save workout\", \"Keep going\", \"Discard\"."
+  },
+  "save-leads": {
+   "verdict": "match",
+   "note": "Picture: \"Save workout\" is gold and taller than \"Keep going\" in dark brown and \"Discard\" in dark red.",
+   "asked": "\"Save workout\" is bronze-gold with a yellow edge and taller (48 points) than the other two (36). \"Keep going\" is dark brown, \"Discard\" dark red."
+  },
+  "no-levels-yet": {
+   "verdict": "match",
+   "note": "There is a figure, its words and three buttons. No level, bar or praise.",
+   "asked": "No level, bar or congratulations on this screen: nothing has been awarded yet."
+  },
+  "keep-going-returns": {
+   "verdict": "match",
+   "note": "The workout is taken up where it was left, with the drums and the rest as they stood. WatchTrainTests has it.",
+   "asked": "\"Keep going\" goes back to the same set, with the weight, reps and any rest as they were."
+  },
+  "save-without-signal": {
+   "verdict": "match",
+   "note": "\"Saved on this Watch\", \"Sends when there is signal\". It is kept on the Watch and sent once. WatchTrainTests has it.",
+   "asked": "With no signal, \"Save workout\" still works: the Watch says it is saved and will be sent later, and nothing is lost."
+  }
+ }
+}

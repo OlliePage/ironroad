@@ -1,0 +1,36 @@
+{
+ "board": "11f9104e1437c3d01e2507bf012b626194e8d587bed56caa895d9408f4d79b3b",
+ "source": "e30228ef44b80afaea1ecd4350018fd67b5cd61dd1c899aec214555f2e18c6db",
+ "photo": "569f65b82a2b528701718ea22b47156e2a783e39ad4ecb587d03c3b717ed469c",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of rowing",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "ghost-ahead": {
+   "verdict": "match",
+   "note": "Picture: the pale boat is in front, to the right and further up the river, and yours in the middle overlaps in front of it.",
+   "asked": "The pale boat is in front, to the right and a little further up the river. Your own boat is still in the middle and overlaps in front of it."
+  },
+  "badge-behind": {
+   "verdict": "match",
+   "note": "Picture: \"Last time\" with -23 m in amber, whole on the screen.",
+   "asked": "The badge above the ghost reads \"Last time −23 m\" with the figure in amber, and is fully on the screen."
+  },
+  "chart-below": {
+   "verdict": "match",
+   "note": "Picture: amber and below the dots all the way, with the gold square under them.",
+   "asked": "The chart line is amber and below the dotted line for its whole length, with the gold square below the line."
+  },
+  "pace-green": {
+   "verdict": "match",
+   "note": "Picture: 2:14 in green while behind; green is for quicker than the ghost's own 2:17 (test \"Beside a ghost the third figure is the gap, and its pace is the one to be quick by\").",
+   "asked": "The pace 2:14 is green because it is faster than the ghost's 2:17, even while you are behind."
+  },
+  "rest-as-row": {
+   "verdict": "match",
+   "note": "Picture: the boat, the rower, the metres, the figures and the back on the strip are Row's. The XP reads 13,315 for 13,314, from the made-up row.",
+   "asked": "Everything else matches Row: boat-not-machine, rower, distance-metres, row-figures and back-level."
+  }
+ }
+}

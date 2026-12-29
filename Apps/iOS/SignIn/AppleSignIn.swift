@@ -6,7 +6,13 @@ extension PhoneSignIn.Services {
     static let live = PhoneSignIn.Services(
         askApple: { try await AppleSignInSheet().ask(nonce: $0) },
         hasLeftApple: { await appleSaysTheyHaveLeft($0) },
-        post: { address in { path, body, key in try await SignInTransport.post(address + path, body: body, key: key) } })
+        post: { address in { path, body, key in try await SignInTransport.post(address + path, body: body, key: key) } },
+        canBeDeleted: { server, readKey in
+            var request = URLRequest(url: server.appendingPathComponent("account"), cachePolicy: .reloadIgnoringLocalCacheData)
+            request.setValue(readKey, forHTTPHeaderField: "Authorization")
+            let (data, response) = try await URLSession.shared.serverData(for: request)
+            return SignInExchange.canBeDeleted(((response as? HTTPURLResponse)?.statusCode ?? 0, data))
+        })
 }
 
 /// Apple's own button, which its rules ask apps to use as it comes.

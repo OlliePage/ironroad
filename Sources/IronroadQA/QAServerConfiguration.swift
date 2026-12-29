@@ -31,6 +31,8 @@ import IronroadServer
 ///   that this configuration value carries no credential to construct one
 ///   *with* — no code in this module does, or needs to, since the fixture
 ///   stash stands in for Hevy entirely.)
+/// - `HEVY_KEY_ENCRYPTION_KEY_BASE64`, which seals players' own Hevy keys, is
+///   taken out before delegation, so this server takes nobody's key.
 /// - `HOST` is overwritten with `defaults.host` ("127.0.0.1") unless hosted
 ///   mode is deliberately switched on. A QA server holding a parallel game
 ///   ledger has no business answering on a LAN interface, so the default
@@ -206,8 +208,15 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
     public let roadwardenEnabled: Bool
+    /// The Floating Llama, the Stoker and the Willow: off, as in production.
+    public let healthVisitorsEnabled: Bool
     /// Ingredient drops, mixing and drinking: off until asked for, as in production.
     public let mixingEnabled: Bool
+    /// The next region after a beaten boss: off until asked for, as in production.
+    public let regionTiersEnabled: Bool
+    /// What the shop stocks and charges, and whether it trades: shut until asked for, as in production.
+    public let shopRules: ShopRules
+    public let shopOpen: Bool
     /// Defaults on here as well: `ScoringVersion.current` carries activity
     /// rules, and `ServerComposition.build` refuses to boot when they are
     /// ahead of this flag.
@@ -252,7 +261,11 @@ public struct QAServerConfiguration: Sendable, Equatable {
         trainParts: Set<TrainPart> = [],
         liftingVisitorsEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
+        healthVisitorsEnabled: Bool = false,
         mixingEnabled: Bool = false,
+        regionTiersEnabled: Bool = false,
+        shopRules: ShopRules,
+        shopOpen: Bool,
         activityScoringEnabled: Bool = false,
         scoringVersion: ScoringVersion = .current,
         outfits: OutfitLadder? = nil,
@@ -287,7 +300,11 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.trainParts = trainParts
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.roadwardenEnabled = roadwardenEnabled
+        self.healthVisitorsEnabled = healthVisitorsEnabled
         self.mixingEnabled = mixingEnabled
+        self.regionTiersEnabled = regionTiersEnabled
+        self.shopRules = shopRules
+        self.shopOpen = shopOpen
         self.activityScoringEnabled = activityScoringEnabled
         self.scoringVersion = scoringVersion
         self.outfits = outfits
@@ -412,6 +429,9 @@ public struct QAServerConfiguration: Sendable, Equatable {
         derived["HEVY_API_KEY"] = defaults.absentHevyKeyPlaceholder
         // The stash stands in for Hevy, so there always is one.
         derived["IRONROAD_HEVY"] = nil
+        // Nor may it ever hold a player's own key, so what seals them is not
+        // even looked at, and `/hevy/connection` says that it takes none.
+        derived["HEVY_KEY_ENCRYPTION_KEY_BASE64"] = nil
         // Fixture tests opt into periodic discovery deliberately, or trigger
         // /dev/sync after staging a complete source. Production defaults to 5m.
         derived["IRONROAD_IMPORT_INTERVAL_SECONDS"] = environment["IRONROAD_IMPORT_INTERVAL_SECONDS"] ?? "0"
@@ -435,7 +455,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         // typo is rejected exactly as it would be in production.
         derived["DIARIES_ENABLED"] = environment["DIARIES_ENABLED"] ?? "true"
         derived["IRONROAD_XP_FORECAST"] = environment["IRONROAD_XP_FORECAST"] ?? "true"
-        derived["IRONROAD_TRAIN_PARTS"] = environment["IRONROAD_TRAIN_PARTS"] ?? "lift,run,watch,watchRun,machines"
+        derived["IRONROAD_TRAIN_PARTS"] = environment["IRONROAD_TRAIN_PARTS"] ?? "lift,run,watch,watchRun,machines,stretch"
         // Activity scoring defaults ON for a different reason: the current
         // scoring version carries activity rules, so with the flag off the
         // server refuses to boot at all.
@@ -498,7 +518,11 @@ public struct QAServerConfiguration: Sendable, Equatable {
             trainParts: base.trainParts,
             liftingVisitorsEnabled: base.liftingVisitorsEnabled,
             roadwardenEnabled: base.roadwardenEnabled,
+            healthVisitorsEnabled: base.healthVisitorsEnabled,
             mixingEnabled: base.mixingEnabled,
+            regionTiersEnabled: base.regionTiersEnabled,
+            shopRules: base.shopRules,
+            shopOpen: base.shopOpen,
             activityScoringEnabled: base.activityScoringEnabled,
             scoringVersion: base.scoringVersion,
             outfits: base.outfits,

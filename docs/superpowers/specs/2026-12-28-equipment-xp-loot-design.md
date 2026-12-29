@@ -69,7 +69,8 @@ XP from swims).
    earned Endurance XP, the goggles only in a swim. A common piece is 1 in 150, an
    uncommon 1 in 400, a rare 1 in 1,000 and an epic 1 in 4,000 for a full-size
    session (1,250 base XP, about nine minutes of prayer), and smaller sessions
-   scale down.
+   scale down. All of a London day's sittings share one set of finds: a later one
+   draws only for what the day has not drawn for yet (`PrayerCredit.undrawnShare`).
 5. **Loot, Move Points and the first-app-to-arrive rule read the bare XP**, so gear
    does not change them. Kinetics and pets follow the XP a session paid, as they
    do for lifts.
@@ -88,7 +89,7 @@ XP from swims).
 | The pet's number | The old rule's own: level 99's XP finds one pet on average | It is the only number on record, and it keeps a skill's first sessions at the odds they have |
 | Pieces with no odds on record (Abbey Handwraps, Fellrunner's Gloves, all of Still-Hour and Tidewalker) | Their approved rarity's band | The pieces beside them in the odds table are exactly their bands |
 | Muscle memory | Gear raises it with the rest | It does for lifts |
-| A lost fight | Never takes a piece, worn or spare | The outfits' own rule: they were earned the same way |
+| A lost fight | **Overruled on 29 December 2026:** this gear falls like everything else. The three dearest things are kept, four with Protect Item, worn or carried. Claude's call had been that a lost fight never takes a piece | The outfits' own rule, which changed that day ([the gear engine](2026-12-22-gear-engine-design.md)) |
 | Sell prices with no figure on record | Still-Hour and Tidewalker 100 a piece, Abbey Handwraps 15, Fellrunner's Gloves 20 | The shop is closed, so none is used yet |
 
 ## Left out, with the question each waits on

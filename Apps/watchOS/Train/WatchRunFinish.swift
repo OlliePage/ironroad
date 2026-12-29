@@ -12,15 +12,20 @@ struct WatchRunFinish: View {
     private static let skills: [Skill] = [.endurance, .conditioning, .calves, .quads, .hamstrings, .glutes]
 
     var body: some View {
-        if let win = run.wonMedal {
-            WatchMedalScreen(win: win, kind: medalKind, heldAt: run.isPosed ? WatchMedalScreen.boardMoment : nil, isUp: { run.medalIsUp() }) {
+        if let page = run.racePage {
+            // Whoever won the race has it before everything else.
+            WatchGhostScreen(page: page, heldAt: run.isPosed ? 9 : nil, felt: { run.partyIsAt($0, of: page.end) }, again: { run.raceAgain(page.end.result) },
+                             goOn: { run.raceIsSeen() })
+        } else if let win = run.wonMedal {
+            WatchMedalScreen(win: win, kind: medalKind, pushed: pushed(win), heldAt: run.isPosed ? WatchMedalScreen.boardMoment : nil, isUp: { run.medalIsUp() }) {
                 if run.wonMedal != nil, !run.medalIsDone() { leave(run.result?.workoutOutcome) }
             }
         } else if let outcome = run.result?.workoutOutcome {
             if run.hasPoured, let card = run.kinetics {
                 WatchKineticScreen(card: card, heldAt: run.isPosed ? WatchMedalScreen.boardMoment : nil) { leave(outcome) }
             } else {
-                WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: Self.skills, pets: outcome.petWins), since: run.resultAt ?? .now, time: run.time) {
+                WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: Self.skills, pets: outcome.petWins), since: run.resultAt ?? .now, time: run.time,
+                                 notes: notes) {
                     if !run.poured() { leave(outcome) }
                 }
             }
@@ -35,6 +40,16 @@ struct WatchRunFinish: View {
             .modifier(WatchCrown(isOn: run.live.asksHowFar || run.live.asksHowLong) { run.turnTyped(by: $0) })
             .containerIdentifier("watch.run.finish.page")
         }
+    }
+
+    /// Who won, where that had no page, and where the run stands.
+    private var notes: [String] { run.raceFinish?.notes(hasMedal: run.live.win != nil) ?? [] }
+
+    /// Whose place its medal took. There is room for one, and the rest are in History on the iPhone.
+    private func pushed(_ win: MedalWin) -> [String] {
+        guard let lost = win.pushed.first else { return [] }
+        let words = MedalWords.pushed(lost, now: run.time(.now), calendar: .current)
+        return [words.whose, words.became]
     }
 
     private var medalKind: MedalKind { run.live.ending.flatMap { MedalKind($0.activity, isIndoor: $0.isIndoor) } ?? .running }
@@ -61,9 +76,9 @@ struct WatchRunFinish: View {
             .accessibilityIdentifier("watch.run.typed-minutes")
             VStack(alignment: .leading, spacing: scale(4)) {
                 if run.live.asksHowFar {
-                    cell(.distance(RunCopy.distance(run.live.body?.distance ?? 0)), scale).contentShape(Rectangle()).onTapGesture { run.choose(time: false) }
+                    cell(.distance(RunCopy.distance(run.live.body?.distance ?? 0)), finish, scale).contentShape(Rectangle()).onTapGesture { run.choose(time: false) }
                 } else {
-                    ForEach(Array(finish.figures.filter { if case .time = $0 { false } else { true } }.prefix(2).enumerated()), id: \.offset) { cell($1, scale) }
+                    ForEach(Array(finish.figures.filter { if case .time = $0 { false } else { true } }.prefix(2).enumerated()), id: \.offset) { cell($1, finish, scale) }
                 }
             }
             .placed(scale, 138, 50, 62, 80, alignment: .topLeading)
@@ -79,7 +94,7 @@ struct WatchRunFinish: View {
             VStack(alignment: .leading, spacing: scale(4)) {
                 ForEach(Array(finish.figures.filter { if case .distance = $0 { false } else { true } }.prefix(2).enumerated()), id: \.offset) { _, figure in
                     let isTime = if case .time = figure { run.live.asksHowLong } else { false }
-                    cell(figure, scale).contentShape(Rectangle()).onTapGesture { if isTime { run.choose(time: true) } }
+                    cell(figure, finish, scale).contentShape(Rectangle()).onTapGesture { if isTime { run.choose(time: true) } }
                 }
             }
             .placed(scale, 138, 50, 62, 80, alignment: .topLeading)
@@ -113,22 +128,31 @@ struct WatchRunFinish: View {
     /// Distance, time, average pace and last time, two by two.
     private func four(_ finish: RunFinish, _ scale: WatchBoardScale) -> some View {
         ForEach(Array(finish.figures.enumerated()), id: \.offset) { index, figure in
-            cell(figure, scale)
+            cell(figure, finish, scale)
                 .placed(scale, index % 2 == 0 ? 14 : 108, index < 2 ? 34 : 84, 90, 46, alignment: .topLeading)
         }
     }
 
-    private func cell(_ figure: RunFinish.Figure, _ scale: WatchBoardScale) -> some View {
+    private func cell(_ figure: RunFinish.Figure, _ finish: RunFinish, _ scale: WatchBoardScale) -> some View {
         let isDistance = if case .distance = figure { true } else { false }
         let colour = switch figure {
         case .distance: WatchTrainColour.figure
         case .lastTime(_, let isAhead): isAhead ? WatchTrainColour.done : WatchTrainColour.amber
         default: WatchTrainColour.cream
         }
+        let short = finish.stopped.flatMap { stopped -> StoppedShort? in
+            switch figure {
+            case .distance: stopped.isTime ? nil : stopped
+            case .time: stopped.isTime ? stopped : nil
+            case .pace, .lastTime: nil
+            }
+        }
         return VStack(alignment: .leading, spacing: 0) {
             IronroadStyle.numberText(figure.words, size: scale(isDistance ? 32 : 28)).font(IronroadStyle.gameFont(size: scale(isDistance ? 32 : 28)))
                 .foregroundStyle(colour)
-            Text(figure.caption).font(IronroadStyle.gameFont(size: scale(14))).foregroundStyle(WatchTrainColour.quiet)
+            // Under how far it went, or how long, that this was not all of what was set.
+            Text(short.map(RunCopy.ofTarget) ?? figure.caption).font(IronroadStyle.gameFont(size: scale(14)))
+                .foregroundStyle(short == nil ? WatchTrainColour.quiet : WatchTrainColour.amber)
         }
         .lineLimit(1).minimumScaleFactor(0.6)
     }
@@ -155,11 +179,19 @@ struct WatchRunFinish: View {
         } else {
             four(finish, scale)
             if let words {
-                VStack(spacing: scale(3)) {
-                    IronroadStyle.wordsText(words.words, size: scale(18)).font(IronroadStyle.gameFont(size: scale(18))).foregroundStyle(WatchTrainColour.done)
-                    if let note = words.note { Text(note).font(IronroadStyle.gameFont(size: scale(14))).foregroundStyle(WatchTrainColour.quiet) }
+                // With a race and a place to tell there may be more of it than there is room for.
+                ScrollView {
+                    VStack(spacing: scale(3)) {
+                        IronroadStyle.wordsText(words.words, size: scale(18)).font(IronroadStyle.gameFont(size: scale(18))).foregroundStyle(WatchTrainColour.done)
+                        ForEach(notes, id: \.self) {
+                            IronroadStyle.wordsText($0, size: scale(14)).font(IronroadStyle.gameFont(size: scale(14))).foregroundStyle(WatchTrainColour.cream)
+                        }
+                        if let note = words.note { Text(note).font(IronroadStyle.gameFont(size: scale(14))).foregroundStyle(WatchTrainColour.quiet) }
+                    }
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
                 }
-                .multilineTextAlignment(.center).minimumScaleFactor(0.7)
+                .scrollIndicators(.hidden)
                 .placed(scale, 10, 132, 188, 62)
                 WatchDoneButton(scale: scale) { if !run.pressedDone() { leave(nil) } }
             } else {

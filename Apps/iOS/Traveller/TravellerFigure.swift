@@ -54,16 +54,28 @@ final class TravellerFigure {
     }
 
     /// Every model the app carries for something that can be worn. Reading them
-    /// takes a moment, so it is done away from the screen.
-    static func wardrobe(in bundle: Bundle = .main) async throws -> TravellerWardrobe {
-        try await Task.detached(priority: .userInitiated) {
+    /// takes a moment, so it is done once, away from the screen: a fight met on
+    /// the road has what the road has read, and shows the same traveller at once.
+    static func wardrobe() async throws -> TravellerWardrobe {
+        let reading: Task<TravellerWardrobe, any Error> = Self.reading ?? Task.detached(priority: .userInitiated) {
+            let bundle = Bundle.main
             let made = TravellerWardrobe.names.filter { bundle.url(forResource: $0, withExtension: "glb") != nil }
             return try TravellerWardrobe(things: Array(made)) { name in
                 guard let file = bundle.url(forResource: name, withExtension: "glb") else { throw Fault.noFile(name) }
                 return try Data(contentsOf: file)
             }
-        }.value
+        }
+        Self.reading = reading
+        do {
+            return try await reading.value
+        } catch {
+            // Asking again tries again.
+            Self.reading = nil
+            throw error
+        }
     }
+
+    private static var reading: Task<TravellerWardrobe, any Error>?
 
     // MARK: What they look like
 

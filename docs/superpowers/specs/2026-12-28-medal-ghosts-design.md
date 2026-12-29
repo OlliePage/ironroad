@@ -23,13 +23,17 @@ Where each one is can be read from the road, the strip, the map and the numbers.
 **Not goals.** A trophy room, XP for a medal, competing with other people, medals for lifting (records and the rosette do that),
 accessibility work.
 
-**It has failed if** the road is too crowded to read, a medal shouts at a player who is having a slow day, or a 1 km sprint takes gold from every 10 km.
+**It has failed if** the road is too crowded to read, ~~a medal shouts at a player who is having a slow day,~~ or a 1 km sprint takes gold from every 10 km.
+
+*Struck on 29 December 2026.* The struck words were Claude's, not Ollie's. **Ollie**, 28 December, 23:55: "this whole soft
+parenting thing where you win participation trophies and you can never lose is just so pathetic"; 29 December, 00:00: "your ghost can
+beat you and thrash you". A player on a slow day is told so, and by how much: [No soft landings](../../product/2026-12-28-no-soft-landings.md).
 
 ## Approaches
 
 | | How | Why, or why not |
 |---|---|---|
-| **A. One main ghost, plus up to three medals. Recommended** | "Run with" stays as it is. Under it, three switches | The name badge, the gap, "You're in front" and the chart each need one ghost to measure against. The medals stay quiet beside it |
+| **A. One main ghost, plus up to three medals. Recommended** | "Run with" stays as it is. Under it, three switches | The name badge, the gap, "You are past it" and the chart each need one ghost to measure against. The medals stay quiet beside it |
 | B. Every ghost equal, tick as many as you like | One list of switches | Four names, four gaps and four overtakes at once. Nothing tells the player which one matters |
 | C. Three more rows in "Run with", one chosen at a time | Smallest | Misses the request: the medals could never run with the chosen ghost |
 
@@ -59,7 +63,7 @@ accessibility work.
 | Where | Board | What |
 |---|---|---|
 | Choosing | `MedalPick` | "Also on the road" under "Run with": one switch for each medal, with its pace and date. The rows above are 58 high instead of 70, so it all fits. "Last time" and "Your best" wear their medal |
-| History | `MedalHist` | A medal beside each winner, in every order. "Fastest" is grouped by distance, the set one first. The rosette leaves this list; lifting keeps it |
+| History | `MedalHist` | A medal beside each winner, in every order. "Fastest" is grouped by distance, the set one first. The rosette leaves this list; lifting keeps it. A run that lost its medal to a newer one says so: "Gold until 28 December, by 0:09" |
 | The road | `MedalRun` | Each medal ghost is tinted its own metal, with a small medal overhead and no name, a little further up the road than the main one. One too far away becomes a small tab at the edge, low down: arrow, medal, gap |
 | The strip | all | A small medal for each, at its true distance. Those too close together to tell apart stack in a column: above the line when in front of you, below it when behind, the nearest one closest to the line |
 | The map | `MedalMap` | The same small medals at their true place on the route, stacked the same way |
@@ -124,7 +128,7 @@ there hops down one step as you land, and the old bronze steps off. So the playe
 | Length | 3.3 s | 4.0 s | 4.9 s |
 
 - **The words:** "Silver, 6 km", and under it how far you have come since your last effort at that distance: "Up from bronze last time", "Up from fourth last time".
-  With nothing to climb from (last time was as good or better, or further back than tenth), "Second fastest of 10". A first medal at a distance: "Your first medal at 6 km".
+  With nothing to climb from (last time was as good or better, or further back than tenth), "Second fastest of 10". Falling is told as well: "Down from gold last time" (Ollie, 29 December 2026: "you have corrupted my app by making sure the user can never fall over and hides the fact of losing"). With no medal the finish says the place, "5th of 10 at 6 km". Whoever the new medal pushed down is named once the climb is over: "Your gold of 12 December is silver now, by 0:09." The figure is how much faster the new run was, over that distance. The Watch has room for the medal whose place was taken. A first medal at a distance: "Your first medal at 6 km".
 - **Always the same climb**, whatever last time was, so one animation covers every case.
 - **Then** the steps fade to the run's map, the medal and words glide to its foot, and the XP pours as today. One thing at a time.
 - **It stays in the top of the screen,** over the map and the figures, with the XP dimmed below. The full-screen medal Ollie rejected on iPhone does not return.
@@ -163,7 +167,7 @@ This belongs to slice 6 and does not wait for medals. The lifting finish shows a
 
 ## Small rules during a workout
 
-**Passing a medal** turns it over once, overhead, in 0.7 s. No words, no buzz: "You're in front" belongs to the main ghost.
+**Passing a medal** turns it over once, overhead, in 0.7 s. No words, no buzz: "You are past it" and "Your ghost is past you" belong to the main ghost. A medal that is home before you has the winner's page when your own ghost was beaten (plan 07, "The ghost wins").
 **Switched on part way,** a medal ghost joins where it really would be by now. The 9 m head start belongs to a changed main ghost only.
 **At the start** everyone is bunched for the first few hundred metres, as in a real race. Overhead medals stack and never overlap.
 **With "Nobody"** as the main ghost, medals still run. The chart keeps your pace and has no medal lines.

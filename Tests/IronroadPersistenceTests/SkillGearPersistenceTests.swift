@@ -41,6 +41,25 @@ private struct Player {
         }
     }
 
+    /// Has the outfit behind it by so many sittings.
+    func use(_ setID: String, times: Int, at date: Date) async throws {
+        let outfit = try #require(SkillGearRules.live.outfits.first { $0.setID == setID })
+        try await database.writer.write { db in
+            for index in 0..<times { try wearGear(outfit.itemIDs, by: .workout, id: "earlier-\(index)", at: date, in: db, for: .owner) }
+        }
+    }
+
+    /// The bag as the apps read it.
+    func held() async throws -> BagPayload { try await bag.bag(for: .owner) }
+
+    func uses() async throws -> [ItemID: Int] { try await database.writer.read { try readGearUses(in: $0, for: .owner) } }
+
+    /// What a session's result says broke in it.
+    func broke(in id: String) async throws -> [ItemID] {
+        let results = try await SQLiteGameEventStore(database: database).unseen(limit: 50, for: .owner).outcomes
+        return try #require(results.first { $0.workoutID == id }).brokenGear
+    }
+
     func undress(at date: Date) async throws {
         for slot in OutfitLadder.slots {
             _ = try await bag.wear(itemID: nil, slot: slot, levelsBySkill: SQLiteFightStoreTests.uniform(99), at: date, for: .owner)
@@ -215,6 +234,42 @@ struct SkillGearPersistenceTests {
             #expect(try state(one.database).activities == 1)
         }
         expectRatio(fellrunner, try await dressed.xp(health.activityID), over: try await bare.xp(health.activityID), in: .endurance)
+    }
+
+    // MARK: What wears out
+
+    @Test("The sitting that breaks an outfit is paid in full and says so, and the next is paid nothing for it")
+    func wearsOut() async throws {
+        let bare = try await Player(), player = try await Player()
+        let outfit = try #require(SkillGearRules.live.outfits.first { $0.setID == "abbey" }).itemIDs
+        try await player.wear("abbey", at: hour(-1))
+        try await player.use("abbey", times: 19, at: hour(-1))
+        #expect(try await player.held().gearLeft("abbey_robe") == 25)
+        for one in [bare, player] {
+            try await one.sit("last", at: hour(1))
+            try await one.sit("next", at: hour(2))
+        }
+        #expect(try await player.held().worn.isEmpty)
+        #expect(try await Set(player.broke(in: "last")) == Set(outfit))
+        #expect(try await player.broke(in: "next").isEmpty)
+        let uses = try await player.uses()
+        #expect(uses == Dictionary(uniqueKeysWithValues: outfit.map { ($0, 20) }))
+        for replayed in [false, true] {
+            if replayed { for one in [bare, player] { try await one.replay() } }
+            expectRatio(abbey, try await player.xp("last"), over: try await bare.xp("last"), in: .prayer)
+            expectRatio(1, try await player.xp("next"), over: try await bare.xp("next"), in: .prayer)
+            #expect(try await player.uses() == uses, "a replay wears nothing")
+        }
+    }
+
+    @Test("A session wears only the gear that raised it")
+    func wearsWhatItUsed() async throws {
+        let prayer = try await Player(), endurance = try await Player()
+        try await prayer.wear("abbey", at: hour(-1))
+        try await endurance.wear("fellrunner", at: hour(-1))
+        for one in [prayer, endurance] { try await one.run(at: now) }
+        #expect(try await prayer.uses().isEmpty)
+        #expect(try await Array(endurance.uses().values) == [1, 1, 1, 1, 1])
     }
 
     // MARK: What is found

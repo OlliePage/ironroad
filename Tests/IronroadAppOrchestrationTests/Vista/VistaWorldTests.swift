@@ -9,6 +9,10 @@ import Testing
 struct VistaWorldTests {
     private static let world = Result { try VistaWorld(region: .lowlands) }
     private let noon = VistaHour(day: 20_815, hour: 12)
+    /// The models that are in the app, and the list of them.
+    private static let meshes = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("Apps/iOS/Resources/WorldMeshes")
 
     private func picture(
         _ alongMM: Int, _ time: VistaHour? = nil, stops: VistaStops = VistaStops(), without drawn: Set<WorldGroundTile.ID> = []
@@ -30,7 +34,8 @@ struct VistaWorldTests {
     @Test("Any place on the road can be drawn within what a phone has", arguments: [0, 60_000, 119_000, 480_000, 777_000, 1_300_000])
     func cost(alongMM: Int) async throws {
         let picture = try await picture(alongMM)
-        let cost = VistaCost.of(things: picture.scene.things, tiles: picture.ground.map(\.tile), register: .empty)
+        let register = try VistaMeshRegister(manifest: Data(contentsOf: Self.meshes.appendingPathComponent("WorldMeshes.json")))
+        let cost = VistaCost.of(things: picture.scene.things, tiles: picture.ground.map(\.tile), register: register)
         #expect(cost.fits(.limit), "\(cost) with \(picture.ground.count) tiles and \(picture.scene.things.count) things")
         #expect(Set(picture.scene.things.map(\.id)).count == picture.scene.things.count)
     }
@@ -75,6 +80,39 @@ struct VistaWorldTests {
         #expect(try await things(.pile, at: den, VistaStops(pile: den, reached: den - 1)).count == 1)
     }
 
+    @Test("A region a beaten boss opened is drawn from its document, with the chart's stops, within what a phone has",
+          arguments: [1, 3])
+    func anotherRegion(index: Int) async throws {
+        let made = try WorldRegionOpening.region(index: index, for: .owner, levels: [:])
+        let region = try WorldRegion(document: WorldJSON.parse(made.document.committedText))
+        let world = try VistaWorld(region: region)
+        let opened = try OpenedRegion(document: made.document).payload
+        for (stop, sent) in opened.stops.enumerated() where stop == 0 || ["den", "gather", "boss"].contains(sent.kind) {
+            let picture = try await world.picture(
+                alongMM: world.route.alongMM(stop: stop), time: noon, viewport: .approved, stops: VistaStops(reached: stop))
+            let cost = VistaCost.of(things: picture.scene.things, tiles: picture.ground.map(\.tile), register: .empty)
+            #expect(cost.fits(.limit), "\(cost) at \(sent.name)")
+            if sent.kind == "den" {
+                #expect(picture.scene.things.contains { $0.kind == .monster && $0.asset == sent.speciesID }, "at \(sent.name)")
+            }
+        }
+    }
+
+    /// `wd-shortcuts`
+    @Test("A short cut's gate stands where it leaves the road, locked until the player's level opens it")
+    func aGate() async throws {
+        let made = try WorldRegionOpening.region(index: 1, for: .owner, levels: [:])
+        let world = try VistaWorld(region: WorldRegion(document: WorldJSON.parse(made.document.committedText)))
+        let gate = try #require(try OpenedRegion(document: made.document).payload.shortcuts?.first)
+        for isOpen in [false, true] {
+            let state: WorldThing.State? = isOpen ? .open : .locked
+            let picture = try await world.picture(
+                alongMM: world.route.alongMM(stop: gate.fromLeg), time: noon, viewport: .approved,
+                stops: VistaStops(reached: gate.fromLeg, openGates: isOpen ? [gate.id] : []))
+            #expect(picture.scene.things.filter { $0.kind == .gate }.map(\.state) == [state])
+        }
+    }
+
     @Test("The day is the player's own, not Greenwich's")
     func civilDay() {
         var london = Calendar(identifier: .gregorian)
@@ -95,13 +133,10 @@ struct VistaWorldTests {
 
     @Test("The list of models in the app can be read, and every model on it is there")
     func manifest() throws {
-        let folder = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Apps/iOS/Resources/WorldMeshes")
-        let data = try Data(contentsOf: folder.appendingPathComponent("WorldMeshes.json"))
+        let data = try Data(contentsOf: Self.meshes.appendingPathComponent("WorldMeshes.json"))
         let register = try VistaMeshRegister(manifest: data)
         #expect(register.refused.isEmpty, "\(register.refused)")
-        let files = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".usdz") }
+        let files = try FileManager.default.contentsOfDirectory(atPath: Self.meshes.path).filter { $0.hasSuffix(".usdz") }
         #expect(Set(files) == Set(register.files))
     }
 }

@@ -75,7 +75,7 @@ struct TrainPanelRunHostTests {
         await bench.rest()
         run.moved?(.tookTheLead)
         await bench.until { !bench.panels.alerts.isEmpty }
-        #expect(bench.panels.alerts == [.init(title: "You're in front", body: "Last time +20 m", obeysSoundSwitch: true)])
+        #expect(bench.panels.alerts == [.init(title: "You are past it", body: "Last time +20 m", obeysSoundSwitch: true)])
 
         // A Watch that is heard taps for it, so the panel only changes.
         app.host.watchIsHeard = { _ in true }

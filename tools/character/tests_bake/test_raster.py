@@ -106,6 +106,26 @@ def test_body_byte_identical_to_render_rasterize(yaw_deg):
     np.testing.assert_array_equal(got, expected)
 
 
+@pytest.mark.parametrize("seed", range(6))
+def test_a_heap_of_triangles_is_byte_identical_whole_and_in_part(seed):
+    # Every size from a speck that holds no pixel centre to one wider than the
+    # canvas, some off its edges, slivers, and (on the odd seeds) corners on a
+    # grid, which puts edges on pixel centres and triangles at equal depths.
+    rng = np.random.default_rng(seed)
+    V = rng.uniform(-0.7, 0.7, (150, 1, 3)) + rng.normal(size=(150, 3, 3)) * 10.0 ** rng.uniform(-4, 0, (150, 1, 1))
+    if seed % 2:
+        V = np.round(V * 32) / 32
+    V = V.reshape(-1, 3)
+    F = np.arange(450).reshape(-1, 3)
+    F = np.concatenate([F, F[::3]])
+    colors = rng.integers(0, 256, (F.shape[0], 3), dtype=np.uint8)
+    camera = render.Camera(yaw_deg=[0.0, 45.0, 33.0][seed % 3], elevation_deg=[0.0, 20.0][seed // 3], pixels_per_metre=64.0)
+    expected = render.rasterize(V, F, camera, 90, 80, (-0.7, 0.6), colors=colors)
+    np.testing.assert_array_equal(raster.rasterize(V, F, camera, 90, 80, (-0.7, 0.6), colors=colors), expected)
+    part = raster.rasterize(V, F, camera, 90, 80, (-0.7, 0.6), colors=colors, window=(30, 10, 60, 79))
+    np.testing.assert_array_equal(part, expected[10:79, 30:60])
+
+
 def test_coplanar_tie_keeps_earlier_triangle_in_f():
     # Two exactly coplanar triangles sharing the diagonal edge from (-1,-1)
     # to (1,1): triangle 0 = (0,1,2) is the lower-right half (x >= y),

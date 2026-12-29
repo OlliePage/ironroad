@@ -1,0 +1,18 @@
+{
+  "facts": {
+    "verdict": "differs",
+    "note": "The line was changed to the app's way by the lead on 28 December 2026 (README, \"The one routine screen\"), and is to be judged afresh. The XP is written without \"≈\" (CountingXP), as on RoutinePage."
+  },
+  "skills": {
+    "verdict": "differs",
+    "note": "The line was changed to the app's way by the lead on 28 December 2026 (README, \"The one routine screen\"), and is to be judged afresh. Up to four skills, each with its icon, its XP and a bar, and no names (RoutineSummary), as on RoutinePage."
+  },
+  "button": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. START from TRAIN and \"Add to Monday\" from the week, on one RoutinePage (TrainPlace.button)."
+  },
+  "presses": {
+    "verdict": "differs",
+    "note": "Mended, and to be judged from a photograph by somebody who did not mend it. One press adds the routine, ticked in the list or not, and the week is what stands there afterwards (TrainPlace.addToWeek)."
+  }
+}

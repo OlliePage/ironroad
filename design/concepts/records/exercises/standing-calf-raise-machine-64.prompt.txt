@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Standing Calf Raise (Machine), Hevy template E05C2C38
+status: in the app (AD-056)
+prompt: The standing calf raise in a frame made from the uprights of the leg extension machine, with pads on the shoulders.

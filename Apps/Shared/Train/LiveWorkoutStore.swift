@@ -271,9 +271,7 @@ final class LiveWorkoutStore {
             after.chooseRestLine(facts: services.restFacts, timeZone: .current) { WorkoutLogCopy.history($0, now: before.startedAt) }
         }
         let scorer = LiveWorkoutScorer(after.figures), reading = read(after, scorer)
-        if let total = reading?.total {
-            after.shownXP = Self.takesBack(before, after) ? total : max(after.shownXP, total)
-        }
+        if let reading { after.shownXP = shownXP(before, after, scorer, reading) }
         if isNews { announce(before, &after) }
         write(after)
         // A press that could not be kept is taken back (`perform`).
@@ -695,11 +693,19 @@ final class LiveWorkoutStore {
         let row = justLogged(before, after)
         let gain = after.shownXP - before.shownXP
         guard row != nil || gain > 0 else { return nil }
-        return Hit(id: UUID(), row: row, gain: max(0, gain), total: before.shownXP, road: road, at: instant)
+        return Hit(id: UUID(), row: row, gain: gain, total: before.shownXP, road: road, at: instant)
+    }
+
+    /// What the workout pays, up or down. Only a lift never done before that is opened again is another
+    /// matter: its sum is not lost, it waits, and stands as far as it would be paid if the workout ended here.
+    private func shownXP(_ before: LiveWorkout, _ after: LiveWorkout, _ scorer: LiveWorkoutScorer?, _ reading: LiveWorkoutScorer.Reading) -> Double {
+        guard before.shownXP > reading.total, !Self.takesBack(before, after), reading.rows.values.contains(.waiting),
+              let ended = try? scorer?.read(after, at: now, isFinishing: true) else { return reading.total }
+        return max(reading.total, min(before.shownXP, ended.total))
     }
 
     /// Whether the player has taken something back: a logged set is gone, or
-    /// says something else. Only that brings the figure on screen down.
+    /// says something else.
     private static func takesBack(_ before: LiveWorkout, _ after: LiveWorkout) -> Bool {
         let rows = Dictionary(uniqueKeysWithValues: after.blocks.flatMap(\.rows).map { ($0.id, $0) })
         return before.blocks.flatMap(\.rows).contains { row in

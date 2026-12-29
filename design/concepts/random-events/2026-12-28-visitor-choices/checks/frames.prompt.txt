@@ -1,0 +1,6 @@
+origin: composed, not generated
+tool: Pillow, from the exported pictures and the frames the app draws
+date: 2026-12-28
+subject: the five paintings in every frame that uses them, held by the top edge
+status: a check made on this Mac; no app was run for it
+prompt: none; put together from pictures already made

@@ -68,6 +68,7 @@ struct PadKitFigure<Drag: Gesture>: View {
         let card = PhoneWornSlotCard(
             slot: slot, occupant: occupant,
             blockedByWeaponName: slot == .shield ? PhoneShieldSlotBlock.blockingWeaponName(loadout: loadout) : nil,
+            left: occupant.flatMap { GearWear.left($0.itemID, in: bag.gear) },
             pieceInset: side > 70 ? 8 : 6, emptyInset: side > 70 ? 5 : 8,
             pieceOpacity: isAway ? 0.2 : pending == nil ? 1 : 0.45,
             onTakeOff: { _ in if let core { choose(core) } }

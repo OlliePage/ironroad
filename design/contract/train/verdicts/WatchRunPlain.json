@@ -1,0 +1,51 @@
+{
+ "board": "e46526f2f35e36ce0db616a7427eac3eec7c1ac7aaa38389b937f60b5720e163",
+ "source": "80f401b3d26cdc752bdd1a0ef2467cae8033d39d44fb95c80506e21e43b5d3f7",
+ "photo": "b44754ac5212a17e9916332406ae851a2001efbcacd17ca40763d82b29871b93",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of runs from the Watch",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "rest-as-run": {
+   "verdict": "match",
+   "note": "Picture: the strip, the stone and the green gap are WatchRun's, and the lower dot is lit.",
+   "asked": "The strip, stone background, colours of the gap, and crown and dots match WatchRun (run-strip, two-pages), except that the lower dot is lit."
+  },
+  "nothing-moves": {
+   "verdict": "match",
+   "note": "The page has figures and bars and is drawn once a second. No road is under it.",
+   "asked": "There is no road, runner or ghost on this page. Only the figures and bars change."
+  },
+  "distance-biggest": {
+   "verdict": "match",
+   "note": "Picture: \"4.18\" with \"km\" is the biggest thing, at the upper left, with the heart and 159 straight beneath. The practice run's figures were set by the checker (7a17f18a3); the page was built by others.",
+   "asked": "\"4.18\" with \"km\" is the biggest thing, yellow (64-point letters) at the upper left. The heart picture and 159 (50-point letters) are straight beneath it."
+  },
+  "zones-behind": {
+   "verdict": "match",
+   "note": "Picture: five bars across the full width, blue, green, yellow, orange and red, with the figures easy to read over the tallest.",
+   "asked": "Five heart-zone bars stand behind the distance and heart rate as the backdrop, across the full width: blue, green, yellow, orange, red. The figures sit on top with a dark edge and are easy to read over the tallest."
+  },
+  "bars-by-time": {
+   "verdict": "match",
+   "note": "Each bar is its zone's time over the longest of the five, which has the whole height, worked out again each second.",
+   "asked": "Each bar's height is the time spent in that zone against the longest one, which reaches the top, and it grows during the run."
+  },
+  "zone-times": {
+   "verdict": "match",
+   "note": "Every second of the run is put in one zone, so the five add up to its clock. A zone never entered says 0:00 with a thin dark line.",
+   "asked": "Each bar has its time beneath it, and the five add up to the run's own clock (23:28 here), give or take a second of rounding. A zone never entered says 0:00 with a thin dark line for a bar."
+  },
+  "current-zone-lit": {
+   "verdict": "match",
+   "note": "Picture: only 1:15 is in colour, orange. The other four are grey.",
+   "asked": "Only the zone you are in now has its time in its own colour, here orange 1:15. The other four times are grey."
+  },
+  "three-figures": {
+   "verdict": "match",
+   "note": "Picture: 23:28 \"Time\", 4:55 \"/km\" and \"+14 m\" \"Ghost\" in one row, the gap green.",
+   "asked": "Between the zone times and the strip, one row of three: 23:28 \"Time\", 4:55 \"/km\", +14 m \"Ghost\", each with its small grey label beneath. The gap is green in front and amber behind."
+  }
+ }
+}

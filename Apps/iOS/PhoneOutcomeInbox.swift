@@ -449,6 +449,7 @@ final class PhoneOutcomeInbox: ObservableObject {
             && lhs.skillAwards == rhs.skillAwards && lhs.progression == rhs.progression
             && lhs.reward == rhs.reward && lhs.presentation == rhs.presentation
             && lhs.kinetics == rhs.kinetics && lhs.petWins == rhs.petWins
+            && lhs.brokenGear == rhs.brokenGear
     }
 
     func connectionDidChange(_ identity: PhoneOutcomeConnectionIdentity) {

@@ -7,6 +7,9 @@ import SwiftUI
 /// excluded (Assumption A3).
 struct SettingsPrayerSection: View {
     @ObservedObject var store: PrayerAwardStore
+    let settings: ConnectionSettings
+    /// Run once the server has deleted something.
+    let refresh: () async -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -61,6 +64,7 @@ struct SettingsPrayerSection: View {
                 if let error = store.lastError {
                     Text(error).foregroundStyle(.red)
                 }
+                DataDeletionControl(.mindfulness, settings: settings, deleted: refresh)
             }
             .padding(.leading, 42)
         }

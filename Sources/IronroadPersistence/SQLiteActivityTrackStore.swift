@@ -33,17 +33,42 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
                                               arguments: [user.rawValue, recordID]) {
                 return kept == digest ? .duplicate : .conflict
             }
-            guard distancesAgree(record.distanceMetres, submission.distanceMetres) else { return .distanceDisagrees }
+            guard distancesAgree(record.distanceMetres, submission.distanceMetres) else {
+                // The app gives this track up, and it still says whose run it was.
+                try noteRecordedHere(true, recordID: recordID, in: db, for: user)
+                return .distanceDisagrees
+            }
             try db.execute(sql: """
                 INSERT INTO activity_track (user_id, record_id, run_id, activity_type, started_at, active_seconds, race_seconds,
-                    distance_metres, is_indoor, distance_source, step_seconds, metres_json, body_sha256, received_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    distance_metres, is_indoor, distance_source, step_seconds, metres_json, body_sha256, received_at,
+                    planned_metres, planned_seconds, won_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, arguments: [user.rawValue, recordID, submission.runID, submission.activity.rawValue,
                                  submission.startedAt.timeIntervalSince1970, submission.activeSeconds, submission.raceSeconds,
                                  submission.distanceMetres,
                                  submission.isIndoor, submission.distanceSource.rawValue, submission.stepSeconds, metres, digest,
-                                 receivedAt.timeIntervalSince1970])
+                                 receivedAt.timeIntervalSince1970, submission.target.metres, submission.target.seconds,
+                                 submission.wonBy?.rawValue])
             return .recorded
+        }
+    }
+
+    public func keep(_ races: [RaceWinnersSubmission.Race], for user: UserID) async throws {
+        try await database.writer.write { db in
+            for race in races {
+                // The list names a run by the record that pays it, which may be Health's own copy and not the one with the track.
+                let tracks = try Row.fetchAll(db, sql: """
+                    SELECT track.record_id, track.won_by FROM activity_record named
+                    JOIN activity_record record ON record.user_id = named.user_id AND record.activity_id = named.activity_id
+                    JOIN activity_track track ON track.user_id = record.user_id AND track.record_id = record.record_id
+                    WHERE named.user_id = ? AND named.record_id = ? AND named.link_state <> 'pending' AND record.link_state <> 'pending'
+                    ORDER BY track.received_at, track.record_id
+                    """, arguments: [user.rawValue, race.recordID])
+                // One run is one race, however many devices recorded it.
+                guard let first = tracks.first, tracks.allSatisfy({ ($0["won_by"] as String?) == nil }) else { continue }
+                try db.execute(sql: "UPDATE activity_track SET won_by = ? WHERE user_id = ? AND record_id = ?",
+                               arguments: [race.wonBy.rawValue, user.rawValue, first["record_id"] as String])
+            }
         }
     }
 
@@ -59,6 +84,28 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
                     activeSeconds: row["active_seconds"], raceSeconds: row["race_seconds"],
                     distanceMetres: row["distance_metres"], stepSeconds: row["step_seconds"],
                     metres: try JSONDecoder().decode([Double].self, from: Data((row["metres_json"] as String).utf8)))
+            }
+        }
+    }
+
+    public func stoppedShort(among entryIDs: [String], for user: UserID) async throws -> [String: StoppedShort] {
+        let ids = entryIDs.filter(ActivityAwards.isActivityAwardID)
+        guard !ids.isEmpty else { return [:] }
+        return try await database.writer.read { db in
+            // The first track of an entry says what it was, as in `recordedKind`.
+            try Row.fetchAll(db, sql: """
+                SELECT record.activity_id, track.activity_type, track.distance_metres, track.active_seconds, track.planned_metres, track.planned_seconds
+                FROM activity_track track
+                JOIN activity_record record ON record.user_id = track.user_id AND record.record_id = track.record_id
+                WHERE track.user_id = ? AND record.link_state <> 'pending'
+                  AND record.activity_id IN (\(ids.map { _ in "?" }.joined(separator: ", ")))
+                ORDER BY track.received_at DESC, track.record_id DESC
+                """, arguments: StatementArguments([user.rawValue] + ids)).reduce(into: [String: StoppedShort]()) { found, row in
+                let metres: Double? = row["planned_metres"], seconds: Double? = row["planned_seconds"]
+                found[row["activity_id"] as String] = ActivityType(rawValue: row["activity_type"]).flatMap { activity in
+                    StoppedShort(activity, target: metres.map(WorkoutTarget.metres) ?? seconds.map(WorkoutTarget.seconds) ?? .none,
+                                 metres: row["distance_metres"], activeSeconds: row["active_seconds"])
+                }
             }
         }
     }
@@ -82,7 +129,8 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
                                source: run.id.hasPrefix("outing-") ? LogBadge.health.rawValue
                                    : try logBadge(ofEntry: run.workoutID, in: db, for: user).rawValue,
                                workoutID: run.entryID, medal: medals[run.id],
-                               distance: MedalKind(kind, isIndoor: run.isIndoor)?.distance(of: run.metres), isIndoor: run.isIndoor)
+                               distance: MedalKind(kind, isIndoor: run.isIndoor)?.distance(of: run.metres), isIndoor: run.isIndoor,
+                               wonBy: run.wonBy)
             }
             return RunHistoryPayload(items: items, next: runs.count > limit ? items.last?.id : nil)
         }

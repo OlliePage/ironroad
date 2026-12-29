@@ -200,7 +200,7 @@ public enum DiarySamples {
             catalogue: catalogue, catalogueVersion: 0, standings: standings, strikes: strikes,
             noticeStates: noticeStates, claims: claims, evidenceSince: at(20), library: library,
             guides: DiaryGuides.guides(tasks: catalogue.tasks, standings: standings, evidence: evidence, library: library))
-        return book.scoring(AchievementScore.payload(points: AchievementScore.points(in: book.diaries), kept: 0))
+        return book.scoring(AchievementScore.payload(points: AchievementScore.points(in: book.diaries)))
     }
 
     /// Every lifting skill's lifts payload, built from exactly the sets

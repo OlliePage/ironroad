@@ -22,7 +22,11 @@ extension SkillsAPIClient {
 
     /// Throws `TrackRefused` when asking again would bring the same answer.
     func saveActivityTrack(_ track: ActivityTrackSubmission) async throws {
-        let request = try writeRequest(path: ["activities", "track"], method: "POST", body: track)
+        var request = try writeRequest(path: ["activities", "track"], method: "POST", body: track)
+        if let target = ActivityTrackSubmission.header(track.target) {
+            request.setValue(target, forHTTPHeaderField: ActivityTrackSubmission.targetHeader)
+        }
+        request.setValue(track.wonBy?.rawValue, forHTTPHeaderField: ActivityTrackSubmission.raceHeader)
         let response: URLResponse
         // The answer has no body.
         do { (_, response) = try await transport(request) } catch { throw SkillsAPIError.transport }
@@ -32,6 +36,14 @@ extension SkillsAPIClient {
         if status == 401 || status == 403 { throw SkillsAPIError.unauthorised }
         if status == 408 || status == 429 || status >= 500 { throw SkillsAPIError.server(status: status) }
         throw TrackRefused(status: status)
+    }
+
+    /// Who won runs that the server has already. False where it did not take
+    /// them, as one from before it could keep that does not, and then they stay on the device.
+    func keepRaces(_ races: [RaceWinnersSubmission.Race]) async -> Bool {
+        guard let request = try? writeRequest(path: ["activities", "races"], method: "POST", body: RaceWinnersSubmission(races: races)),
+              let (_, response) = try? await transport(request), let status = (response as? HTTPURLResponse)?.statusCode else { return false }
+        return (200..<300).contains(status)
     }
 
     /// What a run is paid by at this instant.

@@ -92,18 +92,19 @@ struct WatchForecastTodayScreen: View {
     }
 }
 
-/// Hands a tapped planner nudge from the app delegate, outside the view
-/// tree, to the Watch app, which opens the Today card.
+/// Hands a tapped notice that has a page of its own from the app delegate,
+/// outside the view tree, to the Watch app: a planner nudge opens the Today
+/// card, and a visitor's arrival opens Challenges, which says who is here.
 @MainActor
-final class WatchForecastNudgeSelection: ObservableObject {
-    static let shared = WatchForecastNudgeSelection()
+final class WatchNoticePageSelection: ObservableObject {
+    static let shared = WatchNoticePageSelection()
 
-    @Published private(set) var tappedAt: Date?
+    @Published private(set) var page: WatchOutcomeDestination?
 
     private init() {}
 
-    func receive() { tappedAt = Date() }
-    func clear() { tappedAt = nil }
+    func receive(_ page: WatchOutcomeDestination) { self.page = page }
+    func clear() { page = nil }
 }
 
 #if DEBUG

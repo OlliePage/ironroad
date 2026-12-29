@@ -149,4 +149,36 @@ struct WatchSignInTests {
         #expect(connect(4, readKey: "shared-read", tag: nil))
         #expect(has(files(friend).copy))
     }
+
+    @Test("When the iPhone says that a player was deleted, the Watch keeps nothing of theirs, its own sign-in included", arguments: [false, true])
+    func deletedPlayer(isOwnSignIn: Bool) async throws {
+        let suite = UUID().uuidString, folder = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: folder) }
+        let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false, loadsStoredValues: false,
+                                          watchProfileWriter: { _ in errSecSuccess }, playersFolder: folder)
+        let address = ServerWorld.production.defaultURLString
+        if isOwnSignIn {
+            #expect(settings.watchSignInHolder.keep(.init(serverURL: address, accountTag: Self.tag, readKey: "irk1_read",
+                notificationWriteKey: "irk1_notice", watchKey: "irw1_changes", appleUser: "apple-user")))
+            #expect(settings.ownSignInChanged())
+        } else {
+            #expect(settings.applyTransferredContext(.init(configuration: .init(serverURL: address, readKey: "irk1_read",
+                notificationWriteKey: "irk1_notice", connectivityGeneration: 1, accountTag: Self.tag), snapshot: .initial())))
+        }
+        let player = settings.accountScope
+        let workout = folder.appendingPathComponent("Train/\(SHA256.hexDigest(Array(player.utf8)))/unsent-1.json")
+        try FileManager.default.createDirectory(at: workout.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: workout)
+
+        func hear(_ deleted: String) {
+            settings.applyTransferredContext(.init(configuration: .init(serverURL: "", readKey: "", notificationWriteKey: "",
+                connectivityGeneration: 2), snapshot: .initial(), deletedPlayer: deleted))
+        }
+        hear("somebody-else")
+        #expect(FileManager.default.fileExists(atPath: workout.path))
+        hear(player)
+        #expect(!FileManager.default.fileExists(atPath: workout.path))
+        #expect(settings.configuration == nil && settings.watchSignInHolder.current == nil)
+    }
 }

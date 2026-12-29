@@ -27,7 +27,7 @@ public struct OutingSigns: Codable, Sendable, Equatable {
     public init(startedAt: Date) { at = startedAt }
 
     /// The total as it stands.
-    public mutating func reach(_ total: Double, at now: Date) {
+    mutating func reach(_ total: Double, at now: Date) {
         let gain = total - metres
         guard gain >= Self.leg else { return }
         if gain >= now.timeIntervalSince(at) * Self.slowest {
@@ -41,10 +41,10 @@ public struct OutingSigns: Codable, Sendable, Equatable {
     }
 
     /// Pedals that turn, or a heart at work.
-    public mutating func saw(at now: Date) { saw(from: now, to: now) }
+    mutating func saw(at now: Date) { saw(from: now, to: now) }
 
     /// A press says that the player is there, and nothing of whether anything measures them.
-    public mutating func pressed(at now: Date) { if last != nil { saw(at: now) } }
+    mutating func pressed(at now: Date) { if last != nil { saw(at: now) } }
 
     private mutating func saw(from: Date, to now: Date) {
         guard let last, from.timeIntervalSince(last) > Self.longestTail else {
@@ -60,7 +60,7 @@ public struct OutingSigns: Codable, Sendable, Equatable {
     }
 
     /// A pause has ended, and none of it counts.
-    public mutating func waited(from pausedAt: Date, to now: Date) {
+    mutating func waited(from pausedAt: Date, to now: Date) {
         let pause = max(0, now.timeIntervalSince(pausedAt))
         last = last?.addingTimeInterval(pause)
         (backSince, backUntil) = (nil, nil)
@@ -73,9 +73,9 @@ public struct OutingSigns: Codable, Sendable, Equatable {
         (backSince, backUntil, at) = (nil, nil, now)
     }
 
-    /// When it ended, with Finish pressed at `now`.
-    func end(startedAt: Date, finishedAt now: Date) -> Date {
-        min(now, startedAt.addingTimeInterval(Self.longest), last?.addingTimeInterval(Self.longestTail) ?? now)
+    /// When it ended, with Finish pressed at `now` and the last known of it at `last`.
+    static func end(after last: Date?, startedAt: Date, finishedAt now: Date) -> Date {
+        min(now, startedAt.addingTimeInterval(longest), last?.addingTimeInterval(longestTail) ?? now)
     }
 }
 
@@ -107,15 +107,35 @@ public struct LeftGoing: Codable, Sendable, Equatable {
 }
 
 extension RunBody {
+    /// What tells that it goes on. Its metres tell it too, by themselves (`reach`).
+    public enum Sign: Sendable {
+        /// Pedals turned, or a heart was at work.
+        case atWork(Date)
+        /// A button was pressed.
+        case pressed(Date)
+        /// A pause ended.
+        case waited(from: Date, to: Date)
+    }
+
+    public mutating func saw(_ sign: Sign) {
+        switch sign {
+        case .atWork(let now): signs?.saw(at: now)
+        case .pressed(let now): signs?.pressed(at: now)
+        case .waited(let pausedAt, let now): signs?.waited(from: pausedAt, to: now)
+        }
+    }
+
     /// Finish. One that was left going ended before it.
     public mutating func finish(at now: Date) {
         clock.pause(at: now)
         finishPressedAt = now
         // One that an older build began ends when Finish is pressed, as it always did.
         guard let signs else { return }
-        let whole = clock, seconds = whole.activeSeconds(at: now), end = signs.end(startedAt: clock.startedAt, finishedAt: now)
+        // A stretch ends by itself, so only a pause of it can be left, and that says when it began.
+        let whole = clock, last = stretches == nil ? signs.last : whole.pausedAt
+        let seconds = whole.activeSeconds(at: now), end = OutingSigns.end(after: last, startedAt: clock.startedAt, finishedAt: now)
         guard end < now else {
-            if signs.last == nil, seconds >= LeftGoing.longUnmeasured {
+            if last == nil, seconds >= LeftGoing.longUnmeasured {
                 leftGoing = LeftGoing(reason: .neverMeasured, last: nil, pressedAt: now, clock: whole)
             }
             return
@@ -123,8 +143,8 @@ extension RunBody {
         clock = whole.stopped(at: end)
         finishPressedAt = end
         let reason: LeftGoing.Reason = seconds - clock.activeSeconds(at: end) < LeftGoing.least ? .paused
-            : signs.last == nil || end >= clock.startedAt.addingTimeInterval(OutingSigns.longest) ? .aDay : .silent
-        leftGoing = LeftGoing(reason: reason, last: signs.last, pressedAt: now, clock: whole)
+            : last == nil || end >= clock.startedAt.addingTimeInterval(OutingSigns.longest) ? .aDay : .silent
+        leftGoing = LeftGoing(reason: reason, last: last, pressedAt: now, clock: whole)
     }
 
     /// Whether the finish says that it ended by itself, or may have, and lets the time be put right.

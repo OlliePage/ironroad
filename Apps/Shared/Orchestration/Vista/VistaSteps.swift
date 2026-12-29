@@ -13,19 +13,32 @@ struct VistaPurse: Sendable, Equatable {
     let reach: Int
     /// The stop asked for in a spend nobody has answered yet.
     let sentFor: Int?
+    /// The region's short cuts, which can bring a stop within reach.
+    let shortcuts: [JourneyRegionPayload.Shortcut]
 
-    init(stop: Int, balance: Int, price: Int?, reach: Int, sentFor: Int? = nil) {
+    init(
+        stop: Int, balance: Int, price: Int?, reach: Int, sentFor: Int? = nil,
+        shortcuts: [JourneyRegionPayload.Shortcut] = []
+    ) {
         self.stop = stop
         self.balance = balance
         self.price = price
         self.reach = max(0, reach)
         self.sentFor = sentFor
+        self.shortcuts = shortcuts
     }
 
     init(_ state: JourneyStatePayload, sentFor: Int?) {
         self.init(
             stop: state.position, balance: state.balance, price: state.movePointsPerLeg, reach: state.spendable,
-            sentFor: sentFor)
+            sentFor: sentFor, shortcuts: state.region?.shortcuts ?? [])
+    }
+
+    /// Whether there are Move Points to walk as far as `stop`.
+    func reaches(_ stop: Int) -> Bool {
+        let route = JourneyRoute(from: self.stop, to: stop, on: shortcuts)
+        guard let price, !route.shortcuts.isEmpty else { return stop - self.stop <= reach }
+        return route.cost(movePointsPerLeg: price) <= balance
     }
 
     static let title = "MOVE POINTS"
@@ -96,7 +109,7 @@ enum VistaSteps {
 
     private static func mark(_ stop: Int, _ purse: VistaPurse) -> VistaMark {
         if stop <= max(purse.stop, purse.sentFor ?? 0) { return .pending }
-        return stop - purse.stop <= purse.reach ? .affordable : .beyond
+        return purse.reaches(stop) ? .affordable : .beyond
     }
 
     /// The step whose price is shown: the next one, unless it is already asked for.

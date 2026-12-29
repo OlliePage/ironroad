@@ -3,10 +3,12 @@ import SwiftUI
 
 struct WatchQuestsScreen: View {
     @ObservedObject var model: WatchScopedRead<QuestsPayload>
+    @ObservedObject var visits: WatchScopedRead<RandomEventsPayload>
     let refresh: () async -> Void
     var body: some View {
         WatchMasterScreen(title: "Challenges") {
             WatchMasterIcon(name: "NavQuests", size: 56).frame(maxWidth: .infinity).padding(.vertical, 4)
+            if let visitor = visits.value.flatMap({ RandomEventGlance($0, at: Date()) }) { notice(visitor) }
             if let value = model.value {
                 if value.active.isEmpty {
                     WatchMasterPanel {
@@ -30,8 +32,28 @@ struct WatchQuestsScreen: View {
             if let date = model.lastSuccessfulUpdate {
                 Text("Updated \(date.formatted(date: .abbreviated, time: .shortened))").foregroundStyle(WatchMasterStyle.muted)
             }
-            Button("Refresh") { Task { await refresh() } }.buttonStyle(WatchWorkoutButtonStyle())
-        }.refreshable { await refresh() }.accessibilityIdentifier("watch.quests")
+            Button("Refresh") { Task { await refreshAll() } }.buttonStyle(WatchWorkoutButtonStyle())
+        }.refreshable { await refreshAll() }.accessibilityIdentifier("watch.quests")
+            .task { await visits.refresh() }
+    }
+    private func refreshAll() async {
+        await refresh()
+        await visits.refresh()
+    }
+    private func notice(_ visitor: RandomEventGlance) -> some View {
+        WatchMasterPanel {
+            Text(visitor.name).font(IronroadStyle.gameFont(size: 19)).foregroundStyle(WatchMasterStyle.gold)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(visitor.words).fixedSize(horizontal: false, vertical: true)
+            if let progress = visitor.progress {
+                WatchMasterProgress(fraction: progress.fraction)
+                Text(progress.label).frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            if let lamp = visitor.lamp {
+                Text("Reward · \(ItemCatalog.name(of: lamp))").foregroundStyle(WatchMasterStyle.gold)
+            }
+            Text(visitor.status).foregroundStyle(WatchMasterStyle.muted).fixedSize(horizontal: false, vertical: true)
+        }.accessibilityIdentifier("watch.visitor")
     }
     private func card(_ clue: ClueScrollPayload) -> some View {
         WatchMasterPanel {

@@ -42,17 +42,51 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
     /// node then offers no fight, and `POST /fights` refuses one. Optional on
     /// the wire for the same reason; nil also for a region with no known boss.
     public let bossDefeated: Bool?
-    /// What the latest walk met in the wild, in leg order: for a client whose
-    /// spend answer was lost, as `recentGathers` is. Optional on the wire for
-    /// the same reason; nil also when that walk met nothing.
+    /// What the latest walk met in the wild and has not fought, in leg order:
+    /// for a client whose spend answer was lost, as `recentGathers` is.
+    /// Optional on the wire for the same reason; nil also when there is none.
     public let recentEncounters: [JourneyRecentEncounterPayload]?
+    /// What `regionID` looks like, when it is a region a beaten boss opened
+    /// (`wd-region-tiers`). Absent in the Lowlands, which every phone can draw
+    /// already, and so optional on the wire.
+    public let region: JourneyRegionPayload?
+    /// The furthest stop ever reached in this region (`wd-region-lifecycle`).
+    /// A knock-out leaves `position` behind it, and the chart keeps what has
+    /// been seen. Optional on the wire.
+    public let furthestLeg: Int?
+    /// The regions behind the last boss beaten, oldest first: a record, never
+    /// walked again. Empty before the first; nil from a server that opens no
+    /// regions, where nothing is ever closed.
+    public let archive: [JourneyArchivedRegionPayload]?
+    /// Which document `GET /journey/region` holds now: what the 3D road is
+    /// drawn from, in the Lowlands as anywhere. Optional on the wire.
+    public let regionDocument: JourneyRegionDocumentKey?
+    /// The fight still open. Nobody walks on until it is won, lost or fled, so
+    /// a client shows it before anything else on the road. Optional on the wire
+    /// for the same reason; nil also when no fight is open.
+    public let openFight: JourneyOpenFightPayload?
+    /// The last fight, when it was lost by leaving it open and nobody has
+    /// walked on since. No phone was there when it was lost, so this is how one
+    /// hears of it. Optional on the wire for the same reason.
+    public let lostFight: JourneyLostFightPayload?
+    /// How the player's fights at this region's dens and its boss have ended,
+    /// in the order of the road: only stops where one has. Optional on the wire
+    /// for the same reason.
+    public let stopRecords: [JourneyStopRecordPayload]?
+    /// Stops short of `furthestLeg` that no walk has stood on, because a short
+    /// cut went round them. Optional on the wire for the same reason.
+    public let goneRoundLegs: [Int]?
 
     public init(
         balance: Int, position: Int, regionID: String, spendable: Int,
         respawnLeg: Int? = nil, nodeKind: String? = nil,
         recentGathers: [JourneyRecentGatherPayload]? = nil,
         lastSpendOrdinal: Int64? = nil, movePointsPerLeg: Int? = nil,
-        bossDefeated: Bool? = nil, recentEncounters: [JourneyRecentEncounterPayload]? = nil
+        bossDefeated: Bool? = nil, recentEncounters: [JourneyRecentEncounterPayload]? = nil,
+        region: JourneyRegionPayload? = nil, furthestLeg: Int? = nil,
+        archive: [JourneyArchivedRegionPayload]? = nil, regionDocument: JourneyRegionDocumentKey? = nil,
+        openFight: JourneyOpenFightPayload? = nil, lostFight: JourneyLostFightPayload? = nil,
+        stopRecords: [JourneyStopRecordPayload]? = nil, goneRoundLegs: [Int]? = nil
     ) {
         self.balance = balance
         self.position = position
@@ -65,6 +99,123 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
         self.movePointsPerLeg = movePointsPerLeg
         self.bossDefeated = bossDefeated
         self.recentEncounters = recentEncounters
+        self.region = region
+        self.furthestLeg = furthestLeg
+        self.archive = archive
+        self.regionDocument = regionDocument
+        self.openFight = openFight
+        self.lostFight = lostFight
+        self.stopRecords = stopRecords
+        self.goneRoundLegs = goneRoundLegs
+    }
+}
+
+/// The score between a player and whatever lives at one stop.
+public struct JourneyStopRecordPayload: Codable, Sendable, Equatable {
+    public let leg: Int
+    /// How many times the player was knocked out there, a fight lost by
+    /// leaving it open included.
+    public let lost: Int
+    public let won: Int
+
+    public init(leg: Int, lost: Int, won: Int) {
+        self.leg = leg
+        self.lost = lost
+        self.won = won
+    }
+}
+
+/// What a region's document is known by. A region is never made again, so a
+/// phone asks for each one once.
+public struct JourneyRegionDocumentKey: Codable, Sendable, Hashable {
+    /// Sixteen hexadecimal digits.
+    public let seed: String
+    public let generatorVersion: String
+    /// Of the document's canonical bytes (the world contract, 8.3). Two servers
+    /// can have made different regions from one seed, for different levels.
+    public let sha256: String
+
+    public init(seed: String, generatorVersion: String, sha256: String) {
+        self.seed = seed
+        self.generatorVersion = generatorVersion
+        self.sha256 = sha256
+    }
+}
+
+/// One region a player has finished, and the win that finished it.
+public struct JourneyArchivedRegionPayload: Codable, Sendable, Equatable {
+    public let index: Int
+    public let regionID: String
+    /// Nil for the Lowlands, which every phone can name.
+    public let name: String?
+    public let bossSpeciesID: String
+    public let endedAt: Date
+    /// From its entrance to its boss.
+    public let legs: Int
+    /// What was dropped there in lost fights and never got back: rotted, or
+    /// still lying there when the road closed.
+    public let lost: [ItemStack]
+
+    public init(
+        index: Int, regionID: String, name: String?, bossSpeciesID: String, endedAt: Date, legs: Int, lost: [ItemStack]
+    ) {
+        self.index = index
+        self.regionID = regionID
+        self.name = name
+        self.bossSpeciesID = bossSpeciesID
+        self.endedAt = endedAt
+        self.legs = legs
+        self.lost = lost
+    }
+}
+
+/// The road of a region a beaten boss opened, entrance first and boss last. A
+/// stop's place in `stops` is its leg.
+public struct JourneyRegionPayload: Codable, Sendable, Equatable {
+    public struct Stop: Codable, Sendable, Equatable {
+        public let id: String
+        public let name: String
+        /// `JourneyNodeKind`'s raw value.
+        public let kind: String
+        /// On a chart `width` by `height`, measured from its top left.
+        public let x: Int
+        public let y: Int
+        /// What lives in a den, or the boss itself.
+        public let speciesID: String?
+        public let gatherTableID: String?
+
+        public init(
+            id: String, name: String, kind: String, x: Int, y: Int,
+            speciesID: String? = nil, gatherTableID: String? = nil
+        ) {
+            self.id = id
+            self.name = name
+            self.kind = kind
+            self.x = x
+            self.y = y
+            self.speciesID = speciesID
+            self.gatherTableID = gatherTableID
+        }
+    }
+
+    /// How many regions the player has finished. The Lowlands were 0.
+    public let index: Int
+    public let name: String
+    public let width: Int
+    public let height: Int
+    public let stops: [Stop]
+    /// Ways round some of them, in road order. Absent when the road has none.
+    public let shortcuts: [Shortcut]?
+
+    public init(
+        index: Int, name: String, width: Int, height: Int, stops: [Stop], shortcuts: [Shortcut]? = nil
+    ) {
+        self.index = index
+        self.name = name
+        self.width = width
+        self.height = height
+        self.stops = stops
+        self.shortcuts = shortcuts
     }
 }
 
@@ -82,12 +233,17 @@ public struct JourneySpendRequest: Codable, Sendable, Equatable {
     public let fromLeg: Int?
     public let toLeg: Int
     public let ordinal: Int64
+    /// The short cuts the walk was priced with, by id. The server takes these
+    /// and no others, so a player pays what the card said even if a gate has
+    /// opened since. Absent when it keeps to the road.
+    public let shortcuts: [String]?
 
-    public init(regionID: String, fromLeg: Int? = nil, toLeg: Int, ordinal: Int64) {
+    public init(regionID: String, fromLeg: Int? = nil, toLeg: Int, ordinal: Int64, shortcuts: [String]? = nil) {
         self.regionID = regionID
         self.fromLeg = fromLeg
         self.toLeg = toLeg
         self.ordinal = ordinal
+        self.shortcuts = shortcuts
     }
 }
 
@@ -140,6 +296,28 @@ public struct JourneyRecentGatherPayload: Codable, Sendable, Equatable {
         self.spendOrdinal = spendOrdinal
         self.items = items
         self.occurredAt = occurredAt
+    }
+}
+
+/// A fight that has been opened and has not ended, and the leg it is on.
+public struct JourneyOpenFightPayload: Codable, Sendable, Equatable {
+    public let speciesID: String
+    public let leg: Int
+
+    public init(speciesID: String, leg: Int) {
+        self.speciesID = speciesID
+        self.leg = leg
+    }
+}
+
+/// A fight lost by leaving it open: how far it had got, and what losing it cost.
+public struct JourneyLostFightPayload: Codable, Sendable, Equatable {
+    public let ticket: FightTicketPayload
+    public let result: FightResultPayload
+
+    public init(ticket: FightTicketPayload, result: FightResultPayload) {
+        self.ticket = ticket
+        self.result = result
     }
 }
 

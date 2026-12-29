@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Battle Ropes, Hevy template 084A67CA
+status: in the app (AD-056)
+prompt: The upper body of the dumbbell hammer curl with a rope in each fist, on legs with the knees a little bent.

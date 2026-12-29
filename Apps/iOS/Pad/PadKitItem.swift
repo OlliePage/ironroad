@@ -74,7 +74,7 @@ struct PadKitItem: View {
         return shape {
             if isTall, let title = title(subject) { heading(title) }
             if let art = art(subject) {
-                PadKitWell(art: art)
+                PadKitWell(art: art, isBroken: left(subject) == 0)
                     .frame(width: isTall ? nil : wellSize.width, height: isTall ? wellSize.height : nil)
             }
             if case .clue(let clue) = subject {
@@ -127,11 +127,13 @@ struct PadKitItem: View {
 
     private func title(_ subject: PadKitSubject) -> String? {
         switch subject {
-        case .stack(let stack, _): ItemCatalog.name(of: stack.itemID)
+        case .stack(let stack, _): PhoneBagItemDetail.title(stack.itemID, left: left(subject))
         case .lampCheck: InventoryCopy.interruptedLamp
         case .equipment, .clue, .moreItems, .nothing: nil
         }
     }
+
+    private func left(_ subject: PadKitSubject) -> Int? { subject.itemID.flatMap { GearWear.left($0, in: bag.gear) } }
 
     private func art(_ subject: PadKitSubject) -> PadKitWell.Art? {
         switch subject {
@@ -167,6 +169,7 @@ struct PadKitItem: View {
         case .stack(let stack, let worn):
             VStack(alignment: .leading, spacing: factPadding) {
                 if isTall, worn == nil { line(PhoneBagItemDetail.quantity(stack)) }
+                GearRepairWords(bag: bag, itemID: stack.itemID, size: PadPanes.Size.body)
                 let examined = ItemExamine.text(for: stack.itemID)
                 if worn == nil || examined != Self.undescribed { quietLine(examined) }
                 facts(stack.itemID)
@@ -174,13 +177,15 @@ struct PadKitItem: View {
         case .equipment(let item, _):
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    IronroadStyle.numberText(item.item.name.uppercased(), size: PadPanes.Size.button)
+                    IronroadStyle.numberText(PhoneBagItemDetail.title(ItemID(rawValue: item.item.id.rawValue), left: left(subject)).uppercased(),
+                                             size: PadPanes.Size.button)
                         .foregroundStyle(IronroadStyle.figure).lineLimit(2)
                     Spacer(minLength: 0)
                     Text(item.item.rarity.rawValue.uppercased())
                         .font(IronroadStyle.gameFont(size: PadPanes.Size.caption)).tracking(0.7).lineLimit(1)
                         .foregroundStyle(EquipmentSurfacePalette.bonusHeading)
                 }
+                GearRepairWords(bag: bag, itemID: ItemID(rawValue: item.item.id.rawValue), size: PadPanes.Size.body)
                 ForEach(EquipmentBoostSummary.rows(equippedItems: [item.item]), id: \.text) { boost in
                     IronroadStyle.numberText(boost.text.uppercased(), size: PadPanes.Size.small)
                         .foregroundStyle(IronroadStyle.progress).lineLimit(2)
@@ -276,11 +281,13 @@ struct PadKitWell: View {
     }
 
     let art: Art
+    var isBroken = false
 
     var body: some View {
         GeometryReader { proxy in
             let margin = min(proxy.size.height * 0.11, proxy.size.width * 0.13)
             picture
+                .gearLeft(isBroken ? 0 : nil, size: 0)
                 .padding(.vertical, margin)
                 .padding(.horizontal, min(margin, proxy.size.width * 0.08))
                 .frame(width: proxy.size.width, height: proxy.size.height)

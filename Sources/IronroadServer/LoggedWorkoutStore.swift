@@ -63,6 +63,42 @@ public struct RoutineRun: Sendable, Equatable {
     }
 }
 
+/// One exercise in its place in a workout, with its sets and those of the newest
+/// workout before it that had the exercise. None the first time it was done.
+public struct LiftAgainstLast: Sendable, Equatable {
+    public let exerciseIndex: Int
+    public let templateID: String?
+    public let title: String
+    public let sets: [LoggedSet]
+    public let last: [LoggedSet]
+
+    public init(exerciseIndex: Int, templateID: String?, title: String, sets: [LoggedSet], last: [LoggedSet]) {
+        self.exerciseIndex = exerciseIndex
+        self.templateID = templateID
+        self.title = title
+        self.sets = sets
+        self.last = last
+    }
+}
+
+/// A lift in the Log, and what tells which routine it was done from.
+public struct LiftDone: Sendable, Equatable {
+    public let workoutID: String
+    public let title: String
+    /// Nil for one of Hevy's, which says no more than its title, and for one logged here from no routine.
+    public let routineID: String?
+    public let isLoggedHere: Bool
+    public let endedAt: Date
+
+    public init(workoutID: String, title: String, routineID: String?, isLoggedHere: Bool, endedAt: Date) {
+        self.workoutID = workoutID
+        self.title = title
+        self.routineID = routineID
+        self.isLoggedHere = isLoggedHere
+        self.endedAt = endedAt
+    }
+}
+
 /// Lifting workouts made in Ironroad, kept exactly as they were sent. Scoring
 /// reads them from here in place of asking Hevy.
 public protocol LoggedWorkoutStore: Sendable {
@@ -84,8 +120,14 @@ public protocol LoggedWorkoutStore: Sendable {
     func markRepeat(workoutID: String, sharing interval: DateInterval, sets: Int, at date: Date, for user: UserID) async throws -> Bool
     /// Kept but never handed to scoring: the server stopped between the two.
     func unclaimed(for user: UserID) async throws -> [String]
+    /// Kept, and paid once the player has said what they weigh. The newest first.
+    func waitingForWeight(for user: UserID) async throws -> [WaitingWorkoutPayload]
     func lastSets(templateIDs: [String], for user: UserID) async throws -> [String: TrainLastSets]
     /// The scored workouts done from a routine, newest first: by its ID for one
     /// logged here, and by its exact title for Hevy's, which say no more.
     func runs(routineID: String, title: String, limit: Int, for user: UserID) async throws -> [RoutineRun]
+    /// The exercises of these workouts beside the time before, in order. "Before" is by the rule of `lastSets`.
+    func againstLastTime(workoutIDs: [String], for user: UserID) async throws -> [String: [LiftAgainstLast]]
+    /// Every scored lift that is not deleted, in the order of `runs`.
+    func liftsDone(for user: UserID) async throws -> [LiftDone]
 }

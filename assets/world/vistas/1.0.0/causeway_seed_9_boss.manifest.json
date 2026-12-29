@@ -8,7 +8,7 @@
     "W-COPY-01": "pass"
   },
   "contract": "1.0.0",
-  "fingerprint": "5e3bfee9dfb35e24d7e1373e3fbe5d03508957e7fde624e2fce6333221c22eec",
+  "fingerprint": "c1b0625ba3934f8978502a5a8ecdb89f807291751dfd4c8c802e2053bfd7680e",
   "inputs": [
     {
       "path": "assets/world/regions/1.0.0/causeway_seed_9.region.json",
@@ -20,7 +20,7 @@
     },
     {
       "path": "tools/world/ironroad_world/__init__.py",
-      "sha256": "544987d24c7537c5dc59573fb54af6f2bfccd39ad9d147380f8c426ff82dd48d"
+      "sha256": "fb59b369c951005cac6982df39daeb6f24fb9fdec4cb1e22ece35401164bfbf5"
     },
     {
       "path": "tools/world/ironroad_world/__main__.py",
@@ -40,7 +40,7 @@
     },
     {
       "path": "tools/world/ironroad_world/cli.py",
-      "sha256": "a50dff8d865194587c8c9b4e6560e19b4850fda8535fe3251eeda5337605f8f3"
+      "sha256": "d9f80b4fd7d050b728274755a8bbf64f91fc46ce9a2701c996aa61e5b0343400"
     },
     {
       "path": "tools/world/ironroad_world/composer.py",
@@ -48,11 +48,11 @@
     },
     {
       "path": "tools/world/ironroad_world/contract.py",
-      "sha256": "5607bfd8066718501d490835c8657708130453a407d0d1e1cef51ba5ed4759ea"
+      "sha256": "c824e61653cf48dd94be6ca597644732d1a3bd6afe3222c1bcb783ecd8432e31"
     },
     {
       "path": "tools/world/ironroad_world/copy.py",
-      "sha256": "1edc26129e56a96e01494cf426b807017db8c9a52337e48a8e8a47725d840734"
+      "sha256": "7a49345b6a922fbe398a35e3ddee6da902222d91044ade260c61753bf360be1e"
     },
     {
       "path": "tools/world/ironroad_world/document.py",
@@ -64,11 +64,11 @@
     },
     {
       "path": "tools/world/ironroad_world/generate.py",
-      "sha256": "c8881348da8ca2714d4667de22d13505454bd2b440989a7984cb0face84578c2"
+      "sha256": "3fb2df544dde834fa466664952d0b525aa5410b172b7de3537df40363f567e8e"
     },
     {
       "path": "tools/world/ironroad_world/graph.py",
-      "sha256": "2cd56dc51ac22d1ed6c9b9b9a1572ca1d8ae829960f116da17ed042bb99b2e85"
+      "sha256": "490c7941788e6532faef5f6eb5cf82cae0f234198837e6f856a6f516d039e9aa"
     },
     {
       "path": "tools/world/ironroad_world/layout.py",
@@ -76,7 +76,7 @@
     },
     {
       "path": "tools/world/ironroad_world/manifest.py",
-      "sha256": "a16751b5d228f3b9c84f9429acae55dad643b56e4e702d2ef55a1c83d20c7a43"
+      "sha256": "639e97af55a32a1b777b4847d79996c0d4877c63260fa34064572b8202c6644f"
     },
     {
       "path": "tools/world/ironroad_world/noise.py",
@@ -104,7 +104,7 @@
     },
     {
       "path": "tools/world/ironroad_world/validate.py",
-      "sha256": "1e4d2ef22edd7138fc0a8c6af3ef1a2bc542efd3a25e252a274f12d4da5596f6"
+      "sha256": "54397c7b4c9f0eb47c76a97076191ae4271761084b2f646237c77c2f049c6229"
     },
     {
       "path": "tools/world/ironroad_world/weather.py",

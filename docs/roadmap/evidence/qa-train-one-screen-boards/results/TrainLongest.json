@@ -1,0 +1,10 @@
+{
+  "facts": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. \"6 exercises\" in muted letters when all of it is known (ChooserText.meta, ChooserRow)."
+  },
+  "longest": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. The least lastDoneAt is ticked when nothing is planned (ChooserModel.longest)."
+  }
+}

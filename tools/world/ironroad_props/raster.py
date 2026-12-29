@@ -7,12 +7,12 @@ import numpy as np
 _BATCH = 1_500_000
 
 
-def draw(corners: np.ndarray, depth: np.ndarray, height: int, width: int):
+def draw(corners: np.ndarray, depth: np.ndarray, height: int, width: int, keep=None):
     """Nearest triangle at each pixel's middle.
 
     `corners` is `(F, 3, 2)` in pixels, across then down; `depth` is `(F, 3)`,
     smaller nearer. Returns the face at each pixel, -1 where there is none, its
-    three weights, and the depth."""
+    three weights, and the depth. `keep(faces, weights)` may throw some away."""
     face = np.full(height * width, -1, np.int32)
     near = np.full(height * width, np.inf, np.float32)
     weight = np.zeros((height * width, 3), np.float32)
@@ -51,8 +51,11 @@ def draw(corners: np.ndarray, depth: np.ndarray, height: int, width: int):
         inside = (wa >= -1e-9) & (wb >= -1e-9) & (wc >= -1e-9) & (x < width) & (y < height)
         which = np.broadcast_to(some[:, None, None], inside.shape)[inside]
         wa, wb, wc = wa[inside], wb[inside], wc[inside]
-        z = (wa * depth[which, 0] + wb * depth[which, 1] + wc * depth[which, 2]).astype(np.float32)
         pixel = y[inside] * width + x[inside]
+        if keep is not None and len(which):
+            held = keep(which, np.stack([wa, wb, wc], axis=1))
+            which, wa, wb, wc, pixel = which[held], wa[held], wb[held], wc[held], pixel[held]
+        z = (wa * depth[which, 0] + wb * depth[which, 1] + wc * depth[which, 2]).astype(np.float32)
         # Furthest first, so that the nearest is written last.
         far = np.lexsort((-which, -z))
         pixel, z, which = pixel[far], z[far], which[far]

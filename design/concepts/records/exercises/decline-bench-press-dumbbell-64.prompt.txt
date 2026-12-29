@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Decline Bench Press (Dumbbell), Hevy template 18487FA7
+status: in the app (AD-056)
+prompt: The man and bench of the decline bench press, holding the two dumbbells of the standing dumbbell press; the hip that the bar hid is filled in.

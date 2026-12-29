@@ -1211,7 +1211,7 @@ struct SQLiteDiaryStoreTests {
         }
     }
 
-    @Test("The score follows the ticks up and down; a rank once reached stays, and pays nothing")
+    @Test("The score and its rank follow the ticks up and down, and a rank won back has no second page")
     func achievementScoreAndRank() async throws {
         let database = try IronroadDatabase.inMemory()
         try await seedLibrary(database, pressLibrary + [("curl", "Curl", "weight_reps", "biceps", false)])
@@ -1240,21 +1240,21 @@ struct SQLiteDiaryStoreTests {
 
         try await markDeleted(database, workoutID: "w2", at: now.addingTimeInterval(360))
         let fallen = try #require(try await store.diaries(at: now.addingTimeInterval(420), for: .owner).score)
-        #expect(fallen.points == 50 && fallen.rankName == first.name && fallen.newRankID == nil)
+        #expect(fallen.points == 50 && fallen.rank == 0 && fallen.hasFallen && fallen.newRankID == nil)
 
-        // The same rank is never reached twice, and nobody else has it.
+        // Won back, it has been shown already; and nobody else has it.
         try await seedWorkout(database, id: "w3", endedAt: now.addingTimeInterval(480),
                               exercises: [("curl", [(20, 5, "normal")])])
         let again = try #require(try await store.diaries(at: now.addingTimeInterval(540), for: .owner).score)
-        #expect(again.points == 100 && again.rankName == first.name && again.newRankID == nil)
+        #expect(again.points == 100 && again.rankName == first.name && !again.hasFallen && again.newRankID == nil)
         #expect(try await rankCount(database) == 1)
         let other = try #require(try await store.diaries(at: now.addingTimeInterval(540), for: UserID("friend")).score)
-        #expect(other.points == 0 && other.rank == 0)
+        #expect(other.points == 0 && other.rank == 0 && !other.hasFallen)
 
-        try await database.writer.read { db in
-            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM bag_item") == 0)
-            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM xp_award") == 3)
+        let paid = try await database.writer.read { db in
+            try [Int.fetchOne(db, sql: "SELECT COUNT(*) FROM bag_item"), Int.fetchOne(db, sql: "SELECT COUNT(*) FROM xp_award")]
         }
+        #expect(paid == [0, 3])
     }
 
     @Test("What was ticked before there were points counts from the first reading, and its rank is shown once")

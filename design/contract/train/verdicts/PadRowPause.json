@@ -1,0 +1,41 @@
+{
+ "board": "aa434b54b9c08681997d8775289e1210aa7aa8d6509e01e1621e3b0ddeaa9bfd",
+ "source": "f35b91706e7bccd780212365b52e85a62a2528215e65b449fe05993cf6731c48",
+ "photo": "3088ed242936feb1d9e3cdd8cb809bd57427ec95abbbb5dedebfbdcb58a4a218",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of rowing",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "matches-run-pause": {
+   "verdict": "match",
+   "note": "Picture: \"Paused 0:00\" at its first instant, gold RESUME at the left and plain Finish, and the ghost's control with its choices in one row. Code: the ghost rows on.",
+   "asked": "The page matches PadRunPause by its ids \"paused-clock\", \"resume-is-gold\", \"ghost-waits\" and \"change-the-ghost\"."
+  },
+  "heart-stays": {
+   "verdict": "match",
+   "note": "Picture: the heart, 158 and the five bars are where PadRow has them, at full brightness.",
+   "asked": "When there is a reading, the heart, 158 and the five zone bars stay where they were before the pause, at full brightness."
+  },
+  "boat-at-rest": {
+   "verdict": "match",
+   "note": "Picture: dusk, and you sit upright with the oars at rest. The gap has gone from +10 to +9 m, for the ghost rows on.",
+   "asked": "The river goes to dusk. You sit upright in your boat with the oars at rest, in a drawing made for it. The ghost rows on past you."
+  },
+  "ghost-pace-per-500": {
+   "verdict": "match",
+   "note": "Code: \"2:17 /500 m\", one second a press, and the slide of 0.45 s to 20 m ahead (GhostRaceTests: \"A row is told in metres and for 500 m, and set in whole seconds\").",
+   "asked": "The ghost's pace reads \"2:17 /500 m\". Each press of Slower or Faster changes it by 1 second per 500 m, and while still paused the ghost's boat and badge slide to 20 m in front of you in about half a second."
+  },
+  "kept-or-put-back": {
+   "verdict": "match",
+   "note": "Code: the ghost you leave is kept until RESUME, and choosing it again puts it back in its own place with that gap; Just ahead joins 20 m in front (GhostRaceTests: theFirstOneComesBackToItsOwnPlace, choosingTheOneInUseTakesTheChangeBack).",
+   "asked": "RESUME keeps the new ghost. Just ahead also joins 20 m in front. Pressing Last time before RESUME slides that ghost to where it has got to by then, with that gap."
+  },
+  "ghost-picture": {
+   "verdict": "match",
+   "note": "Picture: a small pale drawing in a dark rounded square by \"2:17 /500 m\". It is a rower, where the board has a runner.",
+   "asked": "Between Slower and Faster, beside the ghost's figure, is the board's small drawn picture of the ghost, pale blue-grey in a dark rounded square about 42 across."
+  }
+ }
+}

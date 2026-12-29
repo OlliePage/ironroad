@@ -25,6 +25,9 @@ public struct TrainKnownExercise: Sendable {
 
 public protocol TrainExerciseStore: Sendable {
     func exercises(historyEnabled: Bool, for user: UserID) async throws -> [TrainKnownExercise]
+    /// Whether this one of the shared list's is among those a player may see: not
+    /// one that somebody else made up in Hevy.
+    func mayShow(_ templateID: String, to user: UserID) async throws -> Bool
 }
 
 extension TrainExerciseListing {

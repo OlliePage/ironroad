@@ -91,6 +91,7 @@ struct OperatorSummaryTests {
             mixing: wired("mixing", set.mixing), mixingEnabled: true,
             drinking: wired("drinking", set.drinking),
             lamps: wired("lamps", set.lamps),
+            whetstones: wired("whetstones", set.whetstones),
             journey: wired("journey", set.journey),
             shop: wired("shop", set.shop),
             randomEvents: wired("randomEvents", set.randomEvents),
@@ -106,8 +107,29 @@ struct OperatorSummaryTests {
                 ownExercises: wired("ownExercises", set.ownExercises), now: { instant })),
             activityTracks: wired("activityTracks", set.activityTracks),
             workoutSources: wired("workoutSources", set.workoutSources),
+            hevyConnections: hevyConnections(set),
+            playerData: wired("playerData", set.playerData),
+            friends: wired("friends", set.friends),
             now: { instant })
         return (router, writeStores)
+    }
+
+    /// Not one of the write stores: a server that takes nobody's Hevy key is
+    /// whole without it. Here only so that its routes have something behind them.
+    private static func hevyConnections(_ set: SQLiteStoreSet) -> HevyConnections? {
+        HevyKeyVault(secret: Data(0..<32)).map { vault in
+            HevyConnections(
+                store: set.hevyConnections, vault: vault, ownersKey: "the-owners-own-key",
+                makeCalls: { _ in
+                    HevyCalls(
+                        newestWorkout: { nil }, workout: { throw HevyError.workoutNotFound(id: $0) },
+                        workouts: { page, _ in HevyPage(page: page, pageCount: 0, items: []) },
+                        workoutEvents: { _, page, _ in HevyPage(page: page, pageCount: 0, items: []) },
+                        exerciseTemplates: { [] },
+                        routineLibrary: { HevyRoutineLibrary(routines: [], folders: [], fetchedAt: $0) })
+                },
+                makeTemplates: { set.exerciseTemplates(for: $0, refresh: $1) }, now: { instant })
+        }
     }
 
     private static func score(

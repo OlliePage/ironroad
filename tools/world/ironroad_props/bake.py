@@ -29,6 +29,8 @@ class Model:
     uv: np.ndarray        # (F, 3, 2)
     skin: np.ndarray      # (H, W, 3) uint8
     glow: np.ndarray      # (F,) bool
+    #: Where the skin is there at all, for a plant on see-through cards.
+    mask: np.ndarray | None = None      # (H, W) uint8
 
     @property
     def triangles(self) -> int:

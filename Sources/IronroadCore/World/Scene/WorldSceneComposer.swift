@@ -9,14 +9,19 @@ public struct WorldSceneComposer: Sendable {
     public let region: WorldRegion
     let surface: WorldSurface
     let wayside: WorldWayside
+    /// Where everything meets the ground, for what grows round it.
+    private let feet: [WorldGrowth.Foot]
 
-    /// `dwellers` names what lives or grows at a stop, by the stop's id: a
-    /// den's species, a gathering place's table.
-    public init(region: WorldRegion, dwellers: [String: String] = [:]) throws {
+    public init(region: WorldRegion) throws {
         self.region = region
         let composer = try WorldComposer(region: region)
         surface = WorldSurface(region: region, terrain: composer.terrain)
-        wayside = try WorldWayside(composer: composer, surface: surface, dwellers: dwellers)
+        wayside = try WorldWayside(composer: composer, surface: surface)
+        feet = (wayside.roadside + wayside.staged).map {
+            WorldGrowth.Foot(
+                x: $0.position.x, z: $0.position.z,
+                radiusMM: WorldThingSize.rootMM($0.kind, asset: $0.asset, radiusMM: $0.radiusMM, spreadMM: $0.spreadMM))
+        }
     }
 
     /// The scene `sMM` along a leg.
@@ -54,7 +59,7 @@ public struct WorldSceneComposer: Sendable {
     }
 
     /// One tile of the ground. The same for good, wherever it is seen from.
-    public func tile(_ id: WorldGroundTile.ID) -> WorldGroundTile { surface.tile(id) }
+    public func tile(_ id: WorldGroundTile.ID) -> WorldGroundTile { surface.tile(id, standing: feet) }
 
     /// Where the traveller stands `sMM` along a leg: on the drawn ground,
     /// facing down the road. Cheap enough for every frame of a walk.

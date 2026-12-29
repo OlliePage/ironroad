@@ -2,67 +2,62 @@ import IronroadCore
 import SwiftUI
 import UIKit
 
-/// The forge: backdrop, the enemy centre-right on an ember ring, you from
-/// behind bottom-left, your plate and the intent panel over the corners, and
-/// the hit splashes.
+/// The place, with the traveller near and to the left and the opponent further
+/// away to the upper right, as in `design/style/fight.png`. Where they are and
+/// what they are doing is `FightPassage`'s to say; this only draws it.
 struct FightStageView: View {
-    let session: FightSession
+    let species: Species
+    let reel: FightReel
+    /// Nothing is moving, so nothing need be drawn again. The traveller breathes
+    /// by a clock of their own.
+    let isStill: Bool
 
     var body: some View {
         GeometryReader { proxy in
-            let size = proxy.size
             ZStack {
-                ground(size).id(session.state.events.count)
-                // Between the two, and never made afresh for a turn.
-                FightTraveller(rim: session.species.rim)
-                    .frame(width: size.width * 0.56, height: size.height * 0.66)
-                    .position(x: size.width * 0.30, y: size.height * 0.54)
-                overlay(size).id(session.state.events.count)
+                backdrop
+                TimelineView(.animation(paused: isStill)) { context in
+                    figures(isStill ? reel.passage.moment(at: reel.passage.seconds) : reel.moment(at: context.date), proxy.size)
+                }
             }
-            .animation(.easeOut(duration: 0.25), value: session.state.events.count)
         }
         .clipped()
         .containerIdentifier("phone.fight.stage")
     }
 
-    /// The place, and the enemy in it.
-    private func ground(_ size: CGSize) -> some View {
-        ZStack {
-            backdrop
+    /// Both of them and the numbers that come off them. The camera's knocks and
+    /// its closing in move all of this together, and the place behind stays put.
+    private func figures(_ moment: FightMoment, _ size: CGSize) -> some View {
+        let opponent = point(FightMarks.feet(of: .enemy, forward: moment.opponent.forward), size)
+        let traveller = point(FightMarks.feet(of: .character, forward: moment.traveller.forward), size)
+        let box = point(FightMarks.opponentBox, size)
+        return ZStack {
             Ellipse()
-                .fill(IronroadStyle.lagging.opacity(0.28))
+                .fill(IronroadStyle.lagging.opacity(0.28 * moment.opponent.opacity))
                 .frame(width: size.width * 0.42, height: size.height * 0.10)
                 .blur(radius: 6)
-                .position(x: size.width * 0.66, y: size.height * 0.62)
+                .position(opponent)
             enemyFigure
-                .frame(width: size.width * 0.34, height: size.height * 0.56)
-                .position(x: size.width * 0.66, y: size.height * 0.40)
+                .frame(width: box.x, height: box.y, alignment: .bottom)
+                .scaleEffect(moment.opponent.scale, anchor: .bottom)
+                .rotationEffect(.degrees(moment.opponent.lean), anchor: .bottom)
+                .opacity(moment.opponent.opacity)
+                .position(x: opponent.x, y: opponent.y - box.y / 2 - size.height * moment.opponent.lift)
+            FightTraveller(rim: species.rim, reel: reel, standing: size.height * FightMarks.travellerHeight)
+                .position(x: traveller.x, y: traveller.y)
+            ForEach(moment.splashes, id: \.at) { splash in
+                let place = point(FightMarks.splash(over: splash.over), size)
+                FightSplash(text: splash.text, tint: splash.tone.tint)
+                    .opacity(splash.opacity(at: moment.seconds))
+                    .position(x: place.x, y: place.y - size.height * splash.rise(at: moment.seconds))
+            }
         }
+        .scaleEffect(moment.closeness, anchor: UnitPoint(x: FightMarks.between.x, y: FightMarks.between.y))
+        .offset(x: size.width * moment.nudge.x, y: size.height * moment.nudge.y)
     }
 
-    /// What is said over them.
-    private func overlay(_ size: CGSize) -> some View {
-        ZStack {
-            // Splashes are siblings positioned in stage coordinates, not
-            // overlays on the figures, so they sit above each head.
-            if let splash = enemySplash {
-                FightSplash(text: splash.text, tint: splash.tint)
-                    .position(x: size.width * 0.66, y: size.height * 0.12)
-            }
-            if let splash = characterSplash {
-                FightSplash(text: splash.text, tint: splash.tint)
-                    .position(x: size.width * 0.30, y: size.height * 0.22)
-            }
-            VStack {
-                Spacer()
-                HStack(alignment: .bottom) {
-                    FightYourPlate(session: session)
-                    Spacer()
-                    FightIntentPanel(panel: session.intentPanel)
-                }
-                .padding(8)
-            }
-        }
+    private func point(_ part: SIMD2<Double>, _ size: CGSize) -> CGPoint {
+        CGPoint(x: size.width * part.x, y: size.height * part.y)
     }
 
     private var backdrop: some View {
@@ -74,57 +69,23 @@ struct FightStageView: View {
 
     @ViewBuilder
     private var enemyFigure: some View {
-        let art = session.species.art
-        let pose = FightSession.StagePose.placeholder(for: session.enemyPose)
-        Group {
-            if UIImage(named: art) != nil {
-                Image(art).resizable().scaledToFit()
-            } else {
-                PixelIcon(rows: FightPixelArt.enemySilhouette)
-                    .foregroundStyle(IronroadStyle.subdued)
-            }
+        if UIImage(named: species.art) != nil {
+            Image(species.art).resizable().scaledToFit()
+        } else {
+            PixelIcon(rows: FightPixelArt.enemySilhouette)
+                .foregroundStyle(IronroadStyle.subdued)
         }
-        // Reduce Motion keeps the pose and drops only the stage's animation.
-        .scaleEffect(pose.scale, anchor: .bottom)
-        .rotationEffect(.degrees(pose.leanDegrees), anchor: .bottom)
-        .opacity(pose.opacity)
     }
+}
 
-    private struct Splash: Equatable {
-        let text: String
-        let tint: Color
-    }
-
-    private var enemySplash: Splash? {
-        for event in session.latestEvents.reversed() {
-            if case .attacked(actor: .character, _, let hit, let damage, let critical, let effectiveness) = event {
-                guard hit else { return Splash(text: "MISS", tint: IronroadStyle.muted) }
-                var text = "\(damage)"
-                if critical { text += " CRIT" }
-                switch effectiveness {
-                case .superEffective?: text += "\nSUPER EFFECTIVE"
-                case .notVeryEffective?: text += "\nNOT VERY EFFECTIVE"
-                default: break
-                }
-                return Splash(text: text, tint: critical ? IronroadStyle.levelUp : IronroadStyle.decayText)
-            }
+extension FightSplashWords.Tone {
+    fileprivate var tint: Color {
+        switch self {
+        case .miss: IronroadStyle.muted
+        case .hurt: IronroadStyle.decayText
+        case .critical: IronroadStyle.levelUp
+        case .guarded: IronroadStyle.fightGuard
         }
-        return nil
-    }
-
-    private var characterSplash: Splash? {
-        var absorbed: Int?
-        for event in session.latestEvents.reversed() {
-            if case .blocked(let points) = event { absorbed = points }
-            if case .attacked(actor: .enemy, _, let hit, let damage, _, _) = event {
-                guard hit else { return Splash(text: "MISS", tint: IronroadStyle.muted) }
-                if let absorbed {
-                    return Splash(text: "BLOCKED \(absorbed)" + (damage > 0 ? "\n\(damage)" : ""), tint: IronroadStyle.fightGuard)
-                }
-                return Splash(text: "\(damage)", tint: IronroadStyle.decayText)
-            }
-        }
-        return nil
     }
 }
 
@@ -143,7 +104,7 @@ struct FightSplash: View {
 }
 
 #Preview("Stage") {
-    FightStageView(session: .preview())
-        .frame(width: 348, height: 240)
+    FightStageView(species: FightSession.preview().species, reel: FightReel(opening: .preview(), at: .now), isStill: false)
+        .frame(width: 348, height: 210)
         .background(IronroadStyle.background)
 }

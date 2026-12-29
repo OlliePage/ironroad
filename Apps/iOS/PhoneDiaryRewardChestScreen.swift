@@ -229,9 +229,8 @@ struct PhoneDiaryRewardChestScreen: View {
     }
 
     /// The reveal's own art for a lamp, its picture enlarged so the drawn
-    /// lamp fills the frame; the celebration's pixel hood for the Mountain Hood,
-    /// which has no inventory art yet; otherwise the inventory's art, trimmed
-    /// to the item as an inventory slot trims it.
+    /// lamp fills the frame; otherwise the inventory's art, trimmed to the
+    /// item as an inventory slot trims it.
     @ViewBuilder
     private func rewardArt(_ item: DiaryRewardItemPayload, layout: Layout) -> some View {
         if let grade = Layout.lampGrade(item.itemID) {
@@ -239,8 +238,6 @@ struct PhoneDiaryRewardChestScreen: View {
             Image(RandomEventArtwork().lamp(for: grade)).resizable()
                 .frame(width: picture.side, height: picture.side)
                 .offset(picture.offset)
-        } else if item.itemID == "summit_hood" {
-            PixelSpriteView(sprite: .hood, scale: layout.hoodPixel)
         } else {
             ItemArtwork(itemID: ItemID(rawValue: item.itemID), fit: .slot)
         }
@@ -377,7 +374,6 @@ extension PhoneDiaryRewardChestScreen {
         private static let fullRewardWidth: CGFloat = 140
         private static let fullGap: CGFloat = 20
         private static let fullLidGap: CGFloat = 10
-        private static let fullPixel: CGFloat = 7
 
         let width: CGFloat
         let height: CGFloat
@@ -403,17 +399,10 @@ extension PhoneDiaryRewardChestScreen {
             return min(Self.fullRewardWidth * scale, (width - Self.fullGap * scale * (columns - 1)) / columns)
         }
 
-        /// The Mountain Hood's pixel size, kept whole so its squares stay crisp.
-        var hoodPixel: CGFloat { max(1, (Self.fullPixel * rewardWidth / Self.fullRewardWidth).rounded(.down)) }
-
         func rewardSize(_ itemID: String) -> CGSize {
             if let grade = Self.lampGrade(itemID) {
                 let drawn = Self.drawnLamp(grade)
                 return CGSize(width: rewardWidth, height: rewardWidth * drawn.height / drawn.width)
-            }
-            if itemID == "summit_hood" {
-                return CGSize(width: CGFloat(PixelSprite.hood.width) * hoodPixel,
-                              height: CGFloat(PixelSprite.hood.height) * hoodPixel)
             }
             return CGSize(width: rewardWidth * 0.9, height: rewardWidth * 0.9)
         }

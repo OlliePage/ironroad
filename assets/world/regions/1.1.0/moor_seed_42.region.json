@@ -1,0 +1,683 @@
+{
+  "biome_bands": [
+    {
+      "biome": "shingle_coast",
+      "from_depth": 0,
+      "to_depth": 4
+    },
+    {
+      "biome": "lowland_moor",
+      "from_depth": 4,
+      "to_depth": 12
+    }
+  ],
+  "boss": {
+    "id": "anvil",
+    "node": "the_anvil"
+  },
+  "content_size": {
+    "height": 1750,
+    "width": 1024
+  },
+  "contract": "1.1.0",
+  "generator": "1.1.0",
+  "id": "region_000000000000002a",
+  "legs": [
+    {
+      "arc_mm": 96636,
+      "control_mm": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          2178,
+          -3068,
+          31944
+        ],
+        [
+          5028,
+          -6137,
+          63864
+        ],
+        [
+          3350,
+          -9205,
+          95942
+        ]
+      ],
+      "cost_mp": 8,
+      "from": "wrack_strand",
+      "id": "wrack_strand_gull_lair",
+      "kind": "road",
+      "length_m": 96,
+      "to": "gull_lair"
+    },
+    {
+      "arc_mm": 132646,
+      "control_mm": [
+        [
+          3350,
+          -9205,
+          95942
+        ],
+        [
+          23122,
+          -12003,
+          135349
+        ],
+        [
+          36387,
+          -14800,
+          177519
+        ],
+        [
+          54927,
+          -17598,
+          217449
+        ]
+      ],
+      "cost_mp": 11,
+      "from": "gull_lair",
+      "id": "gull_lair_salt_hoard",
+      "kind": "road",
+      "length_m": 132,
+      "to": "salt_hoard"
+    },
+    {
+      "arc_mm": 180596,
+      "control_mm": [
+        [
+          54927,
+          -17598,
+          217449
+        ],
+        [
+          58432,
+          -21948,
+          277372
+        ],
+        [
+          62418,
+          -26299,
+          337252
+        ],
+        [
+          70615,
+          -30649,
+          396764
+        ]
+      ],
+      "cost_mp": 15,
+      "from": "salt_hoard",
+      "id": "salt_hoard_cold_hearth",
+      "kind": "road",
+      "length_m": 180,
+      "to": "cold_hearth"
+    },
+    {
+      "arc_mm": 96584,
+      "control_mm": [
+        [
+          70615,
+          -30649,
+          396764
+        ],
+        [
+          63864,
+          -32798,
+          428094
+        ],
+        [
+          62489,
+          -34947,
+          460275
+        ],
+        [
+          55596,
+          -37096,
+          491582
+        ]
+      ],
+      "cost_mp": 8,
+      "from": "cold_hearth",
+      "id": "cold_hearth_long_hoard",
+      "kind": "road",
+      "length_m": 96,
+      "to": "long_hoard"
+    },
+    {
+      "arc_mm": 132452,
+      "control_mm": [
+        [
+          55596,
+          -37096,
+          491582
+        ],
+        [
+          66704,
+          -37084,
+          534246
+        ],
+        [
+          70463,
+          -37072,
+          578339
+        ],
+        [
+          80783,
+          -37060,
+          621157
+        ]
+      ],
+      "cost_mp": 11,
+      "from": "long_hoard",
+      "id": "long_hoard_peat_warren",
+      "kind": "road",
+      "length_m": 132,
+      "to": "peat_warren"
+    },
+    {
+      "arc_mm": 144520,
+      "control_mm": [
+        [
+          80783,
+          -37060,
+          621157
+        ],
+        [
+          83756,
+          -35863,
+          669157
+        ],
+        [
+          78656,
+          -34665,
+          717157
+        ],
+        [
+          80783,
+          -33468,
+          765157
+        ]
+      ],
+      "cost_mp": 12,
+      "from": "peat_warren",
+      "id": "peat_warren_long_hoard_2",
+      "kind": "road",
+      "length_m": 144,
+      "to": "long_hoard_2"
+    },
+    {
+      "arc_mm": 156657,
+      "control_mm": [
+        [
+          80783,
+          -33468,
+          765157
+        ],
+        [
+          57961,
+          -37621,
+          811961
+        ],
+        [
+          40060,
+          -41774,
+          860853
+        ],
+        [
+          19828,
+          -45927,
+          908756
+        ]
+      ],
+      "cost_mp": 13,
+      "from": "long_hoard_2",
+      "id": "long_hoard_2_sedge_cart",
+      "kind": "road",
+      "length_m": 156,
+      "to": "sedge_cart"
+    },
+    {
+      "arc_mm": 180022,
+      "control_mm": [
+        [
+          19828,
+          -45927,
+          908756
+        ],
+        [
+          6753,
+          -46680,
+          967316
+        ],
+        [
+          -7057,
+          -47434,
+          1025706
+        ],
+        [
+          -20664,
+          -48187,
+          1084143
+        ]
+      ],
+      "cost_mp": 15,
+      "from": "sedge_cart",
+      "id": "sedge_cart_moor_hearth",
+      "kind": "road",
+      "length_m": 180,
+      "to": "moor_hearth"
+    },
+    {
+      "arc_mm": 144333,
+      "control_mm": [
+        [
+          -20664,
+          -48187,
+          1084143
+        ],
+        [
+          -49361,
+          -50920,
+          1122685
+        ],
+        [
+          -76075,
+          -53654,
+          1162565
+        ],
+        [
+          -101189,
+          -56387,
+          1203524
+        ]
+      ],
+      "cost_mp": 12,
+      "from": "moor_hearth",
+      "id": "moor_hearth_peat_sign",
+      "kind": "road",
+      "length_m": 144,
+      "to": "peat_sign"
+    },
+    {
+      "arc_mm": 144798,
+      "control_mm": [
+        [
+          -101189,
+          -56387,
+          1203524
+        ],
+        [
+          -134052,
+          -51702,
+          1238608
+        ],
+        [
+          -163991,
+          -47018,
+          1276146
+        ],
+        [
+          -193751,
+          -42333,
+          1313834
+        ]
+      ],
+      "cost_mp": 12,
+      "from": "peat_sign",
+      "id": "peat_sign_peat_cairn",
+      "kind": "road",
+      "length_m": 144,
+      "to": "peat_cairn"
+    },
+    {
+      "arc_mm": 96398,
+      "control_mm": [
+        [
+          -193751,
+          -42333,
+          1313834
+        ],
+        [
+          -205260,
+          -39719,
+          1343738
+        ],
+        [
+          -219308,
+          -37106,
+          1372512
+        ],
+        [
+          -232799,
+          -34492,
+          1401534
+        ]
+      ],
+      "cost_mp": 8,
+      "from": "peat_cairn",
+      "id": "peat_cairn_moor_herb_patch",
+      "kind": "road",
+      "length_m": 96,
+      "to": "moor_herb_patch"
+    },
+    {
+      "arc_mm": 120157,
+      "control_mm": [
+        [
+          -232799,
+          -34492,
+          1401534
+        ],
+        [
+          -236187,
+          -35761,
+          1441411
+        ],
+        [
+          -236014,
+          -37030,
+          1481476
+        ],
+        [
+          -239080,
+          -38299,
+          1521370
+        ]
+      ],
+      "cost_mp": 10,
+      "from": "moor_herb_patch",
+      "id": "moor_herb_patch_the_anvil",
+      "kind": "road",
+      "length_m": 120,
+      "to": "the_anvil"
+    }
+  ],
+  "levels": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "music": {
+    "air": 150,
+    "drone": 150,
+    "tempo": 150,
+    "weight": 150
+  },
+  "name": "The Wrack",
+  "nodes": [
+    {
+      "depth": 0,
+      "id": "wrack_strand",
+      "kind": "waypoint",
+      "lane": 0,
+      "name": "Wrack Strand",
+      "position": {
+        "x": 545,
+        "y": 1655
+      },
+      "road": {
+        "x_mm": 0,
+        "y_mm": 0,
+        "z_mm": 0
+      }
+    },
+    {
+      "depth": 1,
+      "id": "gull_lair",
+      "kind": "den",
+      "lane": 0,
+      "name": "Gull Lair",
+      "position": {
+        "x": 544,
+        "y": 1525
+      },
+      "road": {
+        "x_mm": 3350,
+        "y_mm": -9205,
+        "z_mm": 95942
+      },
+      "species": "moor_bandit"
+    },
+    {
+      "depth": 2,
+      "id": "salt_hoard",
+      "kind": "treasure",
+      "lane": 0,
+      "name": "Salt Hoard",
+      "position": {
+        "x": 473,
+        "y": 1395
+      },
+      "road": {
+        "x_mm": 54927,
+        "y_mm": -17598,
+        "z_mm": 217449
+      }
+    },
+    {
+      "depth": 3,
+      "id": "cold_hearth",
+      "kind": "campfire",
+      "lane": 0,
+      "name": "Cold Hearth",
+      "position": {
+        "x": 543,
+        "y": 1265
+      },
+      "road": {
+        "x_mm": 70615,
+        "y_mm": -30649,
+        "z_mm": 396764
+      }
+    },
+    {
+      "depth": 4,
+      "id": "long_hoard",
+      "kind": "treasure",
+      "lane": 0,
+      "name": "Long Hoard",
+      "position": {
+        "x": 487,
+        "y": 1135
+      },
+      "road": {
+        "x_mm": 55596,
+        "y_mm": -37096,
+        "z_mm": 491582
+      }
+    },
+    {
+      "depth": 5,
+      "gather_table": "warren",
+      "id": "peat_warren",
+      "kind": "gather",
+      "lane": 0,
+      "name": "Peat Warren",
+      "position": {
+        "x": 483,
+        "y": 1005
+      },
+      "road": {
+        "x_mm": 80783,
+        "y_mm": -37060,
+        "z_mm": 621157
+      }
+    },
+    {
+      "depth": 6,
+      "id": "long_hoard_2",
+      "kind": "treasure",
+      "lane": 0,
+      "name": "Long Hoard",
+      "position": {
+        "x": 520,
+        "y": 875
+      },
+      "road": {
+        "x_mm": 80783,
+        "y_mm": -33468,
+        "z_mm": 765157
+      }
+    },
+    {
+      "depth": 7,
+      "id": "sedge_cart",
+      "kind": "merchant",
+      "lane": 0,
+      "name": "Sedge Cart",
+      "position": {
+        "x": 490,
+        "y": 745
+      },
+      "road": {
+        "x_mm": 19828,
+        "y_mm": -45927,
+        "z_mm": 908756
+      }
+    },
+    {
+      "depth": 8,
+      "id": "moor_hearth",
+      "kind": "campfire",
+      "lane": 0,
+      "name": "Moor Hearth",
+      "position": {
+        "x": 483,
+        "y": 615
+      },
+      "road": {
+        "x_mm": -20664,
+        "y_mm": -48187,
+        "z_mm": 1084143
+      }
+    },
+    {
+      "depth": 9,
+      "id": "peat_sign",
+      "kind": "event",
+      "lane": 0,
+      "name": "Peat Sign",
+      "position": {
+        "x": 530,
+        "y": 485
+      },
+      "road": {
+        "x_mm": -101189,
+        "y_mm": -56387,
+        "z_mm": 1203524
+      }
+    },
+    {
+      "depth": 10,
+      "id": "peat_cairn",
+      "kind": "event",
+      "lane": 0,
+      "name": "Peat Cairn",
+      "position": {
+        "x": 543,
+        "y": 355
+      },
+      "road": {
+        "x_mm": -193751,
+        "y_mm": -42333,
+        "z_mm": 1313834
+      }
+    },
+    {
+      "depth": 11,
+      "gather_table": "herb_patch",
+      "id": "moor_herb_patch",
+      "kind": "gather",
+      "lane": 0,
+      "name": "Moor Herb Patch",
+      "position": {
+        "x": 544,
+        "y": 225
+      },
+      "road": {
+        "x_mm": -232799,
+        "y_mm": -34492,
+        "z_mm": 1401534
+      }
+    },
+    {
+      "depth": 12,
+      "id": "the_anvil",
+      "kind": "boss",
+      "lane": 0,
+      "name": "The Anvil",
+      "position": {
+        "x": 541,
+        "y": 95
+      },
+      "road": {
+        "x_mm": -239080,
+        "y_mm": -38299,
+        "z_mm": 1521370
+      }
+    }
+  ],
+  "params": {
+    "affinity_gain": 1000,
+    "boss_camp_gap_min": 3,
+    "camp_first_max": 3,
+    "camp_gap_max": 5,
+    "den_max": 2,
+    "den_min": 1,
+    "forks_max": 0,
+    "gate_ladder": [
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90
+    ],
+    "gate_weights": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      3,
+      1,
+      3,
+      3,
+      3
+    ],
+    "gather_max": 2,
+    "gather_min": 1,
+    "largest_single_spend": 18,
+    "leg_cost_max": 15,
+    "leg_cost_min": 8,
+    "legs_max": 15,
+    "legs_min": 9,
+    "metres_per_mp": 12,
+    "region_index": 0,
+    "reveal_legs": 4,
+    "shortcuts_max": 0
+  },
+  "seed": "000000000000002a"
+}

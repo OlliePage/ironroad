@@ -46,6 +46,6 @@ struct SQLiteWorldTrainingTests {
         let levels = try await IronroadDatabase.inMemory().writer.read { db in
             try readWorldTraining(in: db, for: user, at: now)
         }
-        #expect(levels == Array(repeating: 1, count: 15))
+        #expect(levels.count == 15 && levels.values.allSatisfy { $0 == 1 })
     }
 }

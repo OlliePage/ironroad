@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Bench Press (Smith Machine), Hevy template 0FBF7195
+status: in the app (AD-056)
+prompt: The man, bench and bar of the barbell bench press, one rail of the Smith machine before him and one behind.

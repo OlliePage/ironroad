@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Chest Press (Band), Hevy template EAC7D9C5
+status: in the app (AD-056)
+prompt: The man of the plate front raise, the chest at work, a band to a post behind him in place of the plate.

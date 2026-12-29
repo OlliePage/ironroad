@@ -34,6 +34,15 @@ struct RandomEventPresentationTests {
         #expect(state.selectedSection == .achievements)
     }
 
+    @Test("A visitor who comes while the bare board is open is shown there")
+    func arrivalOnTheOpenBoard() {
+        var state = ChallengesPresentation()
+        state.select(.visitor)
+        state.updateVisitor(42)
+        #expect(state.hasVisitor)
+        #expect(state.showsVisitor)
+    }
+
     @Test("A pending observation cannot reach a reward by continuing or skipping")
     func pendingProofCannotReveal() {
         for stage in RandomEventPresentationStage.allCases {
@@ -132,5 +141,73 @@ extension RandomEventPresentationTests {
         #expect(kept["100"] != nil)
         #expect(kept["101"] == nil)
         #expect(kept["102"] == nil)
+    }
+}
+
+/// The server's record of ended visits, as the board shows it.
+extension RandomEventPresentationTests {
+    @Test func theBoardShowsTheServersRecordAndCountsNothingItself() throws {
+        let page = RandomEventRecordPage(try APIJSONCoding.decode([RandomEventVisitorRecord].self, from: Data("""
+            [{"visitorID": "roadwarden", "met": 2, "failed": 3, "visits": [
+                {"id": 41, "visitorID": "roadwarden", "isMet": false, "templateID": "paced_distance", "conditionText": "Cover 5 km", "reached": 5200,
+                 "reachedMinutes": 31, "lampGrade": 2, "arrivedAt": "2026-12-01T10:00:00Z", "endedAt": "2026-12-15T10:00:00Z",
+                 "params": {"skill": "endurance", "skills": [], "target": 5000, "limitMinutes": 25, "reps": 0}},
+                {"id": 12, "visitorID": "roadwarden", "isMet": false, "templateID": "distance_outing", "conditionText": "Cover 5 km",
+                 "lampGrade": 0, "arrivedAt": "2026-10-01T10:00:00Z", "endedAt": "2026-10-15T10:00:00Z",
+                 "params": {"skill": "endurance", "skills": [], "target": 5000, "limitMinutes": 0, "reps": 0}}]},
+             {"visitorID": "ironbelly", "met": 0, "failed": 1, "visits": [
+                {"id": 30, "visitorID": "ironbelly", "isMet": false, "templateID": "core_hold", "conditionText": "Hold for a minute", "reached": 0,
+                 "lampGrade": 1, "arrivedAt": "2026-11-01T10:00:00Z", "endedAt": "2026-11-15T10:00:00Z",
+                 "params": {"skill": "core", "skills": [], "target": 60, "limitMinutes": 0, "reps": 0}}]}]
+            """.utf8)))
+        #expect(page.tallies.map(\.words) == ["Met 2 of 5", "Met 0 of 1"])
+        #expect(page.tallies.first?.line == "Your record: met 2 of 5")
+        #expect(page.visits.map(\.id) == [41, 30, 12])
+        // Too slow is told in minutes, nothing done is a nought, and what nobody knows has no figure.
+        #expect(page.visits.map(\.reached) == ["31 / 25 minutes", "0 / 60 seconds", nil])
+        #expect(page.visits.allSatisfy { $0.mark == "Failed" })
+        #expect(RandomEventRecordPage([RandomEventVisitorRecord]()).isEmpty)
+    }
+}
+
+/// The Watch's one notice of the visitor who is here.
+extension RandomEventPresentationTests {
+    @Test func theWatchSaysWhoIsHereOrThatARewardWaits() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func visit(_ visitorID: RandomEventVisitorID, progress: Int? = nil, finished: Double? = nil, seen: Bool = false) -> RandomEventPayload {
+            .init(id: 7, visitorID: visitorID, templateID: visitorID == .quarryman ? .effortsOnSkill : .distanceOuting,
+                params: .init(skill: .endurance, target: 5), conditionText: "What they ask", pitch: .atLevel, targetLevel: 20,
+                lampGrade: .standard, cosmeticAlreadyOwned: false, arrivedAt: now.addingTimeInterval(-86_400),
+                departsAt: now.addingTimeInterval(2.5 * 86_400), completedAt: finished.map { now.addingTimeInterval(-$0) },
+                reward: [.init(itemID: "lamp_standard", quantity: 1)], rewardWorkoutID: finished == nil ? nil : "w",
+                progress: progress, seenAt: seen ? now : nil)
+        }
+        func glance(_ active: RandomEventPayload?, _ completed: [RandomEventPayload] = [], departed: [RandomEventPayload] = [],
+                    roadwarden: Bool = true, at instant: Date? = nil) -> RandomEventGlance? {
+            RandomEventGlance(.init(enabled: roadwarden, active: active, completed: completed, departed: departed,
+                                    liftingEnabled: true), at: instant ?? now)
+        }
+        let here = glance(visit(.roadwarden))
+        #expect(here?.name == "The Roadwarden" && here?.words == "What they ask" && here?.status == "Leaves in 3 days")
+        // The iPhone keeps his count, so the Watch claims none.
+        #expect(here?.progress == nil && here?.lamp == "lamp_standard")
+        #expect(glance(visit(.quarryman, progress: 3))?.progress?.label == "3 / 5 efforts")
+        #expect(glance(visit(.roadwarden), roadwarden: false) == nil)
+
+        // One who left unmet: failed, how far it got, and what it cost. Then it is old news.
+        let later = now.addingTimeInterval(3 * 86_400)
+        let failed = glance(nil, departed: [visit(.quarryman, progress: 3)], at: later)
+        #expect(failed?.name == "The Drystone Waller" && failed?.words == "Challenge failed")
+        #expect(failed?.progress?.label == "3 / 5 efforts" && failed?.lamp == nil)
+        #expect(failed?.status == "You lost: \(ItemCatalog.name(of: "lamp_standard"))")
+        #expect(glance(visit(.roadwarden), at: later)?.words == "Challenge failed")
+        #expect(glance(nil, departed: [visit(.quarryman, seen: true)], at: later) == nil)
+        #expect(glance(nil, departed: [visit(.quarryman)], at: now.addingTimeInterval(6 * 86_400)) == nil)
+        #expect(glance(visit(.quarryman, progress: 1), departed: [visit(.quarryman)])?.words == "What they ask")
+        #expect(glance(nil) == nil)
+
+        #expect(glance(nil, [visit(.stoker, finished: 3_600)])?.words == "Your reward awaits.")
+        #expect(glance(nil, [visit(.stoker, finished: 3_600, seen: true)]) == nil)
+        #expect(glance(nil, [visit(.stoker, finished: 4 * 86_400)]) == nil)
     }
 }

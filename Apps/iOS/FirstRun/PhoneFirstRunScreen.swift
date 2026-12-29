@@ -6,6 +6,9 @@ import SwiftUI
 struct FirstRunProgress {
     var lift = FirstRunLift()
     var hasSlept = false
+    /// What the player has typed, or nil until they do.
+    var name: String?
+    var hasMetName = false
     var weight = FirstRunWeight()
     var health = FirstRunHealthChoice(canWrite: true)
     var hevy: FirstRunHevyConnection?
@@ -26,11 +29,11 @@ struct PhoneFirstRunScreen: View {
     /// Which side of the iPad's width the window was last on, as the shell remembers it.
     @State private var style: ShellLayout.Style?
 
-    init(startingAt step: FirstRunStep = .gate, isTourOnly: Bool = false, progress: FirstRunProgress = .init(),
+    init(startingAt step: FirstRunStep = .gate, isTourOnly: Bool = false, isReturning: Bool = false, progress: FirstRunProgress = .init(),
          services: FirstRunServices, onFinish: @escaping (FirstRunEnding, String?) -> Void) {
         self.services = services
         self.onFinish = onFinish
-        _flow = State(initialValue: FirstRunFlow(startingAt: step, isTourOnly: isTourOnly))
+        _flow = State(initialValue: FirstRunFlow(startingAt: step, isTourOnly: isTourOnly, isReturning: isReturning))
         _words = State(initialValue: services.waitingWords() ?? [])
         _progress = State(initialValue: progress)
     }
@@ -76,9 +79,15 @@ struct PhoneFirstRunScreen: View {
         case .levelUp: FirstRunLiftPage(lift: $progress.lift, next: next)
         case .loot: FirstRunLootPage(next: next)
         case .rest: FirstRunRestPage(hasSlept: $progress.hasSlept, next: next)
-        case .signIn: FirstRunSignInPage(privacyPolicy: services.privacyPolicy, signIn: signIn, useCode: { flow.leaveForConnection() })
+        case .signIn: FirstRunSignInPage(signIn: signIn, useCode: { flow.leaveForConnection() })
         case .waiting: FirstRunWaitingPage(words: words, signIn: signIn, useCode: { flow.leaveForConnection() })
-        case .weight: FirstRunWeightPage(weight: $progress.weight, save: services.saveWeight, next: next)
+        case .name:
+            FirstRunNamePage(typed: $progress.name, suggested: services.suggestedName(), save: services.saveName) {
+                progress.hasMetName = true
+                next()
+            }
+        case .weight:
+            FirstRunWeightPage(weight: $progress.weight, isFirst: !progress.hasMetName, save: services.saveWeight, next: next)
         case .hevy:
             FirstRunHevyPage(connection: progress.hevy, connect: connectHevy,
                 refused: { flow.refuseHevyKey() }, noPro: { flow.lacksHevyPro() }, next: next)

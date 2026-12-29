@@ -16,10 +16,13 @@ extension EnvironmentValues {
 }
 
 /// The player's own traveller in a fight: the one from the road, drawn as an
-/// illustrated card (decision 37).
+/// illustrated card (decision 37). Its middle is the ground between their feet.
 struct FightTraveller: View {
     /// The enemy's own colour.
     let rim: SIMD3<Float>
+    let reel: FightReel
+    /// How high somebody of 1.8 metres is to be drawn.
+    let standing: CGFloat
 
     @Environment(\.travellerLooks) private var looks
     @State private var stage = FightTravellerStage()
@@ -38,13 +41,18 @@ struct FightTraveller: View {
             }
         }
         .opacity(stage.isReady ? 1 : 0)
+        // Room for a weapon held overhead, and for a body lying at full length.
+        .frame(width: standing * 2.06, height: standing * FightTravellerStage.pictureHeight / 1.8)
+        .offset(y: -standing * FightTravellerStage.feetBelowMiddle / 1.8)
         .background {
             if !stage.isReady {
                 Image("WorldMapAvatar").resizable().interpolation(.none).scaledToFit()
-                    .padding(.vertical, 16)
+                    .frame(height: standing)
+                    .offset(y: -standing / 2)
             }
         }
         .allowsHitTesting(false)
+        .onChange(of: reel.number, initial: true) { stage.reel = reel }
         .task(id: Subject(looks: looks, rim: rim)) {
             if let looks { await stage.show(looks, rim: rim) }
         }
@@ -60,10 +68,17 @@ struct FightTraveller: View {
 @MainActor
 @Observable
 final class FightTravellerStage {
+    /// In metres, as the camera has it.
+    static let pictureHeight = 3.428
+    static let feetBelowMiddle = 0.926
+
+    /// What is happening to them. Without one they stand on guard.
+    @ObservationIgnored var reel: FightReel?
     private(set) var isReady = false
     @ObservationIgnored let root = Entity()
     @ObservationIgnored var frames: EventSubscription?
     @ObservationIgnored private(set) var figure: TravellerFigure?
+    @ObservationIgnored private var build: TravellerBuild?
     @ObservationIgnored private var seconds = 0.0
 
     init() {
@@ -74,7 +89,7 @@ final class FightTravellerStage {
         lens.near = 0.05
         lens.far = 20
         // Half the height of the picture, in metres.
-        lens.scale = 1.05
+        lens.scale = Float(Self.pictureHeight / 2)
         lens.scaleDirection = .vertical
         camera.components.set(lens)
         camera.look(at: SIMD3(0, 0.95, 0), from: SIMD3(-2.2, 2.0, -4), relativeTo: nil)
@@ -94,17 +109,26 @@ final class FightTravellerStage {
             guard let figure else { return }
             figure.treatment = .fight(rim: rim)
             let equipped = looks.equipped.compactMap { ItemCatalog.item($0) }
-            try await figure.wear(figure.wardrobe.dress(channels: looks.channels, equipped: equipped))
-            try figure.stayOnGuard(at: seconds)
+            let dress = figure.wardrobe.dress(channels: looks.channels, equipped: equipped)
+            try await figure.wear(dress)
+            build = dress.build
+            // Weapon in hand, and the pack put by.
+            figure.show(["weapon", "shield"])
+            try hold(figure, at: .now)
             isReady = true
         } catch {}
     }
 
-    func tick(_ passed: Double) {
-        guard isReady else { return }
+    func tick(_ passed: Double, at now: Date = .now) {
+        guard isReady, let figure else { return }
         // A clock that stops while nobody is looking, and starts where it stopped.
         seconds += min(passed, 0.1)
-        try? figure?.stayOnGuard(at: seconds)
+        try? hold(figure, at: now)
+    }
+
+    private func hold(_ figure: TravellerFigure, at now: Date) throws {
+        guard let reel, let build else { return try figure.stayOnGuard(at: seconds) }
+        figure.hold(try figure.wardrobe.rig.fighting(reel.moment(at: now), at: seconds, build: build))
     }
 }
 

@@ -8,12 +8,64 @@
     "beforeCaptures": "design/reviews/2026-10-03-app-audit/before/",
     "tracedOn": "master 9a893a0a"
   },
+  "checked": {
+    "date": "2026-12-28",
+    "source": "62dd75e7b",
+    "how": "Every finding read against the code on claude/pl-train-next and the release records. Nothing was compiled or run for it, and no new picture was taken: the after pictures are the earlier ones.",
+    "newestBuildWithPlayers": 3640
+  },
   "statuses": {
     "open": "Not yet fixed.",
-    "closed": "Fixed at the root; needs guard (a test that fails if it returns) and after (a capture path showing it gone).",
+    "closed": "Fixed at the root; needs guard (a test that fails if it returns), after (a capture path showing it gone), commit (what fixed it) and build (the first TestFlight build known to carry that commit).",
     "not-a-fault": "Checked in code and working as designed; the reason is recorded.",
     "decided": "Ollie has ruled on it; the ruling is recorded.",
     "unproven": "Seen once; must be reproduced before it is fixed or dismissed."
+  },
+  "builds": {
+    "3568": {
+      "source": "7679d2abb",
+      "record": "merge of #285, 4 October"
+    },
+    "3569": {
+      "source": "25b39dc0e",
+      "record": "merge of #297, 4 October"
+    },
+    "3574": {
+      "source": "dee1d3a8",
+      "record": "4 October"
+    },
+    "3575": {
+      "source": "607eb73fb",
+      "record": "carries the merge of #317, 5 October"
+    },
+    "3576": {
+      "source": "faaaaa00b",
+      "record": "carries the merge of #318, 5 October"
+    },
+    "3582": {
+      "source": "7a5b45384",
+      "record": "carries the merge of #332; docs/operations/2026-10-10-calculation-receipts-release.md"
+    },
+    "3596": {
+      "source": "2dd9428d",
+      "record": "merge of #384, 12 October"
+    },
+    "3604": {
+      "source": "0f598303b",
+      "record": "carries the merge of #323, 14 October"
+    },
+    "3606": {
+      "source": "4c040638f",
+      "record": "merge of #423, 1 November. Build 3605, 16 October, may carry the same mends, but no record names its source"
+    },
+    "3607": {
+      "source": "a44e2e9af",
+      "record": "23 December, with Server v38"
+    },
+    "3608": {
+      "source": "c098bfca4",
+      "record": "merge of #428, 23 December, with Server v39"
+    }
   },
   "roots": {
     "R1": "No shared text or icon styles: screens choose fonts and SF Symbols themselves, and a second pixel family was added without a single-face rule.",
@@ -41,6 +93,8 @@
       "status": "closed",
       "guard": "Tests/iOSUITests/IronroadJourneyTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC9/home-unconnected.jpg",
+      "commit": "a141b1f81",
+      "build": 3576,
       "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows a new install open on Home, which says that it is not connected and has one CONNECT button. Test: testAPlayersLaunchOpensHomeWithOneConnectButtonAndTheMapLocked. 28 Dec: that screen test was deleted; testFirstSignInAndSetUp guards it now."
     },
     {
@@ -56,6 +110,8 @@
       "status": "closed",
       "guard": "Tests/IronroadAppOrchestrationTests/ShellChromeTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC5/00-first-launch-gate.jpg",
+      "commit": "506eca882",
+      "build": 3606,
       "note": "22 Dec closeout: the picture, from 15 Oct, shows one NOT CONNECTED pill and no dashes. The test unconnected fails if any destination shows readings before there is a connection."
     },
     {
@@ -71,6 +127,8 @@
       "status": "closed",
       "guard": "Tests/IronroadCoreTests/HomeHeadlineTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC1/watch-home-island.png",
+      "commit": "e9a8f734f",
+      "build": 3568,
       "note": "22 Dec closeout: the picture, from 5 Oct, shows Watch Home leading with Power level, as the phone does in after/PC7/13-home.jpg. The Watch adds the total beneath it; the phone does not. The test homeScreensUseTheSharedModel fails if either Home stops reading the shared headline."
     },
     {
@@ -86,6 +144,8 @@
       "status": "closed",
       "guard": "Tests/iOSUITests/IronroadJourneyTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC9/home-unconnected.jpg",
+      "commit": "a141b1f81",
+      "build": 3576,
       "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the connect card at the top of Home while nothing is connected. Test: testAPlayersLaunchOpensHomeWithOneConnectButtonAndTheMapLocked. 28 Dec: that screen test was deleted; testFirstSignInAndSetUp guards it now."
     },
     {
@@ -101,6 +161,8 @@
       "status": "closed",
       "guard": "AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC7/13-home.jpg",
+      "commit": "49b03416a",
+      "build": 3576,
       "note": "22 Dec closeout: the picture, from 15 Oct, shows NEXT WORKOUT · FULL XP at 0 Energy, while the server pays full XP. Test: testEnergyCardRendersShortTitleAndPublishedNeutralForecast."
     },
     {
@@ -116,6 +178,8 @@
       "status": "closed",
       "guard": "Tests/IronroadCoreTests/AuditRepairScanTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC5/13-home-pill-top.jpg",
+      "commit": "506eca882",
+      "build": 3606,
       "note": "22 Dec closeout: the picture, from 15 Oct, shows the last line fading out at the panel's bottom edge. The pill is at the top here because in after/PC5/13-home.jpg it covers that edge. The test panelFadesThePage fails if the panel loses its fade."
     },
     {
@@ -130,7 +194,9 @@
       "owner": "sh-audit-punchcards",
       "status": "closed",
       "guard": "Tests/IronroadCoreTests/PlayerTypographyScanTests.swift",
-      "after": "design/reviews/2026-10-03-app-audit/after/PC1/13-home.png"
+      "after": "design/reviews/2026-10-03-app-audit/after/PC1/13-home.png",
+      "commit": "6b9b3a18d",
+      "build": 3575
     },
     {
       "id": "F08",
@@ -145,6 +211,8 @@
       "status": "closed",
       "guard": "Tests/iOSUITests/IronroadJourneyTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC9/settings-connection.jpg",
+      "commit": "1e52c14b2",
+      "build": 3606,
       "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows Connection without a world switch or a server address. Test: testConnectionStartsWithStatusAndFoldedDeveloperSettings. 28 Dec: that screen test was deleted; testFirstSignInAndSetUp guards it now."
     },
     {
@@ -160,6 +228,8 @@
       "status": "closed",
       "guard": "Tests/iOSUITests/IronroadJourneyTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC9/settings-connection.jpg",
+      "commit": "1e52c14b2",
+      "build": 3606,
       "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows one setup code field at the top, with the three keys folded away under Developer. Test: testConnectionStartsWithStatusAndFoldedDeveloperSettings. 28 Dec: that screen test was deleted; testFirstSignInAndSetUp guards it now."
     },
     {
@@ -175,6 +245,8 @@
       "status": "closed",
       "guard": "Tests/iOSUITests/IronroadJourneyTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC5/05-settings-connection-keyboard.jpg",
+      "commit": "506eca882",
+      "build": 3606,
       "note": "22 Dec closeout: the picture, from 15 Oct, shows the page still full of rows above the keyboard, with the server address being typed in view. testKeyboardLeavesRailsAndPanelFixedAndFocusedFieldVisible fails if the keyboard moves the panel or a tab, or hides the field. 28 Dec: that screen test was deleted; testFirstSignInAndSetUp guards it now."
     },
     {
@@ -190,6 +262,8 @@
       "status": "closed",
       "guard": "Tests/IronroadCoreTests/AccessKeyFieldScanTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC9/developer-key-field.jpg",
+      "commit": "1e52c14b2",
+      "build": 3606,
       "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the key fields with the keyboard open, and no password offer over it. Test: testDeveloperKeyFieldDoesNotOfferAStrongPassword. 28 Dec: that screen test was deleted; the scan of every key field guards it now."
     },
     {
@@ -205,6 +279,8 @@
       "status": "closed",
       "guard": "AppsTests/iOS/PhoneOutcomeInboxTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC9/twenty-results-wait.jpg",
+      "commit": "1e52c14b2",
+      "build": 3606,
       "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the page still open after connecting, with one banner for the twenty results. Test: testConnectionWithTwentyResultsWaitsForThePlayer. 28 Dec: that screen test was deleted; connectionBacklogWaitsForThePlayer guards it now."
     },
     {
@@ -218,9 +294,11 @@
       "card": "PC8",
       "owner": "sh-audit-punchcards",
       "status": "closed",
-      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows one card for eight skills, each with its own icon. Test: inboxTilesShowTheirOwnSkill.",
       "guard": "Tests/IronroadCoreTests/AuditRepairScanTests.swift",
-      "after": "design/reviews/2026-10-03-app-audit/after/PC8/inbox-eight-skills.jpg"
+      "after": "design/reviews/2026-10-03-app-audit/after/PC8/inbox-eight-skills.jpg",
+      "commit": "e0d07fc6d",
+      "build": 3582,
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows one card for eight skills, each with its own icon. Test: inboxTilesShowTheirOwnSkill."
     },
     {
       "id": "F14",
@@ -233,9 +311,11 @@
       "card": "PC8",
       "owner": "sh-audit-punchcards",
       "status": "closed",
-      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the eight skills as tiles, before and after, with Power level on a row of its own. Test: testEightSkillInboxFitsOverTheRealHomeShell.",
       "guard": "AppsTests/iOS/PhoneLevelUpNotificationPresentationTests.swift",
-      "after": "design/reviews/2026-10-03-app-audit/after/PC8/inbox-eight-skills.jpg"
+      "after": "design/reviews/2026-10-03-app-audit/after/PC8/inbox-eight-skills.jpg",
+      "commit": "e0d07fc6d",
+      "build": 3582,
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the eight skills as tiles, before and after, with Power level on a row of its own. Test: testEightSkillInboxFitsOverTheRealHomeShell."
     },
     {
       "id": "F15",
@@ -250,6 +330,8 @@
       "status": "closed",
       "guard": "AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC7/14-home-scrolled.jpg",
+      "commit": "8ef0a7942",
+      "build": 3606,
       "note": "22 Dec closeout: the picture, from 15 Oct, shows the card forecasting full XP for the next workout and the saved workout below it showing the ×0.75 it was paid at. Test: testHomeAndScrolledHomeKeepCurrentForecastAndSavedOutcomeDistinct."
     },
     {
@@ -265,6 +347,8 @@
       "status": "closed",
       "guard": "AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC7/13-home.jpg",
+      "commit": "8ef0a7942",
+      "build": 3606,
       "note": "22 Dec closeout: the picture, from 15 Oct, shows -22 after Full Body A, for a workout called Reintro - Full Body A (4 to 6 weeks). Test: testEnergyCardRendersShortTitleAndPublishedNeutralForecast."
     },
     {
@@ -278,9 +362,11 @@
       "card": "PC2",
       "owner": "sh-audit-punchcards",
       "status": "closed",
-      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the latest workout's whole title beside a six-figure award, in the one number style. Test: testHomeShowsTheWholeLatestWorkoutTitleBesideASixFigureAward.",
       "guard": "AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift",
-      "after": "design/reviews/2026-10-03-app-audit/after/PC2/home-latest-workout.jpg"
+      "after": "design/reviews/2026-10-03-app-audit/after/PC2/home-latest-workout.jpg",
+      "commit": "ccbb05b2f",
+      "build": 3607,
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the latest workout's whole title beside a six-figure award, in the one number style. Test: testHomeShowsTheWholeLatestWorkoutTitleBesideASixFigureAward."
     },
     {
       "id": "F18",
@@ -293,7 +379,8 @@
       "card": "PC4",
       "owner": "sh-audit-punchcards",
       "status": "open",
-      "note": "15 Oct reconciliation: inspected PC4/15-skills still has an unlabelled grid progress bar. The detail-page XP label does not prove this grid finding fixed; keep open."
+      "commit": "64f8319db",
+      "note": "15 Oct reconciliation: PC4/15-skills still showed a bare fill, a green dot at Back 88. 28 Dec: mended in 64f8319db, which no build carries yet: the empty part of the bar is always drawn on the iPhone's and the iPad's tiles. Test: skillTilesShowTheWholeBar. Missing before it can close: capture 15-skills of a build with that commit, showing the whole bar."
     },
     {
       "id": "F19",
@@ -308,7 +395,9 @@
       "status": "closed",
       "guard": "Tests/IronroadAppOrchestrationTests/ShellChromeTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC5/15-skills.jpg",
-      "note": "22 Dec closeout: the picture, from 15 Oct, shows the pill on Skills with its four facts, though only Power level had a reading in that rig. The test everyDestination fails if any tab drops one, and testEveryTabKeepsFourFactsAndPanelHeight checks the same in the running app."
+      "commit": "506eca882",
+      "build": 3606,
+      "note": "22 Dec closeout: the picture, from 15 Oct, shows the pill on Skills with its four facts, though only Power level had a reading in that rig. The test everyDestination fails if any tab drops one. 28 Dec: the screen test that checked the same in the running app was deleted; everyDestination guards it alone."
     },
     {
       "id": "F20",
@@ -323,6 +412,8 @@
       "status": "closed",
       "guard": "Tests/IronroadCoreTests/MaximumLevelDenominatorScanTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC4/16-skill-chest.jpg",
+      "commit": "b0d5ac2a0",
+      "build": 3568,
       "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed."
     },
     {
@@ -338,6 +429,8 @@
       "status": "closed",
       "guard": "AppsTests/iOS/PhoneWorkoutPresentationTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/skill-history/trained.png",
+      "commit": "b0d5ac2a0",
+      "build": 3568,
       "note": "22 Dec closeout: the picture, from 15 Oct, shows a progress bar and 34,788 XP to level 70 under the skill's level. The test testSkillHistoryFoldsAdjustmentEntriesAway now reads the XP to the next level off the page."
     },
     {
@@ -353,6 +446,8 @@
       "status": "closed",
       "guard": "Tests/IronroadCoreTests/PlayerCopyDeveloperWordScanTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC4/16-skill-chest.jpg",
+      "commit": "0a4364e27",
+      "build": 3568,
       "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed."
     },
     {
@@ -368,6 +463,8 @@
       "status": "closed",
       "guard": "Tests/IronroadCoreTests/XPFormatScanTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC3/17-skill-xp-ledger.jpg",
+      "commit": "e8b351dc7",
+      "build": 3568,
       "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed."
     },
     {
@@ -383,6 +480,8 @@
       "status": "closed",
       "guard": "Tests/IronroadCoreTests/LiftIconScanTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC3/17-skill-xp-ledger.jpg",
+      "commit": "3fbdf4b50",
+      "build": 3568,
       "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed."
     },
     {
@@ -396,9 +495,11 @@
       "card": "PC3",
       "owner": "sh-audit-punchcards",
       "status": "closed",
-      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows rows of about 94 points with a short routine name, and no name cut off. Test: testSkillHistoryRowsCutNoRoutineOffBesideTheDay.",
       "guard": "AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift",
-      "after": "design/reviews/2026-10-03-app-audit/after/PC3/skill-history-rows.jpg"
+      "after": "design/reviews/2026-10-03-app-audit/after/PC3/skill-history-rows.jpg",
+      "commit": "ec34fb876",
+      "build": 3607,
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows rows of about 94 points with a short routine name, and no name cut off. Test: testSkillHistoryRowsCutNoRoutineOffBesideTheDay."
     },
     {
       "id": "F26",
@@ -410,8 +511,12 @@
       "root": "R10",
       "card": "PC10",
       "owner": "sh-audit-punchcards",
-      "status": "open",
-      "gatedOn": "it-self-serve-catalogue"
+      "status": "closed",
+      "guard": "Tests/IronroadCoreTests/OutfitTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC10/ironroad-pc10-armoury-weapons-in-bag.png",
+      "commit": "e48ee4333",
+      "build": 3608,
+      "note": "28 Dec closeout: many things drop now. Four Armoury weapons since build 3600 (merge 326c391f0), whey and creatine, and the four lifting outfits since build 3608: twenty pieces, one roll a workout at the Barbell's own odds, so the Barbell is at most about half of what is found to wear or wield. 18 of the 48 approved pieces drop, a creatine shake is mixed, and 29 have no item yet (Tests/Allowlists/armoury-v1-deferred.txt). A second Barbell takes its own slot by the approved design of 22 September. The picture, from 14 Oct, shows the four weapons in the bag; no picture of an outfit piece in the bag is kept here. Tests: liveOutfits and findsAgainstTheOdds. Which of the 29 comes next is Ollie's (question 56)."
     },
     {
       "id": "F27",
@@ -426,6 +531,8 @@
       "status": "closed",
       "guard": "Tests/IronroadCoreTests/InventoryBadgeLayoutTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC3/20-inventory.jpg",
+      "commit": "e3544df6f",
+      "build": 3568,
       "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed."
     },
     {
@@ -440,7 +547,9 @@
       "owner": "sh-audit-punchcards",
       "status": "closed",
       "guard": "Tests/IronroadCoreTests/PlayerTypographyScanTests.swift",
-      "after": "design/reviews/2026-10-03-app-audit/after/PC1/20-inventory.png"
+      "after": "design/reviews/2026-10-03-app-audit/after/PC1/20-inventory.png",
+      "commit": "6b9b3a18d",
+      "build": 3575
     },
     {
       "id": "F29",
@@ -468,6 +577,8 @@
       "status": "closed",
       "guard": "AppsTests/iOS/CommonDropPresentationTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC6/bag-casket-opened.jpg",
+      "commit": "cec6c1ada",
+      "build": 3607,
       "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows a casket opened inside the inventory panel, in the loot box's own look. Test: testAnOpenedBagCasketShowsItsItemAndTheWayOutAboveThePill. 28 Dec: that screen test was deleted; testClueCasketArrivesSealedAndStaysInTheBagUntilItIsOpened guards it now."
     },
     {
@@ -481,9 +592,11 @@
       "card": "PC10",
       "owner": "sh-audit-punchcards",
       "status": "closed",
-      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows three fragments in an opened loot box, each with its own picture. Test: fragmentHasRealArt.",
       "guard": "AppsTests/Shared/FragmentArtTests.swift",
-      "after": "design/reviews/2026-10-03-app-audit/after/PC10/casket-with-fragments.jpg"
+      "after": "design/reviews/2026-10-03-app-audit/after/PC10/casket-with-fragments.jpg",
+      "commit": "66dfa9b0e",
+      "build": 3574,
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows three fragments in an opened loot box, each with its own picture. Test: fragmentHasRealArt."
     },
     {
       "id": "F32",
@@ -512,6 +625,8 @@
       "status": "closed",
       "guard": "AppsTests/iOS/CommonDropPresentationTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC6/bag-casket-sealed.jpg",
+      "commit": "cec6c1ada",
+      "build": 3607,
       "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the casket arriving sealed, to be opened with a tap. Test: testABagCasketOpensSealedInsideTheInventoryAndAsksOnlyWhenTapped. 28 Dec: that screen test was deleted; testClueCasketArrivesSealedAndStaysInTheBagUntilItIsOpened guards it now."
     },
     {
@@ -525,10 +640,12 @@
       "card": "PC10",
       "owner": "sh-audit-punchcards",
       "status": "closed",
-      "gatedOn": "it-progression-contracts",
       "guard": "AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC10/equipment-worn-from-bag.jpg",
-      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows boots and a shield from the bag in their slots, with the Defence they add. Test: testEquipmentDrawsTheBootsAndShieldWornFromTheBag."
+      "commit": "969282b87",
+      "build": 3604,
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows boots and a shield from the bag in their slots, with the Defence they add. Test: testEquipmentDrawsTheBootsAndShieldWornFromTheBag.",
+      "gatedOn": "it-progression-contracts"
     },
     {
       "id": "F35",
@@ -543,6 +660,8 @@
       "status": "closed",
       "guard": "Tests/IronroadAppOrchestrationTests/ShellChromeTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC5/23-equipment.jpg",
+      "commit": "506eca882",
+      "build": 3606,
       "note": "22 Dec closeout: the picture, from 15 Oct, shows Power level in the pill on Equipment. Tests as for F19."
     },
     {
@@ -558,6 +677,8 @@
       "status": "closed",
       "guard": "AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC7/23-equipment.jpg",
+      "commit": "8ef0a7942",
+      "build": 3606,
       "note": "22 Dec closeout: the picture, from 15 Oct, shows Chest +5% on barbell lifts, the Barbell's own boost, above the figure without scrolling. Test: testEquippedCatalogueBoostRendersBeforeFigureWithoutScrolling."
     },
     {
@@ -572,7 +693,9 @@
       "owner": "sh-audit-punchcards",
       "status": "closed",
       "guard": "Tests/IronroadCoreTests/PlayerTypographyScanTests.swift",
-      "after": "design/reviews/2026-10-03-app-audit/after/PC1/10-diary-visit-2of3.png"
+      "after": "design/reviews/2026-10-03-app-audit/after/PC1/10-diary-visit-2of3.png",
+      "commit": "6b9b3a18d",
+      "build": 3575
     },
     {
       "id": "F38",
@@ -586,7 +709,9 @@
       "owner": "sh-audit-punchcards",
       "status": "closed",
       "guard": "Tests/IronroadCoreTests/PlayerTypographyScanTests.swift",
-      "after": "design/reviews/2026-10-03-app-audit/after/PC1/10-diary-visit-2of3.png"
+      "after": "design/reviews/2026-10-03-app-audit/after/PC1/10-diary-visit-2of3.png",
+      "commit": "6b9b3a18d",
+      "build": 3575
     },
     {
       "id": "F39",
@@ -601,6 +726,8 @@
       "status": "closed",
       "guard": "AppsTests/iOS/PhoneActivityReceiptPresentationTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC3/25-log.jpg",
+      "commit": "8b792fee7",
+      "build": 3568,
       "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed."
     },
     {
@@ -616,6 +743,8 @@
       "status": "closed",
       "guard": "Tests/IronroadCoreTests/XPFormatScanTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC3/25-log.jpg",
+      "commit": "e8b351dc7",
+      "build": 3568,
       "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed."
     },
     {
@@ -631,7 +760,9 @@
       "status": "closed",
       "guard": "Tests/IronroadCoreTests/RoutineTitleCaseScanTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC3/25-log.jpg",
-      "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed."
+      "commit": "45aae9364",
+      "build": 3568,
+      "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed. 28 Dec: rows in the Log show the whole title in its own case and may wrap, by the approved Log design. The workout's own page draws its heading in capitals, whole, also by that design; it is on the scan's allowlist."
     },
     {
       "id": "F42",
@@ -646,6 +777,8 @@
       "status": "closed",
       "guard": "AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC7/25-log.jpg",
+      "commit": "62bec5ed0",
+      "build": 3596,
       "note": "22 Dec closeout: the picture, from 15 Oct, shows a receipt with only the Energy spent and the multiplier paid, and no small note. The test testLegacyAndEvidenceHistoryShowOnlyTheMultiplier now fails if the word unavailable returns."
     },
     {
@@ -661,6 +794,8 @@
       "status": "closed",
       "guard": "Tests/IronroadCoreTests/ListLinkIndicatorScanTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC4/27-log-collections.jpg",
+      "commit": "bd6cce62d",
+      "build": 3568,
       "note": "15 Oct reconciliation: implementing source and guard inspected on master 5d8611b7; historical after-capture inspected. Final current-build recapture remains Part B; no new device or release qualification claimed."
     },
     {
@@ -675,7 +810,9 @@
       "owner": "sh-audit-punchcards",
       "status": "closed",
       "guard": "Tests/IronroadCoreTests/PlayerTypographyScanTests.swift",
-      "after": "design/reviews/2026-10-03-app-audit/after/PC1/27-log-collections.png"
+      "after": "design/reviews/2026-10-03-app-audit/after/PC1/27-log-collections.png",
+      "commit": "6b9b3a18d",
+      "build": 3575
     },
     {
       "id": "F45",
@@ -690,6 +827,8 @@
       "status": "closed",
       "guard": "Tests/iOSUITests/IronroadJourneyTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC6/collections-items-first.jpg",
+      "commit": "cec6c1ada",
+      "build": 3607,
       "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows Collections open straight on the item collection. Test: testCollectionsAndPetsBelongToLogAndReturnToTheirSection. 28 Dec: that screen test was deleted; testTheLogAChestAndTheForge guards it now."
     },
     {
@@ -705,7 +844,9 @@
       "status": "closed",
       "guard": "Tests/IronroadCoreTests/AuditRepairScanTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC6/collections-items-first.jpg",
-      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the Barbell with its picture. Tiles of items that have no art yet show a plain box. Test: collectionTilesUseItemArtwork."
+      "commit": "27702f023",
+      "build": 3596,
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the Barbell with its picture. Tiles of items that have no art yet show a plain box. Test: collectionTilesUseItemArtwork. 28 Dec: 34 catalogue items still have no picture and show that box (Tests/Allowlists/catalogue-art-gaps.txt)."
     },
     {
       "id": "F47",
@@ -720,6 +861,8 @@
       "status": "closed",
       "guard": "Tests/IronroadCoreTests/StrengthDiaryIntegrationTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC6/standard-as-diary-task.jpg",
+      "commit": "50385dcd9",
+      "build": 3582,
       "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows a strength standard as an ordinary row of the Barbell diary. Test: testAllFiveStrengthStandardsRenderAsOrdinaryDiaryTasks. 28 Dec: that screen test was deleted; standardsAreTasks guards it now."
     },
     {
@@ -735,6 +878,8 @@
       "status": "closed",
       "guard": "AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC7/diary-dumbbell-exclusion.jpg",
+      "commit": "8ef0a7942",
+      "build": 3606,
       "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the standard saying that a set on other equipment doesn't count and that it needs a barbell. Test: testDiaryTaskSheetRendersActualDumbbellExclusionProgress."
     },
     {
@@ -748,7 +893,7 @@
       "card": "PC5",
       "owner": "sh-audit-punchcards",
       "status": "not-a-fault",
-      "reason": "No swipe closes the panel: testRepeatedSettingsSwipesScrollWithoutClosingPanel in Tests/iOSUITests/IronroadFloatingResourceTests.swift swipes up twelve times, also starting on the lit tab and on the floating bar, and the page stays open. A tap on the lit tab closes it, as designed."
+      "reason": "No swipe closes the panel: nothing in the shell listens for a drag that would dismiss a page. In December a screen test swiped up twelve times, also starting on the lit tab and on the floating bar, and the page stayed open; that test was deleted on 28 December. A tap on the lit tab closes the page, as designed: testTheMapAFightAndSettings checks it."
     },
     {
       "id": "F50",

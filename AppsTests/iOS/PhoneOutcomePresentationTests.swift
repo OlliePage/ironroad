@@ -626,6 +626,8 @@ private final class PhoneOutcomeTestHost {
     private let previousKeyWindow: UIWindow?
 
     init<Content: View>(_ content: Content) throws {
+        // As in `WorkoutViewHost`: the app hosted here would open on the welcome.
+        PhoneFirstRunHost.markCompleted(.standard)
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         previousKeyWindow = scene.windows.first(where: \.isKeyWindow)
         window = UIWindow(windowScene: scene)

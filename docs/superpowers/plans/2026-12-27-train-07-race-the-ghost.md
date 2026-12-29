@@ -72,7 +72,7 @@ is the same figure in grey tint. Slice 13 copies them for the Watch under the sa
 ## Review focus
 
 1. A ghost shorter than today's run, or with an app-closed gap in its track: it carries on at its average, with no jump. Task 5.
-2. GPS wandering 1 or 2 m either side of the ghost must not flash "You're in front" again and again. Task 6, `noFlicker`.
+2. GPS wandering 1 or 2 m either side of the ghost must not flash "You are past it" again and again. Task 6, `noFlicker`.
 3. A level predicted at 820 m that slides away as you slow must never pass you unfired, or fire twice. Task 8,
    `eachLevelFiresOnce`.
 4. The ghost changed three times in one pause: one 9 m start, not three; the one in use chosen again: no change at all. Task 10.
@@ -232,8 +232,8 @@ real Watch run before relying on it: Apple's page was read, the query was not ru
 -> [Double]` and `GapChart.scale(_:) -> Double`. At START nobody leads. The first gap of 3 m either way sets who leads, with no
 event. `.passed` comes at the crossing: it is armed once you have been 3 m or more behind, fires at the first reading of 0 or more, and is
 not armed again until you are 3 m behind once more. `isInFront` turns true with it, and false at 3 m behind. It
-shows "You're in front" as board `RunPass` moves it: grown to full size by 225 ms, held to 1,050 ms, then up and fading, gone by 1,500
-ms, with the badge hidden meanwhile. Being passed changes `isInFront` and is no event. The gap's sign and colour follow the gap
+shows "You are past it" as board `RunPass` moves it: grown to full size by 225 ms, held to 1,050 ms, then up and fading, gone by 1,500
+ms, with the badge hidden meanwhile. Being passed is an event of its own since 29 December 2026, `GhostTurn.itPassed`: "Your ghost is past you", with two heavy taps. No turn is told within 20 seconds of the last. The gap's sign and colour follow the gap
 itself. No lead is set in the
 first 10 seconds. A ghost changed while paused leads from the moment it joins. One that goes by while you are paused is no event; catching it again is. The chart has one point each 10 s, thinned
 to 120, above the dotted line when in front, and its half-height is `max(20, 1.2 × largest gap)` rounded up to
@@ -278,7 +278,7 @@ metres run on at pace now for at most 3 s, then hold; when a reading is behind t
   Time, a fresh heart rate and the two buttons are there, on iPhone as on iPad: test that the road has moved while `metres` is
   nil. All of it fits 375 by 667 without scrolling: the chart gives way first.
 - [ ] Photograph 0, 2, 14, 46 and 60 m at 402 and 375 points. Badge over the ghost's head: "Last time
-  +14 m", moves aside while "You're in front" shows, a long name slides. Off screen: at that edge, above the heads, arrow, small
+  +14 m", moves aside while "You are past it" shows, a long name slides. Off screen: at that edge, above the heads, arrow, small
   figure, name, signed gap.
 - [ ] A 60-second run on the simulator holds under 10% of one processor. Commit.
 
@@ -290,8 +290,8 @@ let level: Int; public let atMetres: Double }`. With a set distance the strip en
 least 1 km on, and redraws when you reach it. Levels ahead come from `RunPreview` scored at the average pace so far, worked out
 each 10 s. **Which skill:** with no set distance but a ghost that was a whole run, the predicted finish is that run's active time;
 with a set pace, Just ahead or Nobody it stays slice 6's rule. When the skill changes, the old one's unpassed stones leave the
-strip and nothing already fired is taken back. A level is passed when that skill's shown XP, which never falls (`highestXP`),
-reaches it; its stone then turns green for good. If the stone is still ahead of you it is moved to you. A stone stands on the road
+strip. A level is passed when that skill's shown XP reaches it; its stone then turns green, and is ahead again if the XP falls
+below it (28 December 2026, `docs/product/2026-12-28-no-soft-landings.md`; until then nothing fell). If the stone is still ahead of you it is moved to you. A stone stands on the road
 by `GhostScale.stoneOffset`, at the foot of the wall behind the runners and at 78% of its size, as board `MedalRun` draws it. Fireworks: three small bursts, 2.35 s, behind the figures, fixed in the sky above the stone,
 or above the roadside where there is none. Two levels at once play one after the other. In the numbers view only the marker turns
 green. "62 in 970 m" becomes "62 waiting" in green. It is a preview; the banner waits for Save.
@@ -336,7 +336,7 @@ green. "62 in 970 m" becomes "62 waiting" in green. It is a preview; the banner 
   Nobody), splits green when as fast as the ghost's pace or faster, else amber. The choice of road or numbers is remembered on the
   device.
 - [ ] Finish: "Last time" is always the newest earlier run of that kind, whichever ghost was raced: its metres at today's race
-  time, against today's distance. Test: raced a 5:30 pace, last time 5:38 average for 6 km, today 6,000 m in 2,008 s gives +59 m
+  time, against today's distance. Who won the race itself has its own line and page: see "The ghost wins" at the foot of this plan. Test: raced a 5:30 pace, last time 5:38 average for 6 km, today 6,000 m in 2,008 s gives +59 m
   (the board's state is given its +58 as it stands). No earlier run: the figure is absent.
 - [ ] iPad `PadTrainRoad`, boards `PadRun` and `PadRunPause`: the road edge to edge, 430 high, the time beneath, Pause and FINISH side
   by side at the foot, 66 high; tall and narrow as on iPhone. The switch is faint at the top right, 48 high, each part 66 wide. No
@@ -366,10 +366,34 @@ decodes and uses only for its "Last time" figure (Task 4 tests it). `RunBody` ga
 ## Hands-on list
 
 Added to slice 17's plan: is the ghost's distance easy to judge at a glance while running; does the road move like the ground
-under you; is 9 m the right start; does "You're in front" come at the right moment with real GPS; is the road readable in
+under you; is 9 m the right start; does "You are past it" come at the right moment with real GPS; is the road readable in
 sunlight; battery used in an hour with the screen on.
 
 ## Left for later
 
 Ghost on the Lock Screen: 11. On the wrist, with buzzes: 13. River and rowing figures: 14. Road, treadmill, iPad's ghost: 15. The
 map as third view: 16. Racing a friend: not planned.
+
+## The ghost wins (29 December 2026, card `nt-ghost-wins`)
+
+Ollie, 00:00: "your ghost can beat you and thrash you. And it can celebrate at the end and cheer and make you feel motivated to do
+better next time. By losing, there is tremendous lessons to learn by not always winning all the time and by actually falling over and
+getting up again. And you have corrupted my app by making sure the user can never fall over and hides the fact of losing."
+
+- **Who won** (`RaceResult`): whoever was first at the distance that was set, or in front at the end where none was. Stopped before the
+  distance or the time that was set, the race is lost, also from in front: the ghost runs on. A tie is the ghost's. The race's clock
+  runs through a pause, as the ghost does.
+- **A thrashing** is 5% of the time of the race and at least ten seconds, for either of you.
+- **Its page** (`RaceEnd.moment`, `GhostParty`, `GhostPartyPage`, `WatchGhostScreen`) comes first after Save, before the medal, the XP, the forge and
+  the chest: for a ghost that won, for a win over a ghost that has beaten you before, and for a ghost that was changed on the way.
+  The first win over one that never beat you has a line and no page. "Just ahead" cannot be beaten or lose, and has a line.
+- **Changed on the way** (slowed, quickened or somebody else's place taken): no win for you, "NO WIN", and it does not count in the score.
+- **A medal that ran along** and was home before you has the page when your own ghost was beaten. The score stays that of your own ghost.
+- **The score** is each exercise's own, indoors and outdoors apart, worked out from the runs that are kept (`GhostScore`), and the
+  same on every device. Who won goes up once, in a header beside the run's track (`X-Ironroad-Race`), so a server from before it takes no
+  notice and saves the run, and comes back with the list of runs (`RunHistoryItem.wonBy`). The first word about a run stands. What a device
+  had kept from before goes up the first time the server can take it (`POST /activities/races`). A run of which nobody knows who won counts by
+  its pace against the run before it. A deleted run takes its race with it.
+- **RACE IT AGAIN** (`Rematch`) opens the page before START with the same run or pace and as far, once the finish is left. It waits on that
+  device until START, or until somebody else is chosen.
+- **The place**: with no medal the finish says "5th of 10 at 6 km", and "Down from gold last time" after a better one.

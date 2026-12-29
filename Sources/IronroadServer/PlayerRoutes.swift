@@ -37,10 +37,10 @@ struct PlayerRoutes {
     var meter: UsageMeter?
 
     func get(
-        _ path: RouterPath, _ scope: AppAuthenticator.Scope, watch: WatchCost? = nil, refusal: Refusal = .standard,
-        _ handler: @escaping Handler
+        _ path: RouterPath, _ scope: AppAuthenticator.Scope, cost: RequestCost = .ordinary, watch: WatchCost? = nil,
+        refusal: Refusal = .standard, _ handler: @escaping Handler
     ) {
-        add(.get, path, scope, .ordinary, watch, refusal, handler)
+        add(.get, path, scope, cost, watch, refusal, handler)
     }
 
     func post(
@@ -58,10 +58,10 @@ struct PlayerRoutes {
     }
 
     func delete(
-        _ path: RouterPath, _ scope: AppAuthenticator.Scope, watch: WatchCost? = nil, refusal: Refusal = .standard,
-        _ handler: @escaping Handler
+        _ path: RouterPath, _ scope: AppAuthenticator.Scope, cost: RequestCost = .ordinary, watch: WatchCost? = nil,
+        refusal: Refusal = .standard, _ handler: @escaping Handler
     ) {
-        add(.delete, path, scope, .ordinary, watch, refusal, handler)
+        add(.delete, path, scope, cost, watch, refusal, handler)
     }
 
     private func add(

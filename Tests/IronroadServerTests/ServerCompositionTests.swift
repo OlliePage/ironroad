@@ -144,6 +144,7 @@ private struct EmptyBagStore: BagStore {
     func bag(for user: UserID) async throws -> BagPayload { .empty }
     func wear(itemID: ItemID?, slot: WornSlot, levelsBySkill: [Skill: Int],
               at date: Date, for user: UserID) async throws -> BagUpdateResult { .updated(.empty) }
+    func repair(_ request: GearRepairRequest, at date: Date, for user: UserID) async throws -> GearRepairResult { .repaired(.empty) }
     func pile(at date: Date, for user: UserID) async throws -> PilePayload { .empty }
     func recoverPile(at date: Date, for user: UserID) async throws -> PilePayload { .empty }
 }

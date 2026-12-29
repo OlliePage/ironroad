@@ -529,6 +529,29 @@ addresses. Opening the door for ten minutes would not show who came in.
 
 ## 6. Every place that assumes one player
 
+**Where this stands (29 December 2026).** All of it is built. The tables below
+are the list as it was on 22 December, and say what each place did then. Those
+left for later are done as well: each player's own Hevy (`pl-hevy-per-user`), the
+diaries and the weight for a workout, which follow the workout's player
+(`HevyAssembly`), and lifting for everybody (`sh-train-friends`). The last look
+through them (`pl-accounts-rest`) mended four more:
+
+- Somebody with no Hevy waited for ever for their older Hevy history, so they had
+  no records, no marks to beat and no past sets.
+- A player with their own Hevy who also logs lifts in Ironroad has two queues. No
+  two workouts of theirs are scored at once, and one queue does not take up what
+  the other is scoring.
+- An exercise that a player made up in their own Hevy could not be planned, and
+  had no figures, until they had lifted it once.
+- Deleting an account in the app ends the Hevy key at once, as closing it by
+  command did.
+
+Still the owner's alone, on purpose: the server's own Hevy key, the operator's
+pages, `BODY_MASS_KG`, the copy to the test server, and being asked for the runs,
+walks and rides of the years before Ironroad, which the privacy policy does not
+allow for anybody else. `TwoPlayersEveryRouteTests` asks every player's route as
+two players and as somebody let in that day.
+
 **Requests.** `WebhookRouter.swift` has 72 key checks and
 `XPForecastRoutes.swift` has 11 routes behind one: 80 player routes, 2 for the
 operator, and 1 for publishing content, which keeps its own key. Work under way
@@ -925,10 +948,10 @@ the three shared ones are deleted. Section 7 of the
 | 19 | Background work for everyone | The four loops and the Energy sweep. Built as `EveryPlayer`, which puts the owner first and serves them even if the accounts cannot be read, and in `SQLiteRecoveryEnergyXPStore.finalizeExpired` | – | No |
 | 20 | Reports and commands for everyone | The health report, and `--user` on the four commands. Built as `MonitoringEvaluator.worst`, `SQLiteAccountStore.player` and `ServerCommandLine.oneUser`. The report skips another player's Hevy, which nobody reads yet, and what their iPhone has not sent is a warning at most | – | No |
 | 21 | A different person on the same iPhone | The clean start in section 7, on the iPhone and the Watch. Built as `PlayerTraces`, which finds a player's files and settings by the name they carry, and `ConnectionSettings.startClean`. Only a sign-in that names somebody else on the same server clears anything: a setup code, the shared keys and the other server never do. The connection is changed first and the clearing follows, with a note that the next launch clears once more. Something unsent is said first, also on a signed-out phone. The Watch works it out from its new connection and, having nowhere to ask, keeps a workout it has not sent under its own player's name. The new person gets the welcome | – | Yes |
-| 22 | Delete my account: close it | Section 8, items 1 and 3 | Behind `IRONROAD_SIGN_IN` | No |
-| 23 | Delete my account: erase the rows | Section 8, item 4 | – | No |
-| 24 | Delete my account: tell Apple | Section 8, item 2 | Two secrets for the Apple private key | No |
-| 25 | Delete my account: the screen | In Settings, under Connection | – | Yes |
+| 22 | Delete my account: close it | Section 8, items 1 and 3. Built as `POST /account/delete` in `AccountDeletion`. A note from another Apple Account is 403, because the app takes 401 to mean that its key is no good. `GET /account` says whether this player may ask, so the owner is never shown the button | Behind `IRONROAD_SIGN_IN` | No |
+| 23 | Delete my account: erase the rows | Section 8, item 4. Built as `SQLiteAccountErasure`, straight after the answer and again in `AccountUpkeepService`. A custom exercise that only this player's workouts used goes too, and the server asks Hevy for the list again | – | No |
+| 24 | Delete my account: tell Apple | Section 8, item 2. Built as `AppleRemoval`. Without the secrets everything else still works, and the phone says how to take Ironroad off by hand | Two secrets for the Apple private key: `APPLE_SIGN_IN_KEY_ID` and `APPLE_SIGN_IN_PRIVATE_KEY_BASE64` | No |
+| 25 | Delete my account: the screen | In Settings, under Connection. Built as `PhoneSignIn.deleteAccount` and `ConnectionSettings.forgetDeletedPlayer`, on the iPhone and the iPad. After a lost answer the phone notes that it asked: the next refusal of its key clears it, and a key that still works takes the note back. The Watch is told whose account went and clears that player too, its own sign-in and unsent workouts included | – | Yes |
 
 Then come the other nodes that `go-friends` waits for: `pl-hevy-per-user`,
 `pl-privacy-policy`, `sh-onboarding`, `pl-friend-build` (with the Watch mark),
@@ -949,6 +972,13 @@ run the app from step 14.
 **Step 17, the shared keys retire**, on the day Ollie picks. The suggestion is a
 week after step 15. `account-list` shows when one was last used. Do not wait for
 that to go quiet: a use he cannot explain is a reason to go sooner.
+
+**[28 December 2026: prepared and not done.]** `fly.toml` names the setting, still
+`"true"`. The day's steps, with what to check first, are in
+[section 10 of the runbook](../../operations/production-runbook.md#retiring-the-three-shared-keys),
+and `scripts/snapshot_rehearsal.py` turns the shared keys on for its own copy
+whatever the live server does. Item 4 below, the app that takes typed keys for the
+test server only, is not written.
 
 1. Set `IRONROAD_SHARED_KEYS=false`. It can be turned back on.
 2. Run `account-sign-out --user owner` and sign in again. That switches off any

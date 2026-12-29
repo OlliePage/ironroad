@@ -282,6 +282,7 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
     try reconcileKinetics(in: db, for: user)
     let after = try readTotals(in: db, for: user)
     try WorkoutScoring.validate(totals: Dictionary(uniqueKeysWithValues: after.map { ($0.skill, $0) }))
+    try giveSkillCapes(levelsBySkill: Dictionary(uniqueKeysWithValues: after.map { ($0.skill, $0.level) }), at: now, in: db, for: user)
     var changed: [Skill: (before: Int, after: Int)] = [:]
     let beforeBySkill = Dictionary(uniqueKeysWithValues: before.map { ($0.skill, $0.level) })
     for row in after where beforeBySkill[row.skill] != row.level {

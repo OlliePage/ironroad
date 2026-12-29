@@ -177,9 +177,13 @@ public enum WorkoutOutcomePresenter {
             ? .singleLevel
             : .multiLevel
 
+        let levelFalls = facts.progression?.levelFalls ?? []
+
         let selected: (key: WorkoutOutcomeContentKey, push: Bool)
         if !levelChanges.isEmpty, preferences.levelUps {
             selected = (defaultLevelKey, true)
+        } else if !levelFalls.isEmpty, facts.reward == nil, preferences.levelUps {
+            selected = (totalXP > 0 ? .summary : .zeroXP, true)   // a level lost is told where one gained is
         } else if facts.reward != nil, preferences.lootReady {
             selected = (.sealedReward, true)
         } else if totalXP > 0, preferences.workoutSummaries {
@@ -225,12 +229,17 @@ public enum WorkoutOutcomePresenter {
             categoryIdentifier = .workoutSummary
         }
 
+        let title = switch category {
+        case .workoutSummary where !levelFalls.isEmpty: fallenTitle(levelFalls)
+        case .levelUp: mixedTitle(facts.progression) ?? rendered.title
+        default: rendered.title
+        }
         let presentation = WorkoutOutcomePresentationPayload(
             contentVersion: content.contentVersion,
             category: category,
             categoryIdentifier: categoryIdentifier,
-            title: rendered.title,
-            body: rendered.body + kineticsPart(of: facts, bothEarned: bothEarned),
+            title: title,
+            body: rendered.body + levelsLost(levelFalls) + kineticsPart(of: facts, bothEarned: bothEarned),
             iconToken: rendered.iconToken,
             actionIdentifier: rendered.actionIdentifier,
             actionTitle: rendered.actionTitle,
@@ -241,6 +250,30 @@ public enum WorkoutOutcomePresenter {
             presentation: presentation,
             isPushEligible: selected.push
         )
+    }
+
+    /// "Level lost" or "3 levels lost", where a gain says "Level up!".
+    private static func fallenTitle(_ falls: [WorkoutOutcomeSkillProgression]) -> String {
+        let count = falls.reduce(0) { $0 - $1.levelChange }
+        return count == 1 ? "Level lost" : "\(count) levels lost"
+    }
+
+    /// The title where the same result raised a level and lost one: it congratulates nobody. Power counts
+    /// as a rise, since it has a notice of its own. Nil where the result did not do both.
+    public static func mixedTitle(_ progression: WorkoutOutcomeProgressionSnapshot?) -> String? {
+        guard let progression, !progression.levelIncreases.isEmpty, !progression.levelFalls.isEmpty else { return nil }
+        let rose = progression.levelIncreases.count + (progression.fitnessLevelIncrease == nil ? 0 : 1)
+        return rose == 1 && progression.levelFalls.count == 1 ? "One up, one down" : "Levels up and down"
+    }
+
+    /// " Chest fell from level 4 to 3." The two that fell furthest are named and the rest
+    /// counted, as for a gain. Nothing where none fell.
+    public static func levelsLost(_ falls: [WorkoutOutcomeSkillProgression]) -> String {
+        guard !falls.isEmpty else { return "" }
+        let worst = falls.enumerated().sorted { ($0.element.levelChange, $0.offset) < ($1.element.levelChange, $1.offset) }.map(\.element)
+        var words = worst.prefix(2).map { "\($0.skill.displayName) fell from level \($0.levelBefore) to \($0.levelAfter)" }
+        if worst.count > 2 { words.append("\(worst.count - 2) more fell") }
+        return " " + words.joined(separator: ". ") + "."
     }
 
     /// " Forged 21 Kinetics (7 from Rowing)." The iPhone's forge shows only what the sets
@@ -321,7 +354,7 @@ public struct EnglishWorkoutOutcomeContentV3: WorkoutOutcomeContentProviding {
 
     public func content(for key: WorkoutOutcomeContentKey, arguments: WorkoutOutcomeContentArguments) throws -> WorkoutOutcomeContent {
         guard key == .sealedReward else {
-            return try EnglishWorkoutOutcomeContentV2().content(for: key, arguments: arguments)
+            return try regained(key, arguments) ?? EnglishWorkoutOutcomeContentV2().content(for: key, arguments: arguments)
         }
         guard case .sealed(_, let clueCasket)? = arguments.reward else {
             throw WorkoutOutcomeContentError.invalidFacts
@@ -341,6 +374,32 @@ public struct EnglishWorkoutOutcomeContentV3: WorkoutOutcomeContentProviding {
             actionIdentifier: .openLoot,
             actionTitle: clueCasket ? "Open casket" : "Open loot"
         )
+    }
+
+    /// Levels that were held before and lost. "Level up!" and "gained" are
+    /// only for new ones. Nil where there is none.
+    private func regained(_ key: WorkoutOutcomeContentKey, _ arguments: WorkoutOutcomeContentArguments) throws -> WorkoutOutcomeContent? {
+        guard key == .singleLevel || key == .multiLevel else { return nil }
+        let new = try EnglishWorkoutOutcomeContentV2().content(for: key, arguments: arguments)
+        func levels(_ count: Int) -> String { count == 1 ? "1 level" : "\(count) levels" }
+        let title: String, body: String
+        if key == .singleLevel {
+            guard let award = arguments.skillAwards.first(where: \.isRegained), let best = award.bestLevelBefore else { return nil }
+            let xp = EnglishWorkoutOutcomeContentV1.grouped(arguments.wholeXP), inside = EnglishWorkoutOutcomeContentV2.activityPart(of: arguments)
+            title = "Back to level \(award.levelAfter)"
+            body = "\(award.skill.displayName) is back to level \(award.levelAfter)" + (best > award.levelAfter ? ". Its best is \(best)." : ", its best.")
+                + (arguments.wholeXP > 0 ? " \(xp) XP earned from \(arguments.workoutTitle)\(inside)." : "")
+        } else {
+            let back = arguments.levelChanges.reduce(0) { count, change in
+                let best = arguments.skillAwards.first { $0.skill == change.skill }?.bestLevelBefore ?? change.levelBefore
+                return count + max(0, min(change.levelAfter, best) - change.levelBefore)
+            }
+            guard back > 0 else { return nil }
+            let gained = arguments.levelChanges.reduce(0) { $0 + $1.levelChange } - back
+            title = gained > 0 ? "\(levels(gained)) gained, \(back) won back" : "\(levels(back)) won back"
+            body = new.body
+        }
+        return WorkoutOutcomeContent(title: title, body: body, iconToken: new.iconToken, actionIdentifier: new.actionIdentifier, actionTitle: new.actionTitle)
     }
 }
 

@@ -426,17 +426,17 @@ extension RunNumbers {
 /// The finish of a run before Save. A run has no sets, so nothing here is about them.
 public struct RunFinish: Equatable, Sendable {
     public enum Figure: Equatable, Sendable {
-        case distance(String, per: PaceUnit = .perKilometre), time(String), pace(String, per: PaceUnit = .perKilometre), lastTime(String, isAhead: Bool)
+        case distance(String, per: PaceUnit = .perKilometre), time(String, caption: String = RunCopy.time), pace(String, per: PaceUnit = .perKilometre), lastTime(String, isAhead: Bool)
 
         public var words: String {
             switch self {
-            case .distance(let words, _), .time(let words), .pace(let words, _), .lastTime(let words, _): words
+            case .distance(let words, _), .time(let words, _), .pace(let words, _), .lastTime(let words, _): words
             }
         }
         public var caption: String {
             switch self {
             case .distance(_, let unit): unit == .per500Metres ? RunCopy.metresHead : RunCopy.kilometresHead
-            case .time: RunCopy.time
+            case .time(_, let caption): caption
             case .pace(_, let unit): RunCopy.head(unit)
             case .lastTime: RunCopy.lastTime
             }
@@ -455,6 +455,9 @@ public struct RunFinish: Equatable, Sendable {
     public let figures: [Figure]
     /// "33:48 running, 35:48 in all", after a pause.
     public let bothTimes: String?
+    /// It ended before the distance or the time that was set. Nil where it did not, with no target, and until the
+    /// player has said how far it was.
+    public let stopped: StoppedShort?
     /// Nothing measured it, so the player says how far it was. It is asked wherever Save waits for the answer, and of a gym bike, where it does not.
     public let asksHowFar: Bool
     /// Of a ride indoors that no machine told the watts of: there is room for the average the bike's screen shows.
@@ -504,9 +507,9 @@ public struct RunFinish: Equatable, Sendable {
 
     public init(_ reading: RunReading) {
         let body = reading.body, end = body.end(at: reading.now)
-        let active = body.clock.activeSeconds(at: end), all = body.clock.raceSeconds(at: end)
+        let active = body.paidSeconds(at: end), all = body.clock.raceSeconds(at: end), isStretch = body.stretches != nil
         name = body.kind.name
-        asksHowFar = !body.isMeasured
+        asksHowFar = !body.isMeasured && !isStretch
         asksWatts = body.isPaidByPower && body.power?.averageWatts == nil
         (leftGoing, leftGoingOnWatch) = Self.leftGoing(body, end: end)
         minutes = "\(max(1, Int((active / 60).rounded())))"
@@ -518,7 +521,12 @@ public struct RunFinish: Equatable, Sendable {
         if let metres, body.isMeasured {
             figures.append(.distance(RunCopy.distance(metres, body.activity), per: JourneyKit.kit(for: body.activity).pace))
         }
-        figures.append(.time(WorkoutLogCopy.clock(active)))
+        if isStretch {
+            // Only what was held is paid, so both are said.
+            figures = [.time(WorkoutLogCopy.clock(active), caption: StretchCopy.held), .time(WorkoutLogCopy.clock(all), caption: StretchCopy.inAll)]
+        } else {
+            figures.append(.time(WorkoutLogCopy.clock(active)))
+        }
         if let metres, metres > 0, body.hasDistance {
             let unit = JourneyKit.kit(for: body.activity).pace
             figures.append(.pace(unit.figure(active / metres * 1_000), per: unit))
@@ -531,8 +539,10 @@ public struct RunFinish: Equatable, Sendable {
             }
         }
         self.figures = figures
-        bothTimes = all - active >= Self.leastPause
+        bothTimes = !isStretch && all - active >= Self.leastPause
             ? RunCopy.bothTimes(body.activity, active: WorkoutLogCopy.clock(active), all: WorkoutLogCopy.clock(all)) : nil
+        stopped = body.target.metres != nil && !body.hasDistance ? nil
+            : StoppedShort(body.activity, target: body.target, metres: metres, activeSeconds: active)
         caption = !canSave ? nil : reading.isTooFast ? RunCopy.checkDistance : RunCopy.xpWaiting
         total = canSave ? reading.worth.map { XPFormat.whole($0.total) } : nil
 
@@ -572,8 +582,7 @@ public struct KineticCard: Equatable, Sendable {
         hasForged = isForged && receipt.forged > 0
         title = hasForged ? RunCopy.kinetics(receipt.forged) : RunCopy.nextKinetic
         progress = Double(units) / Double(Kinetics.unitsPerCoin)
-        // Cut and not rounded: 4,000 of 4,000 would be a Kinetic.
-        words = RunCopy.towards(XPFormat.whole((Double(units) / Double(Kinetics.unitsPerXP)).rounded(.down)))
+        words = RunCopy.towards(XPFormat.whole(KineticsWallet(balance: 0, remainderUnits: units).wholeXP))
     }
 
     /// The order the forge is given a run's skills in. It strikes the smallest

@@ -12,6 +12,8 @@ struct FinishPresentation {
         /// Saved a moment ago. Its result, or the words, come next.
         case waiting
         case saved(words: String, note: String?)
+        /// Saved, and paid once the player has said what they weigh.
+        case needsWeight
     }
 
     struct SkillRow: Equatable, Identifiable {
@@ -29,6 +31,8 @@ struct FinishPresentation {
     /// The result has had the time it is given (`Services.resultWait`).
     let hasWaited: Bool
     let device: String
+    /// How many finished workouts this device still has to send, with this one.
+    var unsent = 1
 
     private var workout: LiveWorkout { finish.workout }
     private var seconds: TimeInterval {
@@ -37,10 +41,11 @@ struct FinishPresentation {
 
     var title: String { workout.title }
 
-    /// "52 min, 16 sets", without the sets when there are none.
-    var size: String {
-        [WorkoutLogCopy.minutes(seconds), workout.hasLoggedSets ? WorkoutLogCopy.sets(workout.setsDone) : nil].compactMap { $0 }.joined(separator: ", ")
-    }
+    /// "52 min, 16 sets", or "52 min, 16 of 20 sets" where some were left out. Without the sets when there are none.
+    var size: String { [WorkoutLogCopy.minutes(seconds), sets].compactMap { $0 }.joined(separator: ", ") }
+
+    /// Nil with nothing logged.
+    var sets: String? { workout.hasLoggedSets ? WorkoutLogCopy.sets(workout.setsDone, of: workout.setsPlanned) : nil }
 
     /// The true total, not the figure the count had reached. Nil with nothing
     /// logged, and where this app cannot work it out.
@@ -50,7 +55,7 @@ struct FinishPresentation {
         switch saved {
         case .setAside: ""
         case .pending, .scored: hasWaited ? WorkoutLogCopy.xpOnItsWay : WorkoutLogCopy.xpWaiting
-        case .waitingForSignal, .alreadyInLog, nil: WorkoutLogCopy.xpWaiting
+        case .needsWeight, .waitingForSignal, .alreadyInLog, nil: WorkoutLogCopy.xpWaiting
         }
     }
 
@@ -58,12 +63,14 @@ struct FinishPresentation {
         guard isSaved else { return workout.hasLoggedSets ? .ask : .empty }
         let onThisDevice = WorkoutLogCopy.saved(on: device)
         return switch saved {
-        case .waitingForSignal: .saved(words: onThisDevice, note: WorkoutLogCopy.sendsWithSignal)
+        case .waitingForSignal: .saved(words: onThisDevice, note: WorkoutLogCopy.notSentYetNote(unsent))
         case .setAside(let reason): .saved(words: onThisDevice, note: Self.reason(reason))
         case .alreadyInLog: .ask
+        // Its result will not come by itself, so there is nothing to wait for.
+        case .needsWeight: .needsWeight
         case .pending, .scored: hasWaited ? .saved(words: WorkoutLogCopy.saved, note: nil) : .waiting
         // No answer is no signal, as far as the player can tell.
-        case nil: hasWaited ? .saved(words: onThisDevice, note: WorkoutLogCopy.sendsWithSignal) : .waiting
+        case nil: hasWaited ? .saved(words: onThisDevice, note: WorkoutLogCopy.notSentYetNote(unsent)) : .waiting
         }
     }
 

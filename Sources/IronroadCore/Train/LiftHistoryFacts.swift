@@ -12,12 +12,16 @@ public struct LiftHistoryFact: Codable, Sendable, Equatable {
         case longGap
         /// The day's best set has beaten the day before's `count` times running.
         case risingRun
+        /// The day's best set has been below the day before's `count` times running.
+        case fallingRun
         /// The best set of the last day.
         case lastTime
         /// The best set of all, and its day.
         case bestSet
         /// How much heavier the last day's heaviest set was than the first day's.
         case addedSinceFirst
+        /// How much lighter it was.
+        case lostSinceFirst
         /// The first day, and its best set.
         case firstTime
         /// Every weight times its repetitions.
@@ -61,9 +65,10 @@ public enum LiftHistoryFacts {
         let isFirstToday = byDay[today] == nil
         let year = yearAgo(days, today: today), isToTheDay = year?.count == 0
         let news: [LiftHistoryFact?] = [timesDone(days.count + 1), isToTheDay ? year : nil,
-                                        isFirstToday ? longGap(since: last, today: today) : nil, risingRun(days)]
+                                        isFirstToday ? longGap(since: last, today: today) : nil,
+                                        run(.risingRun, days) { $0 > $1 }, run(.fallingRun, days) { $0 < $1 }]
         let standing: [LiftHistoryFact?] = [isToTheDay ? nil : year, isFirstToday ? lastTime(last) : nil, bestSet(days),
-                                            addedSinceFirst(days, today: today), firstTime(days, today: today),
+                                            sinceFirst(days, today: today), firstTime(days, today: today),
                                             countsTonnes ? lifetimeWeight(days) : nil]
         let others = standing.compactMap(\.self), turn = others.isEmpty ? 0 : days.count % others.count
         return news.compactMap(\.self) + others[turn...] + others[..<turn]
@@ -123,13 +128,14 @@ public enum LiftHistoryFacts {
         return gone >= 28 ? LiftHistoryFact(.longGap, count: gone) : nil
     }
 
-    private static func risingRun(_ days: [Day]) -> LiftHistoryFact? {
-        var rises = 0
+    /// Up or down alike: three in a row or more is told.
+    private static func run(_ kind: LiftHistoryFact.Kind, _ days: [Day], goesOn: (Double, Double) -> Bool) -> LiftHistoryFact? {
+        var count = 0
         for (later, earlier) in zip(days.reversed(), days.reversed().dropFirst()) {
-            guard let best = later.best, let before = earlier.best, best.oneRepMax > before.oneRepMax else { break }
-            rises += 1
+            guard let best = later.best, let before = earlier.best, goesOn(best.oneRepMax, before.oneRepMax) else { break }
+            count += 1
         }
-        return rises >= 3 ? LiftHistoryFact(.risingRun, count: rises) : nil
+        return count >= 3 ? LiftHistoryFact(kind, count: count) : nil
     }
 
     private static func lastTime(_ last: Day) -> LiftHistoryFact? { best(.lastTime, of: last) }
@@ -139,11 +145,11 @@ public enum LiftHistoryFacts {
         return days.filter { $0.best != nil }.max { $0.best!.oneRepMax < $1.best!.oneRepMax }.flatMap { best(.bestSet, of: $0) }
     }
 
-    /// To the last time, for the best ever may be long lost.
-    private static func addedSinceFirst(_ all: [Day], today: Date) -> LiftHistoryFact? {
+    /// To the last time, for the best ever may be long lost. Lighter than the first day is told as heavier is.
+    private static func sinceFirst(_ all: [Day], today: Date) -> LiftHistoryFact? {
         guard let first = all.first, days(from: first.start, to: today) >= 90, let began = first.sets.map(\.kilograms).max(),
-              let now = all.last?.sets.map(\.kilograms).max(), now > began, !LiftRecordRules.agree(now, began) else { return nil }
-        return LiftHistoryFact(.addedSinceFirst, weightKilograms: now - began)
+              let now = all.last?.sets.map(\.kilograms).max(), !LiftRecordRules.agree(now, began) else { return nil }
+        return LiftHistoryFact(now > began ? .addedSinceFirst : .lostSinceFirst, weightKilograms: abs(now - began))
     }
 
     private static func firstTime(_ all: [Day], today: Date) -> LiftHistoryFact? {

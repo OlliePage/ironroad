@@ -356,6 +356,8 @@ page is. Today's own sets are left out. Every line must fit slice 3's 70 charact
 | `yearAgo` | a day within 3 days of a year ago; `count` is 0 for the very day | "A year ago today your best here was 62.5 kg × 8." or "A year ago this week…" |
 | `longGap` | 28 days or more since the last | "It is 43 days since you last logged this." |
 | `risingRun` | the day's best rose at each of the last 3 or more | "Before today, your best here had gone up 4 times running." |
+| `fallingRun` | the day's best fell at each of the last 3 or more (`docs/product/2026-12-28-no-soft-landings.md`) | "Before today, your best here had gone down 3 times running." |
+| `lostSinceFirst` | last time's heaviest is below the first day's, 90 days or more after it | "Last time you lifted 7.5 kg less than when you first logged this." |
 | `lastTime` | it has been done before | "Last time your best here was 80 kg × 8." |
 | `bestSet` | 3 days or more on record | "Before today, your best here was 90 kg × 5, on 12 May." |
 | `addedSinceFirst` | last time's heaviest is above the first day's, 90 days or more after it | "Before today, you had added 22.5 kg since you first logged this." |

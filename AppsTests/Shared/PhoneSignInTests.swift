@@ -69,8 +69,15 @@ struct PhoneSignInTests {
         private var isReachable = true
         private var made = 0
         private(set) var signedOut: [String] = []
+        /// The keys that asked for their account to be deleted, and what they are
+        /// told. With nothing to tell, the answer is lost on its way.
+        private(set) var askedToDelete: [String] = []
+        private var deletion: (status: Int, body: String)? = (202, #"{"schemaVersion":1,"status":"deleting","appleHasForgotten":true}"#)
 
         init(_ next: [Next]) { self.next = next }
+        func answerDeletion(_ status: Int?, _ code: String = "") {
+            deletion = status.map { ($0, #"{"error":{"code":"\#(code)","message":"No."}}"#) }
+        }
         func reach(_ reachable: Bool) { isReachable = reachable }
 
         func answer(_ path: String, key: String?) throws -> (status: Int, body: Data) {
@@ -88,6 +95,10 @@ struct PhoneSignInTests {
                 made += 1
                 return (200, Data((#"{"schemaVersion":1,"status":"signedIn","accountTag":"\#(tag)","#
                     + #""readKey":"irk1_read\#(made)","appWriteKey":"irk1_app\#(made)","notificationWriteKey":"irk1_notice\#(made)"}"#).utf8))
+            case "/account/delete":
+                askedToDelete.append(key ?? "")
+                guard let deletion else { throw URLError(.networkConnectionLost) }
+                return (deletion.status, Data(deletion.body.utf8))
             default:
                 signedOut.append(key ?? "")
                 return (204, Data())
@@ -96,11 +107,16 @@ struct PhoneSignInTests {
     }
 
     private func signIn(_ settings: ConnectionSettings, _ server: Server, on phone: Phone, hasLeftApple: Bool = false,
+                        canBeDeleted: Bool? = true,
                         askApple: @escaping @MainActor (String) async throws -> AppleNote = { _ in
                             AppleNote(identityToken: "note", user: "apple-user")
                         }) -> PhoneSignIn {
         PhoneSignIn(settings: settings, services: .init(askApple: askApple, hasLeftApple: { _ in hasLeftApple },
-            post: { _ in { path, _, key in try await server.answer(path, key: key) } }), defaults: phone.defaults)
+            post: { _ in { path, _, key in try await server.answer(path, key: key) } },
+            canBeDeleted: { _, _ in
+                guard let canBeDeleted else { throw URLError(.notConnectedToInternet) }
+                return canBeDeleted
+            }), defaults: phone.defaults)
     }
 
     private let shared = ServerWorldCredentials(urlString: address, readKey: "shared-read", appWriteKey: "shared-app",
@@ -470,6 +486,133 @@ struct PhoneSignInTests {
         #expect(!settings.signInHasEnded)
         #expect(settings.configuration?.key == "irk1_read2")
         #expect(settings.accountScope == scope)
+    }
+
+    // MARK: - Deleting the account
+
+    /// Somebody who plays here, with a workout on the phone that is not sent.
+    private func player(on phone: Phone, _ server: Server, canBeDeleted: Bool? = true) async throws
+        -> (settings: ConnectionSettings, signIn: PhoneSignIn, scope: String) {
+        let settings = phone.launch(), signIn = signIn(settings, server, on: phone, canBeDeleted: canBeDeleted)
+        #expect(await signIn.signIn(to: .production) == .signedIn)
+        phone.defaults.set(FirstRunLaunchPolicy.currentVersion, forKey: FirstRunLaunchPolicy.completedKey)
+        try phone.write(phone.draft(settings.accountScope))
+        return (settings, signIn, settings.accountScope)
+    }
+
+    @Test("A deleted account leaves nothing on the phone and no way back in, and the Watch is told whose it was")
+    func deletesAccount() async throws {
+        let phone = Phone(), server = Server([.tag(Self.tag), .tag(Self.otherTag)])
+        let (settings, signIn, scope) = try await player(on: phone, server)
+        #expect(!signIn.canDelete)
+        await signIn.findOutWhetherDeletable()
+        #expect(signIn.canDelete)
+        signIn.asksToDelete = true
+        await signIn.deleteAccount()
+
+        #expect(await server.askedToDelete == ["irk1_app1"])
+        #expect(signIn.farewell == [ConnectionCopy.deleted] && signIn.problem == nil && !signIn.asksToDelete && !signIn.canDelete)
+        #expect(!settings.isSignedIn && settings.configuration == nil && settings.appleUserID == nil)
+        // The server has ended the keys itself.
+        #expect(settings.owedSignOuts.isEmpty)
+        #expect(await server.signedOut.isEmpty)
+        #expect(!phone.has(phone.draft(scope)))
+        #expect(settings.newPlayerNeedsInstallation)
+        #expect(phone.defaults.integer(forKey: FirstRunLaunchPolicy.completedKey) == FirstRunLaunchPolicy.owedToNewPlayer)
+        #if os(iOS)
+            let toWatch = try #require(settings.savedWatchApplicationContext.flatMap(WatchConnectionTransfer.parse))
+            #expect(toWatch.deletedPlayer == scope && !toWatch.configuration.isUsable)
+        #endif
+
+        let relaunched = phone.launch(bundled: shared)
+        #expect(relaunched.configuration == nil && relaunched.availableBundledWorlds.isEmpty)
+        // Nobody is left to ask about, so the next person simply signs in.
+        #expect(await self.signIn(relaunched, server, on: phone).signIn(to: .production) == .signedIn)
+        #expect(relaunched.accountTag == Self.otherTag)
+        signIn.putAway()
+        #expect(signIn.farewell.isEmpty)
+    }
+
+    @Test("The button is there only when the server says so", arguments: [false, nil])
+    func notDeletable(answer: Bool?) async throws {
+        let phone = Phone()
+        let (_, signIn, _) = try await player(on: phone, Server([.tag(Self.tag)]), canBeDeleted: answer)
+        await signIn.findOutWhetherDeletable()
+        #expect(!signIn.canDelete)
+    }
+
+    @Test("A refusal deletes nothing, and neither does a sign-in that ends later", arguments: [
+        (403, "sign_in_refused", SignInProblem.notTheirAccount), (403, "owner_stays", .ownerStays),
+        (409, "ticket_expired", .tookTooLong), (503, "apple_unreachable", .appleUnreachable),
+    ])
+    func deletionRefused(status: Int, code: String, problem: SignInProblem) async throws {
+        let phone = Phone(), server = Server([.tag(Self.tag)])
+        let (settings, signIn, scope) = try await player(on: phone, server)
+        await server.answerDeletion(status, code)
+        await signIn.deleteAccount()
+        #expect(signIn.problem == problem.message && signIn.farewell.isEmpty)
+        #expect(settings.configuration != nil)
+        NotificationCenter.default.post(name: .serverRefusedKey, object: "irk1_app1")
+        await onMainQueue()
+        #expect(settings.signInHasEnded && settings.accountScope == scope && phone.has(phone.draft(scope)))
+    }
+
+    @Test("When the answer is lost, the next refusal of the key says that the account is gone", arguments: [true, false])
+    func deletionAnswerLost(asksAgain: Bool) async throws {
+        let phone = Phone(), server = Server([.tag(Self.tag)])
+        let (settings, signIn, scope) = try await player(on: phone, server)
+        await server.answerDeletion(nil)
+        await signIn.deleteAccount()
+        #expect(signIn.problem == SignInProblem.offline.message)
+        #expect(settings.configuration != nil && phone.has(phone.draft(scope)))
+        if asksAgain {
+            await server.answerDeletion(401, "unauthorized")
+            await signIn.deleteAccount()
+            #expect(signIn.farewell == [ConnectionCopy.deleted, ConnectionCopy.deletedAtApple])
+        } else {
+            NotificationCenter.default.post(name: .serverRefusedKey, object: "irk1_read1")
+            await onMainQueue()
+        }
+        #expect(!settings.isSignedIn && !settings.signInHasEnded && !phone.has(phone.draft(scope)))
+    }
+
+    @Test("If the account turns out to be there after a lost answer, a later refusal deletes nothing")
+    func deletionNeverArrived() async throws {
+        let phone = Phone(), server = Server([.tag(Self.tag)])
+        let (settings, signIn, scope) = try await player(on: phone, server)
+        await server.answerDeletion(nil)
+        await signIn.deleteAccount()
+        #expect(settings.deletionIsUnanswered)
+        await signIn.keepUp()
+        #expect(!settings.deletionIsUnanswered)
+        NotificationCenter.default.post(name: .serverRefusedKey, object: "irk1_read1")
+        await onMainQueue()
+        #expect(settings.signInHasEnded && phone.has(phone.draft(scope)))
+    }
+
+    @Test("Closing Apple's sheet deletes nothing and says nothing")
+    func deletionCancelled() async throws {
+        let phone = Phone(), server = Server([.tag(Self.tag)])
+        let (settings, _, scope) = try await player(on: phone, server)
+        let closed = signIn(settings, server, on: phone) { _ in throw CancellationError() }
+        await closed.deleteAccount()
+        #expect(closed.problem == nil && settings.isSignedIn && phone.has(phone.draft(scope)))
+        #expect(await server.askedToDelete.isEmpty)
+    }
+
+    @Test("A phone that cannot save being cleared says so, and is cleared when it is asked again")
+    func deletionCannotBeSaved() async throws {
+        let phone = Phone(), server = Server([.tag(Self.tag)])
+        let (settings, signIn, scope) = try await player(on: phone, server)
+        phone.keychain.refuses = true
+        await signIn.deleteAccount()
+        #expect(signIn.problem != nil && signIn.farewell.isEmpty)
+        #expect(settings.isSignedIn && phone.has(phone.draft(scope)) && !settings.newPlayerNeedsInstallation)
+        #expect(phone.defaults.integer(forKey: FirstRunLaunchPolicy.completedKey) == FirstRunLaunchPolicy.currentVersion)
+        phone.keychain.refuses = false
+        await server.answerDeletion(401, "unauthorized")
+        await signIn.deleteAccount()
+        #expect(!settings.isSignedIn && !phone.has(phone.draft(scope)))
     }
 
     // MARK: - A different person on the same device

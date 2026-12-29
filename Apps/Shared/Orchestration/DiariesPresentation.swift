@@ -174,6 +174,8 @@ public struct DiaryTaskSheet: Identifiable, Equatable, Sendable {
     public let progressFraction: Double?
     /// "8 of 10 lifts".
     public let progressText: String?
+    /// "Your best is Pull Up, 8 repetitions. It is 7 reps short."
+    public let shortfall: String?
     /// "Counted: Bench Press (Barbell), Deadlift (Barbell)": which distinct
     /// things already count (it-diaries-polish task 2).
     public let countedLine: String?
@@ -270,9 +272,15 @@ public enum DiariesPresentation {
     public static func score(_ payload: DiariesPayload) -> AchievementScoreRow? {
         payload.score.map { score in
             AchievementScoreRow(
-                rankText: score.rankName ?? DiaryCopy.noRank, pointsText: DiaryCopy.score(score.points),
+                rankText: rank(score), pointsText: DiaryCopy.score(score.points),
                 nextText: nextRank(score), fills: (0..<max(0, score.rankCount)).map { fill($0, of: score) })
         }
+    }
+
+    /// "Dustfoot", or "Back to Dustfoot" once the score has fallen out of a higher one.
+    private static func rank(_ score: AchievementScorePayload) -> String {
+        guard score.hasFallen else { return score.rankName ?? DiaryCopy.noRank }
+        return score.rankName.map(DiaryCopy.backTo) ?? DiaryCopy.backToNoRank
     }
 
     static func nextRank(_ score: AchievementScorePayload) -> String {
@@ -280,7 +288,7 @@ public enum DiariesPresentation {
         return DiaryCopy.toRank(name, points: mark - score.points)
     }
 
-    /// The ranks reached are full, and stay full when the score falls under their marks.
+    /// The ranks the score reaches are full.
     private static func fill(_ index: Int, of score: AchievementScorePayload) -> Double {
         guard index >= score.rank else { return 1 }
         guard index == score.rank, let mark = score.nextRankPoints, mark > score.rankPoints else { return 0 }
@@ -380,7 +388,7 @@ public enum DiariesPresentation {
         let note = guide?.note.flatMap { task.progress?.text.hasPrefix($0) == true ? nil : $0 }
         return DiaryTaskSheet(
             id: task.id, text: task.text, detail: task.detail,
-            progressFraction: task.progress?.fraction, progressText: task.progress?.text,
+            progressFraction: task.progress?.fraction, progressText: task.progress?.text, shortfall: guide?.shortfall,
             countedLine: countedLine(task.progress), example: example, exampleExercise: shown, note: note,
             exercisesHeading: shown == nil ? DiaryCopy.exercisesHeading : DiaryCopy.otherExercisesHeading,
             exercises: Array(exercises.dropFirst(shown == nil ? 0 : 1)),

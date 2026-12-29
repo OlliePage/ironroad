@@ -93,7 +93,7 @@ func writeFoundingActivity(_ request: ActivityAwardRequest, cause: ActivityRevis
         throw ActivityScoring.Error.versionHasNoActivityRules(versionID: request.rulesVersion)
     }
     let activityID = request.activityID
-    let earlier = (record.activity == .yoga || record.activity == .pilates)
+    let earlier = record.activity.isFlexibility
         ? try flexibilityMinutesEarlier(than: record.occurredAt, excludingActivityID: activityID, in: db, for: user)
         : 0
     let score = try ActivityScoring.score(record.evidence(flexibilityMinutesEarlierToday: earlier), version: version)

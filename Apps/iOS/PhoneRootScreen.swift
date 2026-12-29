@@ -19,14 +19,21 @@ struct PhoneRootScreen: View {
     @StateObject private var decayPause: PhoneDecayPauseStore
     @StateObject private var fadingSpeed: PhoneFadingSpeedStore
     @StateObject private var hevySwitch: PhoneHevySwitchStore
+    @StateObject private var hevyConnection: PhoneHevyConnectionStore
     @StateObject private var randomEvents: PhoneRandomEventStore
     @StateObject private var bagStore: PhoneBagStore
     @StateObject private var petStore: PhonePetStore
+    /// Nil while the world is closed, and then nothing says there is one.
+    @State private var bestiary: PhoneBestiaryStore?
     @StateObject private var itemLogStore: PhoneItemLogStore
+    @StateObject private var shopStore: PhoneShopStore
     /// Owned by the app, which installs the Watch relay on it at launch.
     @ObservedObject private var lampSpends: PhoneLampSpendBook
     /// The app's too: a workout outlives any one screen.
     @State private var liveWorkout: LiveWorkoutStore
+    @State private var whetstones: WhetstoneBook
+    /// Everybody who plays, for Skills, Settings and the welcome.
+    @State private var friends: FriendsStore
     @StateObject private var clueScrolls: PhoneClueScrollStore
     @StateObject private var diaries: PhoneDiaryStore
     /// Stage 5, Task 3: lets a `--ironroad-demo-activity-receipts` fixture
@@ -57,6 +64,7 @@ struct PhoneRootScreen: View {
     @State private var presentsFind = false
     @State private var waitingBannerHeight: CGFloat = 0
     @State private var presentsRandomEvent = false
+    @State private var showsLevelsLost = false
     @State private var challengesPresentation = ChallengesPresentation()
     @State private var widgetDefersRandomEvent = false
     @State private var widgetPresentationRevision = 0
@@ -65,6 +73,8 @@ struct PhoneRootScreen: View {
     @State private var encounterDismissalRevision = 0
     @State private var eventReturnDestination: ShellDestination?
     @State private var keyboardVisible = false
+    /// The traveller's chart, open over the 3D road.
+    @State private var chartIsOpen = false
     // The workout release exposes the closed world. Development previews are
     // explicit and are compiled out of Release builds.
     private static var previewsWorld: Bool {
@@ -84,6 +94,8 @@ struct PhoneRootScreen: View {
     /// Missing from the review fixtures, which take no keyboard.
     @Environment(ShellKeyboard.self) private var keyboard: ShellKeyboard?
     @State private var firstRunHidesGame = false
+    /// Last night's Energy is on Home, or has yet to be looked for.
+    @State private var morningIsDue = true
 
     @State private var shell: ShellOverlayPresentation
     // Remains true throughout the panel's closing animation, not just while
@@ -155,8 +167,9 @@ struct PhoneRootScreen: View {
     private var workoutIsInFront: Bool {
         workoutIsOpen && (shellLayout.style == .phone || shell.openDestination == .train)
     }
+    /// Nor does anything come up over the welcome when Settings has opened it.
     private func allows(_ what: WorkoutInterruption) -> Bool {
-        WorkoutCoverPolicy.allows(what, workoutInFront: workoutIsOpen, railShows: shellLayout.rail != nil && !place.train.isRoadOpen)
+        !firstRunHidesGame && WorkoutCoverPolicy.allows(what, workoutInFront: workoutIsOpen, railShows: shellLayout.rail != nil && !place.train.isRoadOpen)
     }
     /// What the shrunk workout's bar asks the shell for. A fight has the whole well.
     private func liveBarHeight(on style: ShellLayout.Style) -> CGFloat {
@@ -193,8 +206,10 @@ struct PhoneRootScreen: View {
         self.energyStore = energyStore
         self.notifications = notifications
         self.runsLiveRefreshes = runsLiveRefreshes
+        _whetstones = State(initialValue: WhetstoneBook(settings: settings))
         _liveWorkout = State(initialValue: liveWorkout
             ?? LiveWorkoutStore(.init(client: { nil }, scope: { "" }, energy: { nil }, isReady: false)))
+        _friends = State(initialValue: .live(settings: settings))
         self.activityDetailRequest = activityDetailRequest
         self.activityAnswerRequest = activityAnswerRequest
         // An injected pause store may run independently of other live services.
@@ -211,15 +226,20 @@ struct PhoneRootScreen: View {
         }
         let sharedCardioStore = cardioStore ?? CardioAwardStore(settings: settings)
         _cardioStore = StateObject(wrappedValue: sharedCardioStore)
-        _prayerStore = StateObject(wrappedValue: prayerStore ?? PrayerAwardStore(settings: settings))
+        let sharedPrayerStore = prayerStore ?? PrayerAwardStore(settings: settings)
+        _prayerStore = StateObject(wrappedValue: sharedPrayerStore)
         _bodyMassHealthSync = StateObject(wrappedValue: bodyMassHealthSync ?? BodyMassHealthSyncStore(settings: settings))
         _decayPause = StateObject(wrappedValue: pauseStore?() ?? PhoneDecayPauseStore(settings: settings))
         _fadingSpeed = StateObject(wrappedValue: PhoneFadingSpeedStore(settings: settings))
         _hevySwitch = StateObject(wrappedValue: PhoneHevySwitchStore(settings: settings))
+        _hevyConnection = StateObject(wrappedValue: PhoneHevyConnectionStore(settings: settings))
         _randomEvents = StateObject(wrappedValue: randomEvents ?? PhoneRandomEventStore(
-            settings: settings, cardioAwards: sharedCardioStore))
+            settings: settings, cardioAwards: sharedCardioStore, prayerAwards: sharedPrayerStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
+        _bestiary = State(initialValue: Self.previewsWorld
+            ? PhoneBestiaryStore(settings: settings, demo: runsLiveRefreshes ? nil : BestiaryPresentation.preview) : nil)
         _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
+        _shopStore = StateObject(wrappedValue: PhoneShopStore(settings: settings))
         _lampSpends = ObservedObject(wrappedValue: lampSpends)
         #if DEBUG
         let opensReviewCasket = !runsLiveRefreshes && CommandLine.arguments.contains("--ironroad-review-casket-opens")
@@ -285,10 +305,11 @@ struct PhoneRootScreen: View {
                 journeyStore = PhoneJourneyStore.demo(at: leg)
             }
         #endif
+        journeyStore.fight = coordinator
         _journey = StateObject(wrappedValue: journeyStore)
 
         var initialShell = ShellOverlayPresentation()
-        if let initialDestination, initialDestination != .map || Self.previewsWorld {
+        if let initialDestination, initialDestination != .map {
             initialShell.select(initialDestination)
         } else if initialDestination == nil,
                   ShellLaunchPolicy.opensHome(arguments: ProcessInfo.processInfo.arguments) {
@@ -303,8 +324,6 @@ struct PhoneRootScreen: View {
                 initialShell.select(.wornEquipment)
             } else if arguments.contains("--ironroad-demo-skills") {
                 initialShell.select(.skills)
-            } else if arguments.contains("--ironroad-demo-map"), Self.previewsWorld {
-                initialShell.select(.map)
             } else if arguments.contains("--ironroad-demo-inventory") {
                 initialShell.select(.inventory)
             } else if arguments.contains("--ironroad-demo-log") {
@@ -385,7 +404,7 @@ struct PhoneRootScreen: View {
                                         vista
                                     } else {
                                         WorldMapView(
-                                            region: .lowlands,
+                                            region: journey.region,
                                             avatarLegIndex: journey.displayedLeg,
                                             obscuredBottomFraction: 0,
                                             onSelectNode: { node in
@@ -400,6 +419,7 @@ struct PhoneRootScreen: View {
                                             },
                                             allowsWalking: journey.phase == .idle && fight.phase == .idle,
                                             bossDefeated: journey.state?.bossDefeated,
+                                            furthestLeg: journey.state?.furthestLeg,
                                             avatarPresentation: avatarDirector.presentation,
                                             avatarBake: isBakedAvatarEnabled ? avatarBake : nil,
                                             avatarWalkDuration: avatarDirector.walkDuration,
@@ -534,7 +554,9 @@ struct PhoneRootScreen: View {
                 .onPreferenceChange(PhoneFitnessGuideSize.self) { if $0.height > 0 { fitnessGuideSize = $0 } }
                 .overlay(alignment: .topTrailing) {
                     PhoneNotificationOverlay(inbox: outcomeInbox,
-                        showsBell: !fight.isInFight && (shell.openDestination == .home || shell.openDestination == .adventureLog),
+                        showsBell: !fight.isInFight && (shell.openDestination == .home || shell.openDestination == .adventureLog)
+                            // New routine stands there.
+                            && !(layout.style == .phone && planHasFoot),
                         topInset: layout.bell.y - 22, trailingInset: proxy.size.width - layout.bell.x - 22,
                         availableHeight: max(240, well.height - 76))
                         .environment(\.shellLayout, layout)
@@ -545,6 +567,13 @@ struct PhoneRootScreen: View {
                             && allows(.equipmentToast))
                         .shellNoticePlace(layout, isToast: true)
                         .shellNotice(layout, sides: 25)
+                        .padding(.top, toastTop(in: layout, well: well))
+                        .environment(\.shellLayout, layout)
+                }
+                .overlay(alignment: .top) {
+                    PhoneMorningEnergyOverlay(store: energyStore, mayShow: mayShowMorning, isDue: $morningIsDue)
+                        .shellNoticePlace(layout, isToast: false)
+                        .shellNotice(layout, sides: 15)
                         .padding(.top, toastTop(in: layout, well: well))
                         .environment(\.shellLayout, layout)
                 }
@@ -593,8 +622,7 @@ struct PhoneRootScreen: View {
             }
         }
         .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
-        .modifier(RoutineHost(store: liveWorkout, place: place.train, forecast: xpForecast, isPhone: shellLayout.style == .phone,
-                              isPlanOpen: place.plan.isOpen))
+        .modifier(RoutineHost(store: liveWorkout, place: place.train, forecast: xpForecast, plan: place.plan, isPhone: shellLayout.style == .phone))
         .modifier(ExercisesHost(store: liveWorkout, place: place.train, isPhone: shellLayout.style == .phone))
         .modifier(PlanExerciseHost(store: xpForecast, live: liveWorkout, place: place, isPhone: shellLayout.style == .phone))
         .modifier(LiveWorkoutHost(store: liveWorkout, place: place.train, layout: shellLayout, isInFront: workoutIsInFront,
@@ -602,7 +630,8 @@ struct PhoneRootScreen: View {
         .modifier(TrainRunHost(desk: place.train.run, isPad: shellLayout.style == .pad, inbox: outcomeInbox, services: pourServices,
                                client: { [settings] in
                                    settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) }
-                               }, refresh: workoutLifecycle.refresh, finishClosed: finishClosed))
+                               }, refresh: workoutLifecycle.refresh, finishClosed: finishClosed,
+                               openTrain: { if showsTrain { openTrain() } }))
         .task { widgetPublisher.synchronize() }
         .onChange(of: xpForecast.holding, initial: true) { _, workouts in widgetPublisher.share(holding: workouts) }
         .onOpenURL { url in
@@ -647,6 +676,7 @@ struct PhoneRootScreen: View {
         }
         .onChange(of: fight.isInFight) { _, inFight in
             if inFight { shrinkWorkout() }
+            chartIsOpen = false
             if let destination = shell.openDestination,
                (inFight && (destination.opensFromTop || destination == .map || destination == .train))
                 || (!inFight && destination == .bag) {
@@ -674,7 +704,10 @@ struct PhoneRootScreen: View {
                 settings: settings,
                 readWorkout: readWorkout
             )
-            .onAppear { lastWorkoutName = Self.workoutName(for: detail) }
+            .onAppear {
+                lastWorkoutName = Self.workoutName(for: detail)
+                if runsLiveRefreshes { Task { await whetstones.refresh() } }
+            }
         }
         .modifier(PhoneDiscoveryNoticeModifier(settings: settings, dismissRevision: widgetPresentationRevision, layout: shellLayout,
                                                mayPresent: allows(.foundItem), leaveWorkout: shrinkWorkout,
@@ -701,6 +734,7 @@ struct PhoneRootScreen: View {
                     .environment(\.shellLayout, shellLayout)
             }
         }
+        .modifier(LevelsLostHost(skills: viewModel, mayPresent: canTellOfLevelsLost, layout: shellLayout, isPresented: $showsLevelsLost))
         // The diary celebration (nt-diary-celebration, DESIGN.md §2): never
         // covers the outcome sheet, the casket reveal, a random event, the
         // keyboard or a system sheet — the same top-level-panel gate the
@@ -767,6 +801,7 @@ struct PhoneRootScreen: View {
             openHomeItself()
             bonusWeekendRouter.pending = false
         }
+        .modifier(PhoneVisitorNotice(open: openVisitorsBoard))
         .task(id: forecastNudgeRouter.pending) {
             await forecastNudgeRouter.open { nudge in
                 guard XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled else { return }
@@ -829,6 +864,11 @@ struct PhoneRootScreen: View {
                 announcesRandomEvent = false
             }
         }
+        // Whatever changes the bag, or has it read again, may have used, won or run down a Whetstone.
+        .onChange(of: bagStore.lastSuccessfulReadStartedAt) {
+            guard runsLiveRefreshes else { return }
+            Task { await whetstones.refresh() }
+        }
         .onChange(of: randomEvents.completionRevision) { _, _ in
             guard runsLiveRefreshes else { return }
             Task { await equipmentModel.refresh(); await bagStore.refresh() }
@@ -838,6 +878,10 @@ struct PhoneRootScreen: View {
             Task { await randomEvents.refresh() }
         }
         .onChange(of: cardioStore.enabled) { _, _ in
+            guard runsLiveRefreshes else { return }
+            Task { await randomEvents.refresh() }
+        }
+        .onChange(of: prayerStore.isEnabled) { _, _ in
             guard runsLiveRefreshes else { return }
             Task { await randomEvents.refresh() }
         }
@@ -887,7 +931,16 @@ struct PhoneRootScreen: View {
         .live(settings: settings,
               joining: world.map { .init(world: $0, settings: settings, signIn: .forThisLaunch(settings: settings)) },
               bodyMass: bodyMass, notifications: notifications, cardio: cardioStore,
-              prayer: prayerStore, energy: energyStore, bodyMassSync: bodyMassHealthSync)
+              prayer: prayerStore, energy: energyStore, bodyMassSync: bodyMassHealthSync, hevy: hevyConnection,
+              friends: friends)
+    }
+
+    /// Lifts, runs, Apple Health and Hevy all leave their result with the bell.
+    private var hasShownSession: Bool {
+        // TRAIN keeps other things from coming up by themselves, but it is where a lift leaves the player.
+        allows(.diary) && canPresentDiaryCelebration(on: shell.openDestination == .train ? nil : shell.openDestination)
+            && liveWorkout.workout == nil && !outcomeInbox.isHeldByWorkout && outcomeInbox.claimedResult == nil
+            && outcomeInbox.notifications.contains { $0.workoutOutcome != nil }
     }
 
     // Keep layout and lifecycle as separate expressions so the complete shell
@@ -895,17 +948,28 @@ struct PhoneRootScreen: View {
     var body: some View {
         shellPresentation
         .environment(place)
+        .environment(whetstones)
         .environment(liveWorkout)
+        .environment(bestiary)
         .environment(\.openConnection, { openConnection() })
+        .environment(\.openBodyWeight, { openBodyWeight() })
         .environment(\.signInHasEnded, settings.signInHasEnded)
+        .modifier(workoutLifecycle)
+        .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame,
+                                    openConnection: openConnection(to:saying:), mayAskForAlerts: hasShownSession,
+                                    asksAboutHealth: cardioStore.asksAboutHealth && settings.writeConfiguration != nil,
+                                    healthWasAsked: { await cardioStore.healthWasAsked() }))
+        .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }
+        // Not on the game itself, which is not there yet behind a new install's
+        // welcome. A result that comes in then is held, or closing one of Apple's
+        // sheets would mark it as seen, and the welcome would pass over its page of
+        // the first session. The game lets it go (`TrainLifecycle`).
+        .onChange(of: firstRunHidesGame) { _, hides in if hides { outcomeInbox.isHeldByWorkout = true } }
+        // Nor this: a player can sign in on the welcome before there is a game.
         .onChange(of: settings.configurationVersion) {
             place.clear()
             liveWorkout.accountChanged()
         }
-        .modifier(workoutLifecycle)
-        .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame,
-                                    openConnection: openConnection(to:saying:)))
-        .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }
         .onChange(of: showsTrain, initial: true) { _, shows in
             keyboard?.showsTrain = shows
             // Its tab has gone, so nothing would say which page this is.
@@ -957,7 +1021,9 @@ struct PhoneRootScreen: View {
             async let cardio: Void = cardioStore.start()
             async let prayer: Void = prayerStore.start()
             async let bodyMassHealth: Void = bodyMassHealthSync.start()
-            _ = await (energy, equipment, cardio, prayer, bodyMassHealth)
+            // Read before anybody opens it, so the list is there at once.
+            async let everybody: Void = friends.refresh()
+            _ = await (energy, equipment, cardio, prayer, bodyMassHealth, everybody)
             await randomEvents.refresh()
             await bagStore.refresh()
             await petStore.refresh()
@@ -973,8 +1039,11 @@ struct PhoneRootScreen: View {
             })
             outcomeInbox.setSmallXPActive(scenePhase == .active)
             equipmentModel.onBarbellWriteFinished = { [weak bagStore] in await bagStore?.refresh() }
-            workoutCoordinator.onNewWorkouts = { [weak energyStore] _ in
+            workoutCoordinator.onNewWorkouts = { [weak energyStore, weak bagStore, weak equipmentModel] _ in
                 Task { await energyStore?.refresh() }
+                // A workout wears what was worn, and what broke is off the body.
+                Task { await bagStore?.refresh() }
+                Task { await equipmentModel?.refresh() }
             }
             xpForecast.follow(workoutCoordinator)
             xpForecast.onUpdate = { [weak liveWorkout] library in
@@ -989,6 +1058,7 @@ struct PhoneRootScreen: View {
             bagStore.setActive((runsLiveRefreshes || runsMixingReview) && scenePhase == .active)
             petStore.setActive(runsLiveRefreshes && scenePhase == .active)
             itemLogStore.setActive(runsLiveRefreshes && scenePhase == .active)
+            shopStore.setActive(runsLiveRefreshes && scenePhase == .active)
             clueScrolls.setActive(runsLiveRefreshes && scenePhase == .active)
             decayPause.setActive(runsPauseRefreshes && scenePhase == .active)
             diaries.setActive(runsLiveRefreshes && scenePhase == .active)
@@ -1007,6 +1077,7 @@ struct PhoneRootScreen: View {
             bagStore.setActive((runsLiveRefreshes || runsMixingReview) && phase == .active)
             petStore.setActive(runsLiveRefreshes && phase == .active)
             itemLogStore.setActive(runsLiveRefreshes && phase == .active)
+            shopStore.setActive(runsLiveRefreshes && phase == .active)
             clueScrolls.setActive(runsLiveRefreshes && phase == .active)
             decayPause.setActive(runsPauseRefreshes && phase == .active)
             diaries.setActive(runsLiveRefreshes && phase == .active)
@@ -1086,6 +1157,7 @@ struct PhoneRootScreen: View {
         .onChange(of: prayerStore.awardRevision) { _, _ in
             guard runsLiveRefreshes else { return }
             workoutCoordinator.progressionDidChange()
+            Task { await randomEvents.refresh() }
         }
         // A Health weigh-in reaching the server moves the recorded average
         // the Body weight screen shows; join the same follow-up refresh
@@ -1149,12 +1221,13 @@ struct PhoneRootScreen: View {
         guard let event = randomEvents.currentEvent else { return nil }
         return RandomEventNotice(event: event, bestMetres: randomEvents.bestMetres,
             checking: randomEvents.checking, isDeparture: randomEvents.isDepartureFarewell,
-            measuredHere: cardioStore.enabled)
+            measuredHere: event.visitorID == .floatingLlama ? prayerStore.isEnabled : cardioStore.enabled,
+            quickestMinutes: randomEvents.payload?.quickestMinutes(ofVisit: event.id))
     }
 
     private var canPresentRandomEvent: Bool {
         guard runsLiveRefreshes, allows(.visitor), randomEvents.currentEvent != nil, !presentsRandomEvent,
-              !widgetDefersRandomEvent else { return false }
+              !widgetDefersRandomEvent, OpeningMoment.visitor.mayComeUp(waiting: openingMomentsWaiting) else { return false }
         return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
             hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
                 || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
@@ -1208,7 +1281,13 @@ struct PhoneRootScreen: View {
     }
 
     private var canPresentDiaryCelebration: Bool {
-        allows(.diary) && canPresentDiaryCelebration(on: shell.openDestination)
+        allows(.diary) && OpeningMoment.diary.mayComeUp(waiting: openingMomentsWaiting)
+            && canPresentDiaryCelebration(on: shell.openDestination)
+    }
+
+    private var canTellOfLevelsLost: Bool {
+        allows(.levelsLost) && !showsLevelsLost && OpeningMoment.levelsLost.mayComeUp(waiting: openingMomentsWaiting)
+            && canPresentDiaryCelebration(on: shell.openDestination)
     }
 
     /// Only the page open now keeps a tapped diary notification waiting.
@@ -1217,11 +1296,30 @@ struct PhoneRootScreen: View {
     private func canPresentDiaryCelebration(on page: ShellDestination?) -> Bool {
         guard runsLiveRefreshes, !diaryCelebration.isPresenting, !presentsRandomEvent,
               randomEventReservation == nil else { return false }
-        return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
-            hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
-                || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
-                || outcomeInbox.banner != nil || UIApplication.shared.eventHasSystemPresentation,
-            destination: page)
+        return RandomEventPresentationPolicy.mayArrive(
+            isActive: scenePhase == .active, hasBlockingPresentation: pageIsCovered, destination: page)
+    }
+
+    /// Something stands over the page, or has the player's hands.
+    private var pageIsCovered: Bool {
+        keyboardVisible || fight.isInFight || fitnessGuideSource != nil
+            || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
+            || outcomeInbox.banner != nil || UIApplication.shared.eventHasSystemPresentation
+    }
+
+    /// Last night's Energy comes up over Home and nowhere else.
+    private var mayShowMorning: Bool {
+        allows(.morning) && shell.openDestination == .home && !plansWeek && !firstRunHidesGame && resultsWaiting == nil
+            && !diaryCelebration.isPresenting && !presentsRandomEvent && randomEventReservation == nil && !showsLevelsLost
+            && scenePhase == .active && !pageIsCovered
+    }
+
+    /// What is about to come up by itself, or has.
+    private var openingMomentsWaiting: Set<OpeningMoment> {
+        var waiting: Set<OpeningMoment> = []
+        if mayShowMorning, morningIsDue || energyStore.morning != nil { waiting.insert(.morning) }
+        if showsLevelsLost || viewModel.levelsLost != nil { waiting.insert(.levelsLost) }
+        return waiting
     }
 
     private var diaryCelebrationPresentationKey: String {
@@ -1333,7 +1431,7 @@ struct PhoneRootScreen: View {
 
     /// The tabs a keyboard may open now.
     private var keyboardTabs: Set<ShellDestination> {
-        guard !firstRunHidesGame, !fight.isInFight, outcomeInbox.presentedDetail == nil,
+        guard !fight.isInFight, outcomeInbox.presentedDetail == nil,
               !presentsRandomEvent, !diaryCelebration.isPresenting, !lampIsAlight, allows(.tabKeys) else { return [] }
         let tabs = Set(ShellDestination.railGroups(inFight: false, showsTrain: showsTrain).joined())
         return Self.previewsWorld ? tabs : tabs.subtracting([.map])
@@ -1352,8 +1450,12 @@ struct PhoneRootScreen: View {
     private func selectTab(_ destination: ShellDestination) {
         guard !lampIsAlight else { return }
         fitnessGuideSource = nil
-        if destination == .map, !Self.previewsWorld {
-            return
+        if destination == .map {
+            // The Map is the road itself, under every page. The chart is opened from there.
+            guard Self.previewsWorld else { return }
+            shrinkWorkout()
+            chartIsOpen = false
+            shell.dismiss()
         } else {
             // On iPad TRAIN's own tab leaves the workout for the page, a routine for
             // the list, and otherwise goes back to a workout that is going.
@@ -1377,10 +1479,18 @@ struct PhoneRootScreen: View {
 
     /// Every unconnected screen's CONNECT: Settings, opened fresh at
     /// Connection, where the setup code goes at the top.
-    private func openConnection() {
+    private func openConnection() { openSettings(atConnection: true) }
+
+    /// From a lift that waits for the player's weight.
+    private func openBodyWeight() {
+        openSettings(atConnection: false)
+        place.settings.form(for: settingsPresentationID, on: shellLayout.style, opensConnection: false, settings: settings).chosen = .bodyWeight
+    }
+
+    private func openSettings(atConnection: Bool) {
         fitnessGuideSource = nil
         shrinkWorkout()
-        settingsOpensConnection = true
+        settingsOpensConnection = atConnection
         settingsPresentationID = UUID()
         if shell.openDestination != .settings { shell.select(.settings) }
     }
@@ -1401,6 +1511,17 @@ struct PhoneRootScreen: View {
     /// Every way to another page leaves the workout first. It goes on in its bar.
     private func shrinkWorkout() {
         if place.train.isWorkoutOpen { place.train.isWorkoutOpen = false }
+    }
+
+    /// The visitors' board, for a tapped notice that somebody has come. Challenges
+    /// opens at once; a visitor this iPhone had not heard of yet is then read.
+    private func openVisitorsBoard() async {
+        challengesPresentation.select(.visitor)
+        openDestination(.quests)
+        guard runsLiveRefreshes else { return }
+        await randomEvents.refresh()
+        challengesPresentation.updateVisitor(randomEvents.currentEvent?.id)
+        challengesPresentation.select(.visitor)
     }
 
     /// Home, with nothing left open over what a tapped notification is about.
@@ -1480,7 +1601,7 @@ struct PhoneRootScreen: View {
 
     /// Whether a key is for the page, and not for something lying over it.
     private var pageTakesKeys: Bool {
-        !firstRunHidesGame && fitnessGuideSource == nil && !outcomeInbox.isShowingInbox
+        fitnessGuideSource == nil && !outcomeInbox.isShowingInbox
             && outcomeInbox.presentedDetail == nil && !presentsRandomEvent && !diaryCelebration.isPresenting
             && !presentsFind && allows(.pageKeys)
     }
@@ -1505,12 +1626,16 @@ struct PhoneRootScreen: View {
     /// The iPhone's list for a day of the week has a button there too.
     private var planHasFoot: Bool { shell.openDestination == .home && place.plan.pickerDay != nil }
 
-    /// On iPad planning the week is a page of its own over Home, with its own name.
+    /// The week is being planned: on iPad a page of its own over Home, with its own name.
     private var plansWeek: Bool { shell.openDestination == .home && place.plan.isOpen }
 
     private func title(for destination: ShellDestination, in layout: ShellLayout) -> PhoneShellTitle? {
-        // On an iPhone the board gives only TRAIN's name another size.
-        guard layout.style == .pad else { return destination == .train ? PhoneShellTitle(text: WorkoutLogCopy.trainNow, size: 26) : nil }
+        // On an iPhone it is the first line of the list, as "ADD TO MONDAY 28" is of the week's (`ChooserHeader`).
+        guard layout.style == .pad else {
+            // That line has its own way back, and stands in the place of HOME.
+            if destination == .home, place.plan.pickerDay != nil { return PhoneShellTitle(text: "", isLeftOut: true) }
+            return destination == .train ? PhoneShellTitle(text: WorkoutLogCopy.trainNow, size: 22, colour: IronroadStyle.cream) : nil
+        }
         switch destination {
         case .home where place.plan.isOpen: return PhoneShellTitle(text: "PLAN YOUR WEEK")
         case .train:
@@ -1533,12 +1658,15 @@ struct PhoneRootScreen: View {
         }
     }
 
+    /// Only beside the routines. While a workout goes there is no other list.
+    private var offersNewRoutine: Bool { liveWorkout.canMakeRoutines && (place.train.list == .routines || liveWorkout.workout != nil) }
+
     /// What is wrong with the list, or else a new routine to put on it.
     @ViewBuilder
     private func trainTrailing(_ layout: ShellLayout) -> some View {
         if liveWorkout.homeProblem != nil {
             TrainProblemNotice(store: liveWorkout)
-        } else if layout.style == .phone, liveWorkout.canMakeRoutines {
+        } else if layout.style == .phone, offersNewRoutine {
             NewRoutineButton { place.train.makeRoutine(liveWorkout) }
         }
     }
@@ -1547,7 +1675,7 @@ struct PhoneRootScreen: View {
     private func titleAccessory(for destination: ShellDestination) -> some View {
         switch destination {
         case .train:
-            if !workoutIsInFront, !place.train.isPageOpenInTrain, !place.train.isEveryExerciseOpen, liveWorkout.canMakeRoutines {
+            if !workoutIsInFront, !place.train.isPageOpenInTrain, !place.train.isEveryExerciseOpen, offersNewRoutine {
                 NewRoutineButton { place.train.makeRoutine(liveWorkout) }
             }
         case .quests: PadChallengesSwitch(presentation: $challengesPresentation)
@@ -1577,6 +1705,47 @@ struct PhoneRootScreen: View {
             .zIndex(displayed == destination ? 1 : 0)
     }
 
+    @ViewBuilder
+    private func skillsPage(in shellLayout: ShellLayout) -> some View {
+        if shellLayout.style == .pad {
+            PadSkillsPage(
+                grid: viewModel, settings: settings, decayPause: decayPause, place: place.skills,
+                opening: skillsPresentationID, xpFinalizationRevision: workoutProgressRevision,
+                isOpen: shell.openDestination == .skills && !place.skills.friends.isOpen(in: skillsPresentationID),
+                isPowerCardOpen: fitnessGuideSource == "skills",
+                showPowerCard: { fitnessGuideSource = "skills" },
+                showFriends: showFriends,
+                refreshSkills: { await workoutCoordinator.refresh() }
+            )
+            .id(settings.configurationVersion)
+        } else {
+            NavigationStack(path: place.skills.phonePath(in: skillsPresentationID)) {
+                PhoneSkillGridScreen(
+                    viewModel: viewModel,
+                    settings: settings,
+                    xpFinalizationRevision: workoutProgressRevision,
+                    showFitnessGuide: { fitnessGuideSource = "skills" },
+                    showFriends: showFriends,
+                    refreshAction: { await workoutCoordinator.refresh() }
+                )
+                    .toolbar(.hidden, for: .navigationBar)
+                    .navigationDestination(for: SkillsRoute.self) { route in
+                        PhoneSkillsDestination(
+                            route: route, place: place.skills, grid: viewModel, settings: settings,
+                            xpFinalizationRevision: workoutProgressRevision,
+                            refreshSkills: { await workoutCoordinator.refresh() })
+                    }
+            }
+            .environment(\.skillsKeepsPlace, true)
+            // Ledger destinations contain immutable rows from one account.
+            // Changing the server or read key must discard that navigation
+            // stack rather than resolving an old workout ID in a new account.
+            .id("\(settings.configurationVersion):\(skillsPresentationID)")
+        }
+    }
+
+    private func showFriends() { place.skills.friends.open(in: skillsPresentationID) }
+
     /// The frame is handed in: the stored one is a frame late, so an iPad would
     /// open on the iPhone's pages and start reads it at once throws away.
     @ViewBuilder
@@ -1592,14 +1761,7 @@ struct PhoneRootScreen: View {
                 .opacity(workoutIsInFront ? 0 : 1)
                 .allowsHitTesting(!workoutIsInFront)
         case .map:
-            if Self.previewsWorld {
-                PhoneParchmentMapScreen(
-                    region: .lowlands, avatarLegIndex: journey.displayedLeg,
-                    bossDefeated: journey.state?.bossDefeated
-                )
-            } else {
-                PhoneClosedWorldView()
-            }
+            PhoneClosedWorldView()
         case .settings:
             let form = place.settings.form(for: settingsPresentationID, on: shellLayout.style,
                                            opensConnection: settingsOpensConnection, settings: settings)
@@ -1631,8 +1793,10 @@ struct PhoneRootScreen: View {
                 lockScreenPanel: lockScreenPanel,
                 nearbyHeart: nearbyHeart,
                 hevySwitch: hevySwitch,
+                hevyConnection: hevyConnection,
                 workoutHistory: workoutHistory,
-                logsHere: showsTrain
+                logsHere: showsTrain,
+                friends: friends
             )
             if shellLayout.style == .pad {
                 PadSettingsPage(screen: screen, form: form, presentation: settingsPresentationID,
@@ -1671,7 +1835,8 @@ struct PhoneRootScreen: View {
                             return train.routines.first { $0.routineID == id } ?? train.suggested.flatMap { $0.routineID == id ? $0 : nil }
                         },
                         isGoing: { liveWorkout.workout != nil },
-                        start: startFromHome)
+                        start: startFromHome),
+                    needsWeight: bodyMass.hasNoneRecorded
                 ),
                 place: place.home, plan: place.plan, isOpen: shell.openDestination == .home,
                 openLog: { id in
@@ -1683,40 +1848,12 @@ struct PhoneRootScreen: View {
             .alert(xpForecast.actionMessage ?? "", isPresented: Binding(
                 get: { xpForecast.actionMessage != nil }, set: { if !$0 { xpForecast.actionMessage = nil } }
             )) { Button("OK", role: .cancel) {} }
+            .modifier(FirstForecast(store: xpForecast, plan: place.plan, isPlanning: plansWeek))
             .id(settings.configurationVersion)
         case .skills:
-            if shellLayout.style == .pad {
-                PadSkillsPage(
-                    grid: viewModel, settings: settings, decayPause: decayPause, place: place.skills,
-                    opening: skillsPresentationID, xpFinalizationRevision: workoutProgressRevision,
-                    isOpen: shell.openDestination == .skills, isPowerCardOpen: fitnessGuideSource == "skills",
-                    showPowerCard: { fitnessGuideSource = "skills" },
-                    refreshSkills: { await workoutCoordinator.refresh() }
-                )
-                .id(settings.configurationVersion)
-            } else {
-                NavigationStack(path: place.skills.phonePath(in: skillsPresentationID)) {
-                    PhoneSkillGridScreen(
-                        viewModel: viewModel,
-                        settings: settings,
-                        xpFinalizationRevision: workoutProgressRevision,
-                        showFitnessGuide: { fitnessGuideSource = "skills" },
-                        refreshAction: { await workoutCoordinator.refresh() }
-                    )
-                        .toolbar(.hidden, for: .navigationBar)
-                        .navigationDestination(for: SkillsRoute.self) { route in
-                            PhoneSkillsDestination(
-                                route: route, place: place.skills, grid: viewModel, settings: settings,
-                                xpFinalizationRevision: workoutProgressRevision,
-                                refreshSkills: { await workoutCoordinator.refresh() })
-                        }
-                }
-                .environment(\.skillsKeepsPlace, true)
-                // Ledger destinations contain immutable rows from one account.
-                // Changing the server or read key must discard that navigation
-                // stack rather than resolving an old workout ID in a new account.
-                .id("\(settings.configurationVersion):\(skillsPresentationID)")
-            }
+            skillsPage(in: shellLayout)
+                .friendsOver(friends, place: place.skills.friends, opening: skillsPresentationID,
+                             isPad: shellLayout.style == .pad, isInFront: shell.openDestination == .skills)
         case .adventureLog:
             AdventureLogPage(
                 settings: settings,
@@ -1765,16 +1902,18 @@ struct PhoneRootScreen: View {
             if shellLayout.style == .pad {
                 PadChallengesPage(diaries: diaries, presentation: $challengesPresentation, place: place.challenges,
                                   isActive: isActive, openDiaryID: $pendingDiaryPushRoute,
-                                  notice: randomEventNotice, stage: stage, continueVisit: continueVisit)
+                                  notice: randomEventNotice, stage: stage, continueVisit: continueVisit,
+                                  record: randomEvents.record)
             } else {
                 PhoneNoticeBoardScreen(diaries: diaries, presentation: $challengesPresentation,
                                        place: place.challenges, isActive: isActive,
                                        openDiaryID: $pendingDiaryPushRoute) {
                     if let notice = randomEventNotice {
                         PhoneRandomEventBoard(notice: notice, stage: stage,
-                            artwork: RandomEventArtwork(visitorID: notice.visitorID), continueAction: continueVisit)
+                            artwork: RandomEventArtwork(visitorID: notice.visitorID), continueAction: continueVisit,
+                            record: randomEvents.record)
                     } else {
-                        PhoneRandomEventBoard(notice: nil, continueAction: {})
+                        PhoneRandomEventBoard(notice: nil, continueAction: {}, record: randomEvents.record)
                     }
                 }
             }
@@ -1786,6 +1925,7 @@ struct PhoneRootScreen: View {
                 bagItems: bagStore.items, bagReady: bagStore.ready,
                 bagReadStartedAt: bagStore.lastSuccessfulReadStartedAt, bagIsLoading: bagStore.isLoading,
                 bagWorn: bagStore.worn, liftingXPMultiplier: bagStore.liftingXPMultiplier, skillGear: bagStore.skillGear,
+                gear: bagStore.gear,
                 // Rubbing a lamp or opening a clue casket changes the bag
                 // on the server.
                 onBagChanged: {
@@ -1806,6 +1946,7 @@ struct PhoneRootScreen: View {
                 // read follows, whatever the wear's outcome.
                 onWear: { itemID, slot in await changeKit(itemID, in: slot) },
                 onTakeOff: { slot in await changeKit(nil, in: slot) },
+                onRepair: { itemID, price in await repairGear(itemID, for: price) },
                 wearIsUpdating: bagStore.isUpdating,
                 mixingAvailable: bagStore.mixingAvailable,
                 mixNeedsRecovery: bagStore.needsMixRecovery,
@@ -1814,7 +1955,10 @@ struct PhoneRootScreen: View {
                 onRetryMix: { await bagStore.retryMix() },
                 waitingDrinks: bagStore.waitingDrinks,
                 bagIsLastKnown: bagStore.isLastKnown,
-                onDrink: { await bagStore.drink($0) })
+                onDrink: { await bagStore.drink($0) },
+                stall: InventoryStall(store: shopStore, isReachable: bagStore.shopOpen || shopStore.pending != nil,
+                                      worldIsOpen: Self.previewsWorld),
+                whetstones: whetstones)
             if place.kit.page(in: shellLayout.style) == .pad {
                 PadKitPage(bag: bag, itemLog: itemLogStore, isActive: isOpen,
                            opensAtBody: shell.openDestination == .wornEquipment)
@@ -1843,7 +1987,7 @@ struct PhoneRootScreen: View {
         case .wornEquipment:
             PhoneEquipmentScreen(
                 viewModel: equipmentModel, bagWorn: bagStore.worn, liftingXPMultiplier: bagStore.liftingXPMultiplier,
-                skillGear: bagStore.skillGear,
+                skillGear: bagStore.skillGear, gear: bagStore.gear,
                 bagIsUpdating: bagStore.isUpdating,
                 onTakeOff: { slot in await changeKit(nil, in: slot) },
                 onRefreshBag: { await bagStore.refresh() })
@@ -1864,32 +2008,48 @@ struct PhoneRootScreen: View {
         return notice
     }
 
+    /// The one repair behind the piece's own page and the campfire. The skills
+    /// are read after it, for they hold the Kinetics every other page shows.
+    private func repairGear(_ itemID: ItemID, for price: Int64) async -> String? {
+        let notice = await bagStore.repair(itemID, for: price)
+        await viewModel.refresh()
+        return notice
+    }
+
+    private var wakes: String {
+        JourneyWalkCopy.wakes(fellOn: fight.leg, paidTo: journey.walkEnd, state: journey.state, region: journey.region)
+    }
+
     /// The fight's own overlays: opening, the encounter card, the endings
     /// and an open failure. Nothing while idle or mid-fight.
     @ViewBuilder
     private var fightOverlay: some View {
-        switch fight.phase {
+        switch fight.shownPhase {
         case .opening:
             ProgressView().tint(IronroadStyle.cream)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.5))
         case .encounter(let encounter, let reveal):
             FightEncounterCard(encounter: encounter, revealState: reveal,
+                               atStake: journey.pile.map { JourneyPileCopy.atStake($0, place: journey.title(ofLeg: $0.leg)) },
                                fight: { Task { await fight.fight() } }, walkOn: { fight.cancelEncounter() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.6))
         case .submitting(let session):
             FightEndingView(session: session, result: nil, isSubmitting: true, failure: nil,
+                            wakes: wakes, place: { journey.title(ofLeg: $0) },
                             retry: {}, dismiss: {})
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.6))
         case .submitFailed(let session, let message):
             FightEndingView(session: session, result: nil, isSubmitting: false, failure: message,
+                            wakes: wakes, place: { journey.title(ofLeg: $0) },
                             retry: { fight.retrySubmit() }, dismiss: { fight.dismissEnding() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.6))
         case .ended(let session, let result):
             FightEndingView(session: session, result: result, isSubmitting: false, failure: nil,
+                            wakes: wakes, place: { journey.title(ofLeg: $0) },
                             retry: {}, dismiss: { fight.dismissEnding() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.6))
@@ -1914,13 +2074,22 @@ struct PhoneRootScreen: View {
     /// an encounter, which the fight's overlay shows.
     @available(iOS 27.0, *)
     private var vista: some View {
+        VistaDoor(document: journey.state?.regionDocument, read: journey.land, askAgain: journey.refresh) { land in
+            vista(on: land)
+        }
+    }
+
+    @available(iOS 27.0, *)
+    private func vista(on land: WorldRegion) -> some View {
         VistaView(
-            region: .lowlands, music: worldMusic.mix, stop: journey.displayedLeg,
+            region: land, music: worldMusic.mix, stop: journey.displayedLeg,
             purse: journey.state.map { VistaPurse($0, sentFor: journey.sentFor) },
-            stops: VistaStops(bossDefeated: journey.state?.bossDefeated == true, pile: journey.pile?.leg),
+            stops: VistaStops(
+                bossDefeated: journey.state?.bossDefeated == true, pile: journey.pile?.leg,
+                openGates: Set(journey.region.shortcuts.filter(\.isOpen).map(\.id))),
             dress: VistaReview.dress(levels: liveSkillLevels, worn: liveWornItems.compactMapValues { $0 }),
             camp: CampState(idleDays: idleDays), pet: petStore.collection?.active,
-            isActive: shell.isShowingJourney && !shellOverlayVisible && scenePhase == .active,
+            isActive: shell.isShowingJourney && !shellOverlayVisible && !chartIsOpen && scenePhase == .active,
             onTapRoad: { touched in
                 guard journey.phase == .idle, fight.phase == .idle else { return }
                 let (region, here) = (journey.region, journey.displayedLeg)
@@ -1934,6 +2103,19 @@ struct PhoneRootScreen: View {
             },
             onOpen: { journey.hasArrived = $0 }
         )
+        .overlay(alignment: .trailing) {
+            if journey.phase == .idle, fight.phase == .idle { JourneyChartFolded { chartIsOpen = true }.padding(8) }
+        }
+        .overlay {
+            if chartIsOpen {
+                JourneyChartPage(journey: journey, canWalk: fight.phase == .idle, close: { chartIsOpen = false })
+                    // The figures float over the foot of it on an iPhone.
+                    .padding(.bottom, shellLayout.style == .phone ? ShellLayout.resourceHeight : 0)
+                    .background(IronroadStyle.background)
+                    .transition(.scale(scale: 0.2, anchor: .trailing).combined(with: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: chartIsOpen)
     }
 
     @ViewBuilder
@@ -1943,7 +2125,7 @@ struct PhoneRootScreen: View {
             journeyCard(
                 id: "phone.journey.confirm",
                 title: JourneyWalkCopy.confirmTitle(destination: journey.title(of: plan.destination)),
-                lines: [JourneyWalkCopy.confirmDetail(plan)]
+                lines: JourneyWalkCopy.confirmLines(plan)
             ) {
                 journeyButton(JourneyWalkCopy.notNow, id: "phone.journey.confirm.cancel") { journey.cancel() }
                 journeyButton(JourneyWalkCopy.walk, id: "phone.journey.confirm.walk", prominent: true) {
@@ -1955,8 +2137,11 @@ struct PhoneRootScreen: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityIdentifier("phone.journey.spending")
         case .notice(let message):
-            journeyCard(id: "phone.journey.notice", title: nil, lines: [message]) {
-                journeyButton(JourneyWalkCopy.dismiss, id: "phone.journey.notice.dismiss") { journey.cancel() }
+            // The boss's win can open a region while its spoils are still up.
+            if fight.phase == .idle {
+                journeyCard(id: "phone.journey.notice", title: nil, lines: [message]) {
+                    journeyButton(JourneyWalkCopy.dismiss, id: "phone.journey.notice.dismiss") { journey.cancel() }
+                }
             }
         case .failed(_, let message):
             journeyCard(id: "phone.journey.failed", title: nil, lines: [message]) {
@@ -1975,17 +2160,32 @@ struct PhoneRootScreen: View {
             }
         case .pile(let pile, let failure):
             JourneyPileCard(
-                pile: pile, place: journey.title(ofLeg: pile.leg), failure: failure, isWorking: false,
+                pile: pile, place: journey.title(ofLeg: pile.leg), warning: journey.pileWarning, failure: failure, isWorking: false,
                 pickUp: { Task { await journey.pickUpPile() } }, leave: { Task { await journey.leavePile() } }
             )
         case .pickingUp(let pile):
             JourneyPileCard(
-                pile: pile, place: journey.title(ofLeg: pile.leg), failure: nil, isWorking: true,
+                pile: pile, place: journey.title(ofLeg: pile.leg), warning: journey.pileWarning, failure: nil, isWorking: true,
                 pickUp: {}, leave: {}
             )
+        case .camp(let leg):
+            JourneyCampPage(
+                bag: bagStore, leg: leg, state: journey.state, region: journey.region,
+                repair: { await repairGear($0, for: $1) }, leave: { Task { await journey.leaveCamp() } }
+            )
         case .idle:
-            if fight.phase == .idle, let pile = journey.pile {
-                JourneyPilePlate(pile: pile, place: journey.title(ofLeg: pile.leg)) { journey.openPile() }
+            if fight.phase == .idle, !chartIsOpen {
+                VStack(spacing: 8) {
+                    if let pile = journey.pile {
+                        JourneyPilePlate(pile: pile, place: journey.title(ofLeg: pile.leg)) { journey.openPile() }
+                    }
+                    if let camp = journey.camp {
+                        JourneyCampPlate(name: journey.title(ofLeg: camp)) { journey.openCamp() }
+                    }
+                    Spacer()
+                }
+                .padding(.top, 10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         case .walking:
             EmptyView()
@@ -2155,8 +2355,8 @@ struct PhoneRootScreen: View {
 
     private func handleAvatarLegChange(from oldLegIndex: Int, to newLegIndex: Int) {
         guard let atlas = avatarBake?.atlas,
-              let from = WorldMapRegion.lowlands.node(atLegIndex: oldLegIndex)?.position,
-              let to = WorldMapRegion.lowlands.node(atLegIndex: newLegIndex)?.position
+              let from = journey.region.node(atLegIndex: oldLegIndex)?.position,
+              let to = journey.region.node(atLegIndex: newLegIndex)?.position
         else { return }
         let walkClip = atlas.clip(named: "walk")
         avatarDirector.legChanged(
@@ -2184,8 +2384,10 @@ private struct PhoneJourneyWalkBridge: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // Woken at a campfire or let into another region, the traveller is
+            // simply there: only a walk is shown as one.
             .onChange(of: journey.displayedLeg) { oldValue, newValue in
-                legChanged(oldValue, newValue)
+                if journey.phase == .walking { legChanged(oldValue, newValue) }
             }
             .onChange(of: journey.waitingEncounter) { _, waiting in
                 guard let waiting else { return }
@@ -2195,19 +2397,16 @@ private struct PhoneJourneyWalkBridge: ViewModifier {
                     Task { await journey.encounterClosed() }
                 }
             }
-            .onChange(of: fight.phase) { closed, phase in
-                guard phase == .idle, journey.waitingEncounter != nil else { return }
-                Task { await journey.encounterClosed(knockedOut: closed.isKnockOut) }
-            }
             // A knock-out moves the avatar on the server and a win can close the
             // region's boss, so the journey is read again while the ending still
             // covers the map. A result whose answer was lost may have been
             // recorded all the same. Closing the card reads once more, because
             // the connection that lost the answer may have lost that read too.
-            .onChange(of: fight.phase) { _, phase in
+            .onChange(of: fight.phase) { closed, phase in
                 guard readsJourney else { return }
                 switch phase {
-                case .ended, .submitFailed, .idle: Task { await journey.refresh() }
+                case .idle: Task { await journey.fightClosed(closed) }
+                case .ended, .submitFailed: Task { await journey.refresh() }
                 default: break
                 }
             }

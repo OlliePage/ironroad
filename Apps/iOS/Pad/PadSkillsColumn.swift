@@ -131,6 +131,7 @@ struct PadSkillsColumn: View {
                             PhoneSkillStanding(snapshot: snapshot, ledger: ledger.payload,
                                 isPaused: decayPause.presentation(at: context.date).isClosed, now: context.date)
                         }
+                        PhoneWhetstoneAtWork(skill: skill)
                         boosts
                         PhoneSkillTrainingHistory(
                             weeklyXP: ledger.payload?.weeklyXP, chosenWeek: week,
@@ -347,7 +348,7 @@ private struct PadSkillHero: View {
     private var progress: some View {
         if let nextLevel = snapshot.nextLevelText {
             VStack(alignment: .leading, spacing: 7) {
-                SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying, height: 6, showsTrack: true)
+                SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying, height: 6)
                 IronroadStyle.numberText(nextLevel, size: 15)
                     .foregroundStyle(IronroadStyle.header).lineLimit(1).minimumScaleFactor(0.8)
             }

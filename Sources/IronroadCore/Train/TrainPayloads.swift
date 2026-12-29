@@ -7,7 +7,7 @@ import Foundation
 
 /// A part of Train that the server switches on (`IRONROAD_TRAIN_PARTS`).
 public enum TrainPart: String, Codable, CaseIterable, CodingKey, Sendable {
-    case lift, run, watch, lockScreen, watchRun, machines
+    case lift, run, watch, lockScreen, watchRun, machines, stretch
 }
 
 /// Sent as one true or false for each part. One that is missing is off, so an
@@ -43,7 +43,7 @@ public struct TrainPlayerFigures: Codable, Sendable, Equatable {
     public let trainingMultiplier: Double?
     public let comebackMultiplier: Double?
     public let drinkMultiplier: Double?
-    /// Minutes of yoga and Pilates already paid on `instant`'s London day, by
+    /// Minutes of yoga, Pilates and stretching already paid on `instant`'s London day, by
     /// workouts that ended before it. A day pays for ninety, so a workout that
     /// ends at `instant` is scored with these as `ActivityEvidence`'s.
     public let flexibilityMinutesEarlierToday: Double

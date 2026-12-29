@@ -1,0 +1,46 @@
+{
+ "board": "b9380bc1e5cfdffc5b531e6c3e040f88350d8de432f44c9a705d7a85cac01137",
+ "source": "d514643bef8c36324aeea83f604bf371deff1c1345fa3276cc3b0e85b1b6bfa8",
+ "photo": "dd83d8cd93a6fe467b4f88b93ac26b5027e543c4f2008dcf187d6ea54e0a2ba5",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of lifting from the Watch",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "as-watch-set": {
+   "verdict": "match",
+   "note": "Picture: the back button, the blocks, the name, the drums, the arrows and the gold tick are WatchSet's, in their places and at their sizes.",
+   "asked": "The page is WatchSet's: the back button and the blocks, the name, the two drums, the two arrows and the gold tick, each in its place and at its size."
+  },
+  "time-under-clock": {
+   "verdict": "match",
+   "note": "Picture: \"1:36\" in amber under the clock and ending where it does. Code: \"Ready\" for two seconds, and then gone with the dots.",
+   "asked": "What is left of the rest, \"1:36\", stands in amber (#E8A33D) right under the system's clock and ends where the clock does, in 17-point letters. It counts down each second, is \"Ready\" for the two seconds after the rest, and is then gone with the dots."
+  },
+  "two-dots": {
+   "verdict": "match",
+   "note": "Picture: two small dots at the right edge, level with the name, the lower one lit.",
+   "asked": "Two small cream dots are at the right edge, one above the other, level with the name. The lower one is lit here. On the rest's own page (WatchRest, whose still picture leaves them out) they are at the same height, just inside the amber line, with the upper one lit. With no rest running a set has none."
+  },
+  "there-and-back": {
+   "verdict": "match",
+   "note": "Test: \"The sets can be looked at while the rest runs on, and the road is there to go back to\" (WatchTrainTests).",
+   "asked": "On the rest's page a swipe up brings the set up from below, and the rest runs on. On the set's page a swipe down, or a touch on the time, brings the road back with the right time. This can be done as often as is liked."
+  },
+  "tap-still-ends-rest": {
+   "verdict": "match",
+   "note": "Test: \"A rest left early taps nobody\" (WatchTrainTests). Code: restBehind is then nil, so there is no time and no dots.",
+   "asked": "A tap on the rest's page still ends the rest and opens the set, as before, and then the set has no time and no dots."
+  },
+  "wrist-still-tapped": {
+   "verdict": "match",
+   "note": "Test: \"The sets can be looked at while the rest runs on, and the road is there to go back to\" (WatchTrainTests): one tap, and the page stays.",
+   "asked": "With a set on the page as the rest ends, the wrist is tapped once, as on the road, and the page stays where it is."
+  },
+  "tick-ends-rest": {
+   "verdict": "match",
+   "note": "Test: \"A set begun while the rest runs on ends that rest, and its own takes the page\" (WatchTrainTests).",
+   "asked": "The tick logs the set while the rest runs. Its XP is shown and its own rest begins, on the road."
+  }
+ }
+}

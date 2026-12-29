@@ -29,7 +29,8 @@ Where each one is can be read from the road, the strip, the map and the numbers.
 **Not goals.** A trophy room, XP for a medal, competing with other people, medals for lifting (records and the rosette do that),
 accessibility work.
 
-**It has failed if** the road is too crowded to read, a medal shouts at a player who is having a slow day, or a 1 km sprint takes gold from every 10 km.
+**It has failed if** the road is too crowded to read, ~~a medal shouts at a player who is having a slow day,~~ or a 1 km sprint takes gold from every 10 km.
+(Struck on 29 December 2026: [No soft landings](../../../product/2026-12-28-no-soft-landings.md).)
 
 ## Approaches
 

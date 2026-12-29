@@ -29,11 +29,11 @@ BOUNCE = np.array([0.26, 0.17, 0.10])
 class Placed:
     """A model where a scene would stand it."""
 
-    def __init__(self, model: Model, at=(0, 0), facing: float = 0, tall: float | None = None):
+    def __init__(self, model: Model, at=(0, 0), facing: float = 0, tall: float | None = None, foot: float = 0, casts: bool = True):
         scale = 1 if tall is None else tall / model.height
         spin = turn("y", facing)
-        self.model = model
-        self.points = model.points @ spin * scale + (at[0], 0, at[1])
+        self.model, self.casts = model, casts
+        self.points = model.points @ spin * scale + (at[0], foot, at[1])
         self.normals = model.normals @ spin
 
 
@@ -51,9 +51,29 @@ def ground(at: np.ndarray, road: int, grass: int, mid: int, bends: bool = True) 
     return colour * (0.78 + 0.40 * grain)[:, None]
 
 
+class Level:
+    """Flat ground with a road down it, for a model on its own."""
+
+    def __init__(self, road: int, grass: int, mid: int, bends: bool):
+        self.look = (road, grass, mid, bends)
+
+    def met(self, eye, ray):
+        return eye + ray * (-eye[1] / ray[:, 1])[:, None]
+
+    def height(self, at):
+        return np.zeros(len(at))
+
+    def normal(self, at):
+        return np.tile((0.0, 1.0, 0.0), (len(at), 1))
+
+    def colour(self, at):
+        return ground(at[:, [0, 2]], *self.look)
+
+
 def picture(things: list[Placed], window=(0, 0, *OPENING), scale: float = PICTURE, fine: int = 2,
-            land: tuple[int, int, int] = (0xB58C69, 0x79623F, 0x4B4E2C), bends: bool = True) -> np.ndarray:
+            land: tuple[int, int, int] = (0xAF845D, 0x6B5D34, 0x4A4327), bends: bool = True, terrain=None) -> np.ndarray:
     """`window` is left, top, width and height in points of the opening."""
+    terrain = terrain or Level(*land, bends)
     left, top, wide, high = window
     dots = scale * fine
     W, H = round(wide * dots), round(high * dots)
@@ -72,7 +92,7 @@ def picture(things: list[Placed], window=(0, 0, *OPENING), scale: float = PICTUR
     y, x = np.mgrid[0:H, 0:W]
     ray = unit(into + (((x + 0.5) / dots + left - OPENING[0] / 2) / lens)[..., None] * right
                - (((y + 0.5) / dots + top - OPENING[1] / 2) / lens)[..., None] * up).reshape(-1, 3)
-    foot = EYE + ray * (-EYE[1] / ray[:, 1])[:, None]
+    foot = terrain.met(EYE, ray)
     points = np.concatenate([t.points for t in things]) if things else np.zeros((0, 3, 3))
     normals = np.concatenate([t.normals for t in things]) if things else np.zeros((0, 3, 3))
     owner = np.concatenate([np.full(t.model.triangles, i) for i, t in enumerate(things)]) if things else np.zeros(0, int)
@@ -80,14 +100,15 @@ def picture(things: list[Placed], window=(0, 0, *OPENING), scale: float = PICTUR
     # What the sun sees.
     side = unit(np.cross(TO_SUN, (0, 1, 0)))
     over = np.cross(side, TO_SUN)
-    S, span = 2048, 9.0
+    S, span = 3072, 13.0
     centre = foot.reshape(H, W, 3)[H // 2, W // 2]
 
     def from_sun(p):
         p = p - centre
         return np.stack([(p @ side / span + 1) * S / 2, (p @ over / span + 1) * S / 2], axis=-1), -(p @ TO_SUN)
 
-    _, _, shade = raster.draw(*from_sun(points), S, S) if len(points) else (0, 0, np.full((S, S), np.inf, np.float32))
+    casts = np.array([t.casts for t in things])[owner] if things else np.zeros(0, bool)
+    _, _, shade = raster.draw(*from_sun(points[casts]), S, S) if casts.any() else (0, 0, np.full((S, S), np.inf, np.float32))
 
     def sunlit(p, out):
         flat, far = from_sun(p + out * 0.012)
@@ -102,10 +123,35 @@ def picture(things: list[Placed], window=(0, 0, *OPENING), scale: float = PICTUR
         sun = np.clip(out @ TO_SUN, 0, None) * sunlit(p, out)
         return colour * (sun[:, None] * SUN + (0.5 + 0.5 * out[:, 1:2]) * SKY + (0.5 - 0.5 * out[:, 1:2]) * BOUNCE)
 
-    flat_up = np.tile((0.0, 1.0, 0.0), (len(foot), 1))
-    image = lit(ground(foot[:, [0, 2]], *land, bends=bends), foot, flat_up)
+    image = lit(terrain.colour(foot), foot, terrain.normal(foot))
     if len(points):
-        face, weight, _ = raster.draw(*seen(points), H, W)
+        uvs = np.concatenate([t.model.uv for t in things])
+        glows = np.concatenate([t.model.glow for t in things])
+        kinds = list({id(t.model): t.model for t in things}.values())
+        kind = np.array([next(k for k, model in enumerate(kinds) if model is t.model) for t in things])[owner]
+        holes = [k for k, model in enumerate(kinds) if model.mask is not None]
+        sides = np.array([len(kinds[k].mask) for k in holes])
+        sheets = np.zeros((len(holes), sides.max(initial=1), sides.max(initial=1)), np.uint8)
+        for i, k in enumerate(holes):
+            sheets[i, :sides[i], :sides[i]] = kinds[k].mask
+        sheet = np.full(len(kinds), -1)
+        sheet[holes] = np.arange(len(holes))
+        flat, far = seen(points)
+
+        def held(which, weights):
+            """Every pixel under the mask's half is thrown away, as on the phone."""
+            stays = np.ones(len(which), bool)
+            ask = np.flatnonzero(sheet[kind[which]] >= 0)
+            some = which[ask]
+            w = weights[ask] / far[some]
+            w /= w.sum(axis=1, keepdims=True)
+            mine = sheet[kind[some]]
+            side = sides[mine][:, None]
+            at = np.clip(((uvs[some] * w[..., None]).sum(axis=1) * side).astype(int), 0, side - 1)
+            stays[ask] = sheets[mine, at[:, 1], at[:, 0]] >= 128
+            return stays
+
+        face, weight, _ = raster.draw(flat, far, H, W, held if holes else None)
         # Only faces turned to the eye are drawn, as on the phone.
         hit = np.flatnonzero(face.reshape(-1) >= 0)
         f, w = face.reshape(-1)[hit], weight.reshape(-1, 3)[hit].astype(float)
@@ -113,12 +159,13 @@ def picture(things: list[Placed], window=(0, 0, *OPENING), scale: float = PICTUR
         w = w / deep
         w /= w.sum(axis=1, keepdims=True)
         p, out = (points[f] * w[..., None]).sum(axis=1), unit((normals[f] * w[..., None]).sum(axis=1))
-        colour, glow = np.zeros((len(f), 3)), np.zeros(len(f), bool)
-        start = 0
-        for i, thing in enumerate(things):
-            mine = np.flatnonzero(owner[f] == i)
-            skin = paint.linear(thing.model.skin / 255.0)
-            uv = (thing.model.uv[f[mine] - start] * w[mine][..., None]).sum(axis=1) * len(skin) - 0.5
+        colour, glow = np.zeros((len(f), 3)), glows[f]
+        for k, model in enumerate(kinds):
+            mine = np.flatnonzero(kind[f] == k)
+            if not len(mine):
+                continue
+            skin = paint.linear(model.skin / 255.0)
+            uv = (uvs[f[mine]] * w[mine][..., None]).sum(axis=1) * len(skin) - 0.5
             cell = np.floor(uv).astype(int)
             part = uv - cell
             for dx in (0, 1):
@@ -126,11 +173,9 @@ def picture(things: list[Placed], window=(0, 0, *OPENING), scale: float = PICTUR
                     at = np.clip(cell + (dx, dy), 0, len(skin) - 1)
                     share = np.abs(1 - dx - part[:, 0]) * np.abs(1 - dy - part[:, 1])
                     colour[mine] += skin[at[:, 1], at[:, 0]] * share[:, None]
-            glow[mine] = thing.model.glow[f[mine] - start]
-            start += thing.model.triangles
         shown = lit(colour, p, out)
         # What is under the ground is hidden by it.
-        above = p[:, 1] >= 0
+        above = p[:, 1] >= terrain.height(p)
         image[hit[above]] = np.where(glow[:, None], colour, shown)[above]
     image = image.reshape(H, W, 3)
     image = image[:H // fine * fine, :W // fine * fine]

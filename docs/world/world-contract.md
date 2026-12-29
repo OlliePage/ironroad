@@ -7,7 +7,7 @@
 > below, not mesh/generator schemas or combat balance. Read them before visual
 > work; run `python3 tools/art/validate_art.py` before handing it off.
 
-**Version:** 1.0.0 · **Generator:** 1.0.0 · **Date:** 2026-09-03 · **Status:**
+**Version:** 1.1.0 · **Generator:** 1.1.0 (1.0.0 still runs) · **Date:** 2026-12-28 · **Status:**
 Proposed, decide-once. Revised after an eight-lens adversarial review; the
 findings and their resolutions are in §13.
 
@@ -187,7 +187,7 @@ it; before any, the entrance (§13.10).
 > nodes"); the app and the server already carry both. A den names its species
 > and a gather node its gather table (the app's `WorldMapNode.speciesID` and
 > `gatherTableID`). Generator 1.0.0 places neither: its node-kind prefix is
-> #0–#5 (§10), and where the next generator places them is §4.10.
+> #0–#5 (§10). Generator 1.1.0 places both, by §4.10.
 
 ### 2.2 Leg kinds
 
@@ -357,9 +357,13 @@ are scanned by W-COPY-01 like every other emitted string.
 | core | balance | Balance | beam |
 | forearms | grip | Grip | chain |
 | endurance | cross | Cross | moor |
-| conditioning | sprint | Sprint | timed gate |
+| conditioning | sprint | Dash | timed gate |
 | flexibility | squeeze | Squeeze | grate |
 | prayer | walk_on_water | Walk on water | consecrated ford |
+
+> **Amended 2026-12-29 (`wd-shortcuts`).** Since decision 1 a gate may name the
+> skill as well as the verb, so it reads "Haul · Back 60". The same decision's
+> vocabulary list keeps "sprint" off every screen, so that gate says "Dash".
 
 ### 2.10 Node states and glyphs
 
@@ -415,7 +419,13 @@ forked regions it gains a `legs` array and derives depth from it; its
 and the spend log and implements §7 step 5; `MapPoint` decodes from integers
 (§13.2). Until that lands, the generator profile `forks_max = 0,
 shortcuts_max = 0` emits regions the current app accepts, and the linear golden
-region passes the current validator's rules (W-APP-01).
+region passes the current validator's rules (W-APP-01). *From 2026-12-29
+(`wd-shortcuts`) the app also takes shortcuts: a region a beaten boss opens
+tries for one at up to eight places on each road, and up to twelve roads, and
+leaves `largest_single_spend` one leg under the reveal, since a shortcut has to
+fit inside it (§4.5 step 20). Without that, no road at 2 or 4 Move Points a leg
+could hold one, and one road in ten at 7 or 10. The app walks a road without
+forks, so it shows every node up to the furthest one step 5 of §7 reaches.*
 
 ### 3.2 Branches
 
@@ -764,19 +774,18 @@ mix, never a switch.
   **levels** come from a fixed ladder.
 - It never emits a display string containing a banned word (§9.4, W-COPY-01).
 
-### 4.10 Pending for generator 1.1.0: dens, gathers and the boss's campfire gap
+### 4.10 Generator 1.1.0: dens, gathers and the boss's campfire gap
 
-> **Amended 2026-09-23 (fights design, `fi-world-amendments`).** Written, not
-> implemented. The rules below come from
+> **Amended 2026-12-28 (`wd-region-tiers`).** Implemented, in the Python
+> reference and in Swift, as generator 1.1.0, whose golden files are under
+> `assets/world/regions/1.1.0/` and whose sweep is
+> `assets/world/parity/1.1.0/generator-sweep.json` (§10). The rules come from
 > `docs/product/2026-09-03-fights-monsters-and-loot.md` ("Dens", "Wild
 > encounters", "Gathering nodes", "Campfires are far from bosses", invariants
-> 30, 33 and 38). Generator 1.0.0 follows none of them and reads none of their
-> parameters, so every 1.0.0 document is unchanged (W-DET-02, W-GEN-03). They
-> bind from generator 1.1.0, which ships them with its own golden files under
-> `assets/world/regions/1.1.0/` (§10). Its implementer may revise a step here
-> with evidence from that version's own sweep, as §4.8 step 25 was revised for
-> 1.0.0; the parameters are Appendix A's pending tables, and every value in
-> them is open calibration.
+> 30, 33 and 38). Steps 14a and 14b were revised on the sweep's evidence, below;
+> 5′ was built as first written. Generator 1.0.0 follows none of them and reads none of their
+> parameters, so every 1.0.0 document is unchanged (W-DET-02, W-GEN-03). The
+> values in Appendix A's two 1.1.0 tables are still open calibration.
 
 **The boss's campfire gap** (invariant 30: the nearest campfire to a boss is
 at least the minimum gap away on every path). The gap is counted in road legs,
@@ -799,44 +808,57 @@ back, as it shortens every walk; its gate is the price.
 - W-GRAPH-04 gains the depth bound. §5's recovery distance for a pile at the
   boss is therefore at least `boss_camp_gap_min` road legs.
 
-**Dens** (after step 14, since a den's species depends on its band's biome).
+**Dens and gathers** (after step 14, since what each holds depends on its
+band's biome).
 Let `tier = min(3, 1 + params.region_index // 3)`, the boss's tier (step 21).
 A band's **eligible species** are the species registry's lesser species (boss
 flag unset) whose `biomes` include the band's biome and whose `tier` ≤ `tier`,
 in registry order.
 
-- **14a.** `n_den = draw("n_den", params.den_min, params.den_max)`. For
-  `i = 0 … n_den − 1`: let `C` be the step 8 candidates that are still
-  `waypoint` and whose band has at least one eligible species; if `C` is
-  empty, stop. The `i`-th den takes `C[draw("place_den", 0, |C| − 1, i)]`, and
-  its species is `E[draw("den_species", 0, |E| − 1, i)]` over that band's
-  eligible species `E`. At tier 1 three biomes (basalt quarry, forge road,
-  high fell) have no eligible species in today's registry, which is why the
-  candidate filter exists rather than a refusal.
-
-**Gathers** (after step 14a).
-
-- **14b.** `n_gather = draw("n_gather", params.gather_min, params.gather_max)`.
-  For `i = 0 … n_gather − 1`: let `C` be the step 8 candidates that are still
-  `waypoint`; if `C` is empty, stop. The `i`-th gather node takes
-  `C[draw("place_gather", 0, |C| − 1, i)]`, and its table is
-  `T[draw("gather_table", 0, |T| − 1, i)]` over its band's biome's `gather
-  tables` `T` (Appendix A, per-biome rates).
+- **14a.** `n_den = draw("n_den", params.den_min, params.den_max)`, then
+  `n_gather = draw("n_gather", params.gather_min, params.gather_max)`. Let `P`
+  be every node still a `waypoint` that is neither the entrance, a fork nor a
+  rejoin, in `node_ordinal` order.
+- **14b.** For `i = 0 … max(n_den, n_gather) − 1`, a den and then a gather:
+  - if `i < n_den`: let `C` be the nodes of `P` that are still `waypoint` and
+    whose band has at least one eligible species. If `C` is not empty, the
+    `i`-th den takes `C[draw("place_den", 0, |C| − 1, i)]`, and its species is
+    `E[draw("den_species", 0, |E| − 1, i)]` over that band's eligible species
+    `E`. At tier 1 three biomes (basalt quarry, forge road, high fell) have no
+    eligible species in today's registry, which is why the filter exists rather
+    than a refusal.
+  - if `i < n_gather`: let `C` be the nodes of `P` that are still `waypoint`.
+    If `C` is not empty, the `i`-th gather node takes
+    `C[draw("place_gather", 0, |C| − 1, i)]`, and its table is
+    `T[draw("gather_table", 0, |T| − 1, i)]` over its band's biome's `gather
+    tables` `T` (Appendix A, per-biome rates).
 
 Dens and gathers take only what steps 10 and 11 leave, so they never displace
 a merchant, treasure or event and never make a region unsatisfiable. They also
 take waypoints a shortcut could have bypassed (step 19 bypasses only plain
-waypoints), which is one of the measurements 1.1.0's sweep should report.
+waypoints).
+
+> **Revised 2026-12-28 on the sweep's evidence (`wd-region-tiers`).** As first
+> written, 14a placed every den and then 14b every gather, both among step 8's
+> candidates, which steps 10 and 11 have usually filled. Over 2 000 regions a
+> row that left 43 % of default regions at tiers 2 and 3 with no den and 68 %
+> with no gather, and 89 % and 99 % on the shortest road, where one or two of
+> each is the design; and it left shortcuts 18 % of the places they had. `P`
+> adds the first and the last stop of the road, which nothing else fills and no
+> shortcut can bypass, and the turns keep one place for a gather. The same
+> regions now lack a den in 1 % and a gather in 15 % (0 % and 24 % on the
+> shortest road), and shortcuts keep 33 %. At tier 1, 14 % still have no den,
+> because nothing of that tier lives in the biomes they drew.
 
 **The region document** (Appendix B) gains, on a `den` node, `"species": <id>`
 and, on a `gather` node, `"gather_table": <id>`: the app's
 `WorldMapNode.speciesID` and `gatherTableID`. W-GRAPH-04 gains: at most
 `den_max` dens and `gather_max` gathers; every den's species is eligible for
 its band at the region's tier; every gather's table is in its biome's list.
-Den and gather names (§9.2) take tail lists added with 1.1.0; generator 1.0.0
-names neither, because it places neither. The Python reference needs the
-registry's `id`, `tier`, `biomes` and boss flag for every species, mirrored in
-`contract.py` with the same agreement check as §2.8's bosses (W-BOSS-04).
+Den and gather names are §9.2's; generator 1.0.0 names neither, because it
+places neither. `contract.py` mirrors the species registry's `id`, `tier`,
+`biomes` and boss flag, with the same agreement check as §2.8's bosses
+(W-BOSS-04).
 
 **Wild encounters** are the app's roll, not the generator's: on a leg spent, one
 roll per encounter window on the stream `("encounter:" + leg id, spend
@@ -1113,7 +1135,11 @@ Layout (`ironroad_world.layout.chart(region) → positions, content_size`):
 3. **Jitter**: `x += draw("chart_jitter", −40, 40, node_ordinal)` so the route
    reads as drawn, not plotted; the seed makes it stable.
 4. **Shortcuts** are drawn as chords between their endpoints, locked or
-   unlocked per §2.10, with the gate glyph and copy at the lower end.
+   unlocked per §2.10, with the gate glyph and copy at the lower end. *Amended
+   2026-12-29 (`wd-shortcuts`): the chord bows to the left, and the gate stands
+   half way along it. A straight one would lie on the road, and at the lower end
+   the names of the landmarks are in the way. A locked one is faint; its gate
+   says what it wants and what the player has ("Haul · Back 60", "you have 54").*
 5. **Reveal.** The player's node is the node the position fold of §8.3 last
    placed them at. The chart shows (a) every node ever reached, plus every node
    ever revealed that is still reachable from the player's node without crossing
@@ -1214,7 +1240,17 @@ The world is a projection over the ledger and the spend log (invariant 14):
 - **Node states** (§2.10) derive from spends and the app's own records of
   interactions.
 - **Unlocks** derive from the ledger's peak-level projection (§2.2).
+- **A walk's row names the stops its shortcuts went round** (`wd-shortcuts`), so
+  the log alone still says what it came to. A walk rolls once for each stop it
+  comes to, under the id of the road leg that ends there. A shortcut rolls at the
+  rate of the band it crosses, which like a road leg's is the band of the stop it
+  leaves. Country it goes round is neither rolled for nor counted as walked.
 - **Foreclosure** derives from the spend log (§3.2).
+- **A region ends when its boss falls** (`wd-region-lifecycle`, 29 December
+  2026). The win is a checkpoint like a campfire, and also closes the region: the
+  fold starts again at the next region's entrance, nothing behind is walked again,
+  and a pile left on the old road is lost. What is behind is kept as a record and
+  never regenerated.
 - A late workout reconciles Move Points and therefore position; nothing in the
   world needs to be "undone", because nothing in the world was stored.
 
@@ -1254,7 +1290,10 @@ kind `K` in band biome `B` is named
 `B.heads[draw("name_head", 0, |heads| − 1, i)] + " " + tails[draw("name_tail", 0, |tails| − 1, i)]`
 where `tails` is `B.tails` for a waypoint and the kind list otherwise: campfire
 `Hearth | Rest | Stones`, merchant `Pedlar | Stall | Cart`, treasure
-`Cache | Hoard`, event `Cairn | Sign`. The boss node's name is exactly the boss's
+`Cache | Hoard`, event `Cairn | Sign`, and from generator 1.1.0 den
+`Den | Lair | Haunt`. A gather node's list is the one name of its own gather
+table (`Orchard`, `Spring`, `Herb Patch` or `Warren`), so a stop never promises
+what it does not hold; its tail is still drawn, over that one. The boss node's name is exactly the boss's
 registry name and its id the boss id prefixed `the_` only if the registry name
 starts with "The" (`the_anvil`). Other ids are the name lower-cased with every
 run of characters outside `[a-z0-9]` replaced by `_`, trimmed; on collision with
@@ -1330,7 +1369,8 @@ Two additions:
   files against that version's code path). A region in progress keeps the
   document it started with (§8.3). A generator version draws over the
   **registry prefixes** it shipped with (1.0.0: biomes #0–#7, weather #0–#5,
-  bosses #0–#8, node_kinds #0–#5), recorded per version in `contract.py` and
+  bosses #0–#8, node_kinds #0–#5; 1.1.0: the same biomes, weather and bosses,
+  node_kinds #0–#7 and the species registry's species #0–#17), recorded per version in `contract.py` and
   checked by W-REG-01; appending an entry any draw ranges over is therefore
   also a generator MINOR, and older code paths keep their prefix lengths. A
   generator places only the node kinds of its prefix (W-GEN-03).
@@ -1340,13 +1380,11 @@ Two additions:
 **Decided:** regions archive; `region_index` is the count of archived regions,
 and a killed boss's region is never regenerated (§13.13).
 
-> **Amended 2026-09-23 (fights design, `fi-world-amendments`).** Appending
-> `den` and `gather` (§2.1) and their stage sockets (§5) is a MINOR change to
-> this contract. The version moves to 1.1.0 together with generator 1.1.0,
-> which is the first code path to place either kind: generator 1.0.0 stamps
-> `contract: 1.0.0` into every document it emits, so moving the version
-> earlier would change every 1.0.0 golden file while adding nothing a 1.0.0
-> region can hold. Until then the new entries are registered and inert.
+> **Amended 2026-12-28 (`wd-region-tiers`).** `den` and `gather` (§2.1) and
+> their stage sockets (§5) are a MINOR change, and this contract is 1.1.0 from
+> generator 1.1.0, the first code path to place either kind. A generator stamps
+> the contract version it shipped with, so 1.0.0 still writes
+> `contract: 1.0.0` and its golden files stand. New regions are made by 1.1.0.
 
 ---
 
@@ -1385,7 +1423,8 @@ assets/world/
 writes the manifest; `validate <region.json>` runs the suite on any region
 document, including hand-written ones; `verify` checks every manifest;
 `compose <region.json> <leg id> <s_mm> <weather> <light> [node_state json]`
-writes a vista document.
+writes a vista document. A spec's `contract` chooses the generator: the one that
+stamps it.
 
 ### 11.3 World props
 
@@ -1423,18 +1462,18 @@ fingerprint by the same definition. A test recomputes them (W-MAN-01).
 | W-GRAPH-01 | region | one entrance, one boss sink, all nodes connected both ways, acyclic |
 | W-GRAPH-02 | region | boss has the greatest depth; depths consistent |
 | W-GRAPH-03 | region | ≤ 2 forks, 2 branches each, both interiors contain a non-waypoint, no nesting |
-| W-GRAPH-04 | region | campfire within `camp_first_max` on every path; never more than `camp_gap_max` legs without one; kind counts; longest path in range |
+| W-GRAPH-04 | region | campfire within `camp_first_max` on every path; never more than `camp_gap_max` legs without one; kind counts; longest path in range; from generator 1.1.0 the §4.10 rules: no campfire within `boss_camp_gap_min` legs of the boss, at most `den_max` dens and `gather_max` gathers, each holding something its own band has |
 | W-GRAPH-05 | region | every shortcut's interior is plain waypoints; never ends at the boss; no shared nodes; costs less than the bypassed path |
 | W-GRAPH-06 | region | the reveal guard of §4.5 step 20 |
-| W-GEN-01 | generator | seeds 0–199 with default params generate and pass every W-* |
+| W-GEN-01 | generator | seeds 0–199 with default params generate and pass every W-*, for every generator version |
 | W-GEN-02 | generator | a refused attempt reseeds per §4.8 step 25: a seed the first attempt refuses yields a region whose own seed regenerates it identically; an input every attempt refuses is refused; a first-attempt region is unchanged |
 | W-BIO-01 | contract | every biome's floor > 0; from any skill vector every weight > 0; a full affinity adds `affinity_gain` |
 | W-BIO-02 | region | bands partition 0..max_depth, ≥ 2 legs each, no adjacent repeats; leg and node band lookup well-defined |
 | W-BOSS-01 | contract | leans and weaknesses from the closed vocabularies |
 | W-BOSS-02 | generator | any three consecutive `region_index` values yield three distinct leans |
 | W-BOSS-03 | contract | every tier has all three leans |
-| W-BOSS-04 | contract, species registry | every §2.8 row is a boss species of the registry with the same id, name, tier, lean, weakness and art, in the same order, and the registry holds no other boss (Swift: `SpeciesRegistryTests`, against the generator's emitted copy of §2.8, which the Python side checks is current) |
-| W-GEN-03 | generator, contract | a generator places only the node kinds of its §10 prefix (1.0.0: no `den`, no `gather`); Appendix A's pending values satisfy §4.10's constraints, every biome has an encounter rate in 0 to 1 000 and at least one gather table, and every gather table id is one the app's gather registry holds (that last part in Swift: `GatherTablesTests`, against the emitted per-biome rates) |
+| W-BOSS-04 | contract, species registry | every §2.8 row is a boss species of the registry with the same id, name, tier, lean, weakness and art, in the same order, and the registry holds no other boss; `contract.py`'s mirror of every species' id, tier, biomes and boss flag is the registry's (Swift: `SpeciesRegistryTests`, against the generator's emitted copies, which the Python side checks are current) |
+| W-GEN-03 | generator, contract | a generator places only the node kinds of its §10 prefix (1.0.0: no `den`, no `gather`); Appendix A's 1.1.0 values satisfy §4.10's constraints, every biome has an encounter rate in 0 to 1 000 and at least one gather table, and every gather table id is one the app's gather registry holds (that last part in Swift: `GatherTablesTests`, against the emitted per-biome rates) |
 | W-STAGE-01 | contract | `fire`, `bedroll`, `pet_mark` coincide with the character contract's sockets within ±2 mm |
 | W-NPC-01 | contract | every registered reaction's inputs and valence are in the closed sets |
 | W-COMP-01 | vista | framing never occludes the road within 15 000 mm ahead of the character |
@@ -1567,14 +1606,14 @@ compared; committed form is derived from it).
 | camp_first_max | 3 | legs |
 
 > **Amended 2026-09-23 (fights design, `fi-world-amendments`).** The two
-> tables below are **pending for generator 1.1.0** (§4.10). Generator 1.0.0
+> tables below are **generator 1.1.0's** (§4.10). Generator 1.0.0
 > neither reads nor records them, which is what keeps its documents
-> byte-identical; with 1.1.0 the first table joins the region document's
+> byte-identical; from 1.1.0 the first table is part of the region document's
 > `params` (Appendix B) and the second is recorded per generator version in
 > `contract.py`, as the registry prefixes are (§10). Every value is a
 > placeholder: the fights document lists each as an open calibration decision.
 
-Pending parameters (generator 1.1.0):
+Further parameters (generator 1.1.0):
 
 | name | default | constraint |
 |---|---|---|
@@ -1611,7 +1650,8 @@ Fields, all required unless marked:
   exclusive, partitioning `0 … max_depth − 1` (the boss, at `max_depth`,
   belongs to the last band).
 - `nodes`: in creation order; `{id, kind, depth, lane, position{x, y}, name,
-  road{x_mm, y_mm, z_mm}}`.
+  road{x_mm, y_mm, z_mm}, species?, gather_table?}`; `species` only on a den and
+  `gather_table` only on a gather node.
 - `legs`: in creation order; `{id, from, to, kind, cost_mp, length_m, arc_mm,
   control_mm, gate?{skill, level}}`; `gate` only on shortcuts.
 - `boss`: `{id, node}`.

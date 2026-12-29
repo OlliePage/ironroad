@@ -7,7 +7,7 @@ import SwiftUI
 @available(iOS 27.0, *)
 struct VistaView: View {
     let region: WorldRegion
-    /// For a region with no music of its own, which the first is.
+    /// For a region whose document has no music, as the first one's has none.
     let music: WorldMusicMix
     /// The stop the server has the traveller at.
     let stop: Int

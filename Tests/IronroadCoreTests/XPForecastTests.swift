@@ -383,6 +383,8 @@ struct XPForecastTests {
         let oneSet = XPForecast.Coverage(exerciseCount: 2, estimatedExerciseCount: 2,
                                          notEstimated: [.init(exerciseTitle: "Bench", reason: "No weight planned.", sourceExerciseIndex: 0, sourceSetIndex: 2)])
         #expect(!oneSet.isComplete)
+        #expect(XPForecastText.exercises(6, coverage: .init(partial)) == "5 of 6 estimated")
+        #expect(XPForecastText.exercises(2, coverage: .init(oneSet)) == "2 exercises · partly estimated", "never \"2 of 2\"")
         #expect(!XPForecast.Coverage(exerciseCount: 0, estimatedExerciseCount: 0, notEstimated: []).isComplete)
     }
 
@@ -497,6 +499,8 @@ struct XPForecastCalendarTests {
         #expect(calendar.canPlan(week[2], today: today))
         #expect(calendar.state(of: week[0], today: today, hasActual: true, plannedCount: 1) == .done)
         #expect(calendar.state(of: week[1], today: today, hasActual: false, plannedCount: 1) == .past)
+        #expect(calendar.state(of: week[1], today: today, hasActual: false, plannedCount: 0, missedCount: 1) == .missed)
+        #expect(calendar.state(of: week[0], today: today, hasActual: true, plannedCount: 0, missedCount: 1) == .done)
         #expect(calendar.state(of: week[2], today: today, hasActual: false, plannedCount: 0) == .free)
         #expect(calendar.state(of: week[3], today: today, hasActual: false, plannedCount: 2) == .planned)
         #expect(calendar.isToday(week[2], today: today))

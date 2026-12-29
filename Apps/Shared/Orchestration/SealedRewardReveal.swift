@@ -169,7 +169,7 @@ public enum SealedRewardRevealCopy {
     static var all: [String] {
         let fixed = [sealed, sealedElsewhere, opening, opened, stillSealed, openAction, addedToBag, itemsFound, commonAdded, alreadyOpened,
                      empty, unreadable, tapToOpen, newFind, openNext, viewInventory, continueToReward, done, takeAll]
-        let pieces = OutfitLadder.live.itemIDs.union(SkillGearRules.live.itemIDs).compactMap(EquipmentBoostSummary.chestLine)
+        let pieces = OutfitLadder.live.itemIDs.union(SkillGearRules.live.itemIDs).union(Barbells.itemIDs).compactMap(EquipmentBoostSummary.chestLine)
         return fixed + pieces + [SealedRewardReveal.Casket.loot, .clue].flatMap { [heading($0), name($0), openTitle($0)] }
     }
 

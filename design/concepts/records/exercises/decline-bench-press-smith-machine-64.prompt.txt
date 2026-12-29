@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Decline Bench Press (Smith Machine), Hevy template FFC106CB
+status: in the app (AD-056)
+prompt: The decline bench press in the frame of the Smith machine shrug.

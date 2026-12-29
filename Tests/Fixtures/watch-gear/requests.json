@@ -1,0 +1,6 @@
+{
+  "openBox": { "method": "POST", "path": "/drops/first/open" },
+  "wearHood": { "method": "PUT", "path": "/bag/worn/head", "body": "{\"itemID\":\"leather_hood\"}" },
+  "wearHelm": { "method": "PUT", "path": "/bag/worn/head", "body": "{\"itemID\":\"blackiron_helm\"}" },
+  "takeOff": { "method": "PUT", "path": "/bag/worn/head", "body": "{\"itemID\":null}" }
+}

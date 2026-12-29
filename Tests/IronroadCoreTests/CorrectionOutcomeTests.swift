@@ -22,6 +22,7 @@ struct CorrectionOutcomeTests {
         let item = ProgressionInboxItem.correction(correction)
         #expect(try APIJSONCoding.decode(ProgressionInboxItem.self, from: APIJSONCoding.encode(item)) == item)
         #expect(correction.skills.map(\.levelChange) == [-1, 1])
+        #expect(correction.presentation.body.hasSuffix(" Chest fell from level 2 to 1; Triceps is now level 2."))
         #expect(correction.presentation.actionIdentifier == .viewLevels)
         #expect(correction.presentation.categoryIdentifier.rawValue == "IRONROAD_CORRECTION_V1")
         #expect(item.workoutOutcome == nil)

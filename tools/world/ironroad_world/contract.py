@@ -52,8 +52,9 @@ __all__ = [
     "NodeStateSpec",
     "MusicSet",
     "GenParams",
-    "PendingParams",
+    "GenParams110",
     "BiomeRates",
+    "Species",
     "StageSocket",
     "NpcReaction",
     "NODE_KINDS",
@@ -70,8 +71,15 @@ __all__ = [
     "OVERLAYS",
     "MUSIC_SETS",
     "PARAMS_DEFAULT",
-    "PENDING_PARAMS_1_1_0",
+    "PARAMS_DEFAULT_1_1_0",
+    "PARAMS_BY_GENERATOR",
+    "GENERATOR_CONTRACTS",
     "BIOME_RATES_1_1_0",
+    "GATHER_NAMES",
+    "SPECIES",
+    "eligible_species",
+    "gather_tables",
+    "kind_tails",
     "STAGE_SOCKETS",
     "REACTIONS",
     "registries_from_markdown",
@@ -151,7 +159,11 @@ WEAKNESSES: tuple[str, str, str, str] = ("crush", "pierce", "slash", "fire")
 
 GENERATOR_PREFIXES: dict[str, dict[str, int]] = {
     "1.0.0": {"biomes": 8, "weather": 6, "bosses": 9, "node_kinds": 6},
+    "1.1.0": {"biomes": 8, "weather": 6, "bosses": 9, "node_kinds": 8, "species": 18},
 }
+
+# The contract version each generator stamps on what it makes (§10).
+GENERATOR_CONTRACTS: dict[str, str] = {"1.0.0": "1.0.0", "1.1.0": "1.1.0"}
 
 # --------------------------------------------------------------------------
 # §2.1 -- Node kinds.
@@ -590,7 +602,7 @@ GATE_VERBS: tuple[GateVerb, ...] = (
     GateVerb(("core",), "balance", "Balance", "beam"),
     GateVerb(("forearms",), "grip", "Grip", "chain"),
     GateVerb(("endurance",), "cross", "Cross", "moor"),
-    GateVerb(("conditioning",), "sprint", "Sprint", "timed gate"),
+    GateVerb(("conditioning",), "sprint", "Dash", "timed gate"),
     GateVerb(("flexibility",), "squeeze", "Squeeze", "grate"),
     GateVerb(("prayer",), "walk_on_water", "Walk on water", "consecrated ford"),
 )
@@ -664,14 +676,13 @@ class GenParams:
 
 PARAMS_DEFAULT = GenParams()
 
-# Appendix A's two tables pending for generator 1.1.0 (§4.10). They are kept
-# out of `GenParams` because every `GenParams` field is written into every
-# region document's `params`, so a new field there would change every 1.0.0
-# golden file. Generator 1.0.0 reads neither.
+# Appendix A's second table, from generator 1.1.0 (§4.10). They are kept out of
+# `GenParams` because every field is written into the region document's
+# `params`, so a new field there would change every 1.0.0 golden file.
 
 
 @dataclass(frozen=True, slots=True)
-class PendingParams:
+class GenParams110(GenParams):
     boss_camp_gap_min: int = 3
     den_min: int = 1
     den_max: int = 2
@@ -679,7 +690,10 @@ class PendingParams:
     gather_max: int = 2
 
 
-PENDING_PARAMS_1_1_0 = PendingParams()
+PARAMS_DEFAULT_1_1_0 = GenParams110()
+
+# The parameters each generator version reads and records.
+PARAMS_BY_GENERATOR: dict[str, type[GenParams]] = {"1.0.0": GenParams, "1.1.0": GenParams110}
 
 
 @dataclass(frozen=True, slots=True)
@@ -700,6 +714,47 @@ BIOME_RATES_1_1_0: tuple[BiomeRates, ...] = (
     BiomeRates("still_grove", 150, ("orchard", "herb_patch", "spring")),
     BiomeRates("forge_road", 100, ("orchard", "spring")),
     BiomeRates("high_fell", 150, ("warren", "spring")),
+)
+
+# §9.2: a gather node takes the name of its own table, so a stop never promises
+# what it does not hold. The app's names (Sources/IronroadCore/GatherTables.swift).
+GATHER_NAMES: dict[str, str] = {
+    "orchard": "Orchard", "spring": "Spring", "herb_patch": "Herb Patch", "warren": "Warren",
+}
+
+# --------------------------------------------------------------------------
+# The species registry (Sources/IronroadCore/SpeciesRegistry.swift), as far as
+# a den reads it (§4.10 step 14a): W-BOSS-04 holds the two together.
+# --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class Species:
+    id: str
+    tier: int
+    biomes: tuple[str, ...]
+    boss: bool = False
+
+
+SPECIES: tuple[Species, ...] = (
+    Species("anvil", 1, (), True),
+    Species("warden", 1, (), True),
+    Species("ash_king", 2, (), True),
+    Species("cairn_wight", 2, (), True),
+    Species("reeve", 3, (), True),
+    Species("pale_hart", 3, (), True),
+    Species("moss_witch", 1, (), True),
+    Species("quarry_king", 2, (), True),
+    Species("drowned_abbot", 3, (), True),
+    Species("moor_bandit", 1, ("lowland_moor", "shingle_coast")),
+    Species("bog_zombie", 1, ("flooded_causeway", "shingle_coast")),
+    Species("grove_sprite", 1, ("still_grove", "pine_scarp")),
+    Species("quarry_ghoul", 2, ("basalt_quarry", "pine_scarp")),
+    Species("dark_wizard", 2, ("forge_road", "high_fell", "still_grove")),
+    Species("fell_wolf", 2, ("pine_scarp", "high_fell", "lowland_moor")),
+    Species("iron_golem", 3, ("forge_road", "basalt_quarry")),
+    Species("drowned_knight", 3, ("flooded_causeway", "shingle_coast")),
+    Species("hart_stalker", 3, ("still_grove", "high_fell")),
 )
 
 # --------------------------------------------------------------------------
@@ -757,6 +812,8 @@ KIND_TAILS: dict[str, tuple[str, ...]] = {
     "merchant": ("Pedlar", "Stall", "Cart"),
     "treasure": ("Cache", "Hoard"),
     "event": ("Cairn", "Sign"),
+    # From generator 1.1.0. A gather node is named from GATHER_NAMES instead.
+    "den": ("Den", "Lair", "Haunt"),
 }
 
 # --------------------------------------------------------------------------
@@ -843,6 +900,27 @@ def biome_assets(biome: Biome, cls: str) -> tuple[str, ...]:
         if row_cls == cls:
             return ids
     raise KeyError(cls)
+
+
+def kind_tails(generator: str) -> dict[str, tuple[str, ...]]:
+    """The rows of `KIND_TAILS` a generator version names a node from."""
+    placed = {k.id for k in NODE_KINDS[: GENERATOR_PREFIXES[generator]["node_kinds"]]}
+    return {kind: tails for kind, tails in KIND_TAILS.items() if kind in placed}
+
+
+def eligible_species(biome: str, tier: int, generator: str) -> tuple[Species, ...]:
+    """§4.10: the lesser species that live in `biome` at `tier` or below, in
+    registry order, from the prefix `generator` shipped with."""
+    prefix = SPECIES[: GENERATOR_PREFIXES[generator]["species"]]
+    return tuple(s for s in prefix if not s.boss and biome in s.biomes and s.tier <= tier)
+
+
+def gather_tables(biome: str) -> tuple[str, ...]:
+    """§4.10 step 14b: the gather tables a biome's draw indexes."""
+    for rates in BIOME_RATES_1_1_0:
+        if rates.biome == biome:
+            return rates.gather_tables
+    raise KeyError(biome)
 
 
 def boss_by_id(id: str) -> Boss:
