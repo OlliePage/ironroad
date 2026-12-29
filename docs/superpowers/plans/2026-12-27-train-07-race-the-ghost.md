@@ -389,8 +389,11 @@ getting up again. And you have corrupted my app by making sure the user can neve
   The first win over one that never beat you has a line and no page. "Just ahead" cannot be beaten or lose, and has a line.
 - **Changed on the way** (slowed, quickened or somebody else's place taken): no win for you, "NO WIN", and it does not count in the score.
 - **A medal that ran along** and was home before you has the page when your own ghost was beaten. The score stays that of your own ghost.
-- **The score** is each exercise's own, indoors and outdoors apart, worked out from the runs that are kept (`GhostScore`). The device
-  that recorded a run keeps who won it, for the server has no word for it. A run it did not record counts by its pace against the run before it.
+- **The score** is each exercise's own, indoors and outdoors apart, worked out from the runs that are kept (`GhostScore`), and the
+  same on every device. Who won goes up once, in a header beside the run's track (`X-Ironroad-Race`), so a server from before it takes no
+  notice and saves the run, and comes back with the list of runs (`RunHistoryItem.wonBy`). The first word about a run stands. What a device
+  had kept from before goes up the first time the server can take it (`POST /activities/races`). A run of which nobody knows who won counts by
+  its pace against the run before it. A deleted run takes its race with it.
 - **RACE IT AGAIN** (`Rematch`) opens the page before START with the same run or pace and as far, once the finish is left. It waits on that
   device until START, or until somebody else is chosen.
 - **The place**: with no medal the finish says "5th of 10 at 6 km", and "Down from gold last time" after a better one.
