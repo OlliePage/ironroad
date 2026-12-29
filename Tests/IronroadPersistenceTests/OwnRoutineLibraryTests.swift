@@ -154,7 +154,9 @@ struct OwnRoutineLibraryTests {
         #expect(library.fetchedAt == nil && library.folders.map { $0.routines.map(\.title) } == [["Mine"]])
         #expect(try await world.start(own.id).title == "Mine")
         #expect(try await world.plan(own.id).routineTitle == "Mine")
-        #expect(try await world.home().routines.map(\.title) == ["Mine"])
+        // The two they have not touched are still offered.
+        let titles = try await world.home().routines.map(\.title)
+        #expect(titles == ["Mine", "Pull", "Legs"])
 
     }
 
@@ -460,11 +462,13 @@ struct OwnRoutineLibraryTests {
         let start = try await world.train.start(planID: push.id, energy: nil, for: .owner)
         #expect(start.planID == push.id && start.routineID == "starter-push" && start.exercises.map(\.targets.count) == [4, 3, 3, 3])
 
-        // Once there is a routine of their own the ready-made ones go, and what was planned from them stays.
+        // Once one of them is the player's own the others stay, and so does what was planned from each.
         let own = try await world.change("starter-legs") { $0.exercises.removeLast() }
-        #expect(try await library().folders.flatMap(\.routines).map(\.id) == [own.id])
+        let listed = try await library().folders.flatMap(\.routines).map(\.id)
+        #expect(listed == [own.id, "starter-push", "starter-pull"])
         #expect(try await forecasts.plans(timeZone: "UTC", for: .owner).plans.map(\.source) == [.current, .current])
-        #expect(try await world.home().planned?.map(\.routineID) == [nil, nil])
+        let planned = try await world.home().planned?.map(\.routineID)
+        #expect(planned == ["starter-push", own.id])
         #expect(try await world.train.start(planID: push.id, energy: nil, for: .owner).exercises.map(\.targets.count) == [4, 3, 3, 3])
     }
 
@@ -485,7 +489,11 @@ struct OwnRoutineLibraryTests {
         guard case .moved(let week?) = try await world.stores.ownRoutines.move(id: legs.id, to: .new("My week"), for: .owner) else {
             Issue.record("not moved"); return
         }
-        #expect(try await world.library().folders.map(\.folderID) == [week.folderID, nil])
+        // In planning too, where it is offered: the folder first, then what is in none.
+        var planning = world.forecasts
+        planning.offersStarters = { $0 == .owner }
+        let folders = try await planning.library(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: "UTC", energy: nil, for: .owner).folders
+        #expect(folders.map(\.folderID) == [week.folderID, nil])
         #expect(try await world.home().routines.map(\.folderID) == [week.folderID, nil])
         try await world.delete(legs.id)
         #expect(try await world.home().routines.map(\.title) == ["Pull"])

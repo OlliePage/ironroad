@@ -70,6 +70,8 @@ final class IronroadTrainRoutineTests: XCTestCase {
         tap("train.folder.move")
         let notice = app.staticTexts["train.routine.notice"].firstMatch
         wait("It did not say where the routine went") { notice.exists && notice.label.contains("Deload") }
+        // It lies over Delete until it goes.
+        XCTAssertTrue(notice.waitForNonExistence(timeout: 10), "It still says where the routine went")
         tap("train.routine.delete")
         XCTAssertTrue(element("train.routine-page").waitForNonExistence(timeout: 10), "One of Hevy's was not deleted")
         XCTAssertTrue(row.waitForNonExistence(timeout: 10), "It is still in the list")
