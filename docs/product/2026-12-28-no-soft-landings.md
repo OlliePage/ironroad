@@ -60,6 +60,7 @@ Each of these stood in an agent's spec, drawing or comment. No words of Ollie's 
 | Live XP in a workout and a run | Held its highest figure | Falls when it falls, and shows what a set cost |
 | A set below last time's | Nothing was said | "−1 rep", "−2.5 kg", in amber |
 | The end of a lift | "XP" alone when it paid less | "XP, 571 less than last time", on the Watch too |
+| What a rest says of your past | Rises and weight added, never a fall | "Your best here had gone down 3 times running" |
 | The prizes at the end | Only sets that beat last time | Also how many fell short |
 | A routine cut short | "16 sets" | "16 of 20 sets" |
 | Throwing a workout away | "They can't be brought back." | "12,450 XP goes with them." |
