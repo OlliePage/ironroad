@@ -6430,7 +6430,7 @@
     {
      "id": "own-version",
      "kind": "behaviour",
-     "text": "The first change to a routine from Hevy makes it the player's own: the badge goes, 'Delete routine' appears, and a line says 'Your own version now. The one in Hevy stays as it was.'"
+     "text": "The first change to a routine from Hevy makes it the player's own: the white badge stays, for it says that the routine came from Hevy, 'Delete routine' appears, and a line says 'Your own version now. The one in Hevy stays as it was.' (The picture is older; changed on 29 December 2026.)"
     },
     {
      "id": "xp-counts",
