@@ -7,6 +7,7 @@ import CoreGraphics
 /// row's identifier.
 public enum SettingsPage: String, Hashable, CaseIterable, Sendable {
     case bodyWeight = "body-mass"
+    case name = "player-name"
     case sleep
     case everyWorkoutCounts = "cardio"
     case mindfulness
@@ -33,6 +34,7 @@ public enum SettingsPage: String, Hashable, CaseIterable, Sendable {
     public var title: String {
         switch self {
         case .bodyWeight: "Body weight"
+        case .name: FriendsCopy.yourName
         case .sleep: "Sleep recovery"
         case .everyWorkoutCounts: WorkoutLogCopy.everyWorkoutCounts
         case .mindfulness: "Mindfulness from Health"
@@ -52,6 +54,7 @@ public enum SettingsPage: String, Hashable, CaseIterable, Sendable {
     public var symbol: String {
         switch self {
         case .bodyWeight: "scalemass"
+        case .name: "person.text.rectangle"
         case .sleep: "moon"
         case .everyWorkoutCounts: "figure.run"
         case .mindfulness: "sparkles"
@@ -102,7 +105,7 @@ public struct SettingsList: Equatable, Sendable {
         if showsPadHeart { switches.append(.padHeart) }
         sections = [
             Section(title: "YOUR PREFERENCES", rows: present([
-                .page(.bodyWeight), .page(.sleep), .page(.everyWorkoutCounts), .page(.mindfulness),
+                .page(.bodyWeight), .page(.name), .page(.sleep), .page(.everyWorkoutCounts), .page(.mindfulness),
                 .page(.fadingSpeed), .page(.decay), .page(.notifications), .sound
             ]) + switches),
             Section(title: "CONNECTION & SUPPORT", rows: present([

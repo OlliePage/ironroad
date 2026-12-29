@@ -145,7 +145,8 @@ public enum FirstRunCopy {
     public static let restAgain = "Again"
 
     public static let signInTitle = "Save your progress"
-    public static let signInLine = "Apple does not pass on your name or email."
+    /// Neither is asked of Apple. The name comes from the player, on `name`.
+    public static let signInLine = "Apple never tells us your name or email."
     public static let privacy = "Privacy policy"
     public static let setupCode = "I have a setup code"
 
@@ -158,10 +159,17 @@ public enum FirstRunCopy {
         "Let me into Ironroad: \(words.joined(separator: " "))"
     }
 
-    public static let weightTitle = "You're in!"
+    /// Over the first page after signing in, whichever it is.
+    public static let welcomeIn = "You're in!"
+    public static let nameLine = "What should we call you?"
+    /// What `FriendsCopy.whoSees` says, for the welcome.
+    static let nameWhy = FriendsCopy.whoSees
+    static let nameLater = FriendsCopy.notNow
+
     public static let weightLine = "What do you weigh?"
     public static let weightWhy = "Your lifts are scored against it."
-    public static let weightAction = "THAT'S ME"
+    /// Under the weight and under the name.
+    public static let thatsMe = "THAT'S ME"
 
     public static let hevyTitle = "Connect Hevy"
     public static let hevyLine = "Do this once. Then just train."

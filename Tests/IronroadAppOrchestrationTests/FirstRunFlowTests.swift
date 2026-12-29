@@ -5,7 +5,7 @@ import Testing
 struct FirstRunFlowTests {
     /// A friend who has just been let in, with everything on offer.
     private static let everything = FirstRunFacts(
-        isConnected: true, offersSignIn: true, needsWeight: true, offersHevy: true,
+        isConnected: true, offersSignIn: true, needsName: true, needsWeight: true, offersHevy: true,
         liftsCount: true, alertsUndecided: true, hasSession: true)
 
     private func walk(from step: FirstRunStep = .gate, tourOnly: Bool = false,
@@ -27,7 +27,7 @@ struct FirstRunFlowTests {
         signedOut.isConnected = false
         #expect(walk(signedOut) == [.gate, .levelUp, .loot, .rest, .signIn])
         #expect(walk(from: .signIn, Self.everything)
-            == [.signIn, .weight, .hevy, .health, .alerts, .firstSession])
+            == [.signIn, .name, .weight, .hevy, .health, .alerts, .firstSession])
     }
 
     @Test("Nobody passes sign-in or the waiting screen without their own keys", arguments: [FirstRunStep.signIn, .waiting])
@@ -38,13 +38,21 @@ struct FirstRunFlowTests {
         #expect(!flow.isFinished)
     }
 
-    @Test("Being let in opens the weight screen from the waiting one")
+    @Test("Being let in opens the name screen from the waiting one")
     func letIn() {
         var flow = FirstRunFlow(startingAt: .signIn)
         flow.wait()
         #expect(flow.step == .waiting)
         flow.next(Self.everything)
-        #expect(flow.step == .weight)
+        #expect(flow.step == .name)
+    }
+
+    @Test("A name is asked for once: whoever puts it off goes on, and whoever has one is not asked")
+    func nameOnce() {
+        #expect(walk(from: .name, Self.everything).prefix(2) == [.name, .weight])
+        var named = Self.everything
+        named.needsName = false
+        #expect(walk(from: .signIn, named).prefix(2) == [.signIn, .weight])
     }
 
     @Test("Asking again and still not being let in ends at Connection, where the setup code goes")
@@ -114,6 +122,7 @@ struct FirstRunFlowTests {
     @Test("A known weight, decided alerts and no session are each passed over")
     func passedOver() {
         var facts = Self.everything
+        facts.needsName = false
         facts.needsWeight = false
         #expect(walk(from: .signIn, facts) == [.signIn, .hevy, .health, .alerts, .firstSession])
         facts.alertsUndecided = false
@@ -143,6 +152,17 @@ struct FirstRunFlowTests {
     @Test("An install already connected when this version arrives is never interrupted", arguments: [true, false])
     func upgradingInstall(isOpen: Bool) {
         #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 0, isConnected: true, arguments: ["Ironroad"], isOpen: isOpen) == .markCompletedAndSkip)
+    }
+
+    @Test("Somebody new on a device that was played on before sees it, though they are signed in")
+    func anotherPlayer() {
+        func decision(_ isOpen: Bool, _ arguments: [String] = ["Ironroad"]) -> FirstRunLaunchPolicy.Decision {
+            FirstRunLaunchPolicy.shouldPresent(completedVersion: FirstRunLaunchPolicy.owedToNewPlayer, isConnected: true,
+                                               arguments: arguments, isOpen: isOpen)
+        }
+        #expect(decision(true) == .present)
+        #expect(decision(false) == .markCompletedAndSkip)
+        #expect(decision(true, ["Ironroad", "--ironroad-ui-smoke"]) == .skip)
     }
 
     @Test("A connection that cannot be read is not a new install, and nothing is recorded")

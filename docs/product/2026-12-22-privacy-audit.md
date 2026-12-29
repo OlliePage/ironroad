@@ -571,13 +571,35 @@ item here is collected.
   and marked for erasing, and when each sign-in began, was last used and ended, with why it ended. People waiting
   to be let in are forgotten after 14 days (line 354). Ended sign-ins stay, as dates (line 359).
 - **On the iPhone, iPad or Watch that signed in:** Apple's identifier for the person and a tag for the account (lines 596-601).
-- **Never kept:** a name, an email or internet address, or the signed note Apple gives the phone (lines
+- **The name a player goes by,** if they give one: up to 40 letters and no @, with when it was last changed (`player_name`,
+  `SQLiteFriendStore.swift`). The player types it, or accepts the owner's label as a suggestion shown to them alone. See
+  [what other players see](#what-other-players-see).
+- **Never kept:** a name from Apple, an email or internet address, or the signed note Apple gives the phone (lines
   266-277). The app does not ask Apple for a name or email.
 - **In the logs:** the account id and whether each attempt worked (lines 271-277, `SignInRoutes.swift`).
-- **To Apple:** a request to end the link when an account is deleted.
+- **To Apple:** a request to end the link when an account is deleted. It carries a one-use code that Apple gave the
+  phone a moment before, which the server neither keeps nor logs (`AppleRemoval.swift`).
+- **Deleted by the player** in Settings, Connection, once they have signed in with Apple again
+  (`AccountDeletion.swift`). The iPhone or iPad that asked and its Watch clear themselves; another iPhone or iPad
+  keeps its own copy until the app is deleted there, and the app says so.
 
-Other planned work adds more: each friend's own Hevy key on the server (`pl-hevy-per-user`), and friends
-seeing each other's total level and skill grid (`sh-friends`).
+Other planned work adds more: each friend's own Hevy key on the server (`pl-hevy-per-user`).
+
+## What other players see
+
+Added 28 December 2026, on [Ollie's decision](2026-12-28-friends-everybody.md). There is no switch.
+
+- **Who sees whom:** everybody whose account is open sees everybody else whose account is open. One function decides
+  (`SQLiteFriendStore.everybody(in:)`), and no other answer tells one player about another.
+- **What:** the name they go by, the total level and the fifteen skill levels (`FriendPayload`, `GET /friends`). No id, date,
+  XP, progress, workout, weight or place. `TwoPlayersEveryRouteTests` asks every route as each of two players and fails on
+  anything more.
+- **Without a name** a player shows as "New player". The owner's label is sent to nobody but the player it is about.
+- **On the iPhone and iPad:** kept only while the app is open, and never written down. The Watch does not ask for it.
+- **In the logs:** neither a name nor who was listed.
+- **When it ends:** a closed account is left out of the next read. Erasing an account erases its name.
+- **Privacy manifest:** the iPhone app now declares Name. Apple counts a screen name as a User ID, which was declared
+  already, but many will type the name they really go by.
 
 ## Privacy manifests
 
@@ -590,6 +612,7 @@ values. The first three files pass. The fourth is a copy of the third.
 | | Added Device ID | Push token and random installation id (entry 13), and the Energy ledger's own id (`RecoveryEnergySnapshot.swift:25`) |
 | | Added Product Interaction | The server records when a result was opened (entry 11) |
 | | Added Other Data Types | Time zone (entry 14) and app version (entry 13) |
+| | Added Name on 29 December 2026 | [The name other players see](#what-other-players-see), which is often a real one |
 | | Kept Health, Fitness, Gameplay Content, User Defaults `CA92.1` and "no tracking" | Still right: entries 1 to 6, 9 and 10 |
 | `Apps/watchOS/PrivacyInfo.xcprivacy` | The list was empty. Added Device ID, Product Interaction, Other Data Types and Gameplay Content | The Watch registers itself, reports its time zone and says what was opened. Its lamp and found-gear choices reach the server through the iPhone. |
 | | Added Fitness and Health on 26 December 2026 | The Watch now sends the outings it finds in Apple Health (entry 1), and its game choices by itself |
@@ -637,12 +660,13 @@ App Privacy, for the one app record that covers the iPhone and the Watch. Answer
 | Health & Fitness: **Health** | Weight, Energy that sleep changes, heart-rate scores, mindful XP |
 | Health & Fitness: **Fitness** | Recorded workouts and planned sessions |
 | User Content: **Gameplay Content** | Game choices and progress |
+| Contact Info: **Name** | The name other players see, which the player chooses |
 | Identifiers: **Device ID** | Push token, installation id, Energy ledger id |
 | Usage Data: **Product Interaction** | When a result was opened |
 | Other Data: **Other Data Types** | Time zone and app version |
 
 For each: used for **App Functionality** only, **linked** to the person's identity, **not** used for
-tracking. Leave every other type out: no contact details, location, contacts, search history, purchases or
+tracking. Leave every other type out: no other contact details, location, contacts, search history, purchases or
 diagnostics are collected. The internet address is left out too, for the reason in entry 16. TestFlight's own
 details are Apple's, not Ironroad's. The privacy policy address is required; the privacy choices address is
 optional. Add **User ID** with sign-in.
@@ -664,7 +688,7 @@ asks for them for TestFlight alone.
 3. **Host the page.** GitHub Pages costs nothing and already serves the roadmap, from a small public
    repository because the main one is private. Use a second small public repository. The roadmap's own would
    also work, but anyone who shortened the address would find the roadmap. Then put the address in App Store
-   Connect, in TestFlight's test information and in the app, which has no link yet.
+   Connect, in TestFlight's test information and on the app's own Privacy page, which has no link yet.
 4. **Check the ICO fee before the first friend joins.** Probably nothing is due while this is a hobby. The
    ICO exempts purely personal or household use with no link to a business, and names information held for a
    hobby as an example. Friends' health data on a server goes further than its examples, so take its
@@ -723,8 +747,10 @@ Swift, `project.yml` and the app spec were out of bounds for the audit, so these
 3. *Fixed; builds after 3606 show it.* **The Health permission text was incomplete** (`project.yml:96`). It named workouts, sleep, mindful minutes
    and weight, but not heart rate, resting heart rate, active energy, cycling power or date of birth. Apple
    wants a full description.
-4. **The app has no link to a privacy policy.** Apple requires one in the app as well as in App Store
-   Connect (5.1.1(i)).
+4. *Half fixed, 29 December 2026.* **The app had no link to a privacy policy.** Apple requires one in the app as well
+   as in App Store Connect (5.1.1(i)). The app now says all of it in short lines on a page of its own, in Settings and
+   before Sign in with Apple (`PrivacyCopy.swift`). `PrivacyPageTests` names every table that holds something of a
+   player's, with the line that covers it. The link itself waits for the policy's address.
 5. **One set of keys opens everything**, so nobody else can join until sign-in is built.
 6. **Weight and workout history can reach iCloud** in a device backup. Apple's guideline 5.1.3(ii) says apps
    may not store personal health information there. Leaving `Ironroad/ReadSnapshots`, `BodyMassIntents` and

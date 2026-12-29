@@ -6,6 +6,9 @@ import SwiftUI
 struct FirstRunProgress {
     var lift = FirstRunLift()
     var hasSlept = false
+    /// What the player has typed, or nil until they do.
+    var name: String?
+    var hasMetName = false
     var weight = FirstRunWeight()
     var health = FirstRunHealthChoice(canWrite: true)
     var hevy: FirstRunHevyConnection?
@@ -78,7 +81,13 @@ struct PhoneFirstRunScreen: View {
         case .rest: FirstRunRestPage(hasSlept: $progress.hasSlept, next: next)
         case .signIn: FirstRunSignInPage(signIn: signIn, useCode: { flow.leaveForConnection() })
         case .waiting: FirstRunWaitingPage(words: words, signIn: signIn, useCode: { flow.leaveForConnection() })
-        case .weight: FirstRunWeightPage(weight: $progress.weight, save: services.saveWeight, next: next)
+        case .name:
+            FirstRunNamePage(typed: $progress.name, suggested: services.suggestedName(), save: services.saveName) {
+                progress.hasMetName = true
+                next()
+            }
+        case .weight:
+            FirstRunWeightPage(weight: $progress.weight, isFirst: !progress.hasMetName, save: services.saveWeight, next: next)
         case .hevy:
             FirstRunHevyPage(connection: progress.hevy, connect: connectHevy,
                 refused: { flow.refuseHevyKey() }, noPro: { flow.lacksHevyPro() }, next: next)

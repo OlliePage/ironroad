@@ -1820,9 +1820,7 @@ selected snapshot.
    every Watch key, and the snapshot may have brought back the key of a lost Watch.
    Each iPhone asks for a new one by itself, once its Watch has been refused. It also
    switches off notifications on every device until Ironroad is next opened there, so
-   open it once on each after the restore. It also ends every friendship, because the
-   snapshot has brought back any that ended since, so players invite each other
-   again. Do not promote the Machine if the command
+   open it once on each after the restore. Do not promote the Machine if the command
    fails. A server older than the sign-in commands does
    not have it, and has no routes to sign in with either.
 
@@ -2140,6 +2138,46 @@ General rules:
    variables.
 5. Revoke the old provider credential only after the new path is proven.
 
+### Retiring the three shared keys
+
+`READ_API_KEY`, `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` open the
+owner's record to whoever holds them. Signing in with Apple replaces them. **They
+stay on until Ollie names the day**, because a device still connected by key stops
+working the moment they go. Nobody new gets in by this step.
+
+Before the day:
+
+1. On each iPhone, iPad and Watch of Ollie's, open Settings, Connection. It has to
+   say "Signed in with Apple". On one that does not, sign in there now.
+2. **READ-ONLY:** run [`account-list`](account-data.md#before-either-command). For
+   `owner` it says when a shared key was last used. That should be before the last
+   device signed in. A later use that nobody can explain is a reason to go sooner,
+   not to wait.
+3. Put the live `READ_API_KEY` in the password manager. Restoring an old snapshot
+   can need it (section 7).
+
+On the day:
+
+1. **PRODUCTION MUTATION:** set `IRONROAD_SHARED_KEYS` to `"false"` in `fly.toml`
+   and release as usual. The way back is `"true"` on the same image, as long as the
+   three secrets are still there.
+2. Open Ironroad on every device. If one is shut out, sign in with Apple there.
+3. **PRODUCTION MUTATION:** choose `sign-out` for `owner` in
+   `python3 scripts/player_accounts.py`, and sign in again on each device. That ends
+   anything that had registered with a shared key, and proves the way in without one.
+4. After a week with no trouble, unset the three Fly secrets. Take Prod out of
+   `Secrets/worlds.json`, so that the next app build has no live key inside it.
+5. In a later app release, let typed keys and setup codes connect to the test server
+   only.
+
+These stop working against the live server. Point them at the test server or retire
+them: `tools/connection/setup_code.py`, `scripts/verify-notifications.sh`,
+`tools/qa/skill_ledger_probe.py` and `tools/art/logged_exercises.py`
+(`scripts/list_exercises_without_art.py` asks the live server much the same without a
+key). `scripts/snapshot_rehearsal.py` makes keys of its own for its copy and goes on
+working. The checks in section 5 that send a key need one from a signed-in device,
+or the test server.
+
 ### `READ_API_KEY` or `APP_WRITE_API_KEY`
 
 The server currently supports one value for each, so rotation has a brief
@@ -2156,6 +2194,22 @@ client cutover window:
 
 Dual-key overlap is not implemented. If zero-downtime rotation becomes a
 requirement, add bounded previous/current key support before the next rotation.
+
+### `APPLE_SIGN_IN_KEY_ID` and `APPLE_SIGN_IN_PRIVATE_KEY_BASE64`
+
+Used for one thing: when a player deletes their account in the app, the server asks
+Apple to forget them as well. **Optional.** Without them everything else is deleted
+all the same, and the phone tells the player how to take Ironroad off their Apple
+Account by hand. Set both or neither: the server refuses to start with one, or
+without `APNS_TEAM_ID`.
+
+1. In the Apple Developer portal, under Keys, make a key with **Sign in with Apple**
+   switched on for `uk.co.ollie.ironroad`. It is not the notifications key. Apple
+   lets it be downloaded once.
+2. Stage both values over stdin as the general rules above say, the key as base64
+   (`base64 < AuthKey_*.p8 | tr -d '\n'`), and deploy.
+3. Prove it on the test server with a made-up player and an Apple Account that can be
+   spared: after the deletion, Ironroad is gone from Settings, Sign in with Apple.
 
 ### `HEVY_API_KEY`
 
@@ -2195,7 +2249,8 @@ Only one value is accepted, and Hevy and Fly must match exactly, including any
 ### Reads return `401`
 
 1. Confirm the app URL and that the request sends the read key, not the webhook
-   or write key.
+   or write key. If `IRONROAD_SHARED_KEYS` is `"false"`, no shared key opens
+   anything: sign in with Apple on that device.
 2. Compare the Fly digest with the password-manager version through a staged
    re-import; never reveal either value.
 3. Check whether a rotation deployed before the physical client was updated.

@@ -11,7 +11,7 @@ struct SettingsPagesTests {
     func order() {
         let list = SettingsList()
         #expect(list.sections.map(\.title) == ["YOUR PREFERENCES", "CONNECTION & SUPPORT"])
-        #expect(list.sections[0].rows == [.page(.bodyWeight), .page(.sleep), .page(.everyWorkoutCounts),
+        #expect(list.sections[0].rows == [.page(.bodyWeight), .page(.name), .page(.sleep), .page(.everyWorkoutCounts),
                                           .page(.mindfulness), .page(.fadingSpeed), .page(.decay), .page(.notifications),
                                           .sound])
         #expect(list.sections[1].rows == [.page(.connection), .page(.privacy), .page(.diagnostics), .page(.whatsNew), .welcome])
@@ -28,7 +28,7 @@ struct SettingsPagesTests {
     @Test("A row whose part of the app is not running is left out, and the others stay")
     func missing() {
         let list = SettingsList(missing: [.sleep, .decay])
-        #expect(list.pages == [.bodyWeight, .everyWorkoutCounts, .mindfulness, .fadingSpeed, .notifications,
+        #expect(list.pages == [.bodyWeight, .name, .everyWorkoutCounts, .mindfulness, .fadingSpeed, .notifications,
                                .connection, .privacy, .diagnostics, .whatsNew])
         #expect(list.sections[0].rows.last == .sound)
         #expect(list.sections[1].rows.last == .welcome)
@@ -37,7 +37,7 @@ struct SettingsPagesTests {
     @Test("An iPad opens on the first page, or on Connection until there is one")
     func firstPage() {
         #expect(SettingsList().first(isConnected: true) == .bodyWeight)
-        #expect(SettingsList(missing: [.bodyWeight]).first(isConnected: true) == .sleep)
+        #expect(SettingsList(missing: [.bodyWeight, .name]).first(isConnected: true) == .sleep)
         #expect(SettingsList().first(isConnected: false) == .connection)
     }
 
@@ -66,7 +66,7 @@ struct SettingsPagesTests {
         CGSize(width: 966, height: 590), CGSize(width: 589, height: 1_000)
     ])
     func fits(size: CGSize) throws {
-        let layout = try #require(SettingsPadLayout(size: size, rows: 13))
+        let layout = try #require(SettingsPadLayout(size: size, rows: 14))
         #expect(layout.listWidth + layout.gap + layout.paneWidth == size.width)
         #expect(layout.listWidth >= 270)
         #expect(layout.paneWidth >= 300)
@@ -75,9 +75,9 @@ struct SettingsPagesTests {
 
     @Test("Rows share a tall page and keep a comfortable height on a short one")
     func rowHeights() throws {
-        let tall = try #require(SettingsPadLayout(size: CGSize(width: 865, height: 1_264), rows: 13))
-        let short = try #require(SettingsPadLayout(size: CGSize(width: 966, height: 590), rows: 13))
-        #expect(tall.rowHeight == 82)
+        let tall = try #require(SettingsPadLayout(size: CGSize(width: 865, height: 1_264), rows: 14))
+        let short = try #require(SettingsPadLayout(size: CGSize(width: 966, height: 590), rows: 14))
+        #expect(tall.rowHeight == 76)
         #expect(short.rowHeight == 64)
         #expect(tall.showsMonth)
         #expect(!short.showsMonth)
@@ -88,13 +88,13 @@ struct SettingsPagesTests {
         (CGSize(width: 802, height: 1_104), true), (CGSize(width: 589, height: 997), false)
     ])
     func month(size: CGSize, isOpen: Bool) throws {
-        #expect(try #require(SettingsPadLayout(size: size, rows: 13)).showsMonth == isOpen)
+        #expect(try #require(SettingsPadLayout(size: size, rows: 14)).showsMonth == isOpen)
     }
 
     @Test("A page too narrow for two panes keeps the iPhone's own Settings")
     func narrow() {
-        #expect(SettingsPadLayout(size: CGSize(width: SettingsPadLayout.narrowest - 1, height: 900), rows: 13) == nil)
-        #expect(SettingsPadLayout(size: CGSize(width: SettingsPadLayout.narrowest, height: 900), rows: 13) != nil)
+        #expect(SettingsPadLayout(size: CGSize(width: SettingsPadLayout.narrowest - 1, height: 900), rows: 14) == nil)
+        #expect(SettingsPadLayout(size: CGSize(width: SettingsPadLayout.narrowest, height: 900), rows: 14) != nil)
         #expect(SettingsPadLayout(size: .zero, rows: 0) == nil)
     }
 }
@@ -104,7 +104,7 @@ struct SettingsCopyTests {
     @Test("No sentence a player reads here carries an em dash")
     func dashes() {
         let words = SettingsPage.allCases.filter { $0.rawValue != "avatar-proof" }.map(\.title) + [
-            SettingsCopy.bodyWeightDetail, SettingsCopy.workoutsDetail, SettingsCopy.mindfulnessDetail,
+            SettingsCopy.bodyWeightDetail, SettingsCopy.nameDetail, SettingsCopy.workoutsDetail, SettingsCopy.mindfulnessDetail,
             SettingsCopy.notificationsDetail, SettingsCopy.diagnosticsDetail, SettingsCopy.welcomeTitle,
             SettingsCopy.welcomeDetail, SettingsCopy.sleepDetail(isOn: true), SettingsCopy.sleepDetail(isOn: false),
             SettingsCopy.sleepRestores, SettingsCopy.asleepNotCredited, SettingsCopy.prayerRule, SettingsCopy.decayRule,

@@ -16,7 +16,7 @@ public enum PrivacyCopy {
         case healthSwitches, healthWorkouts, mindfulness, energy, neverSent
         case hevy, hevyKey, hevyOff
         case server, companies
-        case deleteOne, whatStays
+        case deleteOne, asksFirst, whatStays
         case deleteAll, contact
 
         public var words: String {
@@ -31,7 +31,7 @@ public enum PrivacyCopy {
             case .distances: "Of a run, a ride or a row recorded here: how far you had gone at every ten seconds, so that you can race it."
             case .weight: "Your weight, typed in or from Apple Health, and when you were weighed."
             case .game: "Your game: XP, levels, loot, pets, and what you choose to do in it."
-            case .account: "Your account: the name Ollie let you in as, a number from Apple that stands for you, and when you signed in, last played and signed out. Apple does not pass on your name or email."
+            case .account: "Your account: the name Ollie typed when letting you in, a number from Apple that stands for you, and when you signed in, last played and signed out. \(FirstRunCopy.signInLine)"
             case .joining: "Until Ollie lets you in: that number, your words and the day you asked, for 14 days at most."
             case .devices: "Your devices: where Apple sends your notifications, which went out and which you opened, your time zone, the app's version, and how much work you gave the server each day."
 
@@ -48,10 +48,11 @@ public enum PrivacyCopy {
             case .server: "On one server in London, run by Fly.io. Its logs and daily copies are kept in the United States."
             case .companies: "Apple delivers your notifications, which can name a workout or a level. Nobody else gets anything, unless the law demands it."
 
-            case .deleteOne: "In Settings: weigh-ins under \(SettingsPage.bodyWeight.title), workouts from Apple Health or Hevy under \(SettingsPage.everyWorkoutCounts.title), mindful minutes under \(SettingsPage.mindfulness.title), Energy readings under \(SettingsPage.sleep.title). You see what would go before you say yes."
+            case .deleteOne: "In Settings: weigh-ins under \(SettingsPage.bodyWeight.title), workouts from Apple Health or Hevy under \(SettingsPage.everyWorkoutCounts.title), mindful minutes under \(SettingsPage.mindfulness.title), Energy readings under \(SettingsPage.sleep.title)."
+            case .asksFirst: "You are shown what would go, and nothing goes until you say yes. It cannot be undone."
             case .whatStays: "The number, the kind and the end time of each stay, so that it is not counted again. Apple Health and Hevy keep their own copies."
 
-            case .deleteAll: "In Settings, under \(SettingsPage.connection.title): Delete my account. It goes within a day, and the server's safety copies within 30 days."
+            case .deleteAll: "In Settings, under \(SettingsPage.connection.title): \(ConnectionCopy.deleteAccount). It goes within a day, and the server's safety copies within 30 days."
             case .contact: "For a copy of it all, to put something right or to ask anything, write to \(PrivacyCopy.contact)."
             }
         }
@@ -70,7 +71,7 @@ public enum PrivacyCopy {
         Section(title: "From Apple Health", lines: [.healthSwitches, .healthWorkouts, .mindfulness, .energy, .neverSent]),
         Section(title: "From Hevy", lines: [.hevy, .hevyKey, .hevyOff]),
         Section(title: "Where it is", lines: [.server, .companies]),
-        Section(title: "To delete one kind", lines: [.deleteOne, .whatStays]),
+        Section(title: "To delete one kind", lines: [.deleteOne, .asksFirst, .whatStays]),
         Section(title: "To delete everything", lines: [.deleteAll, .contact])
     ]
 }
