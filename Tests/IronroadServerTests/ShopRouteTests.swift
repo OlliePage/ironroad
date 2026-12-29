@@ -218,7 +218,8 @@ struct ShopRouteTests {
             (ShopTransactionRefusal.ledgerSide, "ledger_side"),
             (ShopTransactionRefusal.unknownItem, "unknown_item"),
             (ShopTransactionRefusal.insufficientHeld, "insufficient_held"),
-            (ShopTransactionRefusal.heldForOpenFight, "held_for_open_fight")
+            (ShopTransactionRefusal.heldForOpenFight, "held_for_open_fight"),
+            (ShopTransactionRefusal.broken(repairThousandths: 16_000), "broken")
         ]
     )
     func sellRefusalAnswers409ShopRefuses(scenario: (refusal: ShopTransactionRefusal, reason: String)) async throws {
@@ -234,6 +235,7 @@ struct ShopRouteTests {
                 let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
                 #expect(envelope.error.code == "shop_refuses", "\(scenario.refusal)")
                 #expect(envelope.error.reason == scenario.reason, "\(scenario.refusal)")
+                if scenario.reason == "broken" { #expect(envelope.error.message == "It is broken. The repair costs 16 Kinetics.") }
             }
         }
     }
@@ -356,7 +358,8 @@ struct ShopRouteTests {
     @Test(
         "A sell-only refusal reaching the buy route (unreachable in practice) answers a neutral reason, not unknown_item",
         arguments: [
-            ShopTransactionRefusal.unpriced, .worn, .lastOne, .ledgerSide, .keepsake, .insufficientHeld, .heldForOpenFight
+            ShopTransactionRefusal.unpriced, .worn, .lastOne, .ledgerSide, .keepsake, .insufficientHeld, .heldForOpenFight,
+            .broken(repairThousandths: 16_000)
         ]
     )
     func buyCrossVerbFallthroughReasonIsNeutral(refusal: ShopTransactionRefusal) async throws {

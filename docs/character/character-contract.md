@@ -1333,7 +1333,7 @@ rest it stands on `socket_pet`. The pet is the app's **active pet** (the app spe
 "one can be set active"); the anchor is empty when none is set (**Decided**,
 §13.19). Its camp state mirrors the character's (§2.11) and on the return it
 rises **0.4 s before** the character's `rise_*` begins. The pet's own rig is a
-separate contract (reserved prefix `pet_`); this one fixes the anchor, the lag,
+separate contract, `pet-rig.md` (reserved prefix `pet_`); this one fixes the anchor, the lag,
 the offset and the state mirror so that the character and the pet can be baked
 separately and composited.
 

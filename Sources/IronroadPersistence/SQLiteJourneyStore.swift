@@ -85,7 +85,9 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
                 standing: standing, bossDefeated: bossDefeated, recentGathers: recentGathers,
                 recentEncounters: try store.lastWalkEncounters(db, regionID: road.regionID, for: user),
                 region: road.region, archive: try self.regions.archive(db, for: user), document: road.document,
-                openFight: try fightOnTheRoad(db, for: user), lostFight: try fightLostByLeaving(db, for: user)
+                openFight: try fightOnTheRoad(db, for: user), lostFight: try fightLostByLeaving(db, for: user),
+                stopRecords: try store.readStopRecords(db, regionID: road.regionID, for: user),
+                goneRoundLegs: try store.readGoneRound(db, regionID: road.regionID, for: user)
             )
         }
     }
@@ -181,7 +183,8 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         region: JourneyRegionPayload? = nil,
         archive: [JourneyArchivedRegionPayload]? = nil,
         document: JourneyRegionDocumentKey? = nil,
-        openFight: JourneyOpenFightPayload? = nil, lostFight: JourneyLostFightPayload? = nil
+        openFight: JourneyOpenFightPayload? = nil, lostFight: JourneyLostFightPayload? = nil,
+        stopRecords: [JourneyStopRecordPayload]? = nil, goneRoundLegs: [Int]? = nil
     ) -> JourneyStatePayload {
         let balance = Journey.balance(awards: awards, spends: spends)
         let spendable = constants.movePointsPerLeg > 0
@@ -197,7 +200,8 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             movePointsPerLeg: constants.movePointsPerLeg,
             bossDefeated: bossDefeated, recentEncounters: recentEncounters, region: region,
             furthestLeg: Journey.furthestLeg(in: regionID, spends: spends), archive: archive,
-            regionDocument: document, openFight: openFight, lostFight: lostFight
+            regionDocument: document, openFight: openFight, lostFight: lostFight,
+            stopRecords: stopRecords, goneRoundLegs: goneRoundLegs
         )
     }
 
@@ -566,6 +570,44 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
     private func readBossDefeated(_ db: Database, regionID: String, for user: UserID) throws -> Bool? {
         guard let boss = constants.regionBoss(for: regionID) else { return nil }
         return try fightBossDefeated(db, boss: boss, regionID: regionID, for: user)
+    }
+
+    /// The stops short of the furthest that short cuts went round on every walk.
+    private func readGoneRound(_ db: Database, regionID: String, for user: UserID) throws -> [Int] {
+        let steps = try journeyWalks(db, for: user).filter { $0.regionID == regionID }.flatMap(\.steps)
+        return Set(steps.flatMap { $0.from + 1..<$0.to }).subtracting(steps.map(\.to)).sorted()
+    }
+
+    /// Wins and knock-outs at each den and the boss of a region. The same
+    /// creature met in the wild on another leg is no part of a den's score. A
+    /// fight from before v109 keeps no leg, and nothing was met in the wild
+    /// then, so it was where its creature lives.
+    private func readStopRecords(
+        _ db: Database, regionID: String, for user: UserID
+    ) throws -> [JourneyStopRecordPayload] {
+        let residents = (0..<(constants.regionLegCount(for: regionID) ?? 0)).compactMap { leg in
+            constants.resident(regionID: regionID, leg: leg).map { (leg: leg, species: $0.rawValue) }
+        }
+        let scores = try Row.fetchAll(
+            db,
+            sql: """
+                SELECT species_id, leg, SUM(outcome = 'knocked_out') AS lost, SUM(outcome = 'won') AS won
+                FROM fight
+                WHERE user_id = ? AND COALESCE(region_id, ?) = ? AND outcome IN ('knocked_out', 'won')
+                GROUP BY species_id, leg
+                """,
+            arguments: [user.rawValue, Self.firstRegionID, regionID]
+        ).map { row -> (species: String, leg: Int?, lost: Int, won: Int) in
+            (row["species_id"], row["leg"], row["lost"], row["won"])
+        }
+        return residents.compactMap { stop in
+            let home = residents.first { $0.species == stop.species }?.leg
+            let here = scores.filter { $0.species == stop.species && ($0.leg ?? home) == stop.leg }
+            guard !here.isEmpty else { return nil }
+            return JourneyStopRecordPayload(
+                leg: stop.leg, lost: here.reduce(0) { $0 + $1.lost }, won: here.reduce(0) { $0 + $1.won }
+            )
+        }
     }
 
     /// The most recent gathers, newest first, bounded by

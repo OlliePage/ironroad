@@ -1852,7 +1852,7 @@
       "id": "wd-route-map",
       "area": "world",
       "title": "Parchment route map",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Route choice on a diegetic chart you open, not a camera position.",
       "depends": [
@@ -1861,7 +1861,8 @@
       "evidence": [
         "docs/product/2026-09-03-journey-view-and-living-world.md#route-map--consulted"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-12-29",
+      "session": "claude/wd-route-map — the chart opened from the 3D road: painted Lowlands, bare paper after, short cuts and their price, what beat you; written and parsed, waiting for its first compile in batch 4"
     },
     {
       "id": "wd-composer",
@@ -1989,6 +1990,21 @@
       ],
       "updated": "2026-12-28",
       "session": "claude/wd-shop-ui — Building the merchant's stall, opened from the Kinetics pouch and kept behind the closed shop switch"
+    },
+    {
+      "id": "wd-shop-worn-gear",
+      "area": "world",
+      "title": "The shop knows worn gear",
+      "status": "active",
+      "size": "S",
+      "summary": "The shop refuses a broken piece and says what a repair costs. A worn piece sells for the part of its price that is left. A piece bought is whole, and never costs less than what a whole one sells for plus the repair it saves, so buying one back is never a cheap repair. Behind the closed shop.",
+      "session": "claude/wd-shop-worn-gear — claude/wd-shop-worn-gear: worn and broken pieces at the shop, server first and then its screen",
+      "depends": [
+        "wd-shop-ui",
+        "it-degradation"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
     },
     {
       "id": "wd-audio",
@@ -2478,7 +2494,7 @@
       "id": "ch-pet-rig",
       "area": "character",
       "title": "The pet on the road",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "The active pet with its own rig, following 0.9 m behind on the road and rising 0.4 s before the character at the camp.",
       "depends": [
@@ -2489,7 +2505,8 @@
       "evidence": [
         "docs/product/2026-09-03-journey-view-and-living-world.md"
       ],
-      "updated": "2026-12-24"
+      "updated": "2026-12-29",
+      "session": "claude/ch-pet-rig — The pet's steps, camp and rig are written, with the fox as Endurance's first version; the other fourteen pets wait for their art"
     },
     {
       "id": "ch-realitykit",
@@ -3176,9 +3193,9 @@
       "id": "sh-onboarding",
       "area": "shell",
       "title": "Onboarding",
-      "status": "designed",
+      "status": "active",
       "size": "M",
-      "summary": "Everyone starts at level 1: sign in with Apple, capture body mass, connect Hevy, backfill one recent session, run the prologue; a first session lands near level 17 under decision 27. Asks once for alerts, once for Apple Health (four switches that start off, one sheet), and says whether Hevy is linked. The screens are written (sh-welcome-frames), and sh-first-run-on opens new installs on them. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing. Decisions 7, 14, 19 and 27.",
+      "summary": "Everyone starts at level 1: sign in with Apple, give a weight, connect Hevy or say you have none, and one recent session is brought in and scored; a first session lands near level 17 under decision 27. There is no prologue: Ollie said the welcome is enough. Asks once for alerts, once for Apple Health (four switches that start off, one sheet), and says whether Hevy is linked. The screens are written (sh-welcome-frames), and sh-first-run-on opens new installs on them. A new player's Hevy is read in one go and not over half an hour; a page whose answer was lost is asked for again; the first session keeps its page behind Apple's sheets; Home says when a weight is missing, Hevy is being read or Hevy is silent; and a session from before joining earns no weekend or comeback bonus. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing. Decisions 7, 14, 19 and 27.",
       "depends": [
         "sh-iphone",
         "pl-auth",
@@ -3188,7 +3205,8 @@
         "HANDOVER.md#still-open",
         "docs/superpowers/specs/2026-10-04-welcome-frames-design.md"
       ],
-      "updated": "2026-12-28"
+      "updated": "2026-12-29",
+      "session": "claude/sh-onboarding — Walking the app as a friend who has just been let in, and mending where they stand still"
     },
     {
       "id": "sh-one-routine-screen",
@@ -4513,6 +4531,7 @@
         "wd-audio",
         "wd-coins-shop",
         "wd-shop-ui",
+        "wd-shop-worn-gear",
         "wd-region-lifecycle",
         "wd-campfire-services",
         "fi-bosses",
@@ -4884,6 +4903,22 @@
         "HANDOVER.md"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "qa-character-suite-links",
+      "area": "quality",
+      "title": "The character tests run from a Mac's temporary folder",
+      "status": "branch",
+      "size": "S",
+      "summary": "Three character tests failed on a Mac because its temporary folder stands behind a link, which the tool rightly refuses. The test now uses the folder's real place.",
+      "depends": [
+        "qa-character-suites"
+      ],
+      "evidence": [
+        "tools/character/tests/test_traveller_material_candidate.py"
+      ],
+      "updated": "2026-12-29",
+      "branch": "HEAD"
     },
     {
       "id": "qa-wave-two-handover",
@@ -6127,6 +6162,21 @@
         "https://github.com/OlliePage/ironroad/pull/74"
       ],
       "updated": "2026-09-13"
+    },
+    {
+      "id": "nt-ghost-score-shared",
+      "area": "outcomes",
+      "title": "The ghost's score is the same on every device",
+      "status": "active",
+      "size": "S",
+      "summary": "Who won each race is kept with the run on the server, so iPhone, iPad and Watch tell the same score, and a medal that a newer run pushed down is named with the gap.",
+      "session": "claude/nt-ghost-score-shared — Who won goes up with the run and comes back with the list of runs, and a pushed medal is named",
+      "depends": [
+        "nt-ghost-wins"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "nt-ghost-wins",
@@ -8589,6 +8639,20 @@
         "https://github.com/OlliePage/ironroad/pull/169"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "qa-picture-credentials",
+      "area": "quality",
+      "title": "Pictures made by AI say so in the file",
+      "status": "active",
+      "size": "S",
+      "summary": "The visitors' pictures from Apple Image Playground carry the press industry's standard label for a picture made by AI, the tools that make them keep it, and Apple's terms are written down with their clause and date.",
+      "session": "claude/qa-picture-credentials — labels, Apple's terms, and the inventory's words",
+      "depends": [
+        "it-visitors-three-pictures"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
     },
     {
       "id": "qa-ui-suite-green-sep28",

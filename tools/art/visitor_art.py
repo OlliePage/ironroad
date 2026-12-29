@@ -4,8 +4,9 @@
 
 Nothing is repainted. A scene goes in as it is. A reward was painted on flat cream inside a dark outline, so the cream is
 filled away from the edges and from the holes named below, and the outline's soft edge is kept. The scarf and the wreath
-come with a clear background already. Running it again gives the
-same files. Needs Pillow; it is not part of the test gate.
+come with a clear background already. Each file that an image model made keeps saying so (picture_label.py), and a new
+source that does not say what made it stops the export. Running it again gives the same files. Needs Pillow; it is not
+part of the test gate.
 """
 from collections import deque
 import hashlib
@@ -14,6 +15,8 @@ from pathlib import Path
 import struct
 
 from PIL import Image, ImageCms
+
+import picture_label
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "design/concepts/random-events/2026-12-28-visitor-choices"
@@ -27,6 +30,7 @@ REWARDS = {
     "reward-scarf": ("Item_llama_wool_scarf", None),        # made on a clear background by visitor_keepsakes.py
     "reward-wreath": ("Item_willow_wreath", None),
 }
+DRAWN = {"reward-wreath"}               # drawn by our own script, so no image model has to be named
 SRGB = bytearray(ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes())
 SRGB[24:36] = struct.pack(">6H", 2026, 12, 28, 23, 29, 11)      # one fixed date, so that running it again gives the same files
 SRGB = bytes(SRGB)
@@ -80,9 +84,11 @@ def cut_out(picture, holes):
     return out
 
 
-def save(image, path):
+def save(image, path, source):
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, icc_profile=SRGB, optimize=True)
+    if source.stem not in DRAWN:
+        picture_label.carry(source, path)
     return {"file": str(path.relative_to(ROOT)), "pixels": list(image.size), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
 
@@ -96,7 +102,7 @@ def export():
     for name, asset in SCENES.items():
         source = SOURCE / f"{name}.png"
         folder = ROOT / f"Apps/iOS/RoadwardenAssets.xcassets/{asset}.imageset"
-        made = save(Image.open(source).convert("RGB"), folder / f"{asset}.png")
+        made = save(Image.open(source).convert("RGB"), folder / f"{asset}.png", source)
         contents(folder, [{"filename": f"{asset}.png", "idiom": "universal"}])
         record.append({"asset": asset, "source": source.name, "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(), "files": [made]})
     for name, (asset, holes) in REWARDS.items():
@@ -113,7 +119,7 @@ def export():
             small = item.convert("RGBa").resize(size, Image.Resampling.LANCZOS).convert("RGBA")
             canvas.paste(small, ((side - size[0]) // 2, (side - size[1]) // 2))
             file = f"{asset}{'' if scale == 1 else f'@{scale}x'}.png"
-            made.append(save(canvas, folder / file))
+            made.append(save(canvas, folder / file, source))
             images.append({"filename": file, "idiom": "universal", "scale": f"{scale}x"})
         contents(folder, images)
         record.append({"asset": asset, "source": source.name, "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(), "files": made})

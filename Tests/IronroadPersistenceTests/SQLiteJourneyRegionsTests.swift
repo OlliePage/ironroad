@@ -302,6 +302,8 @@ struct SQLiteJourneyRegionsTests {
         // Its row alone says so too, for a phone that lost the answer.
         let walked = try await world.database.writer.read { db in try journeyLastWalk(db, for: .owner)?.steps.map(\.to) }
         #expect(walked == arrived.arrivals.map(\.leg))
+        // What it went round is told as not stood on.
+        #expect(try await world.journey.state(for: .owner).goneRoundLegs == Array(open.fromLeg + 1..<open.toLeg))
     }
 
     /// `fi-former-self` meets one in every region. Beaten in the Lowlands, it

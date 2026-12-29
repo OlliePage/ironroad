@@ -108,6 +108,14 @@ final class LiveRun {
     var canRecord: Bool { services.canRecord }
     /// Whose runs these are.
     var player: String { services.scope() }
+    /// When the runs began that the server's list cannot have yet: those still
+    /// to be sent, and the one at its finish. One that the server refused is in
+    /// nobody's Log and in nobody's score. Nil while the disk cannot be read.
+    var stillToSend: [Date]? {
+        guard let kept = try? services.files.unsentRuns(scope: scope) else { return nil }
+        let waiting = kept.map(\.body).filter { Self.isWaiting($0) && $0.setAsideReason == nil }
+        return (waiting + [ending, body].compactMap { $0 }).map(\.clock.startedAt)
+    }
     /// The route of the run in hand or just saved, while this device keeps one.
     var routeFile: URL? { (ending ?? body).map { services.files.routeFile($0.runID, scope: scope) } }
     /// What was written down about the runs recorded here, to send for a fault.

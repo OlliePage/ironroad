@@ -197,11 +197,6 @@ Apps/iOS/SettingsScreen.swift: Image(systemName: "sparkles").font(.system(size: 
 Apps/iOS/SettingsScreen.swift: Image(systemName: "sparkles").font(.system(size: 21, weight: .regular))
 Apps/iOS/SettingsScreen.swift: Image(systemName: icon).font(.system(size: 21, weight: .regular))
 Apps/iOS/SettingsScreen.swift: Image(systemName: icon).font(.system(size: 21, weight: .regular))
-Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: .font(.system(size: 11))
-Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: .font(.system(size: 15, weight: .semibold))
-Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Text("YOU ARE HERE").font(.system(size: 9, weight: .bold, design: .serif))
-Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Text(text).font(.system(size: 10, weight: .semibold, design: .serif))
-Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Text(title).font(title == "−" || title == "+" ? .system(size: 22) : IronroadStyle.gameFont(size: 18))
 Apps/iOS/WorldMap/PhoneShellNavigationDepth.swift: .font(.system(size: 12, weight: .black))
 Apps/iOS/WorldMap/WorldMapNodeMarker.swift: .font(
 Apps/watchOS/WatchActivityReceiptView.swift: .font(.system(size: 7, weight: .heavy))
@@ -304,8 +299,6 @@ Apps/iOS/SettingsBodyMassHealthSyncSection.swift: Image(systemName: "scalemass")
 Apps/iOS/SettingsScreen.swift: Label(error, systemImage: "exclamationmark.triangle.fill")
 Apps/iOS/SettingsScreen.swift: systemImage: "checkmark.circle.fill"
 Apps/iOS/SettingsScreen.swift: systemImage: setupCodeFailed
-Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Image(systemName: "location.fill")
-Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Image(systemName: glyph)
 Apps/iOS/WorldMap/WorldMapNodeMarker.swift: Image(systemName: glyph)
 Apps/watchOS/WatchEquipmentScreens.swift: Image(systemName: "shippingbox").foregroundStyle(WatchMasterStyle.muted)
 Apps/watchOS/WatchEquipmentScreens.swift: Image(systemName: entry.assetName).resizable().scaledToFit().scaleEffect(0.55)

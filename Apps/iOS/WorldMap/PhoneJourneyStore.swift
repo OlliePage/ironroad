@@ -273,11 +273,12 @@ final class PhoneJourneyStore: ObservableObject {
 
     /// A tap decided on a stale read (nothing loaded yet, or Move Points
     /// earned since) reads again before it answers.
-    func tap(_ node: WorldMapNode) async {
+    /// `chosen` is the open short cuts to go by, when the way was picked on the chart.
+    func tap(_ node: WorldMapNode, taking chosen: Set<String>? = nil) async {
         if player() != owner { await refresh() }
         guard phase == .idle else { return }
         if await faceOpenFight() { return }
-        var decision = state.map { JourneyWalkPlanner.decide(tapped: node, state: $0, region: region) }
+        var decision = state.map { JourneyWalkPlanner.decide(tapped: node, state: $0, region: region, taking: chosen) }
         if JourneySpender.wantsFreshRead(decision), !isDemo {
             phase = .reading
             await read()
@@ -286,7 +287,7 @@ final class PhoneJourneyStore: ObservableObject {
             if faceLostFight() { return }
             await tellUntoldWalk()
             guard phase == .idle else { return }
-            decision = state.map { JourneyWalkPlanner.decide(tapped: node, state: $0, region: region) }
+            decision = state.map { JourneyWalkPlanner.decide(tapped: node, state: $0, region: region, taking: chosen) }
         }
         switch decision {
         case nil:

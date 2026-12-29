@@ -12,8 +12,8 @@ struct VistaMaterials {
     private let swayingBlock: CustomMaterial
     let mark: CustomMaterial
     private let modelShader: CustomMaterial.SurfaceShader
-    private let leafShader: CustomMaterial.SurfaceShader
     private let sway: CustomMaterial.GeometryModifier
+    private let leafShader: CustomMaterial.SurfaceShader
     private let haze: VistaLook.Haze
 
     enum Fault: Error { case noShaders }

@@ -769,6 +769,41 @@ struct JourneyWalkTests {
             == JourneySpendRequest(regionID: "moor", fromLeg: 1, toLeg: 5, ordinal: 4, shortcuts: ["beam"]))
     }
 
+    @Test("Chosen on the chart, the road is walked past an open short cut, at the road's price")
+    func byTheRoadPastAnOpenShortcut() throws {
+        let (journey, road) = try journeyWithAShortcut(balance: 16, isOpen: true)
+        func decide(balance: Int, _ chosen: Set<String>) throws -> JourneyTapDecision {
+            JourneyWalkPlanner.decide(
+                tapped: try #require(road.node(atLegIndex: 5)), state: balance == 16 ? journey : try journeyWithAShortcut(balance: balance, isOpen: true).0,
+                region: road, taking: chosen)
+        }
+        guard case .walk(let plan) = try decide(balance: 16, []) else { Issue.record("sixteen reach it by the road"); return }
+        #expect(plan.cost == 16 && plan.legs == 4)
+        #expect(JourneySpendOrdinal.request(for: plan, state: journey, pending: nil)?.shortcuts == nil)
+        guard case .cannotAfford(_, let affordable) = try decide(balance: 9, []) else { Issue.record("nine do not"); return }
+        #expect(affordable == 2)
+        guard case .walk = try decide(balance: 9, ["beam"]) else { Issue.record("nine reach it by the short cut"); return }
+    }
+
+    @Test("After a walk the chart still knows the scores, and which stops nobody has stood on", arguments: [true, false])
+    func whatAWalkLeavesOnTheChart(byShortcut: Bool) async throws {
+        let (opened, road) = try journeyWithAShortcut(balance: 16, isOpen: true)
+        let scores = [JourneyStopRecordPayload(leg: 8, lost: 2, won: 0)]
+        let journey = JourneyStatePayload(
+            balance: 16, position: 1, regionID: "moor", spendable: 4, lastSpendOrdinal: 3, movePointsPerLeg: 4,
+            region: opened.region, furthestLeg: byShortcut ? 1 : 5, stopRecords: scores, goneRoundLegs: byShortcut ? [] : [3, 4])
+        guard case .walk(let plan) = JourneyWalkPlanner.decide(
+            tapped: try #require(road.node(atLegIndex: 5)), state: journey, region: road, taking: byShortcut ? ["beam"] : []
+        ) else { Issue.record("sixteen reach it either way"); return }
+        let outcome = await JourneySpender.walk(
+            plan, state: journey, region: road, store: MemoryPendingStore(),
+            send: { .spent(JourneySpendResponsePayload(
+                balance: 0, position: $0.toLeg, regionID: $0.regionID, spendable: 0, respawnLeg: 2, nodeKind: "event", arrivals: [])) },
+            read: { journey })
+        guard case .walked(let after, _) = outcome else { Issue.record("expected a walk, got \(outcome)"); return }
+        #expect(after.stopRecords == scores && after.goneRoundLegs == (byShortcut ? [3, 4] : []))
+    }
+
     @Test("A locked short cut says what opens it, and the walk goes by the road")
     func aLockedShortcut() throws {
         let (journey, road) = try journeyWithAShortcut(balance: 16, isOpen: false)
@@ -843,8 +878,11 @@ struct JourneyWalkTests {
             #expect(FightSurfaceStyle.violations(in: sample).isEmpty, "\(sample)")
         }
         // A gate is a requirement, so it may name its skill.
-        let chart = ParchmentMapProjection(region: region, avatarLegIndex: 0)
-        let atTheGates: [String] = gates.flatMap { chart.words(at: $0) + [chart.detail(for: $0)] }
+        let chart = RouteChart(of: region, at: 0, state: nil)
+        let atTheGates: [String] = gates.flatMap { shortcut in
+            let gate = RouteGraph.Leg.Gate(shortcut)
+            return gate.lines + [chart.detail(of: gate, price: shortcut.cost)]
+        }
         for sample in JourneyWalkCopy.confirmLines(gated) + atTheGates {
             #expect(DisplayCopyPolicy.violations(in: sample).isEmpty, "\(sample)")
             #expect(FightSurfaceStyle.violations(lockLabel: sample).isEmpty, "\(sample)")

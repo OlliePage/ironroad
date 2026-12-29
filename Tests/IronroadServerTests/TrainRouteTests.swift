@@ -470,6 +470,42 @@ struct TrainRouteTests {
         }
     }
 
+    /// The score has to be the same on every device, and a run has to be saved whoever knows nothing of it.
+    @Test("Who won comes back with the list of runs, sent with the track or later, and an app that knows nothing of it is served as before")
+    func whoWon() async throws {
+        try await withServer(parts: [.run]) { server in
+            func id(_ number: Int) -> String { "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3b\(number)" }
+            func send(_ number: Int, from start: Double, saying winner: String?) async throws -> HTTPResponse.Status {
+                var headers: HTTPFields = [.authorization: Self.writeKey]
+                if let winner { headers[.init(ActivityTrackSubmission.raceHeader)!] = winner }
+                let body = ByteBuffer(bytes: try APIJSONCoding.encode(Self.track(id(number), from: start)))
+                return try await server.client.execute(uri: "/activities/track", method: .post, headers: headers, body: body) { $0.status }
+            }
+            func listed() async throws -> Data { try await server.ask(.get, "/activities/history?kind=running").body }
+            func winners() async throws -> [RaceWinner?] { try APIJSONCoding.decode(RunHistoryPayload.self, from: await listed()).items.map(\.wonBy) }
+
+            // The second is from an older app, and the third says what no server knows.
+            for (number, start, winner) in [(1, 0.0, "ghost" as String?), (2, 40, nil), (3, 80, "the crowd")] {
+                #expect(try await server.ask(.post, "/activities/health", Self.run(number, from: start, seconds: 1_800)).status == .ok)
+                #expect(try await send(number, from: start, saying: winner) == .created)
+            }
+            #expect(try await winners() == [nil, nil, .ghost])
+            #expect(try await send(1, from: 0, saying: "you") == .ok)
+            #expect(try await winners() == [nil, nil, .ghost], "a run sent twice is one race")
+
+            struct Older: Decodable { let items: [Item]; struct Item: Decodable { let id: String; let raceSeconds: Double; let hasTrack: Bool } }
+            #expect(try await APIJSONCoding.decode(Older.self, from: listed()).items.map(\.hasTrack) == [true, true, true])
+
+            let kept = RaceWinnersSubmission(races: [.init(recordID: "health-\(id(1))", wonBy: .you), .init(recordID: "health-\(id(2))", wonBy: .you),
+                                                     .init(recordID: "health-\(id(3))", wonBy: .nobody), .init(recordID: "health-none", wonBy: .ghost)])
+            for _ in 0..<2 { #expect(try await server.ask(.post, "/activities/races", APIJSONCoding.encode(kept)).status == .ok) }
+            #expect(try await winners() == [.nobody, .you, .ghost])
+            for bad in [#"{"races":[]}"#, #"{"races":[{"recordID":"a","wonBy":"me"}]}"#, #"{"races":[{"recordID":"","wonBy":"you"}]}"#, "{}", ""] {
+                try server.refused(.badRequest, "invalid_request", await server.ask(.post, "/activities/races", Data(bad.utf8)))
+            }
+        }
+    }
+
     @Test("A row on a machine is sent, then its track, and it is read back as a row and never as a run")
     func rowTrack() async throws {
         try await withServer(parts: [.run]) { server in
