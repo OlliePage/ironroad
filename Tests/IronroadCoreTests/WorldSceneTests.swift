@@ -230,25 +230,25 @@ struct WorldSceneTests {
         }
     }
 
-    @Test("Whatever covers the traveller is marked to be seen through")
+    @Test("Nothing ever stands between the camera and the traveller, at forks and short cuts too")
     func nothingHidesTheTraveller() throws {
-        var veiled = 0
         for place in Self.places(Self.wild, every: 4_000) {
             let scene = try Self.scene(Self.wilds, place.leg, place.sMM)
+            #expect(!scene.things.contains(where: \.veils), "\(place)")
+            // The same again from the picture itself, not from the lines of sight.
             let foot = scene.traveller.position
             let chest = try #require(scene.camera.project(WorldPoint(foot.x, foot.y + 1_300, foot.z), in: .approved))
-            veiled += scene.things.filter(\.veils).count
-            for thing in scene.things where !thing.veils {
-                let (base, top) = (thing.position, WorldPoint(thing.position.x, thing.position.y + thing.heightMM, thing.position.z))
-                guard let low = scene.camera.project(base, in: .approved), let high = scene.camera.project(top, in: .approved),
-                    low.depthMM < chest.depthMM
+            for thing in scene.things {
+                let top = WorldPoint(thing.position.x, thing.position.y + thing.heightMM, thing.position.z)
+                guard let low = scene.camera.project(thing.position, in: .approved),
+                    let high = scene.camera.project(top, in: .approved), low.depthMM < chest.depthMM
                 else { continue }
-                let half = Double(thing.spreadMM) * 836.6 / low.depthMM * 0.8
+                // 836.6 points to a millimetre, one millimetre from the camera.
+                let half = Double(thing.spreadMM) * 836.6 / low.depthMM
                 let covers = abs(low.x - chest.x) < half && chest.y < low.y && chest.y > high.y
                 #expect(!covers, "\(thing.id) from \(place)")
             }
         }
-        #expect(veiled > 0)
     }
 
     @Test("A stop shows what the player has done there")
