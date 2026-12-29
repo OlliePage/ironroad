@@ -4,22 +4,22 @@ no normals), and a superset that adds Lambert + rim + Blinn-Phong shading and
 nearest-texel texturing for the bake's shaded, textured sprites (design
 "Renderer (P4a)").
 
-Algorithm: project every vertex once with `render.project`; compute each
-triangle's screen-space pixel bounding box with the same floor/ceil/clip
-`render._triangle_bbox_px` uses; bucket triangles by the smallest bbox size
-class in `(4, 8, 16, 32)` that contains their bbox (larger triangles fall
-through to a per-triangle loop identical in spirit to `render.rasterize`'s
-own loop); for each bucket, build the whole class's `(T, s, s)` grid of pixel
-centres by broadcasting and evaluate barycentric weights for every triangle
-in the class in one numpy pass, with the exact same formulas, the same
-division by the signed area and the same `>= 0` inside test `render.rasterize`
-uses. Every triangle's passing fragments `(pixel_index, depth, tri, w0, w1,
-w2)` are pooled (buckets and loop together) and resolved globally: sorted by
-`(pixel, depth, tri)` so the nearest fragment wins and an exact depth tie
-goes to the triangle with the lower index in `F` -- the same rule
-`render.rasterize`'s sequential z-buffer produces, because a later triangle
-there only overwrites on a *strictly* smaller depth. Only the winning
-fragments are shaded, in one vectorised pass.
+Algorithm: project every vertex once with `render.project`; find, for each
+triangle, the block of pixel *centres* its screen-space box holds (most of the
+body's triangles are two or three pixels across, and many hold none); evaluate
+every block of one size in one numpy pass, with the exact same formulas, the
+same division by the signed area and the same `>= 0` inside test
+`render.rasterize` uses. Every triangle's passing fragments `(pixel, depth,
+tri, w0, w1, w2)` are pooled and resolved with a z-buffer: the nearest
+fragment wins and an exact depth tie goes to the triangle with the lower index
+in `F` -- the same rule `render.rasterize`'s sequential z-buffer produces,
+because a later triangle there only overwrites on a *strictly* smaller depth.
+Only the winning fragments are shaded, in one vectorised pass.
+
+`window` draws one rectangle of the canvas and returns only that: the pixels
+are those the whole canvas would have there, bit for bit, because every
+coordinate stays the whole canvas's own. A sprite covers a small part of the
+render volume, so the bake never makes the rest.
 """
 
 from __future__ import annotations
@@ -30,9 +30,20 @@ import numpy as np
 
 from ironroad_character import render
 
-__all__ = ["Shading", "Material", "rasterize"]
+__all__ = ["Shading", "Material", "rasterize", "covered_window"]
 
-_SIZE_CLASSES: tuple[int, ...] = (4, 8, 16, 32)
+Window = tuple[int, int, int, int]  # x0, y0, x1, y1: columns [x0, x1), rows [y0, y1)
+
+# Sizes a block of pixel centres is rounded up to, so that a few dozen numpy passes draw every
+# triangle up to 32 px across. A larger block keeps its own size.
+_BLOCK_SIZES = np.array([1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 24, 32], dtype=np.int64)
+# At most this many candidate pixels in one pass, which keeps the arrays in the processor's cache.
+_PASS_PIXELS = 32768
+# Below this area (px^2) a sliver's barycentric weights are little more than rounding error, and can
+# call a pixel centre just outside its own box "inside". It gets render.rasterize's wider box, so
+# that the two agree even there.
+_SLIVER_AREA_PX = 1e-2
+_EDGE_PX = 1e-6
 
 
 @dataclass(frozen=True)
@@ -74,101 +85,95 @@ class Material:
 _DEFAULT_MATERIAL = Material()
 
 
-def _bbox_px(x: np.ndarray, y: np.ndarray, width: int, height: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Per-triangle inclusive pixel bbox `(x_min, x_max, y_min, y_max)`, each `(M,)` int64,
-    clipped to the canvas exactly as `render._triangle_bbox_px` clips one triangle at a time.
-    Both ends of each axis are clamped to the *same* `[0, width-1]`/`[0, height-1]` range, and
-    `np.clip` is monotonic, so `x_max >= x_min` and `y_max >= y_min` always hold here (a triangle
-    entirely off-canvas on one side still clamps to a single degenerate column/row, not a crossed
-    one) -- there is no bbox this function can return with a non-positive width or height."""
-    x_min = np.clip(np.floor(x.min(axis=1)).astype(np.int64), 0, width - 1)
-    x_max = np.clip(np.ceil(x.max(axis=1)).astype(np.int64), 0, width - 1)
-    y_min = np.clip(np.floor(y.min(axis=1)).astype(np.int64), 0, height - 1)
-    y_max = np.clip(np.ceil(y.max(axis=1)).astype(np.int64), 0, height - 1)
-    return x_min, x_max, y_min, y_max
+def covered_window(V: np.ndarray, camera: render.Camera, width: int, height: int, origin: tuple[float, float], margin: int, align: int) -> Window:
+    """The part of a `width x height` canvas that `V` covers under `camera`, with `margin` pixels
+    round it and every side on a multiple of `align` (which must divide both canvas sides)."""
+    screen, _ = render.project(V, camera)
+    px = (screen[:, 0] - origin[0]) * camera.pixels_per_metre
+    py = (origin[1] - screen[:, 1]) * camera.pixels_per_metre
+
+    def side(values: np.ndarray, limit: int) -> tuple[int, int]:
+        lo = int(np.floor(values.min())) - margin
+        hi = int(np.ceil(values.max())) + 1 + margin
+        lo = min(max(lo // align * align, 0), limit - align)
+        return lo, max(min(-(-hi // align) * align, limit), lo + align)
+
+    x0, x1 = side(px, width)
+    y0, y1 = side(py, height)
+    return x0, y0, x1, y1
 
 
-def _bucket_fragments(sel: np.ndarray, s: int, px0, py0, px1, py1, px2, py2, area, x_min, y_min, bw, bh):
-    """Fragments `(tri, row, col, w0, w1, w2)` for the triangles indexed by `sel`, all of whose
-    bbox fits within an `s x s` grid, built as one broadcast `(T, s, s)` barycentric evaluation."""
-    T = sel.size
-    offs = np.arange(s, dtype=np.int64)
-    row = (y_min[sel][:, None, None] + offs[None, :, None])
-    col = (x_min[sel][:, None, None] + offs[None, None, :])
-    row = np.broadcast_to(row, (T, s, s))
-    col = np.broadcast_to(col, (T, s, s))
-    gx = col.astype(np.float64) + 0.5
-    gy = row.astype(np.float64) + 0.5
-
-    p0x = px0[sel][:, None, None]
-    p0y = py0[sel][:, None, None]
-    p1x = px1[sel][:, None, None]
-    p1y = py1[sel][:, None, None]
-    p2x = px2[sel][:, None, None]
-    p2y = py2[sel][:, None, None]
-    areas = area[sel][:, None, None]
-
-    w0 = ((p1x - gx) * (p2y - gy) - (p2x - gx) * (p1y - gy)) / areas
-    w1 = ((p2x - gx) * (p0y - gy) - (p0x - gx) * (p2y - gy)) / areas
-    w2 = 1.0 - w0 - w1
-
-    in_bbox = (offs[None, None, :] < bw[sel][:, None, None]) & (offs[None, :, None] < bh[sel][:, None, None])
-    inside = (w0 >= 0) & (w1 >= 0) & (w2 >= 0) & in_bbox
-
-    flat = inside.reshape(-1)
-    if not flat.any():
-        empty_i = np.zeros(0, dtype=np.int64)
-        empty_f = np.zeros(0, dtype=np.float64)
-        return empty_i, empty_i, empty_i, empty_f, empty_f, empty_f
-
-    tri_grid = np.broadcast_to(sel[:, None, None], (T, s, s))
-    return (
-        tri_grid.reshape(-1)[flat],
-        row.reshape(-1)[flat],
-        col.reshape(-1)[flat],
-        w0.reshape(-1)[flat],
-        w1.reshape(-1)[flat],
-        w2.reshape(-1)[flat],
-    )
+def _centres(lo: np.ndarray, hi: np.ndarray, sliver: np.ndarray, first: int, end: int) -> tuple[np.ndarray, np.ndarray]:
+    """Per triangle, the first and last pixel whose centre lies between `lo` and `hi`, within
+    `[first, end)`. None does where the last comes before the first."""
+    start = np.where(sliver, np.floor(lo), np.ceil(lo - 0.5 - _EDGE_PX)).astype(np.int64)
+    stop = np.where(sliver, np.ceil(hi), np.floor(hi - 0.5 + _EDGE_PX)).astype(np.int64)
+    return np.maximum(start, first), np.minimum(stop, end - 1)
 
 
-def _loop_fragments(sel: np.ndarray, px0, py0, px1, py1, px2, py2, area, x_min, x_max, y_min, y_max):
-    """Fragments for large triangles (bbox exceeds every bucket class), one triangle at a time --
-    the same per-triangle grid `render.rasterize`'s own loop builds."""
-    tri_parts, row_parts, col_parts, w0_parts, w1_parts, w2_parts = [], [], [], [], [], []
-    for fi in sel:
-        xw = int(x_max[fi] - x_min[fi] + 1)
-        yw = int(y_max[fi] - y_min[fi] + 1)
-        rows = y_min[fi] + np.arange(yw, dtype=np.int64)
-        cols = x_min[fi] + np.arange(xw, dtype=np.int64)
-        col, row = np.meshgrid(cols, rows)
-        gx = col.astype(np.float64) + 0.5
-        gy = row.astype(np.float64) + 0.5
-        a = area[fi]
-        w0 = ((px1[fi] - gx) * (py2[fi] - gy) - (px2[fi] - gx) * (py1[fi] - gy)) / a
-        w1 = ((px2[fi] - gx) * (py0[fi] - gy) - (px0[fi] - gx) * (py2[fi] - gy)) / a
-        w2 = 1.0 - w0 - w1
-        inside = (w0 >= 0) & (w1 >= 0) & (w2 >= 0)
-        if not inside.any():
-            continue
-        tri_parts.append(np.full(int(inside.sum()), fi, dtype=np.int64))
-        row_parts.append(row[inside].astype(np.int64))
-        col_parts.append(col[inside].astype(np.int64))
-        w0_parts.append(w0[inside])
-        w1_parts.append(w1[inside])
-        w2_parts.append(w2[inside])
-    if not tri_parts:
-        empty_i = np.zeros(0, dtype=np.int64)
-        empty_f = np.zeros(0, dtype=np.float64)
-        return empty_i, empty_i, empty_i, empty_f, empty_f, empty_f
-    return (
-        np.concatenate(tri_parts),
-        np.concatenate(row_parts),
-        np.concatenate(col_parts),
-        np.concatenate(w0_parts),
-        np.concatenate(w1_parts),
-        np.concatenate(w2_parts),
-    )
+def _fragments(px: np.ndarray, py: np.ndarray, F: np.ndarray, window: Window):
+    """Every `(tri, row, col, w0, w1, w2)` whose pixel centre a triangle holds, inside `window`."""
+    x, y = px[F], py[F]  # (M, 3)
+    area = (x[:, 1] - x[:, 0]) * (y[:, 2] - y[:, 0]) - (x[:, 2] - x[:, 0]) * (y[:, 1] - y[:, 0])
+    sliver = np.abs(area) < _SLIVER_AREA_PX
+    x_min, x_max = _centres(x.min(axis=1), x.max(axis=1), sliver, window[0], window[2])
+    y_min, y_max = _centres(y.min(axis=1), y.max(axis=1), sliver, window[1], window[3])
+    bw = x_max - x_min + 1
+    bh = y_max - y_min + 1
+    held = np.flatnonzero((area != 0) & (bw > 0) & (bh > 0))
+    if held.size == 0:
+        return None
+
+    def rounded(size: np.ndarray) -> np.ndarray:
+        step = np.searchsorted(_BLOCK_SIZES, size)
+        return np.where(step < _BLOCK_SIZES.size, _BLOCK_SIZES[np.minimum(step, _BLOCK_SIZES.size - 1)], size)
+
+    block = rounded(bw[held]) * 2**32 + rounded(bh[held])
+    order = np.argsort(block, kind="stable")
+    held, block = held[order], block[order]
+    starts = np.flatnonzero(np.r_[True, block[1:] != block[:-1]])
+    ends = np.r_[starts[1:], block.size]
+
+    parts = []
+    for start, end in zip(starts, ends):
+        w, h = int(block[start] // 2**32), int(block[start] % 2**32)
+        across, down = np.arange(w, dtype=np.int64), np.arange(h, dtype=np.int64)
+        at_once = max(_PASS_PIXELS // (w * h), 1)
+        for first in range(start, end, at_once):
+            sel = held[first : min(first + at_once, end)]
+            col = x_min[sel][:, None] + across  # (T, w)
+            row = y_min[sel][:, None] + down  # (T, h)
+            dx = x[sel][:, :, None] - (col.astype(np.float64) + 0.5)[:, None, :]  # (T, 3, w): corner minus centre
+            dy = y[sel][:, :, None] - (row.astype(np.float64) + 0.5)[:, None, :]  # (T, 3, h)
+            dx, dy = dx[:, :, None, :], dy[:, :, :, None]
+            areas = area[sel][:, None, None]
+            w0 = (dx[:, 1] * dy[:, 2] - dx[:, 2] * dy[:, 1]) / areas
+            w1 = (dx[:, 2] * dy[:, 0] - dx[:, 0] * dy[:, 2]) / areas
+            w2 = 1.0 - w0 - w1
+            inside = (w0 >= 0) & (w1 >= 0) & (w2 >= 0)
+            # A rounded-up block, or a sliver's, can pass the triangle's own box or the window.
+            if (bw[sel] != w).any():
+                inside &= (across < bw[sel][:, None])[:, None, :]
+            if (bh[sel] != h).any():
+                inside &= (down < bh[sel][:, None])[:, :, None]
+            t, r, c = np.nonzero(inside)
+            if t.size:
+                parts.append((sel[t], row[t, r], col[t, c], w0[t, r, c], w1[t, r, c], w2[t, r, c]))
+    return tuple(np.concatenate(column) for column in zip(*parts)) if parts else None
+
+
+def _nearest(pixel: np.ndarray, depth: np.ndarray, tri: np.ndarray, n_pixels: int, n_tris: int) -> np.ndarray:
+    """The winning fragment of every covered pixel, in the order of the pixels: the nearest, and of
+    two at exactly one depth the one whose triangle comes first in `F`."""
+    nearest = np.full(n_pixels, np.inf)
+    np.minimum.at(nearest, pixel, depth)
+    front = np.flatnonzero(depth == nearest[pixel])
+    lowest = np.full(n_pixels, n_tris, dtype=np.int64)
+    np.minimum.at(lowest, pixel[front], tri[front])
+    front = front[tri[front] == lowest[pixel[front]]]
+    winner = np.full(n_pixels, -1, dtype=np.int64)
+    winner[pixel[front]] = front
+    return winner[winner >= 0]
 
 
 def _sample_nearest(texture: np.ndarray, u: np.ndarray, v: np.ndarray) -> np.ndarray:
@@ -195,6 +200,7 @@ def rasterize(
     materials_per_tri: np.ndarray | None = None,
     materials: list[Material] | None = None,
     shading: Shading | None = None,
+    window: Window | None = None,
 ) -> np.ndarray:
     """Z-buffer rasterise `(V, F)` into an `(height, width, 4)` uint8 RGBA canvas (see module
     docstring for the algorithm). With `normals=None` and no `materials_per_tri`, byte-identical to
@@ -203,7 +209,7 @@ def rasterize(
     `uvs` is `(N, 2)` per-vertex texture coordinates; `textures` a list of decoded `(Th, Tw, 4)`
     uint8 images; `materials_per_tri` an `(M,)` index into `materials` (a list of `Material`); a
     material with `texture_index is not None` multiplies its `base_color` by the nearest sampled
-    texel. `shading` defaults to `Shading()`.
+    texel. `shading` defaults to `Shading()`. With `window` the result is that part of the canvas.
     """
     V = np.asarray(V, dtype=np.float64)
     F = np.asarray(F, dtype=np.int64)
@@ -212,8 +218,10 @@ def rasterize(
     px = (screen[:, 0] - origin[0]) * camera.pixels_per_metre
     py = (origin[1] - screen[:, 1]) * camera.pixels_per_metre
 
-    canvas = np.zeros((height, width, 4), dtype=np.uint8)
-    if M == 0:
+    x0, y0, x1, y1 = window = window if window is not None else (0, 0, width, height)
+    canvas = np.zeros((y1 - y0, x1 - x0, 4), dtype=np.uint8)
+    fragments = _fragments(px, py, F, window) if M else None
+    if fragments is None:
         return canvas
 
     if isinstance(colors, tuple):
@@ -222,71 +230,14 @@ def rasterize(
         tri_colors = np.asarray(colors, dtype=np.uint8)
 
     i0, i1, i2 = F[:, 0], F[:, 1], F[:, 2]
-    px0, py0 = px[i0], py[i0]
-    px1, py1 = px[i1], py[i1]
-    px2, py2 = px[i2], py[i2]
-    area = (px1 - px0) * (py2 - py0) - (px2 - px0) * (py1 - py0)
-
-    x_stack = np.stack([px0, px1, px2], axis=1)
-    y_stack = np.stack([py0, py1, py2], axis=1)
-    x_min, x_max, y_min, y_max = _bbox_px(x_stack, y_stack, width, height)
-    bw = x_max - x_min + 1
-    bh = y_max - y_min + 1
-    # No `(bw > 0) & (bh > 0)` term: _bbox_px's own clamping guarantees both
-    # are always >= 1 (see its docstring), so that guard was always true.
-    valid = area != 0
-    max_dim = np.maximum(bw, bh)
-
-    tri_parts, row_parts, col_parts, w0_parts, w1_parts, w2_parts = [], [], [], [], [], []
-    prev = 0
-    for s in _SIZE_CLASSES:
-        sel = np.nonzero(valid & (max_dim <= s) & (max_dim > prev))[0]
-        prev = s
-        if sel.size == 0:
-            continue
-        t, r, c, w0, w1, w2 = _bucket_fragments(sel, s, px0, py0, px1, py1, px2, py2, area, x_min, y_min, bw, bh)
-        tri_parts.append(t)
-        row_parts.append(r)
-        col_parts.append(c)
-        w0_parts.append(w0)
-        w1_parts.append(w1)
-        w2_parts.append(w2)
-
-    large = np.nonzero(valid & (max_dim > prev))[0]
-    if large.size:
-        t, r, c, w0, w1, w2 = _loop_fragments(large, px0, py0, px1, py1, px2, py2, area, x_min, x_max, y_min, y_max)
-        tri_parts.append(t)
-        row_parts.append(r)
-        col_parts.append(c)
-        w0_parts.append(w0)
-        w1_parts.append(w1)
-        w2_parts.append(w2)
-
-    frag_tri = np.concatenate(tri_parts) if tri_parts else np.zeros(0, dtype=np.int64)
-    if frag_tri.size == 0:
-        return canvas
-    frag_row = np.concatenate(row_parts)
-    frag_col = np.concatenate(col_parts)
-    frag_w0 = np.concatenate(w0_parts)
-    frag_w1 = np.concatenate(w1_parts)
-    frag_w2 = np.concatenate(w2_parts)
-    frag_pixel = frag_row * width + frag_col
+    frag_tri, frag_row, frag_col, frag_w0, frag_w1, frag_w2 = fragments
+    frag_pixel = (frag_row - y0) * (x1 - x0) + (frag_col - x0)
     frag_depth = frag_w0 * depth[i0[frag_tri]] + frag_w1 * depth[i1[frag_tri]] + frag_w2 * depth[i2[frag_tri]]
-
-    # Primary key (last) is the pixel; secondary is depth (nearest wins); the
-    # least-significant key is the triangle index, so an exact depth tie
-    # keeps the lower-indexed triangle -- what render.rasterize's sequential
-    # z-buffer (`nearer = inside & (tri_depth < block)`, strict less-than)
-    # also produces, since a later triangle can only overwrite on a strictly
-    # smaller depth.
-    order = np.lexsort((frag_tri, frag_depth, frag_pixel))
-    sorted_pixel = frag_pixel[order]
-    _, first_pos = np.unique(sorted_pixel, return_index=True)
-    winners = order[first_pos]
+    winners = _nearest(frag_pixel, frag_depth, frag_tri, canvas.shape[0] * canvas.shape[1], M)
 
     w_tri = frag_tri[winners]
-    w_row = frag_row[winners]
-    w_col = frag_col[winners]
+    w_row = frag_row[winners] - y0
+    w_col = frag_col[winners] - x0
     w0 = frag_w0[winners]
     w1 = frag_w1[winners]
     w2 = frag_w2[winners]

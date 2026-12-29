@@ -2154,16 +2154,17 @@
       "id": "ch-renderer",
       "area": "character",
       "title": "P4 production renderer",
-      "status": "open",
+      "status": "active",
       "size": "L",
-      "summary": "Stills renderer: Textures, aura and shadow in the bake, and Gate 1's speed. D1 is provisionally the Python rasteriser (AD-003); the atlas is renderer-neutral so Blender is one new writer.",
+      "summary": "Stills renderer, in Python (AD-003): textures, aura and shadow are in the bake; a journey sheet now takes about a sixth of the work with every pixel the same, and golden frames guard the look. A whole sheet is still to be timed against Gate 1's 60 s. The atlas is renderer-neutral, so Blender is one new writer.",
       "depends": [
         "ch-bake"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-04-production-avatar-punch-card.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-29",
+      "session": "claude/ch-renderer — Gate 1's speed: a journey sheet in under 60 seconds with the same pixels, and golden frames for the look"
     },
     {
       "id": "ch-swift-port",
