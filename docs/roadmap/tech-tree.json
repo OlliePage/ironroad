@@ -2632,7 +2632,8 @@
         "ch-app-loader",
         "ch-realitykit",
         "ch-fight-treatment",
-        "qa-live-render-budget"
+        "qa-live-render-budget",
+        "ch-train-own-body"
       ],
       "evidence": [
         "docs/art/critique-rubric.md"
@@ -8116,6 +8117,22 @@
       "releaseExemption": "Ollie asked for it on 29 December 2026, once the repository was public; the iPhone game does not wait for it."
     },
     {
+      "id": "pl-readme-heart",
+      "area": "platform",
+      "title": "The front page leads with the character who grows",
+      "status": "done",
+      "size": "S",
+      "summary": "The README opens with what the game is for: a character whose every muscle is as big as you have trained it, wearing what you have found. Skills and gear come before the road, and it says plainly that the growing body is not in the app yet.",
+      "depends": [
+        "pl-share-source"
+      ],
+      "evidence": [
+        "tools/design/draw_front_page_pictures.py"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Ollie asked for it on 29 December 2026; the game does not wait for its front page."
+    },
+    {
       "id": "pl-device-updater-watch-delivery",
       "area": "platform",
       "title": "Let the iPhone deliver the Watch app during updates",
@@ -13557,6 +13574,23 @@
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-23"
+    },
+    {
+      "id": "ch-train-own-body",
+      "area": "character",
+      "title": "Your own character on the training screens",
+      "status": "designed",
+      "size": "L",
+      "summary": "The figure on the running, riding, rowing, lifting and rest screens becomes the player's own: each muscle as big as its skill's level today, wearing what is equipped. Until then those screens show one stand-in that never changes. Ollie, 29 December 2026: \"Your avatar grows as you grow.\"",
+      "depends": [
+        "ch-muscle-growth",
+        "ch-pixel-traveller-proof"
+      ],
+      "evidence": [
+        "docs/ironroad-app-spec.md#the-character",
+        "design/concepts/character/2026-10-04-pixel-traveller/README.md"
+      ],
+      "updated": "2026-12-29"
     },
     {
       "id": "nt-workout-xp-toast",
