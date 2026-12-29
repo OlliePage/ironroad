@@ -69,6 +69,8 @@ PIECES = {
     "pitch_torch": ([], 30),
     "iron_maul": ([], 30),
     "ash_spear": ([], 45),
+    "quarry_blade": ([], 45),
+    "ember_brand": ([], 30),
 }
 
 
