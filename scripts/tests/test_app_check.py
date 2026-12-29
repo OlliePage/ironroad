@@ -34,7 +34,8 @@ class CommandTests(unittest.TestCase):
     def test_a_release_waits_for_the_unit_tests_and_three_journeys(self):
         phone, watch = app_check.commands('P', 'W', Path('/out'))
         self.assertEqual(self.only(phone[1]), ['IronroadTests', *app_check.SCREENS])
-        self.assertEqual(len(app_check.SCREENS), 3)
+        self.assertEqual(len(app_check.SCREENS), 2)
+        self.assertEqual(self.only(app_check.first_launch('P', Path('/out'))), [app_check.FIRST_LAUNCH])
         self.assertEqual(self.only(watch[1]), ['IronroadWatchTests'])
 
     def test_the_full_run_leaves_nothing_out(self):
@@ -58,7 +59,7 @@ class CommandTests(unittest.TestCase):
         # cannot find, so the release would go ahead without that test.
         source = '\n'.join(path.read_text() for path in sorted((ROOT / 'Tests/iOSUITests').glob('*.swift')))
         classes = dict(re.findall(r'(?ms)^final class (\w+): XCTestCase \{(.*?)^\}', source))
-        for name in app_check.SCREENS:
+        for name in (app_check.FIRST_LAUNCH, *app_check.SCREENS):
             target, owner, test = name.split('/')
             self.assertEqual(target, 'IronroadUITests')
             self.assertIn(test, re.findall(r'(?m)^    func (test\w+)\(\)', classes[owner]), name)
@@ -208,7 +209,7 @@ class RunTests(unittest.TestCase):
         self.tested = {'commit': 'a' * 40, 'changed': False}
         self.enterContext(patch.object(app_check.full_check, 'where', return_value=self.tested))
         self.remembered = self.enterContext(patch.object(app_check.full_check, 'remember'))
-        self.made_new = self.enterContext(patch.object(app_check, 'as_new', return_value={'TEST_RUNNER_NEW_PHONE': '1'}))
+        self.made_new = self.enterContext(patch.object(app_check, 'as_new', return_value={}))
 
     def run_check(self, codes, *arguments):
         codes, ran = list(codes), []
@@ -234,7 +235,6 @@ class RunTests(unittest.TestCase):
                                  side_effect=lambda _, env, **__: told.append(env) or SimpleNamespace(returncode=0)):
                 self.assertEqual(app_check.main(['--output', folder, *arguments]), 0)
             self.assertEqual([env.get('TEST_RUNNER_RELEASE_CHECK') for env in told], expected)
-            self.assertEqual(told[0]['TEST_RUNNER_NEW_PHONE'], '1')
 
     def test_a_full_run_has_the_scans_and_leaves_word_whatever_it_found(self):
         self.assertEqual(self.run_check([0, 0]), (0, 2))
@@ -262,6 +262,22 @@ class RunTests(unittest.TestCase):
             self.assertIn(reads, (ROOT / helper).read_text())
         self.assertIn('export RELEASE_CHECK=1', (ROOT / 'scripts/test.sh').read_text())
 
+    def test_a_first_launch_is_tried_before_any_other_test_has_used_the_phone(self):
+        # The unit tests save made-up sign-ins on it, and the app then rightly takes it for one in use.
+        self.made_new.return_value = {'TEST_RUNNER_NEW_PHONE': '1'}
+        ran = []
+        def run(command, env, **_):
+            ran.append(([part.split(':', 1)[1] for part in command if part.startswith('-only-testing:')],
+                        'TEST_RUNNER_NEW_PHONE' in env, self.made_new.call_count))
+            return SimpleNamespace(returncode=65 if len(ran) == 1 else 0)
+        with tempfile.TemporaryDirectory() as folder, patch.object(app_check, 'simulators', return_value=('P', 'W')), \
+                patch.object(app_check.subprocess, 'run', side_effect=run), contextlib.redirect_stderr(io.StringIO()) as said:
+            self.assertEqual(app_check.main(['--output', folder]), 1)
+        self.assertEqual(ran, [([app_check.FIRST_LAUNCH], True, 1), (['IronroadTests', *app_check.SCREENS], False, 2),
+                               (['IronroadWatchTests'], False, 2)])
+        self.assertIn('a new iPhone tests failed', said.getvalue())
+        self.assertEqual(self.started, ['P', 'W'])
+
     def test_one_try_names_the_faults_of_every_device(self):
         # Version 57 was stopped at the iPhone, and nobody knew how the Watch would have done.
         with contextlib.redirect_stderr(io.StringIO()) as said:
@@ -286,6 +302,12 @@ class RunTests(unittest.TestCase):
             self.assertEqual(self.run_check([0, 0, 0, 0], '--full'), (0, 4))
         self.assertEqual(asked, [(None, app_check.SCREENS), ('/runs/one', app_check.SCREENS)])
         self.assertEqual(ran, [[], [], [], ['IronroadWatchTests/One'], [], [], [], []])
+
+    def test_a_second_try_has_the_first_launch_again_whatever_it_leaves_out(self):
+        self.made_new.return_value = {'TEST_RUNNER_NEW_PHONE': '1'}
+        os.environ[app_check.app_check_follows.SETTING] = '/runs/one'
+        with patch.object(app_check.app_check_follows, 'plan', return_value={'leftOut': {'iPhone': [app_check.FIRST_LAUNCH]}}):
+            self.assertEqual(self.run_check([0, 0, 0]), (0, 3))
 
     def test_the_folder_for_the_apps_comes_from_the_environment(self):
         used = []
