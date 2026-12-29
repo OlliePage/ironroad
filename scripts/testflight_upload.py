@@ -20,6 +20,7 @@ import urllib.request
 
 import update_push
 from app_check import SETTINGS
+import full_check
 from release_progress import Progress
 from update_apps import UpdateError, atomic_json, now, run_concurrently, state_directory
 
@@ -668,6 +669,19 @@ def trim_releases(tf, apply):
     return plans
 
 
+def shipped_commits(tf):
+    """This Mac's releases, oldest first."""
+    commits = []
+    for path in sorted(tf.RUNS.glob('*/upload-state.json')):
+        try:
+            state = json.loads(path.read_text())
+        except (OSError, ValueError):
+            continue
+        if state.get('phase') == SHIPPED:
+            commits.append(state.get('revision'))
+    return commits
+
+
 def after_release(tf):
     # The build is already on TestFlight here, so a tidy-up problem is reported, never a failed release.
     try:
@@ -795,6 +809,7 @@ def _main(tf, resume=None, *, timeout=1800, report, after_server=False, skip_app
                 with redirect_stdout(tf.RunOutput(sys.stdout, log)), redirect_stderr(tf.RunOutput(sys.stderr, log)):
                     if native:
                         tf.check_storage()
+                        print(full_check.reminder(tf.ROOT, shipped_commits(tf)), flush=True)
                     result = upload_run(run, tf, Connect(auth.token), auth, resume=bool(resume), timeout=timeout,
                                         after_server=after_server, skip_app_check=skip_app_check,
                                         for_friends=for_friends)
@@ -814,6 +829,7 @@ def _main(tf, resume=None, *, timeout=1800, report, after_server=False, skip_app
                         print('Notification failed:', error, file=sys.stderr)
                     atomic_json(run / 'upload-state.json', result)
                     after_release(tf)
+                    print(full_check.left_out(tf.ROOT, result.get('revision')))
             return 0
         finally:
             stop.set()

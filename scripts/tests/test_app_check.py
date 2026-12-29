@@ -203,6 +203,11 @@ class RunTests(unittest.TestCase):
             self.started.append(simulator)
             yield
         self.enterContext(patch.object(app_check, 'running', running))
+        # The word that a full run leaves for the next release is not this test's to write.
+        self.scanned = self.enterContext(patch.object(app_check, 'scans', return_value=True))
+        self.tested = {'commit': 'a' * 40, 'changed': False}
+        self.enterContext(patch.object(app_check.full_check, 'where', return_value=self.tested))
+        self.remembered = self.enterContext(patch.object(app_check.full_check, 'remember'))
         self.made_new = self.enterContext(patch.object(app_check, 'as_new', return_value={'TEST_RUNNER_NEW_PHONE': '1'}))
 
     def run_check(self, codes, *arguments):
@@ -230,6 +235,25 @@ class RunTests(unittest.TestCase):
                 self.assertEqual(app_check.main(['--output', folder, *arguments]), 0)
             self.assertEqual([env.get('TEST_RUNNER_RELEASE_CHECK') for env in told], expected)
             self.assertEqual(told[0]['TEST_RUNNER_NEW_PHONE'], '1')
+
+    def test_a_full_run_has_the_scans_and_leaves_word_whatever_it_found(self):
+        self.assertEqual(self.run_check([0, 0]), (0, 2))
+        self.scanned.assert_not_called()
+        self.remembered.assert_not_called()
+        self.assertEqual(self.run_check([0] * 4, '--full'), (0, 4))
+        self.remembered.assert_called_with(app_check.ROOT, self.tested, [])
+        self.scanned.return_value = False
+        self.assertEqual(self.run_check([0, 65, 0, 0], '--full'), (1, 4))
+        self.remembered.assert_called_with(app_check.ROOT, self.tested, ['iPad', 'scans of the code'])
+
+    def test_every_scan_that_a_release_leaves_out_is_in_the_full_run(self):
+        source = (ROOT / 'scripts/app_check.py').read_text()
+        words, = re.findall(r"'--filter', '([^']+)'", source)
+        left_out = [path for path in (ROOT / 'Tests').rglob('*.swift') if '.notBeforeARelease("' in path.read_text()]
+        self.assertTrue(left_out)
+        for path in left_out:
+            suite, = re.findall(r'(?m)^       \.notBeforeARelease\("[^"]+"\)\)\nstruct (\w+)', path.read_text())
+            self.assertRegex(suite, words)
 
     def test_the_tests_look_for_the_same_name(self):
         name, = app_check.FOR_A_RELEASE
