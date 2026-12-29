@@ -29,12 +29,13 @@ struct SkillDecayForecastRouteTests {
                         // Empty, not missing: the phone must know this drop is the last.
                         #expect(payload.skills.first?.laterDropsAt == [])
                         #expect(payload.levelFalls == [LiveForecastProbe.fall])
+                        #expect(payload.bestPower == 7)
                         #expect(payload.decayForecast?.generatedAt == Self.instant)
                         #expect(payload.decayForecast?.skills.first?.totalXPBefore == 100)
                         try payload.validateDecayForecast()
                     } else {
                         #expect(payload.decayForecast == nil)
-                        #expect(payload.levelFalls == nil)
+                        #expect(payload.levelFalls == nil && payload.bestPower == nil)
                         #expect(payload.skills.allSatisfy { !$0.decayClockIsKnown })
                         #expect(payload.skills.allSatisfy { $0.totalXP == 0 })
                     }
@@ -46,6 +47,22 @@ struct SkillDecayForecastRouteTests {
             }
             #expect(await store.users == (capability == "1" ? [user] : []))
             #expect(await store.evaluations == 0)
+        }
+    }
+
+    @Test("Each skill's best goes only to an app that asks for it, and the rules' number to every app")
+    func bestsHeld() async throws {
+        for asks in [false, true] {
+            try await application(LiveForecastProbe()).test(.router) { client in
+                var headers: HTTPFields = [.authorization: Self.key, .init("X-Ironroad-Decay-Forecast")!: "1"]
+                if asks { headers[.init("X-Ironroad-Bests-Held")!] = "1" }
+                try await client.execute(uri: "/skills", method: .get, headers: headers) { response in
+                    let chest = try #require(try JSONDecoder().decode(SkillsPayload.self, from: Data(buffer: response.body)).skills.first)
+                    #expect(chest.bestHeldLevel == (asks ? 3 : nil))
+                    #expect(chest.peakLevel == 2)
+                    #expect(String(decoding: Data(buffer: response.body), as: UTF8.self).contains("bestHeldLevel") == asks)
+                }
+            }
         }
     }
 
@@ -106,7 +123,8 @@ private actor LiveForecastProbe: DecayDigestStore {
             totalXPAfter: 80, levelBefore: 2, levelAfter: 1)]
         return .init(totals: [.init(skill: .chest, earned: mode == .mismatch ? 200 : 100, granted: 0)],
             forecast: .init(generatedAt: at, skills: rows), decayStartsAt: [.chest: at.addingTimeInterval(86_400)],
-            dropDates: [.chest: [at.addingTimeInterval(90_000)]], levelFalls: [Self.fall])
+            dropDates: [.chest: [at.addingTimeInterval(90_000)]], levelFalls: [Self.fall],
+            bestsHeld: .init(power: 7, levels: [.chest: 3]))
     }
 }
 private struct LiveForecastNoProcessor: WorkoutProcessor { func process(workoutID: String) async throws {} }

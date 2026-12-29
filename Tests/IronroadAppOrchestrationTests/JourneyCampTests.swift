@@ -123,7 +123,7 @@ struct JourneyCampTests {
     @MainActor func silent() async throws {
         let repairs = JourneyCampRepairs()
         let dear = try piece(left: 0, price: 3_000, held: 2_750)
-        #expect(dear.shortfall == "You have 2.75 Kinetics. You need 0.25 more.")
+        #expect(dear.priceShortfall == "You have 2.75 Kinetics. You need 0.25 more.")
         await repairs.pay(for: dear, repair: { _, _ in Issue.record("it was sent"); return nil }, isWhole: { _ in true })
         #expect(repairs.said == nil)
         await repairs.pay(for: try piece(left: 25, price: 3_000, held: 3_000), repair: { _, _ in nil }, isWhole: { _ in false })

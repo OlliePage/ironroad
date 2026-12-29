@@ -13,18 +13,35 @@ final class TrialRecordFile {
 
     let url: URL
     private var record: TrialRecord
+    private var isOnDisk: Bool
 
     init(directory: URL = TrialRecordFile.folder) {
         url = directory.appendingPathComponent("Ironroad trial record.txt")
         record = TrialRecord((try? String(contentsOf: url, encoding: .utf8)) ?? "")
+        isOnDisk = FileManager.default.fileExists(atPath: url.path)
     }
 
     /// Nil until something has been written.
-    var toShare: URL? { record.lines.isEmpty ? nil : url }
+    var toShare: URL? {
+        followFile()
+        return record.lines.isEmpty ? nil : url
+    }
+
     /// What the file holds.
-    var text: String { record.text }
+    var text: String {
+        followFile()
+        return record.text
+    }
+
+    /// The file is taken away with a deleted account (`PlayerTraces`), and what
+    /// was in it must not be written again.
+    private func followFile() {
+        guard isOnDisk, !FileManager.default.fileExists(atPath: url.path) else { return }
+        (record, isOnDisk) = (TrialRecord(), false)
+    }
 
     func begin(kind: String, startedAt: Date) {
+        followFile()
         record.begin(TrialRecordHeader(
             build: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "", device: Self.model,
             system: ProcessInfo.processInfo.operatingSystemVersionString, kind: kind, startedAt: startedAt))
@@ -33,6 +50,7 @@ final class TrialRecordFile {
 
     /// Under the workout that began at `start`.
     func add(_ event: TrialEvent, at now: Date, of start: Date) {
+        followFile()
         record.add(event, at: now, of: start)
         write()
     }
@@ -44,12 +62,17 @@ final class TrialRecordFile {
     /// What came of one change is one writing.
     func add(_ events: [(at: Date, event: TrialEvent)], kind: String, of start: Date) {
         guard !events.isEmpty else { return }
+        followFile()
         if !record.has(workoutFrom: start) { begin(kind: kind, startedAt: start) }
         for made in events { record.add(made.event, at: made.at, of: start) }
         write()
     }
 
-    private func write() { try? Self.write(Data(record.text.utf8), to: url) }
+    private func write() {
+        guard !record.lines.isEmpty else { return }
+        try? Self.write(Data(record.text.utf8), to: url)
+        isOnDisk = FileManager.default.fileExists(atPath: url.path)
+    }
 
     nonisolated static func write(_ data: Data, to url: URL) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

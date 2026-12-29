@@ -123,12 +123,14 @@ enum ReadPayloadValidation {
                 throw SkillsAPIError.malformedResponse
             }
         }
-        guard Set(payload.skills.map(\.skill)).count == payload.skills.count else {
+        guard Set(payload.skills.map(\.skill)).count == payload.skills.count,
+              payload.bestPower.map({ (1...LevelCurve.maximumLevel).contains($0) }) ?? true else {
             throw SkillsAPIError.malformedResponse
         }
         for row in payload.skills {
             guard (1...LevelCurve.maximumLevel).contains(row.level),
                   (1...LevelCurve.maximumLevel).contains(row.peakLevel),
+                  (1...LevelCurve.maximumLevel).contains(row.bestHeldLevel ?? row.level),
                   [row.earnedXP, row.grantedXP, row.totalXP, row.decayed]
                     .allSatisfy({ $0.isFinite && $0 >= 0 && $0 < Double(Int.max) }),
                   row.progress.isFinite, (0...1).contains(row.progress),
@@ -157,7 +159,7 @@ enum ReadPayloadValidation {
 extension ReadSnapshotCache where Value == SkillsPayload {
     static func skills(rootURL: URL? = nil) -> Self {
         .init(kind: "skills", rootURL: rootURL, cachedValue: {
-            SkillsPayload(skills: $0.skills, totalLevel: $0.totalLevel, kinetics: $0.kinetics)
+            SkillsPayload(skills: $0.skills, totalLevel: $0.totalLevel, kinetics: $0.kinetics, bestPower: $0.bestPower)
         }, validate: ReadPayloadValidation.skills)
     }
 }

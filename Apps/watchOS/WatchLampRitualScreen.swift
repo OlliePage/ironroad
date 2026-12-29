@@ -30,7 +30,7 @@ struct WatchLampRitualScreen: View {
     private var totals: [Skill: Double] {
         Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.totalXP) })
     }
-    private func best(_ skill: Skill) -> Int? { skills.snapshots.first { $0.skill == skill }?.peakLevel }
+    private func best(_ skill: Skill) -> Int? { skills.snapshots.first { $0.skill == skill }?.best }
     private var levelsLive: Bool {
         LampSpendPresentation.levelsAreLive(lastReadStartedAt: skills.lastSuccessfulReadStartedAt,
                                             neededSince: max(levelsNeededSince, store.settledAt ?? .distantPast))

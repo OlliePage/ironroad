@@ -1203,6 +1203,36 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "pr-power-best-level",
+      "area": "outcomes",
+      "title": "Power's best level is known",
+      "status": "active",
+      "size": "S",
+      "summary": "A Power level held before says Back to level 40, not Congratulations, wherever it is announced. The best shown beside Power on Home and Skills is the most it has really been, not the skills' separate bests added up. With level notices off, a workout that lost one level and raised another says both, the loss first.",
+      "session": "claude/pr-power-best-level — Power's best worked out from the XP records, and both halves of a mixed result told",
+      "releaseExemption": "A fault in how a lost level is told, put right on 29 December 2026; the iPhone game does not wait for it.",
+      "depends": [
+        "sh-level-lost"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
+      "id": "pr-skill-best-held",
+      "area": "outcomes",
+      "title": "A skill's best is a level it held",
+      "status": "active",
+      "size": "S",
+      "summary": "Wherever a skill's best is named, it is the highest level the skill has stood at, not the level all its XP would come to if none had faded. Which gear may be worn and how fast lost levels return go on using that other number.",
+      "releaseExemption": "A fault in how a skill's best is told, put right on 29 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/pr-skill-best-held — the best of each skill worked out in the pass that gives Power's, and shown everywhere",
+      "depends": [
+        "pr-power-best-level"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "sh-level-lost",
       "area": "outcomes",
       "title": "A level lost is announced",
@@ -2096,6 +2126,23 @@
       ],
       "updated": "2026-12-28",
       "session": "claude/wd-region-tiers — a beaten boss opens the next region, with dens and gathering places, behind the closed world"
+    },
+    {
+      "id": "wd-route-forks",
+      "area": "world",
+      "title": "The road divides",
+      "status": "active",
+      "size": "L",
+      "summary": "A region a beaten boss opens has real forks: two ways that meet again before the boss, one plainly harder and better paid. Taking one closes the other for good, and the chart says so first; the server keeps which was taken.",
+      "session": "claude/wd-route-forks — real forks in the regions a beaten boss opens; the way taken kept by the server (v120), its odds on the chart. The generator sweep is made again and forks and short cuts are measured. Written, not compiled or tested",
+      "depends": [
+        "wd-route-map",
+        "wd-region-tiers",
+        "wd-shortcuts",
+        "wd-any-region-road"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
     },
     {
       "id": "wd-move-point-economy",
@@ -4213,7 +4260,8 @@
         "pl-train-tonight",
         "pl-train-next",
         "pl-night-1",
-        "pl-join-train"
+        "pl-join-train",
+        "pl-rehearsal-settings"
       ],
       "evidence": [],
       "updated": "2026-12-28"
@@ -4598,6 +4646,7 @@
         "wd-generator-linux-parity",
         "wd-composer",
         "wd-route-map",
+        "wd-route-forks",
         "wd-shortcuts",
         "wd-props-2d",
         "wd-audio",
@@ -7558,7 +7607,7 @@
       "title": "A key change and a deleted player leave nothing wrong behind",
       "status": "branch",
       "size": "S",
-      "summary": "The runbook says that the owner's name for their files stops following READ_API_KEY once their Apple Account is linked, and what to do instead. The server says so in its log. A deleted player's waiting lamp rub goes from the Watch too, and what one setting held for every player, Sleep recovery's switch and the new bests already shown, goes with each player who leaves.",
+      "summary": "The runbook says that the owner's name for their files stops following READ_API_KEY once their Apple Account is linked, and what to do instead. The server says so in its log. A deleted player's waiting lamp rub goes from the Watch too, and what one setting held for every player, Sleep recovery's switch and the new bests already shown, goes with each player who leaves. With a deleted account, and only then, the trial record, what the last machines sent and counted and the key that the player's iPhone and iPad share for the heart rate go as well.",
       "depends": [
         "pl-sign-in-every-device"
       ],
@@ -13097,6 +13146,22 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "pl-rehearsal-settings",
+      "area": "platform",
+      "title": "The way back from a release that only changes settings",
+      "status": "branch",
+      "size": "S",
+      "summary": "A release can change nothing but settings: the same server with something switched on. The rehearsal then called the way back untested, or tested it with the new settings, which undoes nothing. It now starts the server as it runs today, with the settings it has today, on the upgraded copy, and prints a command that puts both back.",
+      "depends": [
+        "pl-rehearsal-rollback"
+      ],
+      "evidence": [
+        "scripts/tests/test_snapshot_rehearsal_bootcheck.py"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-rehearsal-settings"
+    },
+    {
       "id": "pl-release-20-minutes",
       "area": "platform",
       "title": "A release takes 20 minutes at most",
@@ -13123,6 +13188,21 @@
         "teardown 2026-12-27: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; the worktrees and build output of this work were removed by hand after the release"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "pl-release-check-follows",
+      "area": "platform",
+      "title": "A release check that names every fault, and a second try that does not start again",
+      "status": "branch",
+      "size": "S",
+      "summary": "When one part of a release's tests fails, the others still run to their end, so that one try names every fault. A second try can be told which run it follows, and leaves out what that run showed and nobody has touched since. It says so on the receipt.",
+      "depends": [],
+      "evidence": [
+        "scripts/tests/test_app_check_follows.py"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "The release tool's own speed. No release waits for it.",
+      "branch": "claude/pl-release-check-follows"
     },
     {
       "id": "pl-release-1223",

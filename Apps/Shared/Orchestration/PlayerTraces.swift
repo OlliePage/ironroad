@@ -24,6 +24,11 @@ public struct PlayerTraces {
     static let workouts = "Train"
     /// Inside it, the copies that iOS backs up (`LiveWorkoutFiles`).
     public static let toSend = "ToSend"
+    /// What says something of a workout and not whose it was: this device's trial record, its Watch's, the
+    /// copy on its way from the Watch, what the last machines sent, and how far each machine had counted
+    /// (`TrialRecordFile`, `WatchTrialRecordSending`, `MachineRawLogFile`, `KnownMachines`).
+    static let unnamed = ["Train/Ironroad trial record.txt", "Train/Ironroad trial record from the Watch.txt", "Train/Trial record for the iPhone",
+                          "Train/Machines", "BodyFigures/machines.json"]
 
     private let folder: URL
     private let defaults: UserDefaults
@@ -95,8 +100,10 @@ public struct PlayerTraces {
     /// - Parameter keepingUnsent: For a device that cannot ask first. A workout
     ///   nobody has sent, and a lamp rub with no answer yet, then stay under
     ///   their own player's name, where nobody else sees them.
+    /// - Parameter withUnnamed: For a deleted account, of which nothing may be
+    ///   left. Nobody can tell their part from another player's, so it all goes.
     @discardableResult
-    public func clear(_ scope: String, keepingUnsent: Bool = false) -> Bool {
+    public func clear(_ scope: String, keepingUnsent: Bool = false, withUnnamed: Bool = false) -> Bool {
         guard scope != RecoveryEnergyScopeIdentity.unconfigured else { return true }
         for (key, value) in defaults.dictionaryRepresentation() {
             if Self.names(key, scope) {
@@ -106,9 +113,10 @@ public struct PlayerTraces {
             }
         }
         let keeps = keepingUnsent && holdsUnsentWorkout(scope)
-        var isClear = true
-        for url in files(of: scope) {
-            if keeps, [Self.workouts, Self.toSend].contains(url.deletingLastPathComponent().lastPathComponent) { continue }
+        var isClear = true, leaving = files(of: scope)
+        if keeps { leaving.removeAll { [Self.workouts, Self.toSend].contains($0.deletingLastPathComponent().lastPathComponent) } }
+        if withUnnamed { leaving += Self.unnamed.map { folder.appendingPathComponent($0) }.filter { disk.fileExists(atPath: $0.path) } }
+        for url in leaving {
             do {
                 try disk.removeItem(at: url)
             } catch CocoaError.fileNoSuchFile {

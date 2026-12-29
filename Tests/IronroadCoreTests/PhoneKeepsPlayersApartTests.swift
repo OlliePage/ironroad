@@ -51,7 +51,8 @@ struct PhoneKeepsPlayersApartTests {
         "LevelUpNotificationService": "which notices this device has shown, by ids no two players share",
         "NotificationInstallation": "names this install", "AppSoundPreference": "a setting of this device",
         "RecordedRuns": "the ids of the runs recorded here, and nothing else about them",
-        "TrialRecordFile": "times and faults for mending the app, with no name in it", "MachineRawLogFile": "what a machine sent, with no name in it",
+        "TrialRecordFile": "times and faults for mending the app, with no name in it; it goes with a deleted account",
+        "MachineRawLogFile": "what a machine sent, with no name in it; it goes with a deleted account",
         "SkillsWidgetSharedContainer": "the one picture the widget draws, which a change of player empties",
         "WatchComplicationStore": "what the clock face reads with, which follows the connection",
         "HealthKitWorkoutClient": "set again from the player's own file", "HealthKitBodyMassClient": "set again from the player's own file",
@@ -88,6 +89,24 @@ struct PhoneKeepsPlayersApartTests {
             .map { String($0.path.split(separator: "/").last?.dropLast(".swift".count) ?? "") })
         #expect(found.subtracting(Self.sharedFiles.keys).sorted() == [], "Keep it under ConnectionSettings.accountScope, or say on the list why not")
         #expect(Set(Self.sharedFiles.keys).subtracting(found).sorted() == [], "On the list, but no longer in the code")
+    }
+
+    /// iCloud carries one deletion to every device of that player, so whoever signs out
+    /// or makes way on one of them must keep it. The owner is offered no deletion.
+    @Test("The key that a player's iPhone and iPad share goes when they turn it off and with a deleted account, and for nothing else")
+    func sharedKey() throws {
+        let code = try Self.code()
+        let deletions = code.flatMap { file in
+            file.code.components(separatedBy: "\n").filter { $0.contains(#/[kK]eys(?:\.keychain)?\.delete\b/#) }
+                .map { "\(file.path): \($0.trimmingCharacters(in: .whitespaces))" }
+        }
+        #expect(deletions.sorted() == ["Apps/Shared/ConnectionSettings.swift: if isDeleted { nearbyKeys.delete(scope) }",
+                                       "Apps/iOS/Train/NearbyHeart.swift: services.keys.delete(player)"])
+        let settings = try #require(code.first { $0.path == "Apps/Shared/ConnectionSettings.swift" }).code
+        #expect(Self.holds(settings, "deleted = defaults.string(forKey: Keys.deletedPlayer)") && Self.holds(settings, "let isDeleted = scope == deleted\n"))
+        // Nothing else can empty the Keychain of it.
+        #expect(Set(code.filter { Self.holds($0.code, "SecItemDelete") }.map(\.path))
+            == ["Apps/iOS/Train/NearbyKey.swift", "Apps/WatchComplicationSupport/WatchComplicationStore.swift"])
     }
 
     private static func holds(_ code: String, _ words: String) -> Bool { code.range(of: words, options: .literal) != nil }

@@ -345,7 +345,7 @@ struct SQLiteLampStoreTests {
             return
         }
         let shown = liveDecay ? liveLevel : nightlyLevel
-        #expect(response.levelBefore == shown)
+        #expect(response.levelBefore == shown && response.bestLevelBefore == 60)
         #expect(response.xp == Self.share(Self.cost(after: shown), 100))
     }
 

@@ -203,12 +203,18 @@ public struct JourneyRegionPayload: Codable, Sendable, Equatable {
     public let name: String
     public let width: Int
     public let height: Int
-    public let stops: [Stop]
+    /// Where the road divides and nobody has chosen yet, the stops of the first
+    /// way: only `forks` has the other's.
+    public internal(set) var stops: [Stop]
     /// Ways round some of them, in road order. Absent when the road has none.
-    public let shortcuts: [Shortcut]?
+    public internal(set) var shortcuts: [Shortcut]?
+    /// Where the road divides, in road order. Absent when it does not, and from
+    /// an older server.
+    public internal(set) var forks: [Fork]?
 
     public init(
-        index: Int, name: String, width: Int, height: Int, stops: [Stop], shortcuts: [Shortcut]? = nil
+        index: Int, name: String, width: Int, height: Int, stops: [Stop], shortcuts: [Shortcut]? = nil,
+        forks: [Fork]? = nil
     ) {
         self.index = index
         self.name = name
@@ -216,6 +222,7 @@ public struct JourneyRegionPayload: Codable, Sendable, Equatable {
         self.height = height
         self.stops = stops
         self.shortcuts = shortcuts
+        self.forks = forks
     }
 }
 
@@ -237,13 +244,20 @@ public struct JourneySpendRequest: Codable, Sendable, Equatable {
     /// and no others, so a player pays what the card said even if a gate has
     /// opened since. Absent when it keeps to the road.
     public let shortcuts: [String]?
+    /// The way it takes at each fork it goes into and nobody has decided yet,
+    /// by id. The server refuses a walk that leaves one out, and one down a way
+    /// that is closed. Absent when it comes to no such fork.
+    public let ways: [String]?
 
-    public init(regionID: String, fromLeg: Int? = nil, toLeg: Int, ordinal: Int64, shortcuts: [String]? = nil) {
+    public init(
+        regionID: String, fromLeg: Int? = nil, toLeg: Int, ordinal: Int64, shortcuts: [String]? = nil, ways: [String]? = nil
+    ) {
         self.regionID = regionID
         self.fromLeg = fromLeg
         self.toLeg = toLeg
         self.ordinal = ordinal
         self.shortcuts = shortcuts
+        self.ways = ways
     }
 }
 

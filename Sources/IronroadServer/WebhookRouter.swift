@@ -300,7 +300,8 @@ public enum WebhookRouter {
                 else { totals = try await xpStore.totals(for: user) }
                 let wallet = try await kinetics?.wallet(for: user)
                 let payload = SkillsPayload(totals: totals, kinetics: wallet, decayForecast: snapshot?.forecast, bonusWeekend: try await bonusWeekends?.live(at: now()), decayStartsAt: snapshot?.decayStartsAt,
-                                            dropDates: snapshot?.dropDates, levelFalls: snapshot?.levelFalls)
+                                            dropDates: snapshot?.dropDates, levelFalls: snapshot?.levelFalls, bestPower: snapshot?.bestsHeld?.power,
+                                            skillBests: request.headers[.init("X-Ironroad-Bests-Held")!] == "1" ? snapshot?.bestsHeld : nil)
                 try payload.validateDecayForecast()
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(payload)
@@ -1628,7 +1629,8 @@ public enum WebhookRouter {
                         )
                     ), kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
                     outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1",
-                    brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1"
+                    brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1",
+                    bests: request.headers[.init("X-Ironroad-Outcome-Bests")!] == "1"
                 )
             } catch {
                 logger.error("Could not read unseen workout outcomes")
@@ -1653,7 +1655,8 @@ public enum WebhookRouter {
                     return try apiJSONResponse(.ok, outcome,
                         kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
                         outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1",
-                        brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1")
+                        brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1",
+                        bests: request.headers[.init("X-Ironroad-Outcome-Bests")!] == "1")
                 }
                 if let correction = try await workoutOutcomes.correction(eventID: eventID, for: user) {
                     return try apiJSONResponse(.ok, correction)
@@ -1715,7 +1718,8 @@ public enum WebhookRouter {
                     return try apiJSONResponse(.ok, outcome,
                         kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
                         outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1",
-                        brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1")
+                        brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1",
+                        bests: request.headers[.init("X-Ironroad-Outcome-Bests")!] == "1")
                 }
                 if let correction = try await workoutOutcomes.markCorrectionSeen(eventID: eventID, at: seenAt, for: user) {
                     return try apiJSONResponse(.ok, correction)
@@ -2755,13 +2759,13 @@ public enum WebhookRouter {
                 let data = try await collectAppMutationBody(request)
                 let spend = try decodeExactJSON(
                     JourneySpendRequest.self, from: data,
-                    keys: ["regionID", "toLeg", "ordinal"], optionalKeys: ["fromLeg", "shortcuts"]
+                    keys: ["regionID", "toLeg", "ordinal"], optionalKeys: ["fromLeg", "shortcuts", "ways"]
                 )
                 let user = caller.user
                 try await loseFightLeftOpen(user)
                 switch try await journey.spend(
                     regionID: spend.regionID, fromLeg: spend.fromLeg, toLeg: spend.toLeg,
-                    by: spend.shortcuts ?? [], ordinal: spend.ordinal, at: now(), for: user
+                    by: spend.shortcuts ?? [], through: spend.ways ?? [], ordinal: spend.ordinal, at: now(), for: user
                 ) {
                 case .spent(let state):
                     return try apiJSONResponse(.ok, state)
@@ -3707,12 +3711,14 @@ func apiJSONResponse<Value: Encodable>(
     _ value: Value,
     kinetics: Bool = true,
     outcomeExtras: Bool = true,
-    brokenGear: Bool = true
+    brokenGear: Bool = true,
+    bests: Bool = true
 ) throws -> Response {
     let encoder = APIJSONCoding.makeEncoder()
     encoder.userInfo[Kinetics.omitFromOutcomeEncoding] = !kinetics
     encoder.userInfo[WorkoutOutcomePayload.omitExtrasFromEncoding] = !outcomeExtras
     encoder.userInfo[WorkoutOutcomePayload.omitBrokenGearFromEncoding] = !brokenGear
+    encoder.userInfo[WorkoutOutcomePayload.omitBestsFromEncoding] = !bests
     return Response(
         status: status,
         headers: [.contentType: "application/json"],

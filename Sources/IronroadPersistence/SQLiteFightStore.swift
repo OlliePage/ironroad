@@ -412,10 +412,8 @@ public struct SQLiteFightStore: FightStore, Sendable {
             // Outfit pieces go the same way where they count for lifting
             // XP. The species tables still name some, at rates from before
             // they counted; `FightGearOdds` decides those finds instead.
-            let withheld = (outfits?.itemIDs ?? []).union([ItemCatalog.coins])
-            var creditedDrops = drops.filter { !withheld.contains($0.itemID) }
-            creditedDrops += try roadFinds(db, from: input.speciesID, fightID: fightID, for: user)
-                .map { ItemStack(itemID: $0, quantity: 1) }
+            let creditedDrops = Self.together(
+                drops.filter(isCredited) + (try roadFinds(db, from: input.speciesID, fightID: fightID, for: user)))
             for drop in creditedDrops {
                 try adjust(db, item: drop.itemID, by: drop.quantity, at: date, for: user)
                 try db.execute(
@@ -488,17 +486,19 @@ public struct SQLiteFightStore: FightStore, Sendable {
     /// and tried again.
     ///
     /// Each creature the road holds is rolled for once: on the first win
-    /// against it, where it stands, since the walk that met it.
+    /// against it, where it stands, since the walk that met it. On the harder
+    /// way of a fork everything is rolled that many times over, the creature's
+    /// own table too, which the fight's log has rolled once already.
     private func roadFinds(
         _ db: Database, from speciesID: SpeciesID, fightID: Int64, for user: UserID
-    ) throws -> [ItemID] {
+    ) throws -> [ItemStack] {
         guard let fight = try Row.fetchOne(db, sql: "SELECT opened_at, leg FROM fight WHERE id = ? AND user_id = ?",
                                             arguments: [fightID, user.rawValue])
         else { return [] }
         // Asked before this win opens the next region, so the road is still the
         // one that was fought on.
         let road = try regions.current(db, for: user)
-        guard let outfits, let leg = fight["leg"] as Int?, let species = SpeciesRegistry.species(speciesID),
+        guard let leg = fight["leg"] as Int?, let species = SpeciesRegistry.species(speciesID),
               let walk = try journeyLastWalk(db, by: fight["opened_at"], for: user),
               let step = walk.steps.first(where: { $0.to == leg }),
               Journey.roadHolds(species, regionID: walk.regionID, leg: leg, from: step.from, ordinal: walk.ordinal,
@@ -512,8 +512,33 @@ public struct SQLiteFightStore: FightStore, Sendable {
         guard try !wins.contains(where: { try journeyLastWalk(db, by: $0, for: user)?.ordinal == walk.ordinal }) else {
             return []
         }
-        let piece = FightGearOdds.proposed.find(from: species, in: outfits, findRoll: gearRoll(), pickRoll: gearRoll())
-        return (piece.map { [$0] } ?? []) + WildFinds.roll(from: species, nextRoll: gearRoll)
+        return (0..<road.constants.spoils(regionID: walk.regionID, leg: leg)).flatMap { time -> [ItemStack] in
+            var again: [ItemStack] = []
+            if time > 0 {
+                var stream = SeededStream(seed: UInt64(gearRoll() * 0x1p53), name: "harder_way", ordinals: [fightID])
+                again = DropRoll.roll(table: species.drops, stream: &stream).filter(isCredited)
+            }
+            guard let outfits else { return again }
+            let piece = FightGearOdds.proposed.find(from: species, in: outfits, findRoll: gearRoll(), pickRoll: gearRoll())
+            return again + ((piece.map { [$0] } ?? []) + WildFinds.roll(from: species, nextRoll: gearRoll))
+                .map { ItemStack(itemID: $0, quantity: 1) }
+        }
+    }
+
+    /// Whether what a species' table names is given: `settle` has the reasons.
+    private func isCredited(_ drop: ItemStack) -> Bool {
+        drop.itemID != ItemCatalog.coins && outfits?.itemIDs.contains(drop.itemID) != true
+    }
+
+    /// One stack of each thing, in the order they were found.
+    private static func together(_ stacks: [ItemStack]) -> [ItemStack] {
+        stacks.reduce(into: []) { all, stack in
+            if let known = all.firstIndex(where: { $0.itemID == stack.itemID }) {
+                all[known] = ItemStack(itemID: stack.itemID, quantity: all[known].quantity + stack.quantity)
+            } else {
+                all.append(stack)
+            }
+        }
     }
 
     public func hasOpenFight(for user: UserID) async throws -> Bool? {

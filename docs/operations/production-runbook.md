@@ -590,8 +590,12 @@ does the first one on a new builder.
 **What it never waits for.** These run at most once a day in the background,
 or after the release:
 
-- every other test of the apps (`make app-check-full`, an hour or more). No Mac
-  starts it by itself: whoever released starts it once, when the build is with Apple;
+- every other test of the apps, and the scans once more (`make app-check-full`, an
+  hour or more). No Mac starts it by itself: whoever released starts it once, when
+  the build is with Apple. A release ends by saying how many tests it left out and
+  which command has them, and begins by saying when this Mac's last full run ended,
+  on which commit, what failed and how many releases have gone out since. That is a
+  warning and stops nothing (`scripts/full_check.py`);
 - the Linux migration gate below, which belongs to the change that adds a
   migration;
 - the slow Python suites, the character conformance run and screenshots;
@@ -603,6 +607,41 @@ that cost more than they find are deleted (Ollie, 28 December 2026; `CLAUDE.md`,
 "Tests: one short check, then release").
 
 For a release with no server change, `make update` is the whole of it.
+
+**When a test stops the app's half.** Every kind of test runs to its end, even when another
+has failed: the script tests, the package tests, the iPhone's and the Watch's. So one try names
+every fault, and nothing is uploaded. Read them all in the run's `upload.log` before mending
+anything. Only a failed archive, or stopping it by hand, ends the tests early.
+
+The second try may leave out what the first one showed. Name the first run's folder, for this one
+command only:
+
+```sh
+IRONROAD_APP_CHECK_FOLLOWS=<the run's folder> make update-after-server
+```
+
+Both apps are still built whole. Left out are only the iPhone's and Watch's suites that ran whole and
+passed in that run, and that nothing has touched since. These always run:
+
+- a suite that failed, or had a test that was skipped or never finished, and one that never ran;
+- a suite whose test file has changed, or that names something in any file that has changed;
+- the scans that read the source, if anything has changed;
+- the journeys through the iPhone app, if anything that goes into an app has changed;
+- one suite on each device, so that the app is started there;
+- all the package tests and script tests. They guard scoring, saving and the migrations, and they
+  end before the archive does, so leaving some out would save no time.
+
+Everything runs after all, and the check says why, when that run cannot be found or read, when a
+release has gone out since, when it was itself the second follow-up in a row, or when the changes
+touch migrations, saving, scoring, `Package.swift`, `Package.resolved`, `project.yml`, the `Makefile`
+or `scripts/`. `scripts/app_check_follows.py` has the exact list.
+
+A follow-up is not a whole check. The log says so with every suite that it left out, and the run's
+`upload-state.json` keeps the list at `appCheckFollows`, with the run and commit it followed. A mend
+can still break something that no suite names; the daily run of every test is there to find that.
+
+What it saves, by the clock of the run of 02:04 on 29 December 2026: 4 minutes of iPhone suites, and
+6 more for the journeys if only tests have changed. Building the apps took 13 minutes and still does.
 
 **Afterwards, move the cards.** The public roadmap says what players have, and
 only this step tells it. Until 27 December 2026 no release did, and 255 finished
@@ -1600,6 +1639,16 @@ python3 scripts/snapshot_rehearsal.py report --label <label>
 `<label>` is the rehearsal you deployed; the commands `predeploy` prints carry
 it. Without one, `report` answers for the rehearsal used last, and names it. The
 answer never stops a deploy: a release may rightly be one-way.
+
+**A release that only switches something on** (a change in `fly.toml`, perhaps with a
+test, and none in the server's code) is a release like any other: `all` with a label of
+its own, `freshsnapshot`, `predeploy`, the deploy, `predeploy`. Undoing it means putting
+the old settings back, also when both use one image. So the rehearsal starts
+production's image with the settings production has today, and the command has
+`--config` with a file of them. It must say "its own settings, those of commit …". It
+says NOT TESTED if production's settings are not exactly those of the commit its image
+was built from, for example after a switch was turned off by hand. Any other release is
+undone with the settings it brought.
 
 - **PROVEN:** the old server starts on the upgraded database, stops cleanly, and
   leaves the migration ledger and the protected tables as they were. The exact

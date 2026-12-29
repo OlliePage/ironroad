@@ -192,6 +192,38 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         return (left, right)
     }
 
+    /// The only test that reads "1 → 4" and "1 → 2" off the level cards.
+    func testAStoredResultOpenedFromItsNoticeShowsItsLevelsAndIsMarkedAsSeen() async throws {
+        try ReleaseCheck.leavesOut("reads the levels on a workout's result")
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+                                     outcomes: [outcome.id: outcome])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
+        let host = try WorkoutViewHost(PhoneTestOutcomeDetail(inbox: inbox, revealImmediately: true))
+        defer { host.close() }
+        try await settle()
+        try await settle()
+        // Read once, because the facts must be there by now, and at 1x, where both arrows are found.
+        let page = try PageReading(host.window, scale: 1)
+        host.attach(page.image, to: self, name: "stored-result-from-its-notice")
+        let text = page.text.replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
+        XCTAssertFalse(text.contains("4 levels gained!"), "A raised-level receipt has no level-count card: \(text)")
+        XCTAssertFalse(text.contains("fitness level"), "A legacy receipt has no snapshot for a Fitness tile: \(text)")
+        // The stored aggregate body ("Chest 1 → 4 · Triceps 1 → 2") is no
+        // longer rendered; the level tiles carry the same recorded facts.
+        // OCR reads the card's "Triceps" in this face as "iriceps".
+        XCTAssertTrue(text.contains("skills grown") && text.contains("riceps"), text)
+        XCTAssertTrue(text.contains("1 → 4") && text.contains("1 → 2"), text)
+        XCTAssertTrue(text.contains("chest"), text)
+        // Since 10 Oct 2026 the totals tiles are gone and the per-skill XP
+        // (+374 and +123) starts folded under its title.
+        XCTAssertTrue(text.contains("skill xp"), text)
+        XCTAssertFalse(text.contains("498") || text.contains("374") || text.contains("123"), text)
+        let marked = await api.markedEventIDs()
+        XCTAssertEqual(marked, [outcome.id])
+    }
+
     func testCanonicalPresentationVariantsRenderStoredFacts() async throws {
         try ReleaseCheck.leavesOut("reads the words of every kind of result")
         let fixtures = [

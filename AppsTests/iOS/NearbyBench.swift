@@ -60,13 +60,15 @@ final class NearbyBench {
 
     var now = NearbyBench.six
     let key = SymmetricKey(size: .bits256)
+    /// Whether the iPhone still has it.
+    var hasKey = true
     let watch = ScriptedBesideLink()
     let own = OwnWorkout()
     let iPhone = ScriptedRadio()
     private(set) var relay: NearbyRelay!
 
     init() {
-        relay = NearbyRelay(watch: watch, hasOwnWorkout: { [own] in own.isOn }, key: { [key] in key }, radio: iPhone,
+        relay = NearbyRelay(watch: watch, hasOwnWorkout: { [own] in own.isOn }, key: { [unowned self] in hasKey ? key : nil }, radio: iPhone,
                             now: { [unowned self] in now })
         relay.start()
     }
