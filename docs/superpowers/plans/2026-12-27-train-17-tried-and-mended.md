@@ -143,7 +143,7 @@ passes is crossed off here with its build and date.
 - [x] Every sentence quoted on the page was read in the app's own words (`WorkoutLogCopy`, `RunCopy`, `RaceWords`, `SettingsCopy`).
 - [ ] What has worked in ordinary use already: calls made with the Watch's own key since Server v42, saves, and any trial records sent. Read-only, by whoever
       may read the live server. Not done on 28 December: the builders did not touch it that night.
-- [ ] With slices 14 and 15: the club is David Lloyd in Bristol. Name on the second page the best treadmill, bike and rower to try first, by make.
+- [ ] With slices 14 and 15: name on the second page the best treadmill, bike and rower to try first, by make.
 - [x] `qa-train-replay` claimed, draft pull request open, this plan corrected.
 
 ### Task 2: Replay a record

@@ -467,7 +467,7 @@ device to another, a machine joined straight to the Watch, recording a swim, and
 
 ## Still open
 
-- Whether the machines at Ollie's gym (David Lloyd, Bristol) share their distance.
+- Whether the machines at Ollie's gym share their distance.
 - The XP bonus for a personal best was agreed in principle in September with no figure chosen, so
   no screen shows one.
 
