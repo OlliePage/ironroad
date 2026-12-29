@@ -47,6 +47,8 @@ final class WrittenRow: RunSource {
         var ghost = runs.ghost
         // The other boards were drawn before there were medals.
         if !board.isOfMedals { ghost?.medal = nil }
+        // As in `WrittenRace`: held for 0:42, and still 10 m behind.
+        if [.rowPause, .padRowPause].contains(board) { ghost = ghost?.settingOff(after: moment) }
         made.race = RaceState(activity: .rowing, plannedMetres: 5_000, ghost: ghost, medals: runs.medalGhosts, levels: [.back: 56])
         body = made
         for second in stride(from: 1.0, through: seconds, by: 1) { reach(start.addingTimeInterval(second)) }

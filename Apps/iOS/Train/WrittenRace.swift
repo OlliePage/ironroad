@@ -98,7 +98,8 @@ final class WrittenRace: RunSource {
         let isRide = board.isRide
         // Held, a run with medals has their switches too, which `MedalPause` shows. The other three on an iPhone were drawn with none.
         let isChosen = board.isOfMedals || [.runPause, .runGhost, .runNear].contains(board)
-        let written = isRide ? Self.pastRides(instant) : isChosen ? Self.ranked(Self.runs(of: board, instant), .running)
+        let hasRidden = TrainFixture.photograph != .ridePickNoRides
+        let written = isRide ? (hasRidden ? Self.pastRides(instant) : []) : isChosen ? Self.ranked(Self.runs(of: board, instant), .running)
             : Self.pastRuns(instant, isIndoor: board.isOnTreadmill)
         self.isRide = isRide
         isOnMachine = isRide || board.isOnTreadmill
@@ -117,6 +118,8 @@ final class WrittenRace: RunSource {
         case .pickPace: runs.pace = 330; runs.choose(.setPace)
         case .exerciseRun: runs.pace = 330; runs.choose(.lastTime)
         case let board where board.isOfMedals: runs.pace = 335; runs.choose(.setPace)
+        // What is offered first stays chosen.
+        case .ridePick where !hasRidden: break
         default: runs.choose(.lastTime)
         }
         guard !board.setsUpRun else { return }
@@ -128,6 +131,8 @@ final class WrittenRace: RunSource {
         var ghost = runs.ghost
         // The other boards were drawn before there were any.
         if !board.isOfMedals { ghost?.medal = nil }
+        // These boards have a pause most of a minute old and the ghost still as far behind as at its start. A ghost runs on, so theirs set off that much later.
+        if [.runPause, .padRunPause, .ridePause, .padRidePause].contains(board) { ghost = ghost?.settingOff(after: moment) }
         begin(at: (Self.plays ? .now : instant).addingTimeInterval(-opened - moment), against: ghost, medals: runs.medalGhosts)
         for second in stride(from: 1.0, to: opened, by: 1) { reach(started.addingTimeInterval(second)) }
         let here = started.addingTimeInterval(opened)
@@ -152,12 +157,15 @@ final class WrittenRace: RunSource {
     static func pastRuns(_ instant: Date, isIndoor: Bool = false) -> [RunHistoryItem] {
         var days = written.split(separator: " ")
         // The boards of a later day have a run on the Thursday, and 47 as well.
-        if [TrainFixture.Board.exerciseRun, .runTimed, .padExercises].contains(TrainFixture.board) { days = ["24-12:5.2:1758"] + days.dropLast() }
+        let isLater = [TrainFixture.Board.exerciseRun, .runTimed, .padExercises].contains(TrainFixture.board)
+        if isLater { days = ["24-12:5.2:1758"] + days.dropLast() }
         return days.map { $0.split(separator: ":") }.map { part in
             let day = part[0].split(separator: "-").compactMap { Int($0) }
             let date = Calendar.current.date(from: DateComponents(year: 2026, month: day[1], day: day[0], hour: 8)) ?? instant
-            return RunHistoryItem(id: String(part[0]), recordID: nil, title: "Run", startedAt: date, activeSeconds: Double(part[2]) ?? 0,
-                                  raceSeconds: Double(part[2]) ?? 0, distanceMetres: (Double(part[1]) ?? 0) * 1_000, hasTrack: false, source: "health", isIndoor: isIndoor)
+            // Fifteen minutes stand for the distance whose best is nearest, which on these boards is 5 km. So a shorter run is three times as long.
+            let kilometres = Double(part[1]) ?? 0, times: Double = isLater && kilometres < 5 ? 3 : 1, seconds = (Double(part[2]) ?? 0) * times
+            return RunHistoryItem(id: String(part[0]), recordID: nil, title: "Run", startedAt: date, activeSeconds: seconds, raceSeconds: seconds,
+                                  distanceMetres: kilometres * times * 1_000, hasTrack: false, source: "health", isIndoor: isIndoor)
         }
     }
 
@@ -287,6 +295,16 @@ final class WrittenRace: RunSource {
             reach(.now)
             try? await Task.sleep(for: .seconds(1))
         }
+    }
+}
+
+extension Ghost {
+    /// The same run at the same pace, but it stood at START for so long.
+    func settingOff(after wait: Double) -> Ghost {
+        let step = Double(ActivityTrackSubmission.stepSeconds)
+        let track = stride(from: step, to: raceSeconds, by: step).map { max(0, $0 - wait) * distanceMetres / raceSeconds }
+        return Ghost(kind: kind, name: name, track: track, raceSeconds: raceSeconds, distanceMetres: distanceMetres,
+                     headStartMetres: headStartMetres, runID: runID)
     }
 }
 #endif

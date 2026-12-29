@@ -22,8 +22,8 @@ enum TrainBoards {
         var targets: [LoggedSet]
         /// Last time's sets, where they were not the targets.
         var last: [LoggedSet]?
-        /// The day of them, for a rest that says something of it.
-        var lastDoneAt: Date?
+        /// What the server says of its past, for a rest to tell.
+        var history: [LiftHistoryFact]?
         var superset: Int?
         /// Without them no set of it is a record.
         var hasMarks = true
@@ -152,7 +152,8 @@ enum TrainBoards {
         let sets = (single + lift.targets).map { set in
             LiftRecordSet(type: set.kind, weightKilograms: set.weightKilograms, repetitions: set.repetitions.map(Double.init), load: load)
         }
-        return TrainRecordMarks(standing: LiftRecordMarks(group: lift.id, sets: sets, bodyKilograms: load == .load ? nil : bodyKilograms))
+        return TrainRecordMarks(standing: LiftRecordMarks(group: lift.id, sets: sets, bodyKilograms: load == .load ? nil : bodyKilograms),
+                                history: lift.history)
     }
 
     static func payload(_ lifts: [Lift], id: String = "push-a", title: String = "Push A", lastXP: Double? = 11_571, trainingMultiplier: Double? = nil,
@@ -174,7 +175,7 @@ enum TrainBoards {
                       needsWeight: lift.kind == .weighted, shares: lift.shares.map { .init(skill: $0.skill.rawValue, share: $0.share) },
                       rollingBest: lift.best.map { .init(exerciseID: lift.id, peak: $0, referenceValue: $0,
                                                          lastObservation: TrainFixture.instant.addingTimeInterval(-86_400)) },
-                      lastSets: lift.last ?? lift.targets, lastDoneAt: lift.lastDoneAt, marks: marks(lift))
+                      lastSets: lift.last ?? lift.targets, marks: marks(lift))
             }), lastXP: lastXP, recentSeconds: recentSeconds)
     }
 
@@ -304,11 +305,11 @@ enum TrainBoards {
     // MARK: The rest road
 
     private static func restScene(for board: TrainFixture.Board) -> Scene? {
-        /// Last done a year ago to the day, which the road says and the table would show.
+        /// Also done a year ago to the day, which the road says. The panel has the last time of all.
         func aYearAgo(_ lift: Lift) -> Lift {
             var lift = lift
-            lift.last = sets(4, 62.5, 8)
-            lift.lastDoneAt = TrainFixture.instant.addingTimeInterval(-365 * 86_400)
+            lift.history = [LiftHistoryFact(.yearAgo, date: TrainFixture.instant.addingTimeInterval(-365 * 86_400), weightKilograms: 62.5,
+                                            repetitions: 8, count: 0)]
             return lift
         }
         let push = [bench, incline(), overhead(), lateral(), rope], onBench = [started + [Done(9)]]
