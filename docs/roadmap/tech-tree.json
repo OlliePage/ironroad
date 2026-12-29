@@ -5200,6 +5200,21 @@
       "updated": "2026-12-23"
     },
     {
+      "id": "sh-watch-track-refused",
+      "area": "shell",
+      "title": "The Watch's practice server says it has no diaries",
+      "status": "active",
+      "size": "S",
+      "summary": "A test fault, not the app's. Since the diary's outing waits for a server that is away, the practice server behind the Watch's run tests has to say that it has no diaries, as the iPhone's does. Its bare 503 kept a finished run on the disk, and the test took that for a refused track.",
+      "session": "claude/sh-watch-track-refused — teach the Watch's practice server the word for no diaries",
+      "releaseExemption": "A practice server for the tests; no player ever has it.",
+      "depends": [
+        "sh-train-watch-run"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "sh-watch-equipment-art",
       "area": "shell",
       "title": "Watch equipment art and character inspection",
