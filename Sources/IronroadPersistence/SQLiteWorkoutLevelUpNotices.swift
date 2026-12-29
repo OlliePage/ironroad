@@ -18,11 +18,12 @@ func insertWorkoutLevelUpNotices(_ notices: [LevelUpNotificationPreview], finali
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys]
     // What the same result lost is said in each: a device may be handed only one of them.
-    let falls = try notices.first.flatMap { try readStoredWorkoutOutcome(eventID: $0.eventID, for: user, from: db) }?.progression?.levelFalls ?? []
-    let lost = WorkoutOutcomePresenter.levelsLost(falls)
+    let progression = try notices.first.flatMap { try readStoredWorkoutOutcome(eventID: $0.eventID, for: user, from: db) }?.progression
+    let lost = WorkoutOutcomePresenter.levelsLost(progression?.levelFalls ?? [])
+    let mixedTitle = WorkoutOutcomePresenter.mixedTitle(progression)
     for notice in notices {
         let presentation = try WorkoutOutcomePresentationPayload(contentVersion: LevelUpNotificationContent.contentVersion,
-            category: .levelUp, categoryIdentifier: .levelUp, title: notice.title, body: notice.body + lost,
+            category: .levelUp, categoryIdentifier: .levelUp, title: mixedTitle ?? notice.title, body: notice.body + lost,
             iconToken: notice.subject.iconToken, actionIdentifier: .viewLevels, actionTitle: "View levels",
             route: .workoutOutcome).validated()
         try db.execute(sql: """

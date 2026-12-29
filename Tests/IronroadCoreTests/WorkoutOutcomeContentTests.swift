@@ -23,6 +23,7 @@ struct WorkoutOutcomeContentTests {
             let fell = " Chest fell from level \(award.levelBefore) to \(award.levelAfter)."
             if collateralRise {
                 #expect(result.presentation.category == .levelUp)
+                #expect(result.presentation.title == "One up, one down")
                 #expect(result.presentation.body == "Back is now level 2. 600 XP earned from Workout." + fell)
                 #expect(result.presentation.actionIdentifier == .viewLevels)
             } else {
@@ -88,6 +89,22 @@ struct WorkoutOutcomeContentTests {
             preferences: .defaults, content: EnglishWorkoutOutcomeContentV3())
         #expect(result.presentation.title == "5 levels lost" && result.presentation.category == .workoutSummary && result.isPushEligible)
         #expect(result.presentation.body.hasSuffix(" Back fell from level 10 to 7. Chest fell from level 10 to 9. 1 more fell."))
+    }
+
+    @Test("One up and one down has a title of its own, more have another, and a result that did not do both has neither")
+    func mixedTitles() {
+        func title(_ moves: [Skill: (Int, Int)]) -> String? {
+            WorkoutOutcomePresenter.mixedTitle(.init(asOf: Date(timeIntervalSince1970: 100), skills: Skill.allCases.map { skill in
+                let (before, after) = moves[skill] ?? (1, 1)
+                return .init(skill: skill, totalXPBefore: Double(LevelCurve.xp(forLevel: before)),
+                             totalXPAfter: Double(LevelCurve.xp(forLevel: after)), levelBefore: before, levelAfter: after)
+            }))
+        }
+        #expect(title([.back: (1, 2), .chest: (3, 2)]) == "One up, one down")
+        #expect(title([.back: (1, 2), .biceps: (1, 2), .chest: (3, 2)]) == "Levels up and down")
+        #expect(title([.back: (1, 2), .chest: (3, 2), .shoulders: (3, 2)]) == "Levels up and down")
+        #expect(title([.back: (1, 30), .chest: (3, 2)]) == "Levels up and down", "Power rose too")
+        #expect(title([.back: (1, 2)]) == nil && title([.chest: (3, 2)]) == nil && WorkoutOutcomePresenter.mixedTitle(nil) == nil)
     }
 
     @Test("Preference decoding requires exactly the six version-one keys")

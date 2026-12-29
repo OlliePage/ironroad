@@ -229,11 +229,16 @@ public enum WorkoutOutcomePresenter {
             categoryIdentifier = .workoutSummary
         }
 
+        let title = switch category {
+        case .workoutSummary where !levelFalls.isEmpty: fallenTitle(levelFalls)
+        case .levelUp: mixedTitle(facts.progression) ?? rendered.title
+        default: rendered.title
+        }
         let presentation = WorkoutOutcomePresentationPayload(
             contentVersion: content.contentVersion,
             category: category,
             categoryIdentifier: categoryIdentifier,
-            title: levelFalls.isEmpty || category != .workoutSummary ? rendered.title : fallenTitle(levelFalls),
+            title: title,
             body: rendered.body + levelsLost(levelFalls) + kineticsPart(of: facts, bothEarned: bothEarned),
             iconToken: rendered.iconToken,
             actionIdentifier: rendered.actionIdentifier,
@@ -251,6 +256,14 @@ public enum WorkoutOutcomePresenter {
     private static func fallenTitle(_ falls: [WorkoutOutcomeSkillProgression]) -> String {
         let count = falls.reduce(0) { $0 - $1.levelChange }
         return count == 1 ? "Level lost" : "\(count) levels lost"
+    }
+
+    /// The title where the same result raised a level and lost one: it congratulates nobody. Power counts
+    /// as a rise, since it has a notice of its own. Nil where the result did not do both.
+    public static func mixedTitle(_ progression: WorkoutOutcomeProgressionSnapshot?) -> String? {
+        guard let progression, !progression.levelIncreases.isEmpty, !progression.levelFalls.isEmpty else { return nil }
+        let rose = progression.levelIncreases.count + (progression.fitnessLevelIncrease == nil ? 0 : 1)
+        return rose == 1 && progression.levelFalls.count == 1 ? "One up, one down" : "Levels up and down"
     }
 
     /// " Chest fell from level 4 to 3." The two that fell furthest are named and the rest
