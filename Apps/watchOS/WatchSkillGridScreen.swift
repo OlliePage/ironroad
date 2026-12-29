@@ -273,7 +273,7 @@ private struct WatchAdventureLogScreen: View {
         } else if viewModel.workouts.isEmpty {
             WatchLogMessagePanel(
                 title: "NO ADVENTURES YET",
-                message: "Finish a Hevy workout and its XP will appear here.",
+                message: "Finish a workout and its XP will appear here.",
                 iconRows: WatchPixelArt.book,
                 seed: 1_802
             )
