@@ -114,6 +114,14 @@ public enum GhostChoices {
         ranks(history, kind).offer(planned: plannedMetres)
     }
 
+    /// Where a run that has just ended stands among those before it, which need not have the new one yet. Nil for one with a medal.
+    public static func standing(metres: Double, raceSeconds: Double, startedAt: Date, among history: [RunHistoryItem], kind: MedalKind) -> MedalStanding? {
+        let new = "just ended"
+        let item = RunHistoryItem(id: new, recordID: nil, title: "", startedAt: startedAt, activeSeconds: raceSeconds, raceSeconds: raceSeconds,
+                                  distanceMetres: metres, hasTrack: false, source: "", workoutID: new)
+        return ranks(history.filter { abs($0.startedAt.timeIntervalSince(startedAt)) >= 1 } + [item], kind).standing(ofWorkout: new)
+    }
+
     private static func ranks(_ history: [RunHistoryItem], _ kind: MedalKind) -> Medals {
         Medals(history.map {
             MedalEffort(id: $0.id, workoutID: $0.workoutID ?? $0.id, startedAt: $0.startedAt, raceSeconds: $0.raceSeconds, metres: $0.distanceMetres)

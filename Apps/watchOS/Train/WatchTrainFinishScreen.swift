@@ -145,10 +145,24 @@ struct WatchSavedScreen: View {
     var shortfalls: [FinishRecordGroup] = []
     let since: Date
     let time: (Date) -> Date
+    /// What there is to say of a run beside its XP, a line each: "5th of 10 at 6 km."
+    var notes: [String] = []
     let done: () -> Void
+
+    /// What stands between the total and the skills.
+    private var told: CGFloat { beforeNotes + CGFloat(notes.count) * 16 }
+    private var beforeNotes: CGFloat { gain == nil ? 0 : 18 }
 
     var body: some View {
         WatchTrainPage { scale in
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(notes, id: \.self) { note in
+                    WatchTrainLine(words: note, sizes: [15, 14, 13], scale: scale).frame(height: scale(16))
+                }
+            }
+            .foregroundStyle(WatchTrainColour.cream)
+            .placed(scale, 20, 56 + beforeNotes, 180, told - beforeNotes, alignment: .topLeading)
+            .accessibilityIdentifier("watch.run.notes")
             TimelineView(.animation(minimumInterval: 1 / 20)) { moment in
                 pour(plan.frame(at: time(moment.date).timeIntervalSince(since)), scale)
             }
@@ -180,7 +194,7 @@ struct WatchSavedScreen: View {
                 }
             }
             // Between the total and Done, so that neither has a row beneath it.
-            .placed(scale, 0, gain == nil ? 60 : 78, 208, gain == nil ? 132 : 114, alignment: .top)
+            .placed(scale, 0, 60 + told, 208, 132 - told, alignment: .top)
             IronroadStyle.numberText("+\(XPFormat.whole(outcome.totalXP)) XP", size: scale(30))
                 .foregroundStyle(WatchTrainColour.figure).outlined(scale(1.5))
                 .lineLimit(1).minimumScaleFactor(0.6)

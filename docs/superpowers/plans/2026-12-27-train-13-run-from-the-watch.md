@@ -223,7 +223,7 @@ public struct WatchHeartReference: Codable, Equatable, Sendable {      // applic
   `HeartZones.zone(beats:reference:constants:)` and `HeartZoneClock`, whose five times always add up to the run's clock.
 - With no live distance the rule is the iPhone's: the road moves at the set pace, else at 6:00 a kilometre (10:42 walking), with no
   ghost, badge or metres, and the finish asks for the distance.
-- `GhostGap`'s `.passed` plays the haptic once and shows "You're in front" in the badge for 3 s, then the name and gap return. That is
+- `GhostGap`'s `.passed` plays one light tap and shows "You are past it" in the badge for 3 s, and being passed plays two heavy taps and shows "Your ghost is past you", then the name and gap return. That is
   the Watch board's time; the iPhone's words leave sooner.
 - The rest of slice 6's rules hold: no reading older than 10 s, and an overtake is not repeated by a relaunch.
 - Works with no scoring figures: distance, race and zones carry on, and the XP and level places say "XP waiting".

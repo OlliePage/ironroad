@@ -66,7 +66,7 @@ struct WatchRunSetUp: View {
                     PaceUnit.perKilometre.figure(value)
                 }
             } else {
-                let offer = run.offers(aim.kind.activity).first { $0.row == races.chosen }, shape = RoundedRectangle(cornerRadius: scale(12))
+                let offer = run.chosenOffer(aim.kind.activity), shape = RoundedRectangle(cornerRadius: scale(12))
                 VStack(spacing: scale(2)) {
                     Text(offer?.name ?? RaceWords.nobody).font(IronroadStyle.gameFont(size: scale(20))).foregroundStyle(JourneyScene.ghostName)
                     if let pace = offer?.secondsPerKilometre {

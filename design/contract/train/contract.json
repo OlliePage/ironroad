@@ -3138,7 +3138,7 @@
     {
      "id": "overtake-and-edge",
      "kind": "behaviour",
-     "text": "\"You're in front\" shows once when you pass the ghost, and a ghost out of sight leaves a marker at the edge with its name and signed gap, as on PadRun (\"overtake\" and \"ghost-off-screen\").",
+     "text": "\"You are past it\" shows once when you pass the ghost, \"Your ghost is past you\" when it passes you, and a ghost out of sight leaves a marker at the edge with its name and signed gap, as on PadRun (\"overtake\" and \"ghost-off-screen\").",
      "ruling": "2ad4cd2d-f80a-492b-9915-dcb934f0b7fa"
     },
     {
@@ -3630,7 +3630,7 @@
     {
      "id": "overtake-and-edge",
      "kind": "behaviour",
-     "text": "\"You're in front\" shows once when you pass the ghost, and a ghost out of sight leaves a marker at the edge with its name and signed gap, as on PadRun (\"overtake\" and \"ghost-off-screen\").",
+     "text": "\"You are past it\" shows once when you pass the ghost, \"Your ghost is past you\" when it passes you, and a ghost out of sight leaves a marker at the edge with its name and signed gap, as on PadRun (\"overtake\" and \"ghost-off-screen\").",
      "ruling": "2ad4cd2d-f80a-492b-9915-dcb934f0b7fa"
     },
     {
@@ -3915,7 +3915,7 @@
     {
      "id": "overtake",
      "kind": "motion",
-     "text": "Pass the ghost and photograph at 0, 250, 900 and 1,600 ms. \"You're in front\" pops up large and yellow over the road at 250, holds at 900, and has risen and faded by 1,600. It comes at the crossing itself, and again only after you have fallen 3 metres behind. The badge steps aside while it shows.",
+     "text": "Pass the ghost and photograph at 0, 250, 900 and 1,600 ms. \"You are past it\" pops up large and yellow over the road at 250, holds at 900, and has risen and faded by 1,600. It comes at the crossing itself, and again only after you have fallen 3 metres behind. When the ghost passes you, \"Your ghost is past you\" comes up in the same way, with two heavy taps. Neither is told within 20 seconds of the last. (Ollie, 29 December 2026: \"your ghost can beat you and thrash you\", and \"you have corrupted my app by making sure the user can never fall over and hides the fact of losing\".) The badge steps aside while it shows.",
      "ruling": "2ad4cd2d-f80a-492b-9915-dcb934f0b7fa"
     },
     {
@@ -7493,7 +7493,7 @@
     {
      "id": "quiet",
      "kind": "behaviour",
-     "text": "The panel has no buttons and no running figure. The screen may light for an overtake and for nothing else."
+     "text": "The panel has no buttons and no running figure. The screen may light for an overtake, yours or the ghost's, and for nothing else."
     },
     {
      "id": "can-be-off",
@@ -7534,7 +7534,7 @@
     {
      "id": "no-light",
      "kind": "behaviour",
-     "text": "Being passed lights nothing and makes no sound. Only your going past does, once a minute at most."
+     "text": "Being passed lights the screen as your going past does, and says \"Your ghost is past you\". Each comes 20 seconds after the last at the soonest. (Ollie, 29 December 2026: \"your ghost can beat you and thrash you\", and \"you have corrupted my app by making sure the user can never fall over and hides the fact of losing\".)"
     }
    ]
   },
@@ -7791,7 +7791,7 @@
     {
      "id": "words",
      "kind": "words",
-     "text": "\"You're in front\" appears at the moment you cross, in the sky above the two figures, centred, gold with a black shadow in 34-point letters. It is on one line and covers neither figure.",
+     "text": "\"You are past it\" appears at the moment you cross, and \"Your ghost is past you\" when it does, in the sky above the two figures, centred, gold with a black shadow in 34-point letters. It is on one line and covers neither figure.",
      "ruling": "2ad4cd2d-f80a-492b-9915-dcb934f0b7fa"
     },
     {
@@ -10411,7 +10411,7 @@
     {
      "id": "overtake",
      "kind": "motion",
-     "text": "Photograph as you pass the ghost, then 1 s and 4 s later. One tap on the wrist as you cross, the badge changes to \"You're in front\" in yellow, then the name and gap return. It can come again only after you have fallen 3 metres behind. Being passed gives no tap and no message.",
+     "text": "Photograph as you pass the ghost, then 1 s and 4 s later. One light tap on the wrist as you cross, the badge changes to \"You are past it\" in yellow, then the name and gap return. It can come again only after you have fallen 3 metres behind. Passed by the ghost, there are two heavy taps and the badge says \"Your ghost is past you\". Neither is told within 20 seconds of the last. (Ollie, 29 December 2026: \"your ghost can beat you and thrash you\", and \"you have corrupted my app by making sure the user can never fall over and hides the fact of losing\".)",
      "ruling": "2ad4cd2d-f80a-492b-9915-dcb934f0b7fa"
     },
     {
