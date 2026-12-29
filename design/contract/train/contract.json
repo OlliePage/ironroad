@@ -13912,7 +13912,7 @@
     {
      "id": "presses",
      "kind": "behaviour",
-     "text": "START begins this routine, whether it was the one ticked or not. \"Add to Monday\" adds it and goes back to the week. The arrow goes back to the list, where it was."
+     "text": "START begins this routine, whether it was the one ticked or not. \"Add to Monday\" adds it and goes back to the week, in one press. If others are ticked in the list it takes them along and counts them: \"Add 3 to Monday\". The arrow goes back to the list, where it was."
     }
    ]
   },

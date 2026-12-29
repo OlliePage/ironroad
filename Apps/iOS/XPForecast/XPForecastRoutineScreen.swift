@@ -93,7 +93,7 @@ struct XPForecastRoutineScreen: View {
                 Spacer(minLength: 0)
             }
             PadPlanButton(title: addTitle(day), isPrimary: true,
-                          enabled: detail != nil && store.calendar.canPlan(store.calendar.day(containing: day), today: store.today),
+                          enabled: detail != nil && !store.isSaving && store.calendar.canPlan(store.calendar.day(containing: day), today: store.today),
                           action: add)
                 .frame(height: 50)
                 .accessibilityIdentifier("phone.forecast.routine.add")
@@ -124,11 +124,9 @@ struct XPForecastRoutineScreen: View {
         }
     }
 
-    /// "Add to Wednesday".
+    /// "Add to Wednesday", or "Add 2 to Wednesday" with another ticked in the list.
     private func addTitle(_ day: Date) -> String {
-        let title = store.calendar.dayTitle(store.calendar.day(containing: day))
-        let weekday = title.split(separator: " ").first.map(String.init) ?? "day"
-        return "Add to " + weekday
+        ChooserCopy.add(store.ticked.union([page.pick]).count, to: day, in: store.calendar)
     }
 
     private func exerciseCard(_ exercise: XPForecastRoutineExercisePayload) -> some View {

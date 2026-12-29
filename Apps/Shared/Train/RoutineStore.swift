@@ -408,6 +408,10 @@ final class RoutineStore {
         return (document.id, client)
     }
 
+    /// A change to the routine on the page goes now, and is waited for: the week
+    /// is planned with the routine as the server has it.
+    func settle() async { _ = await settled() }
+
     /// Nothing moves until the server has said so. True once it has.
     func move(to place: RoutineMoveRequest.Place) async -> Bool {
         let asked = scope

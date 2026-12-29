@@ -78,6 +78,9 @@ final class TrainPlace {
     }
     var pastPage: PastPage?
 
+    /// What is open is on its way into the week.
+    var isAddingToWeek = false
+
     /// One of the two is open, from TRAIN or from the week.
     var isPageOpen: Bool { isRoutineOpen || pastPage != nil }
     var isPageOpenInTrain: Bool { isPageOpen && planningDay == nil }

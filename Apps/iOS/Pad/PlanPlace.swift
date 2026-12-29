@@ -15,6 +15,14 @@ final class PlanPlace {
     enum RoutinePage: Hashable {
         case routine(String)
         case pastSession(String)
+
+        /// Its row in the list.
+        var pick: ChooserPick {
+            switch self {
+            case .routine(let id): .routine(id)
+            case .pastSession(let id): .pastSession(id)
+            }
+        }
     }
 
     /// An exercise by itself, open in full: to add to a day, or as it is planned there.
@@ -229,13 +237,17 @@ final class PlanPlace {
         await store.remove(planID: plan.id)
     }
 
-    /// "Add to Wednesday" on a routine open in full: it is ticked in the list.
-    func take(_ page: RoutinePage, in store: XPForecastPhoneStore) {
-        switch page {
-        case .routine(let id): store.pickedRoutineIDs.insert(id)
-        case .pastSession(let id): store.pickedPastSessionIDs.insert(id)
-        }
-        routinePage = nil
+    /// "Add to Wednesday" on the page of one row of the list: into the week with
+    /// whatever else is ticked there, and back to the week.
+    func add(_ pick: ChooserPick, to day: Date, in store: XPForecastPhoneStore) async {
+        guard !store.isSaving else { return }
+        dayPage = nil
+        store.ticked.insert(pick)
+        let page = routinePage
+        let isAdded = await save(.adding(routineIDs: store.pickedRoutineIDs, pastSessionIDs: store.pickedPastSessionIDs), to: day, in: store)
+        // The player may have gone back to the list while it was on its way.
+        if routinePage == page { routinePage = nil }
+        if isAdded { closePicker(notAdded: nil, in: store) }
     }
 
     /// The first forecast plays the week out as it was saved, over everything. It

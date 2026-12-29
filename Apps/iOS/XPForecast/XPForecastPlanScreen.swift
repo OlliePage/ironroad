@@ -33,7 +33,9 @@ struct XPForecastPlanScreen: View {
     @ViewBuilder
     private func chooser(for day: Date) -> some View {
         if let page = plan.routinePage {
-            XPForecastRoutineScreen(store: store, page: page, day: day, back: { plan.routinePage = nil }) { plan.take(page, in: store) }
+            XPForecastRoutineScreen(store: store, page: page, day: day, back: { plan.routinePage = nil }) {
+                Task { await plan.add(page.pick, to: day, in: store) }
+            }
         } else {
             PlanChooser(store: store, plan: plan, day: day,
                         make: live.flatMap { live in live.canMakeRoutines ? { place.train.makeRoutine(live, for: day) } : nil },

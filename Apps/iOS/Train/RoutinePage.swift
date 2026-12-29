@@ -259,7 +259,15 @@ struct RoutineCards<Card: View>: View {
 /// What a routine's page is for: START, or a day of the week to add it to.
 struct RoutineButton {
     let title: String
+    /// It was pressed, and the week has not answered yet.
+    var isBusy = false
     let press: () -> Void
+}
+
+struct WaitingButton: ViewModifier {
+    let isBusy: Bool
+
+    func body(content: Content) -> some View { content.opacity(isBusy ? 0.45 : 1).disabled(isBusy) }
 }
 
 /// One routine, to start from and to change, in one column. Every change is
@@ -328,6 +336,7 @@ struct RoutinePage: View {
             if !isOpen, !page.document.exercises.isEmpty {
                 Button(button.title, action: button.press)
                     .buttonStyle(TrainStartButtonStyle(height: 60, text: 24))
+                    .modifier(WaitingButton(isBusy: button.isBusy))
                     .accessibilityIdentifier("train.start")
                     .padding(EdgeInsets(top: 20, leading: margin, bottom: 8, trailing: margin))
                     .background {
@@ -599,13 +608,12 @@ struct RoutineHost: ViewModifier {
     let store: LiveWorkoutStore
     let place: TrainPlace
     let forecast: XPForecastPhoneStore
+    let plan: PlanPlace
     let isPhone: Bool
-    /// The week is being planned, on iPad.
-    let isPlanOpen: Bool
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: isPlanOpen) { _, isOpen in
+            .onChange(of: plan.isOpen) { _, isOpen in
                 if !isOpen, !isPhone, place.isPageOpenInPlan { place.closeRoutine(store, forecast) }
             }
             .overlay {
@@ -630,11 +638,11 @@ struct RoutineHost: ViewModifier {
     private var page: some View {
         let close = { place.closeRoutine(store, forecast) }
         if let past = place.pastPage {
-            PastWorkoutPage(store: store, page: past, button: place.button(store, forecast).title, margin: 16,
-                            press: { place.pressPast($0, store, forecast) }, close: close)
+            PastWorkoutPage(store: store, page: past, button: place.button(store, forecast, plan), margin: 16,
+                            press: { place.pressPast($0, store, forecast, plan) }, close: close)
         } else if let page = store.routines.page {
             RoutinePage(store: store.routines, own: store.exerciseList, place: place, page: page, shelf: RoutineShelf(store.home, page.document),
-                        exercises: store.exerciseList.exercises, showsName: true, margin: 16, button: place.button(store, forecast), close: close)
+                        exercises: store.exerciseList.exercises, showsName: true, margin: 16, button: place.button(store, forecast, plan), close: close)
         } else {
             // Never read here, and no signal yet.
             VStack(spacing: 20) {
@@ -695,26 +703,54 @@ extension TrainPlace {
         }
     }
 
-    /// What the page's button says and does.
-    func button(_ store: LiveWorkoutStore, _ forecast: XPForecastPhoneStore?) -> RoutineButton {
-        guard let planningDay, let forecast else {
+    /// What the page's button says and does: START, or for a day of the week that is planned.
+    func button(_ store: LiveWorkoutStore, _ forecast: XPForecastPhoneStore? = nil, _ plan: PlanPlace? = nil) -> RoutineButton {
+        guard let planningDay, let forecast, let plan else {
             return RoutineButton(title: WorkoutLogCopy.start) { self.startRoutine(store) }
         }
-        return RoutineButton(title: ChooserCopy.add(to: planningDay, in: forecast.calendar)) {
-            // It is ticked in the list, where the day is pressed for all of them.
-            if let id = store.routines.page?.document.id { forecast.pickedRoutineIDs.insert(id) }
-            self.closeRoutine(store, forecast)
+        // What is ticked in the list goes too, and it says how many that makes.
+        var going = othersTicked(forecast)
+        if let opened = row(store) { going.insert(opened) }
+        return RoutineButton(title: ChooserCopy.add(going.count, to: planningDay, in: forecast.calendar), isBusy: isAddingToWeek || forecast.isSaving) {
+            Task { await self.addToWeek(store, forecast, plan) }
         }
     }
 
-    func pressPast(_ payload: TrainStartPayload, _ store: LiveWorkoutStore, _ forecast: XPForecastPhoneStore?) {
-        if planningDay != nil, let forecast {
-            if case .pastSession(let id)? = pastPage?.start { forecast.pickedPastSessionIDs.insert(id) }
-        } else {
-            guard (try? store.start(payload)) != nil else { return }
+    func pressPast(_ payload: TrainStartPayload, _ store: LiveWorkoutStore, _ forecast: XPForecastPhoneStore? = nil, _ plan: PlanPlace? = nil) {
+        if planningDay != nil, let forecast, let plan {
+            Task { await addToWeek(store, forecast, plan) }
+        } else if (try? store.start(payload)) != nil {
             isWorkoutOpen = true
+            closeRoutine(store)
         }
-        closeRoutine(store)
+    }
+
+    /// "Add to Monday": the page's own, as it is now, goes into the week with
+    /// whatever is ticked in the list, and the week is what it goes back to.
+    func addToWeek(_ store: LiveWorkoutStore, _ forecast: XPForecastPhoneStore, _ plan: PlanPlace) async {
+        guard let day = planningDay, let opened = row(store), !isAddingToWeek, !forecast.isSaving else { return }
+        isAddingToWeek = true
+        defer { isAddingToWeek = false }
+        await store.routines.settle()
+        // It may have been left, or be gone from the library, while its last change was on its way.
+        guard row(store) == opened, !forecast.isSaving else { return }
+        forecast.ticked = othersTicked(forecast)
+        await plan.add(opened, to: day, in: forecast)
+        if row(store) == opened { closeRoutine(store, forecast) }
+    }
+
+    /// The page that is open, by its row in the week's list.
+    private func row(_ store: LiveWorkoutStore) -> ChooserPick? {
+        if case .pastSession(let id)? = pastPage?.start { return .pastSession(id) }
+        return store.routines.page.map { .routine($0.document.id) }
+    }
+
+    /// What is ticked besides the page that is open, which may have been ticked
+    /// by the name it had before it was changed.
+    private func othersTicked(_ forecast: XPForecastPhoneStore) -> Set<ChooserPick> {
+        var ticked = forecast.ticked
+        if let openedRoutineID { ticked.remove(.routine(openedRoutineID)) }
+        return ticked
     }
 
     func closeRoutine(_ store: LiveWorkoutStore, _ forecast: XPForecastPhoneStore? = nil) {
