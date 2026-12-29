@@ -484,7 +484,7 @@ struct PhoneDiaryPageScreen: View {
             if let claimedText = tier.reward.claimedText {
                 Text(claimedText).font(.caption).foregroundStyle(ParchmentInk.secondaryText)
             } else if tier.reward.claimable {
-                DiaryClaimButton(seed: UInt64(abs(claimKey.hashValue)) % 5_000) {
+                DiaryClaimButton(seed: FNV1a64.hash(claimKey.utf8) % 5_000) {
                     Task { await diaries.claim(diary: page.id, tier: tier.id) }
                 }
                 .disabled(diaries.pendingClaimKeys.contains(claimKey))

@@ -92,12 +92,14 @@ public struct ShopStockEntry: Sendable, Equatable {
 }
 
 /// Whether an item was sold for Kinetics, bought with them, or repaired
-/// (`GearWear`). `rawValue` is what reaches SQLite, and
+/// (`GearWear`), or was won by a workout that has been deleted and was gone from
+/// the bag by then. `rawValue` is what reaches SQLite, and
 /// `ShopTransactionResponse.kind` for the shop's own two.
 public enum ShopTransactionKind: String, Codable, Sendable, Equatable {
     case sell
     case buy
     case repair
+    case workoutDeleted = "workout_deleted"
 }
 
 /// Why something the player holds cannot be sold (Decision 3).

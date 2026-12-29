@@ -2090,6 +2090,21 @@
       "session": "claude/wd-region-lifecycle — the road behind a checkpoint is archived, and a beaten boss is a checkpoint, behind the closed world"
     },
     {
+      "id": "wd-region-made-aside",
+      "area": "world",
+      "title": "The next region is made aside",
+      "status": "active",
+      "size": "S",
+      "summary": "A beaten boss is saved first. The next region is made outside any database write, giving way between seeds, and stored in a short write of its own, so nobody else's save waits for it. One that was not stored is made at the next look at the road or the next start.",
+      "session": "claude/wd-region-made-aside — the fight's end saved first, the next region made aside and stored once; behind the closed world",
+      "depends": [
+        "wd-region-tiers",
+        "wd-route-forks"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "wd-move-points-projection",
       "area": "world",
       "title": "Move Points as a projection",
@@ -3775,6 +3790,25 @@
       "session": "claude/pl-data-deletion-kinds — Deleting or putting right one kind of data: Ironroad's own runs, rides and rows never go with Apple Health's"
     },
     {
+      "id": "pl-delete-one-workout",
+      "area": "platform",
+      "title": "Delete one workout for good",
+      "status": "active",
+      "size": "M",
+      "summary": "Delete in the Log deletes, and first says exactly what is lost: XP, levels, loot, Kinetics, medals, a pet and achievements. Loot sold or used is charged at the shop's price. Wear is given back, and Energy stays spent. Settings counts the workouts that Delete used to hide, and deletes them only when asked. What earlier deletions left stays.",
+      "depends": [
+        "pl-data-deletion"
+      ],
+      "evidence": [
+        "docs/product/2026-12-29-deleting-one-workout.md",
+        "Sources/IronroadPersistence/SQLiteWorkoutDeletion.swift",
+        "Tests/IronroadPersistenceTests/WorkoutDeletionTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "The first friend does not wait for it. A request for one workout by letter has to be met within a month, so it is built before a friend is a month in.",
+      "session": "claude/pl-delete-one-workout — Building it: the server deletes one workout and says first what is lost, and the Log and Settings ask"
+    },
+    {
       "id": "pl-auth",
       "area": "platform",
       "title": "Authentication and registration",
@@ -4647,6 +4681,7 @@
         "wd-composer",
         "wd-route-map",
         "wd-route-forks",
+        "wd-region-made-aside",
         "wd-shortcuts",
         "wd-props-2d",
         "wd-audio",
@@ -5823,6 +5858,20 @@
         "CLAUDE.md"
       ],
       "updated": "2026-12-28"
+    },
+    {
+      "id": "qa-steady-tests",
+      "area": "quality",
+      "title": "Tests and orders that chance or the clock decided are settled",
+      "status": "active",
+      "size": "M",
+      "summary": "A release try costs half an hour, so no test may fail by chance. Plans, finds, results and notices now come in an order a player would expect, and tests fix their own dice and clocks.",
+      "session": "claude/qa-steady-tests — Written and handed in for batch 5; nothing has run yet",
+      "depends": [
+        "qa-swift-suite"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
     },
     {
       "id": "qa-economy-balance",
@@ -11558,22 +11607,6 @@
       "updated": "2026-12-27"
     },
     {
-      "id": "pl-release-notes-next",
-      "area": "platform",
-      "title": "The next two releases, ready on paper",
-      "status": "branch",
-      "size": "S",
-      "summary": "One page for each of the two releases after the sign-in release: what changes on the server, every database step and what it does to the player's rows, the switches, the order of server and app, the checks on a copy with the answers expected, what to try, the What's new lines, and the command that moves the cards.",
-      "depends": [
-        "pl-train-tonight"
-      ],
-      "evidence": [
-        "docs/operations/2026-12-29-night-1-note.md"
-      ],
-      "updated": "2026-12-29",
-      "branch": "claude/pl-release-notes-next"
-    },
-    {
       "id": "release-speed",
       "area": "platform",
       "title": "Faster TestFlight releases",
@@ -13479,21 +13512,6 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
-    },
-    {
-      "id": "qa-train-gym-page",
-      "area": "quality",
-      "title": "The page for the gym, ten things to try",
-      "status": "done",
-      "size": "S",
-      "summary": "One page for Ollie's iPhone at the gym: ten things to try in the order of a visit, the gym machines, the Watch and the map first, each marked worked or did not.",
-      "depends": [
-        "sh-train-map"
-      ],
-      "evidence": [
-        "docs/operations/train-gym-visit.html"
-      ],
-      "updated": "2026-12-29"
     },
     {
       "id": "qa-train-routines",
@@ -16377,6 +16395,37 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "pl-release-notes-next",
+      "area": "platform",
+      "title": "The next two releases, ready on paper",
+      "status": "branch",
+      "size": "S",
+      "summary": "One page for each of the two releases after the sign-in release: what changes on the server, every database step and what it does to the player's rows, the switches, the order of server and app, the checks on a copy with the answers expected, what to try, the What's new lines, and the command that moves the cards.",
+      "depends": [
+        "pl-train-tonight"
+      ],
+      "evidence": [
+        "docs/operations/2026-12-29-night-1-note.md"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-release-notes-next"
+    },
+    {
+      "id": "qa-train-gym-page",
+      "area": "quality",
+      "title": "The page for the gym, ten things to try",
+      "status": "done",
+      "size": "S",
+      "summary": "One page for Ollie's iPhone at the gym: ten things to try in the order of a visit, the gym machines, the Watch and the map first, each marked worked or did not.",
+      "depends": [
+        "sh-train-map"
+      ],
+      "evidence": [
+        "docs/operations/train-gym-visit.html"
+      ],
+      "updated": "2026-12-29"
     }
   ],
   "branches": [

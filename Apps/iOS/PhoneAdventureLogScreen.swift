@@ -165,6 +165,7 @@ struct PhoneAdventureLogScreen: View {
         .id(settings.configurationVersion)
         .preferredColorScheme(.dark)
         .modifier(LogUpkeep(place: place, viewModel: viewModel, isActive: isActive, showDrop: showDrop))
+        .modifier(WorkoutDeletionQuestion(store: place.deletion(settings: settings), deleted: wasDeleted))
         .onAppear {
             guard managesLifecycle else { return }
             isMounted = true
@@ -322,20 +323,23 @@ struct PhoneAdventureLogScreen: View {
                     border: IronroadStyle.phoneBronze.opacity(0.82),
                     seed: PhoneLogSeed.value(for: workout.id, base: 3_100)
                 )
-                .disabled(viewModel.removingIDs.contains(workout.id))
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    Button(role: .destructive) {
-                        Task {
-                            guard await viewModel.removeWorkout(id: workout.id) else { return }
-                            outcomeInbox?.workoutWasDeleted(workout.id)
-                            await removalDidComplete()
-                        }
-                    } label: { Label("Delete", systemImage: "trash") }
+                    // Without the destructive role, which takes the row away
+                    // before the question is answered.
+                    Button { ask(toDelete: workout.id) } label: { Label("Delete", systemImage: "trash") }
                     .tint(.red)
                     .accessibilityIdentifier("phone.workout.delete.\(workout.id)")
                 }
             }
         }
+    }
+
+    private func ask(toDelete id: String) { Task { await place.deletion(settings: settings).ask(.one(id: id)) } }
+
+    private func wasDeleted(_ id: String) {
+        viewModel.workoutWasDeleted(id: id)
+        outcomeInbox?.workoutWasDeleted(id)
+        Task { await removalDidComplete() }
     }
 
     /// Shows a drop inside the panel: sealed until the player taps it, or
@@ -397,11 +401,6 @@ struct LogUpkeep: ViewModifier {
                 place.openWords(workouts: viewModel.workouts)
             }
             #endif
-            .alert("Workout not removed", isPresented: Binding(
-                get: { viewModel.removalErrorMessage != nil },
-                set: { if !$0 { viewModel.removalErrorMessage = nil } })) {
-                    Button("OK", role: .cancel) { viewModel.removalErrorMessage = nil }
-                } message: { Text(viewModel.removalErrorMessage ?? "") }
     }
 }
 
@@ -2636,7 +2635,6 @@ struct PhoneWorkoutDropDemoScreen: View {
         model = PhoneAdventureLogViewModel(
             settings: settings, cache: cache,
             request: { _, _ in workouts },
-            removeRequest: { _, _, _, _ in },
             dropsRequest: { _, _ in listing },
             openDropRequest: { _, _, _, workoutID in
                 try await Task.sleep(for: Self.answerDelay)

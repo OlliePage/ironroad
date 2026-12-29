@@ -3,8 +3,8 @@ import GRDB
 import IronroadCore
 
 /// What an account trained in the ninety days up to `now`, as the generator
-/// reads it. Read it in the transaction that opens a region and store it there:
-/// a workout that arrives later must not change a region already begun (§8.3).
+/// reads it. Read it once, as the region is begun, and store it with that region:
+/// a workout that arrives later must not change one already begun (§8.3).
 ///
 /// Only training counts. A lamp's XP goes to a skill the player picked, and
 /// says nothing of what they did. The Energy multiplier is the one every total

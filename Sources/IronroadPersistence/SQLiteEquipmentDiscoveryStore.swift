@@ -135,6 +135,10 @@ public struct SQLiteEquipmentDiscoveryStore: EquipmentDiscoveryStore {
 
     public func list(workoutID: String?, unseenOnly: Bool, limit: Int, for user: UserID) async throws -> EquipmentDiscoveryPage {
         guard (1...100).contains(limit) else { throw SQLiteEquipmentDiscoveryError.invalidLimit }
+        // Every find of a workout is finished at one moment, so the rarest comes
+        // first. The id is random and says nothing to a player.
+        let rank = EquipmentPilotCatalog.rarestFirst.enumerated()
+            .map { "WHEN '\($0.element.itemID.rawValue)' THEN \($0.offset)" }.joined(separator: " ")
         return try await database.writer.read { db in
             // Review finding 5 (PR #187, 28 Sep 2026): the same relaxation
             // as `readEquipmentDiscovery` — a Hevy-held activity's own id
@@ -147,7 +151,8 @@ public struct SQLiteEquipmentDiscoveryStore: EquipmentDiscoveryStore {
                 WHERE discovery.user_id = ? AND (? IS NULL OR discovery.workout_id = ?)
                     AND (? = 0 OR discovery.seen_at IS NULL)
                     AND (event.user_id IS NOT NULL OR substr(discovery.workout_id, 1, 9) = 'activity-')
-                ORDER BY discovery.finalized_at DESC, discovery.id DESC LIMIT ?
+                ORDER BY discovery.finalized_at DESC, discovery.acquired_at DESC,
+                    CASE discovery.item_id \(rank) ELSE \(EquipmentPilotCatalog.all.count) END, discovery.id LIMIT ?
                 """, arguments: [user.rawValue, workoutID, workoutID, unseenOnly ? 1 : 0, limit])
             return EquipmentDiscoveryPage(items: try ids.compactMap { try readEquipmentDiscovery(id: $0, in: db, for: user) })
         }

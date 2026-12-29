@@ -28,7 +28,7 @@ struct ShellChrome: Equatable {
         case .hitpoints: hitPoints.map(CountFormat.whole) ?? "—"
         case .powerLevel: CountFormat.whole(powerLevel)
         case .energy: energyBalance.map { ($0 < 0 ? "-" : "") + CountFormat.whole($0) } ?? "—"
-        case .kinetics: kinetics.map(CountFormat.whole) ?? "—"
+        case .kinetics: kinetics.map { ($0 < 0 ? "-" : "") + CountFormat.whole($0) } ?? "—"
         }
     }
 

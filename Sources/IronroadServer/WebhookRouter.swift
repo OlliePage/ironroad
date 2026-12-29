@@ -2054,6 +2054,18 @@ public enum WebhookRouter {
             try await fights?.loseFightLeftOpen(at: now(), for: user)
         }
 
+        // A beaten boss closes the road, and the next one is made after the win
+        // is saved. Every route that reads or changes something on the road
+        // calls this, so nobody acts on the old one meanwhile. One that cannot
+        // be made is no reason to refuse them the rest.
+        @Sendable func openNextRegion(_ user: UserID) async {
+            do {
+                try await journey?.openNextRegion(for: user)
+            } catch {
+                logger.error("Could not open the next region", metadata: ["error": .string(String(describing: error))])
+            }
+        }
+
         // Decision 19: hit points read the same seven-day body-mass average
         // XP does (decision 35), configured mass included. Nil only when this
         // server has no body-mass store, which the rules read as 80 kg.
@@ -2165,6 +2177,7 @@ public enum WebhookRouter {
                 )
                 let user = caller.user
                 try await loseFightLeftOpen(user)
+                await openNextRegion(user)
                 switch try await fights.open(
                     speciesID: SpeciesID(rawValue: open.speciesID), onLeg: open.leg,
                     levelsBySkill: try await levels(for: user),
@@ -2597,6 +2610,7 @@ public enum WebhookRouter {
             guard let bag else { return bagUnavailable() }
             do {
                 try await loseFightLeftOpen(caller.user)
+                await openNextRegion(caller.user)
                 return try apiJSONResponse(.ok, try await bag.pile(at: now(), for: caller.user))
             } catch {
                 logger.error("Could not read the pile", metadata: ["error": .string(String(describing: error))])
@@ -2608,6 +2622,7 @@ public enum WebhookRouter {
             guard let bag else { return bagUnavailable() }
             do {
                 try await loseFightLeftOpen(caller.user)
+                await openNextRegion(caller.user)
                 return try apiJSONResponse(.ok, try await bag.recoverPile(at: now(), for: caller.user))
             } catch {
                 logger.error("Could not recover the pile", metadata: ["error": .string(String(describing: error))])
@@ -2731,6 +2746,7 @@ public enum WebhookRouter {
             guard let journey else { return journeyUnavailable() }
             do {
                 try await loseFightLeftOpen(caller.user)
+                await openNextRegion(caller.user)
                 return try apiJSONResponse(
                     .ok, try await journey.state(for: caller.user)
                 )
@@ -2743,6 +2759,7 @@ public enum WebhookRouter {
         players.get("/journey/region", .read) { _, _, caller -> Response in
             guard let journey else { return journeyUnavailable() }
             do {
+                await openNextRegion(caller.user)
                 return Response(
                     status: .ok, headers: [.contentType: "application/json"],
                     body: .init(byteBuffer: ByteBuffer(string: try await journey.regionDocument(for: caller.user)))
@@ -2763,6 +2780,7 @@ public enum WebhookRouter {
                 )
                 let user = caller.user
                 try await loseFightLeftOpen(user)
+                await openNextRegion(user)
                 switch try await journey.spend(
                     regionID: spend.regionID, fromLeg: spend.fromLeg, toLeg: spend.toLeg,
                     by: spend.shortcuts ?? [], through: spend.ways ?? [], ordinal: spend.ordinal, at: now(), for: user

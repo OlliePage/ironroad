@@ -31,6 +31,27 @@ struct SQLiteGameEventStoreTests {
         #expect(try await store.outcome(eventID: "evt_10101010101010101010101010101010", for: .owner) != nil)
     }
 
+    /// A server that was down finishes several at once when it is back.
+    @Test("Of two results finished at one moment, the page takes the workout done first, and lists them as the apps ask")
+    func finishedTogether() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let morning = "evt_20202020202020202020202020202020", evening = "evt_10101010101010101010101010101010"
+        for (workoutID, eventID, ended) in [("morning", morning, 10_600.0), ("evening", evening, 15_000)] {
+            try await NotificationPersistenceTestSupport.score(
+                database: database, workoutID: workoutID, eventID: eventID, occurredAt: Date(timeIntervalSince1970: ended))
+        }
+        for workoutID in ["evening", "morning"] {
+            _ = try await NotificationPersistenceTestSupport.finalize(
+                database: database, workoutID: workoutID, finalizedAt: Date(timeIntervalSince1970: 40_000))
+        }
+        let store = SQLiteGameEventStore(database: database)
+        #expect(try await store.unseen(limit: 1, for: .owner).outcomes.map(\.id) == [morning])
+        // An app that is out refuses a page in any other order than this, and sorts it itself.
+        let both = try await store.unseen(limit: 2, for: .owner)
+        #expect(both.outcomes.map(\.id) == [evening, morning])
+        #expect(both.items.sorted { $0.finishedBefore($1) }.map(\.id) == [morning, evening])
+    }
+
     @Test("Unseen events are terminal-only, oldest-finalisation-first, and bounded")
     func terminalUnseenPaginationAndLookup() async throws {
         let database = try IronroadDatabase.inMemory()

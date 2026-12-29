@@ -900,8 +900,9 @@ extension PhoneOutcomePresentationTests {
     }
 
     private func waitForXPRoot(_ inbox: PhoneOutcomeInbox, eventID: String?) async throws {
-        let deadline = Date().addingTimeInterval(4)
-        while inbox.banner?.id != eventID && Date() < deadline {
+        // Four seconds of looks for a message that stays for two. By looks, not by the clock: a busy Mac
+        // takes longer over each, and one that stays too long still runs out of them.
+        for _ in 0..<160 where inbox.banner?.id != eventID {
             try await Task.sleep(for: .milliseconds(25))
         }
         XCTAssertEqual(inbox.banner?.id, eventID)

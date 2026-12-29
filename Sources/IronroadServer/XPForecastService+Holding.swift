@@ -18,7 +18,7 @@ extension XPForecastService {
         guard let plannedAt, plannedAt >= asOf else { return HoldingWorkoutsPayload(workouts: found.map(\.workout)) }
         let calendar = XPForecastCalendar(timeZone: try Self.zone(timeZone))
         let upcoming = try await stillAhead(at: asOf, calendar: calendar, for: user)
-            .sorted { $0.doneAt < $1.doneAt }
+            .sorted { $0.doneAt == $1.doneAt ? XPForecastPlanRecord.inOrder($0.plan, $1.plan) : $0.doneAt < $1.doneAt }
         let context = try await planningContext(asOf: asOf, energy: energy, for: user)
         let planTemplates = try await templatesFor(upcoming.map(\.plan.snapshot), for: user)
         let saved = plannedSessions(upcoming, templates: planTemplates, context: context)
@@ -116,7 +116,7 @@ extension XPForecastService {
 
     private func skillShares(of evidence: ActivityEvidence) -> [Skill: Double] {
         let shares = (try? ActivityScoring.score(evidence, version: scoringVersion).skillShares) ?? [:]
-        let whole = shares.values.reduce(0, +)
+        let whole = shares.total
         return whole > 0 ? shares.mapValues { $0 / whole } : [:]
     }
 }

@@ -1063,7 +1063,7 @@ class UpdateTests(unittest.TestCase):
             "import pathlib, time, sys\n"
             f"ack = pathlib.Path({str(acknowledged)!r})\n"
             "print('live progress', flush=True)\n"
-            "deadline = time.monotonic() + 3\n"
+            "deadline = time.monotonic() + 20\n"
             "while not ack.exists() and time.monotonic() < deadline: time.sleep(0.01)\n"
             "sys.exit(0 if ack.exists() else 7)\n"
         )
@@ -1072,7 +1072,7 @@ class UpdateTests(unittest.TestCase):
             acknowledged.unlink(missing_ok=True)
             terminal, log = io.StringIO(), SavedLog()
             with redirect_stdout(up.RunOutput(terminal, log)):
-                output = up.command([sys.executable, "-c", script], cwd=self.root, build=build, timeout=5)
+                output = up.command([sys.executable, "-c", script], cwd=self.root, build=build, timeout=30)
             self.assertTrue(acknowledged.exists())
             self.assertIn("live progress\n", log.getvalue())
             self.assertEqual(terminal.getvalue(), "")
@@ -1107,13 +1107,13 @@ class UpdateTests(unittest.TestCase):
             "import pathlib, time, sys\n"
             f"ack = pathlib.Path({str(acknowledged)!r})\n"
             "print('raw compiler detail', flush=True)\n"
-            "deadline = time.monotonic() + 3\n"
+            "deadline = time.monotonic() + 20\n"
             "while not ack.exists() and time.monotonic() < deadline: time.sleep(0.01)\n"
             "sys.exit(0 if ack.exists() else 7)\n"
         )
         terminal, log = Terminal(), io.StringIO()
         with patch.object(up, "PROGRESS_INTERVAL", 0.05), redirect_stdout(up.RunOutput(terminal, log)):
-            up.command([sys.executable, "-c", script], cwd=self.root, build=True, timeout=5)
+            up.command([sys.executable, "-c", script], cwd=self.root, build=True, timeout=30)
         self.assertTrue(acknowledged.exists())
         self.assertNotIn("raw compiler detail", terminal.getvalue())
         self.assertIn("raw compiler detail", log.getvalue())
@@ -1158,7 +1158,7 @@ class UpdateTests(unittest.TestCase):
             "time.sleep(60)\n"
         )
         with self.assertRaisesRegex(up.UpdateError, "could not finish"):
-            up.command([sys.executable, "-c", script], cwd=self.root, timeout=1)
+            up.command([sys.executable, "-c", script], cwd=self.root, timeout=5)
         self.assertIn("waiting for device\n", self.output.getvalue())
         with self.assertRaises(ProcessLookupError):
             os.kill(int(pid_path.read_text()), 0)

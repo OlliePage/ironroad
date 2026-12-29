@@ -51,6 +51,21 @@ struct WaitingDrinkForecastTests {
         try XPForecast.forecast(state: try state(drink, lastSessionEnded: lastSessionEnded), sessions: sessions, horizon: horizon)
     }
 
+    @Test("Of two planned for one moment, the one made first uses it, whatever their ids")
+    func theOneMadeFirstUsesIt() throws {
+        for (first, second) in [("a", "b"), ("b", "a")] {
+            let sessions = [(second, -1.0), (first, -2)].map { id, made in
+                XPForecast.PlannedSession(
+                    id: id, title: "Push", plannedAt: day(1), scoringVersion: current.id, exercises: [bench], bodyMassKilograms: 80,
+                    energyMultiplier: 1, coverage: .init(exerciseCount: 1, estimatedExerciseCount: 1, notEstimated: []),
+                    turn: .init(dueAt: day(1), madeAt: day(made)))
+            }
+            let boosted = try forecast(shake, sessions, horizon: day(2)).sessions
+            #expect(boosted.map(\.id) == [first, second])
+            #expect(boosted.map(\.drinkMultiplier) == [1.1, 1])
+        }
+    }
+
     @Test("The first planned session with lifting in it is worth a tenth more lifting XP, and nothing else is")
     func theFirstLiftingSessionUsesIt() throws {
         let sessions = [plan(3), plan(1, lifting: false), plan(2)]

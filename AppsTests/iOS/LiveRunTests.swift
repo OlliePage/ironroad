@@ -501,6 +501,8 @@ struct LiveRunTests {
         #expect(await run.start(kind, target: .none))
         let next = try #require(run.body?.runID)
         recorder.hangsAtStart = false
+        let limit = ContinuousClock.now + .seconds(10)
+        while run.health != .running, ContinuousClock.now < limit { try await Task.sleep(for: .milliseconds(5)) }
         try await Task.sleep(for: .milliseconds(100))
         #expect(run.body?.runID == next && run.health == .running && recorder.asked == ["start", "discard", "start"])
         device.now += 60

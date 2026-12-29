@@ -93,6 +93,8 @@ public enum PlayerDataRefusal: String, Error, Sendable, CaseIterable {
     case hevyIsOn = "hevy_is_on"
     /// Something arrived, or changed, since the player was asked.
     case changedSinceAsked = "changed_since_asked"
+    /// Loot would leave the bag in the middle of a fight that counts on it.
+    case fightIsOpen = "fight_is_open"
 }
 
 /// `GET /weigh-ins`: every weigh-in kept, the newest first.

@@ -19,7 +19,7 @@ struct SQLiteJourneyRegionsTests {
     private struct World {
         let database: IronroadDatabase
         let fights: SQLiteFightStore
-        let journey: SQLiteJourneyStore
+        var journey: SQLiteJourneyStore
 
         /// With `outfits` gear falls too, and every roll for it wins.
         init(_ database: IronroadDatabase, tiers: Bool, outfits: OutfitLadder? = nil, opensOnlyWhatWasMet: Bool = false) {
@@ -102,7 +102,7 @@ struct SQLiteJourneyRegionsTests {
         let expected = try await plain.journey.state(for: .owner)
         #expect(expected.regionID == "lowlands" && expected.bossDefeated == true && expected.archive == nil)
         #expect(try await back.journey.state(for: .owner) == expected)
-        #expect(try await back.journey.openEarnedRegions(at: Self.minute(9)).opened == 0)
+        #expect(try await back.journey.openEarnedRegions().opened == 0)
     }
 
     @Test("Start-up opens what a win from before the switch has earned, once")
@@ -114,8 +114,8 @@ struct SQLiteJourneyRegionsTests {
 
         let world = World(database, tiers: true)
         #expect(try await world.journey.state(for: .owner).regionID == "lowlands")
-        #expect(try await world.journey.openEarnedRegions(at: Self.minute(9)).opened == 1)
-        #expect(try await world.journey.openEarnedRegions(at: Self.minute(10)).opened == 0)
+        #expect(try await world.journey.openEarnedRegions().opened == 1)
+        #expect(try await world.journey.openEarnedRegions().opened == 0)
         #expect(try await world.journey.state(for: .owner).region?.index == 1)
     }
 
@@ -367,6 +367,128 @@ struct SQLiteJourneyRegionsTests {
         #expect(Array(row.document.utf8) == again.document.canonicalBytes)
     }
 
+    // MARK: Made aside (`wd-region-made-aside`)
+
+    @Test("The win is saved by itself, others can save while the region is made, and the region goes in by itself")
+    func theOrderOfTheWrites() async throws {
+        let friend = try UserID("friend")
+        var world = World(try await fundedDatabase(for: [.owner, friend]), tiers: true)
+        let commits = Commits(), database = world.database, others = world.journey
+        world.journey.regions.make = { index, user, levels in
+            let ending = try await database.writer.read { db in
+                try String.fetchOne(db, sql: "SELECT outcome FROM fight WHERE user_id = 'owner'")
+            }
+            #expect(ending == "won")
+            let walked = try await others.spend(
+                regionID: "lowlands", toLeg: 1, ordinal: 1, at: Self.minute(3), for: friend)
+            guard case .spent = walked else { throw UnexpectedAnswer(answer: "\(walked)") }
+            return try await WorldRegionOpening.regionInTurns(index: index, for: user, levels: levels)
+        }
+        let ticket = try await opened(world, "anvil", at: 1)
+        let winning = try SQLiteBeatenBossTests.play(ticket, to: .won)
+        database.writer.add(transactionObserver: commits, extent: .databaseLifetime)
+        _ = try await submit(world, winning, at: 2)
+
+        let tables = commits.tables
+        #expect(tables.last == ["journey_region"])
+        #expect(tables.count { $0.contains("journey_region") } == 1)
+        let won = try #require(tables.firstIndex { $0.contains("fight") })
+        let walked = try #require(tables.firstIndex { $0.contains("journey_spend") })
+        #expect(won < walked && walked < tables.count - 1)
+        #expect(try await world.journey.state(for: .owner).region?.index == 1)
+    }
+
+    @Test("A server that stops before the region is stored loses nothing: the next start makes it, or the next look, and the same one",
+          arguments: [true, false])
+    func stoppedInBetween(byTheStart: Bool) async throws {
+        let straight = World(try await fundedDatabase(), tiers: true)
+        try await fight(straight, to: .won, at: 1)
+
+        let world = World(try await fundedDatabase(), tiers: true)
+        _ = try await walk(world, to: 11, in: "lowlands", ordinal: 1, at: 0)
+        try await fight(world, to: .won, at: 1, looking: false)
+        let between = try await world.journey.state(for: .owner)
+        #expect(between.regionID == "lowlands" && between.region == nil && between.bossDefeated == true)
+
+        // Training from after the win is not in it.
+        try await world.database.writer.write { db in
+            try db.execute(sql: "INSERT INTO xp_award (user_id, workout_id, kind, occurred_at) VALUES ('owner', 'later', 'earned', ?)",
+                           arguments: [Self.minute(60).timeIntervalSince1970])
+            try db.execute(sql: """
+                INSERT INTO xp_event (user_id, workout_id, skill, xp, kind, occurred_at) VALUES ('owner', 'later', 'back', 90000, 'earned', ?)
+                """, arguments: [Self.minute(60).timeIntervalSince1970])
+        }
+        if byTheStart {
+            #expect(try await world.journey.openEarnedRegions().opened == 1)
+        } else {
+            try await world.journey.openNextRegion(for: .owner)
+        }
+        let made = try await rows(world), atOnce = try await rows(straight)
+        #expect(made.count == 1 && made.map(\.hash) == atOnce.map(\.hash))
+    }
+
+    @Test("Two that ask at once end with one region, the same one")
+    func twoAtOnce() async throws {
+        let world = World(try await fundedDatabase(), tiers: true), other = World(world.database, tiers: true)
+        try await fight(world, to: .won, at: 1, looking: false)
+        async let one: Void = world.journey.openNextRegion(for: .owner)
+        async let two: Void = other.journey.openNextRegion(for: .owner)
+        async let start = other.journey.openEarnedRegions()
+        _ = try await (one, two, start)
+        #expect(try await rows(world).count == 1)
+        let (mine, others) = (try await world.journey.state(for: .owner), try await other.journey.state(for: .owner))
+        #expect(mine.region?.index == 1 && mine == others)
+    }
+
+    @Test("A region is stored once, whoever else has made it too")
+    func storedOnce() async throws {
+        let world = World(try await fundedDatabase(), tiers: true), regions = world.journey.regions
+        try await fight(world, to: .won, at: 1, looking: false)
+        let found = try await world.database.writer.read { db in try regions.owed(db, to: .owner) }
+        let owed = try #require(found)
+        let made = try await regions.make(owed.index, .owner, owed.levels)
+        for isFirst in [true, false] {
+            let stored = try await world.database.writer.write { db in try regions.store(made, for: owed, in: db, of: .owner) }
+            #expect(stored == isFirst)
+        }
+        #expect(try await rows(world).map(\.hash) == [made.canonicalSHA256])
+    }
+
+    @Test("A phone that gives up waiting does not stop the making")
+    func thePhoneHangsUp() async throws {
+        var world = World(try await fundedDatabase(), tiers: true)
+        try await fight(world, to: .won, at: 1, looking: false)
+        let (making, begun) = AsyncStream<Void>.makeStream(), (hungUp, hangUp) = AsyncStream<Void>.makeStream()
+        world.journey.regions.make = { index, user, levels in
+            begun.yield()
+            for await _ in hungUp { break }
+            return try await WorldRegionOpening.regionInTurns(index: index, for: user, levels: levels)
+        }
+        let journey = world.journey
+        let phone = Task { try await journey.openNextRegion(for: .owner) }
+        for await _ in making { break }
+        phone.cancel()
+        hangUp.yield()
+        _ = await phone.result
+        #expect(try await rows(world).count == 1)
+    }
+
+    @Test("When no seed gives a road the win is kept, and the seeds are not all tried again at every look")
+    func noRoadToBeHad() async throws {
+        var world = World(try await fundedDatabase(), tiers: true)
+        let tries = Tries()
+        world.journey.regions.make = { _, _, _ in
+            await tries.add()
+            throw UnexpectedAnswer(answer: "no road")
+        }
+        try await fight(world, to: .won, at: 1)
+        for _ in 0..<2 { try await world.journey.openNextRegion(for: .owner) }
+        #expect(await tries.count == 1)
+        #expect(try await world.journey.openEarnedRegions().failed == 1)
+        #expect(try await rows(world).isEmpty)
+        #expect(try await world.journey.state(for: .owner).bossDefeated == true)
+    }
+
     // MARK: Forks (`wd-route-forks`)
 
     @Test("A walk into a fork that does not say which way, or says one that is not there, is refused and costs nothing",
@@ -558,6 +680,31 @@ struct SQLiteJourneyRegionsTests {
         }
     }
 
+    /// The tables each saved transaction changed, in order. The database calls
+    /// it on its own queue.
+    private final class Commits: TransactionObserver, @unchecked Sendable {
+        private let lock = NSLock()
+        private var saved: [Set<String>] = []
+        private var changing: Set<String> = []
+
+        var tables: [Set<String>] { lock.withLock { saved } }
+
+        func observes(eventsOfKind eventKind: DatabaseEventKind) -> Bool { true }
+        func databaseDidChange(with event: DatabaseEvent) { _ = lock.withLock { changing.insert(event.tableName) } }
+        func databaseDidCommit(_ db: Database) {
+            lock.withLock {
+                if !changing.isEmpty { saved.append(changing) }
+                changing = []
+            }
+        }
+        func databaseDidRollback(_ db: Database) { lock.withLock { changing = [] } }
+    }
+
+    private actor Tries {
+        private(set) var count = 0
+        func add() { count += 1 }
+    }
+
     private struct Record: Sendable {
         let index: Int
         let version, seed, levels, params, document, hash: String
@@ -598,19 +745,25 @@ struct SQLiteJourneyRegionsTests {
         return ticket
     }
 
+    /// Ends a fight, and then asks for the road, as the app does while the
+    /// ending is up. `looking` false is a server that stops in between.
     private func submit(
-        _ world: World, _ fight: SQLiteBeatenBossTests.PlayedFight, at minute: Double, for user: UserID = .owner
+        _ world: World, _ fight: SQLiteBeatenBossTests.PlayedFight, at minute: Double, looking: Bool = true,
+        for user: UserID = .owner
     ) async throws -> FightSubmission {
-        try await world.fights.finish(
+        let answer = try await world.fights.finish(
             fightID: fight.fightID, plays: fight.plays, fingerprint: fight.fingerprint, at: Self.minute(minute), for: user)
+        if looking { try await world.journey.openNextRegion(for: user) }
+        return answer
     }
 
     private func fight(
         _ world: World, _ species: SpeciesID = "anvil", to ending: SQLiteFightStoreTests.Ending, at minute: Double,
-        for user: UserID = .owner
+        looking: Bool = true, for user: UserID = .owner
     ) async throws {
         let ticket = try await opened(world, species, level: ending == .knockedOut ? 1 : 99, at: minute, for: user)
-        let answer = try await submit(world, SQLiteBeatenBossTests.play(ticket, to: ending), at: minute + 1, for: user)
+        let answer = try await submit(
+            world, SQLiteBeatenBossTests.play(ticket, to: ending), at: minute + 1, looking: looking, for: user)
         guard case .accepted = answer else { throw UnexpectedAnswer(answer: "\(answer)") }
     }
 

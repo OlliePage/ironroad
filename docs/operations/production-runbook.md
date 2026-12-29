@@ -1894,8 +1894,8 @@ An older server image ignores the new table, so going back to one is safe.
 boss opens the next region (`wd-region-tiers`). Do not turn it on before the phone can
 draw a region other than the Lowlands: a player who has won could then not walk at all.
 
-- When it goes on, the server opens what earlier wins have earned as it starts, and the
-  log says how many.
+- When it goes on, the server opens what earlier wins have earned, one player after
+  another, while it is already answering. The log says how many once it is through.
 - To go back, set it to `"false"` and deploy the same image. Everybody is in the
   Lowlands again, where they left it. The regions already opened are kept, and come
   back with the switch. Move Points spent in them stay spent.
