@@ -445,6 +445,8 @@ struct RunPresentationTests {
         for planned in [nil, 2_000] as [Double?] {
             var body = run(kind.activity, isIndoor: kind.isIndoor, planned: planned, metres: measured, seconds: 1_200)
             body.finishPressedAt = at(1_200)
+            body.figures = TrainPlayerFigures(schemaVersion: 1, scoringVersion: 1, instant: Self.start, bodyMassKilograms: 80, energyMultiplier: 1,
+                                              trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: [])
             let worth = RunWorth(total: 9_000, bySkill: [.endurance: 9_000], next: nil)
             var page = RunFinish(.init(body: body, now: at(1_200), signal: .good, worth: worth))
             let isGymBike = kind.activity == .cycling && kind.isIndoor
