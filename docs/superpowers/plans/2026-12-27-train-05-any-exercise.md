@@ -67,7 +67,7 @@ Drawn on the canvas first, so that each joins `contract.json` under slice 5 with
 `design/concepts/train/11-any-exercise.png`, with its prompt file and a row in `design/concepts/train/README.md`:
 
 - iPhone (402 × 874): where "Add exercise" sits in a workout, under the last exercise; the swap list with the longest name in
-  `qa/fixtures/exercise-templates.json` and "Remove exercise"; an exercise that joined without signal; "Every workout counts" with
+  `tools/qa/fixtures/exercise-templates.json` and "Remove exercise"; an exercise that joined without signal; "Every workout counts" with
   Hevy off, and with the heart-rate fields under Apple Health.
 - iPhone: the weight panel for a lift with no bar (dumbbells), and for a weight the plates cannot make.
 - iPad, wide and tall: "Swap exercise" and "Add exercises" in the right pane with the exercise list still on the left; "Every
@@ -104,42 +104,42 @@ in `boards/`.
 ## Files
 
 New:
-- `Sources/IronroadCore/WorkoutSources.swift`: the switch's payload and the rule for dates.
-- `Sources/IronroadPersistence/SQLiteWorkoutSourceStore.swift`; `Sources/IronroadServer/WorkoutSourceRoutes.swift`.
-- `Sources/IronroadCore/Train/TrainExerciseList.swift`: the list's payload, its order and its search.
-- `Sources/IronroadPersistence/SQLiteTrainExerciseStore.swift`: the library with what each player last did.
-- `Apps/Shared/Train/TrainExerciseListStore.swift`: the phone's copy. `Apps/Shared/Orchestration/LoadedBarLayout.swift`: where
+- `game/sources/IronroadCore/WorkoutSources.swift`: the switch's payload and the rule for dates.
+- `game/sources/IronroadPersistence/SQLiteWorkoutSourceStore.swift`; `game/sources/IronroadServer/WorkoutSourceRoutes.swift`.
+- `game/sources/IronroadCore/Train/TrainExerciseList.swift`: the list's payload, its order and its search.
+- `game/sources/IronroadPersistence/SQLiteTrainExerciseStore.swift`: the library with what each player last did.
+- `app/sources/Shared/Train/TrainExerciseListStore.swift`: the phone's copy. `app/sources/Shared/Orchestration/LoadedBarLayout.swift`: where
   each plate goes.
-- `Apps/iOS/Train/ExerciseListScreen.swift`, `LoadedBar.swift`; `Apps/iOS/EveryWorkoutCountsPage.swift`;
-  `Apps/iOS/Pad/PadTrainExerciseList.swift`.
+- `app/sources/iOS/Train/ExerciseListScreen.swift`, `LoadedBar.swift`; `app/sources/iOS/EveryWorkoutCountsPage.swift`;
+  `app/sources/iOS/Pad/PadTrainExerciseList.swift`.
 - Tests: `WorkoutSourcesTests`, `TrainExerciseListTests` (Core); `SQLiteWorkoutSourceStoreTests`, `SQLiteTrainExerciseStoreTests`
   (Persistence); `WorkoutSourceRouteTests` (Server); `LoadedBarLayoutTests` (Orchestration);
-  `AppsTests/iOS/TrainAnyExerciseTests.swift`, `EveryWorkoutCountsTests.swift`.
+  `app/tests/iOS/TrainAnyExerciseTests.swift`, `EveryWorkoutCountsTests.swift`.
 
 Changed:
 - `Database.swift`, `AccountTableManifest.swift`, `Stores.swift`, `ServerStores.swift`, `SQLiteStoreSet.swift`,
   `ServerComposition.swift`, `WebhookRouter.swift`, `TrainService.swift`.
 - `ScoringWorkoutProcessor.swift`, `WorkoutReconciliation.swift`, `SQLiteReconciliationStore.swift`, `Monitoring.swift`,
   `SQLiteMonitoringStore.swift`, `LiftHistoryImportService.swift`, `SQLiteLiftRecordsStore.swift`.
-- `Sources/IronroadCore/Train/LiveWorkout.swift`; `Apps/Shared/Train/LiveWorkoutStore.swift`, `SkillsAPIClient+Train.swift`,
-  `LiveWorkoutFiles.swift`; `Apps/iOS/Train/LiveWorkoutScreen.swift`, `WeightPanel.swift`; `Apps/iOS/Pad/PadTrainWorkout.swift`,
+- `game/sources/IronroadCore/Train/LiveWorkout.swift`; `app/sources/Shared/Train/LiveWorkoutStore.swift`, `SkillsAPIClient+Train.swift`,
+  `LiveWorkoutFiles.swift`; `app/sources/iOS/Train/LiveWorkoutScreen.swift`, `WeightPanel.swift`; `app/sources/iOS/Pad/PadTrainWorkout.swift`,
   `TrainPlace.swift`; `WorkoutLogCopy.swift`.
 - `SettingsPages.swift`, `SettingsCopy.swift`, `SettingsScreen.swift`, `PadSettingsDetail.swift`.
 - `PlayerRouteAccessTests`, `WatchKeyRouteTests`, `MigrationLedgerTests`, `UnconfiguredWriteRouteTests`, `OperatorSummaryTests`,
   `LiftHistoryIsolationTests`, `PreviewMatchesServerTests`, `SettingsPagesTests`, `CardioAwardStoreTests`, both privacy pages in
-  `docs/product/` (`2026-12-22-privacy-audit.md`, `2026-12-22-privacy-policy.md`), `HANDOVER.md`, `Apps/Shared/releases.json`.
+  `docs/product/` (`2026-12-22-privacy-audit.md`, `2026-12-22-privacy-policy.md`), `HANDOVER.md`, `app/sources/Shared/releases.json`.
 
 ## Tasks
 
 Commands, with `N` set to the pull request's own node and `S=/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/$N`:
 
 ```
-PKG <Suite>  = ./scripts/test.sh --scratch-path "$S/swift" --filter <Suite>      # no match also exits 0: read the count
+PKG <Suite>  = ./tools/scripts/test.sh --scratch-path "$S/swift" --filter <Suite>      # no match also exits 0: read the count
 APP <Suite>  = the xcodebuild line of slice 1's plan with this N, -only-testing:IronroadTests/<Suite>
 UI <Test>    = the same with -only-testing:IronroadUITests/<Test>, on "$N iPhone" and "$N iPad"
 ```
 
-Run `scripts/regenerate-project.sh` after adding a file under `Apps/`.
+Run `tools/scripts/regenerate-project.sh` after adding a file under `app/sources/`.
 
 ### Task 1: Today's code, and the pictures
 
@@ -185,7 +185,7 @@ one place the webhook, the import and the retry all pass, and the end time is no
   Energy debit, one left-out row, ledger row `completed`); `backOn` (switched on at 20:00, the 18:30 one delivered again: still
   out; one that ended at 20:30 scores); `ourOwn` (an `ironroad-` workout scores while Hevy is off).
 - [ ] `PKG WorkoutSourcesTests` and the others; expected `cannot find 'HevySwitch' in scope`. Implement, add the migration's name
-  (v98, or the next free number) to `MigrationLedgerTests`, run the Linux migration check (`./scripts/linux-migration-gate.sh --work-dir "$S/linux"`). Commit.
+  (v98, or the next free number) to `MigrationLedgerTests`, run the Linux migration check (`./tools/scripts/linux-migration-gate.sh --work-dir "$S/linux"`). Commit.
 
 ### Task 3: What is already in the Log stays, and no alarm rings
 
@@ -282,13 +282,13 @@ public enum TrainExerciseOrder {
 - [ ] Failing tests: `same` over eight made-up listings gives the one order above, exactly, and an empty list for one with no main
   skill; "press incline" finds "Incline Press Machine"; a warm-up is never `last`; a title with a trailing space arrives trimmed;
   a second player does not see the owner's made-up exercises; a lift in counted history has a `last`, and a hold there has its
-  date and no seconds; the body for all of `qa/fixtures/exercise-templates.json` is under 200 KB; `lift` switched off is 503.
+  date and no seconds; the body for all of `tools/qa/fixtures/exercise-templates.json` is under 200 KB; `lift` switched off is 503.
   Raise both pinned counts by 1. Implement, run. Commit. Ship pull request 2.
 
 ### Task 6: Swapping and adding, in the live workout
 
-**Files:** `LiveWorkout.swift`, `Tests/IronroadCoreTests/LiveWorkoutChangeTests.swift` (new),
-`Tests/IronroadPersistenceTests/PreviewMatchesServerTests.swift`. **Consumes:** `TrainExerciseFigures`, `TrainExerciseListing`.
+**Files:** `LiveWorkout.swift`, `game/tests/IronroadCoreTests/LiveWorkoutChangeTests.swift` (new),
+`game/tests/IronroadPersistenceTests/PreviewMatchesServerTests.swift`. **Consumes:** `TrainExerciseFigures`, `TrainExerciseListing`.
 **Produces:**
 
 ```swift
@@ -326,7 +326,7 @@ public extension LiveWorkout {
 ### Task 7: Joining, with and without signal
 
 **Files:** `TrainExerciseListStore.swift`, `LiveWorkoutStore.swift`, `LiveWorkoutFiles.swift`, `SkillsAPIClient+Train.swift`,
-`AppsTests/iOS/TrainAnyExerciseTests.swift`. **Produces:** client `trainExercises() async throws -> TrainExerciseListPayload`;
+`app/tests/iOS/TrainAnyExerciseTests.swift`. **Produces:** client `trainExercises() async throws -> TrainExerciseListPayload`;
 `@MainActor @Observable final class TrainExerciseListStore { private(set) var exercises: [TrainExerciseListing]; func refresh()
 async }`; on the workout store `swap(block:for:)`, `add(_:)`, `remove(block:)` and `retryFigures() async`.
 
@@ -381,7 +381,7 @@ struct ExerciseListScreen: View {
 ### Task 9: The drawn bar
 
 **Files:** `LoadedBarLayout.swift`, `LoadedBar.swift`, `WeightPanel.swift`, `PadTrainWorkout.swift`, the `pl-*` art in
-`design/concepts/train/art/` cleaned into slice 3's `Apps/iOS/TrainAssets.xcassets` (`pl-25` is the 2.5 kg plate and `pl-125` the
+`design/concepts/train/art/` cleaned into slice 3's `app/sources/iOS/TrainAssets.xcassets` (`pl-25` is the 2.5 kg plate and `pl-125` the
 1.25). **Consumes:** slice 3's `LiftKit.of(templateID:title:mark:entryKind:)` and `PlateRule.load(_:)`, with its `eachSide`,
 heaviest first, `leftOver` of the whole weight, and `isLighterThanBar`. **Produces:**
 
@@ -410,7 +410,7 @@ struct LoadedBarLayout: Equatable {
 
 ### Task 10: The whole of it, on the practice server
 
-**Files:** `Tests/iOSUITests/IronroadTrainTests.swift`, run by slice 0's `tools/qa/check_train.py`.
+**Files:** `app/tests/iOSUITests/IronroadTrainTests.swift`, run by slice 0's `tools/qa/check_train.py`.
 
 - [ ] `testSwapAddAndSave`: start a routine, log one set, swap, log a set, add two exercises, bring a later one forward, close the
   app and open it again, stop the server, add one more and log it, start the server, save. The saved workout holds each exercise
@@ -422,7 +422,7 @@ struct LoadedBarLayout: Equatable {
 
 **Files:** `EveryWorkoutCountsPage.swift`, `SettingsPages.swift`, `SettingsCopy.swift`, `SettingsScreen.swift`,
 `Pad/PadSettingsDetail.swift`, `SkillsAPIClient+Train.swift` (`workoutSources()` and `setHevy(isOn:)`), `SettingsPagesTests`,
-`CardioAwardStoreTests`, `AppsTests/iOS/EveryWorkoutCountsTests.swift`, `HANDOVER.md`, `releases.json`.
+`CardioAwardStoreTests`, `app/tests/iOS/EveryWorkoutCountsTests.swift`, `HANDOVER.md`, `releases.json`.
 
 - `SettingsPage.workoutsFromHealth` becomes `everyWorkoutCounts`, keeping its raw value `cardio` and its place third in the list,
   so today's identifiers stand. Title "Every workout counts"; detail "Ironroad, Apple Health and Hevy".

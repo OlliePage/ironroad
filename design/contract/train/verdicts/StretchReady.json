@@ -1,0 +1,31 @@
+{
+ "board": "1fea85d68b3105c01d3eb73e546c62c0764e89d1d30d5fb69778398ed26030ea",
+ "source": null,
+ "photo": "27505b174c1769e0ecfd9718f84a570bdcfc0c02df7c18e6982643d35dc09713",
+ "commit": "bce56b224",
+ "builtBy": "the Train builders",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "title": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "'TRAIN NOW' over 'Stretching' in gold, with the way back beside them, and '8 holds, about 7 min' in grey below."
+  },
+  "five": {
+   "verdict": "match",
+   "note": "Seen on the bce56b224 photograph, beside the drawing: five rows of one height, with \"0:45 each side\" on the three that have sides and \"0:45\" on the others.",
+   "asked": "Five rows of one height, all on the screen at once: a drawn figure about 85 across, the name at 26 and '0:45 each side' or '0:45' at 20 in grey."
+  },
+  "pictures": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "Each figure is doing that stretch, with the stretched muscle in red."
+  },
+  "start": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "One gold START, 60 high, at the foot."
+  }
+ }
+}

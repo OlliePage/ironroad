@@ -17,7 +17,7 @@ from ironroad_character import gltf, render
 from ironroad_bake import png
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-TUNIC_PATH = REPO_ROOT / "assets" / "character" / "garments" / "tunic_linen" / "tunic_linen.glb"
+TUNIC_PATH = REPO_ROOT / "design" / "assets" / "character" / "garments" / "tunic_linen" / "tunic_linen.glb"
 
 
 # --------------------------------------------------------------------------

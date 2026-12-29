@@ -96,7 +96,7 @@ class RuntimeExportTests(unittest.TestCase):
         for path, digest in self.manifest["sourceHashes"].items():
             self.assertEqual(hashlib.sha256((proof.ROOT / path).read_bytes()).hexdigest(), digest)
         self.assertEqual(self.manifest["converterHash"], hashlib.sha256(Path(proof.__file__).read_bytes()).hexdigest())
-        committed = proof.ROOT / "Apps/iOS/Resources/AvatarProof"
+        committed = proof.ROOT / "app/sources/iOS/Resources/AvatarProof"
         for asset in self.manifest["assets"]:
             fresh = (self.output / asset["file"]).read_bytes()
             self.assertEqual(hashlib.sha256(fresh).hexdigest(), asset["sha256"])

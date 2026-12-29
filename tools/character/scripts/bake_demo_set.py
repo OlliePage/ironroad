@@ -1,11 +1,11 @@
 """Bakes the five demo appearances for both profiles and copies the result
-into `Apps/iOS/Resources/Bakes/`, with an `index.json` the Swift side reads
+into `app/sources/iOS/Resources/Bakes/`, with an `index.json` the Swift side reads
 (design "Demo set", plan Task 7).
 
     .venv/bin/python tools/character/scripts/bake_demo_set.py
 
 `index.json`'s shape matches `BakeIndex`/`BakeIndex.Entry` in
-`Apps/Shared/Avatar/BakeStore.swift` exactly (that Decodable was designed
+`app/sources/Shared/Avatar/BakeStore.swift` exactly (that Decodable was designed
 before this writer existed, so this follows it rather than the other way
 round): top level `schema`/`default_bake_id`/`bakes` (a map keyed by bake
 id, not a list), each entry `appearance_key`/`profile_id`/
@@ -89,12 +89,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="Worker processes per bake (default: os.cpu_count())")
     args = parser.parse_args(argv)
 
-    bakes_root = ROOT / "assets" / "character" / "bakes"
-    dest_root = ROOT / "Apps" / "iOS" / "Resources" / "Bakes"
+    bakes_root = ROOT / "design" / "assets" / "character" / "bakes"
+    dest_root = ROOT / "app/sources" / "iOS" / "Resources" / "Bakes"
     dest_root.mkdir(parents=True, exist_ok=True)
 
-    body_fp = bake_mod._fingerprint(ROOT / "assets" / "character" / "body" / "base_body.manifest.json")
-    clips_fp = bake_mod._fingerprint(ROOT / "assets" / "character" / "body" / "clips.manifest.json")
+    body_fp = bake_mod._fingerprint(ROOT / "design" / "assets" / "character" / "body" / "base_body.manifest.json")
+    clips_fp = bake_mod._fingerprint(ROOT / "design" / "assets" / "character" / "body" / "clips.manifest.json")
     camp_fps = _camp_fingerprints(ROOT)
 
     bakes_map: dict[str, dict] = {}
@@ -102,12 +102,12 @@ def main(argv: list[str] | None = None) -> int:
     over_a_minute = []
 
     for appearance_id in APPEARANCE_IDS:
-        appearance_path = ROOT / "assets" / "character" / "appearances" / f"{appearance_id}.json"
+        appearance_path = ROOT / "design" / "assets" / "character" / "appearances" / f"{appearance_id}.json"
         appearance_input = json.loads(appearance_path.read_text(encoding="utf-8"))
         worn = appearance_input.get("worn", {}) or {}
 
         for profile_id in PROFILE_IDS:
-            profile_path = ROOT / "assets" / "character" / "profiles" / f"{profile_id}.json"
+            profile_path = ROOT / "design" / "assets" / "character" / "profiles" / f"{profile_id}.json"
             start = time.perf_counter()
             out_dir = bake_mod.bake(appearance_path, profile_path, out_root=bakes_root, jobs=args.jobs)
             elapsed = time.perf_counter() - start

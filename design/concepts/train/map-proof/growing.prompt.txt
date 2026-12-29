@@ -3,5 +3,5 @@ tool: composed in code from existing app art; no image model
 date: 2026-12-27
 subject: sh-train-map-proof growing
 status: proposed
-reference: Apps/iOS/WorldMapAssets.xcassets/WorldMapParchment.imageset/WorldMapParchment.png
+reference: app/sources/iOS/WorldMapAssets.xcassets/WorldMapParchment.imageset/WorldMapParchment.png
 prompt: No prompt: drawn by the same command as sheet.png. The ring, city blocks and lollipop at 25%, 60% and 100% of the run, each with two made-up levels as named mountains: brown with an open flag until reached, then red.

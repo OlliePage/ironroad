@@ -13,8 +13,8 @@ On 14 Oct 2026 (PR #387) merged items were promoted to `live` using reviewed sim
 **Why:** most of the merged backlog had only unit tests behind it. Promoting on tests alone would misstate the product.
 
 **How to apply:**
-- Connect the app to the QA rig in one step: `tools/connection/setup_code.py --env qa/data/qa.env --url https://localhost:8443 | tr -d '\n' | xcrun simctl pbcopy <udid>`, then tap Paste on Settings > Connection. iOS shows an "Allow Paste" prompt, and you must tap Allow.
-- To get any exercise into Log > Lifts, write an uncommitted fixture holding one set per template, keep it out of `qa/fixtures` once done, and `ironroad-qa send` it. Relaunch the app afterwards so Lifts refreshes.
+- Connect the app to the QA rig in one step: `tools/connection/setup_code.py --env tools/qa/data/qa.env --url https://localhost:8443 | tr -d '\n' | xcrun simctl pbcopy <udid>`, then tap Paste on Settings > Connection. iOS shows an "Allow Paste" prompt, and you must tap Allow.
+- To get any exercise into Log > Lifts, write an uncommitted fixture holding one set per template, keep it out of `tools/qa/fixtures` once done, and `ironroad-qa send` it. Relaunch the app afterwards so Lifts refreshes.
 - The rig cannot honestly show Energy debits (the rig's fast replays leave Energy at 0), the pause toggling off, or fights (closed in the shipped app).
 - `claim.py --teardown` only clears `Scratch/ironroad/<node-id>`, so name the foundry run after the node id.
 

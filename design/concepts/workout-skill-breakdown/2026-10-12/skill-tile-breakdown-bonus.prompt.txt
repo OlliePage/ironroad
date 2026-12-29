@@ -1,4 +1,4 @@
 origin: generated
-prompt: Composite mock-up, not an image-model output. Built with Pillow from Ollie's 12 Oct 2026 TestFlight screenshots (build 3584), the house face Apps/Shared/Fonts/runescape_uf.ttf and the shipped skill and exercise pictures, to show tapping a workout skill tile opening a list of the exercises that earned its XP. See README.md.
-reference: Apps/Shared/Fonts/runescape_uf.ttf
+prompt: Composite mock-up, not an image-model output. Built with Pillow from Ollie's 12 Oct 2026 TestFlight screenshots (build 3584), the house face app/sources/Shared/Fonts/runescape_uf.ttf and the shipped skill and exercise pictures, to show tapping a workout skill tile opening a list of the exercises that earned its XP. See README.md.
+reference: app/sources/Shared/Fonts/runescape_uf.ttf
 reference: design/concepts/workout-skill-breakdown/2026-10-12/README.md

@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 // Deterministic catalogue export of approved source illustrations. Creative edits
 // are made with imagegen and preserved separately; source images stay unchanged.
 let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-let catalog = root.appendingPathComponent("Apps/watchOS/WatchArt.xcassets")
+let catalog = root.appendingPathComponent("app/sources/watchOS/WatchArt.xcassets")
 try FileManager.default.createDirectory(at: catalog, withIntermediateDirectories: true)
 let info: [String: Any] = ["info": ["author": "xcode", "version": 1]]
 try JSONSerialization.data(withJSONObject: info, options: [.prettyPrinted, .sortedKeys])

@@ -3,7 +3,7 @@
     python3 tools/art/inked_map_art.py
 
 Needs Pillow and numpy. It is not part of the test gate. Run inked_map_shapes.py too when a piece changes. The painter that
-draws with these is Apps/iOS/Train/InkedMapPainter.swift.
+draws with these is app/sources/iOS/Train/InkedMapPainter.swift.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from PIL import Image
 import run_map_layout as plan
 import run_map_proof as proof
 
-OUT = proof.ROOT / "Apps/iOS/InkedMapAssets.xcassets"
+OUT = proof.ROOT / "app/sources/iOS/InkedMapAssets.xcassets"
 GROWN = 2  # each piece is kept at twice the size it was painted, which is about as large as a page shows it
 SHEET = 1100  # units of parchment each way; a page takes its own part of it, turned over or not
 # The mountains a level may have: the ones that come down to the ground on both sides.

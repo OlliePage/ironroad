@@ -34,8 +34,8 @@ Mend these two, then release from merged master:
 
 1. `IronroadJourneyTests.testTheMapAFightAndSettings` (line 791, iPhone, `--ironroad-train-state Choice`): the Hevy switch
    `phone.settings.hevy.toggle` never appeared in Settings, Choose what counts. `HevyWorkoutsCard` in
-   `Apps/iOS/EveryWorkoutCountsPage.swift` draws it only when `PhoneHevySwitchStore.isOn` is not nil, which needs an answer from
-   `workoutSources()`. **Not yet known** whether only the practice data lacks that answer (`Apps/iOS/Train/TrainFixture.swift`, `.choice`;
+   `app/sources/iOS/EveryWorkoutCountsPage.swift` draws it only when `PhoneHevySwitchStore.isOn` is not nil, which needs an answer from
+   `workoutSources()`. **Not yet known** whether only the practice data lacks that answer (`app/sources/iOS/Train/TrainFixture.swift`, `.choice`;
    the iPad's `PadSettingsSamples.swift` gives the store a practice server, `PhoneRootScreen.swift:212` does not) or the real app is
    missing the switch too. Prove which first; do not just change the test.
 2. `LiveWorkoutPresentationTests.nameBesideSwap` (line 109, the `LoadAdded` page): "Triceps Dip (Weighted)" was read on one
@@ -55,7 +55,7 @@ Every other package and server test passed in the 16:53 attempt. The app's scree
   and it put builds 3607 to 3611 on TestFlight between 23 and 27 December. Its last run, 27 December 18:39, stopped before uploading; the reason was
   not looked into. After the mends are merged, run `make update` in its checkout, `~/Developer/ironroad`. Plain `make update` does not wait
   for a server. `make update-after-server` does, and looks for a receipt that only the M5 has (`.git/ironroad-rehearsals/v53`).
-  Server v53 is already live, so use the plain one unless a server file changed (`SERVER_INPUTS` in `scripts/testflight_upload.py`).
+  Server v53 is already live, so use the plain one unless a server file changed (`SERVER_INPUTS` in `tools/scripts/testflight_upload.py`).
   Start it in a session opened on the M4 itself: over SSH its signing key stays locked. It has Xcode 27.3, the M5 has 27.0.
 - Logs on the M5: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/release-train-all/` and
   `Scratch/ironroad/testflight/runs/20261228T170151Z-56f364f2/upload.log`.
@@ -121,7 +121,7 @@ Smaller things that were on this list and are done:
 - ~~Swap and add on the Watch~~: `31261c9ea`.
 - ~~Records at the finish, and a "record in reach" tile~~: `fce53f459`.
 - ~~The run panel going stale after 30 seconds~~: `226bac0da` made it two minutes, the soonest that iOS allows.
-- ~~The routine picker's Refresh waiting three times ten seconds~~: a try that ran out of time is not made again (`Sources/HevyKit/HevyClient.swift`).
+- ~~The routine picker's Refresh waiting three times ten seconds~~: a try that ran out of time is not made again (`game/sources/HevyKit/HevyClient.swift`).
 - ~~"20 sets" counting warm-ups~~: `d40ce71a0` on TRAIN's cards, and now on a workout's page from Home (`XPForecastText.setCount`).
 - ~~The Log's bell count after a Train workout~~: a result shown whole at the finish stays in the bell and is not counted as unread (`PhoneOutcomeInbox.releaseClaim`).
 - ~~The empty bar on the iPad rush screen~~: it was the raised skill's bar under its banner (`PadRushUp`). It starts with the sliver the board draws, on iPhone and after a run too (`FinishSkillRow`).

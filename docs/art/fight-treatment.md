@@ -7,7 +7,7 @@ where this page and they differ. The numbers live in the code named here.
 
 | | On the road | In a fight |
 |---|---|---|
-| Drawn by | `traveller_world` in `Apps/iOS/Traveller/TravellerShaders.metal` | `traveller_fight`, with `traveller_line` and `traveller_ink` around it |
+| Drawn by | `traveller_world` in `app/sources/iOS/Traveller/TravellerShaders.metal` | `traveller_fight`, with `traveller_line` and `traveller_ink` around it |
 | Seen | In perspective, about 40 mm | With no perspective, from behind: from (-2.2, 2.0, -4) m towards (0, 0.95, 0), the traveller at the middle facing +Z. The camera looks 13° down (`FightTravellerStage`) |
 | Light | The hour's own, and the sky | One flat light over the shoulder, on screen from the upper left. It never changes |
 | Shade | Unbroken | Three bands with hard edges, moved a little by the grain of the stuff |

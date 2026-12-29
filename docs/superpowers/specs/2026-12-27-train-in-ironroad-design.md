@@ -296,13 +296,15 @@ a stationary bike is a bicycle on the road, racing the ghost in the same way. Th
 - **One screen, four parts that change:** the figure (runner, boat, bicycle), the ground (road or river), the
   units (km and /km, m and /500 m, km and km/h) and the third figure (last kilometre, strokes a minute, rpm).
   Everything else is the run screen: three views, the strip, the ghost, pausing, changing the ghost, finishing.
-- A kind of cardio that has no figure of its own uses the runner on the road. Walking and stairs do.
+- A kind of cardio that has no figure of its own uses the runner on the road. Stairs do. Walking did, until Ollie asked for
+  a walk of its own (29 December 2026): the figure `walker`, twelve drawings, 1.4 m of road to a stride.
 - The rower sits with their back to the way they are going, as in a real boat, so a ghost you are beating is in view.
 - On the map, indoor running and cycling follow the painted road and rowing follows a dashed course that stays on the water.
 - **Where the distance comes from:** a live race needs the machine to send its distance. Many gym machines
   share it over Bluetooth using a common standard (Fitness Machine Service). [ASSUMPTION] Which machines
   Ollie uses do so is not checked. Where one does not, there is no ghost: the scene keeps moving, time and
-  heart rate still show, and the distance is typed in on the finish screen. A made-up distance is never shown.
+  heart rate still show, and the distance is typed in on the finish screen. A made-up distance is never shown. On a treadmill
+  an iPhone that is carried measures it by the player's steps instead, since 29 December 2026 (`StepDistanceSource`).
 
 **Concept2 machines.** The PM5 monitor sends distance, time, pace, stroke rate and heart rate over Bluetooth, up to ten
 times a second, and Concept2 publishes the format and invites other developers to use it ([its developer
@@ -311,7 +313,8 @@ account and no server work for the live figures. The older PM3 and PM4 monitors 
 machine: connecting mid-workout, and whether the monitor will talk to a second app at the same time.
 
 **Connecting (Ollie asked).** The app does it, not the iPhone's Bluetooth settings: choose the workout, stand by the
-machine, tap it in the list. On a PM5 the player first presses Menu, then Connect. Rowers use Concept2's own format first, because
+machine, tap it in the list. Since 29 December 2026 the page of a treadmill, a gym bike or a rowing machine looks by itself as it opens and
+says what is near, and joining still takes the tap (Ollie, asked whether Train should look by itself: "yes"). On a PM5 the player first presses Menu, then Connect. Rowers use Concept2's own format first, because
 it gives distance to a tenth of a metre and strokes a minute, with the common standard behind it. Every other machine uses the
 common standard. A PM5 made since 2017 speaks both. A machine talks to one app at a time, so the iPhone or iPad holds it and
 the Watch shows heart rate and time. A stationary bike is paid from its watts, not its distance, by the rules already there.
@@ -441,8 +444,8 @@ Routines tile opens the list. The screens are in [sheet 08](../../../design/conc
 - **Not in the list?** Make your own exercise: a name, the muscles it works (main one first), and whether it is counted
   in kg and reps, reps or time. The main muscle earns in full and the others a third, as for every exercise.
   This needs a server change: today a custom exercise is not scored until it has been reviewed.
-- **No routines yet:** three ready-made ones (Push, Pull, Legs) instead of an empty page. They leave once you have
-  one of your own.
+- **No routines yet:** three ready-made ones (Push, Pull, Legs) instead of an empty page. Once you have changed,
+  moved or planned one, the other two stay until you delete them (Ollie, 29 December 2026).
 - **iPad:** the routine stays on the left; the right is the exercise list, or the sets of the exercise you tap.
 - **Watch:** nothing new. A routine made here is in the Watch's list the next time it opens. Routines are not edited there.
 
@@ -467,7 +470,7 @@ device to another, a machine joined straight to the Watch, recording a swim, and
 
 ## Still open
 
-- Whether the machines at Ollie's gym (David Lloyd, Bristol) share their distance.
+- Whether the machines at Ollie's gym share their distance.
 - The XP bonus for a personal best was agreed in principle in September with no figure chosen, so
   no screen shows one.
 

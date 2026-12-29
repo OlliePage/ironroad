@@ -6,7 +6,7 @@ The reference generator, composer, chart layout and conformance suite for
 independent of the character package at runtime (one test only, by path,
 checks the two contracts' node-stage sockets coincide).
 
-Its committed outputs under `assets/world/` (region documents, vista
+Its committed outputs under `design/assets/world/` (region documents, vista
 documents, previews, manifests, the noise golden file) are the golden files
 any other implementation — notably a Swift port — must reproduce byte for
 byte (W-DET-02). Exactness matters more than elegance here: every generator
@@ -27,7 +27,7 @@ exact versions pinned in `requirements.txt` — no other runtime dependency
 ## Build a region
 
 ```
-python -m ironroad_world build assets/world/specs/regions/moor_seed_42.spec.json
+python -m ironroad_world build design/assets/world/specs/regions/moor_seed_42.spec.json
 ```
 
 Reads a region spec (§11.2: `contract`, `id`, `seed`, `levels`, `params`
@@ -39,17 +39,17 @@ the spec, every `ironroad_world` module and `requirements.txt`. Exits `1`
 without writing anything if any check fails; pass `--quiet` to suppress the
 per-check report, `--no-preview` to skip the PNG.
 
-The three shipped specs under `assets/world/specs/regions/` are
+The three shipped specs under `design/assets/world/specs/regions/` are
 `moor_seed_42` (a beginner skill vector, `forks_max: 0, shortcuts_max: 0` —
 the linear, app-compatible profile), `quarry_seed_7` (a lifter vector,
 default params) and `causeway_seed_9` (a swimmer vector, default params,
 `region_index: 4`). Their golden outputs live under
-`assets/world/regions/1.0.0/`.
+`design/assets/world/regions/1.0.0/`.
 
 ## Validate a region document
 
 ```
-python -m ironroad_world validate assets/world/regions/1.0.0/moor_seed_42.region.json
+python -m ironroad_world validate design/assets/world/regions/1.0.0/moor_seed_42.region.json
 ```
 
 Runs the same §12 suite `build` runs, on any region document — generated or
@@ -63,7 +63,7 @@ python -m ironroad_world verify
 ```
 
 Recomputes every hash and fingerprint of every `*.manifest.json` under
-`assets/world/` (or a given root directory) and checks the toolchain against
+`design/assets/world/` (or a given root directory) and checks the toolchain against
 the pin (W-MAN-01). Exits `1` on any mismatch — a changed builder module, a
 different numpy, or a golden file edited without rebuilding, all fail this.
 
@@ -88,7 +88,7 @@ non-boss default -- `validate_vista(vista)` alone (the general, document-only
 form any other caller uses) reports that one sub-check "not checked" rather
 than guess.
 
-The six golden vistas under `assets/world/vistas/1.0.0/` are the entrance
+The six golden vistas under `design/assets/world/vistas/1.0.0/` are the entrance
 leg and the boss leg, each at `s_mm = 0`, of all three shipped regions, all
 composed at `weather = overcast`, `light = day`, `node_state.state =
 revealed`.
@@ -96,7 +96,7 @@ revealed`.
 ## Make the props
 
 `ironroad_props` makes the Lowlands' cairn, milestone, campfire, gate, stile, wall, bothy, lantern post, spruces and
-boulders, with the pebbles. Grass and flowers are solid blades, and a flame is three closed shells; shrubs and spruce boughs are painted on
+boulders, with the pebbles. Grass and flowers are solid blades; shrubs and spruce boughs are painted on
 see-through cards (`cards.py`). Shape, skin and file all come from the script: the same input gives the same model,
 nothing is downloaded, and Blender is not needed. It uses `usdcat` and `sips`, which are on every Mac.
 
@@ -116,7 +116,7 @@ app and not by Blender. The sun, the sky, the curve and how much grows are read 
 RealityKit makes a lux is taken, not known: `VistaSkyTests` prints it (`VISTA-LIGHT`), for `LUX` and `PROBE`. A model goes into the app
 only when somebody other than its maker has seen it there and agreed, and it has a row in `docs/art/decision-log.md`:
 `python -m ironroad_props install --models <that folder> --approved AD-062 cairn milestone`. Then run
-`scripts/regenerate-project.sh`.
+`tools/scripts/regenerate-project.sh`.
 
 ## Make the pets
 
@@ -126,15 +126,15 @@ seconds. `docs/character/pet-rig.md` says what the app needs of one, and how it 
 
 ```
 cd tools/world
-python -m ironroad_pets build                      # into assets/pets
+python -m ironroad_pets build                      # into design/assets/pets
 python -m ironroad_pets sheet --out sheet.png fox  # in the approved picture, and in each of its postures
 ```
 
 ## The Swift port and the parity sweeps
 
-`Sources/IronroadCore/World/` is the app's port of `generate` (with the road
+`game/sources/IronroadCore/World/` is the app's port of `generate` (with the road
 sampler, `frame`, `noise2` and the canonical serialiser). Three golden regions
-prove it for three inputs; `assets/world/parity/1.0.0/generator-sweep.json`
+prove it for three inputs; `design/assets/world/parity/1.0.0/generator-sweep.json`
 proves it for 630: seven level vectors × eighteen parameter profiles × five
 seeds, each recorded as the region's canonical SHA-256, or as the §12 row ids
 the reference refused it on. It also carries the registry values the
@@ -152,7 +152,7 @@ the port disagrees with any row.
 
 The composer has the same arrangement. The six golden vistas all stand at
 `s_mm = 0` under one weather and light, so
-`assets/world/parity/1.0.0/composer-sweep.json` holds the hash of every prop in
+`design/assets/world/parity/1.0.0/composer-sweep.json` holds the hash of every prop in
 67 regions and of 815 scenes chosen where a port is likeliest to go wrong, with
 the ground, cameras and weather beside them.
 

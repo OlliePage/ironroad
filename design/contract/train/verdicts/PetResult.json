@@ -1,0 +1,31 @@
+{
+ "board": "4083f8b25834dda15a8335652f1d7512648de07af5d509a7ad800af374964612",
+ "source": "4fa2a7ded9d6d76b287244f61b7de3676a10e724e4e47395cbeb1d4c67fdb576",
+ "photo": "8ea3801213edbea3e3abda61e7cf04f928c459b4810ce2b80e38e7fb4ec9742f",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "under-the-levels": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The pet's card stands straight under the level cards, never above them, as wide as both, with their ground and edge. With no level it is the first card under the heading."
+  },
+  "card-words": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "'Chest pet found' in yellow, 23 points, over 'It's in your Log, under Collections.' in cream, 18 points."
+  },
+  "card-art": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The skill's icon, 64 points, with the small orange pet at its foot, 36 points."
+  },
+  "stays": {
+   "verdict": "match",
+   "note": "Held by \"aWonPetIsFeltOnceForItsWorkout\" (PhoneClaimedResultTests.swift), \"onlyAPourSettlesThePet\" (PhoneClaimedResultTests.swift). Read in the code at app/sources/iOS/PetWinCard.swift:59; not seen moving.",
+   "asked": "The card is part of the result and is there whenever it is opened. The feel is not: it comes once, and only where no banner gave it."
+  }
+ }
+}

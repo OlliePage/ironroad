@@ -1,0 +1,118 @@
+import Foundation
+
+/// What the player looks like: how far each muscle has grown, and what is worn.
+///
+/// Every lifting skill sizes its own muscle in 20 stages (AD-042). It follows
+/// the level now and not the best there has been, so a body fades as it does.
+public struct OwnBody: Hashable, Sendable {
+    public static let stages = 20
+
+    /// 1 to 20, for each lifting skill.
+    public let grown: [Skill: Int]
+    public let worn: [WornSlot: ItemID]
+
+    /// A skill that is missing is at level 1.
+    public init(levels: [Skill: Int], worn: [WornSlot: ItemID] = [:]) {
+        grown = Dictionary(uniqueKeysWithValues: Skill.lifting.map { ($0, Self.stage(level: levels[$0] ?? 1)) })
+        self.worn = worn
+    }
+
+    /// The same twentieths of 99 levels as `tools/character/pixel/levels.py`.
+    public static func stage(level: Int) -> Int {
+        min(stages, max(1, 1 + (level - 1) * stages / LevelCurve.maximumLevel))
+    }
+}
+
+/// Which pictures of the player's own body have been drawn, and how each is put
+/// together: `design/assets/own-body/book.json`. `docs/art/own-body-brief.md`
+/// tells whoever draws them what goes in it.
+///
+/// A picture is named after the picture of the stand-in that it replaces. One
+/// that is not in the book has not been drawn, and the stand-in is shown.
+public struct BodyArtBook: Codable, Sendable, Equatable {
+    /// Every picture that a body can take the place of, and how many drawings lie side by side in it.
+    public static let drawings = [
+        "TrainRunStride": 12, "TrainWalkStride": 12, "TrainRunPaused": 1, "TrainGhostCheer": 2, "TrainGhostBeaten": 2,
+        "TrainRideTurn": 8, "TrainRowStroke": 4,
+        "RestRoadTallSitting": 1, "RestRoadTallStanding": 1, "RestRoadWideSitting": 1, "RestRoadWideStanding": 1,
+    ]
+
+    /// Each drawing of a body has this many art pixels more than the stand-in's at the left, at the right and at the
+    /// top: the stand-in fills its own frame, and shoulders at level 99 or a helmet would be cut off.
+    public static let margin = 12
+
+    public struct Layer: Codable, Sendable, Equatable {
+        public let name: String
+        /// The skills it grows with. None for a head, a hand or a bicycle.
+        public let skills: [Skill]?
+        /// Those that have been drawn. A body between two of them takes the nearer.
+        public let stages: [Int]?
+        /// For gear: where it is worn, and the items that have been drawn.
+        public let slot: WornSlot?
+        public let items: [String]?
+        /// Left out while a drawn item is worn in any of these: a loincloth under trousers.
+        public let hiddenBy: [WornSlot]?
+
+        public init(name: String, skills: [Skill]? = nil, stages: [Int]? = nil, slot: WornSlot? = nil, items: [String]? = nil,
+                    hiddenBy: [WornSlot]? = nil) {
+            self.name = name
+            self.skills = skills
+            self.stages = stages
+            self.slot = slot
+            self.items = items
+            self.hiddenBy = hiddenBy
+        }
+    }
+
+    /// The layers of each, the furthest back first.
+    public let pictures: [String: [Layer]]
+
+    public init(pictures: [String: [Layer]]) { self.pictures = pictures }
+
+    /// The files that make up a picture, the furthest back first. Nil when it has not been drawn.
+    public func files(for name: String, of body: OwnBody) -> [String]? {
+        guard let layers = pictures[name] else { return nil }
+        let drawn = Set(layers.compactMap { layer in layer.item(on: body) == nil ? nil : layer.slot })
+        return layers.compactMap { layer in
+            guard drawn.isDisjoint(with: layer.hiddenBy ?? []) else { return nil }
+            var parts = [layer.name]
+            if layer.slot != nil {
+                guard let item = layer.item(on: body) else { return nil }
+                parts.append(item)
+            }
+            if let stage = layer.stage(of: body) { parts.append(Self.number(stage)) }
+            return "\(name)/\(parts.joined(separator: "-")).png"
+        }
+    }
+
+    /// Every file the book promises.
+    public var allFiles: [String] {
+        pictures.sorted { $0.key < $1.key }.flatMap { name, layers in
+            layers.flatMap { layer in
+                (layer.slot == nil ? [nil] : (layer.items ?? []).map(Optional.some)).flatMap { item in
+                    (layer.isGrown ? (layer.stages ?? []).map(Optional.some) : [nil]).map { stage in
+                        "\(name)/\([layer.name, item, stage.map(Self.number)].compactMap(\.self).joined(separator: "-")).png"
+                    }
+                }
+            }
+        }
+    }
+
+    private static func number(_ stage: Int) -> String { stage < 10 ? "0\(stage)" : "\(stage)" }
+}
+
+private extension BodyArtBook.Layer {
+    var isGrown: Bool { !(skills ?? []).isEmpty }
+
+    func item(on body: OwnBody) -> String? {
+        guard let slot, let worn = body.worn[slot]?.rawValue, items?.contains(worn) == true else { return nil }
+        return worn
+    }
+
+    /// The drawn stage nearest the middle of its skills' own. Of two as near, the smaller: nobody is shown bigger than they are.
+    func stage(of body: OwnBody) -> Int? {
+        guard let skills, isGrown else { return nil }
+        let middle = Double(skills.map { body.grown[$0] ?? 1 }.reduce(0, +)) / Double(skills.count)
+        return stages?.sorted().min { abs(Double($0) - middle) < abs(Double($1) - middle) }
+    }
+}

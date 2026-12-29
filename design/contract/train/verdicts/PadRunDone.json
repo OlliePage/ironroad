@@ -1,11 +1,11 @@
 {
  "board": "50fd78b7b1a64fdb88e009622a6a52e0e4bc5f33fd75a6effb3d326fae078b13",
  "source": "88c5b2e7475297760fa780344962957579d080ba3f77105586a007bcd19b601e",
- "photo": "1588589c69c69f8ff19c0461968fe76e2fdf8dcdf79b3a359237f1310c0e859a",
- "commit": "eea754530",
+ "photo": "6c88d304079ffb8a654266d401ff40a21d84eacd9030061a53267b8add3c7aee",
+ "commit": "bce56b224",
  "builtBy": "the builders of the run's pages",
- "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "picture-left-xp-right": {
    "verdict": "match",
@@ -49,8 +49,8 @@
   },
   "last-time-in-metres": {
    "verdict": "match",
-   "note": "Code: the fourth figure is metres with a sign over \"Last time\", green with a plus, never seconds, and absent with no earlier one (tests \"Four figures, and nothing about sets\", \"With no run before it there is no Last time\"). These tests ran green on the M5 at 4b2bba648.",
-   "asked": "The fourth figure is the difference from last time in metres, green and signed, for example \"+58 m\" over \"Last time\". With no earlier run it is absent."
+   "note": "Seen on the bce56b224 photograph, beside the drawing: +58 m in green over \"Last time\". The line for a run stopped early is seen on KinShort.",
+   "asked": "The fourth figure is the difference from last time in metres, green and signed, for example \"+58 m\" over \"Last time\". With no earlier run it is absent. One that ended before its target says so under them in amber: 'Stopped at 3.20 of 5 km'. Where a ghost won because of it, the ghost's line says both and this one is not there: 'Your ghost won. You stopped at 3.2 of 5 km.' Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
   },
   "chest-after": {
    "verdict": "match",

@@ -1,11 +1,11 @@
 {
  "board": "6ff6d205c5318c36318231b580852746b703c4bb3a943efd2d178f44e489d2fe",
  "source": "bdbb947b751a1ebf3881ed059a699878ecc41db07e55496915859900610237d9",
- "photo": "513e52d25b2fb8afb93717f5141c8ddebe92a5c067e3735b117c30203b8d8ff0",
- "commit": "3e6b81d2bacb75d5920503fd51b9c1ad51a6b0a3",
+ "photo": "ad323715102a50093946509a4627ea0052c9477c9154ef61735ef2f48c00af42",
+ "commit": "ea3c12418",
  "builtBy": "the rest road's builder, and the lead for the bar's plates and the row height",
- "checkedBy": "a checker who built none of it; what it found was mended and looked at again",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "painted-scene": {
    "verdict": "match",
@@ -61,6 +61,11 @@
    "verdict": "match",
    "note": "Used by the practice journey: left for the sets they stayed through the next rest, until the clock was tapped.",
    "asked": "A chevron at the top left returns to the table with rest still running along the foot, and a tap on that clock comes back here. The next rest opens on whichever was chosen last."
+  },
+  "heart-chip": {
+   "verdict": "match",
+   "note": "Seen on the ea3c12418 photograph, beside the drawing: the dark pill with the red heart and 121 in cream. That it turns green is seen on PadRestMid.",
+   "asked": "A small dark pill at the top right has a red heart and the number 121 in cream. The number turns green once it is at or below the reading at the start of the last set. With no reading there is no pill."
   }
  }
 }

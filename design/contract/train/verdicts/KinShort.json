@@ -1,0 +1,41 @@
+{
+ "board": "517781736fb5c7a5d48d0daa803621c57032cbf6059c53042ed7bcefdb4b567c",
+ "source": "577849d90331f79d7b2cc3f850694504c394f08d49a50d23d039c369a0e7059b",
+ "photo": "4ac4f476d0588a0e026ae984a415a865e2198a3a9d3b3c9b3c602ca813ffa966",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "words": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. The runner stands where the drawing has a map, and \"Stopped at 0.40 of 6 km\" is extra, which pushes the last skill (Hamstrings) half under the card.",
+   "asked": "After the forge the card still says 'Next Kinetic', with '3,328 / 4,000 XP'. It never says '0 Kinetics'."
+  },
+  "bar": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "The bar is about five sixths full, where it was under a quarter before the forge."
+  },
+  "coin-cold": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "The coin is still grey and half as bright."
+  },
+  "chest-beside": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "The chest and OPEN THE CHEST are there all the same, as on KinForged."
+  },
+  "forge-says": {
+   "verdict": "match",
+   "note": "Read in the code at app/sources/iOS/PhoneKineticsForgeView.swift:280, app/sources/iOS/Train/TrainRunFinish.swift:705; not seen moving.",
+   "asked": "The forge is offered and plays here too. At its end it says 'Effort carried forward' and how much is left to go, and shows no coin."
+  },
+  "behind": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "'−8 m' over 'Last time' is orange, because this run was the slower."
+  }
+ }
+}

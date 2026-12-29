@@ -308,7 +308,7 @@ nothing, which is the "flat sandy pancakes" lesson.
 | Chosen anchors | `design/style/<subject>.png` |
 | Blender scripts (the sources) | `tools/character/blender/`, `tools/world/blender/` |
 | Generated and third-party mesh inputs | `<asset directory>/raw/` with a `.provenance.txt` each |
-| Exported sources | as the governing contract names them (`assets/character/...`) |
+| Exported sources | as the governing contract names them (`design/assets/character/...`) |
 | In-game renders and critiques | `design/reviews/<date>-<subject>/` |
 | Decision log | `docs/art/decision-log.md` |
 | Rubric | `docs/art/critique-rubric.md` |
@@ -368,7 +368,7 @@ around it.
 | T-ART-05 | No `.blend` file is tracked anywhere in the repository. |
 | T-ART-06 | The approved-visual manifest pins all three scoped anchors, source-image hashes, exact prompts and current USER decisions; references cannot escape the repository. |
 | T-ART-07 | Required handovers, mesh/world contracts, art brief and app spec point to the current visual and intent-only standards. |
-| T-ART-08 | Every file under a `raw/` directory in `assets/` or `design/` has a `.provenance.txt` sidecar naming a `tool`, a `licence` and a `date`, and is declared by the `# in:` header of a script under `tools/*/blender/`; every `# in:` names a file that exists. |
+| T-ART-08 | Every file under a `raw/` directory in `design/assets/` or `design/` has a `.provenance.txt` sidecar naming a `tool`, a `licence` and a `date`, and is declared by the `# in:` header of a script under `tools/*/blender/`; every `# in:` names a file that exists. |
 
 What the validator cannot check is written in §1 and §6 so that a reader can.
 

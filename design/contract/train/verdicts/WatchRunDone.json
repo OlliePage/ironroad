@@ -1,16 +1,16 @@
 {
  "board": "0ecfa8d5004eb3538cc44d265f78ec6ab95e824e8a2d9ce8fe7de54ea3bda895",
  "source": "7662cfb3aa8a75be2baf2a28ead901e34d457b78678611aa94accfaa09a146d0",
- "photo": "1922e522c8d9b9caee5fc9149dcfbd90c918fdda6db8d3d10369a517f0c45a6a",
- "commit": "c34e4e720",
+ "photo": "d5b5fabdcf192a77dded4fbecb076c9c0debb5ba1b84738043eba8ffcde02ebd",
+ "commit": "bce56b224",
  "builtBy": "the builder of runs from the Watch",
- "checkedBy": "a comparing agent, who built none of it",
+ "checkedBy": "the orchestrating session, who built none of it",
  "checkedOn": "2026-12-29",
  "results": {
   "four-figures": {
    "verdict": "match",
-   "note": "Picture: the distance in yellow, the time, the average pace and last time, two by two, each over its grey word, last time in green. The practice run's figures were set by the checker (7a17f18a3); the page was built by others.",
-   "asked": "Distance in yellow, time, average pace and last time stand two by two, each with its word in grey beneath. In front of last time is green, behind it amber."
+   "note": "Seen on the bce56b224 photograph, beside the drawing: 6.00 in yellow, 32:30, 5:25 and +231 m in green, two by two over their words. \"of 5 km\" for one stopped early is in the code.",
+   "asked": "Distance in yellow, time, average pace and last time stand two by two, each with its word in grey beneath. In front of last time is green, behind it amber. One that ended before its target has 'of 5 km' in amber beneath the distance, or 'of 30:00' beneath the time. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
   },
   "waiting": {
    "verdict": "match",

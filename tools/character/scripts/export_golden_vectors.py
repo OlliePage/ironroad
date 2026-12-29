@@ -1,7 +1,7 @@
 """Export golden vectors for the Swift determinism port (S3, plan B).
 
-`Tests/Fixtures/avatar/golden-vectors.json` is a fixture the Swift port tests
-against so `Sources/IronroadCore/Avatar/` never has to be hand-verified
+`game/tests/Fixtures/avatar/golden-vectors.json` is a fixture the Swift port tests
+against so `game/sources/IronroadCore/Avatar/` never has to be hand-verified
 against the contract text; it is checked against the numbers this script gets
 straight out of `ironroad_character.appearance` and `.contract`, the same
 functions `tests/test_appearance.py` (T-DET-01, T-DET-02, T-DET-04, T-DET-05)
@@ -34,7 +34,7 @@ sys.path.insert(0, str(_CHARACTER_DIR))
 
 from ironroad_character import appearance, contract, mathutil  # noqa: E402
 
-OUT_PATH = _REPO_ROOT / "Tests" / "Fixtures" / "avatar" / "golden-vectors.json"
+OUT_PATH = _REPO_ROOT / "game/tests" / "Fixtures" / "avatar" / "golden-vectors.json"
 
 SCHEMA = 1
 
@@ -48,7 +48,7 @@ APPENDIX_A_LEVELS = {
     "core": 40, "endurance": 70, "conditioning": 35, "flexibility": 20, "prayer": 99,
 }
 
-# Apps/Shared/PreviewSkillState.swift's sample levels, lifted by hand from that
+# app/sources/Shared/PreviewSkillState.swift's sample levels, lifted by hand from that
 # file (chest 62 ... prayer 45); kept in sync there is nothing to import here,
 # so a change to those samples requires re-running this export.
 PREVIEW_SKILL_STATE_LEVELS = {
@@ -297,7 +297,7 @@ def build_bake_id_vectors(notes: dict) -> list[dict]:
     # The real case: committed manifests' fingerprints, in §2.8 slot order for
     # worn (weapon is slot 4, body is slot 5, so weapon precedes body) and
     # CAMP_PROPS order for camp.
-    assets = _REPO_ROOT / "assets" / "character"
+    assets = _REPO_ROOT / "design" / "assets" / "character"
     body_fp = _manifest_fingerprint(assets / "body" / "base_body.manifest.json")
     clips_fp = _manifest_fingerprint(assets / "body" / "clips.manifest.json")
     spear_ash_fp = _manifest_fingerprint(assets / "props" / "spear_ash" / "spear_ash.manifest.json")
@@ -312,15 +312,15 @@ def build_bake_id_vectors(notes: dict) -> list[dict]:
     journey_profile_path = assets / "profiles" / "journey.json"
     if journey_profile_path.exists():
         profile_sha256 = mathutil.sha256_file(journey_profile_path)
-        notes["journey_profile_sha256"] = "computed from the committed assets/character/profiles/journey.json"
+        notes["journey_profile_sha256"] = "computed from the committed design/assets/character/profiles/journey.json"
     else:
-        # Plan A had not written assets/character/profiles/journey.json yet
+        # Plan A had not written design/assets/character/profiles/journey.json yet
         # when this file was generated; §11.4 makes the profile a product
         # decision, not something this export can invent, so a fixed
         # placeholder stands in and this note records that it is one.
         profile_sha256 = "0" * 64
         notes["journey_profile_sha256"] = (
-            "assets/character/profiles/journey.json did not exist when this "
+            "design/assets/character/profiles/journey.json did not exist when this "
             "file was generated (plan A writes it); profile_sha256 below is "
             "the fixed placeholder '0' * 64, not a real digest."
         )

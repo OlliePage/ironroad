@@ -1,0 +1,46 @@
+{
+ "board": "96cca4d774b11b4194e555b53249edd545d1582d2acb70565bbf26073e7a1ad3",
+ "source": "983ed14543a5537e230bacaa47edbfa1b55239af6d9edb0c85370c3c46962669",
+ "photo": "d355e7aa3593df701900a60f7b50af6292d9890ffc3ae2dc5d62f53696865d65",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "clock": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The time is the largest thing on the screen, \"10:30\" in gold where a run for a distance has its kilometres, with a muted \"of 15 min\" beside its foot."
+  },
+  "three-figures": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The distance takes the clock's old place: \"1.87 km\", \"4:55\" with \"Pace /km\", and \"5:43\" with \"Km 1\"."
+  },
+  "strip": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The line under the scene fills to the flag as the minutes pass: at 10:30 of 15 the gold square stands seven tenths along. The calf and the shoe stand where those levels will be met."
+  },
+  "rest-same": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. The heart and its zones are where Run has them.",
+   "asked": "All else is as on Run and in the same places: the scene, the ghost's badge, the XP and the next level, the heart with its zones, the chart, Pause and FINISH."
+  },
+  "chart": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The chart too goes to the end of the fifteen minutes, and its line stops at now."
+  },
+  "time-up": {
+   "verdict": "match",
+   "note": "Held by \"It is told once, however often the app is closed\" (LiveRunTests.swift). Read in the code at app/sources/Shared/Train/LiveRun.swift:548; not seen moving.",
+   "asked": "When the time is up it sounds and buzzes once. The clock goes on, and so does the run, until FINISH."
+  },
+  "paused": {
+   "verdict": "match",
+   "note": "Held by \"A pause takes the notice back\" (LiveRunTests.swift).",
+   "asked": "Paused, the clock and the line stand still. A pause is not counted in the fifteen minutes."
+  }
+ }
+}

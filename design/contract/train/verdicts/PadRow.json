@@ -1,10 +1,10 @@
 {
  "board": "d0c9ebbdbe45b0653c09e9ab3f11f2e56ae74583979f6f61687d2c9ced22aeed",
  "source": "f35b91706e7bccd780212365b52e85a62a2528215e65b449fe05993cf6731c48",
- "photo": "6dbbbd1292521629588c71012eadbe174d7e61d7640427889ecda2b828a04e91",
- "commit": "c34e4e720",
+ "photo": "060577e4e22e0375dbc601a41ceeab5e74d62b89f846f19e02d7c56e475df7c7",
+ "commit": "bce56b224",
  "builtBy": "the builder of rowing",
- "checkedBy": "a comparing agent, who built none of it",
+ "checkedBy": "the orchestrating session, who built none of it",
  "checkedOn": "2026-12-29",
  "results": {
   "boat-not-machine": {
@@ -54,8 +54,8 @@
   },
   "overtake-and-edge": {
    "verdict": "match",
-   "note": "Code: \"You're in front\" comes at the crossing, and again only after 3 m behind (GhostRaceTests: passingIsToldOnceAndNotAtEveryWobble); a ghost out of sight leaves its name and signed gap at the edge it went off.",
-   "asked": "\"You're in front\" shows once when you pass the ghost, and a ghost out of sight leaves a marker at the edge with its name and signed gap, as on PadRun (\"overtake\" and \"ghost-off-screen\")."
+   "note": "Code: the same scene as PadRun's, on water.",
+   "asked": "\"You are past it\" shows once when you pass the ghost, \"Your ghost is past you\" when it passes you, and a ghost out of sight leaves a marker at the edge with its name and signed gap, as on PadRun (\"overtake\" and \"ghost-off-screen\")."
   },
   "corner-map": {
    "verdict": "match",

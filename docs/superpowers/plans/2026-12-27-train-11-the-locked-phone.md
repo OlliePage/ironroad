@@ -44,9 +44,9 @@ words go in slice 6's `RunCopy`, not in `WorkoutLogCopy`.
   contract's `name-alone` asks.
 - The system typeface, as drawn: `PlayerTypographyScanTests` does not read the widget folders. No level is announced on it.
 - Two things may light the screen: an overtake, and the end of rest.
-- **Never write `.heartRate` in the panel's code.** `HeartRateQueryScanTests` looks for that text in every Swift file under `Apps/`.
+- **Never write `.heartRate` in the panel's code.** `HeartRateQueryScanTests` looks for that text in every Swift file under `app/sources/`.
   The field is `beatsPerMinute`.
-- `ActivityKit` is imported only in `Apps/iOS`, `Apps/SkillsWidgets` and `Apps/SkillsWidgetSupport`; the Watch compiles `Apps/Shared`.
+- `ActivityKit` is imported only in `app/sources/iOS`, `app/sources/SkillsWidgets` and `app/sources/SkillsWidgetSupport`; the Watch compiles `app/sources/Shared`.
 - Lifting from iOS 18; runs from iOS 26. An iPad has the Lock Screen panel and no island.
 - Commands `PKG`, `APP` and `UI` are slice 1's, with `N` set to this half's node, so the simulators are `nt-train-lock-screen iPhone`
   and so on; slice 0's `check_train.py` accepts names that start `nt-train-`. A filter that matches nothing also passes: read the count.
@@ -70,7 +70,7 @@ Drawn on the canvas first, so that they join the contract under 11a or 11b (sour
 sheet, `design/concepts/train/09-locked-phone.png`, on the approved board's look:
 - **Lifting, Lock Screen (11a):** rest at 0:00; no rest (before the first set, and between the two lifts of a
   superset); every set done; a set just logged with its XP, and with "XP waiting"; a hold, a typed distance or a lift with no weight yet
-  (Open in place of Log set); a hold going on, with the next set and its rest standing still; body-weight reps; the longest name in `qa/fixtures/exercise-templates.json`, on two lines; rest over, lit up.
+  (Open in place of Log set); a hold going on, with the next set and its rest standing still; body-weight reps; the longest name in `tools/qa/fixtures/exercise-templates.json`, on two lines; rest over, lit up.
 - **Reps:** the board has only "+1 rep", but falling short is as common. Ollie said yes on 28 December 2026 to −1 and +1 side by side,
   between +15 s and Log set, in place of "+1 rep".
 - **A record (11b):** the lift's name in the rosette's place.
@@ -100,29 +100,29 @@ in `boards/`.
 
 ## Files
 New in 11a:
-- `Sources/IronroadCore/Train/`: `TrainPanelState.swift`, `TrainPanelRule.swift`, `RestEndVoice.swift`
-- `Apps/Shared/Orchestration/TrainPanelLift.swift`: `TrainPanelState.lift`, beside the names, places and weights it takes from
+- `game/sources/IronroadCore/Train/`: `TrainPanelState.swift`, `TrainPanelRule.swift`, `RestEndVoice.swift`
+- `app/sources/Shared/Orchestration/TrainPanelLift.swift`: `TrainPanelState.lift`, beside the names, places and weights it takes from
   `LiveWorkoutPresentation` and `WorkoutLogCopy`, which Core cannot see
-- `Apps/SkillsWidgetSupport/Train/`: `TrainActivityAttributes.swift` (and `TrainPanelLink`), `TrainPanelIntents.swift`,
+- `app/sources/SkillsWidgetSupport/Train/`: `TrainActivityAttributes.swift` (and `TrainPanelLink`), `TrainPanelIntents.swift`,
   `TrainPanelView.swift`, in the one folder that both the app and the extension compile
-- `Apps/SkillsWidgets/TrainLiveActivity.swift`: the `ActivityConfiguration` and the Dynamic Island
-- `Apps/iOS/Train/`: `TrainPanelController.swift`, `TrainPanelHost.swift` (joins the store, the panel and the buttons),
+- `app/sources/SkillsWidgets/TrainLiveActivity.swift`: the `ActivityConfiguration` and the Dynamic Island
+- `app/sources/iOS/Train/`: `TrainPanelController.swift`, `TrainPanelHost.swift` (joins the store, the panel and the buttons),
   `TrainPanelActivities.swift` (the ActivityKit adapter), `RestEndAnnouncer.swift`, `SettingsLockScreenPanelRow.swift`
-- Tests of the same names in `Tests/IronroadCoreTests/` and `AppsTests/iOS/`, but `TrainPanelStateTests` in
-  `Tests/IronroadAppOrchestrationTests/`; `AppsTests/iOS/TrainPanelBench.swift`, the scripted iPhone that the app's three share; `Tests/iOSUITests/IronroadTrainPanelTests.swift`
+- Tests of the same names in `game/tests/IronroadCoreTests/` and `app/tests/iOS/`, but `TrainPanelStateTests` in
+  `game/tests/IronroadAppOrchestrationTests/`; `app/tests/iOS/TrainPanelBench.swift`, the scripted iPhone that the app's three share; `app/tests/iOSUITests/IronroadTrainPanelTests.swift`
 
-New in 11b: `Sources/IronroadCore/Train/RunPanelPacing.swift`, its test, `Apps/iOS/Resources/TrainPanelSilent.caf` (0.1 s of silence).
+New in 11b: `game/sources/IronroadCore/Train/RunPanelPacing.swift`, its test, `app/sources/iOS/Resources/TrainPanelSilent.caf` (0.1 s of silence).
 
 Changed:
-- `Apps/SkillsWidgets/IronroadSkillsWidget.swift` gives up `@main` to a `WidgetBundle`; the widget and its kind string stay as they are
-- `project.yml`, `Apps/iOS/Info.plist`, generated project: `NSSupportsLiveActivities` on the app; `Apps/Shared/ExercisePictures.xcassets`
+- `app/sources/SkillsWidgets/IronroadSkillsWidget.swift` gives up `@main` to a `WidgetBundle`; the widget and its kind string stay as they are
+- `project.yml`, `app/sources/iOS/Info.plist`, generated project: `NSSupportsLiveActivities` on the app; `app/sources/Shared/ExercisePictures.xcassets`
   (3.3 MB) and the plain icon (`NavTrain`, as `TrainExerciseArt` has it) in the extension. The extension does not compile
   `WorkoutLogCopy` either, and the panel's words are in it: give it that file, and take the two lines that read `ShellDestination` out of it
-- `Apps/iOS/IronroadApp.swift`, `PhoneRootScreen.swift` (`.onOpenURL`, line 584), slice 1's `LiveWorkout.swift`, `LiveWorkoutStore.swift`,
+- `app/sources/iOS/IronroadApp.swift`, `PhoneRootScreen.swift` (`.onOpenURL`, line 584), slice 1's `LiveWorkout.swift`, `LiveWorkoutStore.swift`,
   `LiveWorkoutPresentation.swift` (`aim`), `WorkoutLogCopy.swift`
-- `Apps/Shared/Orchestration/SettingsPages.swift`, `Apps/iOS/SettingsScreen.swift`, `Apps/iOS/Pad/PadSettingsPage.swift`,
+- `app/sources/Shared/Orchestration/SettingsPages.swift`, `app/sources/iOS/SettingsScreen.swift`, `app/sources/iOS/Pad/PadSettingsPage.swift`,
   `SettingsPagesTests`
-- `scripts/prepare_testflight.py`, its tests, `scripts/tests/test_widget_identity.py`, `releases.json`, and the written rules in Task 9
+- `tools/scripts/prepare_testflight.py`, its tests, `tools/scripts/tests/test_widget_identity.py`, `releases.json`, and the written rules in Task 9
 - `QAServerConfiguration.swift`, `tools/qa/practice_world.py` and `fly.toml`, for the `lockScreen` part
 
 # 11a. Rest and Log set
@@ -318,7 +318,7 @@ notifications refused neither voice speaks, as the line the player was shown say
   it. Then it is a third answer to "can the app", tested as above. If not, write what happened in the pull request and tell Ollie in
   one line.
   Every success other people report was on a simulator ([what was
-  found](../../research/2026-12-27-david-lloyd-bristol-machines.md)), so a pass
+  found](../../research/2026-12-27-gym-machines.md)), so a pass
   here ships switched off, with the ordinary alert speaking and the owner's row "Try the timed rest card" (slice 17, Task 1) in the same release.
   It is switched on for everybody after it passes on Ollie's own locked iPhone, by slice 17's rule in Task 4.
 
@@ -332,7 +332,7 @@ from the text below and from Task 3:
   Task 11's 30 seconds for a run has to be thought of again.
 - `picture` moved from `NextSet` to `Lift`, so that "All sets done" keeps the last exercise's, and `NextSet` gained `count` for the island.
 - The figure is 64 points, 42⅔ and 21⅓ in the island, so that each drawn pixel covers a whole number of the screen's.
-- `NavTrain` moved to a catalogue of its own, `Apps/Shared/TrainIcon.xcassets`: the one it was in is 32 MB, too much for the extension.
+- `NavTrain` moved to a catalogue of its own, `app/sources/Shared/TrainIcon.xcassets`: the one it was in is 32 MB, too much for the extension.
 - The practice server still has `lift` alone; `check_train.py phone --panel` adds `lockScreen`, so the other journeys have no panel over them.
 - The 80 exercise pictures of 256 dots were cut to 64, each dot the same.
 
@@ -355,14 +355,14 @@ tests, `TrainPanelViewTests.swift`.
   Screen panel is not switched on in the app", and a Watch bundle needs none (its `package()` gains the key); in `test_widget_identity.py`,
   the extension has one `@main`, a bundle naming both widgets. Run each with `python3`; implement in `audit()`, `project.yml` and
   the bundle;
-  run `scripts/regenerate-project.sh`.
+  run `tools/scripts/regenerate-project.sh`.
 - [ ] Failing `TrainPanelViewTests`: every state on the sheet measures 160 points or less at 370 wide and at 343 wide; the longest name
   takes two lines and is whole (read back as `recognizedLines` in `PhoneOutcomePresentationTests.swift` does); a rest whose end has passed
   draws "0:00" and "Log set"; no control is under 44 points high.
 - [ ] Implement, then mend each state against its board at full size. `PKG` for `PrivacyManifestScanTests` (still 6),
   `HomeHeadlineTests`, `HeartRateQueryScanTests` and `XPFormatScanTests`. Check the old Home Screen widget is still in place after
   installing over the previous build. Commit.
-- [ ] Archive the branch with slice 0 Task 8's driver (`archive_command` and `audit` from `scripts/prepare_testflight.py`; its own `prepare`
+- [ ] Archive the branch with slice 0 Task 8's driver (`archive_command` and `audit` from `tools/scripts/prepare_testflight.py`; its own `prepare`
   builds only `origin/master`) and pass the audit. A refused capability must not be found on release day.
 
 ### Task 8: The way in, the switch, and the app killed
@@ -399,7 +399,7 @@ Bool`, as strict as `SkillsWidgetContract.accepts`; `SettingsRow.lockScreenPanel
   `docs/product/2026-09-06-ironroad-pitch.md` lines 275 and 464; `docs/operations/push-notifications.md:31`;
   `design/notifications/README.md`
   recommendation 4 and the "Ironroad-owned tracked workout" row; `design/notifications/notification-surfaces.html:1072`;
-  `Apps/README.md:136`;
+  `app/README.md:136`;
   `HANDOVER.md:2714`, and a dated note after the September table that holds line 2885; the design's "What has to change in existing rules".
   The rule that stays: a Hevy workout still has no panel, because Hevy says nothing until it is finished.
 - [ ] The design's "Phone locked": what Task 6 found, and Ollie's answer on the −1 rep button if he gave one; no answer stays "[Waiting for
@@ -421,7 +421,7 @@ What moved, and what is built instead. Where the text of Tasks 10 to 12 below di
   Until then a dead app's last figures stand as they were. After a crash iOS opens the app again for the Health session, and it goes on.
 - **The panel's words are the run page's own.** `RunNumbers` already makes "4.18", "4:55", "159", "+14 m" and "62 in 820 m", so the state
   carries those and the two can never differ. `TrainPanelState.run(_ reading: RunReading, revision:)` is in
-  `Apps/Shared/Orchestration/TrainPanelRun.swift`, beside `TrainPanelLift.swift`.
+  `app/sources/Shared/Orchestration/TrainPanelRun.swift`, beside `TrainPanelLift.swift`.
 - **The words the extension itself needs are few,** so they have a table of their own, `RunPanelCopy`, which `RunCopy` registers. With
   `RunCopy` in the extension everything it names would have to go in as well.
 - `RecordAnnouncement` is only the pop-up's: a set logged with the app away has none. The panel asks `LiveRecords.line(for:)` instead.
@@ -509,7 +509,7 @@ public struct RunPanelPacing: Sendable {
   it. Switching it off ends any panel the next time the app reads `GET /train`.
 - `releases.json`, 11a: "See your rest and next set on the Lock Screen, and log the set from there." 11b: "Follow your run on the Lock
   Screen: distance, pace and the gap to your ghost." Neither promises "without unlocking" until that is tried.
-- `scripts/verify-push-build-metadata.py --baseline-info` refuses any new Info.plist key: make a new baseline for 11a.
+- `tools/scripts/verify-push-build-metadata.py --baseline-info` refuses any new Info.plist key: make a new baseline for 11a.
 
 ## Hands-on list (copy to slice 17's plan)
 1. Log set with the iPhone locked, first held in view, then flat on a bench out of Face ID's sight. Apple's own pages disagree on whether it

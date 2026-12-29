@@ -61,19 +61,19 @@ Current code inspected at master `363faa2e`:
 
 | Surface | Current behaviour and implementation anchor |
 |---|---|
-| Hevy ingest | [`HevyExerciseType`](../../../Sources/HevyKit/HevyExerciseType.swift) maps distance, steps and floors to `.timeOrDistance`; [`WorkoutAdapter.adapt`](../../../Sources/HevyKit/WorkoutAdapter.swift) skips them. Cardio-tagged duration templates have no lifting attribution. |
-| Historical input | [`ScoringWorkoutProcessor.makeScoringInput`](../../../Sources/IronroadServer/ScoringWorkoutProcessor.swift) omits these exercises from replay input, even when raw history retains their metrics. Simply rescoring an old input cannot invent the omitted cardio evidence. |
-| Health input | [`HealthKitWorkoutClient`](../../../Apps/iOS/HealthKitWorkoutClient.swift) translates supported activities and reads bounded heart-rate samples, energy and distance. Its activity table folds some sports into mixed cardio; golf and Pilates are not supported by that cardio table. |
-| Shared maths | [`CardioWorkoutScoring.score`](../../../Sources/IronroadCore/CardioWorkoutScoring.swift) uses heart-rate evidence, otherwise calories. Recorded distance does not contribute to XP. [`CardioXP`](../../../Sources/IronroadCore/CardioXP.swift) contains the pure maths. |
-| Award identity | [`DerivedAwardRequest`](../../../Sources/IronroadCore/DerivedAwards.swift) sends one skill, base XP, occurrence time and formula version under a Health UUID-derived ID. It has no activity interval or cross-source identity contract. |
-| Durable award | [`SQLiteDerivedAwardStore.record`](../../../Sources/IronroadPersistence/SQLiteDerivedAwardStore.swift) deduplicates that award ID/body, not the real activity across providers. Changed bodies conflict. |
-| Replay and versions | [`SQLiteProjectionStore`](../../../Sources/IronroadPersistence/SQLiteProjectionStore.swift), [`WorkoutScoringInput`](../../../Sources/IronroadCore/WorkoutScoring.swift) and [`ScoringVersion`](../../../Sources/IronroadCore/ScoringVersion.swift) provide existing replay/version seams. Current registered versions are 1–5. |
+| Hevy ingest | [`HevyExerciseType`](../../../game/sources/HevyKit/HevyExerciseType.swift) maps distance, steps and floors to `.timeOrDistance`; [`WorkoutAdapter.adapt`](../../../game/sources/HevyKit/WorkoutAdapter.swift) skips them. Cardio-tagged duration templates have no lifting attribution. |
+| Historical input | [`ScoringWorkoutProcessor.makeScoringInput`](../../../game/sources/IronroadServer/ScoringWorkoutProcessor.swift) omits these exercises from replay input, even when raw history retains their metrics. Simply rescoring an old input cannot invent the omitted cardio evidence. |
+| Health input | [`HealthKitWorkoutClient`](../../../app/sources/iOS/HealthKitWorkoutClient.swift) translates supported activities and reads bounded heart-rate samples, energy and distance. Its activity table folds some sports into mixed cardio; golf and Pilates are not supported by that cardio table. |
+| Shared maths | [`CardioWorkoutScoring.score`](../../../game/sources/IronroadCore/CardioWorkoutScoring.swift) uses heart-rate evidence, otherwise calories. Recorded distance does not contribute to XP. [`CardioXP`](../../../game/sources/IronroadCore/CardioXP.swift) contains the pure maths. |
+| Award identity | [`DerivedAwardRequest`](../../../game/sources/IronroadCore/DerivedAwards.swift) sends one skill, base XP, occurrence time and formula version under a Health UUID-derived ID. It has no activity interval or cross-source identity contract. |
+| Durable award | [`SQLiteDerivedAwardStore.record`](../../../game/sources/IronroadPersistence/SQLiteDerivedAwardStore.swift) deduplicates that award ID/body, not the real activity across providers. Changed bodies conflict. |
+| Replay and versions | [`SQLiteProjectionStore`](../../../game/sources/IronroadPersistence/SQLiteProjectionStore.swift), [`WorkoutScoringInput`](../../../game/sources/IronroadCore/WorkoutScoring.swift) and [`ScoringVersion`](../../../game/sources/IronroadCore/ScoringVersion.swift) provide existing replay/version seams. Current registered versions are 1–5. |
 
 The existing [cardio plan](2026-09-07-cardio-on-device.md) is historical context,
 not a ready specification for this work: its flat rate, multiplier exclusions
 and proposed migration number are stale. The approved 19 September direction
 changes the Health-only source boundary of decision 16. Phase 1 must explicitly
-amend the relevant passages of the [app spec](../../../ironroad-app-spec.md) and
+amend the relevant passages of the [app spec](../../ironroad-app-spec.md) and
 [grill decisions](../../product/2026-09-06-grill-session-decisions.md) when the
 new numerical rules are accepted. Never silently change historical versions.
 

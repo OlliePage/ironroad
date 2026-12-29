@@ -1,11 +1,11 @@
 {
  "board": "a6dddb43cbfa1b419055488fd1f1bb991ac99442a665d16b611a2eeb501480d8",
  "source": "7a043cecb5dd95998135763e1323bbf1e1e6d57878b6d4721cd0e62b3a6a4423",
- "photo": "e5eda6188d7d500f52b0bf3152f71edbb00f4c857e08d6af82b4dc6b8b092b7d",
- "commit": "eea754530",
+ "photo": "c6b5d407813c78542c32e88b373b0a14378f44d814b320aeb453c5508c305786",
+ "commit": "106771ee1",
  "builtBy": "the builder of slice 5",
- "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "and-not-or": {
    "verdict": "match",
@@ -43,8 +43,8 @@
    "asked": "The badges are Ironroad's own mark, the Apple Health heart and the Hevy mark, each about 34 points and at the end of its row."
   },
   "title": {
-   "verdict": "differs",
-   "note": "Gold, centred and on one line, but the list's rounded corners cut the E and the S. Mended after this photograph.",
+   "verdict": "match",
+   "note": "Seen on the 106771ee1 photograph, beside the drawing: gold, centred, and no letter is cut.",
    "asked": "The title is 'EVERY WORKOUT COUNTS' in gold, centred above the list."
   },
   "ironroad-card": {

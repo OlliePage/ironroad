@@ -8,7 +8,7 @@
 **After it, a player can** see where they are on a drawn map while they move. An outdoor route is the road they really took, an
 indoor run or ride follows the painted road, and a row follows a dashed course on the water. The part covered soaks in as red ink.
 
-**Architecture:** a pure layout in `Sources/IronroadCore/Train/` turns a course and a page size into a road, bridges, scenery and
+**Architecture:** a pure layout in `game/sources/IronroadCore/Train/` turns a course and a page size into a road, bridges, scenery and
 level mountains, the same every time for the same input. A painter turns that into two still pictures, the land under the ink and
 the scenery over it. The live view draws only what changes: ink, reached rocks, ghost, marker and badge. Nothing goes to the server.
 
@@ -73,7 +73,7 @@ and `levels-city-blocks.png`, by `docs/handover/2026-12-28-train/tools/draw_map_
   a new route only the strip shows them. On a finished route the levels passed stand where they were passed, as sheet 02b draws.
 - The map never supplies distance or XP. It draws the metres `RaceDistanceSource` gives. With no live distance there is no map and no map
   part on the switch, on iPhone and iPad alike.
-- No latitude or longitude in `Sources/`, a log, the trial record, the server or a fixture. Routes here are slice 6's `RouteFix`, in
+- No latitude or longitude in `game/sources/`, a log, the trial record, the server or a fixture. Routes here are slice 6's `RouteFix`, in
   metres from a first point. Test routes are invented.
 - No map on the Watch.
 - **The proof decides.** Slice 0's Task 7 drew twenty routes with `tools/art/run_map_layout.py` for Ollie. Where the approved script's
@@ -122,14 +122,14 @@ in `boards/`.
 - [ ] A screen drawn during this slice goes on the canvas and into the contract before it is built.
 
 ## Files
-New, rules, in `Sources/IronroadCore/Train/`: `MapCourse.swift` (courses, cleaning, progress), `MapRoad.swift` (page and road),
+New, rules, in `game/sources/IronroadCore/Train/`: `MapCourse.swift` (courses, cleaning, progress), `MapRoad.swift` (page and road),
 `MapLand.swift` with `+Water` and `+Growing` (the country), `MapGeometry.swift`, `MapDrawing.swift`, `MapDrawingShapes.swift` (written by
 `tools/art/inked_map_shapes.py`), `LevelMountain.swift`, `InkedMapLayout.swift` (all of it together), `RouteFollower.swift`, with
-`Tests/IronroadCoreTests/{MapCourseTests,InkedMapLayoutTests,LevelMountainTests,RouteFollowerTests,MapRules}.swift` and
-`Tests/Fixtures/train-map/demo-routes.json` (slice 0's twenty, printed once from `demo_routes()`).
-New, app: `Apps/Shared/Train/SavedRouteReading.swift` (protocol, scripted version); in `Apps/iOS/Train/`: `HealthRouteReader.swift`,
-`InkedMapPainter.swift`, `InkedMapView.swift`, `InkedMapCorner.swift`; `Apps/iOS/InkedMapAssets.xcassets`;
-`AppsTests/iOS/InkedMapPainterTests.swift`, `AppsTests/iOS/InkedMapViewTests.swift`, `Tests/iOSUITests/IronroadTrainMapTests.swift`.
+`game/tests/IronroadCoreTests/{MapCourseTests,InkedMapLayoutTests,LevelMountainTests,RouteFollowerTests,MapRules}.swift` and
+`game/tests/Fixtures/train-map/demo-routes.json` (slice 0's twenty, printed once from `demo_routes()`).
+New, app: `app/sources/Shared/Train/SavedRouteReading.swift` (protocol, scripted version); in `app/sources/iOS/Train/`: `HealthRouteReader.swift`,
+`InkedMapPainter.swift`, `InkedMapView.swift`, `InkedMapCorner.swift`; `app/sources/iOS/InkedMapAssets.xcassets`;
+`app/tests/iOS/InkedMapPainterTests.swift`, `app/tests/iOS/InkedMapViewTests.swift`, `app/tests/iOSUITests/IronroadTrainMapTests.swift`.
 Changed: slice 6's `ScriptedRun.swift` (plays a route too), `GPSDistanceSource.swift` (gives its origin), `TrainRunFinish.swift`,
 `TrainRunPaused.swift`;
 slice 7's `RunBody` field `showsRoad`, `TrainRunRoad.swift` and its view switch, `PadTrainRoad.swift`; slice 14 and 15's kits;
@@ -138,7 +138,7 @@ slice 7's `RunBody` field `showsRoad`, `TrainRunRoad.swift` and its view switch,
 `Package.swift` if
 the fixture must be kept out of a bundle; the Health share sentence in `project.yml`; both privacy documents; `releases.json`; the
 project by
-`scripts/regenerate-project.sh`.
+`tools/scripts/regenerate-project.sh`.
 
 ## Tasks
 ### Task 1: Read this plan again against the code of that day
@@ -157,7 +157,7 @@ project by
 - [ ] Claim `sh-train-map-layout`, open the draft pull request, commit the corrected plan. Each later branch claims its own node.
 
 ### Task 2: Courses and the layout
-**Built on 28 December 2026** under these names, in `Sources/IronroadCore/Train/`; they replace the ones first written here.
+**Built on 28 December 2026** under these names, in `game/sources/IronroadCore/Train/`; they replace the ones first written here.
 **Consumes:** `RouteFix`, `ActivityType`, `Skill`, `LevelPassed`, `LevelAhead`. **Produces:**
 ```swift
 MapCourse.route(_ fixes:, runMetres:, activity:, isWhole:) -> MapCourse?   // nil when a finished run never moved; one place when a new one has not yet
@@ -212,7 +212,7 @@ mountain once laid stays where it is, whatever its `atMetres` says later. The se
     lower. `aSmallRockIsNotHiddenByItsName`. A skill with no room is left out, and the one with most levels never is.
   - `aMovedLevelKeepsItsMountain`: the same level at 2,500 then 2,900 with `previous` given: same foot.
   - `waterCourseStaysOnWater`: every point lies inside the lake's outline. No test of the clock: this Mac is shared. Time it on the phone.
-- [ ] Run `./scripts/test.sh --scratch-path <task folder> --filter 'MapCourseTests|InkedMapLayoutTests|LevelMountainTests'`. Expect `cannot find 'MapCourse' in
+- [ ] Run `./tools/scripts/test.sh --scratch-path <task folder> --filter 'MapCourseTests|InkedMapLayoutTests|LevelMountainTests'`. Expect `cannot find 'MapCourse' in
       scope`. A filter that matches nothing also passes, so read the count.
 - [ ] Implement. The painted road and the water course are closed loops from the flag. Commit.
 
@@ -241,7 +241,7 @@ It ends for good after 30 s more than 100 m away; the page becomes a new route's
       node as `dark`.
 
 ### Task 4: The painter
-**Built on 28 December 2026** as `Apps/iOS/Train/InkedMapPainter.swift`. **Produces:**
+**Built on 28 December 2026** as `app/sources/iOS/Train/InkedMapPainter.swift`. **Produces:**
 ```swift
 struct InkedMapPictures { let land: CGImage, ink: CGImage?, over: CGImage, layout: InkedMapLayout }
 actor InkedMapPainter { static let shared; func pictures(for layout: InkedMapLayout, size: CGSize, scale: CGFloat) throws -> InkedMapPictures }
@@ -253,7 +253,7 @@ on the brown ones as they are reached. One page is kept, plus the one it replace
 pixels. Rows are drawn furthest first.
 
 **Decided while building:**
-- The pieces are turned into ink once, by `tools/art/inked_map_art.py`, into `Apps/iOS/InkedMapAssets.xcassets` (3 MB). The app only lays
+- The pieces are turned into ink once, by `tools/art/inked_map_art.py`, into `app/sources/iOS/InkedMapAssets.xcassets` (3 MB). The app only lays
   them down and draws lines, so a page is quick to make and looks the same on every device.
 - The road of a new route is not in `land`: it is only where somebody has run, so the screen draws it as it grows. A new picture is made only
   when a piece of land has gone.

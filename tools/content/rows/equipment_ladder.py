@@ -4,7 +4,7 @@
     python3 tools/content/rows/equipment_ladder.py             writes the rows
     python3 tools/content/rows/equipment_ladder.py --check     says what a run would change, and changes nothing
 
-Git cannot merge content/ironroad-content.sqlite, so when another branch's copy of
+Git cannot merge game/content/ironroad-content.sqlite, so when another branch's copy of
 that file is kept, take its BuiltInContent.swift with it and run this again. It can run
 any number of times. It writes the compiled copy in the exact text the content tool
 writes, and stops if it cannot first reproduce the copy that is there. It compiles
@@ -23,11 +23,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-SWIFT = ROOT / "Sources/IronroadCore/Content/BuiltInContent.swift"
-DB = ROOT / "content/ironroad-content.sqlite"
+SWIFT = ROOT / "game/sources/IronroadCore/Content/BuiltInContent.swift"
+DB = ROOT / "game/content/ironroad-content.sqlite"
 DRAFT = ROOT / "design/concepts/items/2026-09-23-armoury/items.json"
 APPROVED = ROOT / "design/items/approved/armoury-v1/balance-draft/catalogue.json"
-HEAD = ("// Generated from content/ironroad-content.sqlite by the content check\n"
+HEAD = ("// Generated from game/content/ironroad-content.sqlite by the content check\n"
         "// (python3 tools/content/content.py check). Do not edit by hand.\n"
         "enum BuiltInContent {\n    static let json = ##\"\"\"\n")
 TAIL = "\n    \"\"\"##\n}\n"
@@ -178,9 +178,9 @@ def the_rows():
     for id in JUNK:
         add(id, "junk")
 
-    policy, style = "Sources/IronroadCore/DisplayCopyPolicy.swift", "Sources/IronroadCore/FightSurfaceStyle.swift"
+    policy, style = "game/sources/IronroadCore/DisplayCopyPolicy.swift", "game/sources/IronroadCore/FightSurfaceStyle.swift"
     anywhere = set().union(*(words(policy, n) for n in ("exercises", "loads", "counts", "schedules")))
-    skills = set(re.findall(r"case (\w+)$", (ROOT / "Sources/IronroadCore/Skill.swift").read_text(encoding="utf-8").split("{", 1)[1], re.M))
+    skills = set(re.findall(r"case (\w+)$", (ROOT / "game/sources/IronroadCore/Skill.swift").read_text(encoding="utf-8").split("{", 1)[1], re.M))
     in_fights = anywhere | words(style, "bannedWords") | skills
     for row in rows:
         wrong += [f"{row['id']} name: {w}" for w in refused(row["name"], in_fights)]

@@ -3,14 +3,14 @@ tool: deterministic Node canvas composite (render.cjs) of real app art over two 
 date: 2026-10-03
 status: concept render for owner review; not a runtime screenshot or implementation evidence
 reference 1: design/concepts/items/2026-10-03-lamp-ritual/source/stone-background.png
-reference 2: Apps/iOS/RoadwardenAssets.xcassets/RoadwardenLampLesser.imageset/RoadwardenLampLesser.png
-reference 3: Apps/Shared/SkillIcons.xcassets/SkillChest.imageset/SkillChest.png
-reference 4: Apps/Shared/SkillIcons.xcassets/SkillBack.imageset/SkillBack.png
-reference 5: Apps/Shared/SkillIcons.xcassets/SkillQuads.imageset/SkillQuads.png
-reference 6: Apps/Shared/SkillIcons.xcassets/SkillShoulders.imageset/SkillShoulders.png
-reference 7: Apps/Shared/SkillIcons.xcassets/SkillCore.imageset/SkillCore.png
-reference 8: Apps/Shared/SkillIcons.xcassets/SkillFlexibility.imageset/SkillFlexibility.png
-reference 9: Apps/Shared/SkillIcons.xcassets/SkillEndurance.imageset/SkillEndurance.png
-reference 10: Apps/Shared/SkillIcons.xcassets/SkillGlutes.imageset/SkillGlutes.png
-reference 11: Apps/Shared/SkillIcons.xcassets/SkillPrayer.imageset/SkillPrayer.png
+reference 2: app/sources/iOS/RoadwardenAssets.xcassets/RoadwardenLampLesser.imageset/RoadwardenLampLesser.png
+reference 3: app/sources/Shared/SkillIcons.xcassets/SkillChest.imageset/SkillChest.png
+reference 4: app/sources/Shared/SkillIcons.xcassets/SkillBack.imageset/SkillBack.png
+reference 5: app/sources/Shared/SkillIcons.xcassets/SkillQuads.imageset/SkillQuads.png
+reference 6: app/sources/Shared/SkillIcons.xcassets/SkillShoulders.imageset/SkillShoulders.png
+reference 7: app/sources/Shared/SkillIcons.xcassets/SkillCore.imageset/SkillCore.png
+reference 8: app/sources/Shared/SkillIcons.xcassets/SkillFlexibility.imageset/SkillFlexibility.png
+reference 9: app/sources/Shared/SkillIcons.xcassets/SkillEndurance.imageset/SkillEndurance.png
+reference 10: app/sources/Shared/SkillIcons.xcassets/SkillGlutes.imageset/SkillGlutes.png
+reference 11: app/sources/Shared/SkillIcons.xcassets/SkillPrayer.imageset/SkillPrayer.png
 prompt: Composited to the owner's render brief of 3 October 2026 and the approved lamp ritual storyboard. Real lamp and skill pixels are scaled, never repainted; panels, bars and buttons are drawn shapes in IronroadStyle colours; the stone and light layers are the generated sources in source/. Exact layout lives in source/render.cjs; per-frame hashes in source/asset-manifest.json.

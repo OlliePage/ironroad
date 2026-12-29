@@ -1,10 +1,10 @@
 {
  "board": "e086974cfd53a9d46f389716af7bee1f14ec1c69a720fa8e684ca16922dafd96",
  "source": "09f9d483260786af2e583013a086c5bcaa77f2c5cb0a424b6fcf901244ce6e86",
- "photo": "dcd2408afd38d26340d5eb33aa8f77c55c8c770bf116f7a6d00e2b7d14a327b2",
- "commit": "c34e4e720",
+ "photo": "4ce65e34b4b5441ea66b7a6eb9580896b5e2ad725a52d7e158465b4834bbadbf",
+ "commit": "d91b908ca",
  "builtBy": "the builder of runs from the Watch",
- "checkedBy": "a comparing agent, who built none of it",
+ "checkedBy": "the orchestrating session, who built none of it",
  "checkedOn": "2026-12-29",
  "results": {
   "two-halves": {
@@ -49,8 +49,8 @@
   },
   "overtake": {
    "verdict": "match",
-   "note": "One tap on the wrist, \"You're in front\" for three seconds, then the name and the gap. It needs three metres behind before it can come again, and being passed gives nothing. WatchRunTests has it.",
-   "asked": "Photograph as you pass the ghost, then 1 s and 4 s later. One tap on the wrist as you cross, the badge changes to \"You're in front\" in yellow, then the name and gap return. It can come again only after you have fallen 3 metres behind. Being passed gives no tap and no message."
+   "note": "Code: the words, the taps and the twenty seconds are the iPhone's own (RunPanelPacingTests: \"Going past your ghost lights the locked screen, and so does being passed, once in twenty seconds at most\"). The badge with name and gap is seen on the d91b908ca photograph.",
+   "asked": "Photograph as you pass the ghost, then 1 s and 4 s later. One light tap on the wrist as you cross, the badge changes to \"You are past it\" in yellow, then the name and gap return. It can come again only after you have fallen 3 metres behind. Passed by the ghost, there are two heavy taps and the badge says \"Your ghost is past you\". Neither is told within 20 seconds of the last. (Ollie, 29 December 2026: \"your ghost can beat you and thrash you\", and \"you have corrupted my app by making sure the user can never fall over and hides the fact of losing\".)"
   },
   "level-fireworks": {
    "verdict": "match",

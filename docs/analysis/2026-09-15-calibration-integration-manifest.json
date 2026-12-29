@@ -68,7 +68,7 @@
       "intervalDays": 2.3333333333333335,
       "fixtures": [
         "full-body-a",
-        "oli-and-chris"
+        "full-body-b"
       ]
     }
   ],
@@ -210,7 +210,7 @@
   ],
   "fixturePaths": [
     "qa/fixtures/full-body-a.json",
-    "qa/fixtures/oli-and-chris.json",
+    "qa/fixtures/full-body-b.json",
     "qa/fixtures/exercise-templates.json",
     "qa/calibration/fixtures/2026-09-04-verified-workout.json",
     "qa/calibration/fixtures/2026-09-09-deleted-test-workout.json"

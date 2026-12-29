@@ -1,0 +1,31 @@
+{
+ "board": "83369fff1abaf7aa5735619cb5f6f2bf1ad9b2878098d267fc433270f30f0568",
+ "source": null,
+ "photo": "1027ac241a3767ff778c44cfb40faa05d611f9546ed134420e37c63f0a1fb51f",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "list": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "At the left are the five stretches. The one in hand has a gold edge and its side under it, and those done have a green tick."
+  },
+  "ring": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "The ring is 410 across and 21 thick with the figure 256 across inside it, and the XP and the tile are at its right."
+  },
+  "whole-window": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "It has the whole window, as a run does, with 'STRETCH' at the top left and '4 of 8' and 'Pause' at the top right."
+  },
+  "upright": {
+   "verdict": "match",
+   "note": "Read in the code at app/sources/iOS/Train/StretchScreen.swift:18; not seen moving.",
+   "asked": "Upright, and in a narrow window, it is the iPhone's page in the middle."
+  }
+ }
+}

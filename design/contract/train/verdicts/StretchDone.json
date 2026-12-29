@@ -1,0 +1,36 @@
+{
+ "board": "52031b85e9092072eafe675e8b82183ff20c0152e7b59dc095b65d1047b29dc8",
+ "source": null,
+ "photo": "1d0c02438f080fcc4a9eef81573352bf8aad5589d772c7dd1232b456273899e5",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "figure-top": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "Where a run has its road is the drawn figure in the green light of the ring, on whole pixels. No road and no runner."
+  },
+  "two-times": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "'6:00' over 'Held' and '6:40' over 'In all'. Nothing asks how far."
+  },
+  "one-skill": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. Held by \"The finish has the time held and the time in all\" (StretchPresentationTests.swift).",
+   "asked": "One row: Flexibility, 41, its bar and '+1,038'. The level does not move before Save."
+  },
+  "by-itself": {
+   "verdict": "match",
+   "note": "Held by \"Each hold follows the last by itself\" (LiveRunTests.swift).",
+   "asked": "The page comes up by itself as the last hold ends."
+  },
+  "buttons": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. Read in the code at app/sources/iOS/Train/TrainRunFinish.swift:642; not seen moving.",
+   "asked": "SAVE WORKOUT and Discard. 'Keep going' is beside Discard only where it was finished before the last hold ended."
+  }
+ }
+}

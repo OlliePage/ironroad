@@ -63,18 +63,18 @@ job is to work down it.
 | Pipeline package | `tools/character/ironroad_character/` |
 | Tests (module tests + `test_conformance.py`, one test per §12 row) | `tools/character/tests/` |
 | Build-everything and dressed-preview scripts | `tools/character/scripts/` |
-| Built assets, specs, manifests, previews | `assets/character/` |
-| Bake package, its tests, profiles, demo appearances | `tools/character/ironroad_bake/`, `tools/character/tests_bake/`, `assets/character/profiles/`, `assets/character/appearances/` |
+| Built assets, specs, manifests, previews | `design/assets/character/` |
+| Bake package, its tests, profiles, demo appearances | `tools/character/ironroad_bake/`, `tools/character/tests_bake/`, `design/assets/character/profiles/`, `design/assets/character/appearances/` |
 | Demo-path design and plans | `docs/superpowers/specs/2026-09-04-avatar-demo-path-design.md`, plans `2026-09-04-bake-and-renderer-plan.md`, `2026-09-04-app-avatar-plan.md`, `2026-09-04-sculpted-body-loader-plan.md` |
-| Swift determinism port, golden vectors | `Sources/IronroadCore/Avatar/`, `Tests/Fixtures/avatar/golden-vectors.json` (from `tools/character/scripts/export_golden_vectors.py`) |
-| Atlas loader, views, bundled bakes | `Apps/Shared/Avatar/`, `Apps/iOS/Resources/Bakes/` |
-| World tools, tests, golden regions | `tools/world/`, `assets/world/` |
+| Swift determinism port, golden vectors | `game/sources/IronroadCore/Avatar/`, `game/tests/Fixtures/avatar/golden-vectors.json` (from `tools/character/scripts/export_golden_vectors.py`) |
+| Atlas loader, views, bundled bakes | `app/sources/Shared/Avatar/`, `app/sources/iOS/Resources/Bakes/` |
+| World tools, tests, golden regions | `tools/world/`, `design/assets/world/` |
 | Pages | atlas `https://claude.ai/code/artifact/ee9703a1-8a58-48cf-8255-3c91eeb7564c`, punch card `https://claude.ai/code/artifact/35bbb7f6-2de1-4c05-9436-c3b3e7fbfb59` |
 | Memory notes (auto-loaded) | `character-and-world-contracts`, `production-avatar-punch-card`, `model-assignment-by-role` |
 
 ## Verify you are where this document says you are
 
-`scripts/test-python.sh` (`./scripts/test.sh --python` runs it after the
+`tools/scripts/test-python.sh` (`./tools/scripts/test.sh --python` runs it after the
 Swift suite) now wraps the character, bake, world and art pytest lines
 below into one gate (`qa-python-toolchain`), creating `.venv` and installing
 `tools/character/requirements.txt` / `tools/world/requirements.txt` if
@@ -119,7 +119,7 @@ the suite detached (`nohup ... &` to a log) and watch the log.
   multi-agent workflows unless Ollie asks; he turned that off after a long day.
 - Implementers **report** contract or spec problems; they never edit the
   contract or a spec to make their output pass. Diff `docs/` and
-  `assets/character/specs/` after every agent run. Two agents did exactly this
+  `design/assets/character/specs/` after every agent run. Two agents did exactly this
   (a world rule, and a 36-pair intersection whitelist aliased onto every clip)
   and both had to be undone.
 - Say what a deliverable will *look like* before building it. The reason this
@@ -182,14 +182,14 @@ bearing. A rigid plate on a bare torso will intersect the skin at full mass
 because a per-axis affine fit cannot follow local bulge; that is why the demo
 cuirass wears a gambeson, and why a real cuirass should too.
 
-**The clips spec declares contact pairs honestly.** `assets/character/specs/
+**The clips spec declares contact pairs honestly.** `design/assets/character/specs/
 clips/clips.spec.json` is generated from `animation._DEFAULT_CLIP_CONTACT_PAIRS`
 (itself from `contract.DEFAULT_CONTACT_PAIRS`, 21 pairs). Regenerate it after
 changing either; never hand-add pairs to make a clip pass.
 
 **The demo garments are not art.** `demo_garments.py` makes the three sources
 and five props as offsets of the body mesh; `demo_garments.write_all(body_doc,
-'assets/character')` regenerates them. They exist to exercise the three
+'design/assets/character')` regenerates them. They exist to exercise the three
 deformation modes. The tunic source doubles as the T-CMP-01 fixture under
 `tests/fixtures/compat_1_0_0/`; that copy is frozen and must not track changes.
 
@@ -236,10 +236,10 @@ in `tools/character/tests_bake/`) consumes built assets and is not hashed by
 any manifest, so renderer and bake edits never stale the assets; editing
 anything in `ironroad_character/` still does. `python -m ironroad_bake bake
 <appearance.json> <profile.json> [--jobs N]` writes
-`assets/character/bakes/<bake_id>/{atlas.json, sheet.png}` (gitignored). The
+`design/assets/character/bakes/<bake_id>/{atlas.json, sheet.png}` (gitignored). The
 demo set is `tools/character/scripts/bake_demo_set.py` (about two hours with
 `--jobs`); three of its ten bakes are committed under
-`Apps/iOS/Resources/Bakes/` with the index, the rest are ignored by
+`app/sources/iOS/Resources/Bakes/` with the index, the rest are ignored by
 `.gitignore` and regenerated. A journey key cost about 4.6 minutes
 uncontended before the speed work of 2026-12-29 (below), against Gate 1's
 60 s. Sheets are paged (`sheets[]` and a

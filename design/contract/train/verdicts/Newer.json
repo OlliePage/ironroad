@@ -1,0 +1,51 @@
+{
+ "board": "03d1ed289efd83a4b0ad24f45c8aadfef85368852d6361a6ab2dd68cfe9a1608",
+ "source": "68bdf82e5c00d67116a25c14e324c78fc2da811882a45ffb2fc116e91ce81ffb",
+ "photo": "10df79715ebb83ae26e57571dcd6532538ef4a72f34656768e7d789bc89ccd38",
+ "commit": "106771ee1",
+ "builtBy": "the Train builders",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "name": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "\"Reintro – Full Body A (4 to 6 weeks)\" is whole on two lines, in gold beside the back arrow."
+  },
+  "last-time": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. \"Last time 42,646 XP\", with no \"≈\" on either figure. The drawing still has one.",
+   "asked": "Under \"18 sets, about 57 min\" and \"42,646 XP\" it says \"Last time 42,646 XP\" in muted letters. The XP has no \"≈\", as on RoutineInTrain."
+  },
+  "band": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Between the skills and the exercises is one gold-bordered band the width of the page: a round arrow, \"Newer in Hevy\", and a smaller button, \"LOOK\", at its right."
+  },
+  "yours": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Below it are the player's own six exercises, unchanged, each with its drawn picture and \"3 sets\"."
+  },
+  "look": {
+   "verdict": "match",
+   "note": "Read in the code at app/sources/iOS/Train/RoutinePage.swift:795, app/sources/iOS/Train/RoutinePage.swift:760; not seen moving.",
+   "asked": "LOOK opens Hevy's version (HevyVersion). START still starts the player's own."
+  },
+  "foot": {
+   "verdict": "match",
+   "note": "Seen on the 106771ee1 photograph, beside the drawing: the routine from Hevy. Its foot is under the list; since version 61 every routine with an exercise has \"Move to a folder\" beside \"Delete routine\", the ready-made ones as well, as seen on RoutinePage and PadRoutine.",
+   "asked": "Under the last exercise are \"Move to a folder\" in cream and \"Delete routine\" in red, on this and every other routine, wherever it came from."
+  },
+  "delete": {
+   "verdict": "match",
+   "note": "Held by \"Deleted only once the server has said so, and Undo brings it back\" (RoutineStoreTests.swift), \"One of Hevy\" (RoutineLibraryRouteTests.swift). Six seconds, nothing asked: Read in the code at app/sources/Shared/Train/RoutineStore.swift:39, app/sources/iOS/Train/RoutinePage.swift:495; not seen moving.",
+   "asked": "Delete routine goes back to the list with Undo for six seconds, and asks nothing first. The routine stays in Hevy and does not come back."
+  },
+  "weights": {
+   "verdict": "match",
+   "note": "Read in the code at game/sources/HevyKit/RoutineContents.swift:30; not seen moving.",
+   "asked": "A routine that differs from Hevy's only in its weights has no band and is not marked in the list."
+  }
+ }
+}

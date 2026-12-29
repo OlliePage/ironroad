@@ -1,0 +1,47 @@
+# Deploy with: fly deploy --config game/deploy/fly.dev.toml
+app = "ironroad-dev"
+primary_region = "lhr"
+
+kill_signal = "SIGTERM"
+kill_timeout = 300
+
+[build]
+  dockerfile = "Dockerfile.dev"
+  ignorefile = "Dockerfile.dockerignore"
+
+[env]
+  # This server's own address, exactly as `app/sources/Shared/ServerWorld.swift` has it.
+  # Every sign-in is tied to it.
+  IRONROAD_PUBLIC_URL = "https://ironroad-dev.fly.dev"
+  # Anyone let in may sign in here, made-up people too. The shared keys stay on
+  # beside them, which only this server allows.
+  IRONROAD_SIGN_IN = "friends"
+  # Gear wears out here as it does on the live server.
+  IRONROAD_GEAR_WEAR = "true"
+  PORT = "8080"
+  FAILED_INGEST_RETRY_INTERVAL_SECONDS = "300"
+  PUSH_ENABLED = "false"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_start_machines = true
+  # A forward arrives seconds after a workout is scored, and a cold start
+  # would drop it. This is also the machine that costs the couple of pounds
+  # a month the dev world is worth.
+  auto_stop_machines = "off"
+  min_machines_running = 1
+
+[[http_service.checks]]
+  interval = "30s"
+  timeout = "5s"
+  grace_period = "10s"
+  method = "GET"
+  path = "/health"
+
+# The dev server holds a parallel copy of the ledger in SQLite, one
+# writer on one volume, exactly as production does. Do not scale it
+# horizontally.
+[[mounts]]
+  source = "ironroad_dev_data"
+  destination = "/data"

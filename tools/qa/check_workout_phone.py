@@ -195,7 +195,7 @@ with tempfile.TemporaryDirectory(prefix='ironroad-w7-phone-data-') as directory:
             # fixture as well as every exercise/set value; only ID/dates move.
             iso = lambda date: date.isoformat().replace('+00:00', 'Z')
             workout_id = 'phone-' + uuid.uuid4().hex
-            fixture_path = repository / 'qa/fixtures/full-body-a.json'
+            fixture_path = repository / 'tools/qa/fixtures/full-body-a.json'
             fixture_bytes = fixture_path.read_bytes()
             workout = json.loads(fixture_bytes)
             parse = lambda value: datetime.fromisoformat(value.replace('Z', '+00:00'))
@@ -206,7 +206,7 @@ with tempfile.TemporaryDirectory(prefix='ironroad-w7-phone-data-') as directory:
             workout['id'] = workout_id
             template_ids = {exercise['exercise_template_id'] for exercise in workout['exercises']}
             templates = [value for value in json.loads(
-                (repository / 'qa/fixtures/exercise-templates.json').read_text())
+                (repository / 'tools/qa/fixtures/exercise-templates.json').read_text())
                 if value['id'] in template_ids]
             require({value['id'] for value in templates} == template_ids, 'Captured exercise templates are incomplete.')
             request('/dev/hevy/exercise-templates', 'PUT', templates, credentials['webhook'])
@@ -221,7 +221,7 @@ with tempfile.TemporaryDirectory(prefix='ironroad-w7-phone-data-') as directory:
                 NOTIFICATION_WRITE_KEY=credentials['notify'], WEBHOOK_SECRET=credentials['webhook'],
                 WORKOUT_ID=workout_id, SETUP_CODE=code)
             test_environment.update({'TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_' + k: v for k, v in config.items()})
-            command = ['xcodebuild', '-project', 'Ironroad.xcodeproj', '-scheme', 'Ironroad',
+            command = ['xcodebuild', '-project', 'app/Ironroad.xcodeproj', '-scheme', 'Ironroad',
                 '-configuration', 'Debug', '-destination', 'id=' + simulator, '-derivedDataPath', derived_data,
                 '-parallel-testing-enabled', 'NO', '-jobs', '2', '-resultBundlePath', str(result_bundle),
                 '-only-testing:' + TEST_IDENTIFIER,
@@ -242,7 +242,7 @@ with tempfile.TemporaryDirectory(prefix='ironroad-w7-phone-data-') as directory:
             require(state.get('kinetics') == {'balance': 0, 'remainderUnits': 0},
                 'Deleting the test workout must remove its Kinetics and carry.')
             receipt = dict(exitCode=result.returncode, realHTTPS=True, applicationFixtureMode=False,
-                fixture='qa/fixtures/full-body-a.json',
+                fixture='tools/qa/fixtures/full-body-a.json',
                 fixtureSHA256=hashlib.sha256(fixture_bytes).hexdigest(),
                 resultBundle=str(result_bundle), privateLog=str(test_log),
                 finalTotalLevel=state['totalLevel'], finalMass=mass['averageKilograms'],

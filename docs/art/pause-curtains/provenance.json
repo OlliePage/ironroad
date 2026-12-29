@@ -12,6 +12,6 @@
   "archive": "/Volumes/2TB_SSD_Storage/MacOffload/Archives/ironroad/pause-curtains/2026-09-28",
   "status": "Retired preview material; removed from runtime bundle, original preserved in archive",
   "qualification": "Native simulator evidence recorded in docs/reviews/2026-09-28-pause-curtains.md. Physical-device review pending.",
-  "retiredRuntimeAsset": "Apps/iOS/WorldMapAssets.xcassets/PauseCurtainVelvet.imageset/velvet-panel.png",
+  "retiredRuntimeAsset": "app/sources/iOS/WorldMapAssets.xcassets/PauseCurtainVelvet.imageset/velvet-panel.png",
   "asset": "/Volumes/2TB_SSD_Storage/MacOffload/Archives/ironroad/pause-curtains/2026-09-28/velvet-panel-v1.png"
 }

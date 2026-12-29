@@ -228,8 +228,8 @@ def verify_manifest(path) -> list[Finding]:
 
 
 def verify_all(root=None) -> list[Finding]:
-    """Run `verify_manifest` on every `*.manifest.json` under `assets/world`."""
-    base = Path(root) if root is not None else (REPO_ROOT / "assets" / "world")
+    """Run `verify_manifest` on every `*.manifest.json` under `design/assets/world`."""
+    base = Path(root) if root is not None else (REPO_ROOT / "design" / "assets" / "world")
     findings: list[Finding] = []
     for path in sorted(base.rglob("*.manifest.json")):
         findings.extend(verify_manifest(path))

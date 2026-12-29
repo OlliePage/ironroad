@@ -164,7 +164,7 @@ def test_W_GEN_03_generator_1_0_0_places_only_its_prefix_node_kinds():
     prefix = {k.id for k in contract.NODE_KINDS[: contract.GENERATOR_PREFIXES["1.0.0"]["node_kinds"]]}
     assert {"den", "gather"} <= {k.id for k in contract.NODE_KINDS} - prefix
 
-    golden = Path(__file__).resolve().parents[3] / "assets" / "world" / "regions" / "1.0.0"
+    golden = Path(__file__).resolve().parents[3] / "design" / "assets" / "world" / "regions" / "1.0.0"
     golden_paths = sorted(golden.glob("*.region.json"))
     assert golden_paths
     for path in golden_paths:
@@ -243,7 +243,7 @@ def test_W_DET_02_golden_regions_of_1_1_0_reproduce(name):
     from ironroad_world import document
     from ironroad_world.validate import all_ok, region_from_dict, region_to_dict, run
 
-    world = Path(__file__).resolve().parents[3] / "assets" / "world"
+    world = Path(__file__).resolve().parents[3] / "design" / "assets" / "world"
     spec = json.loads((world / "specs" / "regions" / "1.1.0" / f"{name}.spec.json").read_text())
     committed = (world / "regions" / "1.1.0" / f"{name}.region.json").read_text()
     region = generate(int(spec["seed"], 16), spec["levels"], contract.GenParams110(**spec["params"]), "1.1.0")

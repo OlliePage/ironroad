@@ -63,10 +63,10 @@ VISUAL_MANIFEST = "design/style/approved-visuals.json"
 VISUAL_STANDARD = "docs/art/visual-standard.md"
 INTENT_STANDARD = "docs/product/2026-09-08-intent-only-combat.md"
 VISUAL_CONSUMERS = (
-    "HANDOVER.md", "AGENTS.md", "CLAUDE.md", "ironroad-app-spec.md",
+    "docs/handover.md", "AGENTS.md", "docs/ironroad-app-spec.md",
     "docs/art/art-pipeline-contract.md", "docs/art/handover.md", "docs/art/critique-rubric.md",
     "docs/character/avatar-handover.md", "docs/character/character-contract.md",
-    "docs/world/world-contract.md", "research/art/ironroad-art-brief.md",
+    "docs/world/world-contract.md", "docs/research/art/ironroad-art-brief.md",
     "design/fight/fight-screen-reference-addendum.md", "design/world/README.md",
 )
 
@@ -163,7 +163,7 @@ def check_raw_inputs(root: Path) -> list[str]:
             declared.add(ref)
             if not (root / ref).exists():
                 breaches.append(f"T-ART-08 {_rel(root, script)}: declared input {ref} does not exist")
-    for top in ("assets", "design"):
+    for top in ("design",):
         base = root / top
         if not base.exists():
             continue

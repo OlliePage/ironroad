@@ -4,7 +4,7 @@
     python3 tools/art/rest_bar.py
 
 Reads the approved `rest-phone-bar`, `rest-ipad-bar`, `pl-5` and `pl-25` in design/concepts/train/art and writes the
-`RestRoad(Tall|Wide)Barbell` and `...Plate*` pictures in Apps/iOS/TrainAssets.xcassets. Every file is nine frames, one under
+`RestRoad(Tall|Wide)Barbell` and `...Plate*` pictures in app/sources/iOS/TrainAssets.xcassets. Every file is nine frames, one under
 another, one for each light. The drawn bars have the 20, the 10 and (on iPhone) the 1.25. The 5 and the 2.5 are the approved
 plates made as small, in the light the others stand in.
 """
@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-ART, OUT = ROOT / "design/concepts/train/art", ROOT / "Apps/iOS/TrainAssets.xcassets"
+ART, OUT = ROOT / "design/concepts/train/art", ROOT / "app/sources/iOS/TrainAssets.xcassets"
 LIGHTS = 9
 # Per painting: the drawn bar, its frame's height, the bar's rows, and on its left end the columns and rows of each drawn plate.
 BARS = {

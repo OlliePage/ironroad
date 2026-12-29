@@ -1,0 +1,22 @@
+name: Quick start
+
+# Runs the README's quick start on a clean Linux machine, as a newcomer would.
+# Manual, like the other workflows: run it from the Actions tab.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  try-it:
+    name: Score the sample workout
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Run the quick start
+        run: ./tools/scripts/try-it.sh
+      - name: Stop the server
+        if: always()
+        run: ./tools/scripts/try-it.sh stop

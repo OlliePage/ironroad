@@ -20,8 +20,7 @@ become your XP, levels, loot and plans. Ironroad sees the description and notes 
 them. It only reads your Hevy account and never changes it.
 
 It also copies your workouts from before you joined, to count your records, but keeps only when each one ended
-and the exercises, sets, weights and repetitions. If you did the latest in the two weeks before you joined, that
-one earns XP and is kept like a new one.
+and the exercises, sets, weights and repetitions. They earn no XP: training counts from the day you join.
 
 You can switch Hevy off in Settings. Ironroad then keeps the day and time of each switch, and of each workout you
 finished while it was off only its id number and when it ended, so that it stays out.
@@ -47,6 +46,10 @@ on to your own iPad while you train there, and your iPad tells it how that worko
 with a key that only your devices hold. iCloud Keychain carries the key between them, and I never see it. The switch is off
 until you turn it on, and turning it off deletes the key.
 
+Your Watch can also join a workout on your own iPad by itself. The two send each other the same things over Bluetooth, sealed with
+another key that only your devices hold. Your iPad makes it, iCloud Keychain carries it to your iPhone, and your iPhone hands it to
+your Watch. I never see it, and deleting your account deletes it.
+
 Each reading shows for ten seconds and is not kept. During a run or a walk your iPhone or iPad also counts how long you
 spend in each of five heart-rate zones, and deletes that once the run is saved to my server or you discard it. My server
 gets neither, and none of these messages go through it.
@@ -60,8 +63,12 @@ gets neither, and none of these messages go through it.
 
 Workouts, mindful sessions and weigh-ins also come with an id number from Health, so that nothing counts twice.
 
-**A rowing machine, a treadmill or a bike, if you join one:** Ironroad looks for machines over Bluetooth only while its list is open, or to
-find yours again when the link drops, and joins only the one you tap. While the list is open it hears everything near you that uses Bluetooth, because
+**Your steps on a treadmill, if you allow it:** when you run or walk on a treadmill without joining it, your iPhone works out how far you went from your
+steps, between START and Finish. My server gets the distance as it gets any run's, and never your steps.
+
+**A rowing machine, a treadmill or a bike, if you join one:** Ironroad looks for machines over Bluetooth only while the page of a
+treadmill, a gym bike or a rowing machine is open in Train, for two minutes at most unless its list is open, or to
+find yours again when the link drops, and joins only the one you tap. While it looks it hears everything near you that uses Bluetooth, because
 some machines do not say what they are, and it keeps nothing of what is not a gym machine. It reads the distance, time, speed, strokes or pedal turns, power and
 heart rate that the machine sends, and sets nothing on it but how often it sends them. My server gets the workout as it gets a run: when, how long, how far, and your distance at every ten seconds. Of a ride indoors it
 also gets your average power, which it is paid by. It never gets your speed, strokes, pedal turns or heart rate from the machine, or which machine it was. Your iPhone or iPad remembers

@@ -1,0 +1,166 @@
+app = "ironroad"
+primary_region = "lhr"
+
+# Fly's default is five seconds, shorter than one Hevy request timeout. Use
+# Fly's maximum so a normal retrying ingest can drain during deploy; startup
+# recovery still makes a forced stop safe.
+kill_signal = "SIGTERM"
+kill_timeout = 300
+
+[build]
+  # Beside this file. Deploy from the top of the repository: fly deploy --config game/deploy/fly.toml
+  dockerfile = "Dockerfile"
+  ignorefile = "Dockerfile.dockerignore"
+
+[env]
+  # This server's own address, exactly as `app/sources/Shared/ServerWorld.swift` has it.
+  # Every sign-in is tied to it.
+  IRONROAD_PUBLIC_URL = "https://ironroad.fly.dev"
+  # Whoever signs in with Apple has an account, made on the spot (Ollie, 29 December
+  # 2026: "it creates the account, and that's it"). TestFlight's invitations say who
+  # can install the app. "friends" is the way back: whoever has an account plays on,
+  # and nobody new gets one by themselves. "closed" also stops every new sign-in.
+  IRONROAD_SIGN_IN = "open"
+  # The three keys that every device used before signing in, and that setup codes
+  # carry, retired once Ollie's own devices were signed in with Apple. "true" brings
+  # them back, as long as the three secrets are still there, but not beside "open" or
+  # "friends" above.
+  IRONROAD_SHARED_KEYS = "false"
+  # A Watch can have a key of its own, which opens boxes, wears gear, sends
+  # finished outings and a short list of other changes with the iPhone away
+  # (docs/superpowers/specs/2026-12-26-watch-key-design.md). "false" is the way
+  # back for every Watch at once: no new keys, and the ones there are get "try
+  # later", so a Watch keeps what it has not sent and nobody seems signed out.
+  WATCH_KEYS_ENABLED = "true"
+  # Ollie switched bonus weekends on on 22 December 2026: six surprise weekends
+  # a year at 1.5 times the XP. They need the December release underneath,
+  # which keeps a bonus weekend out of results sent to apps that cannot read one.
+  IRONROAD_BONUS_WEEKENDS = "true"
+  # The last two that were built and left off, on from the same release. The
+  # first session after a week or more away pays double, at most once every four
+  # weeks. Whey and creatine drop from workouts, a creatine shake adds 10% to the
+  # next lifting XP and a Bonus XP Potion doubles it. "false" stops either;
+  # nothing already paid changes.
+  IRONROAD_COMEBACK_BONUS = "true"
+  IRONROAD_ITEM_MIXING = "true"
+  # A Whetstone, won very rarely from a session, doubles one skill's XP until it
+  # has added half a level (it-charged-items). "false" stops new finds and new
+  # uses; one already at work goes on paying, and nothing already paid changes.
+  IRONROAD_WHETSTONE = "true"
+  # Worn gear wears out and is repaired with Kinetics (it-degradation). "false", or
+  # this line taken out, stops both at once: no session wears anything, no repair can
+  # be paid, and the app says so. Nothing worn or paid changes, and a broken piece
+  # stays off. "true" again goes on from where it stood: runbook, section 7.
+  IRONROAD_GEAR_WEAR = "true"
+  # New workouts are scored under version 9 while the lifting outfits count, and
+  # they do unless IRONROAD_GEAR_ENGINE is "false". This is the version they fall
+  # back to then: 8 keeps the neglect bonus and XP for exercises made in Hevy,
+  # which Ollie approved on 22 December 2026, and the cap on one very long set; 7
+  # has none of them. Anything else refuses to boot. The way back is a setting on
+  # the same image, never an older image (production runbook, sections 4 and 7).
+  IRONROAD_SCORING_VERSION = "8"
+  PORT = "8080"
+  FAILED_INGEST_RETRY_INTERVAL_SECONDS = "300"
+  # Cached Energy activation: docs/superpowers/plans/2026-10-05-en-multiplier-on.md,
+  # Task 14. Score at ingest; saved policies on earlier workouts stay unchanged.
+  # Rollback: immediateNeutral for new scores; ENERGY_CHECKS_ENABLED=false for
+  # later checks; a schema/scoring-compatible image (pair older scoring with
+  # immediateNeutral). See the production runbook's three rollback levers.
+  WORKOUT_XP_FINALIZATION_POLICY = "energyEvidence"
+  # Energy rules v3 (docs/superpowers/plans/2026-10-14-tf-energy-assumed-sleep.md):
+  # v2's effort cost is withdrawn; v1 duration cost and one passive point per
+  # 3 hours return, plus a standard night (+24) while Sleep recovery is off.
+  # Deploy only after the iPhone build that understands v3 is installed. The
+  # first boot records the switch time; earlier workouts keep the rules they
+  # had until `energy-reprice` re-prices the v2 ones (production runbook).
+  ENERGY_RULES_VERSION = "3"
+  IRONROAD_IMPORT_INTERVAL_SECONDS = "300"
+  # Physical iPhone/Watch registrations and provider credentials were verified
+  # during the September 9 rollout. This canonical deployment now sends alerts.
+  PUSH_ENABLED = "true"
+  PUSH_BATCH_SIZE = "20"
+  PUSH_POLL_INTERVAL_SECONDS = "2"
+  PUSH_LEASE_TTL_SECONDS = "30"
+  PUSH_MAX_CONCURRENCY = "4"
+  PUSH_MAX_ATTEMPTS = "20"
+  PUSH_SHUTDOWN_TIMEOUT_SECONDS = "10"
+  # Ollie switched the Roadwarden on on 27 September 2026, after approving the
+  # redrawn lamp grades (PR #176). The phone's own capability gate still applies.
+  ROADWARDEN_ENABLED = "true"
+  # The Drystone Waller and the Gatepost may come after a gym workout. Ollie saw
+  # their paintings on 28 December 2026 and said "you can decide and ship". Put
+  # the app that shows them on the phone before this is deployed. To stop them,
+  # take this line out: nothing already paid changes. A visit already here is
+  # then hidden, and keeps the Roadwarden away until its time is up.
+  LIFTING_VISITORS_ENABLED = "true"
+  # The Floating Llama, the Stoker and the Withy, judged from Apple Health. Ollie
+  # said "you can decide and ship" on 28 December 2026. The app that shows them
+  # goes on the phone first, as above. To stop them, take this line out: runbook,
+  # section 7.
+  HEALTH_VISITORS_ENABLED = "true"
+  # Ollie switched the achievement diaries on on 28 September 2026 (PR #125):
+  # tasks tick from real Hevy and Apple Health activity. Publishing a new list
+  # needs CONTENT_PUBLISH_API_KEY, which has been set since 10 October 2026.
+  DIARIES_ENABLED = "true"
+  # Diary tier lock-screen notices, switched on with the diary celebration
+  # (PR #242) on 2 October 2026. v63's per-user baseline means the first boot
+  # with this on records tiers already finished as seen, rather than sending
+  # a notice for each one.
+  DIARY_PUSH_ENABLED = "true"
+  # Stage 5 switch-on (docs/superpowers/plans/2026-09-27-activity-stage5-receipts-and-switch-on.md,
+  # Task 6): recorded activities from Hevy and Health score alongside
+  # lifting, under scoring version 6. Deployed alongside ScoringVersion.current
+  # moving to v6 in the same release — ServerComposition.build refuses to
+  # boot a mismatch (review finding 15) where current carries activity rules
+  # but this flag is off. Independent review (PR #228, 28 Sep 2026) held
+  # this flip back until the correction tool's body-mass resolver, the
+  # Adventure Log's duplicate Hevy-held rows and the runbook's rollback
+  # lever were fixed; all three, and the should-fix items alongside them,
+  # are now in on this branch, ahead of this commit.
+  ACTIVITY_SCORING_ENABLED = "true"
+  # Ollie switched the XP Forecast on on 4 October 2026, after the screens
+  # were built and merged (PRs #301 and #305): plans, forecasts and the
+  # routine library are served, and the planner nudges ride the level-ups
+  # notification switch. Planning never awards XP, spends Energy or resets
+  # Atrophy.
+  IRONROAD_XP_FORECAST = "true"
+  IRONROAD_XP_FORECAST_NUDGES = "true"
+  # The parts of Train that are switched on, with commas between: lift, run,
+  # watch, lockScreen, watchRun, machines, stretch. Empty is all of them off. A lift
+  # logged while "lift" was on stays in the Log when it is taken out again.
+  # "lift" since 27 December 2026, when Ollie asked for Train a part at a time:
+  # app 0.2.0 shows its owner the TRAIN tab and the routines. Earlier apps have
+  # no such tab. The rest since 28 December 2026: Ollie, that day, "if it's merged
+  # and deployed, it should be switched on by default". "stretch" since the release
+  # after it. Every part, "lift" too, is for any player who has been let in, and
+  # IRONROAD_SIGN_IN says who may be. Take a name out here and that part is off for
+  # everybody.
+  IRONROAD_TRAIN_PARTS = "lift,run,lockScreen,watch,watchRun,machines,stretch"
+  # Ollie switched decay warnings on on 27 December 2026. A skill that will drop
+  # a level within 48 hours is marked, and at most one notice a week names it.
+  # Levels are then shown with decay worked out to the minute, and a lamp pays by
+  # the level shown. "false" on the same image stops it; notices already in the
+  # inbox stay.
+  DECAY_DIGEST_ENABLED = "true"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_start_machines = true
+  # A webhook must not spend Hevy's five-second acknowledgement budget on a
+  # cold start.
+  auto_stop_machines = "off"
+  min_machines_running = 1
+
+[[http_service.checks]]
+  interval = "30s"
+  timeout = "5s"
+  grace_period = "10s"
+  method = "GET"
+  path = "/health"
+
+# SQLite has one writer on one persistent volume. Do not scale this service
+# horizontally while it uses this storage backend.
+[[mounts]]
+  source = "ironroad_data"
+  destination = "/data"

@@ -1,9 +1,9 @@
 """Export what the live traveller must agree with the bake about.
 
 The app reads the built `.glb` files itself and grows, dresses and poses the
-traveller in Swift (`Apps/Shared/Orchestration/Traveller/`). This writes the
+traveller in Swift (`app/sources/Shared/Orchestration/Traveller/`). This writes the
 bake's own answers for a handful of appearances and moments to
-`Tests/Fixtures/avatar/live-traveller.json`, which the Swift tests read
+`game/tests/Fixtures/avatar/live-traveller.json`, which the Swift tests read
 (`ch-realitykit`, decision 37: one mesh, two treatments).
 
 Run from the checkout root, after any change to `tools/character` or to a model:
@@ -36,7 +36,7 @@ from export_golden_vectors import (  # noqa: E402
 from ironroad_bake import compose  # noqa: E402
 from ironroad_character import appearance, contract, geometry, morph, occlusion  # noqa: E402
 
-OUT = _ROOT / "Tests" / "Fixtures" / "avatar" / "live-traveller.json"
+OUT = _ROOT / "game/tests" / "Fixtures" / "avatar" / "live-traveller.json"
 
 APPEARANCES = [
     ("beginner", LEVEL_1_EVERYWHERE, {}),

@@ -1,15 +1,15 @@
 {
  "board": "099806f386244b6c12449a5b3d61f683c44163cb9e0893a496c14fcfd00ce09a",
  "source": "f35b91706e7bccd780212365b52e85a62a2528215e65b449fe05993cf6731c48",
- "photo": "186d887b019c6f87e9474beb5efaf36b5207d6bf6c1fabc9a26400c5aa491c12",
- "commit": "c34e4e720",
+ "photo": "407481b730b192599b480fee87b791d59c1784548e3cf9fb9daef50aa1e1bda5",
+ "commit": "400714e3a",
  "builtBy": "the builder of slice 16",
- "checkedBy": "a comparing agent, who built none of it",
+ "checkedBy": "the orchestrating session, who built none of it",
  "checkedOn": "2026-12-29",
  "results": {
   "matches-run-map": {
-   "verdict": "differs",
-   "note": "Picture: the page, the column's order, the corner square and the bar along the foot are PadRunMap's, but the five zone bars are 28 high for 84. Mended after this photograph (47f494dd9).",
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph, beside the drawing: the five bars have their drawn height, and all else is PadRunMap's.",
    "asked": "Page, column, corner square and foot bar match PadRunMap, including \"square-keeps-place\", \"column-order\" and \"heart-and-zones\"."
   },
   "course-stays-on-water": {

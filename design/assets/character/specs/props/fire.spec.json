@@ -1,0 +1,13 @@
+{
+  "camp_prop": "fire",
+  "contract": "1.0.0",
+  "id": "fire",
+  "kind": "prop",
+  "occludes": [],
+  "outputs": {
+    "glb": "design/assets/character/props/fire/fire.glb",
+    "manifest": "design/assets/character/props/fire/fire.manifest.json",
+    "previews": "design/assets/character/previews/fire"
+  },
+  "source": "design/assets/character/props/fire/fire.source.glb"
+}

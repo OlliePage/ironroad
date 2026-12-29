@@ -16,7 +16,7 @@ and only the colours change, to match the approved piece each one is worn with.
 | Plate Sabatons | Blackiron Sabatons | Plate Cuirass |
 
 No image model was used, so there is no prompt. The 256, 512 and 768 px pictures live in
-`Apps/Shared/SkillAssets.xcassets/Items/Item_<id>.imageset/`. Make them again with
+`app/sources/Shared/SkillAssets.xcassets/Items/Item_<id>.imageset/`. Make them again with
 `python3 tools/design/recolour_lifting_outfits.py`; add `--check` to prove the committed
 files still match the approved sources.
 

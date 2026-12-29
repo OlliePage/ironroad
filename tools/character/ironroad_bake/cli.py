@@ -20,7 +20,7 @@ def main(argv: list[str] | None = None) -> int:
     bake_parser = sub.add_parser("bake", help="Bake one appearance/profile pair into a sprite atlas")
     bake_parser.add_argument("appearance", type=Path, help="Path to an appearance.json")
     bake_parser.add_argument("profile", type=Path, help="Path to a bake_profile.json")
-    bake_parser.add_argument("--out", type=Path, default=None, help="Output root (default: assets/character/bakes)")
+    bake_parser.add_argument("--out", type=Path, default=None, help="Output root (default: design/assets/character/bakes)")
     bake_parser.add_argument("--force", action="store_true", help="Rebake even if the bake id already exists")
     bake_parser.add_argument(
         "--jobs", type=int, default=os.cpu_count() or 1,

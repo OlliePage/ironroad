@@ -70,7 +70,7 @@ The ring, both devices: (11) before it starts, with last time's figure; (12) get
 (14) after Hold longer; (15) a first-time hold with no XP figure; (16) an exercise with no picture.
 
 **Moving pieces, all approved concept art in `design/concepts/train/art/`,** cleaned to the checklist and put in a new catalogue
-`Apps/iOS/TrainAssets.xcassets`, drawn with no smoothing:
+`app/sources/iOS/TrainAssets.xcassets`, drawn with no smoothing:
 
 | Piece | Files | One frame | Where, in the painting's own pixels |
 |---|---|---|---|
@@ -110,22 +110,22 @@ in `boards/`.
 
 ## Files
 
-New, no screen (`Sources/IronroadCore/Train/`, tests in `Tests/IronroadCoreTests/`): `LiftKit.swift` (what an exercise is loaded
+New, no screen (`game/sources/IronroadCore/Train/`, tests in `game/tests/IronroadCoreTests/`): `LiftKit.swift` (what an exercise is loaded
 with), `PlateRule.swift` (what goes on the bar, and what changes), `RestRoad.swift` (what shows, and how light),
 `RestLine.swift`, `RestFact.swift`, `HoldClock.swift`.
 
-New, in the apps: `Apps/iOS/TrainAssets.xcassets`; in `Apps/iOS/Train/`: `RestRoadScreen.swift`, `RestRoadScene.swift`,
-`RestSetPanel.swift`, `HoldRing.swift`, `RestRoadProof.swift` (debug only); `Apps/iOS/Pad/PadTrainRest.swift`;
-`AppsTests/iOS/RestRoadScreenTests.swift`, `HoldRingTests.swift`; `Tests/iOSUITests/IronroadTrainRestTests.swift`.
+New, in the apps: `app/sources/iOS/TrainAssets.xcassets`; in `app/sources/iOS/Train/`: `RestRoadScreen.swift`, `RestRoadScene.swift`,
+`RestSetPanel.swift`, `HoldRing.swift`, `RestRoadProof.swift` (debug only); `app/sources/iOS/Pad/PadTrainRest.swift`;
+`app/tests/iOS/RestRoadScreenTests.swift`, `HoldRingTests.swift`; `app/tests/iOSUITests/IronroadTrainRestTests.swift`.
 
 Changed:
 - `LiveWorkout.swift` (four optional fields, `moveRest`), `LiveWorkoutStore.swift`, `LiveWorkoutHost.swift`, `TrainPlace.swift`,
   `LiveWorkoutScreen.swift`, `RestClockBar.swift`, `TypedEntryPanel.swift`, `PadTrainWorkout.swift`, `WorkoutLogCopy.swift`
-- `Sources/IronroadContent/ContentFile.swift`, `ContentChanges.swift`; `Sources/IronroadCore/Content/ContentDocument.swift`,
-  `ContentChecker.swift`; `content/ironroad-content.sqlite` and the generated `BuiltInContent.swift`;
+- `game/sources/IronroadContent/ContentFile.swift`, `ContentChanges.swift`; `game/sources/IronroadCore/Content/ContentDocument.swift`,
+  `ContentChecker.swift`; `game/content/ironroad-content.sqlite` and the generated `BuiltInContent.swift`;
   `docs/operations/content.md`, `HANDOVER.md` (the paragraph at line 2289 that gives the file's version)
-- `tools/qa/check_train.py` and its test, with `qa/practice/short-rests.json` (new)
-- `Apps/Shared/releases.json`, `docs/art/decision-log.md`, `design/concepts/train/README.md`, the generated Xcode project
+- `tools/qa/check_train.py` and its test, with `tools/qa/practice/short-rests.json` (new)
+- `app/sources/Shared/releases.json`, `docs/art/decision-log.md`, `design/concepts/train/README.md`, the generated Xcode project
 
 ## Tasks
 
@@ -338,9 +338,9 @@ struct RestRoadLayout: Equatable {
 
 ### Task 6: Rest, used
 
-**Files:** `IronroadTrainRestTests.swift`, slice 0's `tools/qa/check_train.py` and its test, `qa/practice/short-rests.json` (new).
+**Files:** `IronroadTrainRestTests.swift`, slice 0's `tools/qa/check_train.py` and its test, `tools/qa/practice/short-rests.json` (new).
 
-- [x] `qa/practice/short-rests.json`: one routine with a barbell lift, a dumbbell lift, a 10-second hold and a run of 100 m, with
+- [x] `tools/qa/practice/short-rests.json`: one routine with a barbell lift, a dumbbell lift, a 10-second hold and a run of 100 m, with
   20-second rests but 60 after the dumbbell lift. `check_train.py phone` takes `--routines <file>` and sends that in place of the eight.
 - [x] One journey in place of four screen tests: `IronroadJourneyTests/testRestsOnTheRoad`. A set, the road opens, the next set from the
   road, the chevron, the clock tapped, the app closed in the middle of a rest, and START NOW.
@@ -420,7 +420,7 @@ func startHold(); func holdLonger(); func stopHold(); func settleHold(); func ho
   and at 45 equals what the row shows once logged; a first-time hold draws no figure; each state at 375 × 667, and in
   `TrainPageLayout.make(size:).work` for pages 640 and 1,043 wide, has every control inside. (640 is the whole page at which two
   columns begin, so the pane itself is about 400.)
-- [ ] `testAHoldLogsItself`, with `qa/practice/holds.json`, on the iPhone (on iPad, open it once and hold): on both devices, start the 10-second hold, touch nothing: the row reads 0:10
+- [ ] `testAHoldLogsItself`, with `tools/qa/practice/holds.json`, on the iPhone (on iPad, open it once and hold): on both devices, start the 10-second hold, touch nothing: the row reads 0:10
   and rest is running. Then Hold longer once gives 0:25; Stop early; close the app in the middle and come back after the end.
   Start one with the seconds typed.
 - [ ] `APP HoldRingTests` fails to compile. Implement, commit. Do the steps in "The contract for this slice" for the
@@ -430,7 +430,7 @@ func startHold(); func holdLonger(); func stopHold(); func settleHold(); func ho
 
 **Files:** `ContentFile.swift`, `ContentDocument.swift`, `ContentChecker.swift`, `ContentChanges.swift`, `RestFact.swift`,
 `ContentFileTests.swift`, `ContentChangesTests.swift`, `BuiltInContentTests.swift`,
-`Tests/IronroadCoreTests/RestFactCheckTests.swift` (new). **Produces:** file version **5**:
+`game/tests/IronroadCoreTests/RestFactCheckTests.swift` (new). **Produces:** file version **5**:
 
 ```sql
 CREATE TABLE rest_fact (

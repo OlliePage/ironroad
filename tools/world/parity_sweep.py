@@ -41,7 +41,7 @@ from ironroad_world.rng import MASK, splitmix64_next  # noqa: E402
 from ironroad_world.validate import region_from_dict, region_to_dict  # noqa: E402
 
 REPO = _TOOLS_WORLD.parent.parent
-WORLD = REPO / "assets" / "world"
+WORLD = REPO / "design" / "assets" / "world"
 VERSIONS = tuple(contract.PARAMS_BY_GENERATOR)
 
 

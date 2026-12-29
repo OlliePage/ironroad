@@ -19,7 +19,7 @@ explicitly, and exclude only the disposable environment from Time Machine.
 
 Run `tools/character/runtime/export_proof.py` with that interpreter, then the
 `unittest` discovery suite in `tools/character/runtime`. Regenerate the project
-through `scripts/regenerate-project.sh` with the pinned XcodeGen 2.46.0.
+through `tools/scripts/regenerate-project.sh` with the pinned XcodeGen 2.46.0.
 The exporter writes the tracked derivatives into this external worktree; the
 tests export into a test-owned temporary directory and remove it on completion.
 
@@ -29,7 +29,7 @@ socket and output hashes. Packaging timestamps are fixed without repacking or
 breaking USDZ's 64-byte alignment. Tests compare a fresh export byte-for-byte.
 
 Inputs are `base_body.glb`, `clips.glb`, `cuirass_iron.glb` and `spear_ash.glb`
-under `assets/character/`. No Blender re-sculpt, downloaded character, texture
+under `design/assets/character/`. No Blender re-sculpt, downloaded character, texture
 generation or gameplay request occurs. This is a deliberately narrow converter
 for those committed, dense, triangle-based canonical assets, not a general glTF
 importer. It keeps their positions, topology, four-influence skinning, five shape

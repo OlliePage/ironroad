@@ -1,10 +1,10 @@
 {
  "board": "942bc528e13504748714540ec343962418b5f26633a2f72095c3fbd9bf99c136",
  "source": "180d22600e7aa821b8b69e3783cd44fcc990686a1d8402564633a8276eb061d0",
- "photo": "16564724835a9f13cc1e8c31ba19950fd79d18a2d7c7fb285d61e1bfe5ec6921",
- "commit": "c34e4e720",
+ "photo": "60152d96ad757320274104baf505fba89a5c29e99908e728b2a83cbef34275b7",
+ "commit": "bce56b224",
  "builtBy": "the builder of slice 15",
- "checkedBy": "a comparing agent, who built none of it",
+ "checkedBy": "the orchestrating session, who built none of it",
  "checkedOn": "2026-12-29",
  "results": {
   "bicycle-not-machine": {
@@ -54,8 +54,8 @@
   },
   "overtake-and-edge": {
    "verdict": "match",
-   "note": "Code: \"You're in front\" is told at the crossing and again only after 3 m behind (GhostRaceTests: passingIsToldOnceAndNotAtEveryWobble; JourneyFrameTests: youGoPastWhereTheGhostStandsBesideYou). A ghost out of sight leaves its name and signed gap at the edge it went off (GhostScale.isOnScreen at a quarter of the metres; GhostMarker).",
-   "asked": "\"You're in front\" shows once when you pass the ghost, and a ghost out of sight leaves a marker at the edge with its name and signed gap, as on PadRun (\"overtake\" and \"ghost-off-screen\")."
+   "note": "Code: the same scene as PadRun's. The marker at the edge is seen on RideBehind and RideLevel.",
+   "asked": "\"You are past it\" shows once when you pass the ghost, \"Your ghost is past you\" when it passes you, and a ghost out of sight leaves a marker at the edge with its name and signed gap, as on PadRun (\"overtake\" and \"ghost-off-screen\")."
   },
   "no-distance-no-race": {
    "verdict": "match",

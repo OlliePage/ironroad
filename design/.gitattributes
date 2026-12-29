@@ -1,0 +1,5 @@
+*.pdf binary
+
+# Immutable, hash-pinned historical evidence: preserve exact EOF bytes.
+authoring/2026-09-09-rounded-muscles-v4/rejected-early/qa/pytest.log binary
+authoring/2026-09-09-rounded-muscles-v4/validation/geometry-pytest.log binary

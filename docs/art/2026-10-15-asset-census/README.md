@@ -33,7 +33,7 @@ they are reused. Every current exercise mapping resolves to a native set;
 
 Media totals include candidate images, screenshots, derivative scales, old
 exports and preserved historical/rejected lineage. They are not counts of
-finished game assets. Native presence and `project.yml` source declarations
+finished game assets. Native presence and `app/project.yml` source declarations
 do not establish compilation, current Release exposure or device appearance.
 The original extension list omitted JPG, USDZ and PDF. The expanded current
 scope adds 145 JPG captures, three USDZ files and one PDF (45,132,335 bytes).
@@ -57,7 +57,7 @@ source/date arguments reuse the values saved in `census.json`. The date is
 fixed input, not the wall clock. Existing manual documentation is outside the
 generated-output set; extra or mismatched generated rows fail the check.
 
-Root explicitly authorised only `content/ironroad-content.sqlite` at that
+Root explicitly authorised only `game/content/ironroad-content.sqlite` at that
 source commit as the catalogue database input. Its 1,081,344 bytes were
 deserialised into an isolated in-memory connection, with `query_only=ON`,
 `trusted_schema=OFF` and an authoriser restricting SELECT to the static item

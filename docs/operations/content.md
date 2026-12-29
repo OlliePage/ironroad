@@ -2,13 +2,13 @@
 
 The achievement diaries — what tasks they hold, what ticks each one, what a tier pays out — no
 longer live in the app's Swift code. They live in one file in the repository,
-`content/ironroad-content.sqlite`, that you edit directly in DataGrip. Adding a task, retiming a hold,
+`game/content/ironroad-content.sqlite`, that you edit directly in DataGrip. Adding a task, retiming a hold,
 adding a whole new diary: all of it is editing rows in that file, then running one check and one publish
 command. No app rebuild, and no pull request just to reword a task.
 
 ## Opening the file
 
-Open `content/ironroad-content.sqlite` in DataGrip as you would any other SQLite file. It holds the four
+Open `game/content/ironroad-content.sqlite` in DataGrip as you would any other SQLite file. It holds the four
 diary tables (below), four exercise attribution tables ("Exercise attribution tables", further down)
 and five item tables ("Item tables", after those). Edit cells directly — DataGrip writes each edit to the file as you move off a row, so
 there's no separate save step, but the file is only as safe as your last commit, so commit it once you're
@@ -82,14 +82,14 @@ Everything else (timed, reps only, distance, assisted, or no weight typed) is sk
 says that nobody has reviewed the exercise yet. To review one, add its row; as for any exercise, a row with no
 skills means it scores nothing.
 
-**Changing a split.** Open `content/ironroad-content.sqlite` in DataGrip and edit `exercise_attribution_skill`:
+**Changing a split.** Open `game/content/ironroad-content.sqlite` in DataGrip and edit `exercise_attribution_skill`:
 change a `role`, add a row, or delete one. Put the reason in the exercise's `rationale`, and add the source
 to `citation` and `exercise_attribution_citation` if there is one. Then run
 `python3 tools/content/content.py check`. It refuses an unknown skill or role, a skill listed twice, more than
 three main muscles, supporting muscles with no main, a `direct` or `analogy` row with no citation, a citation
 id that does not exist, a citation without a title or an `https` url, and, on the machine holding the captured
-Hevy library, any lifting exercise in `qa/fixtures/exercise-templates.json` that has no row. When it is clean
-it rewrites `Sources/IronroadCore/Content/BuiltInContent.swift`; commit both files together.
+Hevy library, any lifting exercise in `tools/qa/fixtures/exercise-templates.json` that has no row. When it is clean
+it rewrites `game/sources/IronroadCore/Content/BuiltInContent.swift`; commit both files together.
 
 **How a change reaches players.** The attribution tables are read from the copy compiled into the server
 binary, not from a published document. `content.py publish` deliberately leaves them out, so a live publish
@@ -124,8 +124,8 @@ you edit them the same way.
   piece of armour that workouts drop must have 0, because it is found and never bought. The column applies to
   weapons, armour, food and potions alike.
 - **`asset_name`** — the name of the picture. The check refuses a name that is in neither
-  `Apps/Shared/SkillAssets.xcassets` nor `Apps/iOS/RoadwardenAssets.xcassets`, unless the item's id is in
-  `Tests/Allowlists/catalogue-art-gaps.txt`, the list of items still waiting for a picture. The app draws a
+  `app/sources/Shared/SkillAssets.xcassets` nor `app/sources/iOS/RoadwardenAssets.xcassets`, unless the item's id is in
+  `game/tests/Allowlists/catalogue-art-gaps.txt`, the list of items still waiting for a picture. The app draws a
   bronze box for those.
 - **`damage_skills`** — the lifting skills a weapon hits with, separated by `|`, for example `back|shoulders`.
   The average of the player's levels in them decides how hard it hits. Every weapon needs at least one;
@@ -165,9 +165,9 @@ you edit them the same way.
 
 **Adding an item.** A weapon, a piece of armour or a cosmetic takes rows and a picture, and no Swift:
 
-1. Put the picture in `Apps/Shared/SkillAssets.xcassets/Items` as an image set, the way
+1. Put the picture in `app/sources/Shared/SkillAssets.xcassets/Items` as an image set, the way
    `Item_stack_pin_dirk.imageset` is. If there is none yet, add the item's id to
-   `Tests/Allowlists/catalogue-art-gaps.txt` instead. The package's tests and the iPhone's both read that
+   `game/tests/Allowlists/catalogue-art-gaps.txt` instead. The package's tests and the iPhone's both read that
    list.
 2. Add its `item` row. A weapon goes in slot `weapon` and needs a lifting skill in `requirement_skill`, a
    `requirement_level` (1 lets anybody use it), its `damage_skills` and its two `item_move` rows. Armour goes in
@@ -178,10 +178,10 @@ you edit them the same way.
    `workouts` either way.
 4. Fill in `examine` and `rarity`, or leave them blank.
    What a piece of Prayer or Endurance gear adds, and a second skill it asks for, are not in the table. They are
-   scoring rules, so they sit in `SkillGearRules` (`Sources/IronroadCore/SkillGear.swift`) with a version. Never
+   scoring rules, so they sit in `SkillGearRules` (`game/sources/IronroadCore/SkillGear.swift`) with a version. Never
    change a number there that has already paid somebody: add a new version.
 5. Run `python3 tools/content/content.py check`, and commit the file, the compiled copy and the picture
-   together. If the picture was waiting in `Tests/Allowlists/armoury-v1-deferred.txt`, delete its line there:
+   together. If the picture was waiting in `game/tests/Allowlists/armoury-v1-deferred.txt`, delete its line there:
    a test fails until you do.
 
 If the new piece is among the best a level-30 character can wear, `FightPropertyTests` fails and names it.
@@ -194,7 +194,7 @@ Some things still need Swift. Food, potions, lamps, fragments and new mixing rec
 them out or uses them. What a creature or a gathering spot drops is in `SpeciesRegistry` and `GatherTables`,
 and is a separate piece of work: the phone works out a fight's loot itself, so a new row there fails fights
 on every phone that has not updated. Outfit pieces from fights are apart from that: the server rolls for them, and
-`FightGearOdds` in `Sources/IronroadCore/FightGear.swift` is the whole table.
+`FightGearOdds` in `game/sources/IronroadCore/FightGear.swift` is the whole table.
 
 **Changing an item.** Edit the cells in DataGrip, then run `python3 tools/content/content.py check`. To give
 an item another name, change its `name` and never its `id`. The check refuses all of these, each with the
@@ -220,12 +220,12 @@ table, row and column named:
 - an item that was there at the last check and is gone, or whose `log_group` has gone blank ("Retiring an item"
   below says why, and what to do instead).
 
-When it is clean it rewrites `Sources/IronroadCore/Content/BuiltInContent.swift`, so commit both files
+When it is clean it rewrites `game/sources/IronroadCore/Content/BuiltInContent.swift`, so commit both files
 together. The summary line counts the items, moves and gear drops, and a second line lists the ids of any items
 added, changed or removed since the last check.
 
 Tests hold every item that existed on 22 December 2026 to a frozen copy in
-`Tests/IronroadContentTests/Fixtures`, so changing one of those on purpose means changing its copy too. Newer
+`game/tests/IronroadContentTests/Fixtures`, so changing one of those on purpose means changing its copy too. Newer
 items have no copy.
 
 **Retiring an item.** Delete its `gear_drop` or `diary_reward` row, keep its `item` row and its `log_group`, and
@@ -302,7 +302,7 @@ This builds and runs a small Swift tool against the file. It either lists every 
 naming the table, the row and the column — or prints a summary of what's there now and what changed since
 the last check, for example "7 diaries, 125 tasks, 24 movements, 35 rewards; since the last commit: 2 tasks
 added, 1 changed, 0 removed." It also rewrites a generated file that sits alongside the SQLite one,
-`Sources/IronroadCore/Content/BuiltInContent.swift` — the compiled copy of the same list the app and
+`game/sources/IronroadCore/Content/BuiltInContent.swift` — the compiled copy of the same list the app and
 server ship with before anything is published. `check` does the rewriting; you only need to commit the
 result together with your edit to the SQLite file, in the same commit.
 
@@ -335,7 +335,7 @@ the label without touching a pixel, and the tools that cut and shrink a picture 
 
 ## Build storage
 
-The default scratch directory is `MacOffload/Development/Scratch/ironroad/content-tool` on whichever approved SSD is mounted, as for a TestFlight release: `/Volumes/2TB_SSD_Storage` on the M5 Mac mini, `/Volumes/1TB_SSD_Storage` on the other Mac. Before starting Swift, the helper requires that drive's own volume UUID (`scripts/approved_ssd.py`), write access and at least 5 GiB free. A missing or different drive stops the command; it never automatically builds inside the repository. A scratch, package-cache, module-cache or temporary-directory symlink that escapes the verified destination also stops it.
+The default scratch directory is `MacOffload/Development/Scratch/ironroad/content-tool` on whichever approved SSD is mounted, as for a TestFlight release: `/Volumes/2TB_SSD_Storage` on the M5 Mac mini, `/Volumes/1TB_SSD_Storage` on the other Mac. Before starting Swift, the helper requires that drive's own volume UUID (`tools/scripts/approved_ssd.py`), write access and at least 5 GiB free. A missing or different drive stops the command; it never automatically builds inside the repository. A scratch, package-cache, module-cache or temporary-directory symlink that escapes the verified destination also stops it.
 
 `IRONROAD_CONTENT_SCRATCH` remains an explicit absolute-path override for a dedicated build directory authorised on that machine, including the documented laptop exception. An override naming the approved SSD still verifies its mount and UUID. Empty or relative overrides are refused. Swift package/module caches and per-process temporary files stay under the chosen scratch directory. Existing small SwiftPM configuration and trust files retain their normal locations.
 
@@ -344,7 +344,7 @@ The default scratch directory is `MacOffload/Development/Scratch/ironroad/conten
 Once `check` is clean, commit both files it touched:
 
 ```
-git add content/ironroad-content.sqlite Sources/IronroadCore/Content/BuiltInContent.swift
+git add game/content/ironroad-content.sqlite game/sources/IronroadCore/Content/BuiltInContent.swift
 git commit -m "Content: <what changed>"
 ```
 
@@ -353,8 +353,8 @@ git commit -m "Content: <what changed>"
 Git cannot merge the content file, so when two branches have both changed it, you keep one side's and put the
 other side's changes back by hand:
 
-1. Keep one side's `content/ironroad-content.sqlite`, and take the **other** side's
-   `Sources/IronroadCore/Content/BuiltInContent.swift`, whole. In a merge, `git checkout --ours` is the branch
+1. Keep one side's `game/content/ironroad-content.sqlite`, and take the **other** side's
+   `game/sources/IronroadCore/Content/BuiltInContent.swift`, whole. In a merge, `git checkout --ours` is the branch
    you are on and `--theirs` the one coming in; in a rebase they are the other way round.
 2. Run the check. It names every item the other side has and yours does not, and refuses until each is back.
    It cannot do that for changed cells, or for diary tasks: compare those yourself, or keep each branch's change
@@ -431,9 +431,9 @@ undo it by publishing the diaries from an older, known-good copy of the file, ra
 way back to them by hand. Find that copy, then bring back its four diary tables and nothing else:
 
 ```
-git log -- content/ironroad-content.sqlite
-git show <old-commit>:content/ironroad-content.sqlite > /tmp/older-content.sqlite
-sqlite3 -bail content/ironroad-content.sqlite <<'SQL'
+git log -- game/content/ironroad-content.sqlite
+git show <old-commit>:game/content/ironroad-content.sqlite > /tmp/older-content.sqlite
+sqlite3 -bail game/content/ironroad-content.sqlite <<'SQL'
 ATTACH '/tmp/older-content.sqlite' AS older;
 BEGIN;
 DELETE FROM diary_reward;

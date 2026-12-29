@@ -1,4 +1,4 @@
-"""Writes `Sources/IronroadCore/World/WorldRegistry+Data.swift` from the
+"""Writes `game/sources/IronroadCore/World/WorldRegistry+Data.swift` from the
 reference's `contract.py`, so the Swift port's registries are never retyped.
 Rerun after appending to a registry; `WorldGeneratorParityTests` checks the
 result against the parity sweep, and `tests/test_emit_swift_registry.py`
@@ -15,7 +15,7 @@ _TOOLS_WORLD = Path(__file__).resolve().parent
 sys.path.insert(0, str(_TOOLS_WORLD))
 from ironroad_world import contract as c  # noqa: E402
 
-OUTPUT = _TOOLS_WORLD.parent.parent / "Sources" / "IronroadCore" / "World" / "WorldRegistry+Data.swift"
+OUTPUT = _TOOLS_WORLD.parent.parent / "game/sources" / "IronroadCore" / "World" / "WorldRegistry+Data.swift"
 
 def s(x): return '"' + x + '"'
 def strs(xs): return "[" + ", ".join(s(x) for x in xs) + "]"

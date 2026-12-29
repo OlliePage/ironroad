@@ -15,7 +15,7 @@ from ironroad_character import gltf, render
 from ironroad_bake import raster
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-BODY_PATH = REPO_ROOT / "assets" / "character" / "body" / "base_body.glb"
+BODY_PATH = REPO_ROOT / "design" / "assets" / "character" / "body" / "base_body.glb"
 
 pytestmark_body = pytest.mark.skipif(not BODY_PATH.exists(), reason="committed base_body.glb not present")
 

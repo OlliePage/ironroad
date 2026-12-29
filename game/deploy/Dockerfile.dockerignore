@@ -1,0 +1,23 @@
+**/.build
+.git
+.swiftpm
+.env
+DerivedData
+app/**
+!app/sources
+!app/sources/Shared
+!app/sources/Shared/Orchestration
+!app/sources/Shared/Orchestration/**
+!app/sources/Fixtures
+!app/sources/Fixtures/Notifications
+!app/sources/Fixtures/Notifications/**
+design/**
+!design/assets
+!design/assets/world
+!design/assets/world/**
+docs
+secrets
+*.p8
+# Agent state and research notes are never built; keep them off the remote builder.
+.claude
+research

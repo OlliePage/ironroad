@@ -1,25 +1,25 @@
 {
  "board": "ab01d740532f4c78ef91dc3781b20d7c9fa8f13a6773fbbcde1f90b053c70e90",
  "source": "f1114462fc50b0523140e222f4dd766db81ab09d9b0d98663525f5d27b3b41cf",
- "photo": "b7d2a4a8ffaba44c28df79c6bcfca16a2b1e25a36790120e53d4faab1cf57217",
- "commit": "eea754530",
+ "photo": "e753fba3fc5b8e6ab8e8a7630e16420a49ebd03c2f8efeae8cd1f67ac78b857d",
+ "commit": "400714e3a",
  "builtBy": "the builders of the treadmill and the bicycle",
- "checkedBy": "independent checker of the rides, who built none of these screens",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "marker-words": {
-   "verdict": "differs",
-   "note": "Picture: \"Last time\" and \"−124 m\" in amber are over the ghost's head on the road, not in a marker (see marker-right). Code: the marker has the name over the gap, beside a small pale figure (GhostMarker in JourneyScene.swift).",
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph, beside the drawing: \"Last time\" over \"−124 m\" in amber, beside the pale rider.",
    "asked": "The marker reads \"Last time\" with \"−124 m\" in amber beneath it, beside a small pale figure."
   },
   "marker-right": {
-   "verdict": "differs",
-   "note": "Picture: no marker. The ghost is on the road ahead of you at −124 m, for a ride's gaps are drawn four to one and it left the road only at 190 m. Mended after this photograph (0201cb3e8): on an iPhone at about 112 m, where the road no longer holds the whole bicycle.",
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph, beside the drawing: the marker stands at the right edge with its arrow.",
    "asked": "The ghost is out of sight ahead, so the marker is joined to the right edge of the scene with its arrow pointing right. It sits below the view switch without touching it."
   },
   "one-rider": {
-   "verdict": "differs",
-   "note": "Picture: the ghost's bicycle is on the road as well (see marker-right). Yours is in the middle and nothing covers it.",
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph, beside the drawing: one rider alone on the road.",
    "asked": "Only your own bicycle is on the road, in the middle of the scene and not covered by the marker."
   },
   "chart-below": {

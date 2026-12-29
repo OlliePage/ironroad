@@ -1,0 +1,128 @@
+{
+  "conformance": {},
+  "contract": "1.0.0",
+  "fingerprint": "a0705398ad40d9c8ca2df46a672c1cc3110d78ee4905b5060f3e85477530aa89",
+  "inputs": [
+    {
+      "path": "design/assets/character/specs/props/pack_ground.spec.json",
+      "sha256": "35ac9ee42d87080ec5872837b8bf7946f40ee8c67cdc604c5055821de2789188"
+    },
+    {
+      "path": "design/assets/character/props/pack_ground/pack_ground.source.glb",
+      "sha256": "6ab2834c9049940a02d67eaa9d1a8af8daf5bf401d182c10e0e2048421c00055"
+    },
+    {
+      "path": "tools/character/requirements.txt",
+      "sha256": "80218c183d85a77392f414ecdd000b24c0eef6bfc563a082dc97dfde351c61e5"
+    },
+    {
+      "path": "tools/character/ironroad_character/__init__.py",
+      "sha256": "73b60e4a24a5534150764626cec25342cb12ae9a3a523d7fa4237ca6f822ce3c"
+    },
+    {
+      "path": "tools/character/ironroad_character/__main__.py",
+      "sha256": "4bf3552583e850e4c74c8c5916713fdb611efedaa2ed4edb9464385df9a15d3d"
+    },
+    {
+      "path": "tools/character/ironroad_character/animation.py",
+      "sha256": "05f10af9aa6f4685d25cf2d3fe761d7511a8730489436ff2eb396695e90aa168"
+    },
+    {
+      "path": "tools/character/ironroad_character/appearance.py",
+      "sha256": "54ab2984dc941ea90cb47fd64c796a2b2495da92629e7a63b0dbab9f013bbe6a"
+    },
+    {
+      "path": "tools/character/ironroad_character/body.py",
+      "sha256": "848842e14a45677d9aca7fd77694c049e4fc5f61863fc232d669d56c698b63d7"
+    },
+    {
+      "path": "tools/character/ironroad_character/cli.py",
+      "sha256": "d11b538378628b2c2782482448c268d0fb79eefa06f3a7d24619c764edb9518c"
+    },
+    {
+      "path": "tools/character/ironroad_character/contract.py",
+      "sha256": "24d0524cfb5bcb04b68490f2c20982873f5d22e6a7668df8e5cd77dccb3d38c2"
+    },
+    {
+      "path": "tools/character/ironroad_character/demo_garments.py",
+      "sha256": "b26fbbe9d4cdd2a712b8659db67945e2d6d39c19c2e44eae8d5e23cfd6ea97e3"
+    },
+    {
+      "path": "tools/character/ironroad_character/garment.py",
+      "sha256": "6124ca02eb3f571505179516778327cbfbf44e45ba1e9e56021b557ed80efe1a"
+    },
+    {
+      "path": "tools/character/ironroad_character/geometry.py",
+      "sha256": "229300ec9f5c91fa00b235b55e7ad23c1f14a81951eabf5d9f9938dbc519de1c"
+    },
+    {
+      "path": "tools/character/ironroad_character/gltf.py",
+      "sha256": "bb1134d206a6c458b222ae7843d59504b4b3dc0f086e03f3b50914261a3e2bd7"
+    },
+    {
+      "path": "tools/character/ironroad_character/manifest.py",
+      "sha256": "f0a759687f7084491f41e89797f15465172b36455423bd409d19c56a70687624"
+    },
+    {
+      "path": "tools/character/ironroad_character/mathutil.py",
+      "sha256": "ecd34fa6f63efbf20f073cde067760efcc6aef931f1d39460272797ba5c06b1f"
+    },
+    {
+      "path": "tools/character/ironroad_character/morph.py",
+      "sha256": "bc32ab75a80bd977ba1b00351530ffed1571597650ac537f944d9803291addb8"
+    },
+    {
+      "path": "tools/character/ironroad_character/occlusion.py",
+      "sha256": "c6f172b3a9bb081a1936137c24f37ead3077aba2515076f8d4823fb3a76feac3"
+    },
+    {
+      "path": "tools/character/ironroad_character/render.py",
+      "sha256": "4626a3e6515c6431edbbd816dae85f248caf1c62f1de982dd6df38502a061215"
+    },
+    {
+      "path": "tools/character/ironroad_character/skinning.py",
+      "sha256": "13f87b594f2c9d72e9ec6212f883a2146b1ca71a0f1225fdefc3e5ae51917ae0"
+    },
+    {
+      "path": "tools/character/ironroad_character/validate.py",
+      "sha256": "ca5404bfb410fbe3333535e242ac34103db8eaa4173a41dbc88b44c800d36f72"
+    },
+    {
+      "path": "tools/character/ironroad_character/wrap.py",
+      "sha256": "f6b861009a1606e0f1b2ea668d3ec0e2b85987422acfa5137b59a97d623dbe71"
+    },
+    {
+      "path": "design/assets/character/body/base_body.glb",
+      "sha256": "2e6ba55b920481aa569c3352b5b5743d8c16d47883fcd01c44cc938410b15ecd"
+    },
+    {
+      "path": "design/assets/character/body/clips.glb",
+      "sha256": "9de7b5689834aef8026446330749a7ac144ba5ee920198267c0cd142b4d7c68c"
+    }
+  ],
+  "kind": "prop",
+  "outputs": [
+    {
+      "path": "design/assets/character/props/pack_ground/pack_ground.glb",
+      "sha256": "d8b7e5a00b1610f87e2c0d19391dec9dbdb0b78cbc867b16d05d2adcdc446b0f"
+    }
+  ],
+  "previews": [
+    "design/assets/character/previews/pack_ground/pack_ground_contact_sheet.png"
+  ],
+  "spec": {
+    "path": "design/assets/character/specs/props/pack_ground.spec.json",
+    "sha256": "35ac9ee42d87080ec5872837b8bf7946f40ee8c67cdc604c5055821de2789188"
+  },
+  "toolchain": {
+    "numpy": "2.4.6",
+    "platform": {
+      "arch": "arm64",
+      "blas": "accelerate",
+      "os": "darwin"
+    },
+    "python": "3.11",
+    "scikit-image": "0.26.0",
+    "scipy": "1.17.1"
+  }
+}

@@ -1,6 +1,6 @@
 """Contact sheet of the body wearing each committed garment, at channel zero
 and at full mass, front and three-quarter, plus the base body at two corners
-and the seated camp idle. Writes assets/character/previews/demo_contact_sheet.png.
+and the seated camp idle. Writes design/assets/character/previews/demo_contact_sheet.png.
 
     .venv/bin/python tools/character/scripts/preview_dressed.py
 
@@ -29,8 +29,8 @@ GARMENTS = ("tunic_linen", "cuirass_iron", "brigandine_leather")
 
 
 def main() -> int:
-    body_doc = gltf.read_glb(ROOT / "assets/character/body/base_body.glb")
-    clips_doc = gltf.read_glb(ROOT / "assets/character/body/clips.glb")
+    body_doc = gltf.read_glb(ROOT / "design/assets/character/body/base_body.glb")
+    clips_doc = gltf.read_glb(ROOT / "design/assets/character/body/clips.glb")
     clips = {c.name: c for c in clips_doc.clips}
     prim = body_doc.primitives[0]
     skel = body_doc.skeleton
@@ -77,7 +77,7 @@ def main() -> int:
 
     garments = {}
     for gid in GARMENTS:
-        path = ROOT / f"assets/character/garments/{gid}/{gid}.glb"
+        path = ROOT / f"design/assets/character/garments/{gid}/{gid}.glb"
         if path.exists():
             garments[gid] = gltf.read_glb(path)
 
@@ -92,7 +92,7 @@ def main() -> int:
     images.append(render_meshes(posed("idle_camped", 0, 0.0, 0.0, 0.0, 1.0), 180))
     images.append(render_meshes(posed("idle_camped", 0, 0.0, 0.0, 0.0, 1.0), 225))
     sheet = render.contact_sheet(images, columns=4, background=(235, 235, 235, 255))
-    out = ROOT / "assets/character/previews/demo_contact_sheet.png"
+    out = ROOT / "design/assets/character/previews/demo_contact_sheet.png"
     render.write_png(str(out), sheet)
     print("wrote", out, sheet.shape)
     return 0

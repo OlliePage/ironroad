@@ -1,0 +1,56 @@
+{
+ "board": "a8ccb745635fbd61d141329e76ab1964e14f989ecd353916777e59d2f99c6037",
+ "source": "0d9407bd412d13189b6463266501f04e6ff7b78825ef12c4b06e4f4d1c7c2043",
+ "photo": "c5d0100b5b5c095a92bb1f5aa0067957d4008459ffd3e68af50896339aaa0ecc",
+ "commit": "bce56b224",
+ "builtBy": "the Train builders",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "columns": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. The list fills its 392 column, each row as on TrainRoutines; the column starts about 7 points lower than drawn.",
+   "asked": "The list is the column at the right, 392 points wide, with TRAIN NOW, the switch, the box, the search, the folders and START, each as on TrainRoutines. The rest of the page is the ticked routine's."
+  },
+  "title": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "\"TRAIN\" is in large gold letters at the top left with \"+ New routine\" beside it. The list has none of its own."
+  },
+  "card": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The routine's card has its name in large gold letters, \"26 sets, about 71 min\" under it, and the three skills it raises drawn at the right."
+  },
+  "exercises": {
+   "verdict": "match",
+   "note": "Seen on the bce56b224 photograph, beside the drawing: all eight exercises in two columns with picture, name and sets, in the routine's order.",
+   "asked": "All eight exercises are in two columns, each with its drawn picture, its name and its sets, in the routine's order."
+  },
+  "in-reach": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "\"IN REACH TODAY\" follows, with two stone tiles as Skills has them: the back and 59 with \"1,997 XP\", and the arm and 42 with \"1,454 XP\", each over a bar."
+  },
+  "reason": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "In the list Day 5 is ticked and says \"Planned for today\" in gold with its calendar."
+  },
+  "follows": {
+   "verdict": "match",
+   "note": "Read in the code at app/sources/iOS/Pad/PadTrainPage.swift:66; not seen moving.",
+   "asked": "Ticking another row changes the card and the tiles beside it. Nothing slides up, and START stays where it is."
+  },
+  "last-time": {
+   "verdict": "match",
+   "note": "Read in the code at app/sources/iOS/Pad/PadTrainPage.swift:119; not seen moving.",
+   "asked": "A routine that has been done has \"Last time\" and its XP on the card, as PadUpdate has it."
+  },
+  "planning": {
+   "verdict": "match",
+   "note": "Read in the code at app/sources/iOS/Pad/PadPlanRoutines.swift:196, app/sources/Shared/Orchestration/ChooserModel.swift:245; not seen moving.",
+   "asked": "In planning the same list stands at the right with \"ADD TO MONDAY 28\" and \"Add to Monday\", and the week at the left. A row can still be dragged to a day there."
+  }
+ }
+}

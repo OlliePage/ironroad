@@ -20,10 +20,10 @@ import zipfile
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade, UsdSkel, UsdUtils, Vt
 
 ROOT = Path(__file__).resolve().parents[3]
-BODY = "assets/character/body/base_body.glb"
-CLIPS = "assets/character/body/clips.glb"
-ARMOUR = "assets/character/garments/cuirass_iron/cuirass_iron.glb"
-SPEAR = "assets/character/props/spear_ash/spear_ash.glb"
+BODY = "design/assets/character/body/base_body.glb"
+CLIPS = "design/assets/character/body/clips.glb"
+ARMOUR = "design/assets/character/garments/cuirass_iron/cuirass_iron.glb"
+SPEAR = "design/assets/character/props/spear_ash/spear_ash.glb"
 KEYS = ["ir_mass_upper", "ir_mass_lower", "ir_lean",
         "ir_mass_upper_x_lean", "ir_mass_lower_x_lean"]
 FPS = 30
@@ -313,5 +313,5 @@ def export(output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=ROOT / "Apps/iOS/Resources/AvatarProof")
+    parser.add_argument("--out", type=Path, default=ROOT / "app/sources/iOS/Resources/AvatarProof")
     export(parser.parse_args().out)

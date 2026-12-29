@@ -372,7 +372,7 @@ _CAMP_PROP_IDS = ("pack_worn", "pack_ground", "fire", "bedroll")
 
 def write_all(body_doc: gltf.Document, assets_root) -> dict:
     """Write every demonstration source `.glb` and its spec `.json` under
-    `assets_root` (normally `assets/character`). Returns a dict of the paths
+    `assets_root` (normally `design/assets/character`). Returns a dict of the paths
     written, keyed by asset id."""
     assets_root = Path(assets_root)
     written: dict[str, dict[str, str]] = {}
@@ -388,13 +388,13 @@ def write_all(body_doc: gltf.Document, assets_root) -> dict:
             "contract": contract.CONTRACT_VERSION,
             "kind": "garment",
             "id": gid,
-            "source": f"assets/character/garments/{gid}/{gid}.source.glb",
-            "body": "assets/character/body/base_body.glb",
-            "clips": "assets/character/body/clips.glb",
+            "source": f"design/assets/character/garments/{gid}/{gid}.source.glb",
+            "body": "design/assets/character/body/base_body.glb",
+            "clips": "design/assets/character/body/clips.glb",
             "outputs": {
-                "glb": f"assets/character/garments/{gid}/{gid}.glb",
-                "manifest": f"assets/character/garments/{gid}/{gid}.manifest.json",
-                "previews": f"assets/character/previews/{gid}",
+                "glb": f"design/assets/character/garments/{gid}/{gid}.glb",
+                "manifest": f"design/assets/character/garments/{gid}/{gid}.manifest.json",
+                "previews": f"design/assets/character/previews/{gid}",
             },
         }
         spec.update(_GARMENT_SPECS[gid])
@@ -413,12 +413,12 @@ def write_all(body_doc: gltf.Document, assets_root) -> dict:
         "kind": "prop",
         "id": "spear_ash",
         "slot": "weapon",
-        "source": "assets/character/props/spear_ash/spear_ash.source.glb",
+        "source": "design/assets/character/props/spear_ash/spear_ash.source.glb",
         "occludes": [],
         "outputs": {
-            "glb": "assets/character/props/spear_ash/spear_ash.glb",
-            "manifest": "assets/character/props/spear_ash/spear_ash.manifest.json",
-            "previews": "assets/character/previews/spear_ash",
+            "glb": "design/assets/character/props/spear_ash/spear_ash.glb",
+            "manifest": "design/assets/character/props/spear_ash/spear_ash.manifest.json",
+            "previews": "design/assets/character/previews/spear_ash",
         },
     }
     weapon_spec_path = assets_root / "specs" / "props" / "spear_ash.spec.json"
@@ -437,12 +437,12 @@ def write_all(body_doc: gltf.Document, assets_root) -> dict:
             "kind": "prop",
             "id": cid,
             "camp_prop": cid,
-            "source": f"assets/character/props/{cid}/{cid}.source.glb",
+            "source": f"design/assets/character/props/{cid}/{cid}.source.glb",
             "occludes": [],
             "outputs": {
-                "glb": f"assets/character/props/{cid}/{cid}.glb",
-                "manifest": f"assets/character/props/{cid}/{cid}.manifest.json",
-                "previews": f"assets/character/previews/{cid}",
+                "glb": f"design/assets/character/props/{cid}/{cid}.glb",
+                "manifest": f"design/assets/character/props/{cid}/{cid}.manifest.json",
+                "previews": f"design/assets/character/previews/{cid}",
             },
         }
         spec_path = assets_root / "specs" / "props" / f"{cid}.spec.json"

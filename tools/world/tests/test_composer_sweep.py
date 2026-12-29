@@ -2,8 +2,8 @@
 and it reaches the cases a port is likeliest to get wrong. If a registry
 change stops a pinned case reaching its rule, its test says so: pin another.
 
-The Swift composer (`Sources/IronroadCore/World/WorldComposer.swift`) is
-tested against `assets/world/parity/1.0.0/composer-sweep.json`; if the
+The Swift composer (`game/sources/IronroadCore/World/WorldComposer.swift`) is
+tested against `design/assets/world/parity/1.0.0/composer-sweep.json`; if the
 reference changed without the sweep being regenerated, the Swift test would be
 checking the port against a reference that no longer exists. This fails first.
 """

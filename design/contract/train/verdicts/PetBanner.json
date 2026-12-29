@@ -1,0 +1,36 @@
+{
+ "board": "b809daf1d5245abc3633d3125d1dd2bf84c7e5acc5ee3bbd43af996586abc985",
+ "source": "34a40325a4b50bc2bc9160787cb2470bffbf4a197cb5607e937e331c8643e189",
+ "photo": "7e1c8ac14e6ef318dc5edaf27b5de79671d7a81dc5749087baad7eac5644ba7e",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "after-the-levels": {
+   "verdict": "match",
+   "note": "Held by \"A won pet is named after the last level\" (PhoneLevelUpSequenceTests.swift), \"Two pets come one after the other\" (PhoneLevelUpSequenceTests.swift).",
+   "asked": "The levels' banners come first, one at a time. Closing the last of them brings the pet's, and closing the pet's closes the banner. With no level the pet's is the first."
+  },
+  "same-banner": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The levels' own banner: the grey-edged parchment, the gold ring round the picture, the rays above and the sparks at the right end."
+  },
+  "banner-words": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. Looked at close: the comma after \"Log\" has its tail now.",
+   "asked": "'Chest pet found' in blue, 21 points, and 'It's in your Log, under Collections.', 18 points."
+  },
+  "opens-the-result": {
+   "verdict": "match",
+   "note": "Held by \"aWonPetIsFeltOnceForItsWorkout\" (PhoneClaimedResultTests.swift). Read in the code at app/sources/iOS/PhoneOutcomeBanner.swift:65, app/sources/iOS/PhoneOutcomeBanner.swift:142; not seen moving.",
+   "asked": "A tap opens the workout's result. The large feel comes once for the workout, with its first pet."
+  },
+  "once": {
+   "verdict": "match",
+   "note": "Held by \"aPetSeenOnAnotherDeviceIsNotFeltHere\" (PhoneClaimedResultTests.swift). A corrected workout is another kind of result with no pets: Read in the code at app/sources/iOS/PhoneOutcomeInbox.swift:685; not seen moving.",
+   "asked": "It is not shown for a result already opened on another device, nor for a workout scored again after an edit."
+  }
+ }
+}

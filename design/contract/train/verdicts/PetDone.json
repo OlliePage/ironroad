@@ -1,0 +1,36 @@
+{
+ "board": "b8bfcfb55bce2bedfce6970ea345d8a6003a678c3bacfbcbd3fdd705528373c2",
+ "source": "8b9bafc5f91c7047dd9fd7ad9585ed66e608a17555056128009aef4151c80907",
+ "photo": "264def0a6f769a65888143b92559e737befa71a354a06725160dd2fb3d6d1f5f",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "nothing-moved": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Heading, skill rows, prizes and button stand where they stand on RushDone. Only the chest gives way: it moves to the right, 150 wide, still above the button."
+  },
+  "card": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The pet's card stands at the chest's left, 220 wide, with the edge and ground of the iPad's records card. It touches neither the prizes, the chest nor the button. With no chest it has the whole width."
+  },
+  "card-words": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "'Chest pet found' in yellow, 20 points, and 'It's in your Log, under Collections.' in cream, 17 points, whole."
+  },
+  "card-art": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The skill's icon, 56 points, with the small orange pet at its foot, 24 points."
+  },
+  "two-pets": {
+   "verdict": "match",
+   "note": "Read in the code at app/sources/iOS/PetWinCard.swift:28, app/sources/Shared/Orchestration/PetWinPresentation.swift:10; not seen moving.",
+   "asked": "Two pets are two lines in one card, with the sentence once beneath: 'They're in your Log, under Collections.'"
+  }
+ }
+}

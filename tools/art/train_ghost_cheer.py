@@ -10,7 +10,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "design/concepts/train/art/run-paused.png"
-OUT = ROOT / "Apps/Shared/TrainRunAssets.xcassets/TrainGhostCheer.imageset"
+OUT = ROOT / "app/sources/Shared/TrainRunAssets.xcassets/TrainGhostCheer.imageset"
 WIDTH, HEIGHT, OVER = 72, 56, 12
 EDGE, SHADE, SKIN = (112, 68, 26, 255), (204, 134, 56, 255), (244, 170, 80, 255)
 CONTENTS = """{

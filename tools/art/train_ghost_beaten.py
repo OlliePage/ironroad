@@ -11,8 +11,8 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "Apps/Shared/ExercisePictures.xcassets/ExerciseShrugSmithMachine.imageset/ExerciseShrugSmithMachine.png"
-OUT = ROOT / "Apps/Shared/TrainRunAssets.xcassets/TrainGhostBeaten.imageset"
+SOURCE = ROOT / "app/sources/Shared/ExercisePictures.xcassets/ExerciseShrugSmithMachine.imageset/ExerciseShrugSmithMachine.png"
+OUT = ROOT / "app/sources/Shared/TrainRunAssets.xcassets/TrainGhostBeaten.imageset"
 WIDTH, HEIGHT = 72, 56
 # From the shrug's picture to this one: its soles are on row 59, and the standing figure's on row 54.
 LEFT, UP = 3, 5

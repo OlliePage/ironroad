@@ -1,0 +1,61 @@
+{
+ "board": "c246aeae90b943b0033329ab92ffa5c6098e790e4a75fe2da755c0d700845f8e",
+ "source": "3ef16c0495d786b2494496c1833e531cb2ddd0ad4e92317dc8be723248e59899",
+ "photo": "4ae4a789e3a6f4200fd60fdb8a3a4a73ad06849b3b6e82e7ddbf81cbef7e5139",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "heading": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The first line says \"TRAIN NOW\", alone: \"+ New routine\" is only beside Routines."
+  },
+  "switch": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The switch stands where it stands on TrainRoutines, with \"Exercises\" filled brown in gold words and \"Routines\" muted."
+  },
+  "five": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Five rows follow, the same height, each with a drawn picture, its name in cream and two buttons of the same size. Run, Walk, Cycle, Swim and Row stand in that order and need no scrolling."
+  },
+  "kinds": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The buttons say Outdoors and Treadmill for Run and for Walk, Outdoors and Gym bike for Cycle, Open water and Pool for Swim, Outdoors and Machine for Row. Each is whole on one line."
+  },
+  "pictures": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The five pictures are the app's own pixel figures: a runner, a walker, a cyclist, a swimmer and a rower. No two are the same."
+  },
+  "all": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "\"All exercises\" is the last row, with a list mark and a ›."
+  },
+  "nothing-else": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "There is no box of XP, no search, no \"Just one thing\" and no button at the foot. The TRAIN tab is lit."
+  },
+  "opens": {
+   "verdict": "match",
+   "note": "Read in the code at app/sources/iOS/Chooser/TrainChooser.swift:70; not seen moving.",
+   "asked": "Pressing a kind opens that exercise's own page, set as it was last time. Nothing starts from this list."
+  },
+  "any-lift": {
+   "verdict": "match",
+   "note": "Read in the code at app/sources/iOS/Train/ExercisesPage.swift:30; not seen moving.",
+   "asked": "All exercises opens the app's list of exercises, and the one picked is the whole workout."
+  },
+  "not-kept": {
+   "verdict": "match",
+   "note": "Read in the code at app/sources/iOS/Train/ExercisesPage.swift:35; not seen moving.",
+   "asked": "What is done this way goes in the Log and pays XP like any other workout, and no routine is made of it."
+  }
+ }
+}

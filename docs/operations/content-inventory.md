@@ -80,7 +80,7 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 | The old map and its traveller | 2 | Made for us with an image tool | an image tool, as concept art for the first map |
 | The heart of hit points, and the traveller on the Watch | 12 | Made for us with an image tool | an image tool, from prompts we wrote and kept, for the Watch in September 2026 |
 | The forge, its hammer and coins, and the pouches | 14 | Made for us with an image tool | OpenAI's image tool, from prompts we wrote and kept; September and October 2026 |
-| Medals, coins and the road of a run, a row and a ride | 18 | Ours | put together in code from the app's own pictures, December 2026 |
+| Medals, coins and the road of a run, a row and a ride | 19 | Ours | put together in code from the app's own pictures, December 2026 |
 | The road at rest, and the loaded bar | 43 | Ours | put together in code from the app's own pictures, December 2026 |
 | The run map's pieces | 71 | Ours | painted by script, December 2026 |
 | The rosette of a personal best | 2 | Made for us with an image tool | an image tool, from prompts we wrote and kept; approved on 15 October 2026 (AD-044), and made smaller for the Watch |
@@ -117,5 +117,5 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 
 ## Things with a picture, a sound or words but no file
 
-The apps' small drawn marks are code (`Apps/Shared/PixelIcon.swift` and its neighbours). They use Apple's own symbols and
+The apps' small drawn marks are code (`app/sources/Shared/PixelIcon.swift` and its neighbours). They use Apple's own symbols and
 system sounds by name, and no code by anybody else: every app target builds on `IronroadCore` alone.

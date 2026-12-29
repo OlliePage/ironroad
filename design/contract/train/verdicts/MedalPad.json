@@ -1,10 +1,10 @@
 {
  "board": "078d9773c798f45350ad58e892956a6029186710b45572a41bb36c44a45d40d3",
  "source": "5c79720e8d2163afe29ba1fb3761cb259282054f7e24b52764ccb37f2e6e9378",
- "photo": "64e6457421ea7f1bc24569c8d750b6eee9fbf3caeae80072a4e7fd5d66d533be",
- "commit": "c34e4e720",
+ "photo": "e3b8fcec6ed4b46a343677280d7ebd7c2b4b3a78e98bdfc3fd96b580b8c93074",
+ "commit": "400714e3a",
  "builtBy": "the builder of slice 22",
- "checkedBy": "a comparing agent, who built none of it",
+ "checkedBy": "the orchestrating session, who built none of it",
  "checkedOn": "2026-12-29",
  "results": {
   "tinted": {
@@ -28,8 +28,8 @@
    "asked": "The square map has the medals as well, as coins 24 across at their true place on the route: gold a step above you, silver a step below you and bronze below silver. You are drawn over them, and no coin is wholly hidden."
   },
   "clear-of-corner": {
-   "verdict": "differs",
-   "note": "Picture: gold, 34 m in front, runs under the square map and its coin is hidden there. Mended after this photograph (abd37374b); for somebody else to judge.",
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph, beside the drawing: gold's runner and coin stand clear of the corner map.",
    "asked": "No runner's coin, name or tab goes under the square map or the switch."
   },
   "strip": {

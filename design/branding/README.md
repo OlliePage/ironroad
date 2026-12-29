@@ -29,8 +29,8 @@ gold lettering. Companion renders do not replace either installed app icon.
 
 Both Xcode catalogues use an identical opaque 1024 × 1024 export:
 
-- [iPhone AppIcon](../../Apps/Shared/SkillAssets.xcassets/AppIcon.appiconset/AppIcon.png)
-- [WatchAppIcon](../../Apps/Shared/SkillAssets.xcassets/WatchAppIcon.appiconset/WatchAppIcon.png)
+- [iPhone AppIcon](../../app/sources/Shared/SkillAssets.xcassets/AppIcon.appiconset/AppIcon.png)
+- [WatchAppIcon](../../app/sources/Shared/SkillAssets.xcassets/WatchAppIcon.appiconset/WatchAppIcon.png)
 
 The existing `project.yml` and generated Xcode project already name these
 catalogues. Xcode derives the platform renditions. Notification mockups link

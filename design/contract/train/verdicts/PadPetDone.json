@@ -1,0 +1,31 @@
+{
+ "board": "eb85d0ae7a7822d9a820f9f519bc8be7d071babfff05950d14137e679d1569ea",
+ "source": "b27966103ed5b1dc71ca53e846557158f3f950500d85dfb4cd2c41c41706ceb6",
+ "photo": "a187d3426fdbb372fcfcec7f31f64d07e1e6f5d75e5baad33f391a7862ba7d22",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "nothing-moved": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Everything of PadRushDone is where it was."
+  },
+  "card": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The pet's card stands under the exercises, as wide as they are, its foot level with the foot of the button. Several records stand under it."
+  },
+  "card-words": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "'Chest pet found' in yellow, 23 points, over 'It's in your Log, under Collections.' in cream, 18 points."
+  },
+  "no-list": {
+   "verdict": "match",
+   "note": "Read in the code at app/sources/iOS/Train/WorkoutPourScreen.swift:275; not seen moving.",
+   "asked": "Upright or in a narrow window, where the exercises are not beside it, the card stands under the prizes."
+  }
+ }
+}

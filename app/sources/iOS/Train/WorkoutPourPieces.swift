@@ -1,0 +1,436 @@
+import IronroadCore
+import SwiftUI
+
+/// The sizes the boards give the finish, before Save and after it: `Save`,
+/// `RushDone` and `RushNine` on iPhone, `PadFinish`, `PadRushDone` and
+/// `PadRushNarrow` on iPad.
+struct FinishSizes {
+    let size: CGFloat, total: CGFloat, totalLine: CGFloat, totalTop: CGFloat, noSets: CGFloat, caption: CGFloat, captionTop: CGFloat
+    /// From the top of the page to the skills, whatever stands above them.
+    let head: CGFloat, smallHead: CGFloat
+    let row: CGFloat, rowGap: CGFloat, icon: CGFloat, name: CGFloat, bar: CGFloat, light: CGFloat, barTop: CGFloat
+    /// The rows of a run's finish, where there are more skills than the tall ones have room for.
+    var smallRow: CGFloat
+    var smallRowGap: CGFloat, smallIcon: CGFloat, smallName: CGFloat, smallNameWidth: CGFloat, smallBar: CGFloat, smallGain: CGFloat
+    let save: CGFloat, saveText: CGFloat, keep: CGFloat, keepText: CGFloat, discard: CGFloat
+    /// How far the empty top of the book's picture reaches up under the last
+    /// skill. The iPad's page is lower than the board's and has no other room.
+    let bookRise: CGFloat
+    let book: CGFloat, saved: CGFloat, savedTop: CGFloat, note: CGFloat, noteTop: CGFloat, done: CGFloat, doneText: CGFloat
+    /// From the top of the book to DONE.
+    let ending: CGFloat
+    let foot: CGFloat
+
+    static let mostTallRows = 3
+
+    static let phone = FinishSizes(
+        size: 20, total: 92, totalLine: 78, totalTop: 10, noSets: 52, caption: 26, captionTop: 2, head: 168, smallHead: 158,
+        row: 74, rowGap: 14, icon: 56, name: 26, bar: 16, light: 5, barTop: 6,
+        smallRow: 38, smallRowGap: 12, smallIcon: 32, smallName: 21, smallNameWidth: 138, smallBar: 13, smallGain: 66,
+        save: 68, saveText: 28, keep: 56, keepText: 24, discard: 48,
+        bookRise: 0, book: 100, saved: 26, savedTop: 12, note: 20, noteTop: 7, done: 60, doneText: 24, ending: 256, foot: 34)
+    static let pad = FinishSizes(
+        size: 26, total: 112, totalLine: 92, totalTop: 16, noSets: 64, caption: 30, captionTop: 6, head: 180, smallHead: 180,
+        row: 92, rowGap: 18, icon: 66, name: 31, bar: 18, light: 6, barTop: 7,
+        smallRow: 46, smallRowGap: 16, smallIcon: 40, smallName: 25, smallNameWidth: 176, smallBar: 15, smallGain: 84,
+        save: 76, saveText: 32, keep: 64, keepText: 26, discard: 64,
+        bookRise: 10, book: 80, saved: 30, savedTop: 4, note: 22, noteTop: 2, done: 76, doneText: 32, ending: 152, foot: 40)
+}
+
+/// The page of the finish: on a wide iPad the exercises keep their place at the left.
+struct FinishColumns<List: View, Work: View>: View {
+    let isPad: Bool
+    let contentPadding: CGFloat
+    var hasList = true
+    @ViewBuilder let list: (_ isUpright: Bool) -> List
+    @ViewBuilder let work: Work
+
+    var body: some View {
+        GeometryReader { proxy in
+            let layout = TrainPageLayout.make(size: proxy.size)
+            if hasList {
+                HStack(alignment: .top, spacing: layout.work.minX - (layout.exercises?.maxX ?? 0)) {
+                    if let column = layout.exercises { list(column.width < 300).frame(width: column.width) }
+                    work.padding(.leading, isPad && layout.work.width >= 640 ? 16 : 0)
+                }
+            } else {
+                work
+            }
+        }
+        .padding(.horizontal, isPad ? contentPadding : 16)
+    }
+}
+
+/// What the workout was, its XP, and a word under that.
+struct FinishHeading: View {
+    /// Nil on iPad, whose page has them for its title.
+    let words: String?
+    /// Nil where there is none to show.
+    let figure: String?
+    var noFigure = ""
+    let caption: String
+    var captionColour = IronroadStyle.figure
+    let sizes: FinishSizes
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if let words {
+                IronroadStyle.wordsText(words, size: sizes.size)
+                    .font(IronroadStyle.gameFont(size: sizes.size))
+                    .foregroundStyle(IronroadStyle.muted)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+                    .accessibilityIdentifier("train.finish.size")
+            }
+            IronroadStyle.numberText(figure ?? noFigure, size: figure == nil ? sizes.noSets : sizes.total)
+                .font(IronroadStyle.gameFont(size: figure == nil ? sizes.noSets : sizes.total))
+                .foregroundStyle(IronroadStyle.figure)
+                .shadow(color: .black, radius: 0, x: figure == nil ? 3 : 4, y: figure == nil ? 3 : 4)
+                .lineLimit(1)
+                // Only for its width: the line is lower than the face's own.
+                .minimumScaleFactor(0.5)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(height: sizes.totalLine)
+                .padding(.top, sizes.totalTop)
+                .accessibilityIdentifier("train.finish.total")
+            if figure != nil {
+                IronroadStyle.wordsText(caption, size: sizes.caption)
+                    .font(IronroadStyle.gameFont(size: sizes.caption))
+                    .foregroundStyle(captionColour)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, sizes.captionTop)
+                    .accessibilityIdentifier("train.finish.caption")
+            }
+        }
+        .frame(maxWidth: .infinity)
+        // A long name takes another line, and the skills go down with it.
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// One skill of the finish. The same view before Save and after it, so nothing
+/// moves when the button is pressed.
+struct FinishSkillRow: View {
+    let skill: Skill
+    let level: Int
+    let progress: Double
+    let gain: String
+    var gainColour = IronroadStyle.muted
+    var levelColour = IronroadStyle.figure
+    /// Seconds since the banner of its new level dropped.
+    var risenFor: TimeInterval?
+    /// Of a run: the level it stood at before, told beside the one it has now.
+    var from: Int?
+    let sizes: FinishSizes
+    let isSmall: Bool
+
+    var body: some View {
+        Group {
+            if isSmall { small } else { tall }
+        }
+        .containerIdentifier("train.finish.skill.\(skill.rawValue)")
+    }
+
+    private var tall: some View {
+        HStack(spacing: sizes.rowGap) {
+            icon(sizes.icon)
+            VStack(spacing: sizes.barTop) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    name(sizes.name)
+                    Spacer(minLength: 0)
+                    gain(sizes.name)
+                }
+                .frame(height: sizes.name)
+                bar(sizes.bar, light: sizes.light)
+            }
+        }
+        .frame(height: sizes.row)
+    }
+
+    private var small: some View {
+        HStack(spacing: sizes.smallRowGap) {
+            icon(sizes.smallIcon)
+            Group {
+                if let from {
+                    HStack(spacing: 5) {
+                        Text(skill.displayName).font(IronroadStyle.gameFont(size: sizes.smallName)).foregroundStyle(IronroadStyle.cream)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                        LevelSteps(from: from, to: level, size: sizes.smallName)
+                    }
+                } else {
+                    name(sizes.smallName).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(width: sizes.smallNameWidth, alignment: .leading)
+            bar(sizes.smallBar, light: (sizes.smallBar * 0.35).rounded())
+            gain(sizes.smallName).frame(minWidth: sizes.smallGain, alignment: .trailing)
+        }
+        .frame(minHeight: sizes.smallRow)
+    }
+
+    private func icon(_ size: CGFloat) -> some View {
+        SkillIcon(skill: skill).frame(width: size, height: size)
+            .background {
+                if let ring = PourMotion.ring(risenFor) {
+                    Circle().stroke(IronroadStyle.figure.opacity(ring.opacity), lineWidth: 3)
+                        .padding(-PourMotion.ringReach * ring.spread)
+                }
+            }
+    }
+
+    private func name(_ size: CGFloat) -> some View {
+        Text("\(Text(skill.displayName).foregroundStyle(IronroadStyle.cream)) \(Text(String(level)).foregroundStyle(levelColour))")
+            .font(IronroadStyle.gameFont(size: size))
+    }
+
+    private func gain(_ size: CGFloat) -> some View {
+        IronroadStyle.numberText(gain, size: size)
+            .font(IronroadStyle.gameFont(size: size))
+            .foregroundStyle(gainColour)
+            .fixedSize()
+    }
+
+    /// The least of it that can be seen, at the bar's rounded end.
+    private static let sliver: CGFloat = 3
+
+    private func bar(_ height: CGFloat, light: CGFloat) -> some View {
+        // A new level starts the bar again. It stands so for as long as its
+        // banner does, and with nothing in it that would look like a fault.
+        let least = progress > 0 || risenFor != nil ? Self.sliver : 0
+        return GeometryReader { proxy in
+            TrainPalette.roadGround
+                .overlay(alignment: .leading) {
+                    TrainPalette.good
+                        .overlay(alignment: .top) { Color(hex: 0x8BF5B2).frame(height: light) }
+                        .frame(width: max(least, proxy.size.width * CGFloat(progress)))
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+        }
+        .frame(height: height)
+    }
+}
+
+/// What moves in the pour beside the figures, by its own clock. `WorkoutPourPlan` has the rest.
+enum PourMotion {
+    static let slide: TimeInterval = 0.3
+    static let ringReach: CGFloat = 22
+    private static let ringTime: TimeInterval = 0.7, fallTime: TimeInterval = 0.7
+
+    /// How much of the way down the banner is: it comes and goes the same way.
+    static func bannerDown(_ elapsed: TimeInterval, of time: TimeInterval) -> Double {
+        let part = min(1, max(0, min(elapsed, time - elapsed) / slide))
+        return 1 - (1 - part) * (1 - part)
+    }
+
+    /// Two gold rings, one after the other, from the raised skill's drawing.
+    static func ring(_ elapsed: TimeInterval?) -> (spread: Double, opacity: Double)? {
+        guard let elapsed, elapsed >= 0, elapsed < 2 * ringTime else { return nil }
+        // It bursts out and slows down, as the board's does.
+        let left = 1 - elapsed.truncatingRemainder(dividingBy: ringTime) / ringTime
+        return (1 - left * left, left * left)
+    }
+
+    struct Square { let x: CGFloat, y: CGFloat, drift: CGFloat }
+    /// From the middle of the total's foot, and how far each goes to the side.
+    static let squares: [Square] = [
+        .init(x: -51, y: 0, drift: -60), .init(x: -14, y: 13, drift: -7), .init(x: 23, y: 2, drift: 46), .init(x: -50, y: 15, drift: -31),
+        .init(x: -13, y: 4, drift: 22), .init(x: 24, y: 17, drift: -55), .init(x: -49, y: 6, drift: -2), .init(x: -12, y: 19, drift: 51),
+        .init(x: 25, y: 8, drift: -26), .init(x: -48, y: 21, drift: 27),
+    ]
+    /// On iPad they pass at both sides of the word under the total.
+    static let padSquares: [Square] = [
+        .init(x: -104, y: 0, drift: 4), .init(x: 44, y: 13, drift: -6), .init(x: -84, y: 2, drift: 8), .init(x: 62, y: 15, drift: 6),
+        .init(x: -64, y: 4, drift: -4), .init(x: 80, y: 17, drift: 5), .init(x: -96, y: 6, drift: 14), .init(x: 52, y: 19, drift: -2),
+        .init(x: -72, y: 8, drift: -8), .init(x: 70, y: 21, drift: 10),
+    ]
+
+    static func fall(_ index: Int, at elapsed: TimeInterval) -> (part: Double, opacity: Double) {
+        let part = (elapsed + 0.07 * Double(index)).truncatingRemainder(dividingBy: fallTime) / fallTime
+        return (part, max(0, min(1, part / 0.15, (1 - part) / 0.15)))
+    }
+}
+
+/// Gold squares on their way from the total to the row being filled.
+struct PourSquares: View {
+    let elapsed: TimeInterval
+    let from: CGFloat
+    let to: CGFloat
+    let isPad: Bool
+
+    var body: some View {
+        Canvas { context, size in
+            for (index, square) in (isPad ? PourMotion.padSquares : PourMotion.squares).enumerated() {
+                let (part, opacity) = PourMotion.fall(index, at: elapsed)
+                let place = CGRect(x: size.width / 2 + square.x + square.drift * part, y: from + square.y + (to - from) * part, width: 10, height: 10)
+                context.opacity = opacity
+                context.fill(Path(place), with: .color(Color(hex: 0xB98A12)))
+                context.fill(Path(CGRect(x: place.minX, y: place.minY, width: 7, height: 7)), with: .color(IronroadStyle.figure))
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// "Your Chest level is now 56." or "Chest pet found" on the game's parchment,
+/// or "Back to level 56" in plain ink. It hides the total and no row.
+struct PourBanner: View {
+    private let subject: LevelUpSubject
+    private let title: String
+    private let words: String
+    private let isRegained: Bool
+    /// The won pet it names, drawn at the foot of its skill.
+    private let pet: Skill?
+    private let isPad: Bool
+
+    init(notice: LevelUpNotificationPreview, isPad: Bool) {
+        subject = notice.subject
+        title = notice.title
+        words = notice.body
+        isRegained = notice.isRegained
+        pet = nil
+        self.isPad = isPad
+    }
+
+    init(pet: Skill, isPad: Bool) {
+        subject = .skill(pet)
+        title = PetWinPresentation.title(pet)
+        words = PetWinPresentation.note(pets: 1)
+        isRegained = false
+        self.pet = pet
+        self.isPad = isPad
+    }
+
+    static func height(isPad: Bool) -> CGFloat { isPad ? 104 : 108 }
+    private static func icon(isPad: Bool) -> CGFloat { isPad ? 76 : 66 }
+    private static func gap(isPad: Bool) -> CGFloat { isPad ? 20 : 14 }
+    private static func side(isPad: Bool) -> CGFloat { isPad ? 23 : 17 }
+    static func titleSize(isPad: Bool) -> CGFloat { isPad ? 36 : 28 }
+    static func wordsSize(isPad: Bool) -> CGFloat { isPad ? 27 : 21 }
+    /// What its words have of a banner so wide.
+    static func room(in width: CGFloat, isPad: Bool) -> CGFloat { width - 2 * side(isPad: isPad) - icon(isPad: isPad) - gap(isPad: isPad) }
+
+    var body: some View {
+        let icon = Self.icon(isPad: isPad), titleSize = Self.titleSize(isPad: isPad), wordsSize = Self.wordsSize(isPad: isPad)
+        HStack(spacing: Self.gap(isPad: isPad)) {
+            Group {
+                if let pet { PhonePetArt(skill: pet, owned: true, mark: 36) } else { LevelUpSubjectIcon(subject: subject) }
+            }
+            .frame(width: icon, height: icon)
+            VStack(alignment: .leading, spacing: 0) {
+                IronroadStyle.wordsText(title, size: titleSize)
+                    .font(IronroadStyle.gameFont(size: titleSize)).foregroundStyle(isRegained ? IronroadStyle.darkLabel : Color(hex: 0x1410C8))
+                IronroadStyle.wordsText(words, size: wordsSize)
+                    .font(IronroadStyle.gameFont(size: wordsSize)).foregroundStyle(IronroadStyle.darkLabel)
+                    .accessibilityIdentifier("train.pour.banner")
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            // A spacer after it would take a second gap, and the sentence of a pet needs that room for its one line.
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, Self.side(isPad: isPad))
+        .frame(height: Self.height(isPad: isPad))
+        .background {
+            Color(hex: 0xE9D0A4).overlay { Image("RoadwardenParchment").resizable().scaledToFill() }.clipped()
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(IronroadStyle.phoneFrame, lineWidth: 3) }
+        .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(Color(hex: 0xC89A4A), lineWidth: 1).padding(-1) }
+    }
+}
+
+/// A run, ride or row inside the workout, paid by itself: no level and no bar,
+/// so it is not taken for another skill.
+struct FinishExtraRow: View {
+    let line: FinishExtraLine
+    let sizes: FinishSizes
+    let isSmall: Bool
+
+    var body: some View {
+        let picture = isSmall ? sizes.smallIcon + 8 : sizes.icon, name = isSmall ? sizes.smallName : sizes.name
+        HStack(spacing: isSmall ? sizes.smallRowGap : sizes.rowGap) {
+            PhoneLogIcon.exercise(templateID: line.templateID)
+                .frame(width: picture, height: picture)
+                .padding(isSmall ? -4 : 0)
+            IronroadStyle.wordsText(line.title, size: name)
+                .font(IronroadStyle.gameFont(size: name))
+                .foregroundStyle(IronroadStyle.cream)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            IronroadStyle.numberText(XPFormat.signed(line.xp), size: name)
+                .font(IronroadStyle.gameFont(size: name))
+                .foregroundStyle(IronroadStyle.figure)
+                .fixedSize()
+        }
+        .frame(minHeight: isSmall ? 40 : sizes.row)
+        .containerIdentifier("train.finish.extra")
+    }
+}
+
+/// The prizes of the workout, side by side: a best, the Kinetics and the sets
+/// that beat last time or fell short of it. Each has as much of the width as the others.
+struct FinishPrizes: View {
+    struct Sizes {
+        let art: CGFloat, figure: CGFloat, note: CGFloat, name: CGFloat, gap: CGFloat
+        static let phone = Sizes(art: 50, figure: 20, note: 17, name: 17, gap: 4)
+        static let pad = Sizes(art: 52, figure: 22, note: 18, name: 18, gap: 3)
+        static let tall = Sizes(art: 66, figure: 26, note: 20, name: 20, gap: 5)
+    }
+
+    let tiles: [FinishTile]
+    let sizes: Sizes
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 4) {
+            ForEach(tiles.indices, id: \.self) { prize(tiles[$0]).frame(maxWidth: .infinity) }
+        }
+        .multilineTextAlignment(.center)
+    }
+
+    @ViewBuilder
+    private func prize(_ tile: FinishTile) -> some View {
+        switch tile {
+        case .record(let name, let kind, let figure, let weight, let load):
+            column(WorkoutLogCopy.finishRecordFigure(kind, figure, load: load),
+                   WorkoutLogCopy.finishRecordNote(kind, weightKilograms: weight, load: load), name: name) {
+                PhoneNewBestRosette(size: sizes.art)
+            }
+        case .records(let count):
+            column(WorkoutLogCopy.records(count), nil) { PhoneNewBestRosette(size: sizes.art) }
+        case .bests(let count):
+            column(WorkoutLogCopy.newBests(count), nil) { PhoneNewBestRosette(size: sizes.art) }
+        case .kinetics(let count):
+            column(WorkoutLogCopy.kinetics(count), WorkoutLogCopy.struck) { Image("KineticsThreeCoins").resizable().interpolation(.none).scaledToFit() }
+        // The nought stays where none beat last time (Ollie's ruling: hard and true).
+        case .setsBeaten(let count, short: let short):
+            column(WorkoutLogCopy.sets(count), WorkoutLogCopy.beatLastTime, name: short > 0 ? WorkoutLogCopy.setsShort(short) : nil,
+                   nameColour: IronroadStyle.lagging) {
+                PhoneLogIcon.journal
+            }
+        }
+    }
+
+    private func column<Art: View>(_ figure: String, _ note: String?, name: String? = nil, nameColour: Color = IronroadStyle.cream,
+                                   @ViewBuilder art: () -> Art) -> some View {
+        VStack(spacing: sizes.gap) {
+            art().frame(width: sizes.art, height: sizes.art)
+            IronroadStyle.numberText(figure, size: sizes.figure)
+                .font(IronroadStyle.gameFont(size: sizes.figure))
+                .foregroundStyle(IronroadStyle.figure)
+                .frame(minHeight: sizes.figure)
+                .accessibilityIdentifier("train.finish.prize")
+            if let note {
+                IronroadStyle.wordsText(note, size: sizes.note)
+                    .font(IronroadStyle.gameFont(size: sizes.note)).foregroundStyle(IronroadStyle.muted)
+                    .frame(minHeight: sizes.note - 2)
+            }
+            // By itself, so that a long one is never joined to a figure or cut.
+            if let name {
+                IronroadStyle.wordsText(name, size: sizes.name)
+                    .font(IronroadStyle.gameFont(size: sizes.name))
+                    .foregroundStyle(nameColour)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}

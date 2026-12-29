@@ -34,12 +34,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/art"))
 import picture_label  # noqa: E402
 
-CONTENT = "content/ironroad-content.sqlite"
+CONTENT = "game/content/ironroad-content.sqlite"
 GAPS = "tools/content/inventory-gaps.json"
 RIGHTS = "tools/content/rights.json"
 TABLE = "docs/operations/content-inventory.md"
 GRAPH = "docs/roadmap/tech-tree.json"
-CORE = "Sources/IronroadCore"
+CORE = "game/sources/IronroadCore"
 FIGHTS = "docs/superpowers/plans/2026-09-04-fights-monsters-and-loot.md"
 WORLD = "docs/world/world-contract.md"
 SHIPPED = (".png", ".jpg", ".jpeg", ".pdf", ".svg", ".heic", ".webp", ".gif", ".ttf", ".otf", ".ttc",
@@ -106,7 +106,7 @@ def tracked(*folders: str) -> tuple[str, ...]:
 def pictures() -> frozenset[str]:
     """Every image set whose files are all there: an empty one draws nothing."""
     names = set()
-    for path in tracked("Apps"):
+    for path in tracked("app/sources"):
         if path.endswith(".imageset/Contents.json"):
             folder = Path(path).parent
             files = [i["filename"] for i in json.loads(text(path)).get("images", []) if i.get("filename")]
@@ -163,7 +163,7 @@ GONE = {"coins"}
 
 
 def items() -> list[Thing]:
-    art = text("Sources/IronroadContent/CatalogueArt.swift")
+    art = text("game/sources/IronroadContent/CatalogueArt.swift")
     instead = dict(re.findall(r'"(\w+)": "(\w+)"', between(art, "drawnInsteadOfRowName", "\n    ]")))
     moves = Counter(r["item_id"] for r in rows("SELECT item_id FROM item_move"))
     ways, drinks = how_found(), text(f"{CORE}/ItemDrinking.swift")
@@ -232,7 +232,7 @@ def places() -> list[Thing]:
 
 
 def exercises() -> list[Thing]:
-    app = dict(re.findall(r'"([^"]+)":\s*"(Exercise[^"]+)"', text("Apps/Shared/ExercisePicture.swift")))
+    app = dict(re.findall(r'"([^"]+)":\s*"(Exercise[^"]+)"', text("app/sources/Shared/ExercisePicture.swift")))
     enough(app, 200, "exercise pictures")
     coverage = text(f"{CORE}/ExerciseArtworkCoverage.swift")
     none_wanted = dict(re.findall(r'"([^"]+)": "([^"]+)"', between(coverage, "exclusionReasons", "\n    ]")))
@@ -250,7 +250,7 @@ def exercises() -> list[Thing]:
 
 
 def skills() -> list[Thing]:
-    swift, icon = text(f"{CORE}/Skill.swift"), text("Apps/Shared/SkillIcon.swift")
+    swift, icon = text(f"{CORE}/Skill.swift"), text("app/sources/Shared/SkillIcon.swift")
     names = dict(re.findall(r'case \.(\w+): "([^"]+)"', between(swift, "var displayName: String {\n        switch self {\n        case .chest", "\n        }")))
     names["chest"] = "Chest"
     icons = dict(re.findall(r'case \.(\w+): "(Skill\w+)"', icon))
@@ -333,16 +333,16 @@ RIGHTS_WORDS = {"ours": "Ours", "made for us": "Made for us with an image tool",
 
 
 def shipped() -> list[str]:
-    """What a build carries. Developer builds alone carry the folders project.yml leaves out of Release."""
-    files = [p for p in tracked("Apps") if p.lower().endswith(SHIPPED)]
+    """What a build carries. Developer builds alone carry the folders app/project.yml leaves out of Release."""
+    files = [p for p in tracked("app/sources") if p.lower().endswith(SHIPPED)]
     return enough([p for p in files if not any(left_out(part) for part in Path(p).parts)], 700, "shipped files")
 
 
 @functools.lru_cache(maxsize=None)
 def left_out(name: str) -> bool:
-    found = re.search(r'EXCLUDED_SOURCE_FILE_NAMES: "([^"]+)"', text("project.yml"))
+    found = re.search(r'EXCLUDED_SOURCE_FILE_NAMES: "([^"]+)"', text("app/project.yml"))
     if not found:
-        raise InventoryError("project.yml no longer says what a release leaves out.")
+        raise InventoryError("app/project.yml no longer says what a release leaves out.")
     return any(fnmatch.fnmatchcase(name, pattern) for pattern in found[1].split())
 
 
@@ -369,7 +369,7 @@ def file_problems(files: list[str], ledger: dict) -> tuple[list[str], list[tuple
             for path in found:
                 if digest(path) not in written:
                     problems.append(f"{path}: this is not the file that was recorded. Record the new one, or put the old one back.")
-    for package in sorted(set(re.findall(r"product: (\w+)", text("project.yml"))) - {"IronroadCore"}):
+    for package in sorted(set(re.findall(r"product: (\w+)", text("app/project.yml"))) - {"IronroadCore"}):
         problems.append(f"{package}: the apps now carry this code. Say whose it is in {RIGHTS}, and in this check.")
     for entry in ledger["files"] + ledger["words"]:
         if entry["right"] not in RIGHTS_WORDS:
@@ -421,7 +421,7 @@ def table(things: list[Thing], gaps, files, ledger: dict, cards: dict[str, str])
     if not out[-1]:
         out.pop()
     out += ["", "## Things with a picture, a sound or words but no file", "",
-            "The apps' small drawn marks are code (`Apps/Shared/PixelIcon.swift` and its neighbours). They use Apple's own symbols and",
+            "The apps' small drawn marks are code (`app/sources/Shared/PixelIcon.swift` and its neighbours). They use Apple's own symbols and",
             "system sounds by name, and no code by anybody else: every app target builds on `IronroadCore` alone.", ""]
     return "\n".join(out)
 

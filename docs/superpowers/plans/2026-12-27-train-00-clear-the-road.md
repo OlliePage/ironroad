@@ -41,16 +41,16 @@ those two builds take turns, and with slice 1's builder.
 
 ## Constraints
 
-- No migration. No new player route: the pinned counts of 87 in `Tests/IronroadServerTests/PlayerRouteAccessTests.swift` and
+- No migration. No new player route: the pinned counts of 87 in `game/tests/IronroadServerTests/PlayerRouteAccessTests.swift` and
   `WatchKeyRouteTests.swift` do not move. Last migration stays `v94-random-event-seen`.
 - The practice server never contacts Hevy. No Hevy key is asked for.
-- `qa/fixtures/` holds only real captures (`docs/operations/qa-rig.md`, "Deliberately absent"). The made-up library goes in
-  `qa/practice/`.
+- `tools/qa/fixtures/` holds only real captures (`docs/operations/qa-rig.md`, "Deliberately absent"). The made-up library goes in
+  `tools/qa/practice/`.
 - No exercise is named in Swift or Python. The scripts choose by routine ID or by the shape of a set.
 - Nothing already on this Mac is deleted: not Colima's default profile, its disk or its images. No key is made, copied, typed
   or printed by an agent.
 - Set once per task shell: `N=<node-id>`, `S=/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/$N`. Package tests
-  run as `./scripts/test.sh --scratch-path "$S/spm" --cache-path "$S/cache" --filter '<suite>'`. **A filter that matches nothing
+  run as `./tools/scripts/test.sh --scratch-path "$S/spm" --cache-path "$S/cache" --filter '<suite>'`. **A filter that matches nothing
   also exits 0: read the count of tests run every time.**
 
 ## Pictures to draw first
@@ -70,28 +70,28 @@ None. No screen changes. The map sheet in Task 7 is itself the picture, and only
 ## Files
 
 New
-- `qa/practice/routines.json`, `qa/practice/exercise-templates.json`: the made-up library
-- `Tests/IronroadQATests/PracticeLibraryTests.swift`
+- `tools/qa/practice/routines.json`, `tools/qa/practice/exercise-templates.json`: the made-up library
+- `game/tests/IronroadQATests/PracticeLibraryTests.swift`
 - `tools/qa/practice_world.py`: the practice server and its data. `tools/qa/check_train.py`: plays a workout, runs one screen test
 - `tools/qa/test_check_train.py`
-- `Tests/iOSUITests/PracticeServer.swift`, `Tests/iOSUITests/IronroadPracticeRoutinesTests.swift`
+- `app/tests/iOSUITests/PracticeServer.swift`, `app/tests/iOSUITests/IronroadPracticeRoutinesTests.swift`
 - `tools/art/run_map_layout.py` (standard library only), `tools/art/run_map_proof.py` (Pillow),
   `tools/art/tests/test_run_map_layout.py`
 - `design/concepts/train/map-proof/`: `pieces.json`, `sheet.png`, `growing.png`, one `.prompt.txt` for each picture
 
 Changed
-- `Sources/IronroadPersistence/SQLiteExerciseTemplateCache.swift`;
-  `Tests/IronroadPersistenceTests/ExerciseTemplateCacheTests.swift`
-- `Sources/IronroadServer/WebhookRouter.swift` (`decodeExactJSON` :3297, `decodeFightJSON` :3282, `validateJSONShape` :3319),
-  `XPForecastRoutes.swift` :185; `Tests/IronroadPersistenceTests/XPForecastServiceTests.swift`
-- `Sources/IronroadQA/`: `FixtureCodec.swift`, `FixtureStash.swift`, `QADevRoutes.swift`, `QADevPayloads.swift`
-- `Tests/IronroadPersistenceTests/XPForecastDemoFixtureTests.swift`: reads the data files
-- `Tests/IronroadQATests/`: `QADevFixtureRouteTests.swift`, `QADevRouteAuthParityTests.swift`, `FixtureStashTests.swift`;
-  `Tests/IronroadServerTests/ProductionRouterDevRoutesTests.swift`; `Dockerfile`, one line in its `test` stage
-- `Apps/watchOS/WatchActions.swift`, `WatchOutingActions.swift`; `AppsTests/watchOS/WatchActionsTests.swift`
-- `Tests/iOSUITests/IronroadWorkoutOutcomeAcceptanceTests.swift`: its connection steps move to `PracticeServer.swift`
+- `game/sources/IronroadPersistence/SQLiteExerciseTemplateCache.swift`;
+  `game/tests/IronroadPersistenceTests/ExerciseTemplateCacheTests.swift`
+- `game/sources/IronroadServer/WebhookRouter.swift` (`decodeExactJSON` :3297, `decodeFightJSON` :3282, `validateJSONShape` :3319),
+  `XPForecastRoutes.swift` :185; `game/tests/IronroadPersistenceTests/XPForecastServiceTests.swift`
+- `game/sources/IronroadQA/`: `FixtureCodec.swift`, `FixtureStash.swift`, `QADevRoutes.swift`, `QADevPayloads.swift`
+- `game/tests/IronroadPersistenceTests/XPForecastDemoFixtureTests.swift`: reads the data files
+- `game/tests/IronroadQATests/`: `QADevFixtureRouteTests.swift`, `QADevRouteAuthParityTests.swift`, `FixtureStashTests.swift`;
+  `game/tests/IronroadServerTests/ProductionRouterDevRoutesTests.swift`; `Dockerfile`, one line in its `test` stage
+- `app/sources/watchOS/WatchActions.swift`, `WatchOutingActions.swift`; `app/tests/watchOS/WatchActionsTests.swift`
+- `app/tests/iOSUITests/IronroadWorkoutOutcomeAcceptanceTests.swift`: its connection steps move to `PracticeServer.swift`
 - `docs/operations/`: `dev-server.md`, `qa-rig.md`, `testflight.md`, `production-runbook.md`; the usage text of
-  `scripts/linux-migration-gate.sh`; `Apps/Shared/releases.json`; the Xcode project by `scripts/regenerate-project.sh`
+  `tools/scripts/linux-migration-gate.sh`; `app/sources/Shared/releases.json`; the Xcode project by `tools/scripts/regenerate-project.sh`
 
 ## Tasks
 
@@ -173,7 +173,7 @@ func decodeExactJSON<Value: Decodable>(_ type: Value.Type, from data: Data, keys
 
 ### Task 3: The practice server holds routines (PR 0b)
 
-**Files:** the two `qa/practice/` files, `FixtureCodec.swift`, `FixtureStash.swift`, `QADevRoutes.swift`, `QADevPayloads.swift`,
+**Files:** the two `tools/qa/practice/` files, `FixtureCodec.swift`, `FixtureStash.swift`, `QADevRoutes.swift`, `QADevPayloads.swift`,
 `XPForecastDemoFixtureTests.swift`, the QA tests, `ProductionRouterDevRoutesTests.swift`, two documents. **Interfaces.** Produces:
 
 ```swift
@@ -201,9 +201,9 @@ library.
       values and load the files through `#filePath`, with a small private `Decodable` for the two keys, because
       `IronroadPersistenceTests` does not link `IronroadQA`.
 - [ ] Prove the move changed nothing: `--filter XPForecastDemoFixtureTests` passes **without**
-      `IRONROAD_REGENERATE_XP_FORECAST_FIXTURES`, and `git diff --stat Apps/iOS/XPForecast/DemoFixtures` is empty.
+      `IRONROAD_REGENERATE_XP_FORECAST_FIXTURES`, and `git diff --stat app/sources/iOS/XPForecast/DemoFixtures` is empty.
 - [ ] **Failing tests**
-  - `PracticeLibraryTests` (skips when `qa/practice` is absent, as `CommittedFixturesTests` does for its folder): 8 routines, 2
+  - `PracticeLibraryTests` (skips when `tools/qa/practice` is absent, as `CommittedFixturesTests` does for its folder): 8 routines, 2
     folders, 18 exercises; every `exercise_template_id` in a routine is in the list; IDs are unique; the library holds at least
     one weighted, one repetitions-only, one timed and one distance set, a warm-up, a repetition range, a superset and a routine
     with no weights.
@@ -215,10 +215,10 @@ library.
     `ProductionRouterDevRoutesTests`.
 - [ ] Run `--filter 'IronroadQATests|ProductionRouterDevRoutesTests'`. Expect a build failure:
       `type 'FixtureCodec' has no member 'routinesFileName'`.
-- [ ] In the Dockerfile's `test` stage add `COPY qa/practice ./qa/practice` beside the other `qa/` lines. Its own comment asks for
+- [ ] In the Dockerfile's `test` stage add `COPY tools/qa/practice ./tools/qa/practice` beside the other `tools/qa/` lines. Its own comment asks for
       this, and without it `XPForecastDemoFixtureTests`, which now reads the files, fails in the Linux image.
 - [ ] Implement, run, all pass. Documents: `dev-server.md` "eleven" becomes "twelve"; `qa-rig.md` "Eight authenticated" becomes
-      "Twelve", its table gains the row, and "Fixture data invented by an implementer" gains: "The routines in `qa/practice/` are
+      "Twelve", its table gains the row, and "Fixture data invented by an implementer" gains: "The routines in `tools/qa/practice/` are
       made up, and say so; nothing scores against them as an expected answer." Correct the two "eleven" comments in
       `QADevRoutes.swift` (:15, :28). Commit.
 
@@ -290,7 +290,7 @@ uninstalled first, and exactly one test must have run and passed.
   - `test_only_a_train_simulator_is_used`: "qa-train-routines iPhone", "sh-train-run iPad" and "nt-train-lock-screen iPhone" pass;
     "iPhone 17 Pro" is refused.
 - [ ] Run. Expect `ModuleNotFoundError: No module named 'practice_world'`. Implement and run again.
-- [ ] Join master, with PR 0a in it. Make the practice certificate if there is none (`./scripts/make-qa-certificate.sh`), build
+- [ ] Join master, with PR 0a in it. Make the practice certificate if there is none (`./tools/scripts/make-qa-certificate.sh`), build
       `swift build --product ironroad-qa-server --scratch-path "$S/spm"`, and run `play` three times. Paste one run's lines into
       the pull request. Then, in a second worktree of this branch, put back the old `SQLiteExerciseTemplateCache.swift` and the
       plan route's old call, uncommitted, build there and run it: steps 8 and 9 must fail. That is the proof that both faults
@@ -327,7 +327,7 @@ struct PracticeServer {
 - [ ] Regenerate the project. Build for testing into `~/Library/Caches/ironroad-qa-train-routines` on a simulator named
       `qa-train-routines iPhone` (iPhone 17 Pro, iOS 27), trust the certificate on it, run `phone`. Run `check_workout_phone.py`
       once too, because its connection steps moved.
-- [ ] `./scripts/test.sh` whole, then open PR 0b, review once, merge.
+- [ ] `./tools/scripts/test.sh` whole, then open PR 0b, review once, merge.
 
 ### Task 6: The Watch can read why it was refused (PR 0c)
 
@@ -403,10 +403,10 @@ GPS noise; the stub with 8 m of noise; the city blocks with a 900 m tunnel joine
       `test_same_seed_same_land`; `test_levels_stand_beside_their_distance` (within 180 units, on the page, names not
       overlapping).
 - [ ] The test finds the module by putting `tools/art` on `sys.path`, as `test_blender_rig.py` does for its own. This Mac's
-      `python3` has no pytest, and a checkout has no `.venv` until `./scripts/test-python.sh` has made it: run that once, then
+      `python3` has no pytest, and a checkout has no `.venv` until `./tools/scripts/test-python.sh` has made it: run that once, then
       `cd tools/art && ../../.venv/bin/pytest tests/test_run_map_layout.py -q`. Expect `No module named 'run_map_layout'`.
-      Implement, run, then the whole of `./scripts/test-python.sh`.
-- [ ] Cut the pieces from `Apps/iOS/WorldMapAssets.xcassets/WorldMapParchment.imageset/WorldMapParchment.png` (1086 by 1448),
+      Implement, run, then the whole of `./tools/scripts/test-python.sh`.
+- [ ] Cut the pieces from `app/sources/iOS/WorldMapAssets.xcassets/WorldMapParchment.imageset/WorldMapParchment.png` (1086 by 1448),
       never the castle, the gate, the camp or the painted road. At least 4 mountains (three from the snowy range along the top,
       one from the crag at the right, about x 930 to 1060, y 250 to 370), 4 trees and clumps (the pines at the right edge, about y
       410 to 500, stand clear), 3 rocks, a reed bed and water. Boxes and hand-drawn outlines go in `pieces.json`. Edges follow the
@@ -450,7 +450,7 @@ edits, and send the claim to master with `push_roadmap_to_master.sh`. Permission
       so it needs no `if #available`. Six bundles must stay six. None of these keys needs a new entitlement or a change to the
       App ID.
 - [ ] Archive with a driver kept in `$S`, not committed: it imports `archive_command`, `audit` and `export_options` from
-      `scripts/prepare_testflight.py`, because `prepare` itself always builds `origin/master`. Build number `9999`, which no
+      `tools/scripts/prepare_testflight.py`, because `prepare` itself always builds `origin/master`. Build number `9999`, which no
       upload uses. Keep the archive in `$S`, never in the release scripts' own run folder, where they read the last number used.
       Expect `audit` to pass: six bundles, right team, Health purpose strings present.
 - [ ] Read the built `Info.plist` files back with `plutil -p` and compare with the table.
@@ -479,7 +479,7 @@ separate profile was tried on 27 December and works.
       at the SSD: check that the new data disk is there. The machine's own disk stays internal, in
       `~/.colima/_lima/colima-ironroad` (20 GB at most; only what is used is taken): read its size with `du -sh`, and report the
       path and size.
-- [ ] `docker version` names a server. `./scripts/linux-migration-gate.sh --work-dir "$S/linux-gate"` ends "Linux migration gate
+- [ ] `docker version` names a server. `./tools/scripts/linux-migration-gate.sh --work-dir "$S/linux-gate"` ends "Linux migration gate
       passed."; keep the SQLite line it prints (3.37.2). Do not set `DOCKER_CONTEXT`.
 - [ ] For a release's boot check the same profile runs with one processor: `colima stop ironroad`, then the start line with
       `--cpus 1`. `docker info --format '{{.NCPU}}'` prints 1. `snapshot_rehearsal.py` will warn that Docker's disk is internal,

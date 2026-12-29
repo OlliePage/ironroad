@@ -140,8 +140,8 @@ def cmd_build(spec_path: str) -> int:
         build_spec = dict(spec)
         build_spec["source"] = source_doc
         doc = garment_mod.build_prop(build_spec)
-        body_path = REPO_ROOT / "assets" / "character" / "body" / "base_body.glb"
-        clips_path = REPO_ROOT / "assets" / "character" / "body" / "clips.glb"
+        body_path = REPO_ROOT / "design" / "assets" / "character" / "body" / "base_body.glb"
+        clips_path = REPO_ROOT / "design" / "assets" / "character" / "body" / "clips.glb"
         if body_path.exists():
             body_doc = gltf.read_glb(body_path)
         if clips_path.exists():
@@ -190,11 +190,11 @@ def cmd_validate(asset_path: str) -> int:
     kind, asset_id = _infer_kind_and_id(path)
 
     body_doc = clips_doc = source_doc = spec = None
-    body_path = REPO_ROOT / "assets" / "character" / "body" / "base_body.glb"
-    clips_path = REPO_ROOT / "assets" / "character" / "body" / "clips.glb"
+    body_path = REPO_ROOT / "design" / "assets" / "character" / "body" / "base_body.glb"
+    clips_path = REPO_ROOT / "design" / "assets" / "character" / "body" / "clips.glb"
 
     if kind == "garment":
-        spec_path = REPO_ROOT / "assets" / "character" / "specs" / "garments" / f"{asset_id}.spec.json"
+        spec_path = REPO_ROOT / "design" / "assets" / "character" / "specs" / "garments" / f"{asset_id}.spec.json"
         if spec_path.exists():
             spec = _load_spec(spec_path)
         source_path = path.parent / f"{asset_id}.source.glb"
@@ -206,7 +206,7 @@ def cmd_validate(asset_path: str) -> int:
             clips_doc = gltf.read_glb(clips_path)
         findings = validate.validate_garment(doc, body_doc=body_doc, clips_doc=clips_doc, spec=spec, source_doc=source_doc)
     elif kind == "prop":
-        spec_path = REPO_ROOT / "assets" / "character" / "specs" / "props" / f"{asset_id}.spec.json"
+        spec_path = REPO_ROOT / "design" / "assets" / "character" / "specs" / "props" / f"{asset_id}.spec.json"
         if spec_path.exists():
             spec = _load_spec(spec_path)
         source_path = path.parent / f"{asset_id}.source.glb"
@@ -235,7 +235,7 @@ def cmd_validate(asset_path: str) -> int:
 def cmd_verify() -> int:
     findings = manifest.verify_all()
     if not findings:
-        print("no manifests found under assets/character")
+        print("no manifests found under design/assets/character")
         return 0
     ok = _print_findings(findings)
     return 0 if ok else 1

@@ -1,0 +1,56 @@
+# The dev server: the same image recipe as production, building the
+# other binary. `ironroad-qa-server` holds no Hevy key by construction and
+# `tools/scripts/test.sh` fails the build if its code so much as names Hevy's
+# address, so this image cannot reach Hevy however it is configured. It is
+# fed by production forwarding a workout it has already fetched
+# (docs/superpowers/specs/2026-09-06-dev-server-design.md).
+#
+# Digests are pinned to the same reviewed toolchain as Dockerfile, and are
+# refreshed together with it, never independently.
+FROM swift:6.2.4-jammy@sha256:194964e01e2d1ad9bb51f547fb7edf91c01c48be6c7a16cd62ec7f1e1ef16b36 AS build
+WORKDIR /build
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libsqlite3-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY game/Package.swift game/Package.resolved ./game/
+RUN swift package --package-path game resolve
+
+COPY game/sources ./game/sources
+COPY app/sources/Shared/Orchestration ./app/sources/Shared/Orchestration
+
+# Present before the release build for the same reason as production's
+# image: SwiftPM validates every declared target's source directory while
+# loading the manifest, even for `--product`.
+COPY game/tests ./game/tests
+
+RUN swift build --package-path game -c release --product ironroad-qa-server
+
+FROM swift:6.2.4-jammy-slim@sha256:2c4a3f268b1b898e50deb029ec01cfce1dc46f30fb809c52fe29ad70916ab7c8
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libsqlite3-0 ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 10001 ironroad \
+    && useradd --uid 10001 --gid ironroad --no-log-init \
+        --home-dir /nonexistent --no-create-home --shell /usr/sbin/nologin ironroad \
+    && install --directory --owner ironroad --group ironroad --mode 0700 /data
+
+WORKDIR /app
+COPY --from=build /build/game/.build/release/ironroad-qa-server ./ironroad-qa-server
+
+# Everything stateful this server owns — its database, its clock, its fixture
+# stash, its webhook archive — lives under one directory, which is the Fly
+# volume. `QAServerConfiguration` derives DATABASE_PATH and
+# WEBHOOK_ARCHIVE_DIR beneath it, so neither is set here: setting them would
+# be ignored, which is worse than not setting them.
+ENV QA_DATA_DIR=/data
+# Two deliberate opt-ins, both off by default so the desk rig keeps every
+# guarantee it has. The first moves the bind address off loopback; plain
+# HOST still cannot, at all. The second says Fly's proxy terminates TLS, so
+# this serves plain HTTP on its bound port instead of encrypting twice.
+ENV QA_HOSTED_BIND=0.0.0.0
+ENV QA_TLS_TERMINATED_BY_PROXY=1
+EXPOSE 8080
+USER 10001:10001
+CMD ["./ironroad-qa-server"]

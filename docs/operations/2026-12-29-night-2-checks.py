@@ -154,7 +154,9 @@ def http(method, path, header=""):
 
 
 def skills(header=""):
-    status, page = http("GET", "skills", header)
+    # As the app asks: with XP faded to this second, which is also what the page of a deletion counts from. Without
+    # this header the server answers with the XP of its last count, and sends no bests at all.
+    status, page = http("GET", "skills", "X-Ironroad-Decay-Forecast: 1" + (header and "\r\n" + header))
     if status != 200:
         sys.exit(f"STOP: the practice server answers {status} to /skills")
     return page

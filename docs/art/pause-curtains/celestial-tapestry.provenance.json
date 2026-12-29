@@ -1,7 +1,7 @@
 {
   "tool": "OpenAI ImageGen",
   "status": "Owner approved v7 native artwork and animation for app integration",
-  "asset": "Apps/iOS/WorldMapAssets.xcassets/PauseCurtainCelestial.imageset/celestial-tapestry.png",
+  "asset": "app/sources/iOS/WorldMapAssets.xcassets/PauseCurtainCelestial.imageset/celestial-tapestry.png",
   "sha256": "80f074be7af65d31a1fb517e22163afc107bdbcd0c95711ad3ebd4b6bf6d4649",
   "bytes": 3372189,
   "dimensions": [

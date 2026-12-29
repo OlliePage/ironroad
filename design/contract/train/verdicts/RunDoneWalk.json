@@ -1,11 +1,11 @@
 {
  "board": "d3419493c8bc24b6c7f8547c848490a58485808545bcc511d70ee53b65614a89",
  "source": "a25fd6c4d3df45b395158151628742965e38206b6a85768a3a82da499784ead0",
- "photo": "94da290ddf1671c318284a3755f2a3e1a149367b59f71d5c9673dcc2ca55b19d",
- "commit": "eea754530",
+ "photo": "f04169d325a5ee749994a10de570a953871efd1563fd403d269b3a3c11b85a3c",
+ "commit": "ea3c12418",
  "builtBy": "the builders of the run's pages",
- "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "rest-as-run": {
    "verdict": "match",
@@ -26,6 +26,11 @@
    "verdict": "match",
    "note": "Picture: Endurance, Calves, Quads, Glutes, and no Conditioning.",
    "asked": "Four rows: Endurance, Calves, Quads, Glutes. Conditioning is not among them."
+  },
+  "map-part": {
+   "verdict": "match",
+   "note": "Seen on the ea3c12418 photograph, beside the drawing: red from the start flag to the open ring, and the road beyond it pale.",
+   "asked": "On the drawn map only the part walked is red, from the start flag to an open ring where it ended. The rest of the road stays pale."
   }
  }
 }

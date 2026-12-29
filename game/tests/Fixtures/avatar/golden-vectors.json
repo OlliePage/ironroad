@@ -1,0 +1,800 @@
+{
+  "appearance_key": [
+    {
+      "aura": 4,
+      "canonical": "{\"aura\":4,\"channels\":[450,150,525,275,700,1000],\"key_schema\":1,\"worn\":[null,null,null,null,null,null,null,null,null,null,null]}",
+      "channels": {
+        "bearing": 295,
+        "lean": 525,
+        "mass_lower": 167,
+        "mass_upper": 474,
+        "prayer": 1000,
+        "weathering": 704
+      },
+      "key": "75b94b50f889a0afc05f851b0c466cefdbfc2d9d12f8ed306f380ca1cf171095",
+      "label": "appendix_a_bare",
+      "worn": {}
+    },
+    {
+      "aura": 4,
+      "canonical": "{\"aura\":4,\"channels\":[450,150,525,275,700,1000],\"key_schema\":1,\"worn\":[\"helm_iron\",null,null,null,null,null,null,null,null,\"boots_leather\",null]}",
+      "channels": {
+        "bearing": 295,
+        "lean": 525,
+        "mass_lower": 167,
+        "mass_upper": 474,
+        "prayer": 1000,
+        "weathering": 704
+      },
+      "key": "061fbb47d4ecaef93617c94ff4602778e9f155734dc8d8f83c03ce504c8b786f",
+      "label": "appendix_a_head_and_feet",
+      "worn": {
+        "feet": "boots_leather",
+        "head": "helm_iron"
+      }
+    },
+    {
+      "aura": 1,
+      "canonical": "{\"aura\":1,\"channels\":[550,500,575,375,650,425],\"key_schema\":1,\"worn\":[null,null,null,null,\"spear_ash\",\"tunic_linen\",null,null,null,null,null]}",
+      "channels": {
+        "bearing": 397,
+        "lean": 576,
+        "mass_lower": 512,
+        "mass_upper": 567,
+        "prayer": 448,
+        "weathering": 663
+      },
+      "key": "f654a41f20e1b358e9343ebb1ce126eb21f1f345f8683814f1e384cf1aaa37e6",
+      "label": "preview_skill_state_dressed",
+      "worn": {
+        "body": "tunic_linen",
+        "weapon": "spear_ash"
+      }
+    },
+    {
+      "aura": 0,
+      "canonical": "{\"aura\":0,\"channels\":[0,0,0,0,0,0],\"key_schema\":1,\"worn\":[null,null,null,null,null,null,null,null,null,null,null]}",
+      "channels": {
+        "bearing": 0,
+        "lean": 0,
+        "mass_lower": 0,
+        "mass_upper": 0,
+        "prayer": 0,
+        "weathering": 0
+      },
+      "key": "7295961205f29372be086e7a872036bd7073ef59a77f3679aacd614e83716ceb",
+      "label": "level_1_everywhere_bare",
+      "worn": {}
+    },
+    {
+      "aura": 4,
+      "canonical": "{\"aura\":4,\"channels\":[1000,1000,1000,1000,1000,1000],\"key_schema\":1,\"worn\":[\"helm_iron\",null,null,null,\"spear_ash\",\"tunic_linen\",null,null,null,null,null]}",
+      "channels": {
+        "bearing": 1000,
+        "lean": 1000,
+        "mass_lower": 1000,
+        "mass_upper": 1000,
+        "prayer": 1000,
+        "weathering": 1000
+      },
+      "key": "2c64004fccb0e2c048124c0bad524cbf31c67f0c24ac4c408f530f28ce2e3835",
+      "label": "level_99_everywhere_dressed",
+      "worn": {
+        "body": "tunic_linen",
+        "head": "helm_iron",
+        "weapon": "spear_ash"
+      }
+    }
+  ],
+  "aura_tier": [
+    {
+      "prayer_level": 1,
+      "tier": 0
+    },
+    {
+      "prayer_level": 19,
+      "tier": 0
+    },
+    {
+      "prayer_level": 20,
+      "tier": 1
+    },
+    {
+      "prayer_level": 49,
+      "tier": 1
+    },
+    {
+      "prayer_level": 50,
+      "tier": 2
+    },
+    {
+      "prayer_level": 79,
+      "tier": 2
+    },
+    {
+      "prayer_level": 80,
+      "tier": 3
+    },
+    {
+      "prayer_level": 98,
+      "tier": 3
+    },
+    {
+      "prayer_level": 99,
+      "tier": 4
+    }
+  ],
+  "bake_id": [
+    {
+      "bake_id": "2cf3e2db7eab6161b9e37554366a18680ab1bc3f32f652d90d3836053180fb99",
+      "body": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "camp": [
+        "1111111111111111111111111111111111111111111111111111111111111111",
+        "2222222222222222222222222222222222222222222222222222222222222222",
+        "3333333333333333333333333333333333333333333333333333333333333333",
+        "4444444444444444444444444444444444444444444444444444444444444444"
+      ],
+      "clips": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "profile_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "worn": [
+        "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      ]
+    },
+    {
+      "bake_id": "55419e58c9d73cfcd7adda6f9f3c80b2e3b324d4831dc23e9d7f36ac8f093b81",
+      "body": "7777777777777777777777777777777777777777777777777777777777777777",
+      "camp": [
+        "4444444444444444444444444444444444444444444444444444444444444444",
+        "3333333333333333333333333333333333333333333333333333333333333333",
+        "2222222222222222222222222222222222222222222222222222222222222222",
+        "1111111111111111111111111111111111111111111111111111111111111111"
+      ],
+      "clips": "6666666666666666666666666666666666666666666666666666666666666666",
+      "key": "9999999999999999999999999999999999999999999999999999999999999999",
+      "profile_sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+      "worn": [
+        "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      ]
+    },
+    {
+      "bake_id": "7d6429454ce52c1ce6eeba5803102b429b38996feac3303ef5877e51ad96cc9a",
+      "body": "0fe8327b2562dab9d66bdc05e1a37b1223e8165901bf4df494bae49db486ce40",
+      "camp": [
+        "1e484656ce0206703a7ee3b0f180ef63b2df467be3ce040a032d6cf903035c01",
+        "3e175d5666eb2910f758e16c939bc9710a767aba67cff6717106e66a84ca0069",
+        "cf432877dcfb9eae406cf38b5eebfc0719a2cef7a32d7f0e06759e2927ebac78",
+        "3f7f7dd5d0c24a2e7f3c9a5119177441d2b07b4a0bbe9593e6ef0475b32d76ea"
+      ],
+      "clips": "3baeec411896c4d98fca47db8bdfeb51a8ba9143297ab7a7881e9e58638e4640",
+      "key": "f654a41f20e1b358e9343ebb1ce126eb21f1f345f8683814f1e384cf1aaa37e6",
+      "label": "preview_skill_state_dressed_real_fingerprints",
+      "profile_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "worn": [
+        "47d61f2c5b2c57649c9ae7c747311f87c9b24d612a927e45772a4f48e3e9dcab",
+        "dd73d89287f366c9368556eebeca70d32abea664d108c5e49e1f7f55e5c76e2a"
+      ]
+    }
+  ],
+  "camp_props_in_order": [
+    "pack_worn",
+    "pack_ground",
+    "fire",
+    "bedroll"
+  ],
+  "camp_state": [
+    {
+      "idle_days": -5,
+      "state": "standing"
+    },
+    {
+      "idle_days": -1,
+      "state": "standing"
+    },
+    {
+      "idle_days": 0,
+      "state": "standing"
+    },
+    {
+      "idle_days": 1,
+      "state": "standing"
+    },
+    {
+      "idle_days": 2,
+      "state": "restless"
+    },
+    {
+      "idle_days": 3,
+      "state": "restless"
+    },
+    {
+      "idle_days": 4,
+      "state": "seated"
+    },
+    {
+      "idle_days": 6,
+      "state": "seated"
+    },
+    {
+      "idle_days": 7,
+      "state": "unpacked"
+    },
+    {
+      "idle_days": 13,
+      "state": "unpacked"
+    },
+    {
+      "idle_days": 14,
+      "state": "fire"
+    },
+    {
+      "idle_days": 20,
+      "state": "fire"
+    },
+    {
+      "idle_days": 21,
+      "state": "camped"
+    },
+    {
+      "idle_days": 1000,
+      "state": "camped"
+    }
+  ],
+  "camp_thresholds": {
+    "camped": 21,
+    "fire": 14,
+    "restless": 2,
+    "seated": 4,
+    "standing": 0,
+    "unpacked": 7
+  },
+  "camp_transitions": [
+    {
+      "clips": [],
+      "from": "standing",
+      "to": "standing"
+    },
+    {
+      "clips": [
+        "crossfade"
+      ],
+      "from": "standing",
+      "to": "restless"
+    },
+    {
+      "clips": [
+        "crossfade",
+        "sit_down"
+      ],
+      "from": "standing",
+      "to": "seated"
+    },
+    {
+      "clips": [
+        "crossfade",
+        "sit_down",
+        "unpack"
+      ],
+      "from": "standing",
+      "to": "unpacked"
+    },
+    {
+      "clips": [
+        "crossfade",
+        "sit_down",
+        "unpack",
+        "light_fire"
+      ],
+      "from": "standing",
+      "to": "fire"
+    },
+    {
+      "clips": [
+        "crossfade",
+        "sit_down",
+        "unpack",
+        "light_fire",
+        "make_camp"
+      ],
+      "from": "standing",
+      "to": "camped"
+    },
+    {
+      "clips": [
+        "crossfade"
+      ],
+      "from": "restless",
+      "to": "standing"
+    },
+    {
+      "clips": [],
+      "from": "restless",
+      "to": "restless"
+    },
+    {
+      "clips": [
+        "sit_down"
+      ],
+      "from": "restless",
+      "to": "seated"
+    },
+    {
+      "clips": [
+        "sit_down",
+        "unpack"
+      ],
+      "from": "restless",
+      "to": "unpacked"
+    },
+    {
+      "clips": [
+        "sit_down",
+        "unpack",
+        "light_fire"
+      ],
+      "from": "restless",
+      "to": "fire"
+    },
+    {
+      "clips": [
+        "sit_down",
+        "unpack",
+        "light_fire",
+        "make_camp"
+      ],
+      "from": "restless",
+      "to": "camped"
+    },
+    {
+      "clips": [
+        "rise_seated"
+      ],
+      "from": "seated",
+      "to": "standing"
+    },
+    {
+      "clips": [
+        "rise_seated",
+        "crossfade"
+      ],
+      "from": "seated",
+      "to": "restless"
+    },
+    {
+      "clips": [],
+      "from": "seated",
+      "to": "seated"
+    },
+    {
+      "clips": [
+        "unpack"
+      ],
+      "from": "seated",
+      "to": "unpacked"
+    },
+    {
+      "clips": [
+        "unpack",
+        "light_fire"
+      ],
+      "from": "seated",
+      "to": "fire"
+    },
+    {
+      "clips": [
+        "unpack",
+        "light_fire",
+        "make_camp"
+      ],
+      "from": "seated",
+      "to": "camped"
+    },
+    {
+      "clips": [
+        "rise_unpacked"
+      ],
+      "from": "unpacked",
+      "to": "standing"
+    },
+    {
+      "clips": [
+        "rise_unpacked",
+        "crossfade"
+      ],
+      "from": "unpacked",
+      "to": "restless"
+    },
+    {
+      "clips": [
+        "rise_unpacked",
+        "crossfade",
+        "sit_down"
+      ],
+      "from": "unpacked",
+      "to": "seated"
+    },
+    {
+      "clips": [],
+      "from": "unpacked",
+      "to": "unpacked"
+    },
+    {
+      "clips": [
+        "light_fire"
+      ],
+      "from": "unpacked",
+      "to": "fire"
+    },
+    {
+      "clips": [
+        "light_fire",
+        "make_camp"
+      ],
+      "from": "unpacked",
+      "to": "camped"
+    },
+    {
+      "clips": [
+        "rise_fire"
+      ],
+      "from": "fire",
+      "to": "standing"
+    },
+    {
+      "clips": [
+        "rise_fire",
+        "crossfade"
+      ],
+      "from": "fire",
+      "to": "restless"
+    },
+    {
+      "clips": [
+        "rise_fire",
+        "crossfade",
+        "sit_down"
+      ],
+      "from": "fire",
+      "to": "seated"
+    },
+    {
+      "clips": [
+        "rise_fire",
+        "crossfade",
+        "sit_down",
+        "unpack"
+      ],
+      "from": "fire",
+      "to": "unpacked"
+    },
+    {
+      "clips": [],
+      "from": "fire",
+      "to": "fire"
+    },
+    {
+      "clips": [
+        "make_camp"
+      ],
+      "from": "fire",
+      "to": "camped"
+    },
+    {
+      "clips": [
+        "rise_camped"
+      ],
+      "from": "camped",
+      "to": "standing"
+    },
+    {
+      "clips": [
+        "rise_camped",
+        "crossfade"
+      ],
+      "from": "camped",
+      "to": "restless"
+    },
+    {
+      "clips": [
+        "rise_camped",
+        "crossfade",
+        "sit_down"
+      ],
+      "from": "camped",
+      "to": "seated"
+    },
+    {
+      "clips": [
+        "rise_camped",
+        "crossfade",
+        "sit_down",
+        "unpack"
+      ],
+      "from": "camped",
+      "to": "unpacked"
+    },
+    {
+      "clips": [
+        "rise_camped",
+        "crossfade",
+        "sit_down",
+        "unpack",
+        "light_fire"
+      ],
+      "from": "camped",
+      "to": "fire"
+    },
+    {
+      "clips": [],
+      "from": "camped",
+      "to": "camped"
+    }
+  ],
+  "channels": [
+    {
+      "channels": {
+        "bearing": 295,
+        "lean": 525,
+        "mass_lower": 167,
+        "mass_upper": 474,
+        "prayer": 1000,
+        "weathering": 704
+      },
+      "label": "appendix_a",
+      "levels": {
+        "back": 55,
+        "biceps": 45,
+        "calves": 10,
+        "chest": 60,
+        "conditioning": 35,
+        "core": 40,
+        "endurance": 70,
+        "flexibility": 20,
+        "forearms": 30,
+        "glutes": 25,
+        "hamstrings": 15,
+        "prayer": 99,
+        "quads": 20,
+        "shoulders": 50,
+        "triceps": 45
+      }
+    },
+    {
+      "channels": {
+        "bearing": 397,
+        "lean": 576,
+        "mass_lower": 512,
+        "mass_upper": 567,
+        "prayer": 448,
+        "weathering": 663
+      },
+      "label": "preview_skill_state",
+      "levels": {
+        "back": 64,
+        "biceps": 55,
+        "calves": 38,
+        "chest": 62,
+        "conditioning": 49,
+        "core": 47,
+        "endurance": 66,
+        "flexibility": 33,
+        "forearms": 44,
+        "glutes": 54,
+        "hamstrings": 52,
+        "prayer": 45,
+        "quads": 61,
+        "shoulders": 58,
+        "triceps": 57
+      }
+    },
+    {
+      "channels": {
+        "bearing": 0,
+        "lean": 0,
+        "mass_lower": 0,
+        "mass_upper": 0,
+        "prayer": 0,
+        "weathering": 0
+      },
+      "label": "level_1_everywhere",
+      "levels": {
+        "back": 1,
+        "biceps": 1,
+        "calves": 1,
+        "chest": 1,
+        "conditioning": 1,
+        "core": 1,
+        "endurance": 1,
+        "flexibility": 1,
+        "forearms": 1,
+        "glutes": 1,
+        "hamstrings": 1,
+        "prayer": 1,
+        "quads": 1,
+        "shoulders": 1,
+        "triceps": 1
+      }
+    },
+    {
+      "channels": {
+        "bearing": 1000,
+        "lean": 1000,
+        "mass_lower": 1000,
+        "mass_upper": 1000,
+        "prayer": 1000,
+        "weathering": 1000
+      },
+      "label": "level_99_everywhere",
+      "levels": {
+        "back": 99,
+        "biceps": 99,
+        "calves": 99,
+        "chest": 99,
+        "conditioning": 99,
+        "core": 99,
+        "endurance": 99,
+        "flexibility": 99,
+        "forearms": 99,
+        "glutes": 99,
+        "hamstrings": 99,
+        "prayer": 99,
+        "quads": 99,
+        "shoulders": 99,
+        "triceps": 99
+      }
+    },
+    {
+      "channels": {
+        "bearing": 448,
+        "lean": 663,
+        "mass_lower": 474,
+        "mass_upper": 479,
+        "prayer": 632,
+        "weathering": 367
+      },
+      "label": "random_looking_a",
+      "levels": {
+        "back": 12,
+        "biceps": 88,
+        "calves": 14,
+        "chest": 73,
+        "conditioning": 95,
+        "core": 82,
+        "endurance": 37,
+        "flexibility": 8,
+        "forearms": 67,
+        "glutes": 56,
+        "hamstrings": 91,
+        "prayer": 63,
+        "quads": 29,
+        "shoulders": 45,
+        "triceps": 3
+      }
+    },
+    {
+      "channels": {
+        "bearing": 387,
+        "lean": 591,
+        "mass_lower": 583,
+        "mass_upper": 431,
+        "prayer": 479,
+        "weathering": 938
+      },
+      "label": "random_looking_b",
+      "levels": {
+        "back": 99,
+        "biceps": 41,
+        "calves": 50,
+        "chest": 5,
+        "conditioning": 25,
+        "core": 7,
+        "endurance": 93,
+        "flexibility": 71,
+        "forearms": 16,
+        "glutes": 89,
+        "hamstrings": 34,
+        "prayer": 48,
+        "quads": 60,
+        "shoulders": 22,
+        "triceps": 77
+      }
+    },
+    {
+      "channels": {
+        "bearing": 448,
+        "lean": 397,
+        "mass_lower": 423,
+        "mass_upper": 521,
+        "prayer": 948,
+        "weathering": 102
+      },
+      "label": "random_looking_c",
+      "levels": {
+        "back": 58,
+        "biceps": 76,
+        "calves": 84,
+        "chest": 31,
+        "conditioning": 69,
+        "core": 52,
+        "endurance": 11,
+        "flexibility": 38,
+        "forearms": 97,
+        "glutes": 3,
+        "hamstrings": 65,
+        "prayer": 94,
+        "quads": 18,
+        "shoulders": 9,
+        "triceps": 42
+      }
+    }
+  ],
+  "display": [
+    {
+      "channel": 0,
+      "display": 0
+    },
+    {
+      "channel": 1,
+      "display": 0
+    },
+    {
+      "channel": 24,
+      "display": 0
+    },
+    {
+      "channel": 25,
+      "display": 25
+    },
+    {
+      "channel": 26,
+      "display": 25
+    },
+    {
+      "channel": 474,
+      "display": 450
+    },
+    {
+      "channel": 500,
+      "display": 500
+    },
+    {
+      "channel": 704,
+      "display": 700
+    },
+    {
+      "channel": 974,
+      "display": 950
+    },
+    {
+      "channel": 975,
+      "display": 975
+    },
+    {
+      "channel": 999,
+      "display": 975
+    },
+    {
+      "channel": 1000,
+      "display": 1000
+    }
+  ],
+  "notes": {
+    "journey_profile_sha256": "design/assets/character/profiles/journey.json did not exist when this file was generated (plan A writes it); profile_sha256 below is the fixed placeholder '0' * 64, not a real digest."
+  },
+  "schema": 1,
+  "slots_in_order": [
+    "head",
+    "cape",
+    "neck",
+    "ammunition",
+    "weapon",
+    "body",
+    "shield",
+    "legs",
+    "hands",
+    "feet",
+    "ring"
+  ]
+}

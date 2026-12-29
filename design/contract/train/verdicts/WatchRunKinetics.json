@@ -1,0 +1,41 @@
+{
+ "board": "dcdd5f48b877ccd05a29bb2f0c71140c1718564c22d59784562abdbb8f31a743",
+ "source": "31ba9ff416d4f0374ba53e96253b4bfe39ed6289e60a1175aa4c5282718060e5",
+ "photo": "9a77b5ab5f13943795fe33a231a14379774f163e42aaaa88373bfd41edca52f5",
+ "commit": "bce56b224",
+ "builtBy": "the Train builders",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "three-things": {
+   "verdict": "match",
+   "note": "Seen on the bce56b224 photograph, beside the drawing: the coin, \"17 Kinetics\" in yellow with a dark outline, and the bar over \"3,431 / 4,000 XP\", at the drawn sizes in the code.",
+   "asked": "Three things and no more, from the top: the drawn Kinetic coin, 84 wide; how many were made, in yellow at 32 with a dark outline; and under them a bar 132 wide and 7 high over 'so many / 4,000 XP' in cream at 21."
+  },
+  "no-forge": {
+   "verdict": "match",
+   "note": "Code: the Watch has no forge, and the page follows the last skill with the server's receipt.",
+   "asked": "There is no forge on the Watch. This page comes after the last skill has filled, and only with a receipt from the server."
+  },
+  "glow": {
+   "verdict": "match",
+   "note": "Seen on the bce56b224 photograph, beside the drawing: a warm brown glow behind the coin, over the dark stone.",
+   "asked": "A warm brown glow lies behind the coin, over the Watch's dark stone."
+  },
+  "light-round-edge": {
+   "verdict": "match",
+   "note": "Code: WatchEdgeLight, the same light as on WatchMedal and the record's page, with no track.",
+   "asked": "The light of WatchMedal goes once round the edge (WatchMedal: light-round-edge): amber with a bright yellow middle, off from the top at about 0.2 s, round by 1.7, then a wide soft glow, and all of it gone by 3. No dark track is drawn before it."
+  },
+  "leaves": {
+   "verdict": "match",
+   "note": "Code: it leaves after 4.0 seconds, or at a touch.",
+   "asked": "The page leaves by itself after about four seconds, or at a touch, and the chest is next."
+  },
+  "none-made": {
+   "verdict": "match",
+   "note": "Code: the coin is grey and darker with none made, and the title is \"Next Kinetic\".",
+   "asked": "With none made it says 'Next Kinetic', and the coin is grey."
+  }
+ }
+}

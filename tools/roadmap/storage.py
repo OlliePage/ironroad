@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 
-# Each Mac's approved drive: a copy of scripts/approved_ssd.py, because this file
+# Each Mac's approved drive: a copy of tools/scripts/approved_ssd.py, because this file
 # also runs alone. test_storage.py keeps the two the same.
 APPROVED_VOLUMES = (("/Volumes/2TB_SSD_Storage", "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851"),
                     ("/Volumes/1TB_SSD_Storage", "F4A058E2-EB97-4268-A3B0-E4D8147C3AD2"))

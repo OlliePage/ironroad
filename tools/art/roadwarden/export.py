@@ -11,7 +11,7 @@ from pathlib import Path
 from PIL import Image, ImageCms
 
 ROOT = Path(__file__).resolve().parents[3]
-CATALOG = ROOT / 'Apps/iOS/RoadwardenAssets.xcassets'
+CATALOG = ROOT / 'app/sources/iOS/RoadwardenAssets.xcassets'
 OUTPUT = ROOT / 'design/concepts/random-events/roadwarden-2026-09-24'
 MAPPING = {
     'road': 'RoadwardenRoad', 'road-foreground': 'RoadwardenRoadForeground', 'character': 'RoadwardenCharacter',

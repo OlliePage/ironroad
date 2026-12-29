@@ -34,7 +34,7 @@ from PIL import Image, ImageFilter
 ROOT = Path(__file__).resolve().parents[3]
 STANDARD_MASTER = (
     ROOT
-    / "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenLampStandard.imageset/RoadwardenLampStandard.png"
+    / "app/sources/iOS/RoadwardenAssets.xcassets/RoadwardenLampStandard.imageset/RoadwardenLampStandard.png"
 )
 # The original (pre-distinctness-pass) ornate greater/radiant masters, kept
 # by Ollie's 27 Sep decision instead of the shared-silhouette standard master.
@@ -49,7 +49,7 @@ GRADE_MASTERS = {
     "greater": ORIGINAL_MASTERS_DIR / "lamp-greater.png",
     "radiant": ORIGINAL_MASTERS_DIR / "lamp-radiant.png",
 }
-CATALOG = ROOT / "Apps/iOS/RoadwardenAssets.xcassets"
+CATALOG = ROOT / "app/sources/iOS/RoadwardenAssets.xcassets"
 DEFAULT_LIBRARY_OUT = Path(
     "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-27-roadwarden-lamp-distinct/art"
 )

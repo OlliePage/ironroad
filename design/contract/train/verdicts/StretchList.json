@@ -1,0 +1,26 @@
+{
+ "board": "7daee4ce405b31d9bbce7a28ce673f4a9f4384555c0f3a5e289312ba80e120ae",
+ "source": null,
+ "photo": "ff55643bbe72963ed4c669c806bf31d428847502a009aceaea6758a06d28607e",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "row": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. On the 17 Pro \"All exercises\" now sits below it, out of sight until scrolled.",
+   "asked": "'Stretch' is a row of its own between 'Row' and 'All exercises', as high as the others, with a chevron at the right and no pair of buttons."
+  },
+  "picture": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "In its square is the drawn figure reaching for his feet, on whole pixels and inside the square."
+  },
+  "switched-off": {
+   "verdict": "match",
+   "note": "Read in the code at app/sources/iOS/Train/TrainPage.swift:86, app/sources/iOS/Chooser/TrainChooser.swift:73; not seen moving.",
+   "asked": "Without the part 'stretch' from the server there is no such row, and nothing else on the page moves."
+  }
+ }
+}

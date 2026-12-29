@@ -1,5 +1,5 @@
 """Smoke test (Task 9): run the validators against the committed assets under
-`assets/character` and assert no MUST-level (§12) row has failed.
+`design/assets/character` and assert no MUST-level (§12) row has failed.
 
 This is deliberately not the full one-test-per-§12-id suite (that is
 `tests/test_*.py`'s job, one function per contract id, against the full
@@ -19,7 +19,7 @@ import pytest
 
 from ironroad_character import gltf, validate
 
-_ASSETS = Path(__file__).resolve().parents[3] / "assets" / "character"
+_ASSETS = Path(__file__).resolve().parents[3] / "design" / "assets" / "character"
 _BODY_GLB = _ASSETS / "body" / "base_body.glb"
 _CLIPS_GLB = _ASSETS / "body" / "clips.glb"
 
@@ -104,4 +104,4 @@ def test_manifests_verify():
     findings = manifest.verify_all(_ASSETS)
     if not findings:
         pytest.skip("no manifests committed yet")
-    _assert_no_failed_must(findings, "assets/character manifests")
+    _assert_no_failed_must(findings, "design/assets/character manifests")

@@ -52,7 +52,7 @@ The production boundary is deliberate:
   event ID, deduplicate that ID, and acknowledge it only after canonical facts
   render.
 - Initial migration ran with `PUSH_ENABLED=false`. After the two physical
-  registrations passed, the canonical `fly.toml` was changed to `true` for the
+  registrations passed, the canonical `game/deploy/fly.toml` was changed to `true` for the
   authorised delivery release. New/local server configuration still defaults
   to off; follow the release record for the actual live state.
 
@@ -255,15 +255,15 @@ Run the repository gates from a clean reviewed commit before an authorised
 deployment:
 
 ```sh
-swift test
+swift test --package-path game
 xcodegen generate
-git diff --exit-code -- Ironroad.xcodeproj
-make app-check-full
-xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
+git diff --exit-code -- app/Ironroad.xcodeproj
+make -C tools app-check-full
+xcodebuild -project app/Ironroad.xcodeproj -scheme Ironroad \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
+xcodebuild -project app/Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
-swift build -c release --product ironroad-server
+swift build --package-path game -c release --product ironroad-server
 docker build -t ironroad-server:local .
 git diff --check
 ```
@@ -279,7 +279,7 @@ export IRONROAD_SERVER_URL='https://ironroad.fly.dev'
 read -rsp 'READ_API_KEY: ' READ_API_KEY; printf '\n'; export READ_API_KEY
 read -rsp 'APP_WRITE_API_KEY: ' APP_WRITE_API_KEY; printf '\n'; export APP_WRITE_API_KEY
 read -rsp 'NOTIFICATION_WRITE_API_KEY: ' NOTIFICATION_WRITE_API_KEY; printf '\n'; export NOTIFICATION_WRITE_API_KEY
-./scripts/verify-notifications.sh
+./tools/scripts/verify-notifications.sh
 unset READ_API_KEY APP_WRITE_API_KEY NOTIFICATION_WRITE_API_KEY IRONROAD_SERVER_URL
 ```
 
@@ -297,28 +297,28 @@ launch the app first, resolve each booted device's literal UDID with
 
 ```sh
 xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
-  Apps/Fixtures/Notifications/workout-summary.apns
+  app/sources/Fixtures/Notifications/workout-summary.apns
 xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
-  Apps/Fixtures/Notifications/chest-level-30.apns
+  app/sources/Fixtures/Notifications/chest-level-30.apns
 xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
-  Apps/Fixtures/Notifications/triceps-level-2.apns
+  app/sources/Fixtures/Notifications/triceps-level-2.apns
 xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
-  Apps/Fixtures/Notifications/zero-xp.apns
+  app/sources/Fixtures/Notifications/zero-xp.apns
 xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
-  Apps/Fixtures/Notifications/malformed-metadata.apns
+  app/sources/Fixtures/Notifications/malformed-metadata.apns
 xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
-  Apps/Fixtures/Notifications/unknown-event.apns
+  app/sources/Fixtures/Notifications/unknown-event.apns
 ```
 
 The Watch fixtures omit the iPhone-only mutable-content flag:
 
 ```sh
 xcrun simctl push '<watch-udid>' uk.co.ollie.ironroad.watch \
-  Apps/Fixtures/Notifications/chest-level-30-watch.apns
+  app/sources/Fixtures/Notifications/chest-level-30-watch.apns
 xcrun simctl push '<watch-udid>' uk.co.ollie.ironroad.watch \
-  Apps/Fixtures/Notifications/triceps-level-2-watch.apns
+  app/sources/Fixtures/Notifications/triceps-level-2-watch.apns
 xcrun simctl push '<watch-udid>' uk.co.ollie.ironroad.watch \
-  Apps/Fixtures/Notifications/malformed-metadata.apns
+  app/sources/Fixtures/Notifications/malformed-metadata.apns
 ```
 
 One screen test of the Watch waits for such a message:
@@ -330,7 +330,7 @@ within 45 seconds a copy of `chest-level-30-watch.apns` with event
 `evt_00000000000000000000000000000051.level.conditioning`, level 61 and the text "Your
 Conditioning level is now 61." Without it the test fails with
 `NATIVE_IRONROAD_LONG_LOOK_MISSING`. It keeps a picture of the notification's foot: look
-at that for the text. Do not save the copy in `Apps/Fixtures/Notifications`: the server's
+at that for the text. Do not save the copy in `app/sources/Fixtures/Notifications`: the server's
 image is made from that folder too, and the next upload would ask for a new server first.
 
 Capture Chest and Triceps as separate messages. Both route to the same canonical
@@ -405,13 +405,13 @@ screens it drives. One command does it all:
    printing it. Set `QA_SERVER_URL` to its HTTPS loopback address and start
    `ironroad-qa-server` with `WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral`
    and `PUSH_ENABLED=false`. No personal or Fly server belongs in this test.
-2. Prepare the committed `qa/fixtures/full-body-a.json` through the existing
+2. Prepare the committed `tools/qa/fixtures/full-body-a.json` through the existing
    [QA stash routes](qa-rig.md#the-dev-routes). Read `GET /dev/clock`; copy the
    workout with a fresh lowercase UUID, set `end_time` to that QA instant in
    whole-second ISO 8601, and shift `start_time` to preserve its duration. Keep
    every other field unchanged, as `FixtureReplay.rewrite` does. Save the new
    ID as `W2_WORKOUT_ID`. `PUT /dev/hevy/exercise-templates` with the committed
-   `qa/fixtures/exercise-templates.json` array, then `POST /dev/hevy/workouts`
+   `tools/qa/fixtures/exercise-templates.json` array, then `POST /dev/hevy/workouts`
    with the copied workout document; both must return 200. These routes use
    `Authorization: <HEVY_WEBHOOK_SECRET>` verbatim. Stash only: `ironroad-qa send`
    also fires the webhook, which this test must fire itself after Settings saves.
@@ -441,7 +441,7 @@ export TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_WORKOUT_ID="$W2_WORKOUT_ID"
 export TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_SETUP_CODE="$(python3 tools/connection/setup_code.py \
   --env "$QA_DATA_DIR/qa.env" --url "$QA_SERVER_URL")"
 W2_ACCEPTANCE_ARTIFACTS="$(mktemp -d /tmp/ironroad-outcome-acceptance.XXXXXX)"
-xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -configuration Debug \
+xcodebuild -project app/Ironroad.xcodeproj -scheme Ironroad -configuration Debug \
   -destination "platform=iOS Simulator,id=$W2_PHONE_UDID" \
   -derivedDataPath "$W2_ACCEPTANCE_ARTIFACTS/DerivedData" \
   -resultBundlePath "$W2_ACCEPTANCE_ARTIFACTS/Outcome.xcresult" \
@@ -477,7 +477,7 @@ still muted after the successful registration gate. Preserve the required
 
 After the authorised deployment, keep all APNs delivery off while verifying:
 
-1. `/health` is 200 and `scripts/verify-notifications.sh` passes.
+1. `/health` is 200 and `tools/scripts/verify-notifications.sh` passes.
 2. Existing total level, workout history, Energy, and equipment match the
    pre-deploy snapshot.
 3. Under `immediateNeutral`, a controlled new webhook commits one terminal
@@ -536,7 +536,7 @@ read-only helper instead, from the Mac that has the
 [one-time setup for update notices](app-updates.md#one-time-setup-for-update-acknowledgements):
 
 ```sh
-python3 scripts/update_push.py --list-installations
+python3 tools/scripts/update_push.py --list-installations
 ```
 
 The list never reads or prints a token. The devices that are on come first,
@@ -704,7 +704,7 @@ Generate `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` independently with
   superseded; there is no native Watch key-edit flow.
   Registration and seen writes will fail safely during the short handoff;
   outcome reads and XP continue.
-- Run `scripts/verify-notifications.sh` with the new values. Do not retire the
+- Run `tools/scripts/verify-notifications.sh` with the new values. Do not retire the
   password-manager record until phone and Watch have both re-registered.
 
 There is currently no dual-key overlap. Treat each rotation as a brief

@@ -5,7 +5,7 @@ rises is fixed by §8.8 of `character-contract.md`; this is the separate contrac
 
 ## The model
 
-One file, `assets/pets/<name>.glb`, read by the traveller's own reader (`TravellerModel`): one mesh,
+One file, `design/assets/pets/<name>.glb`, read by the traveller's own reader (`TravellerModel`): one mesh,
 one skin, one picture. Metres, the front is +Z, its left is +X, and the ground between its paws is
 the origin. Every joint rests square to the world.
 
@@ -74,8 +74,8 @@ for another list of skills, and nobody has approved it.
 
 1. Make it (`tools/world/README.md`, "Make the pets") and look at its sheet.
 2. Somebody other than its maker agrees. Give it a row in `docs/art/decision-log.md`.
-3. Name it in `PetModels.approved`, add `assets/pets` with its file to the app's sources in
-   `project.yml` as `assets/character` is, and run `scripts/regenerate-project.sh`.
+3. Name it in `PetModels.approved`, add `design/assets/pets` with its file to the app's sources in
+   `project.yml` as `design/assets/character` is, and run `tools/scripts/regenerate-project.sh`.
 
 In a test build, `--ironroad-journey-view --ironroad-journey-pet=<path to a .glb>` shows a pet on the
 road that is not in the app yet.

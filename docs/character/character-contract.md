@@ -795,15 +795,15 @@ the same way.
 ### 4.1 Package
 
 ```
-assets/character/specs/garments/<id>.spec.json     what to build         (authored)
-assets/character/garments/<id>/
+design/assets/character/specs/garments/<id>.spec.json     what to build         (authored)
+design/assets/character/garments/<id>/
     <id>.source.glb          the artist's mesh     (authored)
     <id>.glb                 the bound asset       (built, committed)
     <id>.manifest.json       hashes                (built, committed)
 ```
 
-Props use `assets/character/specs/props/<id>.spec.json` and
-`assets/character/props/<id>/`. `<id>` is an identifier (§1.4) and is the item's
+Props use `design/assets/character/specs/props/<id>.spec.json` and
+`design/assets/character/props/<id>/`. `<id>` is an identifier (§1.4) and is the item's
 stable id in the game. The spec schema is Appendix C.
 
 ### 4.2 The source mesh
@@ -1144,7 +1144,7 @@ not this contract's. Nothing about a skillcape is special to the rig.
 
 ### 8.1 Storage and the rest-relative rule
 
-All registered clips live in one file, `assets/character/body/clips.glb`, as glTF
+All registered clips live in one file, `design/assets/character/body/clips.glb`, as glTF
 animations named per §2.10, targeting the §2.5 joints by name. Every joint that a
 clip moves is keyed **on every frame** at `t = frame / 30`, rotation as a unit
 quaternion with `w ≥ 0`, `LINEAR` interpolation. `root` may additionally carry a
@@ -1612,7 +1612,7 @@ bake cache all serialise ordinals, which is why order is contract.
 - **Front and side drape chains** (`skirt_F_01..`, `skirt_L/R_01..` under `hips`)
   for hang skirts and tabards: append the joints and let a hang piece select its
   chain by anchor. MINOR.
-- **Hair.** A separate skinned mesh `assets/character/body/hair.glb`, built by
+- **Hair.** A separate skinned mesh `design/assets/character/body/hair.glb`, built by
   §4.4 as a head-slot garment with empty declarations and rendered as a §2.9
   feature `hair` that head and cape items may occlude. MINOR when appended.
 - **Pet rig.** Reserved prefix `pet_` for joints and clips.
@@ -1644,7 +1644,7 @@ tools/character/
     requirements.txt                   pinned toolchain
     ironroad_character/                the package (build, validate, contract data, snapshots/)
     tests/                             the conformance suite (pytest) and compat fixtures
-assets/character/
+design/assets/character/
     specs/
         body/base_body.spec.json
         clips/clips.spec.json
@@ -1670,10 +1670,10 @@ build script is never edited for an asset.
 ### 11.3 Build
 
 ```
-python -m ironroad_character build   assets/character/specs/body/base_body.spec.json
-python -m ironroad_character build   assets/character/specs/clips/clips.spec.json
-python -m ironroad_character build   assets/character/specs/garments/<id>.spec.json
-python -m ironroad_character validate assets/character/garments/<id>/<id>.glb
+python -m ironroad_character build   design/assets/character/specs/body/base_body.spec.json
+python -m ironroad_character build   design/assets/character/specs/clips/clips.spec.json
+python -m ironroad_character build   design/assets/character/specs/garments/<id>.spec.json
+python -m ironroad_character validate design/assets/character/garments/<id>/<id>.glb
 python -m ironroad_character verify                       # every manifest
 python -m ironroad_character preview <asset.glb>          # contact sheet PNG
 ```
@@ -2099,9 +2099,9 @@ vector; `tools/character/README.md` prints it.
   "source": null,                               // sculpted: path to the .glb with keys and src_corner_* shapes
   "resolution_m": 0.018,                        // procedural: marching-cubes cell size
   "joint_offsets": {},                          // reserved (§10.3); empty in 1.0
-  "outputs": {"glb": "assets/character/body/base_body.glb",
-              "manifest": "assets/character/body/base_body.manifest.json",
-              "previews": "assets/character/previews/base_body"}
+  "outputs": {"glb": "design/assets/character/body/base_body.glb",
+              "manifest": "design/assets/character/body/base_body.manifest.json",
+              "previews": "design/assets/character/previews/base_body"}
 }
 ```
 
@@ -2114,8 +2114,8 @@ vector; `tools/character/README.md` prints it.
   "contact_pairs": {"idle_seated": [["shin_L", "shin_R"], ["foot_L", "foot_R"], ["thigh_L", "shin_L"], ["thigh_R", "shin_R"], ["foot_L", "thigh_R"], ["foot_R", "thigh_L"],
                                     ["foot_L", "shin_R"], ["foot_R", "shin_L"], ["hand_L", "thigh_L"], ["hand_R", "thigh_R"]],
                     "sit_down": "as idle_seated", "...": "..."},
-  "outputs": {"glb": "assets/character/body/clips.glb",
-              "manifest": "assets/character/body/clips.manifest.json"}
+  "outputs": {"glb": "design/assets/character/body/clips.glb",
+              "manifest": "design/assets/character/body/clips.manifest.json"}
 }
 ```
 
@@ -2127,9 +2127,9 @@ vector; `tools/character/README.md` prints it.
   "kind": "garment",
   "id": "cuirass_iron",
   "slot": "body",
-  "source": "assets/character/garments/cuirass_iron/cuirass_iron.source.glb",
-  "body": "assets/character/body/base_body.glb",
-  "clips": "assets/character/body/clips.glb",
+  "source": "design/assets/character/garments/cuirass_iron/cuirass_iron.source.glb",
+  "body": "design/assets/character/body/base_body.glb",
+  "clips": "design/assets/character/body/clips.glb",
   "pieces": {                                   // optional; keys are piece node names
     "rigid_breastplate": {"anchor": "spine_02", "fit": "scale_xz"},   // §4.4.3: hang a torso plate from the base of its region
     "soft_strap_L":      {"bind_regions": ["torso_upper"]}
@@ -2139,9 +2139,9 @@ vector; `tools/character/README.md` prints it.
   "hides_body": ["torso_upper", "torso_lower"],
   "occludes": [],
   "transmission_min": 0.35,                     // optional; may only raise the contract parameter
-  "outputs": {"glb": "assets/character/garments/cuirass_iron/cuirass_iron.glb",
-              "manifest": "assets/character/garments/cuirass_iron/cuirass_iron.manifest.json",
-              "previews": "assets/character/previews/cuirass_iron"}
+  "outputs": {"glb": "design/assets/character/garments/cuirass_iron/cuirass_iron.glb",
+              "manifest": "design/assets/character/garments/cuirass_iron/cuirass_iron.manifest.json",
+              "previews": "design/assets/character/previews/cuirass_iron"}
 }
 ```
 

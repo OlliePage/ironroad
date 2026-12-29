@@ -1,0 +1,636 @@
+{
+  "version": 1,
+  "releases": [
+    {
+      "date": "2026-12-29",
+      "label": "Version 67",
+      "notes": [
+        "Your Watch now joins a workout on your iPad by itself, with your iPhone at home.",
+        "Setting up a workout now says if your Watch is connected, and a workout tells you if it drops out.",
+        "Row or ride with your iPhone and your Watch now shows the race too, with your heart rate over it.",
+        "New players now start at level 1, and nothing fades in their first week.",
+        "On a run, row or ride each skill now has its own bar, filling as you earn its XP.",
+        "The progress bar now shows every level ahead of you at your pace, all the way to the finish.",
+        "The finish now shows each skill's level before and after, with how many levels you went up.",
+        "Who won, you or your ghost, is now on one page with your XP, and Race it again is there too.",
+        "Your ghost now shows on the progress bar at all times, on top of the skill badges.",
+        "Settings has a Vibration switch for the hammer, rewards and passing ghosts.",
+        "In the forge the hammer now lands on the coin and no longer goes through the anvil.",
+        "On a rowing machine the ghost choices now talk about water, not roads.",
+        "Set ten minutes or less and finish up to a minute late: it still trains Conditioning.",
+        "A ten-minute row or run no longer shows an Endurance level that it never gave you.",
+        "New rows now train your quads, glutes and biceps too, not just your back, hamstrings and core.",
+        "Making a folder in Train: Cancel now works wherever you tap it, not only on the word.",
+        "A device that isn't signed in now says so, and the message goes once you sign in with Apple.",
+        "Press a ticked routine in Train again and its tick now comes off.",
+        "In the welcome, tap the bar and he now lowers it to his chest and presses it up.",
+        "Go for a walk and you now walk on the road, not run slowly, and your ghost walks beside you.",
+        "Hold a routine in Train and drag it into a folder, or drop it on New folder to make one.",
+        "Keep one of Push, Pull or Legs and the other two now stay too, until you delete them.",
+        "Carry your iPhone on a treadmill and it now measures your run by your steps, with a ghost to race.",
+        "With a treadmill, gym bike or rower near, START now asks if you want to join it first.",
+        "The app, What's new and TestFlight now all give the same version number.",
+        "Plan several stretches for one day and each now shows what it will really pay.",
+        "On iPad the road in a rest shows more of its sunrise, and your ghost's portrait has its whole head.",
+        "Planning a day now looks just as Train does, and every day of the week keeps its date.",
+        "Set a time for a run and you race the best and the medals of the distance that fits that time.",
+        "On a run or a ride, the milestone at a new level now has a clean edge, not a square of old grass.",
+        "A new medal no longer covers a level's name on your map, and commas in Settings look like commas.",
+        "New players just tap Sign in with Apple: the account is made for you, with nothing to send.",
+        "Setup codes have retired. If a device says it cannot connect, sign in with Apple in Settings.",
+        "Deleting a workout now says what you lose, loot and pet too. Then it is gone for good.",
+        "Some skills' bests now read lower: the highest level you really stood at. No level was lost.",
+        "The best Power on Home and Skills is now one you really had, not your best skills added up.",
+        "Climb back to a Power level you lost and it says Back to level 40, not Congratulations!",
+        "Your score against your ghost is now the same on your iPhone, iPad and Watch.",
+        "When a new run takes one of your old medals, you now see which one, and by how much.",
+        "Many more exercises have their own picture: squats, cleans, snatches, kettlebells and carries.",
+        "Two workouts planned for one time now stay in the order you added them.",
+        "Pick a workout for a time that is taken, and it now shows the XP it will really pay.",
+        "Stretch is in Train's Exercises: eight guided holds, about 7 minutes, and they pay Flexibility.",
+        "Five more visitors may come: the Drystone Waller, Gatepost, Floating Llama, Stoker and Withy.",
+        "Gear now wears out in about 20 workouts, then breaks and comes off. Repairs cost Kinetics.",
+        "Lose a level and a page of its own says why and what wins it back. Climb back, and it says so.",
+        "The finish and the Log now name each set that fell short, each one left out and each run cut short.",
+        "In Train, the XP on screen now falls when your workout pays less, and weaker sets say by how much.",
+        "Miss a visitor's challenge and it now says so: failed, how far you got and what you lost.",
+        "Your ghost can beat you now: it cheers, says by how much and keeps score. You can race it again.",
+        "A planned day you miss now stays marked, and the leaderboard says when you drop a place.",
+        "Splitting mindful minutes into short sittings no longer finds more: a day now shares its finds.",
+        "No level promises a pet any more. One can come long after 99, and your workout's result says so.",
+        "In the morning the moon refills the ring around your boot. A poor night, or none recorded, says so.",
+        "Find gear that raises Prayer and Endurance XP, and a barbell for 10% more Chest and Quads XP.",
+        "A rare new find: a Whetstone doubles one skill's XP until it has added half a level.",
+        "Level 99 now feels far bigger. Stand there in Chest, Endurance or Prayer and its cape is yours.",
+        "Each achievement is now worth points, and your score gives you one of six ranks on that page.",
+        "Tap Total level under your skills to see everybody who plays, ranked, and who has passed you.",
+        "Nearly every exercise now shows a picture. Find one by what it uses or works: type barbell or legs.",
+        "Planning shows the levels in reach, and Add on a routine's page puts it in your week in one press.",
+        "Last night's planned workout, finished after midnight, no longer ticks off today's plan.",
+        "A run or ride you forgot to finish now ends 30 minutes after you stopped, and you can fix its time.",
+        "Finish a run you had closed the app on and you land on TRAIN. Its XP and Kinetics now agree.",
+        "A new iPhone gets your workouts not sent yet, and asks again what Apple Health may count.",
+        "Everything in your bag has a line of its own to tell you, and food and rewards now have pictures.",
+        "A thing in your bag now opens inside the stone frame, and a new find you equip says it is on.",
+        "On Skills, each tile now shows its whole progress bar, not a stray dot when a level has just begun.",
+        "On your Watch, Challenges now shows the visitor who is here, what they ask and when they leave.",
+        "Your Watch now taps when it first shows you a find, and the better the lamp, the stronger the tap.",
+        "Privacy is a page in Settings now. Delete a wrong weigh-in there, or all your data of one kind.",
+        "Developer settings are put away. Tap the build number in Settings five times to bring them back.",
+        "See your run on a hand-drawn map: your own route, soaking in red ink as you go.",
+        "On your Watch, a treadmill run now races your last treadmill run, not your last one outdoors.",
+        "Before a run or a ride, every choice and all your medals now fit on the screen without scrolling.",
+        "While you rest, Train now looks back further: your best set, your first time, your 50th day.",
+        "Update a planned workout just as you finish or remove it, and its page no longer gets stuck.",
+        "On iPad too, an exercise you finish turns green in the list, with a tick and what it paid.",
+        "In a race, your heart rate is now larger beside your distance.",
+        "Planning a workout and starting one now use the same screen.",
+        "Plan a run, walk, cycle, swim or row for a day, by distance or time.",
+        "Plan one lift by itself for a day, with the sets you did last time.",
+        "Pick your treadmill or gym bike in Train and its distance and speed come straight from it.",
+        "Row or ride on your iPhone and your Watch shows the river or road, your ghost and your zones.",
+        "Swipe up in a rest on your Watch to look at your next set, and down to go back to the rest.",
+        "After a run your Kinetics are forged first, and then your chest is there to open.",
+        "On iPad, the weight button is no longer cut off at the top while you type a weight.",
+        "A routine's long name now shows whole on iPhone, and one from Hevy has its badge on iPad.",
+        "When the run you race holds a medal, its name on the road now wears it.",
+        "In Train on your Watch, the pictures of your exercises now fill their frames.",
+        "Your medals now run with you on the Watch too, and one you win there gets a screen of its own.",
+        "Racing your medals, each coin shows at its true place on the map, on iPhone and iPad.",
+        "On a ride the road now goes by at a bicycle's speed, and your rpm stays on screen in a pause.",
+        "If nothing measured how far you went, Save now waits until you put it in. A gym bike needs none.",
+        "When you type how far you went, the whole distance now shows, with its unit beside it.",
+        "After a medal every skill shows at once, and your ghost's tab no longer hides a milestone's level.",
+        "A run you paused or stopped early shows every skill it paid, none hidden behind the next Kinetic."
+      ]
+    },
+    {
+      "date": "2026-12-28",
+      "label": "Version 56",
+      "notes": [
+        "Sign in with Apple in Settings, Connection: no codes, and your iPhone and iPad both stay signed in.",
+        "Your Apple Watch can sign in with Apple by itself, so it no longer needs your iPhone to be set up.",
+        "Pick your rowing machine in Train and its distance, pace and time come straight from it.",
+        "Ride in Train: outdoors by GPS, or on a gym bike with your distance and watts typed at the end.",
+        "As a skill levels up after a workout, its new bar starts with a sliver of green, not empty.",
+        "Finish a workout in Train and the bell no longer counts the result you have just watched.",
+        "A workout's page from Home now counts its sets without the warm-ups, as Train does.",
+        "When Hevy isn't answering, Refresh on your routines now says so in about ten seconds.",
+        "With your Watch on, your iPhone shows heart rate and your wrist feels rest end.",
+        "Turn on Heart rate on your iPad in Settings, and your iPhone sends it what your Watch reads.",
+        "Log set on the Lock Screen now logs one set for one press, with the reps you last chose.",
+        "Start one exercise by itself: run, walk, cycle, swim or row, outdoors or in the gym.",
+        "Run or walk for a time as well as a distance, on iPhone, iPad and Watch.",
+        "Row by itself in Train: press Exercises, then Machine, and type how far you went at the end.",
+        "Start a row inside a routine and you now pull a boat down the river while the clock runs.",
+        "Start a run or walk inside a routine and the moving road now opens, not just a clock.",
+        "Ironroad now keeps your routines. Hevy adds to them and never undoes your changes.",
+        "On a run, a level you reach now says it is waiting, and your best is for the distance you set.",
+        "Exercises you finish now stay listed in green on iPhone. Tap one to fix a weight or add a set.",
+        "Fix a finished exercise's sets on your Watch, and undo a removed set on iPhone, iPad or Watch.",
+        "Lifting on your Watch: a page when you beat a record, and you can add or swap an exercise.",
+        "Dips and pull-ups with added weight, or with help, can now win records too.",
+        "While you rest, Train can tell you how the next exercise went last time, or a year ago today.",
+        "Swap now shows the four closest exercises first, and is there until your whole workout is done.",
+        "Each lift's page now lists its four records, and Train shows a record you could beat today.",
+        "Win more than one record in a workout and the finish now lists them all, lift by lift.",
+        "Take your gold, silver and bronze runs along as extra ghosts on the road.",
+        "Can't find an exercise? Make your own in Train and choose the muscles it works.",
+        "Exercise characters now stay inside their boxes and clear of the names beside them.",
+        "Your own routines: tap one in Train to change its sets, weights, rest, order and name.",
+        "Make a routine of your own in Train, and add or swap its exercises. It is being tried out.",
+        "Swap an exercise for another, or add more, in the middle of a workout in Train.",
+        "A rosette in Train marks the reps that would be a record, and a gold pill says when one falls.",
+        "Race a ghost of yourself: last time, your best, any past run or a pace you set.",
+        "Choose which apps' workouts count: Settings, then Every workout counts.",
+        "Your rest and next set now show on the locked iPhone, with buttons to log it or add time.",
+        "Run or walk from your Watch: race your ghost, feel it when you pass, and see your zones.",
+        "Follow your run on the Lock Screen: distance, pace and the gap to your ghost.",
+        "Send trial record, in Settings on your iPhone, now sends your Watch's runs as well.",
+        "Send trial record now covers lifts: when you logged each set and rested, never what you lifted.",
+        "Lift from your Watch: pick a routine, turn the crown for each set and save it there.",
+        "Commas in big numbers now hang below the line, so 1,745 reads as a number.",
+        "Change the weight of a barbell lift in Train and see the bar with the plates to put on it.",
+        "In Train you can now record a run or walk: distance, pace, splits and XP. It is being tried out.",
+        "Press tabs as fast as you like: each page now keeps its frame and words together as it slides.",
+        "A workout you save in Train now goes into Apple Health too, if you allow it.",
+        "During a plank in Train you now see your level counting down and what comes next.",
+        "Exercise pictures are now crisper, most of all on iPad.",
+        "Pages now slide out whole from behind the bar when you press a tab, and slide back again.",
+        "Home's Atrophy box now shows only skills in atrophy, the soonest to drop first.",
+        "Open a workout in the Atrophy box to see what it levels up and saves on any day this week.",
+        "Add that workout to today or a later day, or start it now, and Home shows it in your plan.",
+        "Fading is now called atrophy everywhere, with your Watch, widgets and notices.",
+        "A rest in Train with no note of yours can now show a checked fact. It is being tried out.",
+        "When two apps record the same run, Ironroad now asks before the second one counts.",
+        "Your forge is new: every muscle lands its own hammer blow, and you feel each one in your hand.",
+        "In Train a plank times itself: a ring fills and the set logs itself. It is being tried out.",
+        "Watch a workout's forge again: open the workout in your Log, then Workout details.",
+        "Resting between sets in Train now shows a road that grows lighter. It is still being tried out.",
+        "A workout saved in Train now pours its XP into your skills. Train is still being tried out.",
+        "Train can now log your sets and save the workout. It is being tried out before everyone gets it.",
+        "A first look at Train, the new place for routines, is being tried out. Logging sets comes next.",
+        "Your three fastest at each distance now wear gold, silver and bronze."
+      ]
+    },
+    {
+      "date": "2026-12-27",
+      "label": "Version 48",
+      "notes": [
+        "Ironroad now fills an iPad, with every page made for the larger screen.",
+        "On iPad, drag a planned workout or a routine onto the day you want.",
+        "On iPad, put kit on by dragging it from your bag to your body.",
+        "With a keyboard on iPad, Command 1 to 9 opens each page and Command F searches.",
+        "Your Energy now shows the same figure on every device you play on.",
+        "Energy no longer restarts at 100 when you install Ironroad again or move to a new device.",
+        "Mindful minutes, weigh-ins and outings that two of your devices both read now count once.",
+        "A visitor's reward or farewell seen on one device no longer shows again on your other one.",
+        "Turning cardio off on one device no longer sends the Roadwarden away on your other one.",
+        "A result you opened on one device no longer counts as new on your other one.",
+        "With Sleep recovery on, standard nights count until Apple Health shows your first real one.",
+        "Changing your plan on one device no longer undoes a change you made on another.",
+        "Home shows a dash for Energy until it has been read, rather than a guess.",
+        "Home now shows the stone panel behind its cards, like your other pages.",
+        "Tapping a diary notification now opens that diary from any page.",
+        "Your Watch now opens loot, rubs lamps and changes gear by itself, with your iPhone left at home.",
+        "Once you allow it, your Watch sends the runs, walks, hikes, swims and rides you record on it.",
+        "A new switch in your iPhone's Settings, Watch can make changes, lets you turn this off.",
+        "On your Watch, every entry in History that has a result now leads to it.",
+        "Your Watch can now drink a creatine shake or Bonus XP Potion, and answer Same activity? too.",
+        "A skill about to drop a level is now marked, with one notice a week at most to warn you.",
+        "If Apple Health records no sleep for about 36 hours, standard nights count until it does again.",
+        "On iPhone, the buttons in Settings now look like buttons.",
+        "Workouts are still scored and forecast on a day when Hevy's exercise list cannot be read.",
+        "You can now save a plan after changing more than one of its sets.",
+        "Scoring and forecasts now carry on after a few seconds when Hevy is slow to answer.",
+        "In Settings, choose Easy, Normal or Hard for how fast your skills fade without training.",
+        "Each workout now shows a badge for the app it came from: Ironroad, Hevy or Apple Health.",
+        "A fading skill now shows rust on its stone, with its best level beside it and the day it next drops.",
+        "Home shows what is fading and which of your workouts would hold it.",
+        "A fading skill’s page now shows the day you would lose each level.",
+        "After a workout, the rust breaks off every skill it saved, and you see what is still fading.",
+        "Fading notices name the day a skill drops and which of your workouts would hold it.",
+        "The widgets and the Watch show what is fading and the workout that holds most of it."
+      ]
+    },
+    {
+      "date": "2026-12-26",
+      "label": "Welcome",
+      "notes": [
+        "Settings now has See the welcome, four short screens that show what the game is about."
+      ]
+    },
+    {
+      "date": "2026-12-25",
+      "label": "Version 40",
+      "notes": [
+        "If the Connection page can't save, it now says why right above the Save button.",
+        "A workout's notification now counts the run, ride or row inside it.",
+        "If Apple Health already sent that run, ride or row, it isn't counted or announced twice.",
+        "A workout that forges no Kinetics no longer says it forged 0.",
+        "A workout's notification now rounds its XP the way its page does.",
+        "A workout that is only a run, ride or row no longer says it earned nothing.",
+        "Small buttons such as Reset, Skip and Cancel now take a touch beside the word too.",
+        "Once you've opened a workout's loot box, its result now shows it open, on your Watch too.",
+        "On your Watch, a result with a shut loot box now offers View the log, not Open loot.",
+        "Reset on a planned exercise now brings back your routine's own sets straight away.",
+        "When a planned routine has changed in Hevy, you can now update the plan to match.",
+        "A run, ride or swim routine you planned is now ticked off when only your Watch recorded it.",
+        "An item your app doesn't know yet now shows its name in plain words.",
+        "Your Inventory no longer shows an empty square for an item that is still loading.",
+        "On your Watch, a creatine shake or Bonus XP Potion now says to drink it on your iPhone.",
+        "The app now takes up about a fifth less space on your iPhone."
+      ]
+    },
+    {
+      "date": "2026-12-24",
+      "label": "Version 39",
+      "notes": [
+        "Worn lifting outfits now multiply your lifting XP, and lifting without one earns far less.",
+        "Workouts can now find pieces of four lifting outfits, from Leather to Blackiron.",
+        "Runs, rides and rows now earn less leg, back and core XP, in step with lifting.",
+        "Muscles far behind your lifting average now earn extra XP, and their page says how much.",
+        "Weighted lifts you added to Hevy yourself now earn XP.",
+        "One very long set or hold no longer earns a huge burst of XP.",
+        "Surprise bonus weekends now boost every workout by half, with a banner on Home.",
+        "After a week or more away, your first session earns double XP, at most once every four weeks.",
+        "Workouts can drop whey and creatine to mix into a shake that adds 10% to your next lifting XP.",
+        "The Log's Collections tab now has places for whey, creatine and the shakes you mix.",
+        "Bonus XP Potions now work: drink one from your bag to double your next lifting XP.",
+        "The seven Elite diary rewards have simpler names, from Barbell Vest to Lotus Ring.",
+        "Achievement goals you haven't met yet no longer read as if you had, in lifts, runs or mobility.",
+        "The four Armoury weapons you can find now have descriptions of their own.",
+        "XP from muscle memory on a run inside a gym workout now shows in your Log.",
+        "Change a set in your XP forecast and go back to it, and it now opens on your new weight.",
+        "Adding to a full XP forecast now tells you to remove something first.",
+        "Your latest workout, opened from Home, stays open when a newer one arrives.",
+        "Deleting a workout from your Log now takes its result out of your notifications too.",
+        "The Roadwarden's Boots now have their picture on your Watch.",
+        "Every item in your Watch's Inventory now opens its own page.",
+        "Your Watch's Inventory no longer keeps a space for lamps you've used or gear you've put on.",
+        "Your Watch's Equipment page now shows everything you wear, not only the Barbell.",
+        "Achievements now shows your total, rewards to claim and the last tasks you finished.",
+        "Your Watch's lamp page now stays on the skill you turned to when new XP arrives.",
+        "When a skill near 99 can't take all the lamps you picked, the page now says how many fit.",
+        "The handle above a lamp's chosen skill now takes you back to the other skills.",
+        "Opening a lamp on your Watch while another is being rubbed now shows the rub under way.",
+        "A skill that a lamp takes to 99 no longer shows a level 100 ahead of it.",
+        "With Display Zoom on, Home no longer splits your Energy figure over two lines.",
+        "The pop-up behind your Power level no longer splits a skill's name over two lines."
+      ]
+    },
+    {
+      "date": "2026-12-23",
+      "label": "Version 38",
+      "notes": [
+        "Diary reward lamps are now a proper size above the chest, whichever lamp you earn.",
+        "Level-up notifications lost on the way to your iPhone are now filled in by one that arrives.",
+        "Tap an achievement to see the weight, sets and reps that would earn it, and try your own.",
+        "Deleting an Apple Health workout from your Log now takes its XP away too.",
+        "Workouts with a rosette now say at the top which lift set a new best, and by how much.",
+        "Cardio results now show the levels your workout raised, instead of no change.",
+        "Apple Health workouts now show time, distance and speed, and how their XP was worked out.",
+        "Workout results no longer stop loading after you win a skill pet.",
+        "Your XP forecast now shows today as done once you finish a gym workout, planned or not.",
+        "A workout planned for today now stays on your XP forecast until you train or the day ends.",
+        "Put any stat on your Watch face, including Hitpoints and Total level.",
+        "Eight more lifts have their own picture, from Clean and Jerk to the Front Lever.",
+        "Indoor bike rides now earn XP for your effort, not for the distance the bike shows.",
+        "If notifications stop on your iPhone or Watch, returning to the app there can now restart them.",
+        "Skill pages on your Watch now show the next gear you can wear, and the level it needs.",
+        "Loot boxes in your Log and caskets in your inventory now open with the same reveal.",
+        "The Log's Collections tab now opens straight onto your items, with your pets below.",
+        "Each skill's page on the Watch now shows the XP you earned today, this week and over 12 weeks.",
+        "Home shows your latest workout's full name and details, and skill XP history fits more on screen.",
+        "Home no longer cuts off how much XP a suggested skill needs.",
+        "Your Energy page now lists workouts by their short names, on iPhone and Watch.",
+        "A planned workout that can't be estimated now says so on the XP forecast, instead of 0 XP.",
+        "Dragging the floating level bar no longer opens the page of the number you dragged it by.",
+        "Your Watch's Inventory now lists items that no longer fit its 28 spaces.",
+        "Runs, rides and swims now give you the loot they win, including ones you've already done.",
+        "A loot box you haven't opened now stays in the Log, however old its workout is.",
+        "Your Log opens faster, most of all if you have a long workout history.",
+        "A mindful session's page now says what your server is sent about it.",
+        "Ticking sessions for the XP Forecast now counts the Kinetics they would forge.",
+        "Every change you make to a planned workout's sets is now saved, or you're told it wasn't.",
+        "You can now plan another workout for today on your XP forecast after you've trained.",
+        "Picking another day on the Plan your week page no longer turns it into that day's workout.",
+        "The forecast's totals for a later or past week now count only that week.",
+        "Your XP forecast no longer shows one week's figures under another week's name.",
+        "A lift's own history now shows each session that set a new best, and by how much.",
+        "Workout results are now dated by when you trained, not when the result was worked out.",
+        "Weapons from loot boxes now show their own picture in your Watch's Inventory.",
+        "Your body weight is no longer hidden behind the keyboard's Done button while you type it.",
+        "The Sleep recovery switch shows your change at once, and tells you if it couldn't be saved.",
+        "New workouts no longer win Preservation Potions; any you have already won are still yours.",
+        "Outings recorded in Apple Health no longer go missing, and the Roadwarden counts them.",
+        "Rubbing a lamp now needs the full hold, even when the app is slow.",
+        "Sliding your finger off a lamp's hold button now cancels, so the lamp is kept.",
+        "Touching beside a lamp's hold button can no longer switch it to another skill.",
+        "The forge's bar and buttons like Add set now react all over, not only on their words."
+      ]
+    },
+    {
+      "date": "2026-10-19",
+      "notes": [
+        "Calf Press and Deadlift High Pull now have exercise pictures."
+      ]
+    },
+    {
+      "date": "2026-10-18",
+      "notes": [
+        "Common workout finds now use a brief toast, with every item kept on the receipt.",
+        "Watch level-ups now appear on a parchment plate with a bronze frame."
+      ]
+    },
+    {
+      "date": "2026-10-16",
+      "notes": [
+        "Twelve more exercises now have their own pictures.",
+        "Small workout XP gains now appear in a brief toast; tap it to open the full receipt.",
+        "Equipping gear, rubbing small lamps and opening caskets now have matching celebrations."
+      ]
+    },
+    {
+      "date": "2026-10-15",
+      "label": "Version 37",
+      "notes": [
+        "Level-up banners now celebrate with a gold ring, pixel rays and a few sparks.",
+        "Your Log now marks new lifting records with a rosette and a brief sheen.",
+        "Each skill page now shows your peak, decay, muscle memory and twelve weeks of XP.",
+        "Workout receipts now explain when Energy timed out and full XP was kept.",
+        "Watch workouts now bring their rewards and notification straight away, not hours later.",
+        "Sound now keeps one app-wide choice and shares it with your Watch.",
+        "Your Energy forecast and your workout receipts now tell the same story.",
+        "Challenges keeps a Visitors board, with progress and a farewell when a visitor leaves.",
+        "Your four numbers now float on every screen, and you can drag them out of the way.",
+        "Retrying alerts can restore missing notifications on your iPhone and Watch.",
+        "Connection now starts with your setup code and asks before replacing a working connection."
+      ]
+    },
+    {
+      "date": "2026-10-14",
+      "label": "Version 36",
+      "notes": [
+        "You can now wear boots, shields and other kit you've found.",
+        "Four new Armoury weapons can now drop from your workouts.",
+        "Bonus XP and Preservation potions now show their own bottles instead of a cardboard box.",
+        "Your Kinetics pouch is back to full size in the inventory, beside its count.",
+        "The Sleep recovery switch waits for your saved setting before it can be changed.",
+        "Hit points now come from your lifting and body weight.",
+        "Workouts cost far less Energy again, and with sleep off you get a standard night's recovery."
+      ]
+    },
+    {
+      "date": "2026-10-12",
+      "label": "Version 34",
+      "notes": [
+        "Tap a skill on a workout to see which exercises earned its XP.",
+        "Each exercise now splits its XP between the muscles research shows it works; old workouts too.",
+        "The Bent Over Row pictures now show a proper bent-over row, with a barbell or two dumbbells."
+      ]
+    },
+    {
+      "date": "2026-10-11",
+      "label": "Version 33",
+      "notes": [
+        "Harder workouts now use more Energy, Energy can dip below zero, and rest restores it more slowly.",
+        "When adding to a day, you can now search your past sessions and plan one again.",
+        "Strength achievements now say plainly what to lift, in your body weight."
+      ]
+    },
+    {
+      "date": "2026-10-10",
+      "label": "Version 31",
+      "notes": [
+        "XP adjustment lines no longer crowd Log rows or skill history; they now sit in closed folds.",
+        "Planned workouts show one note for lifts with no weight, and you can add the weight there.",
+        "Workout results open on your level-ups; XP by skill and details now fold away.",
+        "Skill icons on the Skills tab are drawn larger, so they fill their tiles.",
+        "Muscle memory shows as a green edge on its skill, and workout totals now include it.",
+        "Routine folders in the planner now fold away; tap a folder to open it.",
+        "Rubbing a lamp lets the light linger, and the lamp stays with the skill it fed beside your XP.",
+        "The Adventure Log's tabs now stay in place and no longer blur.",
+        "Workout Energy now shows just its XP multiplier.",
+        "Home's forecast shows one XP breakdown button per day; tap a workout's name for its own.",
+        "Your item collection now shows the Barbell and lamp pictures.",
+        "Apple Health's permission screen is now shorter and mentions mindful minutes."
+      ]
+    },
+    {
+      "date": "2026-10-07",
+      "notes": [
+        "Forging now fills the screen, with heavier hammer strikes and a clearer Kinetics reveal.",
+        "Unticked diary tasks show a shorter message explaining how to restore them.",
+        "Strength milestones now sit inside the Barbell and Calisthenics diary tiers.",
+        "Notifications show compact skill tiles with each level change from before to after.",
+        "Settings switches are easier to reach, with a tidier Home card and centred inventory pouch."
+      ]
+    },
+    {
+      "date": "2026-10-06",
+      "label": "Version 30",
+      "notes": [
+        "Workout forecasts use your latest session when showing previous sets.",
+        "The Wiki explains Energy, workout XP and how later checks protect your levels.",
+        "Your Energy now raises or lowers the XP each workout earns, straight away.",
+        "Later Energy checks appear in your history and protect every level you've already reached."
+      ]
+    },
+    {
+      "date": "2026-10-05",
+      "notes": [
+        "Tap Achievements again to return straight to your diary list.",
+        "Training history retries a dropped connection and no longer shows errors when you leave.",
+        "Diary reward vibrations now stop as soon as you leave the chest.",
+        "Energy now refreshes when a new workout reaches your Journey.",
+        "Numbers now show a clear comma, and more screens use the game's own pixel typeface.",
+        "Ironroad now opens on Home, with one Connect button wherever you aren't connected yet.",
+        "Paste your setup code once at the top of Settings → Connection and you're connected.",
+        "Screens no longer promise features that aren't open yet, and use plainer words."
+      ],
+      "label": "Version 29"
+    },
+    {
+      "date": "2026-10-04",
+      "label": "Version 27",
+      "notes": [
+        "XP Forecast: plan your week from your saved routines and see the levels and Power it would earn.",
+        "XP Forecast nudges you about the week ahead, training days and sessions that slip.",
+        "Fragments now have their own artwork instead of a plain box.",
+        "VoiceOver players now see a one-time note about a VoiceOver-first edition on its way.",
+        "Workout notifications now recover on their own if your phone stops receiving them.",
+        "Opening your loot box now lifts the lid in a burst of gold light and raises each item out.",
+        "Your loot box now opens on its own screen after a workout result, not buried at the bottom.",
+        "Workout details no longer show a notice repeating that your XP was recorded.",
+        "Home now suggests the quickest skills to raise your Power level, and shows the XP each needs.",
+        "The home-screen widget now leads with Power level, with Total level beneath.",
+        "Skill icons are now sized evenly, so none stands out from the rest.",
+        "Flexibility has a new stretching icon that matches the other skills.",
+        "The Kinetics count in your inventory no longer covers its pouch.",
+        "Your notifications list now leads each level-up with your biggest gain.",
+        "XP now shows as whole numbers on phone and Watch.",
+        "Skill pages show XP to the next level and current over base level on phone and Watch.",
+        "The Watch Home now leads with Power level, like the phone.",
+        "Skill names and routine titles now fit their space; long Log titles stop at two lines.",
+        "An extra rep or more weight on a lift now always earns more XP, never less.",
+        "Rubbing a lamp is now a ritual: pick a skill, hold to rub and watch the light pour in.",
+        "Rub lamps from your Apple Watch while your iPhone is nearby."
+      ]
+    },
+    {
+      "date": "2026-10-03",
+      "notes": [
+        "Items now fill their inventory slots evenly instead of some looking tiny.",
+        "Level-ups, caskets, finds and lamps now give a tap you can feel."
+      ]
+    },
+    {
+      "date": "2026-10-02",
+      "notes": [
+        "Loot caskets keep their shape as they open, with a shorter lid swing.",
+        "Finishing a diary tier now sends a notification that opens its celebration."
+      ]
+    },
+    {
+      "date": "2026-09-30",
+      "notes": [
+        "Mindful minutes count overlapping time once, and Prayer history opens the Health session details.",
+        "Five everyday inventory items now have their own descriptions on iPhone.",
+        "Challenges opens achievements, with a Visitor tab only while a visit or reward awaits.",
+        "Your widget keeps your last saved character appearance when you have not opened the app recently.",
+        "The Adventure Log no longer places an empty navigation bar over the Workouts and Lifts tabs.",
+        "Inventory now opens straight to your items; pet and item collections are in Log.",
+        "If your skills widget disappears, add it again from the widget gallery."
+      ]
+    },
+    {
+      "date": "2026-09-28",
+      "label": "Version 20",
+      "notes": [
+        "Back from a lift record returns to your log instead of opening another exercise.",
+        "Unfinished lamp spends can be safely checked after restarting, even when no lamps remain.",
+        "Five strength standards now show your progress and qualifying lifts in Achievements.",
+        "Add a Skills widget to your iPhone Home Screen, with your character in the large size.",
+        "Workout summaries on Watch show which skills earned a muscle-memory boost.",
+        "New: achievement diaries in Challenges tick off tasks from your workouts and Apple Health.",
+        "The Notice Board tab is now called Challenges.",
+        "Achievement diaries are rebalanced, and a new Core diary covers planks, leg raises and L-sits.",
+        "Diaries show a progress bar for each tier, and lifts that count towards a diary are marked.",
+        "Each lift's page lists every time you did it, with the weight and reps of each set.",
+        "Tapping anywhere on a lift in a list now opens it, not just its name or count.",
+        "Lifts no longer show two-letter equipment badges under their names.",
+        "The game now says inventory everywhere it used to say bag.",
+        "Different versions of one lift now count once in diaries, so a few ticks may clear.",
+        "Lamps and other stacked items now show their pictures and counts in the Watch inventory.",
+        "You can now sync weigh-ins from Apple Health in Settings → Body weight.",
+        "Pause curtains close when you return to the world after pausing skill decay.",
+        "Your inventory now has a collection log showing every item you've found and where it came from.",
+        "Cardio and other activities from Hevy and Apple Health now earn XP, with an explanation.",
+        "Lift records keep related exercise variants together, even when their names change.",
+        "Finishing a diary task or tier now sets off fireworks, and you can claim the reward there and then.",
+        "Opening a casket or claiming a diary reward now floods it with gold light.",
+        "A finished diary tier now gives you a chest to open, and its rewards rise out one at a time."
+      ]
+    },
+    {
+      "date": "2026-09-27",
+      "label": "Version 17",
+      "notes": [
+        "New: What's new in Settings on iPhone and Watch lists every update to Ironroad.",
+        "Loot and clue caskets open straight from the workout reveal.",
+        "Pets arrive on the phone: a card grid, an active pet and markers on skill tiles.",
+        "Quiet hours: no pop-up notifications between 10pm and 6am.",
+        "The Roadwarden encounter is switched on, with lasting rewards.",
+        "Lifting skills list every lift you've done, with counts, bests and milestones.",
+        "Lifetime lift counts now follow old workouts you delete or edit in Hevy.",
+        "Your Log tab now lists every lift you've done, most-done first, with search."
+      ]
+    },
+    {
+      "date": "2026-09-25",
+      "label": "Version 12",
+      "notes": [
+        "Decay warnings name the skill, say exactly when, and explain why.",
+        "Coins are gone: Kinetics is now the one currency.",
+        "Workout summaries mark skills boosted by muscle memory.",
+        "The Watch inventory shows your clue scroll.",
+        "Exercise pictures appear on every screen that names an exercise.",
+        "Pages opened on the phone no longer scroll under the Back button."
+      ]
+    },
+    {
+      "date": "2026-09-24",
+      "notes": [
+        "Exercise pictures in the Adventure Log and for every routine exercise.",
+        "Watch skills: aligned tiles, one-line levels and smooth Crown scrolling.",
+        "Equipment you discover in workouts is saved on iPhone and Watch.",
+        "Visitors say farewell, and the Quarryman sets you a goal to aim for.",
+        "A failed visitor encounter never costs you workout XP.",
+        "Fixed a decay pause that could end before it started."
+      ]
+    },
+    {
+      "date": "2026-09-23",
+      "notes": [
+        "Apple Health workouts get notifications, inbox entries and rewards, just like Hevy ones.",
+        "Skill history names awards that came from Apple Health.",
+        "Strength standards retuned: a 2× bodyweight deadlift is now reachable.",
+        "Equipment can drop more than once, and you can drop items from your bag.",
+        "Rub lamps from your bag for XP.",
+        "The bag menu is bigger and opens above or below the item.",
+        "The clue scroll is one item in your bag; tap it to open.",
+        "Open each workout's drop from its row in the workout log.",
+        "New Watch complication for any skill, your total level or your lowest skill.",
+        "Enemies show their attack type and wind-up before they strike.",
+        "The Bestiary shows each monster's Max Hit."
+      ]
+    },
+    {
+      "date": "2026-09-22",
+      "notes": [
+        "Bag items get a menu with tap to unequip; a two-handed weapon greys out the shield slot.",
+        "Workout history and decay stay tied to your own account."
+      ]
+    },
+    {
+      "date": "2026-09-19",
+      "label": "Version 11",
+      "notes": [
+        "Power now reflects your skills, weighted by skill group, with reworked workout rewards."
+      ]
+    },
+    {
+      "date": "2026-09-16",
+      "notes": [
+        "Watch inventory slots line up, and drag and drop syncs with your phone."
+      ]
+    },
+    {
+      "date": "2026-09-15",
+      "notes": [
+        "Cardio is scored from your heart-rate reserve, with the working shown.",
+        "Set your maximum heart rate by hand, or let a hard workout find it.",
+        "Timed holds such as planks score as bodyweight work.",
+        "Level-ups bring a Fitness congratulations instead of a summary.",
+        "Random visitors scaled to your level, with lamp and cosmetic rewards.",
+        "Mindful minutes from Apple Health earn Prayer XP.",
+        "Pause skill decay when you need a break."
+      ]
+    },
+    {
+      "date": "2026-09-14",
+      "notes": [
+        "Cardio workouts recorded in Apple Health now earn XP."
+      ]
+    },
+    {
+      "date": "2026-09-13",
+      "notes": [
+        "Watch complications for Fitness, Energy and Kinetics, drawn as game tokens.",
+        "Refreshed Fitness, Wiki and Settings screens.",
+        "Settings shows the app version and build."
+      ]
+    }
+  ]
+}

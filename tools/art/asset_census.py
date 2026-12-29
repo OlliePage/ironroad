@@ -107,7 +107,7 @@ def classify_path(path, statuses):
         return statuses[path]
     if "-provenance/source-tree/" in path or "/rejected" in path or "/archive/" in path:
         return "archival_source"
-    if path.startswith("Apps/") and ".xcassets/" in path:
+    if path.startswith("app/sources/") and ".xcassets/" in path:
         return "native_derivative_approval_not_joined"
     if path.startswith("design/reviews/"):
         return "review_evidence_not_runtime_proof"
@@ -215,7 +215,9 @@ def project_scopes(source):
             continue
         match = re.fullmatch(r"      - path: (.+)", line)
         if match:
-            current = {"target": target, "path": match[1].strip('\"\''), "excludes": []}
+            # The project names its files from its own folder.
+            path = match[1].strip('\"\'')
+            current = {"target": target, "path": path[3:] if path.startswith("../") else "app/" + path, "excludes": []}
             scopes.append(current)
             excluding = False
         elif line.strip() == "excludes:":
@@ -254,24 +256,24 @@ def build(root, ref, baseline, date):
             raise ValueError("Unexpected historical baseline scope")
         outputs["baseline-provenance.json"] = json_bytes({"source_commit": old.ref, "files": historical})
         native = native_rows(source.tree, source.read)
-        scopes = project_scopes(source.read("project.yml").decode())
+        scopes = project_scopes(source.read("app/project.yml").decode())
         for row in native:
             row["declared_targets"] = declared_targets(row["catalogue_path"], scopes)
             row["qualification"] = "source_declaration_only_not_native_build"
         names = {row["asset_name"] for row in native}
-        content_path = "content/ironroad-content.sqlite"
+        content_path = "game/content/ironroad-content.sqlite"
         content = source.read(content_path)
         content_hash = hashlib.sha256(content).hexdigest()
         items = read_items(content)
         if source.measure(content_path)["sha256"] != content_hash:
             raise ValueError("Bundled source changed while querying")
-        artwork = source.read("Apps/Shared/ItemArtwork.swift").decode()
+        artwork = source.read("app/sources/Shared/ItemArtwork.swift").decode()
         overrides = dict(re.findall(r'case "([^"\n]+)": name = "([^"\n]+)"', artwork))
         if 'case "road_amulet": name = EquipmentArtAsset.roadAmulet.assetName' not in artwork or 'self == .roadAmulet ? "Item_road_amulet_compact"' not in artwork:
             raise ValueError("Unrecognised amulet resolver; review before regenerating")
         overrides["road_amulet"] = "Item_road_amulet_compact"
         item_rows = item_coverage(items, names, overrides)
-        mapping = exercise_mapping(source.read("Apps/Shared/ExercisePicture.swift").decode())
+        mapping = exercise_mapping(source.read("app/sources/Shared/ExercisePicture.swift").decode())
         missing = set(mapping.values()) - names
         if missing:
             raise ValueError(f"Missing exercise native names: {sorted(missing)}")
@@ -294,7 +296,7 @@ def build(root, ref, baseline, date):
             if exports_path in source.tree:
                 for export in json.loads(source.read(exports_path))["exports"]:
                     for path in sorted(source.tree):
-                        if path.startswith("Apps/") and ".xcassets/" in path and path.endswith("/" + export["file"]):
+                        if path.startswith("app/sources/") and ".xcassets/" in path and path.endswith("/" + export["file"]):
                             pin(path, export["sha256"], "approved_native_derivative", pack + ": exact derivative hash; not device proof")
         lift_manifest = json.loads(source.read("docs/art/2026-09-28-approved-lift-art.json"))
         for lift in lift_manifest["lifts"]:
@@ -337,7 +339,7 @@ def build(root, ref, baseline, date):
                        "items_without_native_name": sum(not row["native_present"] for row in item_rows),
                        "exercise_id_mappings": len(mapping), "exercise_unique_assets": len(set(mapping.values())),
                        "AD036_lift_rows": len(lift_manifest["lifts"]), "verified_pin_rows": len(pins),
-                       "registered_species_source": len(re.findall(r"\bSpecies\(", source.read("Sources/IronroadCore/SpeciesRegistry.swift").decode()))},
+                       "registered_species_source": len(re.findall(r"\bSpecies\(", source.read("game/sources/IronroadCore/SpeciesRegistry.swift").decode()))},
             "media_scope": {"current_extensions": sorted(MEDIA), "legacy_extensions": sorted(LEGACY_MEDIA),
                             "current_legacy_scope_paths": sum(row["extension"] in LEGACY_MEDIA for row in media),
                             "current_legacy_scope_bytes": sum(row["bytes"] for row in media if row["extension"] in LEGACY_MEDIA),

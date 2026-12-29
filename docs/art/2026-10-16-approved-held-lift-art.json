@@ -108,7 +108,7 @@
       "masterSHA256": "7cbb335dab88557275cd583a6c81f304db066fe664b1f4d499c91806e660d786",
       "promptPath": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/burpee.prompt.txt",
       "promptSHA256": "a8d92e2c451f1e082a7f7151ed7f7f1b5c054869455bf0c875c703bc57364f77",
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseBurpee.imageset/ExerciseBurpee.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseBurpee.imageset/ExerciseBurpee.png",
       "runtimeSHA256": "edaf3f600c046e2a61c217db1cdfd82e168c7fab2a5b145a5479d77731ea3f5f",
       "runtimeBytes": 7758,
       "size": [
@@ -130,7 +130,7 @@
       "masterSHA256": "5c51a1355aa7105d3310d1e7d43c78499c69156a198bacefbef2ae10cb36b08f",
       "promptPath": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/burpee-broad-jumps.prompt.txt",
       "promptSHA256": "99b9f0478b187ad90f12ec2439901d71e170cccaa4b212725e8ddeef25c09f7d",
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseBurpeeBroadJumps.imageset/ExerciseBurpeeBroadJumps.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseBurpeeBroadJumps.imageset/ExerciseBurpeeBroadJumps.png",
       "runtimeSHA256": "c9e2a03b21c0cb9752c173acc50186ec48ddfe1a3235990def8cb0cbf8b127ff",
       "runtimeBytes": 5530,
       "size": [
@@ -152,7 +152,7 @@
       "masterSHA256": "397edadfd179672f453c72c8f7e34f2f8f5f72bf63bf1ec1d0885d1f130a6f70",
       "promptPath": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/burpee-over-the-bar.prompt.txt",
       "promptSHA256": "5846001d2cdea3dfde178074dc00c99774d50067d2a797d40c1cb80b6cba0c1c",
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseBurpeeOverTheBar.imageset/ExerciseBurpeeOverTheBar.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseBurpeeOverTheBar.imageset/ExerciseBurpeeOverTheBar.png",
       "runtimeSHA256": "4c8d453f766cb341329b32c82e9004365f6b2938f81161d98a0d4066994a233e",
       "runtimeBytes": 4071,
       "size": [
@@ -174,7 +174,7 @@
       "masterSHA256": "efabc4f0e7af8a6cd82e65dbee6841847590a1ba40ae63a7d1445248d6486e0c",
       "promptPath": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/clean-and-press.prompt.txt",
       "promptSHA256": "4481373b6fc2fd799ab46db638b7aa4539e269996ab325a577d523cb80eba212",
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseCleanAndPress.imageset/ExerciseCleanAndPress.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseCleanAndPress.imageset/ExerciseCleanAndPress.png",
       "runtimeSHA256": "0db286830b887a3c475bff3d103ec52eff9bfb9066b5fa22e6cb103ad30a6e36",
       "runtimeBytes": 4472,
       "size": [
@@ -196,7 +196,7 @@
       "masterSHA256": "9295269d4e8621882fb1369c5a1c0616a12613889989f1e3c2335c38e8e9b5ea",
       "promptPath": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/wrist-roller.prompt.txt",
       "promptSHA256": "8affca67cb17e76367c903d8505772f5298262e670e1e5bd42dbe0f96ceff53c",
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseWristRoller.imageset/ExerciseWristRoller.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseWristRoller.imageset/ExerciseWristRoller.png",
       "runtimeSHA256": "5f40868b7eac491b1b7f47cae119309d350ec087d206b4b3fe78b68eb7795110",
       "runtimeBytes": 3937,
       "size": [
@@ -218,7 +218,7 @@
       "masterSHA256": "791c235c52cb38eddb3f9a0f2058aa7fa6c40f27970e216f64b2552ac82395bd",
       "promptPath": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/ball-slams.prompt.txt",
       "promptSHA256": "36d336a29a904f905c85baa575d89ee5d4a8da6aae280978f4fb23cd898466bc",
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseBallSlams.imageset/ExerciseBallSlams.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseBallSlams.imageset/ExerciseBallSlams.png",
       "runtimeSHA256": "7614dfcbfa62efc6315ecf4ef89ea32577f6eb7b3ab43f8a6a13ee59da9fa4bf",
       "runtimeBytes": 5045,
       "size": [
@@ -240,7 +240,7 @@
       "masterSHA256": "f702c9bd80818b8e88de7422ad38f5033e871a0cff7f484bd4a56492635ab3f8",
       "promptPath": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/bear-crawl.prompt.txt",
       "promptSHA256": "6f2f30cd1379a57c5eeff7b8703e501e64f9cc340f8ee93a99de512b564b6faa",
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseBearCrawl.imageset/ExerciseBearCrawl.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseBearCrawl.imageset/ExerciseBearCrawl.png",
       "runtimeSHA256": "1d6c137cdae8bc15f3a1e537257dda1c02b88e0c2841dfa37f89005c6f0d6901",
       "runtimeBytes": 4277,
       "size": [
@@ -262,7 +262,7 @@
       "masterSHA256": "c67f2873de61480b0e9240d20697f186756be136421e2e69eaf11c0b4f2f744f",
       "promptPath": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/seated-calf-raise.prompt.txt",
       "promptSHA256": "803bcf05b78112f3d9b829e84657c5d665e9f5a7179344d0579c333d92dd0883",
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseSeatedCalfRaise.imageset/ExerciseSeatedCalfRaise.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSeatedCalfRaise.imageset/ExerciseSeatedCalfRaise.png",
       "runtimeSHA256": "41bc9ca61bc44414fa20b44a3110c1d9d3b6485c008b10f66a910d65f3902917",
       "runtimeBytes": 5478,
       "size": [
@@ -284,7 +284,7 @@
       "masterSHA256": "9cfee147ad81e107ba29d516dbf8f469b58dea3cea44774b3ee5233a9a40278e",
       "promptPath": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr220/downward-dog.prompt.txt",
       "promptSHA256": "43c19a9bdc9ac5ebb14f1b5c9e7deb92bfd74bdfb9f4c437267ec15052990d2b",
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseDownwardDog.imageset/ExerciseDownwardDog.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseDownwardDog.imageset/ExerciseDownwardDog.png",
       "runtimeSHA256": "88cd55a84ba4dcb941372e2cea855b0259d9926c892e8c6f905bd4a95dbe1dde",
       "runtimeBytes": 3732,
       "size": [
@@ -306,7 +306,7 @@
       "masterSHA256": "cbaa058f82c6c94c10d54a10a7761ab064358d7b85d1414ffe8daab84dc92375",
       "promptPath": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr220/farmers-walk.prompt.txt",
       "promptSHA256": "40c7321c801d935870946f2f76ae2110805adffd5409cc213e0a46029b6da49f",
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseFarmersWalk.imageset/ExerciseFarmersWalk.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseFarmersWalk.imageset/ExerciseFarmersWalk.png",
       "runtimeSHA256": "15376ea7eb1f6f9cc9c721958e37eda47b2b66f7ab778e1aff2d516ac12f22a5",
       "runtimeBytes": 4273,
       "size": [
@@ -328,7 +328,7 @@
       "masterSHA256": "c2d46db69c8b48b7846444c116c8cd6930d2ca5f7b3c1d8f817e0aeaa4bbec6d",
       "promptPath": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr220/handstand-hold.prompt.txt",
       "promptSHA256": "3fa198415a3f9e49d6d799877c3f404fbdeaddf4c24daa4dcee209f5daa67f2c",
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseHandstandHold.imageset/ExerciseHandstandHold.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseHandstandHold.imageset/ExerciseHandstandHold.png",
       "runtimeSHA256": "9595a6df3c68a8dfd099405c6e9bc0bae85e8d1b7f4f7a09bf6fe8052ccbea08",
       "runtimeBytes": 2509,
       "size": [
@@ -350,7 +350,7 @@
       "masterSHA256": "12f23c0b1d1672f62af6397194e4185fe67d1e5bceea3c66b0ede1fda6084499",
       "promptPath": "design/reviews/2026-10-15-held-lift-technical-review/corrections/dumbbell-snatch-mask-v1.prompt.txt",
       "promptSHA256": "541e886659b1bb410c0f4fd8f21f71f1bee838eee121dab1334d54d7636aa8b6",
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseDumbbellSnatch.imageset/ExerciseDumbbellSnatch.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseDumbbellSnatch.imageset/ExerciseDumbbellSnatch.png",
       "runtimeSHA256": "a4f4ab85a6c33d67a9e48340d0cd04909b0c1fd1b3ff7d9d6a5c637b5b4deaaa",
       "runtimeBytes": 3906,
       "size": [

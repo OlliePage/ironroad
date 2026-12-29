@@ -57,7 +57,7 @@ class StoragePreflightTests(unittest.TestCase):
 
     def test_each_mac_uses_the_drive_its_releases_use(self):
         # Copied: this file also runs alone, in the few files a publication checks out.
-        with patch.object(sys, "path", [str(Path(__file__).resolve().parents[3] / "scripts"), *sys.path]):
+        with patch.object(sys, "path", [str(Path(__file__).resolve().parents[3] / "tools" / "scripts"), *sys.path]):
             import approved_ssd
         self.assertEqual(storage.APPROVED_VOLUMES, approved_ssd.APPROVED_VOLUMES)
         self.addCleanup(importlib.reload, storage)

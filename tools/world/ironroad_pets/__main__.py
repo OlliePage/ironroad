@@ -1,9 +1,9 @@
 """Builds the pets that walk the 3D road, and the sheet a person judges them by.
 
-    python -m ironroad_pets build [name ...]     into assets/pets, one .glb each
+    python -m ironroad_pets build [name ...]     into design/assets/pets, one .glb each
     python -m ironroad_pets sheet --out FILE.png name
 
-A pet is in the app when `PetModels.swift` names it and `project.yml` carries
+A pet is in the app when `PetModels.swift` names it and `app/project.yml` carries
 its file. Needs numpy (`tools/world/requirements.txt`); nothing is downloaded.
 """
 from __future__ import annotations
@@ -14,7 +14,7 @@ from pathlib import Path
 from . import deer, fox, glb, look, make, tortoise
 
 PETS = {page.NAME: page for page in (fox, deer, tortoise)}
-ASSETS = Path(__file__).resolve().parents[3] / "assets" / "pets"
+ASSETS = Path(__file__).resolve().parents[3] / "design" / "assets" / "pets"
 
 
 def main() -> None:

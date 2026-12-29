@@ -1,6 +1,6 @@
 prompt: A game icon of a person performing a barbell bench press, seen from the side: lying on a flat bench, feet on the floor, arms extended pressing a loaded barbell above the chest. Match the attached skill icons in style: chunky retro pixel art with visible square pixels, warm tan skin, a dark brown 1-2 pixel outline, three or four tones of shading, and the working muscles (chest, front shoulders and triceps) highlighted in saturated red. Dark grey shorts, iron-grey barbell and plates, simple dark bench. Centred, filling most of a square canvas, flat dark background, no text, no border.
-image 1: Apps/Shared/SkillIcons.xcassets/SkillChest.imageset/SkillChest.png
-image 2: Apps/Shared/SkillIcons.xcassets/SkillBiceps.imageset/SkillBiceps.png
+image 1: app/sources/Shared/SkillIcons.xcassets/SkillChest.imageset/SkillChest.png
+image 2: app/sources/Shared/SkillIcons.xcassets/SkillBiceps.imageset/SkillBiceps.png
 tool: Codex CLI 0.154.0 built-in image_gen (signed in with ChatGPT), 2026-09-22
 processing: tools/art/clean_exercise_picture.py from design/concepts/records/exercises/bench-press-barbell.png (black removed, cropped, 64 x 64, hard alpha)
 purpose: in-app icon; first exercise picture; the approved style reference for every later one (ch-exercise-pictures).

@@ -20,9 +20,9 @@ turns it on. It gives way to the player's own music, and follows the silent swit
 
 **Where.**
 
-- `Sources/IronroadCore/World/WorldMusicMix.swift`: the mix, from a region's `music` or from levels.
-- `Apps/Shared/Orchestration/WorldMusic/`: the notes and sounds, the slow changes, and the rules for playing.
-- `Apps/iOS/WorldMusic/WorldMusicSpeaker.swift`: `WorldMusic`, the one view the world puts in itself.
+- `game/sources/IronroadCore/World/WorldMusicMix.swift`: the mix, from a region's `music` or from levels.
+- `app/sources/Shared/Orchestration/WorldMusic/`: the notes and sounds, the slow changes, and the rules for playing.
+- `app/sources/iOS/WorldMusic/WorldMusicSpeaker.swift`: `WorldMusic`, the one view the world puts in itself.
 
 **In the 3D view.** `VistaView` holds its own `WorldMusic`, with the region's mix. The first region was laid by hand and
 has none, so there it reads the player's levels. The old map keeps the one in `PhoneRootScreen`.

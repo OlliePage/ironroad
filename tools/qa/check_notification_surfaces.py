@@ -77,7 +77,7 @@ def main():
 
 
 def exercise(args, root, derived, log, bundle, receipt, simulator):
-    fixtures = [root / 'Apps/Fixtures/Notifications' / name for name in
+    fixtures = [root / 'app/sources/Fixtures/Notifications' / name for name in
                 ('chest-level-30.apns', 'triceps-level-2.apns')]
     fixture_bytes = [fixture.read_bytes() for fixture in fixtures]
     payloads = [json.loads(data) for data in fixture_bytes]
@@ -127,7 +127,7 @@ def exercise(args, root, derived, log, bundle, receipt, simulator):
                        for index, payload in enumerate(payloads)})
         environment.update({'TEST_RUNNER_IRONROAD_NOTIFICATION_ACCEPTANCE_' + key: value
                             for key, value in values.items()})
-        command = ['xcodebuild', '-project', 'Ironroad.xcodeproj', '-scheme', 'Ironroad',
+        command = ['xcodebuild', '-project', 'app/Ironroad.xcodeproj', '-scheme', 'Ironroad',
             '-configuration', 'Debug', '-destination', 'id=' + simulator,
             '-derivedDataPath', str(derived), '-parallel-testing-enabled', 'NO', '-jobs', '2',
             '-resultBundlePath', str(bundle), '-only-testing:' + CASE, 'test-without-building']

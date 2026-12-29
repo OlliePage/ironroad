@@ -1,0 +1,46 @@
+{
+ "board": "7bea2d65f0feccb7b1321fa2fa62c8898c5e260491d55e51be408b52c7e6557b",
+ "source": "6967fddf243c64b5420690969b0924a3660e9f857656b9576d3242d5a02e7fa2",
+ "photo": "b0340d7e8f245350faa181442ef7ace14f546000cb97578ebcdf24f56456db7c",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "scrolled": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The list opens part way down, with the ticked row whole and in view above START. The box and the search stay where they are, and the rows go behind them."
+  },
+  "reason": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The ticked row says \"Longest since you did it\" in gold with a small clock before it, where a planned one has its calendar."
+  },
+  "long-name": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "\"Reintro – Full Body A (4 to 6 weeks)\" is whole, on two lines, in the letters of the other names."
+  },
+  "facts": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "A routine whose XP is all known has \"6 exercises\" in muted letters and nothing in orange."
+  },
+  "no-folder": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Routines in no folder stand last, under a line of their own, \"No folder\", with \"2 routines · 1 ticked\"."
+  },
+  "tally": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The box says \"≈ 42,646 XP\", and THIS WEEK \"≈ 42,646\" with the coin and \"+10\"."
+  },
+  "longest": {
+   "verdict": "match",
+   "note": "Held by \"TRAIN ticks today\" (ChooserModelTests.swift), \"Ready-made routines are for a player with none\" (OwnRoutineLibraryTests.swift), \"Ready-made routines are in planning too\" (OwnRoutineLibraryTests.swift).",
+   "asked": "With nothing planned, the routine done longest ago is ticked. A player with no routines of their own sees Push, Pull and Legs here and in planning."
+  }
+ }
+}

@@ -9,7 +9,7 @@
 the river on the machine's own distance, with the same race on the Watch beside the iPhone. With no machine they still row, and type
 the distance at the end.
 
-**Architecture:** the bytes, the running total and the rules of the link are pure code in `Sources/IronroadCore/Train/Machines/`,
+**Architecture:** the bytes, the running total and the rules of the link are pure code in `game/sources/IronroadCore/Train/Machines/`,
 proved on bytes recorded from a real monitor. `BluetoothMachineLink` only carries out commands and passes bytes on.
 `MachineSession` joins the two as one more `RaceDistanceSource`, so the live run, race and finish of slices 6 and 7 stay as they
 are.
@@ -46,7 +46,7 @@ machine sends a stroke rate or a live distance. **14b is released by itself:** a
   machine on an iPad it shows heart rate and time. A Watch joined to a machine by itself is version 2.
 - A machine's heart rate shows on iPhone and iPad, and only when no Watch, strap or earphones give one. It is not saved and never
   counts for XP. Name it
-  `beatsPerMinute`: `HeartRateQueryScanTests` fails a new file under `Apps/` that contains `.heartRate`.
+  `beatsPerMinute`: `HeartRateQueryScanTests` fails a new file under `app/sources/` that contains `.heartRate`.
 - `DisplayCopyPolicy` bans "rower", "erg", "rowing machine", "workout", "session" and "set" at its strict tier. The list's words
   go in `MachineCopy`, the moving screens' in slice 6's `RunCopy`. No new Swift package.
 - Save plays the pour of slice 2, one skill at a time with a banner for each that rose (the programme's ruling), not the four bars
@@ -96,21 +96,21 @@ in `boards/`.
 
 ## Files
 
-New in `Sources/IronroadCore/Train/Machines/`, each with a suite in `Tests/IronroadCoreTests/`: `MachineReading`, `PM5Parser`,
+New in `game/sources/IronroadCore/Train/Machines/`, each with a suite in `game/tests/IronroadCoreTests/`: `MachineReading`, `PM5Parser`,
 `FitnessMachineParser`, `MachineOdometer`, `MachineLinkRules`, `NearbyMachines`, `MachineRawLog`, `MachineCopy`. New in
-`Apps/iOS/Train/Machines/`: `MachineLink`, `BluetoothMachineLink`, `ScriptedMachineLink`,
-`KnownMachines`, `MachineRawLogFile`, `MachineSession`, `MachineListPanel`. Tests: `AppsTests/iOS/MachineSessionTests`,
-`MachineListPanelTests`, `Tests/iOSUITests/TrainRowTests` (all `.swift`), `Tests/Fixtures/machines/pm5-piece-250m.jsonl` and
+`app/sources/iOS/Train/Machines/`: `MachineLink`, `BluetoothMachineLink`, `ScriptedMachineLink`,
+`KnownMachines`, `MachineRawLogFile`, `MachineSession`, `MachineListPanel`. Tests: `app/tests/iOS/MachineSessionTests`,
+`MachineListPanelTests`, `app/tests/iOSUITests/TrainRowTests` (all `.swift`), `game/tests/Fixtures/machines/pm5-piece-250m.jsonl` and
 `LICENSE-VirtualPM5.txt`. Changed: slice 6 and 7's `JourneyKit`, `JourneyFrame`, `JourneyScene`, `RunStrip`, `GhostChoices`,
 `TrainGhostPicker`,
 `RunBody`, `RunSplits`, `LiveRun`, `RaceDistanceSource`, `AppleWorkoutRecorder`, the `TrainRun…` pages, `PadTrainRun`,
 `PadTrainRoad`, `RunCopy`, `ActivityTrackRoutes`, `SQLiteActivityTrackStore`; slice 13's
-`Apps/watchOS/Train/WatchRunRoadPage.swift` and its numbers page, slice 12's `WatchBesideScreen.swift`, `WatchArt.xcassets` (the rower and
+`app/sources/watchOS/Train/WatchRunRoadPage.swift` and its numbers page, slice 12's `WatchBesideScreen.swift`, `WatchArt.xcassets` (the rower and
 the river) and `WatchBesideScreenTests`; the iPhone's caller of `BesideLink.send`; `DisplayCopyRegistry.swift`; for the switch
 `fly.toml`, `QAServerConfiguration.swift`
 and `tools/qa/practice_world.py`;
-`Apps/Shared/HealthWorkoutMapping.swift` if Task 1 says so; `project.yml` and the generated project;
-`scripts/prepare_testflight.py` and its test; the privacy policy and audit in `docs/product/`; `releases.json`.
+`app/sources/Shared/HealthWorkoutMapping.swift` if Task 1 says so; `project.yml` and the generated project;
+`tools/scripts/prepare_testflight.py` and its test; the privacy policy and audit in `docs/product/`; `releases.json`.
 
 ## Tasks
 
@@ -123,7 +123,7 @@ and `tools/qa/practice_world.py`;
   figures? Is slice 11b in? Its run panel left rows' units to this slice (Task 9).
 - [ ] On a simulator with Health allowed, is `HKWorkout.totalDistance` filled for a row saved with `distanceRowing` samples? If
   not, Task 7 mends `HealthWorkoutMapping`, or a copy sent first by another device is paid by time until ours arrives.
-- [ ] The gym is David Lloyd in Bristol. Read `docs/research/2026-12-27-david-lloyd-bristol-machines.md`, which the programme
+- [ ] Read `docs/research/2026-12-27-gym-machines.md`, which the programme
   names: which rowing machine is there, and with which monitor?
 - [ ] Claim `in-train-machine-bytes`, open the draft pull request, draw the pictures. Tasks 2 to 5 do not wait for them.
 - [ ] Before 14b: slice 13 is on master. Read `JourneyScene`, `JourneyFrame` and `WatchRunRoadPage` again as it left them.
@@ -136,7 +136,7 @@ written, and their boxes stay open until their tests have run:
 - The overlap question (`ActivityMatching.sameSourceDouble`) treats rowing like running. `machines` is a part in `TrainPart`, and off by default.
 - The race clock never stops for a pause, and a track goes by it (`raceSeconds`). Where Task 9 says "active seconds" for the points of a
   back-dated row, read race seconds.
-- The gym: Concept2 rowers at Long Ashton and Westbury, likely at Emersons Green; WaterRowers too, which will be typed.
+- The gym: Concept2 rowers, and WaterRowers too, which will be typed.
 - Concept2's document (revision 0.34) agrees with every layout below. It lays `0032` and `0033` out differently inside the shared message
   `0080`, which is never listened to. The Bluetooth SIG lists resistance as one byte today and version 1.0 of the service had two.
 - Give the odometer every reading, not only the merged ones: a machine that shares no distance never makes a merged one.
@@ -201,7 +201,7 @@ rate (1, 0 is none); 10 effort (1); 11 seconds (2); 12 seconds left (2). Speed i
 fields; slice 15 adds two.
 `MachineMerger` gives a reading each time a part with metres arrives, adding other parts' fields if under 3 s old. **Absent is
 never zero.**
-- [ ] Copy the recording from `Tests/VirtualPM5Tests/Fixtures/pm5-piece-250m.jsonl` in
+- [ ] Copy the recording from `game/tests/VirtualPM5Tests/Fixtures/pm5-piece-250m.jsonl` in
   github.com/john-occasionally-blogs/VirtualPM5, with its licence. SHA-256
   `8b0ab4f2fe77d8e552bdff71c2ba2e594141bba20ceca64e8f562487cbb5034c`. The first line is a note; 457 packets follow.
 - [ ] Failing `PM5ParserTests`: `50 46 00 0E 1C 00 05 00 0C 00 01 00 00 00 50 46 00 00 7C` (`0031`) is 180.00 s, 718.2 m,
@@ -290,7 +290,7 @@ unknown, cut the packet at resistance.
   sharing 95 per cent of their time under different IDs ask before the second pays; the same ID answers `duplicate`. The older
   Hevy and Health rows must fail first, because slice 7 reads only running and walking there. The others may pass at once: they
   hold slice 6's rules to rowing. Prove each by breaking its rule by hand.
-- [ ] Implement, `./scripts/test.sh`, commit. Review and merge 14a, release the server. Slice 13 changes `ActivityTrackRoutes.swift`
+- [ ] Implement, `./tools/scripts/test.sh`, commit. Review and merge 14a, release the server. Slice 13 changes `ActivityTrackRoutes.swift`
   too (who may use the track route): whichever comes second joins master and runs both slices' route tests again.
 
 ### Task 6: The river
@@ -357,15 +357,15 @@ near you". "On a Concept2: press Menu, then Connect. Close ErgData first." "Noth
 and stand next to it." "That machine did not answer. Close any other app joined to it, and try again." "Bluetooth is off. Turn it
 on in Control Centre." "Ironroad may not use Bluetooth." with OPEN SETTINGS. "That machine is for something else." "Used before".
 "Carry on without a machine" is on every state.
-- [ ] Failing `test_missing_bluetooth_purpose_or_mode_fails` in `scripts/tests/test_prepare_testflight.py`, beside slice 12's; the
+- [ ] Failing `test_missing_bluetooth_purpose_or_mode_fails` in `tools/scripts/tests/test_prepare_testflight.py`, beside slice 12's; the
   `package()`
-  helper gains the new mode and words. `python3 -m unittest discover -s scripts/tests -p test_prepare_testflight.py` fails. Add the
+  helper gains the new mode and words. `python3 -m unittest discover -s tools/scripts/tests -p test_prepare_testflight.py` fails. Add the
   check to `audit`.
-  It passes. Make a new baseline for `scripts/verify-push-build-metadata.py`, which refuses any new Info.plist key.
+  It passes. Make a new baseline for `tools/scripts/verify-push-build-metadata.py`, which refuses any new Info.plist key.
 - [ ] Failing `MachineListPanelTests`: `nothingFoundStillLetsYouRow` after 10 s; `eachBlockHasItsWords`; `aSkiMachineIsRefused`
   and let go; `knownMachinesAreRemembered`, ten at most, on this device. `PKG DisplayCopyRegistryTests` with `trainMachines` in
   its required list.
-- [ ] Implement. `scripts/regenerate-project.sh`, then `--check`. The Watch app gains no Bluetooth. Photograph each state on both
+- [ ] Implement. `tools/scripts/regenerate-project.sh`, then `--check`. The Watch app gains no Bluetooth. Photograph each state on both
   devices. Put one signed archive of the branch through the release audit now, not on release day. Commit.
 
 ### Task 9: The race on the machine's distance

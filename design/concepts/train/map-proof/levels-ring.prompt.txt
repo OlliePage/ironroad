@@ -3,5 +3,5 @@ tool: composed in code from existing app art; no image model
 date: 2026-12-28
 subject: sh-train-map-proof levels-ring
 status: proposed
-reference: Apps/iOS/WorldMapAssets.xcassets/WorldMapParchment.imageset/WorldMapParchment.png
+reference: app/sources/iOS/WorldMapAssets.xcassets/WorldMapParchment.imageset/WorldMapParchment.png
 prompt: No prompt: drawn by docs/handover/2026-12-28-train/tools/draw_map_levels.py from run_map_layout.py and run_map_proof.py. One finished run with 0, 1, 5, 15 and 25 made-up levels: one red mountain for each skill, taller the more levels it gained, named with the range.

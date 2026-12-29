@@ -91,6 +91,11 @@ The **economy rule** is withdrawn. The app may shape training. The world may sta
 
 ## 7. Everyone starts at level 1, with a prologue and one backfilled session
 
+> **Changed on 29 December 2026 (Ollie): "Level 1, nothing".** Only training from the day a player joins counts, from
+> Apple Health or Hevy, so the one backfilled session below is gone. The first friend to join was at Endurance 11 within
+> minutes and already fading. What they had been paid stays, and nobody's skills begin to fade sooner than a week after
+> they join. Older lifts in Hevy still count towards records. The rule is `trainingCountsFrom` in `SQLiteAccountStore.swift`.
+
 **Decided.** No full history import. The most recent Hevy workout is backfilled if within the last fourteen days, and a scripted prologue teaches the game on the day of install.
 
 **Why the dead zone had to be filled.** Without backfill the app is empty on install until the next real session, which for a three-a-week trainee averages two and a half days — exactly where new-app churn is highest, and the design has removed every conventional way of filling it.
@@ -204,6 +209,8 @@ At endurance 40 that is 70 per cent against a tier-one bandit and 20 per cent ag
 **Why.** At the old rate an hour's gentle walk paid endurance 3,600 while a heavy leg session paid each of five muscles 1,840. More importantly, a distance runner's calves, quads and hamstrings earned nothing at all, in a product whose home screen is fifteen muscle tiles.
 
 **Amended (v6, stage 5, applied 28 September 2026).** The map applies to the activity whatever its source, Hevy or Health; running's 33 per cent to the other cardio skill follows the new Conditioning/Endurance split by activity and length (see decision 39's amendment). See `docs/product/2026-09-22-activity-scoring-amendment.md`.
+
+**Amended (version 10, 29 December 2026).** A new row shares the same muscle XP by weight: quads 30 per cent, back 25, glutes 20, hamstrings 10, and biceps, core and calves 5 each. See `docs/research/2026-12-29-rowing-muscles.md`.
 
 **Note against §5.1.** The claim of no hand-maintained mapping needs qualifying: lifting attribution stays automatic from Hevy's data; the cardio modality map is authored, though at perhaps ten modalities it is small enough to maintain.
 

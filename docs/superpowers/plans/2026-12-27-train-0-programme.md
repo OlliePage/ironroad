@@ -127,7 +127,7 @@ come through that panel.
 
 Pairs that may run together, and how far. 3 with 6's server and Core work (Tasks 3 to 5, 7, 8 and 13): 6's changes to the draft, the store
 and the host wait until 3b has merged. 4 with 7. 9's server beside 8: 8's first pull request (the route and the sender) merges before 9
-starts on the store or the router, and after that 8 stays in `Apps/watchOS`. 10 with 11b. 13 with 14a only: 14b and 14c start once 13 has
+starts on the store or the router, and after that 8 stays in `app/sources/watchOS`. 10 with 11b. 13 with 14a only: 14b and 14c start once 13 has
 merged. 11a runs alone but for 4's record rules in Core. 16 with nothing. 2 runs alone, because it rewrites how a result opens.
 4 and 5 never overlap: both change the set row and what an exercise's figures carry.
 
@@ -152,7 +152,7 @@ Ollie wrote these on [the page of questions](https://claude.ai/artifact/PU6LN9o7
 | Rest ends and the phone is locked | "A - preferably via the live activity that will be on" | An ordinary alert in 1c, cancelled if they are already back. From 11a the Lock Screen panel gives the alert whenever the app is able to, and the ordinary one only when it is not. Never both |
 | Save workouts to Apple Health, and keep a run's distance every ten seconds on Ironroad's server | "A": yes to both. No location or heart rate goes to the server. This widens decision 16 | 6 |
 | What gives way to TRAIN on the Watch | "I never said there should be a constraint on just 9, so just add one more hexagon to the list, right? Put TRAIN in the centre." Nothing gives way: ten cells | 8 |
-| Which gym | "David Lloyd's in Bristol, and you can do some research online to see what machines they use" | [What was found](../../research/2026-12-27-david-lloyd-bristol-machines.md); 14, 15 |
+| Which gym | Ollie's own, a large club | [What was found](../../research/2026-12-27-gym-machines.md); 14, 15 |
 | Should a stretch pay a skill of its own | "A": yes, Flexibility, as its own later slice with the guided list. The Stretch tile stays off TRAIN until then | `sh-train-stretches`: [plan](2026-12-28-train-stretches.md) |
 | An Admin key for the M5 Mac mini | "yes", and made the same day | Done. That Mac now signs a store build; its first upload is still to come. It is no longer part of slice 0 |
 
@@ -176,7 +176,7 @@ Ollie wrote these on [the page of four questions](https://claude.ai/artifact/RNX
 
 | Question | Decision, and why |
 |---|---|
-| Version number | 0.2.0 in the release that first shows TRAIN (release 2); 1.0 when slice 17 is done |
+| Version number | The release's own, since 29 December 2026: "One version number" in `AGENTS.md`. There is no 1.0; "1.0" in these plans means Train finished |
 | How a lift reaches scoring | Stored as an Ironroad workout and scored by the path Hevy lifts use. Never written to Hevy |
 | How a run reaches scoring | Saved to Apple Health, then sent through today's `POST /activities/health` with that workout's own ID, so the copy any device finds later answers `duplicate`. Never through the lifting path; no third source. If Health is refused it is sent under an ID the app makes |
 | The same lift in two places | Lifts that share half the shorter one's time are one workout, whichever app or device recorded them. The second Save is asked "KEEP ONE" or "Keep both". Hevy's later copy of a lift logged here is kept but not paid. It is a copy only when what was logged here in that time holds at least half as many sets, so a set tried in Ironroad never costs a whole workout logged in Hevy (the lead's decision, 27 December 2026) |
@@ -275,10 +275,10 @@ Not slice 1: the distance track and its table, the route, and the race-distance 
 
 ## What every slice shares
 
-**Folders.** Payloads and rules with no screen in `Sources/IronroadCore/Train/`, tested by the package tests. The live workout, its
-store and files in `Apps/Shared/Train/`, because the Watch cannot see `Apps/iOS`. The client is a file there that extends
+**Folders.** Payloads and rules with no screen in `game/sources/IronroadCore/Train/`, tested by the package tests. The live workout, its
+store and files in `app/sources/Shared/Train/`, because the Watch cannot see `app/sources/iOS`. The client is a file there that extends
 `SkillsAPIClient`; it is not in the Watch complication, which compiles `SkillsAPIClient.swift` but not that folder. Screens in
-`Apps/iOS/Train/`, the iPad's arrangement in `Apps/iOS/Pad/PadTrain*.swift`, the Watch's in `Apps/watchOS/Train/`.
+`app/sources/iOS/Train/`, the iPad's arrangement in `app/sources/iOS/Pad/PadTrain*.swift`, the Watch's in `app/sources/watchOS/Train/`.
 
 **One live workout, outside the page state,** so that an account change, a turned iPad or a lost tab cannot drop it. It loads,
 changes and saves with no screen, because the Lock Screen button and the Watch need that. Every set, and a run's track every ten

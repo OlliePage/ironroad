@@ -67,7 +67,7 @@ tools/character/
         demo_garments.py                   the three demonstration sources + specs
         cli.py, __main__.py                build / validate / verify / preview
     tests/                                 the conformance suite (pytest)
-assets/character/
+design/assets/character/
     specs/{body,clips,garments,props}/     what to build (committed)
     body/                                  base_body.glb, clips.glb + manifests (committed)
     garments/<id>/, props/<id>/            <id>.source.glb, <id>.glb, <id>.manifest.json (committed)
@@ -80,22 +80,22 @@ Body, then clips, then garments and props (garments/props read the built
 body and clip set):
 
 ```
-PYTHONPATH=tools/character python -m ironroad_character build assets/character/specs/body/base_body.spec.json
-PYTHONPATH=tools/character python -m ironroad_character build assets/character/specs/clips/clips.spec.json
-PYTHONPATH=tools/character python -m ironroad_character build assets/character/specs/garments/tunic_linen.spec.json
-PYTHONPATH=tools/character python -m ironroad_character build assets/character/specs/garments/cuirass_iron.spec.json
-PYTHONPATH=tools/character python -m ironroad_character build assets/character/specs/garments/brigandine_leather.spec.json
-PYTHONPATH=tools/character python -m ironroad_character build assets/character/specs/props/spear_ash.spec.json
-PYTHONPATH=tools/character python -m ironroad_character build assets/character/specs/props/pack_worn.spec.json
-PYTHONPATH=tools/character python -m ironroad_character build assets/character/specs/props/pack_ground.spec.json
-PYTHONPATH=tools/character python -m ironroad_character build assets/character/specs/props/fire.spec.json
-PYTHONPATH=tools/character python -m ironroad_character build assets/character/specs/props/bedroll.spec.json
+PYTHONPATH=tools/character python -m ironroad_character build design/assets/character/specs/body/base_body.spec.json
+PYTHONPATH=tools/character python -m ironroad_character build design/assets/character/specs/clips/clips.spec.json
+PYTHONPATH=tools/character python -m ironroad_character build design/assets/character/specs/garments/tunic_linen.spec.json
+PYTHONPATH=tools/character python -m ironroad_character build design/assets/character/specs/garments/cuirass_iron.spec.json
+PYTHONPATH=tools/character python -m ironroad_character build design/assets/character/specs/garments/brigandine_leather.spec.json
+PYTHONPATH=tools/character python -m ironroad_character build design/assets/character/specs/props/spear_ash.spec.json
+PYTHONPATH=tools/character python -m ironroad_character build design/assets/character/specs/props/pack_worn.spec.json
+PYTHONPATH=tools/character python -m ironroad_character build design/assets/character/specs/props/pack_ground.spec.json
+PYTHONPATH=tools/character python -m ironroad_character build design/assets/character/specs/props/fire.spec.json
+PYTHONPATH=tools/character python -m ironroad_character build design/assets/character/specs/props/bedroll.spec.json
 ```
 
 `build` always ends by running `validate` on what it built and refuses to
 write the `.glb`/manifest if any row fails (§11.3: "an asset that fails
 validation is never committed"). A garment or prop build re-reads
-`assets/character/body/base_body.glb` and `clips.glb`, so re-run body/clips
+`design/assets/character/body/base_body.glb` and `clips.glb`, so re-run body/clips
 first whenever either changes -- and then rebuild every garment and prop,
 since their manifests record both hashes as inputs (§11.5) and their own
 `T-ANM-07` self-intersection check runs against whatever clip set is
@@ -111,8 +111,8 @@ by construction). Regenerate them with:
 ```
 PYTHONPATH=tools/character python -c "
 from ironroad_character import gltf, demo_garments
-body_doc = gltf.read_glb('assets/character/body/base_body.glb')
-demo_garments.write_all(body_doc, 'assets/character')
+body_doc = gltf.read_glb('design/assets/character/body/base_body.glb')
+demo_garments.write_all(body_doc, 'design/assets/character')
 "
 ```
 
@@ -169,9 +169,9 @@ for any real artist body after it:
 ## Validate, verify, preview
 
 ```
-PYTHONPATH=tools/character python -m ironroad_character validate assets/character/garments/cuirass_iron/cuirass_iron.glb
+PYTHONPATH=tools/character python -m ironroad_character validate design/assets/character/garments/cuirass_iron/cuirass_iron.glb
 PYTHONPATH=tools/character python -m ironroad_character verify
-PYTHONPATH=tools/character python -m ironroad_character preview assets/character/body/base_body.glb
+PYTHONPATH=tools/character python -m ironroad_character preview design/assets/character/body/base_body.glb
 ```
 
 `validate <asset.glb>` infers the asset's kind from its path (§11.1's fixed
@@ -179,7 +179,7 @@ layout) and, where the sibling spec/source/body/clips files it needs also
 exist on disk, runs every applicable §12 row against the file as written --
 not against an in-memory object -- printing each finding's id, measured
 value and threshold. `verify` recomputes every hash and fingerprint of every
-manifest under `assets/character` (T-MAN-01) and checks the installed
+manifest under `design/assets/character` (T-MAN-01) and checks the installed
 toolchain against the pin and every manifest (T-MAN-02). `preview` (also run
 automatically by `build`) writes an 8-yaw contact-sheet PNG next to the
 asset for visual inspection; previews are Lambert-shaded from vertex normals
@@ -195,7 +195,7 @@ cd <repo root>
 
 `tests/test_conformance.py` is the §12 conformance suite: one
 `test_T_<CAT>_<nn>` per contract row, run against whatever is committed
-under `assets/character` (rows whose asset is missing skip with a reason).
+under `design/assets/character` (rows whose asset is missing skip with a reason).
 `tests/test_validate_smoke.py` is the pipeline's own re-validation of the
 committed files; the other `tests/test_*.py` files are the module tests the
 builders were tuned against (the conformance suite reuses their measurement

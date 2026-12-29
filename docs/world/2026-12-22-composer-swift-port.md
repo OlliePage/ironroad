@@ -8,7 +8,7 @@
 The generator lays out a region's roads. The composer decides what stands
 beside them, and what a traveller sees from any place on them: the road ahead,
 the props, the landmark, the stage at the next stop, the ground and the sky.
-`Sources/IronroadCore/World/` now does both, with the same result as the Python
+`game/sources/IronroadCore/World/` now does both, with the same result as the Python
 reference in `tools/world` to the byte (W-DET-02).
 
 ```swift
@@ -32,11 +32,11 @@ In a release build on the Linux test machine, placing a region takes about
 
 ## How it is proven
 
-`Tests/IronroadCoreTests/WorldComposerParityTests.swift` checks:
+`game/tests/IronroadCoreTests/WorldComposerParityTests.swift` checks:
 
 - the six golden scenes, in committed form, and against the hash in the
   reference's manifests;
-- `assets/world/parity/1.0.0/composer-sweep.json`, exported by
+- `design/assets/world/parity/1.0.0/composer-sweep.json`, exported by
   `tools/world/composer_sweep.py`: 67 regions, every one of their 102,084
   props, and 815 scenes that between them meet every weather and light, both
   gate states, and every fork, rejoin, shortcut and change of biome;

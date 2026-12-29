@@ -29,7 +29,7 @@ held for any of the reasons below.
         never touched inside one. Refuses any directory a running process
         has open; removes the worktree with `git worktree remove` when it
         has no uncommitted, untracked *or ignored-but-not-regenerable* files
-        (a stray `.env`, `qa/data/`, `Secrets/`, a nested worktree, ...) and
+        (a stray `.env`, `tools/qa/data/`, `Secrets/`, a nested worktree, ...) and
         is merged into origin/master; appends a teardown evidence line.
     python3 tools/roadmap/claim.py <node-id> --release merged|live
         refused while build output or the node's worktree remain; the message
@@ -114,7 +114,7 @@ BUILD_OUTPUT_NAMES = frozenset(
 # Inside a *worktree* only these two are ever touched by --teardown, and only
 # when git itself confirms they are ignored there: a worktree is real tracked
 # source, and `build` or `cache` could legitimately be a checked-in directory.
-WORKTREE_TEARDOWN_NAMES = frozenset({".build", "DerivedData"})
+WORKTREE_TEARDOWN_NAMES = frozenset({".build", "DerivedData", "game/.build"})
 
 # Ignored files that claim.py makes again from the graph. They never hold a
 # worktree back. Exact paths, so nothing else beside them is ever covered.
@@ -445,7 +445,7 @@ def evidence_line(result: dict, today: str) -> str:
 
 def _disallowed_ignored_entries(worktree_dir: Path) -> list[str] | None:
     """Ignored paths under worktree_dir that are not known regenerable build
-    output — a stray .env, qa/data/, Secrets/, *.p8, a private settings
+    output — a stray .env, tools/qa/data/, Secrets/, *.p8, a private settings
     file. `git worktree remove` deletes gitignored files along with
     everything else, and `git status --porcelain` (without --ignored) never
     lists them, so without this check a worktree holding real credentials

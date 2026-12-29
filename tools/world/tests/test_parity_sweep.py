@@ -1,7 +1,7 @@
 """The committed generator parity sweep is what the reference produces today.
 
-The Swift port (`Sources/IronroadCore/World/`) is tested against
-`assets/world/parity/<version>/generator-sweep.json`; if the reference changed
+The Swift port (`game/sources/IronroadCore/World/`) is tested against
+`design/assets/world/parity/<version>/generator-sweep.json`; if the reference changed
 without the sweep being regenerated, the Swift test would be checking the
 port against a reference that no longer exists. This fails first.
 """

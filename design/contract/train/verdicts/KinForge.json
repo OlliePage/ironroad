@@ -1,0 +1,51 @@
+{
+ "board": "95193c17798c438aaab866db9e65a6566492ac35e77f9d176867a79a12d6ef81",
+ "source": "d3b6c03575d8df4861f6d1f76d1b929de95349a58cefd2ae779aa8d0544c8101",
+ "photo": "0c74bf7e0507f4364db0529cbef0e85ab126d45c58881b23e38775e03136de7c",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "rest-as-saved": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. The country and the route on the map are not the drawing's own; demo data.",
+   "asked": "The picture, the name, the four figures, the total, the levels and the gains stand as on RunSavedRun."
+  },
+  "card": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "Under the skills is one dark card with a thin bronze edge, the full width of the button and 62 high: the Kinetic coin at the left, 42 wide, then 'Next Kinetic' in gold at 24, a thin bar and '1,500 / 4,000 XP' in cream at 16."
+  },
+  "bar": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "The bar is gold and about three eighths full: 1,500 of 4,000. It shows what was carried over, and nothing of this run yet."
+  },
+  "coin-cold": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "The coin is the game's own drawn one, grey and half as bright, because it is still to be made."
+  },
+  "no-chest-yet": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "There is no chest anywhere yet: it comes after the forge."
+  },
+  "button": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "The one button is 'FORGE YOUR EFFORT', where OPEN THE CHEST stands later."
+  },
+  "forge-plays": {
+   "verdict": "match",
+   "note": "Read in the code at app/sources/iOS/Train/TrainRunFinish.swift:705, app/sources/Shared/Orchestration/RunPresentation.swift:590, game/sources/IronroadCore/ForgeBlows.swift:34; not seen moving.",
+   "asked": "Pressing it opens the forge Ollie approved ('a blow for every muscle'), full screen. It begins at the first blow and does not count the XP again. Film it: Conditioning, Calves, Quads, Hamstrings, and Endurance, the largest, last."
+  },
+  "back-to-finish": {
+   "verdict": "match",
+   "note": "Read in the code at app/sources/iOS/Train/TrainRunFinish.swift:727, app/sources/iOS/Train/TrainRunFinish.swift:211, app/sources/iOS/PhoneKineticsForgeView.swift:34; not seen moving.",
+   "asked": "'View rewards' at its end, and Skip at any time, both come back to this page as KinForged has it. It plays once: the same run opened in the Log is not forged again."
+  }
+ }
+}

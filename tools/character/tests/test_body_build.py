@@ -33,7 +33,7 @@ _RESOLUTION = 0.018  # matches the production default (BodyParams.resolution): Q
 # (still comfortably under a minute).
 
 _PREVIEW_PATH = (
-    Path(__file__).resolve().parents[3] / "assets" / "character" / "previews" / "dev_body.png"
+    Path(__file__).resolve().parents[3] / "design" / "assets" / "character" / "previews" / "dev_body.png"
 )
 
 
@@ -918,11 +918,11 @@ def test_sculpted_round_trip_of_the_procedural_body(sculpted_round_trip):
 def test_sculpted_round_trip_passes_validate_body(sculpted_round_trip):
     """§11.3: "an asset that fails validation is never committed" -- the same
     `validate.validate_body` call `cli.cmd_build` makes for a body spec,
-    with the committed clips (a read, not an edit, of `assets/character/
+    with the committed clips (a read, not an edit, of `design/assets/character/
     body/clips.glb`) so T-ENV-02 is exercised rather than reported "not
     checked"."""
     _body_doc, _source_doc, sculpted_doc, _elapsed_s = sculpted_round_trip
-    clips_path = Path(__file__).resolve().parents[3] / "assets" / "character" / "body" / "clips.glb"
+    clips_path = Path(__file__).resolve().parents[3] / "design" / "assets" / "character" / "body" / "clips.glb"
     clips_doc = gltf.read_glb(clips_path) if clips_path.exists() else None
     findings = validate.validate_body(sculpted_doc, clips_doc=clips_doc)
     failed = [f for f in findings if not f.ok]

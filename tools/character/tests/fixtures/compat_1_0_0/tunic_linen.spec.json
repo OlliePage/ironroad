@@ -1,6 +1,6 @@
 {
-  "body": "assets/character/body/base_body.glb",
-  "clips": "assets/character/body/clips.glb",
+  "body": "design/assets/character/body/base_body.glb",
+  "clips": "design/assets/character/body/clips.glb",
   "contract": "1.0.0",
   "coverage": {
     "torso_lower": "full",
@@ -14,10 +14,10 @@
   "kind": "garment",
   "occludes": [],
   "outputs": {
-    "glb": "assets/character/garments/tunic_linen/tunic_linen.glb",
-    "manifest": "assets/character/garments/tunic_linen/tunic_linen.manifest.json",
-    "previews": "assets/character/previews/tunic_linen"
+    "glb": "design/assets/character/garments/tunic_linen/tunic_linen.glb",
+    "manifest": "design/assets/character/garments/tunic_linen/tunic_linen.manifest.json",
+    "previews": "design/assets/character/previews/tunic_linen"
   },
   "slot": "body",
-  "source": "assets/character/garments/tunic_linen/tunic_linen.source.glb"
+  "source": "design/assets/character/garments/tunic_linen/tunic_linen.source.glb"
 }

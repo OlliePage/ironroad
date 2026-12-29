@@ -11,8 +11,8 @@ Do them in this order. The rest of this page does not work without them.
 | | What | Where |
 |---|---|---|
 | 1 | Put the [privacy policy](../product/2026-12-22-privacy-policy.md) on a public page. **Only you.** | [Privacy audit](../product/2026-12-22-privacy-audit.md#what-only-the-owner-can-do), item 3. The same list has Fly's agreement, the ICO's question and each friend's written yes. |
-| 2 | Put the page's address in `project.yml`, at `IronroadPrivacyPolicy`, run `scripts/regenerate-project.sh` and merge. | Apple wants it for a build outside your team, and until it is there none can be made. The app's own Privacy page, in Settings and in the welcome, then ends with a link to it; until then it has no link. |
-| 3 | Retire the three shared keys, then set `IRONROAD_SIGN_IN = "friends"` in `fly.toml` and release the server. **Only you.** | [Runbook](production-runbook.md#retiring-the-three-shared-keys). The server refuses to start with friends and shared keys together. |
+| 2 | Put the page's address in `app/project.yml`, at `IronroadPrivacyPolicy`, run `scripts/regenerate-project.sh` and merge. | Apple wants it for a build outside your team, and until it is there none can be made. The app's own Privacy page, in Settings and in the welcome, then ends with a link to it; until then it has no link. |
+| 3 | Retire the three shared keys, then set `IRONROAD_SIGN_IN = "friends"` in `game/deploy/fly.toml` and release the server. **Only you.** | [Runbook](production-runbook.md#retiring-the-three-shared-keys). The server refuses to start with friends and shared keys together. |
 | 4 | Make the code that Apple's reviewer gets in with. | "Apple's review", below |
 | 5 | Fill in TestFlight's Test Information. | "Apple's review", below |
 | 6 | Make a group under External Testing, named Friends. Leave its public link off. **Only you.** | App Store Connect, Ironroad, TestFlight |
@@ -24,15 +24,15 @@ can.
 ## A build that friends can have
 
 ```sh
-make update-for-friends
+make -C tools update-for-friends
 ```
 
-It is `make update` in every way but one: Apple allows this build out to testers
+It is `make -C tools update` in every way but one: Apple allows this build out to testers
 from outside your team. It goes to your own devices like any other. It gives the
 build to nobody, sends no invitation and changes no group. Beside a server release it is
 `python3 scripts/prepare_testflight.py upload --for-friends --after-server`.
 
-An ordinary `make update` stays internal-only, so Apple itself refuses to give one
+An ordinary `make -C tools update` stays internal-only, so Apple itself refuses to give one
 to a friend by mistake.
 
 Before anything reaches Apple, the script stops if:
@@ -41,14 +41,14 @@ Before anything reaches Apple, the script stops if:
   private key or a Fly token. It names the file and never shows the key;
 - a file made for developers is in it: the demo weeks, the avatar pictures, a test
   program;
-- the privacy policy has no public address in `project.yml`;
+- the privacy policy has no public address in `app/project.yml`;
 - any testing group has a public link, because whoever found it would be in.
 
 The first two hold for every release, not only this one. The files for developers and
 the policy's address are looked for before the archive is built, in under a second, and
 again in the finished app.
 
-A resumed run stays what it began as. `make update-check` says which build friends
+A resumed run stays what it began as. `make -C tools update-check` says which build friends
 can have and the day it stops.
 
 ## Apple's review
@@ -148,7 +148,8 @@ testers do not.
    Otherwise: the Watch app on the iPhone, Ironroad, Install. It follows the iPhone's
    sign-in. They sign in on it as well only to play without the iPhone near.
 
-They start at level 1 with nothing. They never meet a server address, a key or
+They start at level 1 with nothing: training counts from the day they join, and no skill
+fades in their first week. They never meet a server address, a key or
 Developer settings.
 
 ## When they say no, or change their mind
@@ -171,7 +172,7 @@ back by signing in.
 
 Apple stops every build 90 days after its upload, and then their Ironroad does not
 open. Nothing is lost, and the next build opens where they left off, but until they
-have it nothing counts and their levels go on fading. `make update-check` warns from
+have it nothing counts and their levels go on fading. `make -C tools update-check` warns from
 21 days before. Make the build, then add it to the group Friends yourself.
 
 A friend stays on their build until you give them another. Before a server release

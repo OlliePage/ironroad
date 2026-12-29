@@ -43,7 +43,7 @@ These are acceptance conditions for future production, not claims that they were
 | Approved item pack | `design/items/approved/<pack-id>/` | Master images, original prompts and existing Armoury manifest conventions; approval records identify exact hashes |
 | Creature concepts | `design/concepts/creatures/<date>-<species-id>/` | Pose-linked candidates and selected anchors; separate idle/windup files |
 | World concepts | `design/concepts/world/<date>-<biome>/` | Layer/state sheet and grounded camera preview |
-| Geometry source / build | Existing `tools/character/`, `tools/world/`, `assets/character/`, `assets/world/` contracts | No freehand untracked production geometry; scripts reproduce exports |
+| Geometry source / build | Existing `tools/character/`, `tools/world/`, `design/assets/character/`, `design/assets/world/` contracts | No freehand untracked production geometry; scripts reproduce exports |
 | Native derivatives | Appropriate existing `.xcassets` target or a shared item catalogue wired in `project.yml` | Bundle only needed sizes; stable names and explicit target membership |
 | Review evidence | `design/reviews/<date>-<batch>/` | Contact sheets, actual consumer captures, critique, export receipt and decision references |
 | Future item database | Existing Armoury staging store on PR #144 | Item identity/requirements/stats stay separate from image variant records; no app DB replacement in this plan |
@@ -61,7 +61,7 @@ The counts below mean **selected deliverables**, not generation calls. Candidate
 - [ ] Refresh branch/PR heads and item/media deltas; retain the snapshot's 45 items and 48 Armoury entries as the dated baseline, not permanent constants.
 - [ ] Preserve Armoury AD-032 and accepted muscle-source hash. Reconcile PR #52's AD-027 collision with master without revoking either decision.
 - [ ] Locate the exercise-picture human approval or bring the existing 13-image sheet for confirmation; retain the label “locally marked approved, integration unmerged” until resolved.
-- [ ] Prepare a small Barbell resolver change using `EquipmentIronboundBarbell` in `Apps/iOS/PhoneBagItemDetail.swift`; verify it in the Bag and equipment flow, plus the unknown-ID fallback. Do not generate a second Barbell.
+- [ ] Prepare a small Barbell resolver change using `EquipmentIronboundBarbell` in `app/sources/iOS/PhoneBagItemDetail.swift`; verify it in the Bag and equipment flow, plus the unknown-ID fallback. Do not generate a second Barbell.
 - [ ] Confirm resource membership from `project.yml` for iOS, Watch and notification consumers. If a shared item resolver/catalogue is introduced, give it a separate engineering task with a failing known-ID/unknown-ID/target-membership check before implementation.
 - [ ] Commit the reconciliation and mapping change independently; capture the real Bag result before marking the resolver work complete.
 
