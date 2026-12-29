@@ -1921,7 +1921,7 @@ struct PhoneRootScreen: View {
             isActive: shell.isShowingJourney && !shellOverlayVisible && scenePhase == .active,
             onTapRoad: { touched in
                 guard journey.phase == .idle, fight.phase == .idle else { return }
-                let (region, here) = (WorldMapRegion.lowlands, journey.displayedLeg)
+                let (region, here) = (journey.region, journey.displayedLeg)
                 // Whatever lives where they stand may be fought again, unless a mark was meant.
                 if touched == nil,
                    let speciesID = region.node(atLegIndex: here)?.speciesToFight(bossDefeated: journey.state?.bossDefeated) {
