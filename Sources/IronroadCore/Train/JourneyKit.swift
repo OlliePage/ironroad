@@ -83,12 +83,15 @@ public enum PaceUnit: Sendable, Equatable {
 /// What differs between the kinds of outing that can be raced.
 public struct JourneyKit: Sendable, Equatable {
     public enum Figure: Sendable {
-        case runner, boat, bicycle
+        case runner, walker, boat, bicycle
+
+        /// On two feet: it stands in a pause and comes in from the side at the end.
+        public var isOnFoot: Bool { self == .runner || self == .walker }
 
         /// Its own picture, in art pixels.
         public var size: (width: Double, height: Double) {
             switch self {
-            case .runner: (72, 56)
+            case .runner, .walker: (72, 56)
             case .boat: (120, 64)
             case .bicycle: (76, 60)
             }
@@ -98,7 +101,7 @@ public struct JourneyKit: Sendable, Equatable {
         /// How far up from the foot of the road its picture starts, for you and for whoever you run with.
         public var top: (you: Double, ghost: Double) {
             switch self {
-            case .runner: (74, 77)
+            case .runner, .walker: (74, 77)
             case .boat: (65, 81)
             case .bicycle: (77, 82)
             }
@@ -131,13 +134,14 @@ public struct JourneyKit: Sendable, Equatable {
     /// Art pixels of the road to a metre. Past a bicycle it goes twice as fast as past a runner, as the boards have it, and not the three times it would.
     public let roadPixels: Double
 
-    private static func onFoot(usualSpeed: Double) -> JourneyKit {
-        JourneyKit(figure: .runner, ground: .road, pace: .perKilometre, drawings: 12, metresPerCycle: 2.2, splitMetres: 1_000,
+    private static func onFoot(_ figure: Figure, metresPerCycle: Double, usualSpeed: Double) -> JourneyKit {
+        JourneyKit(figure: figure, ground: .road, pace: .perKilometre, drawings: 12, metresPerCycle: metresPerCycle, splitMetres: 1_000,
                    headStartMetres: 9, usualSpeed: usualSpeed)
     }
 
-    public static let running = onFoot(usualSpeed: 1_000 / 360)
-    public static let walking = onFoot(usualSpeed: 1_000 / 642)
+    public static let running = onFoot(.runner, metresPerCycle: 2.2, usualSpeed: 1_000 / 360)
+    /// Shorter strides than a run: tools/art/train_walk_strip.py draws the feet to go this far.
+    public static let walking = onFoot(.walker, metresPerCycle: 1.4, usualSpeed: 1_000 / 642)
     /// 2:30 for 500 m.
     public static let rowing = JourneyKit(figure: .boat, ground: .river, pace: .per500Metres, drawings: 4, metresPerCycle: 8.5,
                                           splitMetres: 1_000, headStartMetres: 20, usualSpeed: 500 / 150)

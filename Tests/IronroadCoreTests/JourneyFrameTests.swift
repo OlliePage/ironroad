@@ -28,6 +28,19 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         #expect((0..<12).allSatisfy { drawings.contains(.stride($0)) })
     }
 
+    /// A walk has drawings of its own and shorter strides. It stands as a runner does, and raises no dust.
+    @Test func aWalkIsWalked() {
+        func walk(_ metres: Double, standing: Bool = false) -> JourneyFrame {
+            var instant = RaceInstant(you: metres)
+            instant.isStanding = standing
+            return JourneyFrame(instant, kit: .kit(for: .walking), width: 402, height: 318)
+        }
+        #expect(JourneyKit.walking.figure == .walker && JourneyKit.running.figure == .runner)
+        #expect(walk(0).you == .stride(0) && walk(0.7).you == .stride(6) && walk(1.4).you == .stride(0))
+        #expect(walk(3, standing: true).you == .standing && walk(3).yourMiddle == frame(3).yourMiddle && walk(3).yourTop == frame(3).yourTop)
+        #expect(stride(from: 50, to: 52.8, by: 0.1).allSatisfy { walk($0).dust.isEmpty })
+    }
+
     @Test func aGhostBesideYouIsOutOfStep() {
         #expect(frame(1.1, ghosts: [.init(metres: 1.1, isMain: true)]).ghosts.first?.pose == .stride(7))
         #expect(frame(1.1, ghosts: [.init(metres: 10, isMain: true, isStanding: true)]).ghosts.first?.pose == .standing)

@@ -86,7 +86,7 @@ struct TrainGhostPicker: View {
         default:
             // A boat is longer than its place and a cyclist taller, so they are at two of the screen's pixels to one of their own.
             let figure = JourneyKit.kit(for: runs.activity).figure
-            GhostFigure(figure: figure, scale: figure == .runner ? 1 : 2.0 / 3).opacity(isChosen ? 1 : 0.5)
+            GhostFigure(figure: figure, scale: figure.isOnFoot ? 1 : 2.0 / 3).opacity(isChosen ? 1 : 0.5)
         }
     }
 

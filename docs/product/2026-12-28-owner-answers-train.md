@@ -132,3 +132,8 @@ the place of "They leave once you have one of your own" in `docs/superpowers/spe
 
 The source is public and master is locked: every pull request asks for Ollie's review. Asked "May your own Claude sessions merge finished, tested
 work into master without your review?": **"Yes, they may."** Anybody else's change still needs Ollie's yes.
+
+## A walk is walked (29 December 2026)
+
+Asked "Shall I draw your avatar a proper walk after version 61?": **"Yes"**, and then to start at once and not wait for the releases. The traveller and the
+ghost have twelve walking drawings of their own on the road, outdoors and on a treadmill.

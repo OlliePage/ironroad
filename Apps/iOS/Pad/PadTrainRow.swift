@@ -86,7 +86,7 @@ struct PadTrainRow: View {
             RunXPLine(page: page, size: 36, next: 26).padding(.top, 15)
             strip(reading).padding(.top, 10)
             // On foot it is larger (`PadRun`, `MedalPad`), up to the 10 km that would run into the heart.
-            let isLarge = JourneyKit.kit(for: reading.body.activity).figure == .runner && !page.isTimed && (page.distance ?? "").count <= 4
+            let isLarge = JourneyKit.kit(for: reading.body.activity).figure.isOnFoot && !page.isTimed && (page.distance ?? "").count <= 4
             HStack(alignment: .top, spacing: 44) {
                 VStack(spacing: isLarge ? 16 : 14) {
                     HStack(alignment: .bottom, spacing: 12) {

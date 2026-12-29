@@ -141,6 +141,7 @@ public struct JourneyFrame: Sendable, Equatable {
             guard (0..<Self.bursts.drawings).contains(drawing) else { return nil }
             return Burst(middle: middle + GhostScale.stoneOffset(gap: (instant.you - burst.atMetres) / squeeze, width: width), drawing: drawing)
         }
+        // A walk raises none.
         dust = instant.isStanding || kit.figure != .runner ? [] : Self.dust(cycles: cycles)
     }
 
@@ -155,7 +156,7 @@ public struct JourneyFrame: Sendable, Equatable {
 
     /// Points to the right of the middle that everybody is drawn. A boat is long, and on the wrist a boat or a bicycle leaves room for whoever is behind.
     public static func aside(_ kit: JourneyKit, width: Double, height: Double) -> Double {
-        guard kit.figure != .runner else { return 0 }
+        guard !kit.figure.isOnFoot else { return 0 }
         if width < widestWrist { return 18 }
         return kit.figure == .boat ? 5.5 * scale(width: width, height: height) : 0
     }
