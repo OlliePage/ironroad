@@ -12,7 +12,7 @@ import UserNotifications
 /// alerts and sets the rest's, as the real app does. `--ironroad-train-answer`
 /// says what becomes of a saved workout. `--ironroad-train-state <board>`
 /// opens the real screen with that board's figures and its clocks standing, for
-/// the contract's photographs, and `--ironroad-train-moment <milliseconds>`
+/// the contract's photographs, and so does the name of a `Photograph`. `--ironroad-train-moment <milliseconds>`
 /// holds what moves there at that time after the tap, which is on
 /// `--ironroad-train-tap <count>` where the board has none of its own. `--ironroad-train-foot` shows a
 /// page of Settings, as `Choice` is, from its end. A `Lock` board begins the
@@ -140,11 +140,30 @@ enum TrainFixture {
         var isOfMedals: Bool { rawValue.contains("Medal") }
     }
 
+    /// What no board of the contract shows, and a player can still meet. Each is a board's page with one thing different.
+    enum Photograph: String, CaseIterable {
+        /// `Choice` from its end.
+        case choiceFoot = "PhotoChoiceFoot"
+        /// `RidePick` before the first ride of all.
+        case ridePickNoRides = "PhotoRidePickNoRides"
+        /// The question of `MachineWho`, over a gym's bike that tells no distance.
+        case machineWhoBike = "PhotoMachineWhoBike"
+
+        var board: Board {
+            switch self {
+            case .choiceFoot: .choice
+            case .ridePickNoRides: .ridePick
+            case .machineWhoBike: .rideClock
+            }
+        }
+    }
+
     private static let arguments = ProcessInfo.processInfo.arguments
 
     static let stateArgument = "--ironroad-train-state"
-    static let board: Board? = arguments.firstIndex(of: stateArgument)
-        .flatMap { arguments.indices.contains($0 + 1) ? Board(rawValue: arguments[$0 + 1]) : nil }
+    private static let state = arguments.firstIndex(of: stateArgument).flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
+    static let photograph = state.flatMap(Photograph.init(rawValue:))
+    static let board = state.flatMap(Board.init(rawValue:)) ?? photograph?.board
     static let isRequested = board != nil || arguments.contains("--ironroad-train-fixture")
     /// 18:04 on the day the boards are drawn for, 18:31 when all is done, and
     /// 18:32 at its finish. The empty one was finished at 17:43.
@@ -186,9 +205,9 @@ enum TrainFixture {
         // You have just gone past, and the words are up.
         case .runPass: 0.5
         // As dark as it gets, and long after the two presses.
-        case .runPause, .ridePause, .rowPause, .padRowPause, .padRunPause, .padRidePause: 0.4
+        case .runPause, .rowPause, .padRowPause, .padRunPause, .padRidePause: 0.4
         case .medalPause: 64
-        case .runGhost, .rideGhost, .rowGhost, .runNear, .padRunGhost: 42
+        case .runGhost, .ridePause, .rideGhost, .rowGhost, .runNear, .padRunGhost: 42
         // As dark, and the question has long since risen.
         case .machineWho, .padMachineWho: 42
         // Of the climb: each with its medal in the sky.
@@ -202,7 +221,7 @@ enum TrainFixture {
     }()
 
     /// The page of Settings is photographed from its end.
-    static let showsFoot = arguments.contains("--ironroad-train-foot")
+    static let showsFoot = arguments.contains("--ironroad-train-foot") || photograph == .choiceFoot
 
     static let tapped = arguments.firstIndex(of: "--ironroad-train-tap").flatMap { arguments.indices.contains($0 + 1) ? Int(arguments[$0 + 1]) : nil }
 

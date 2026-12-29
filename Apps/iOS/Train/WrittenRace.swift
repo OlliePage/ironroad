@@ -98,7 +98,8 @@ final class WrittenRace: RunSource {
         let isRide = board.isRide
         // Held, a run with medals has their switches too, which `MedalPause` shows. The other three on an iPhone were drawn with none.
         let isChosen = board.isOfMedals || [.runPause, .runGhost, .runNear].contains(board)
-        let written = isRide ? Self.pastRides(instant) : isChosen ? Self.ranked(Self.runs(of: board, instant), .running)
+        let hasRidden = TrainFixture.photograph != .ridePickNoRides
+        let written = isRide ? (hasRidden ? Self.pastRides(instant) : []) : isChosen ? Self.ranked(Self.runs(of: board, instant), .running)
             : Self.pastRuns(instant, isIndoor: board.isOnTreadmill)
         self.isRide = isRide
         isOnMachine = isRide || board.isOnTreadmill
@@ -117,6 +118,8 @@ final class WrittenRace: RunSource {
         case .pickPace: runs.pace = 330; runs.choose(.setPace)
         case .exerciseRun: runs.pace = 330; runs.choose(.lastTime)
         case let board where board.isOfMedals: runs.pace = 335; runs.choose(.setPace)
+        // What is offered first stays chosen.
+        case .ridePick where !hasRidden: break
         default: runs.choose(.lastTime)
         }
         guard !board.setsUpRun else { return }
@@ -128,6 +131,8 @@ final class WrittenRace: RunSource {
         var ghost = runs.ghost
         // The other boards were drawn before there were any.
         if !board.isOfMedals { ghost?.medal = nil }
+        // The board has the pause 0:42 old and the ghost still 54 m behind. A ghost rides on, so this one set off that much later.
+        if board == .ridePause { ghost = ghost?.settingOff(after: moment) }
         begin(at: (Self.plays ? .now : instant).addingTimeInterval(-opened - moment), against: ghost, medals: runs.medalGhosts)
         for second in stride(from: 1.0, to: opened, by: 1) { reach(started.addingTimeInterval(second)) }
         let here = started.addingTimeInterval(opened)
@@ -287,6 +292,16 @@ final class WrittenRace: RunSource {
             reach(.now)
             try? await Task.sleep(for: .seconds(1))
         }
+    }
+}
+
+private extension Ghost {
+    /// The same ride at the same pace, but it stood at START for so long.
+    func settingOff(after wait: Double) -> Ghost {
+        let step = Double(ActivityTrackSubmission.stepSeconds)
+        let track = stride(from: step, to: raceSeconds, by: step).map { max(0, $0 - wait) * distanceMetres / raceSeconds }
+        return Ghost(kind: kind, name: name, track: track, raceSeconds: raceSeconds, distanceMetres: distanceMetres,
+                     headStartMetres: headStartMetres, runID: runID)
     }
 }
 #endif

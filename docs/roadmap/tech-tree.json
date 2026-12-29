@@ -13569,6 +13569,20 @@
       "updated": "2026-12-29"
     },
     {
+      "id": "qa-train-stone",
+      "area": "quality",
+      "title": "The milestone cut clean, and the photographs' figures",
+      "status": "active",
+      "size": "S",
+      "summary": "The milestone on the road has an outline of its own. The photograph states that showed other figures than their boards are mended, and four that were missing are added.",
+      "session": "claude/qa-train-stone — Cutting the milestone out of its painted background, and mending the photograph states",
+      "depends": [
+        "qa-train-compare"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "qa-train-replay",
       "area": "quality",
       "title": "Every Train workout replayed together",

@@ -26,6 +26,8 @@ final class RunProof: RunSource {
     @ObservationIgnored private let speed: Double
     /// Of a board that ends out of doors, for the map its finish draws.
     @ObservationIgnored private(set) var routeFile: URL?
+    /// 0 for a bike that tells no distance and has gone on without the player.
+    private(set) var unclaimed: Double?
     /// The level that its words name on the way. A run that goes by itself has it on its road, its strip and its map as well.
     private static let level = LevelAhead(skill: .endurance, level: 62, atMetres: 5_000)
 
@@ -161,6 +163,7 @@ final class RunProof: RunSource {
     }
 
     func answer(_ answer: ActivityAnswer) { stage = .finish(.waiting) }
+    func say(isOurs: Bool) { unclaimed = nil }
 
     private static func worth(_ metres: Double, _ activity: ActivityType, isDone: Bool) -> RunWorth {
         let awards = RunBoards.awards(activity), whole = RunBoards.metres(activity)
@@ -235,7 +238,8 @@ final class RunProof: RunSource {
         let seconds: Double = isDone || isWalk ? whole.seconds : isRide ? 1_665 : 1_408
         let isShort = isRow || [B.runDoneAsk, .padRunDoneAsk].contains(board), planned: Double = isRide ? 20_000 : isShort ? 5_000 : 6_000
         let measures: ActivityDistanceSource = isTyped ? .typed : isRow || isRide ? .machine : .gps
-        let hold: Double = [B.runHeld, .padRunHeld].contains(board) ? 48 : 0
+        if TrainFixture.photograph == .machineWhoBike { unclaimed = 0 }
+        let hold: Double = [B.runHeld, .padRunHeld].contains(board) ? 48 : unclaimed != nil ? 42 : 0
         let start = now.addingTimeInterval(-seconds - hold)
         var made = RunBody(runID: UUID(uuidString: "00000000-0000-0000-0000-000000000006")!, activity: activity, isIndoor: isRow || isRide,
                            plannedMetres: planned, startedAt: start, distanceSource: measures, figures: RunBoards.figures(activity))
@@ -250,7 +254,15 @@ final class RunProof: RunSource {
             }
         }
         for (zone, time) in [226.0, 384, 723, 75, 0].enumerated() { made.zones.add(time, zone: zone + 1) }
-        made.race = RaceState(activity: activity, plannedMetres: made.plannedMetres, ghost: nil)
+        // The two that the finish's map has as mountains. The walk's has none.
+        let levels = board.hasRoute && activity == .running ? RunBoards.levels : []
+        made.race = RaceState(activity: activity, plannedMetres: made.plannedMetres, ghost: nil,
+                              levels: Dictionary(uniqueKeysWithValues: levels.map { ($0.skill, $0.level - 1) }))
+        for level in levels {
+            let second = level.atMetres / whole.metres * whole.seconds
+            made.race?.read(metres: level.atMetres, raceSeconds: second, activeSeconds: second, speed: whole.metres / whole.seconds,
+                            reached: [(level.skill, level.level)])
+        }
         made.reachRace(at: start.addingTimeInterval(seconds))
         if hold > 0 { made.clock.pause(at: start.addingTimeInterval(seconds)) }
         if isDone { made.finishPressedAt = now; made.clock.pause(at: now) }
@@ -284,7 +296,7 @@ final class RunProof: RunSource {
         win = board.medal.flatMap(MedalClimbReview.win)
         owesClimb = win != nil && !board.isPaidRun
         stage = switch board {
-        case .runHeld, .padRunHeld: .paused
+        case _ where hold > 0: .paused
         case .runDoneNoSignal, .padRunDoneNoSignal:
             .finish(.kept(words: WorkoutLogCopy.saved(on: DeviceWords.kind), note: WorkoutLogCopy.notSentYetNote(1)))
         case .runDoneSame, .padRunDoneSame: .finish(.asks(RunBoards.question))
@@ -382,6 +394,8 @@ extension TrainFixture.Board {
 /// The figures the boards of a run are drawn with.
 enum RunBoards {
     static let running = 4_180.0
+    /// Those a run of 6 km passes, and where.
+    static let levels = [LevelAhead(skill: .calves, level: 48, atMetres: 2_300), LevelAhead(skill: .endurance, level: 62, atMetres: 5_000)]
     static func metres(_ activity: ActivityType) -> Double { activity == .cycling ? 20_000 : activity == .walking ? 4_400 : activity == .rowing ? 5_000 : 6_000 }
 
     /// 5:40, 5:43, 5:43 and 5:26, then the last half minute at 4:55.
