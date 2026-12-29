@@ -75,17 +75,22 @@ struct PracticeServer {
         // The grouped Settings overview (13 September) keeps the connection
         // form on its own page; a full setup code there connects and opens Home.
         let page = screen.element("phone.settings.connection.screen")
-        // The setup code sits at the top of Connection and connects on
-        // Return; a full code then moves on to Home with no Save step.
+        // The setup code is under Developer settings and connects on Return; a
+        // full code then moves on to Home with no Save step.
+        let developer = screen.element("phone.settings.developer-disclosure")
         let code = app.textFields["phone.settings.setup-code"].firstMatch
         if UIDevice.current.userInterfaceIdiom == .pad {
             // Settings opens beside Connection while there is none.
+            guard developer.waitForExistence(timeout: 15) else { throw Failure.connectionControlUnavailable }
+            developer.tap()
             guard code.waitForExistence(timeout: 15) else { throw Failure.connectionControlUnavailable }
         } else {
             let connection = screen.button("phone.settings.connection")
             try screen.reveal(connection, in: overview)
             connection.tap()
             guard page.waitForExistence(timeout: 15) else { throw Failure.connectionControlUnavailable }
+            try screen.reveal(developer, in: page)
+            developer.tap()
             try screen.reveal(code, in: page)
         }
         code.tap()
