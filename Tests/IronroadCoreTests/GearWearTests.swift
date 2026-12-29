@@ -57,6 +57,9 @@ struct GearWearTests {
             .init(itemID: "leather_hood", left: 0, repairThousandths: 6_000)]))
         let read = try APIJSONCoding.decode(BagPayload.self, from: APIJSONCoding.encode(worn))
         #expect(read == worn && read.isBroken("leather_hood") && read.gearLeft("leather_jerkin") == 100)
+        #expect(read.gear?.repairsStopped == nil)
+        let stopped = GearPayload(kineticsThousandths: 0, pieces: [], repairsStopped: true)
+        #expect(try APIJSONCoding.decode(GearPayload.self, from: APIJSONCoding.encode(stopped)) == stopped)
     }
 
     @Test("The words say what happened and what it costs")

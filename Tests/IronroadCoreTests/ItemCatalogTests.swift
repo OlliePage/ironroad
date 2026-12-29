@@ -90,7 +90,9 @@ struct ItemCatalogTests {
             "lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant",
             "fragment_iron_frame", "fragment_ash_icons", "fragment_moor_palette",
             "whey_shake", "creatine_shake", "whey_lump", "creatine_salts",
-            "fortified_whey_shake", "fortified_creatine_shake"
+            "fortified_whey_shake", "fortified_creatine_shake",
+            // Found by training and used on a skill. It does nothing in a fight.
+            "whetstone"
         ]))
     }
 

@@ -17,8 +17,9 @@ struct GearWearPersistenceTests {
         let database: IronroadDatabase
         let store: SQLiteFightStore
 
-        init() throws {
-            database = try IronroadDatabase.inMemory()
+        init(database: IronroadDatabase? = nil) throws {
+            let database = try database ?? IronroadDatabase.inMemory()
+            self.database = database
             store = SQLiteFightStore(database: database, equipment: SQLiteEquipmentStore(database: database))
         }
 
@@ -128,6 +129,52 @@ struct GearWearPersistenceTests {
         #expect(try await player.repair("leather_hood", for: 6_000) == .refused(.notEnoughKinetics))
         #expect(try await player.ledger().isEmpty)
         #expect(try await player.bag().isBroken("leather_hood"))
+    }
+
+    /// `IRONROAD_GEAR_WEAR`. One server's file, opened as each start of the server opens it.
+    @Test("Switched off, nothing wears or can be repaired and nothing worn, broken or paid changes. On again, wear goes on from there")
+    func switchedOffAndOnAgain() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("gear-wear-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let path = folder.appendingPathComponent("ironroad.sqlite").path
+        let paid = GearRepairRequest.newTransactionID()
+
+        let before = try Player(database: IronroadDatabase(path: path))
+        try await before.forge(20)
+        for (item, slot) in [("leather_hood", .head), ("leather_jerkin", .body), ("wood_axe", .weapon)] as [(ItemID, WornSlot)] {
+            try await before.give(item)
+            guard case .updated = try await before.wear(item, slot) else { Issue.record("\(item) not worn"); return }
+        }
+        try await before.use("leather_hood", times: 20)
+        guard case .repaired = try await before.repair("leather_hood", for: 6_000, id: paid) else { Issue.record("not repaired"); return }
+        try await before.use("leather_hood", times: 20, named: "again")
+        try await before.use("leather_jerkin", times: 10)
+        try await before.use("wood_axe", times: 39)
+        let stood = try await before.bag()
+        #expect(stood.isBroken("leather_hood") && stood.gearLeft("leather_jerkin") == 50 && stood.gearLeft("wood_axe") == 25)
+        #expect(stood.gear?.kineticsThousandths == 14_000 && stood.gear?.repairsStopped == nil)
+
+        let off = try Player(database: IronroadDatabase(path: path, gearWears: false))
+        try await off.use("leather_jerkin", times: 30, named: "while-off")
+        try await off.use("wood_axe", times: 30, named: "while-off")
+        let held = try await off.bag()
+        #expect(held.worn == stood.worn && held.stacks == stood.stacks && held.gear?.pieces == stood.gear?.pieces)
+        #expect(held.gear?.repairsStopped == true)
+        #expect(try await off.wear("leather_hood", .head) == .broken, "What came off stays off")
+        for (item, price) in [("leather_hood", 6_000), ("leather_jerkin", 3_000)] as [(ItemID, Int64)] {
+            #expect(try await off.repair(item, for: price) == .refused(.repairsStopped))
+        }
+        #expect(try await off.repair("leather_hood", for: 6_000, id: paid) == .repaired(held), "Paid before, and told so again")
+        #expect(try await off.ledger() == [-6_000])
+
+        let after = try Player(database: IronroadDatabase(path: path))
+        #expect(try await after.bag() == stood, "Nothing in between is charged")
+        try await after.use("wood_axe", times: 1, named: "after")
+        #expect(try await after.bag().isBroken("wood_axe"))
+        #expect(try await after.bag().worn.map(\.itemID) == ["leather_jerkin"])
+        guard case .repaired = try await after.repair("leather_hood", for: 6_000) else { Issue.record("not repaired"); return }
+        #expect(try await after.ledger() == [-6_000, -6_000])
     }
 
     @Test("A fight wears the gear that only fights use, and its result names what broke")

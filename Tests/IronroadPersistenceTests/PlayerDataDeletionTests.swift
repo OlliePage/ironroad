@@ -30,8 +30,17 @@ struct PlayerDataDeletionTests {
         try await Fixture.inFolder { folder in
             let path = try await Fixture.copy(in: folder)
             let database = try IronroadDatabase(path: path)
-            // A made-up row the fixture adds, whose speed no replay can read.
-            try await database.writer.write { try $0.execute(sql: "DELETE FROM decay_speed") }
+            try await database.writer.write { db in
+                // Made-up rows the fixture adds, which no replay can read.
+                try db.execute(sql: "DELETE FROM decay_speed")
+                try db.execute(sql: "DELETE FROM worn_gear_record")
+                // A real one instead: a sitting and a run are paid by what was worn as they came.
+                for user in Fixture.users {
+                    try db.execute(sql: "INSERT INTO worn_gear_record (user_id, worn_json, recorded_at) VALUES (?, ?, ?)", arguments: [
+                        user.rawValue, #"{"generic":[{"itemID":"wayfarer_boots","slot":"feet"}],"legacy":[]}"#,
+                        Fixture.day(0).timeIntervalSince1970])
+                }
+            }
             for user in Fixture.users { try await prepare(user, in: database) }
             try await database.writer.writeWithoutTransaction { _ = try $0.checkpoint(.truncate) }
             try database.writer.close()
@@ -55,6 +64,11 @@ struct PlayerDataDeletionTests {
                                  ran.timeIntervalSince1970, ran.timeIntervalSince1970 + 1_800])
         }
         try await lift(LoggedWorkouts.workoutID(for: uuid(21, of: user)), at: Fixture.day(4), for: user, in: database, set)
+        try await database.writer.write { db in
+            for id in ["latest-\(user)", LoggedWorkouts.workoutID(for: uuid(21, of: user))] {
+                try wearGear(["leather_hood"] as [ItemID], by: .workout, id: id, at: Fixture.day(4), in: db, for: user)
+            }
+        }
         _ = try await set.workoutSources.setHevy(on: false, at: Fixture.day(30), for: user)
         // As of `now`, so that only a deletion changes a figure from here on.
         _ = try await set.projection.replay(fromDate: nil, reason: .devReplay, now: now, for: user)
@@ -325,6 +339,8 @@ struct PlayerDataDeletionTests {
             #expect(try await ids("workout_set", "workout_id", of: user, in: database) == [ours])
             let kept = try await paid(user, in: database)
             #expect(kept.contains(ours) && kept.isDisjoint(with: ["old-\(user)", "latest-\(user)", "quiet-\(user)"]))
+            let wear = try await ids("gear_wear", "source_id", of: user, in: database)
+            #expect(wear.contains(ours) && !wear.contains("latest-\(user)"), "the wear goes back with the XP")
             for table in ["lift_history_workout", "train_library_routine", "train_library", "xp_forecast_library"] {
                 #expect(try await ids(table, "user_id", of: user, in: database) == [], "\(table)")
             }
