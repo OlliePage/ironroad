@@ -63,8 +63,9 @@ struct PlayerRouteDatabaseFaultTests {
                 // fault with, except these three, which want a query.
                 let isPlainRead = route.method == .get && !uri.contains("test-value")
                     && !["/forecast", "/forecast/exercise", "/outcomes"].contains(uri)
-                let expected: [HTTPResponse.Status] = isPlainRead
-                    ? [.serviceUnavailable] : [.serviceUnavailable, .badRequest, .notFound]
+                // Whether an account may be deleted is known from the key alone.
+                let expected: [HTTPResponse.Status] = uri == "/account" ? [.ok]
+                    : isPlainRead ? [.serviceUnavailable] : [.serviceUnavailable, .badRequest, .notFound]
                 #expect(opened.allSatisfy(expected.contains), "\(route.method) \(uri) said \(opened)")
             }
         }
