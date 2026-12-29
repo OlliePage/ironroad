@@ -16,6 +16,20 @@ in `fly.toml`. Rules a later change must keep:
   of its own, which stands beside the one the iPhone asks for. "Watch can make changes" off ends both.
 - The Health switches, Sound and notification permission are still each device's own, because Apple asks on each one.
 
+**THE WELCOME OPENS ON A NEW INSTALL, 2026-12-28 (`sh-first-run-on`).** Ollie: whatever is merged is switched on. A new
+iPhone or iPad opens on the welcome and signs in with Apple in it. Rules a later change must keep:
+- **A device that has ever been connected never sees it.** `PhoneFirstRunHost.opensOnLaunch(on:)` asks what is saved, not
+  whether it works, and a saved connection that cannot be read is left for a later launch to judge.
+- **Nobody is left at a door that does not open.** While `IRONROAD_SIGN_IN` is `owner`, a stranger gets the two words, and
+  anybody the server turns away goes to Settings, Connection, with the reason and the setup code field open.
+- **"I have a setup code"** stands under Apple's button and under "Ollie let me in", and goes to the same place. It was
+  not on the approved drawings: it was added that night, in the style of "I don't have Hevy Pro".
+- **`testANewInstallOpensOnTheWelcome` opens the app with no launch argument**, on a simulator as new. Every other screen
+  test gives an argument, which skips the welcome. `scripts/app_check.py` empties its own simulator for it; anywhere else
+  it is skipped unless `TEST_RUNNER_NEW_PHONE=1` says that somebody has.
+- **A weight is asked for only when the server has said it holds none** (`hasNoneRecorded`), never because it could not be
+  asked: the ruler's starting weight must not get into somebody's real history.
+
 **HOW FAST SKILLS FADE IS A CHOICE, 2026-12-27 (`pr-fading-speed`).** Ollie wanted fading he could
 see and choose the speed of. Settings has Easy (two weeks), Normal (one week, where everyone starts)
 and Hard (one week, twice as fast, three levels deeper). Rules a later change must keep
@@ -1741,23 +1755,33 @@ our server goes through `URLSession.serverData`**, which is how the app hears of
 Step 20 makes the health report the worst of every open account
 (`MonitoringEvaluator.worst`) and gives `rescore`, `reattribute`,
 `activity-correction` and `energy-reprice` a `--user`. Step 21, a different person
-on the same iPhone, is next, and step 15 moves Ollie over.
+on the same iPhone, clears what the last one left (`PlayerTraces`), and step 15 moves
+Ollie over. Steps 22 to 25 let a player delete their own account in Settings › Connection
+(`AccountDeletion` on the server, `PhoneSignIn.deleteAccount` in the app); the owner is
+never offered it. **A new table with a player's rows is erased by that button too**, by
+its line in `AccountTableManifest`. Step 17, retiring the shared keys, is prepared and
+waits for the day Ollie picks: `IRONROAD_SHARED_KEYS` in `fly.toml` and
+[the runbook](docs/operations/production-runbook.md#retiring-the-three-shared-keys).
 
-Friends see the grid and are ranked on total level. Authentication, per-user
+**Everybody with an account sees everybody else** by name, total level and the
+fifteen levels, and nothing else ([decision](docs/product/2026-12-28-friends-everybody.md),
+`sh-friends`, `sh-leaderboard`). There is no switch, code or invitation:
+`SQLiteFriendStore.everybody(in:)` is the whole rule, and the name is the
+player's own (`player_name`, v103), never the owner's label. Anything more in
+`GET /friends` fails `TwoPlayersEveryRouteTests`. Authentication, per-user
 Hevy keys, webhook routing by secret, push tokens per user, deletion and a
 privacy policy are the nodes `pl-auth`, `pl-hevy-per-user`, `sh-friends`,
 `sh-leaderboard`, `pl-privacy-policy`, `pl-data-deletion`. `CallerIdentifying` stays the only place that decides who a request is from.
 
 **An operator can export or erase one account** (`pl-data-deletion`).
 `ironroad-server account-export` and `account-erase` are run by hand on the
-server machine. Nothing in the app or over HTTP reaches them, and neither has
-been run on production. **Every migration that adds a table must add one line
+server machine. Nothing in the app or over HTTP reaches them (the app's own
+button is steps 22 to 25 above), and neither has been run on production. **Every migration that adds a table must add one line
 to `AccountTableManifest.tables`, and one that adds a column to a shared or
 special table must name it on that table's line**: `AccountTableManifestTests`
 fails until it does, and both commands refuse to run. An erase happens at once
 and copies made by hand go within 30 days (D7), someone who comes back starts
-again (D8), and Ollie runs both commands until sign-in brings a button to the
-app; AI assistants never see friends' records (D9): see the [decisions made for
+again (D8), and Ollie runs both commands; AI assistants never see friends' records (D9): see the [decisions made for
 Ollie](docs/product/2026-12-22-decisions-made-for-ollie.md). What disconnecting
 Hevy does without an erase is still Ollie's to decide. After restoring a
 backup, every erase made since has to be repeated. See [the

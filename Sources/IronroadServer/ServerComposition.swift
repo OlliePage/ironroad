@@ -35,8 +35,6 @@ public struct ServerSettings: Sendable, Equatable {
     public let signIn: SignInMode
     /// `WATCH_KEYS_ENABLED`. Off, no Watch can get a key and none works.
     public let watchKeysEnabled: Bool
-    /// `IRONROAD_FRIENDS`. Off, every `/friends` route answers 503.
-    public let friendsEnabled: Bool
     /// This server's own address, which every sign-in is tied to.
     public let publicURL: String?
     /// Already resolved for the account being served.
@@ -109,7 +107,6 @@ public struct ServerSettings: Sendable, Equatable {
         operatorAPIKey: String? = nil,
         signIn: SignInMode = .off,
         watchKeysEnabled: Bool = true,
-        friendsEnabled: Bool = false,
         publicURL: String? = nil,
         bodyMassKilograms: Double,
         failedIngestRetryInterval: Duration,
@@ -143,7 +140,6 @@ public struct ServerSettings: Sendable, Equatable {
         self.operatorAPIKey = operatorAPIKey
         self.signIn = signIn
         self.watchKeysEnabled = watchKeysEnabled
-        self.friendsEnabled = friendsEnabled
         self.publicURL = publicURL
         self.bodyMassKilograms = bodyMassKilograms
         self.failedIngestRetryInterval = failedIngestRetryInterval
@@ -259,6 +255,9 @@ public struct ServerComposition {
         xpForecastNudges: (any XPForecastNudgeStore)? = nil,
         // The one call to Apple that signing in needs. Without it nobody can.
         fetchAppleKeys: ApplePublicKeys.Transport? = nil,
+        // Has Apple forget a player who deletes their account. Nil if this
+        // server has no key to ask with; the deletion does not need it.
+        appleRemoval: AppleRemoval? = nil,
         // The outside check's one GET, built by the entrypoint because this
         // library has no HTTP client. Nil (no `HEALTH_HEARTBEAT_URL`, and
         // always the QA server) runs no heartbeat.
@@ -542,7 +541,8 @@ public struct ServerComposition {
             callers: callers,
             meter: meter,
             signIn: SignInRoutes(mode: settings.signIn, publicURL: settings.publicURL, transport: fetchAppleKeys,
-                                 store: stores.signIns, now: now, logger: logger),
+                                 store: stores.signIns, deletions: stores.accountDeletion, removal: appleRemoval,
+                                 runner: runner, now: now, logger: logger),
             watchKeys: WatchKeyRoutes(store: watchKeys, now: now, logger: logger),
             workoutEnergyDebits: stores.workoutEnergyDebits,
             workoutEnergyCostRevisions: stores.workoutEnergyCostRevisions,
@@ -580,7 +580,6 @@ public struct ServerComposition {
             activityTracks: stores.activityTracks,
             workoutSources: stores.workoutSources,
             friends: stores.friends,
-            friendsEnabled: settings.friendsEnabled,
             now: now,
             logger: logger
         )
@@ -639,7 +638,7 @@ public struct ServerComposition {
         // Whether or not sign-in is on: what the database holds runs out all
         // the same.
         if let signIns {
-            services.append(AccountUpkeepService(store: signIns, now: now, logger: logger))
+            services.append(AccountUpkeepService(store: signIns, deletions: stores.accountDeletion, now: now, logger: logger))
         }
 
         if let bonusWeekends = stores.bonusWeekends {

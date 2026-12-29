@@ -350,7 +350,6 @@ started.
 | `IRONROAD_SIGN_IN` | `off` | server | The same production setting: whose own keys work, one of `off`, `owner`, `friends` or `closed`. Leave it off unless signing in is itself being tested. Unlike production, `friends` may be on beside the shared keys, because the players here are made up and the tools use those keys. |
 | `IRONROAD_SHARED_KEYS` | `true` | server | The same production switch: `true`, `1`, `false` or `0`. `false` turns off `READ_API_KEY`, `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY`, which the CLI needs. Refused while sign-in is off. |
 | `WATCH_KEYS_ENABLED` | `true` | server | The same production switch: whether a Watch may have a key of its own. `true`, `1`, `false` or `0`. |
-| `IRONROAD_FRIENDS` | `false` | server | The same production switch: whether players may be friends. `true`, `1`, `false` or `0`. |
 | `IRONROAD_PUBLIC_URL` | unset | server | The same production setting: this server's address, exactly as the app has it. Needed once sign-in is on. |
 | `BODY_MASS_KG` | *required* | server, CLI (`reset`) | The same production setting — not a credential at all. `reset` asks for it once, to seed a fresh `qa.env`, and refuses rather than guess one. |
 | `HEVY_API_KEY` | *required by `capture` only* | CLI | The only place this rig reads it. The server always sees a fixed placeholder it can never use to reach Hevy. |

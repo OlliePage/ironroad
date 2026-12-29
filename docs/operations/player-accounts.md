@@ -33,7 +33,9 @@ together. A second iPhone takes over from the first, and so on for each kind.
 3. Run the script and choose `let-in`. It shows who plays and who is waiting,
    and asks for the words.
 4. It asks whether this person already plays. For somebody new say no, and give
-   them a name for your list, such as Sam. They never see it.
+   them a name for your list, such as Sam. The app suggests it to them, once, as
+   the name others see. Nobody else sees it unless they keep it.
+   From then on they and everybody else who plays see each other's levels.
 5. They tap Sign in with Apple again and they are in, with a record of their own.
 
 A request is forgotten after 14 days, and they can ask again. Twenty people can
@@ -61,10 +63,11 @@ sign in again, and link them to the old one.
 |---|---|---|
 | A lost phone, iPad or Watch | `sign-out` | All their devices stop working at once. They sign in again on the ones they still have. |
 | Somebody should not play any more | `close` | They are signed out and cannot sign in again. Their record is kept. |
-| Somebody wants their data gone | `close`, then [erase it](account-data.md#erase) | Nothing is left but backups, for up to 30 days. |
+| Somebody wants their data gone | Nothing: they tap Delete my account in Settings, Connection. If they cannot sign in, `close`, then [erase it](account-data.md#erase) | Nothing is left but backups, for up to 30 days. |
 
 Your own account cannot be closed. Signing yourself out does not switch off the
-three shared keys that your phone uses today; those go when you have moved over.
+three shared keys that your phone uses today; those go when you have moved over
+([how](production-runbook.md#retiring-the-three-shared-keys)).
 
 ## Putting a player's record right
 
@@ -99,7 +102,3 @@ A backup brings back people who had left. Before a restored server goes back int
 service, everyone has to be signed out and unlinked, and then matched to their
 record again, you first. The steps are in
 [section 7 of the runbook](production-runbook.md#bad-data-or-sqlite-corruption-is-proven).
-
-Unlinking everyone also ends every friendship and every invitation to be friends.
-The backup cannot say which have ended since it was made, and would show somebody's
-levels to a person they had removed. Players invite each other again.

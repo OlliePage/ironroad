@@ -1,19 +1,39 @@
 import Foundation
 import IronroadCore
 
-/// The player and their friends, highest total level first. It is the total as
-/// it is today, so somebody whose levels are fading can be passed.
+/// Who stood ahead of the player and who behind them, by name, because the
+/// server's list has nothing else to know somebody by.
+struct FriendsOrder: Codable, Equatable {
+    let ahead: [String]
+    let behind: [String]
+
+    /// Those who were behind the player and are now ahead of them. A name that
+    /// several go by counts as often as it moved, and somebody new, or with a
+    /// new name, has passed nobody.
+    func passed(since before: FriendsOrder) -> [String] {
+        func count(_ name: String, in names: [String]) -> Int { names.filter { $0 == name }.count }
+        var told: [String: Int] = [:]
+        return ahead.filter { name in
+            let moved = min(count(name, in: ahead) - count(name, in: before.ahead), count(name, in: before.behind) - count(name, in: behind))
+            guard told[name, default: 0] < moved else { return false }
+            told[name, default: 0] += 1
+            return true
+        }
+    }
+}
+
+/// Everybody who plays, highest total level first. It is the total as it is
+/// today, so somebody whose levels are fading can be passed.
 struct FriendsPresentation: Equatable {
     struct Row: Equatable, Identifiable {
-        /// Nil for the player's own row.
-        let linkID: String?
+        /// Their place in the list as the server gave it, which is all that
+        /// tells two players by one name apart.
+        let id: Int
         let name: String
         let levels: FriendLevels
         /// From 1. Equal totals share one, and the next place is left out.
         let place: Int
-
-        var id: String { linkID ?? "you" }
-        var isYou: Bool { linkID == nil }
+        var isYou: Bool { id == FriendsPresentation.you }
     }
 
     struct Tile: Equatable {
@@ -21,26 +41,43 @@ struct FriendsPresentation: Equatable {
         let level: Int
     }
 
+    /// The player's own row, which is not in the server's list.
+    static let you = -1
+
     let rows: [Row]
-    let invitations: [FriendInvitationPayload]
+    /// What the others see this player as, or nil until they have chosen.
+    let name: String?
+    /// What to start them off with, if there is anything.
+    let suggestedName: String?
 
     init(_ friends: FriendsPayload) {
-        // The player comes first among equals, then friends from A to Z.
-        let sorted = friends.friends.sorted { a, b in
+        name = friends.name
+        suggestedName = friends.suggestedName
+        // The player comes first among equals, then the others from A to Z.
+        var everybody: [(id: Int, name: String, levels: FriendLevels)] = friends.friends.enumerated().map {
+            (id: $0.offset, name: $0.element.name, levels: $0.element.levels)
+        }
+        everybody.sort { a, b in
             if a.levels.totalLevel != b.levels.totalLevel { return a.levels.totalLevel > b.levels.totalLevel }
             let names = a.name.localizedStandardCompare(b.name)
-            return names == .orderedSame ? a.linkID < b.linkID : names == .orderedAscending
+            return names == .orderedSame ? a.id < b.id : names == .orderedAscending
         }
-        let you = friends.you.totalLevel, above = sorted.prefix { $0.levels.totalLevel > you }
-        let everybody: [(linkID: String?, name: String, levels: FriendLevels)] =
-            above.map { ($0.linkID, $0.name, $0.levels) } + [(nil, "You", friends.you)]
-            + sorted.dropFirst(above.count).map { ($0.linkID, $0.name, $0.levels) }
+        let own = friends.you.totalLevel
+        let place = everybody.firstIndex { $0.levels.totalLevel <= own } ?? everybody.count
+        everybody.insert((id: Self.you, name: FriendsCopy.you, levels: friends.you), at: place)
         rows = everybody.map { one in
-            Row(linkID: one.linkID, name: one.name, levels: one.levels,
+            Row(id: one.id, name: one.name, levels: one.levels,
                 place: 1 + everybody.filter { $0.levels.totalLevel > one.levels.totalLevel }.count)
         }
-        invitations = friends.invitations
     }
+
+    var order: FriendsOrder {
+        let you = rows.firstIndex(where: \.isYou) ?? 0
+        return FriendsOrder(ahead: rows[..<you].map(\.name), behind: rows[(you + 1)...].map(\.name))
+    }
+
+    /// Another player's row, or nil if there is none.
+    func other(_ id: Int?) -> Row? { rows.first { $0.id == id && !$0.isYou } }
 
     /// The grid, in the Skills page's order. A skill this app does not know is
     /// left out, though it still counts in the total the server gives.
@@ -48,10 +85,5 @@ struct FriendsPresentation: Equatable {
         Skill.allCases.map { skill in
             Tile(skill: skill, level: levels.skills.first { $0.skill == skill.rawValue }?.level ?? LevelCurve.minimumLevel)
         }
-    }
-
-    /// `K7QF-2MXD`.
-    static func code(_ invitation: FriendInvitationPayload) -> String {
-        FriendCode(typed: invitation.code)?.grouped ?? invitation.code
     }
 }

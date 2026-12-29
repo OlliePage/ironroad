@@ -46,10 +46,10 @@ rejected, and the map of all of it onto the tech tree, is
 The tree itself is `docs/roadmap/tech-tree.json`, published at the URL in its
 `meta.pagesUrl`.
 
-Today it serves one person. Friends are decided (decision 26): a second user
-will see a friend's grid and be ranked on total level, which needs accounts,
-per-user Hevy keys, a privacy policy, a deletion path and a TestFlight build;
-rows, stores and routes are already scoped by a user id.
+Today it serves one person. Friends are decided: everybody with an account sees
+everybody else's total level and skill levels, and is ranked on the total
+([the decision](docs/product/2026-12-28-friends-everybody.md)). Letting a second
+person in still needs per-user Hevy keys and a published privacy policy.
 
 `ironroad-app-spec.md` is the authority on mechanics, formulas and constants.
 The Claude Design bundle is the authority on appearance. Where they disagree,
@@ -147,7 +147,6 @@ marks a player's own key, or `irw1_`, which marks a Watch's.
 | `IRONROAD_SIGN_IN` | `off` | Whose own keys work, beside the shared ones: `off` nobody's, `owner` only the owner's, `friends` everyone's who has been let in, `closed` everyone's who already has one while nobody can sign in. Nothing hands out a key yet. Anything but `off` needs `IRONROAD_PUBLIC_URL`, and `friends` is refused while the shared keys are on. See section 4 of the [sign-in design](docs/superpowers/specs/2026-12-22-sign-in-design.md). |
 | `IRONROAD_SHARED_KEYS` | `true` | `false` turns off `READ_API_KEY`, `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY`: they are no longer required and open nothing. Refused while `IRONROAD_SIGN_IN` is `off`, because nobody could get in. `READ_API_KEY` is then only used to make the owner's account in a database that has none, and must still be strong and different from every other credential if it is set. |
 | `WATCH_KEYS_ENABLED` | `true` | Whether a Watch may have a narrow key of its own, so that it can open loot, use a lamp, change gear, answer a question and send an outing without the iPhone. `true`, `1`, `false` or `0`; anything else refuses to boot. `false` stops every Watch key at once without ending any: no new ones are made, and the ones there are get "try later". See section 10 of the [production runbook](docs/operations/production-runbook.md) and [the design](docs/superpowers/specs/2026-12-26-watch-key-design.md). |
-| `IRONROAD_FRIENDS` | `false` | Whether players may be friends and see each other's total level and grid. `true`, `1`, `false` or `0`; anything else refuses to boot. Leave it off until the privacy policy says so and every player has agreed to it. `false` hides friends everywhere and deletes nothing. |
 | `IRONROAD_PUBLIC_URL` | *unset* | This server's own address, exactly as the app has it, such as `https://ironroad.fly.dev`. Not a secret. Needed once sign-in is on. |
 | `HEALTH_HEARTBEAT_URL` | *unset* | Optional, and a secret. An `https` address at an outside heartbeat service. The server calls it every five minutes unless its health report is critical, and the service emails when the calls stop. Unset or blank means no calls. A malformed value is logged without being repeated, and the server starts without it. Setting it up: section 9 of the [production runbook](docs/operations/production-runbook.md). |
 | `DATABASE_PATH` | `./ironroad.sqlite` | SQLite database; set to `/data/ironroad.sqlite` on Fly |
