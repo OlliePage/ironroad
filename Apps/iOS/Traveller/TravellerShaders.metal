@@ -36,6 +36,13 @@ static TravellerSurface traveller_surface(realitykit::surface_parameters params)
     return surface;
 }
 
+// Where iron has rusted, 0 to 1: the same places in any light.
+static half traveller_rust(half grain) {
+    return saturate((0.42h - grain) / 0.18h) * 0.75h;
+}
+
+constant half3 traveller_rust_colour = half3(0.105, 0.042, 0.018);
+
 // The world: whatever light there is falls on it, and each stuff answers in
 // its own way. Skin is soft, linen drinks the light, leather is worn to a
 // shine in places, and iron throws the sky back except where it has rusted.
@@ -66,8 +73,8 @@ static TravellerSurface traveller_surface(realitykit::surface_parameters params)
             roughness = mix(mix(0.46h, 0.76h, at.grain), 0.36h, 0.8h * wet);
             break;
         case iron: {
-            half rust = saturate((0.42h - at.grain) / 0.18h) * 0.75h;
-            base = mix(base * mix(0.30h, 0.62h, at.grain), half3(0.105, 0.042, 0.018), rust);
+            half rust = traveller_rust(at.grain);
+            base = mix(base * mix(0.30h, 0.62h, at.grain), traveller_rust_colour, rust);
             metallic = 1 - rust;
             roughness = mix(mix(0.52h, 0.32h, at.grain), 0.85h, rust) * (1 - 0.3h * wet);
             break;
@@ -102,22 +109,32 @@ static float traveller_step(float edge, float value) {
 [[visible]] void traveller_fight(realitykit::surface_parameters params) {
     TravellerSurface at = traveller_surface(params);
     float3 normal = normalize(params.geometry().normal());
-    // For each stuff: its three bands, how far the grain moves their edges, and the tint of its shade.
+    // For each stuff: its three bands, where the upper two begin, how far the
+    // grain moves those edges, and the tint of its shade.
     float3 bands;
+    float2 begins = float2(-0.10, 0.42);
     float unevenness;
     float3 shade = float3(1.00, 0.92, 0.84);
     switch (at.stuff) {
         case flesh: bands = float3(0.36, 0.72, 1.12); unevenness = 0.10; shade = float3(1.05, 0.86, 0.78); break;
         case linen: bands = float3(0.40, 0.74, 1.05); unevenness = 0.30; break;
         case leather: bands = float3(0.34, 0.70, 1.20); unevenness = 0.35; break;
-        case iron: bands = float3(0.16, 0.34, 0.72); unevenness = 0.45; shade = float3(0.95, 0.92, 1.00); break;
+        // Iron stays dark, as it is on the road, and shines in few places
+        // (`design/style/character.png`, measured in `docs/art/fight-treatment.md`).
+        case iron: bands = float3(0.06, 0.12, 0.28); begins = float2(0.20, 0.68); unevenness = 0.35; break;
         default: bands = float3(0.40, 0.70, 1.10); unevenness = 0.30; break;
     }
     float light = dot(normal, traveller_key) + (float(at.grain) - 0.5) * unevenness;
-    float lit = traveller_step(-0.10, light);
-    float band = mix(mix(bands.x, bands.y, lit), bands.z, traveller_step(0.42, light));
-    if (at.stuff == iron) band += 0.9 * traveller_step(0.93, light);
+    float lit = traveller_step(begins.x, light);
+    float high = traveller_step(begins.y, light);
+    float band = mix(mix(bands.x, bands.y, lit), bands.z, high);
+    if (at.stuff == iron) band += 2.0 * traveller_step(0.97, light);
     float3 colour = float3(at.colour) * band * mix(shade, float3(1), lit);
+    if (at.stuff == iron) {
+        // Rust is on the thing and not in the light, so it is here too, and never shines.
+        float3 rusted = float3(traveller_rust_colour) * mix(mix(0.40, 0.70, lit), 1.10, high);
+        colour = mix(colour, rusted, traveller_step(0.40, float(traveller_rust(at.grain))));
+    }
 
     float edge = 1 - abs(dot(normal, normalize(params.geometry().view_direction())));
     float rim = traveller_step(0.34, edge * edge * saturate(dot(normal, traveller_enemy)));

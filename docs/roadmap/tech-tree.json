@@ -2421,7 +2421,7 @@
       "id": "ch-fight-treatment",
       "area": "character",
       "title": "The fight treatment on the same geometry",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "The orthographic, flat-key, banded, outlined, grain-overlaid pass that turns the world figure into an illustrated card without changing proportion, asymmetry or kit; the comparison sheet (render C) is the acceptance test that both treatments describe one body. Decision 37.",
       "depends": [
@@ -2432,7 +2432,8 @@
         "docs/product/2026-09-06-grill-session-decisions.md#37-the-character-has-two-rendering-treatments",
         "research/art/ironroad-art-brief.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-29",
+      "session": "claude/ch-fight-treatment — the comparison sheet that proves one body in both treatments, drawn and measured from the fight's own stage"
     },
     {
       "id": "ch-mesh-inputs",

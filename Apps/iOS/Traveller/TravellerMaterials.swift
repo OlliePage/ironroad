@@ -70,7 +70,7 @@ struct TravellerMaterials {
     /// The line around the figure in a fight: dark warm brown, never black.
     func outline() throws -> CustomMaterial {
         var material = try CustomMaterial(surfaceShader: ink, geometryModifier: line, lightingModel: .unlit)
-        material.emissiveColor = .init(color: UIColor(SIMD3(0.17, 0.10, 0.065)))
+        material.emissiveColor = .init(color: UIColor(SIMD3(0.11, 0.05, 0.02)))
         material.faceCulling = .front
         return material
     }
