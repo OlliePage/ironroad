@@ -9,9 +9,11 @@ Steps carry the labels of the [production runbook](production-runbook.md):
 **READ-ONLY** or **PRODUCTION MUTATION**.
 
 This page describes two tools. It is not a privacy policy and promises players
-nothing. The [privacy audit](../product/2026-12-22-privacy-audit.md) says what is
-still missing: a way to correct or erase one kind of information (its fault 12)
-and an answer to the question at the end.
+nothing. One kind of information (weigh-ins, Apple Health's workouts, mindful
+minutes, Energy readings or Hevy's data) needs neither: the player deletes it in
+the app's Settings, and the [privacy audit](../product/2026-12-22-privacy-audit.md#deleting-one-kind-of-data)
+says what goes and what stays. Still missing is an answer to the question at the
+end.
 
 A player who signs in with Apple can also delete their own account, in Settings,
 Connection. The server then closes it at once, erases every row straight after, and
@@ -252,7 +254,12 @@ it says that they were erased. After any restore, and before the server takes
 traffic, run `account-erase` again for every account in the erase record whose
 date is the day of the backup or later. Follow steps 1 to 6 above each time. Step
 6 matters again, because a backup made between the restore and the new erase also
-holds the account. All this is part of step 6 of
+holds the account.
+
+What a player deleted in Settings comes back with an older backup too, and so does
+the note that kept it out. No record of those deletions is kept outside the
+database, so tell every player the date of the backup and ask them to delete it
+again. All this is part of step 6 of
 [restoring the database](production-runbook.md#bad-data-or-sqlite-corruption-is-proven).
 
 ## What neither command reaches

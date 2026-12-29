@@ -6,6 +6,7 @@ import SwiftUI
 struct PadSettingsBodyWeight: View {
     @ObservedObject var store: PhoneBodyMassStore
     let healthSync: BodyMassHealthSyncStore?
+    let settings: ConnectionSettings
     @Bindable var entry: WeightEntry
     let layout: SettingsPadLayout
     /// Something was typed or picked, so this page is now the player's own choice.
@@ -27,6 +28,7 @@ struct PadSettingsBodyWeight: View {
         .fixedSize(horizontal: false, vertical: true)
         if let healthSync { PadWeighInsCard(store: healthSync, spacing: layout.isLow ? 8 : 12) }
         recordCard
+        WeighInList(settings: settings, weights: store, deleted: refresh).padSettingsCard(padding: layout.panePadding)
         readStatus
             .task { await refresh() }
             .onChange(of: store.connectionIdentity) { entry.reset() }

@@ -541,6 +541,7 @@ private struct Step: Sendable {
     private static let pastSession: @Sendable (Belongings) throws -> [String] = { ["workout:latest-\($0.user)"] }
     private static let install: @Sendable (Belongings) throws -> [String] = { [$0.uuid(1)] }
     private static let plan: @Sendable (Belongings) throws -> [String] = { [$0.uuid(12)] }
+    private static let weighIn: @Sendable (Belongings) throws -> [String] = { ["weight", "mass-\($0.uuid(26))"] }
     private static let run: @Sendable (Belongings) throws -> [String] = { ["health-\($0.uuid(27))"] }
     private static let ownExercise: @Sendable (Belongings) throws -> [String] = { [exercise(of: $0.user).id] }
     private static let ownRoutine: @Sendable (Belongings) throws -> [String] = { [routine(of: $0.user).id] }
@@ -645,6 +646,10 @@ private struct Step: Sendable {
             try wire(BodyMassReadingRequest(readingID: "mass-\(mine.uuid(26))", kilograms: 82, measuredAt: start.addingTimeInterval(-60),
                                             source: .manual))
         }),
+        // What is deleted has to be what the player was shown, and nobody was
+        // shown anything here. `PlayerDataDeletionTests` deletes, beside another player.
+        Step("DELETE /my-data/{kind}", or: [409], query: "stamp=none", parts: { _ in ["weight"] }),
+        Step("DELETE /my-data/{kind}/{item}", or: [409], query: "stamp=none", parts: weighIn),
         Step("POST /decay/pause", or: [409]), Step("POST /decay/pause/end"),
         Step("PUT /decay/speed", body: { _, _ in try json(["speed": "easy"]) }),
         Step("POST /awards/derived", meetsTheOthers: true, body: { mine, _ in
@@ -741,7 +746,7 @@ private struct Step: Sendable {
         "/forecast/exercise?activity=running&indoor=false&metres=5000", "/forecast/past-sessions?timeZone=Europe/London",
         "/forecast/routines?timeZone=Europe/London", "/forecast?from=2027-02-01T00:00:00Z&to=2027-02-28T00:00:00Z&timeZone=Europe/London",
         "/friends", "/item-log", "/journey", "/notification-preferences", "/outcomes?state=unseen&limit=50", "/pets", "/pile", "/quests",
-        "/shop", "/skills", "/strength-standards", "/sync", "/train?timeZone=Europe/London", "/watch/character", "/workout-sources", "/workouts"
+        "/shop", "/skills", "/strength-standards", "/sync", "/train?timeZone=Europe/London", "/watch/character", "/weigh-ins", "/workout-sources", "/workouts"
     ].map { uri in
         let halves = uri.split(separator: "?", maxSplits: 1).map(String.init)
         return Step("GET \(halves[0])", query: halves.count > 1 ? halves[1] : "")
@@ -756,6 +761,8 @@ private struct Step: Sendable {
         Step("GET /forecast/plans/{planID}/routine", parts: plan),
         // The friend's was kept from another Hevy account, which is not read.
         Step("GET /forecast/routines/{routineID}", or: [404, 409], parts: { ["routine-\($0.user)"] }),
+        Step("GET /my-data/{kind}", parts: { _ in ["weight"] }),
+        Step("GET /my-data/{kind}/{item}", parts: weighIn),
         Step("GET /outcomes/{eventID}", parts: outcome),
         Step("GET /outcomes/{eventID}/saved", or: [404], parts: outcome),
         Step("GET /skills/{skill}/ledger", parts: { _ in ["chest"] }),

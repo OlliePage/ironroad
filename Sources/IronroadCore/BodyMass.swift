@@ -16,6 +16,9 @@ public struct BodyMassSample: Sendable, Equatable {
 /// fallback; the badge evaluator has its own independent freshness rule.
 public enum BodyMass {
     public static let windowDays: Double = 7
+    /// What lifts are counted at for a player who deleted every weigh-in: the
+    /// weight a fight already takes for someone it knows none of.
+    public static let neutralKilograms: Double = 80
     public static let windowSeconds: TimeInterval = windowDays * 86_400
     /// Original S2 assumption; rejected inputs are never clamped.
     public static let minimumKilograms: Double = 40

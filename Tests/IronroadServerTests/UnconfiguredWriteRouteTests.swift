@@ -210,6 +210,8 @@ struct UnconfiguredWriteRouteTests {
         (.put, "/workout-sources", .appWrite),
         (.put, "/hevy/connection", .appWrite),
         (.delete, "/hevy/connection", .appWrite),
+        (.delete, "/my-data/weight", .appWrite),
+        (.delete, "/my-data/weight/3f2504e0-4f89-41d3-9a0c-0305e82c33aa", .appWrite),
         (.put, "/friends/name", .appWrite)
     ]
 

@@ -1,4 +1,5 @@
 import Foundation
+import HTTPTypes
 import Hummingbird
 import HummingbirdTesting
 import IronroadCore
@@ -29,6 +30,7 @@ struct HealthActivityRouteTests {
     private actor RecordingHealthActivityStore: HealthActivityStore {
         private(set) var calls = 0
         private(set) var records: [ActivityRecord] = []
+        private(set) var recordedHere: [Bool?] = []
         var result: HealthActivityRecordResult
 
         init(result: HealthActivityRecordResult = .recorded(RecordingHealthActivityStore.defaultReceipt)) {
@@ -41,6 +43,7 @@ struct HealthActivityRouteTests {
                     for user: UserID) async throws -> HealthActivityRecordResult {
             calls += 1
             records.append(record)
+            recordedHere.append(submission.isRecordedHere)
             return result
         }
 
@@ -133,6 +136,23 @@ struct HealthActivityRouteTests {
         }
         let records = await store.records
         #expect(records.count == 1 && records.first?.planID == kept)
+    }
+
+    @Test("Whether Ironroad recorded it is what the app says, and an older app says nothing")
+    func whoRecordedIt() async throws {
+        let store = RecordingHealthActivityStore()
+        let app = makeApplication(healthActivities: store, activityScoringEnabled: true)
+        try await app.test(.router) { client in
+            for said in ["1", "0", nil] {
+                var headers: HTTPFields = [.authorization: Self.writeKey, .contentType: "application/json"]
+                headers[.init(HealthActivitySubmission.recordedHereHeader)!] = said
+                try await client.execute(uri: "/activities/health", method: .post, headers: headers,
+                                         body: ByteBuffer(data: try APIJSONCoding.encode(Self.validSubmission))) { response in
+                    #expect(response.status == .ok)
+                }
+            }
+        }
+        #expect(await store.recordedHere == [true, false, nil])
     }
 
     @Test("A valid submission is recorded")

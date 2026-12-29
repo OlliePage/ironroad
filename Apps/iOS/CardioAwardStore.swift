@@ -158,7 +158,7 @@ final class CardioAwardStore: ObservableObject {
         }
         self.submitHealthActivity = submitHealthActivity ?? { url, readKey, appWriteKey, body in
             try await SkillsAPIClient(baseURL: url, readKey: readKey, appWriteKey: appWriteKey)
-                .submitHealthActivity(body: body)
+                .submitHealthActivity(body: body, isRecordedHere: false)
         }
         self.now = now
         self.permitsRefresh = permitsRefresh
