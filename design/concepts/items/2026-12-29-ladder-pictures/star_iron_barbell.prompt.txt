@@ -1,0 +1,7 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-29 01:39
+item-id: star_iron_barbell
+status: waits in Image Playground's gallery for somebody to save it with Share; not in the repository and not in the app
+prompt: Painted fantasy role-playing game inventory icon of one heavy war mace made from a weightlifting barbell, lying on a diagonal from the lower left to the upper right. At the upper right end only, three thick round weight plates sit close together on the bar like a mace head, cut from dark blackish meteor iron with a pale silver pattern of crossing straight lines etched on their faces. A plain grey steel shaft. At the lower left end only a grip wrapped in dark red leather with a round steel cap and a small leather wrist loop, and no plates there. Clean mildly stylised painting with calm smooth material fields, only 3 to 4 broad light and shade groups, bold dark brown contour, warm light from the upper left, matte worn materials. No sparkle, no glow, no lettering, no numbers. Large and centred on a plain flat light cream background, no floor, no shadow, no hand, no text, no border.
+then changed with: Remove the cast shadow completely, so the mace floats on plain flat cream. Give the whole mace a bolder, even, very dark brown outline. Keep everything else the same.
