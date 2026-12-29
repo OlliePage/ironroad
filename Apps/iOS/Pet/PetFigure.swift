@@ -12,7 +12,7 @@ import simd
 final class PetFigure {
     /// On the ground between its own paws.
     let entity = Entity()
-    private let rig: PetRig
+    let rig: PetRig
     private let body: ModelEntity
     /// For each of RealityKit's joints, which of the rig's it is.
     private let order: [Int]

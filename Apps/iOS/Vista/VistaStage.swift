@@ -41,6 +41,7 @@ final class VistaStage {
     @ObservationIgnored private let cloud = Entity()
     @ObservationIgnored private var figure: TravellerFigure?
     @ObservationIgnored private var pet: PetFigure?
+    @ObservationIgnored private var trail = PetTrail()
     /// Whose pet was asked for last.
     @ObservationIgnored private var chosen: Skill?
     @ObservationIgnored private var camp = CampState.standing
@@ -168,6 +169,7 @@ final class VistaStage {
             guard chosen == skill else { return }
             pet?.entity.removeFromParent()
             pet = new
+            trail.startAfresh()
             if let new { root.addChild(new.entity) }
         } catch {
             fault = "\(error)"
@@ -213,6 +215,7 @@ final class VistaStage {
         follow = nil
         fades.startAfresh()
         pet?.startAfresh()
+        trail.startAfresh()
         lead.startAfresh()
         if travel.walk == nil { figure?.stay(in: camp) }
     }
@@ -511,7 +514,7 @@ final class VistaStage {
                     seconds: seconds, stepped: moment.steppedMetres, speed: moment.metresPerSecond, camp: told,
                     wind: figure.feels(wind)))
             }
-            if let pet, let place = try world.pet(behindMM: moment.alongMM) {
+            if let pet, let place = try trail.advance(behindMM: moment.alongMM, seconds: seconds, in: world, rig: pet.rig) {
                 pet.entity.transform = Transform(matrix: VistaMeshLoader.place(place))
                 pet.advance(.init(seconds: seconds, place: place, camp: wanted))
             }

@@ -23,6 +23,6 @@ enum PetModels {
     /// By file, what an animal does that the others do not.
     static let manners: [String: PetManner] = [
         "deer": PetManner(kind: .hoofed, stretches: true),
-        "tortoise": PetManner(kind: .shelled),
+        "tortoise": PetManner(kind: .shelled, strides: 1.5),
     ]
 }
