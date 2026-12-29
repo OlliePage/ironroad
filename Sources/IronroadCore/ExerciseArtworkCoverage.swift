@@ -77,6 +77,9 @@ public enum ExerciseArtworkCoverage {
         // Machines and more barbell lifts, put together the same way (AD-056).
         "F4B4C6EE", "8BEBFED6", "E05C2C38", "1E9A6B8E", "0FBF7195", "B923B230",
         "D5D0354D", "0F24286A", "9F9C164B", "4377A52B",
+        // Gym-floor cardio, sleds and cables, put together the same way (AD-056).
+        "3303376C", "7757171F", "AC0A1BF3", "7D1BD41D", "5D99A2FA", "A0D8FA1B", "FFABC123",
+        "DBB91A3C", "BD86EFD5", "C469EA70", "22578A94",
     ]
     /// Deliberate owner exclusions, not an allowlist for unreviewed candidates.
     /// Source: docs/art/2026-09-28-approved-lift-art.json (AD-036).
@@ -109,6 +112,7 @@ public enum ExerciseArtworkCoverage {
         "4377A52C": "4377A52B", // Stair Machine (Steps): Stair Machine (Floors)
         "AF328E3D": "1E9A6B8E", // Bicep Curl (Machine): Preacher Curl (Machine), the same seat and pad
         "CC35A01F": "30E293E3", // Squat (Machine): Pendulum Squat (Machine)
+        "43573BB8": "213AB238", // Air Bike: Spinning, the bike with the big front wheel
         "8C9D2928": "7DA843A3", // Yoga: Downward Dog
         "1C34A172": "33EDD7DB", // Hiking: Walking
         // The same exercise with weight or help added, which the drawing leaves out, as Ollie accepted

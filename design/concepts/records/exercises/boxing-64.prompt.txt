@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Boxing, Hevy template A0D8FA1B
+status: in the app (AD-056)
+prompt: The man of the plate front raise with a glove on the straight arm and the other at his chin.
