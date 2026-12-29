@@ -52,8 +52,8 @@ public actor OthersLifts {
         }
     }
 
-    /// The lifts logged here that could not be scored, tried again. One waits here, untold, for
-    /// a player who has not said what they weigh.
+    /// The lifts logged here that could not be scored, tried again. One waits
+    /// here, untold, for a player who has not said what they weigh.
     func retry() async throws -> [String] {
         var tried: [String] = []
         try await everybody.each("Could not try a player's lifts again", logger) { user in

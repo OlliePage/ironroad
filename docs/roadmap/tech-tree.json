@@ -3329,6 +3329,24 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "pl-second-player",
+      "area": "platform",
+      "title": "A friend comes in",
+      "status": "active",
+      "size": "M",
+      "summary": "Everything a second player needs, joined into one branch: signing in, the welcome, their own Hevy, lifting without Hevy, and nobody seeing anybody else's workouts. One page says what a friend sees and what Ollie does.",
+      "session": "claude/pl-second-player — Joining the branches about a second player, with one scoring queue for each; written, not compiled yet",
+      "depends": [
+        "pl-sign-in-every-device",
+        "pl-hevy-per-user",
+        "qa-two-user-isolation",
+        "sh-train-friends",
+        "sh-first-run-on"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "pl-deploy-energy-push",
       "area": "platform",
       "title": "Deploy Energy, outcomes and push",

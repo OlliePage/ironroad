@@ -231,7 +231,11 @@ struct PlayersOwnHevyTests {
                                         mixingEnabled: false, outfits: nil, meter: nil, now: { clock.now }, logger: logger)
             let queues = try #require(assembly.others(EveryPlayer(.owner), hevy: hub, runner: DetachedBackgroundRunner()))
             let service = HevyPlayersService(
-                connections: hub, makeWork: { assembly.work(for: $0, on: try #require(await queues.queue(for: $0.user))) },
+                connections: hub,
+                makeWork: { reader in
+                    let queue = await queues.queue(for: reader.user)
+                    return assembly.work(for: reader, on: try #require(queue))
+                },
                 sleep: { if $0 > HevyPlayersService.spacing * 3 { try await Task.sleep(for: .seconds(3_600)) } }, logger: logger)
             let running = Task { try await service.run() }
             do {
@@ -339,12 +343,13 @@ struct PlayersOwnHevyTests {
             #expect(await queue.ingest.submitDiscoveredWorkout(workoutID: "sams") == .accepted(workoutID: "sams"))
             await queue.runner.drain()
             #expect(try await world.paid(Self.sam) == [here, "sams"].sorted())
-            #expect(await lifts.queue(for: Self.sam)?.processor === queue.processor)
+            let same = try #require(await lifts.queue(for: Self.sam))
+            #expect(same.runner === queue.runner)
 
             _ = try await world.hub.disconnect(Self.sam)
             #expect(await queue.ingest.submitDiscoveredWorkout(workoutID: "sams-older") == .accepted(workoutID: "sams-older"))
             await queue.runner.drain()
-            let later = try await log(2, hoursAgo: 10)
+            let later = try await log(2, hoursAgo: 1)
             #expect(await queue.ingest.submitLogged(workoutID: later) == .scored)
             #expect(try await world.paid(Self.sam) == [here, later, "sams"].sorted())
             #expect(try await world.paid(.owner).isEmpty)
