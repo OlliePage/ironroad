@@ -175,13 +175,16 @@ struct WorldSceneTests {
             let scene = try Self.scene(composer, "start_camp", 60_000)
             #expect(scene.biome == biome.id)
             let noise = composer.surface.noise
-            for s in stride(from: 0, through: 100_000, by: 7_000) {
-                let (origin, left, _) = WorldRoad.frame(
-                    samples: composer.region.legs[0].samples, arc: composer.region.legs[0].arcTable, s: s)
-                for u in [-1_100.0, 0, 1_100] {
-                    let corner = composer.surface.corner(
-                        x: origin.x + Int(u * left.0), z: origin.z + Int(u * left.2), noise: noise)
-                    #expect(abs(corner.heightMM - Double(origin.y)) < 60 && corner.waterMM == nil, "\(biome.id) \(s) \(u)")
+            // All of it, in steps shorter than the road's own: between two of those it once lay under water.
+            for leg in composer.region.legs {
+                for s in stride(from: 0, through: leg.arcMM, by: 500) {
+                    let (origin, left, _) = WorldRoad.frame(samples: leg.samples, arc: leg.arcTable, s: s)
+                    for u in [-1_100.0, 0, 1_100] {
+                        let corner = composer.surface.corner(
+                            x: origin.x + Int(u * left.0), z: origin.z + Int(u * left.2), noise: noise)
+                        #expect(
+                            abs(corner.heightMM - Double(origin.y)) < 60 && corner.waterMM == nil, "\(biome.id) \(leg.id) \(s) \(u)")
+                    }
                 }
             }
             let tile = composer.tile(scene.tiles[0])

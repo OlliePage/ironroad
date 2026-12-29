@@ -1870,7 +1870,7 @@
       "status": "active",
       "size": "M",
       "summary": "The Lowlands' road in the approved picture's light: a low warm sun from the left, a cooler sky, shade under everything that stands and a warm edge on leaf and stone, set where the app draws it. The road is sunk and rutted, and the near ground is full. The next round, with its figures, is written in docs/product/2026-12-28-the-road-to-the-3d-world.md and waits for one picture from the app.",
-      "session": "claude/wd-lowlands-light — the approved picture's light on the 3D road, set in the app's own code",
+      "session": "claude/wd-coast-road-dry — the shingle coast's and the causeway's road lies dry again",
       "depends": [
         "wd-stage-props",
         "wd-journey-view"
