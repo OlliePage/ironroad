@@ -186,18 +186,23 @@ CONCEPT = ROOT / "design" / "research" / "Pets concept.png"
 FEET = (502, 1066)
 
 
-def in_place(pet: Pet, shape: Shape, facing: float = 0) -> np.ndarray:
-    """The approved picture around the traveller, with the pet drawn at its mark
-    0.90 m behind and 0.35 m to their left (character contract, 8.8)."""
+#: A pet's mark, 0.90 m behind and 0.35 m to the left (character contract, 8.8), and the way the road
+#: runs there. Behind the traveller the painted road bends to the right, so the mark is measured from
+#: the middle of the painted road: straight behind them it would be among the stones by the water.
+MARK, ROAD = (-0.19, -1.04), 23
+
+
+def in_place(pet: Pet, shape: Shape, facing: float = ROAD) -> np.ndarray:
+    """The approved picture around the traveller, with the pet drawn at its mark."""
     left, top, wide, high = 88, 230, 200, 210
     window = (left, top, wide, high)
     model = drawn(pet, shape)
-    placed = view.Placed(model, (0.35, -0.90), facing)
+    placed = view.Placed(model, MARK, facing)
     with_pet = view.picture([placed], window, fine=3).astype(float)
     without = view.picture([], window, fine=3).astype(float)
     # The pet alone, to know what is it and what is only its shadow.
     lone = Model(model.name, model.points, model.normals, model.uv, np.full_like(model.skin, 255), np.ones(model.triangles, bool))
-    cover = view.picture([view.Placed(lone, (0.35, -0.90), facing)], window, fine=3, land=(0, 0, 0), bends=False).astype(float).min(axis=2, keepdims=True) / 255
+    cover = view.picture([view.Placed(lone, MARK, facing)], window, fine=3, land=(0, 0, 0), bends=False).astype(float).min(axis=2, keepdims=True) / 255
     feet = _spot(np.zeros(3))
     x = round(FEET[0] + (left - feet[0]) * view.PICTURE)
     y = round(FEET[1] + (top - feet[1]) * view.PICTURE)
@@ -223,7 +228,7 @@ def sheet(pet: Pet, page) -> bytes:
     all_ = shapes(pet, page)
     concept = png.read(CONCEPT)
     other = next(name for name in ("stretches", "sits", "lies") if name in all_)
-    first = [in_place(pet, all_["trots"]), in_place(pet, all_[other], 25)]
+    first = [in_place(pet, all_["trots"]), in_place(pet, all_[other], ROAD + 25)]
     first += [np.repeat(np.repeat(concept[t:b, l:r], 2, axis=0), 2, axis=1) for l, t, r, b in page.LIKE]
     rows = [beside(first)] + [beside([picture(pet, shape, facing, 4.4) for facing in (0, 60, 125, 180)]) for shape in all_.values()]
     return png.encode(under(rows))
