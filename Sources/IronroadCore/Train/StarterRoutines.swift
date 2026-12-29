@@ -2,10 +2,13 @@ import Foundation
 
 /// A ready-made routine for a player who has none. It holds exercises by their
 /// IDs alone; the names come from `CanonicalLiftMovements`.
-public struct StarterRoutine: Sendable, Identifiable {
+public struct StarterRoutine: Sendable, Equatable, Identifiable {
     public let id: String
     public let title: String
     public let exercises: [(templateID: String, sets: Int, restSeconds: Int)]
+
+    /// None of them ever changes, so its ID says which it is.
+    public static func == (one: Self, other: Self) -> Bool { one.id == other.id }
 
     /// Ten repetitions a set, and no weight: that is the player's to say.
     public func document(at date: Date) -> RoutineDocument {

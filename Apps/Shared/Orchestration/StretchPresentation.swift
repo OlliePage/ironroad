@@ -46,15 +46,16 @@ struct StretchListRow: Equatable, Identifiable {
     let standing: Standing
     var id: Stretch { stretch }
 
-    static func rows(_ session: StretchSession) -> [StretchListRow] {
-        let current = session.current
+    /// None is in hand before START, so none says which side it is on.
+    static func rows(_ session: StretchSession, isBegun: Bool = true) -> [StretchListRow] {
+        let current = isBegun ? session.current : nil
         return Stretch.allCases.compactMap { stretch -> StretchListRow? in
             let holds = session.holds.enumerated().filter { $0.element.stretch == stretch }
             guard let first = holds.first, let last = holds.last else { return nil }
             let isInHand = current?.stretch == stretch, time = WorkoutLogCopy.clock(first.element.seconds)
             let side = isInHand ? current?.side.map(StretchCopy.side) : nil
             return StretchListRow(stretch: stretch, detail: side ?? (stretch.hasSides ? StretchCopy.each(time) : time),
-                         standing: isInHand ? .inHand : last.offset < session.index ? .done : .toCome)
+                         standing: isInHand ? .inHand : isBegun && last.offset < session.index ? .done : .toCome)
         }
     }
 }

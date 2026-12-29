@@ -1101,7 +1101,7 @@ public struct XPForecastService: Sendable {
         /// Ready-made routines, for a player who has none.
         var isReadyMade = false
 
-        func isFromHevy(_ id: String?) -> Bool { id.flatMap { own[$0] }.map { $0.sourceRoutineID != nil } ?? true }
+        func isFromHevy(_ id: String?) -> Bool { id.flatMap { own[$0] }.map(\.isFromHevy) ?? true }
     }
 
     func currentLibrary(for user: UserID) async throws -> CurrentLibrary? {
@@ -1126,18 +1126,23 @@ public struct XPForecastService: Sendable {
                               own: Dictionary(own.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }), standing: kept.standing(own: own))
     }
 
-    /// What planning offers: the player's routines, and while they have none the
-    /// ready-made ones that TRAIN offers too.
+    /// What planning offers: the player's routines, and the ready-made ones that
+    /// TRAIN offers too.
     private func planningLibrary(for user: UserID) async throws -> CurrentLibrary? {
         let library = try await currentLibrary(for: user)
-        guard library?.library.isEmpty ?? true, offersStarters(user), let ownRoutines else { return library }
-        let removed = try await ownRoutines.removedStarters(for: user), instant = now()
-        let documents = StarterRoutines.all.filter { !removed.contains($0.id) }.map { $0.document(at: instant) }
+        guard offersStarters(user), let ownRoutines else { return library }
+        let listed = library?.library, hasNone = listed?.isEmpty ?? true, instant = now()
+        let documents = try await ownRoutines.starters(for: user).offered(besideNone: hasNone).map { $0.document(at: instant) }
         guard !documents.isEmpty else { return library }
         let kept = library?.kept ?? .empty
+        let folders = (listed?.folders ?? []).enumerated().compactMap { place, folder in
+            folder.id.map { HevyRoutineFolder(id: $0, index: Double(place), title: folder.title) }
+        }
         return CurrentLibrary(
-            library: HevyRoutineLibrary(routines: documents.map(OwnRoutineAdapter.routine), folders: [], fetchedAt: kept.takenAt ?? .distantPast),
-            kept: kept, own: Dictionary(uniqueKeysWithValues: documents.map { ($0.id, $0) }), standing: kept.standing(own: documents), isReadyMade: true)
+            library: HevyRoutineLibrary(routines: (listed?.folders ?? []).flatMap(\.routines) + documents.map(OwnRoutineAdapter.routine),
+                                        folders: folders, fetchedAt: listed?.fetchedAt ?? kept.takenAt ?? .distantPast),
+            kept: kept, own: (library?.own ?? [:]).merging(documents.map { ($0.id, $0) }) { mine, _ in mine },
+            standing: (library?.standing ?? [:]).merging(kept.standing(own: documents)) { mine, _ in mine }, isReadyMade: hasNone)
     }
 
     /// Routines of `library` with the sets START would begin with, which is what
@@ -1303,8 +1308,8 @@ public struct XPForecastService: Sendable {
     /// never newer elsewhere and never deleted from the routine library.
     private static func source(of plan: XPForecastPlanRecord, in library: CurrentLibrary?) -> XPForecastPlanSource {
         guard plan.kind == .routine else { return .current }
-        // A ready-made routine never changes. It leaves the list once the player
-        // has one of their own, which is not to have been deleted.
+        // A ready-made routine never changes. It can leave the list without
+        // having been deleted: the player has made it, or another, their own.
         if StarterRoutines.isStarter(plan.routineID) { return .current }
         // Hevy may never have been read, but the player's own are always known.
         guard let library else { return RoutineDocument.isOwn(plan.routineID) ? .deleted : .current }

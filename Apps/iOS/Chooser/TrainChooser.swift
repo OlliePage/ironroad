@@ -54,7 +54,7 @@ struct TrainChooser: View {
                                 refresh: refresh,
                                 isOpen: { place.isOpen(folder: $0, in: model, forecast) },
                                 toggle: { place.toggle(folder: $0, in: model, forecast) },
-                                make: make, back: nil)) { exercises }
+                                make: make, back: nil, folders: ChooserFolders(store))) { exercises }
             }
         } else if hasExercises {
             exercises.contentMargins(.bottom, 0, for: .scrollContent).containerIdentifier("chooser")

@@ -5,6 +5,8 @@
       "date": "2026-12-29",
       "label": "Version 61",
       "notes": [
+        "Hold a routine in Train and drag it into a folder, or drop it on New folder to make one.",
+        "Keep one of Push, Pull or Legs and the other two now stay too, until you delete them.",
         "Carry your iPhone on a treadmill and it now measures your run by your steps, with a ghost to race.",
         "With a treadmill, gym bike or rower near, START now asks if you want to join it first.",
         "The app, What's new and TestFlight now all give the same version number.",

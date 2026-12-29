@@ -70,12 +70,22 @@ final class IronroadTrainRoutineTests: XCTestCase {
         tap("train.folder.move")
         let notice = app.staticTexts["train.routine.notice"].firstMatch
         wait("It did not say where the routine went") { notice.exists && notice.label.contains("Deload") }
+        // It lies over Delete until it goes.
+        XCTAssertTrue(notice.waitForNonExistence(timeout: 10), "It still says where the routine went")
         tap("train.routine.delete")
         XCTAssertTrue(element("train.routine-page").waitForNonExistence(timeout: 10), "One of Hevy's was not deleted")
         XCTAssertTrue(row.waitForNonExistence(timeout: 10), "It is still in the list")
         tap("train.routine.undo")
         XCTAssertTrue(row.waitForExistence(timeout: 10), "Undo did not bring Hevy's back")
         photograph("Undone")
+
+        // Held and dragged onto the first of the folders that lie over the list.
+        let heading = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chooser.folder.'")).firstMatch
+        let first = heading.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        app.buttons["chooser.row.routine.push-a"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.8, thenDragTo: first, withVelocity: .slow, thenHoldForDuration: 0.5)
+        wait("Dragging it to a folder did not move it") { notice.exists && notice.label.hasPrefix("Moved to") && !notice.label.contains("Deload") }
+        photograph("Dragged")
         row.tap()
         XCTAssertTrue(element("train.routine-page").waitForExistence(timeout: 10))
 

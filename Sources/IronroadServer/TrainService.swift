@@ -97,13 +97,12 @@ public struct TrainService: Sendable {
                 let titles = hevys.flatMap { library?.kept.titles(of: $0) } ?? [routine.title ?? "Routine"]
                 let others = source.map { source -> [(String, String)] in titles.map { (source, $0) } + (library?.kept.versions[source] ?? []).map { ($0, "") } } ?? []
                 return Routine(routine: routine, folder: (folder.id, folder.title), source: document == nil ? .hevy : .ironroad,
-                               isFromHevy: source != nil, sent: hevys?.sent, document: document,
+                               isFromHevy: document?.isFromHevy ?? true, sent: hevys?.sent, document: document,
                                names: (document == nil ? [] : [(id, "")]) + others.filter { document == nil || $0.0 != id })
             }
         }
-        guard all.isEmpty, let ownRoutines else { return (all, library?.fetchedAt, library?.standing ?? [:]) }
-        let removed = try await ownRoutines.removedStarters(for: user)
-        return (StarterRoutines.all.filter { !removed.contains($0.id) }.map(starter), library?.fetchedAt, [:])
+        let starters = try await ownRoutines?.starters(for: user).offered(besideNone: all.isEmpty) ?? []
+        return (all + starters.map(starter), library?.fetchedAt, library?.standing ?? [:])
     }
 
     private func starter(_ starter: StarterRoutine) -> Routine {

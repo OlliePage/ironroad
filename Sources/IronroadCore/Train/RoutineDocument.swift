@@ -92,10 +92,13 @@ public struct RoutineDocument: Codable, Sendable, Equatable, Identifiable {
     /// "16 sets": what a player counts, which is not the warm-ups.
     public var workingSetCount: Int { exercises.reduce(0) { $0 + $1.sets.count { !$0.set.isWarmUp } } }
 
-    /// The player's own copy. One of Hevy's is remembered as what it stands in
-    /// place of; a ready-made one leaves nothing behind.
+    /// Whether it stands in place of one of Hevy's, and not of a ready-made one.
+    public var isFromHevy: Bool { sourceRoutineID.map { !StarterRoutines.isStarter($0) } ?? false }
+
+    /// The player's own copy. It remembers the one of Hevy's, or the ready-made
+    /// one, that it stands in place of.
     public func ownVersion(id: String = RoutineDocument.newID(), at date: Date) -> RoutineDocument {
-        RoutineDocument(id: id, sourceRoutineID: StarterRoutines.isStarter(self.id) ? nil : self.id, title: title, createdAt: date,
+        RoutineDocument(id: id, sourceRoutineID: self.id, title: title, createdAt: date,
                         exercises: exercises)
     }
 
@@ -110,8 +113,8 @@ public struct RoutineDocument: Codable, Sendable, Equatable, Identifiable {
         try require(schemaVersion == Self.currentVersion, "schemaVersion")
         try require(isOwn, "id")
         if let sourceRoutineID {
-            try require((1...128).contains(sourceRoutineID.count) && isWhole(sourceRoutineID) && !sourceRoutineID.hasPrefix(Self.ownPrefix)
-                            && !StarterRoutines.isStarter(sourceRoutineID), "sourceRoutineID")
+            try require((1...128).contains(sourceRoutineID.count) && isWhole(sourceRoutineID) && !sourceRoutineID.hasPrefix(Self.ownPrefix),
+                        "sourceRoutineID")
         }
         var kept = self
         kept.title = title.trimmingCharacters(in: .whitespacesAndNewlines)

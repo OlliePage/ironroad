@@ -17,7 +17,7 @@ struct StretchPage: View {
         let sizes = isPad ? StretchRowSizes.pad : .phone
         VStack(alignment: .leading, spacing: 0) {
             heading
-            Text(StretchCopy.sum(holds: Self.session.holds.count, seconds: Self.session.plannedSeconds))
+            IronroadStyle.wordsText(StretchCopy.sum(holds: Self.session.holds.count, seconds: Self.session.plannedSeconds), size: sizes.detail)
                 .font(IronroadStyle.gameFont(size: sizes.detail))
                 .foregroundStyle(IronroadStyle.muted)
                 .lineLimit(1)
@@ -26,7 +26,7 @@ struct StretchPage: View {
                 .padding(.bottom, isPad ? 14 : 12)
                 .accessibilityIdentifier("train.stretch.sum")
             VStack(spacing: sizes.between) {
-                ForEach(StretchListRow.rows(Self.session)) { StretchRowCard(row: $0, sizes: sizes, isLit: false) }
+                ForEach(StretchListRow.rows(Self.session, isBegun: false)) { StretchRowCard(row: $0, sizes: sizes, isLit: false) }
             }
             // Before the room under them, or it would take half of theirs.
             .layoutPriority(1)

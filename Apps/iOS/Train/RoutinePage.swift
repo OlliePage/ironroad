@@ -452,8 +452,7 @@ struct RoutineOver: View {
     }
 }
 
-/// Below a routine's exercises: where it is kept, and its end. A ready-made one
-/// is kept nowhere until it is the player's own.
+/// Below a routine's exercises: where it is kept, and its end.
 struct RoutineFoot: View {
     let store: RoutineStore
     let place: TrainPlace
@@ -475,7 +474,7 @@ struct RoutineFoot: View {
     }
 
     @ViewBuilder private var actions: some View {
-        if shelf.folders != nil, !StarterRoutines.isStarter(page.document.id), !page.document.exercises.isEmpty {
+        if shelf.folders != nil, !page.document.exercises.isEmpty {
             Button { place.showOver(.folders) } label: {
                 Text(WorkoutLogCopy.moveToFolder)
                     .font(IronroadStyle.gameFont(size: 20))
