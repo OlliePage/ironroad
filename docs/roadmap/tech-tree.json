@@ -11844,18 +11844,19 @@
       "id": "pl-tidy-root",
       "area": "platform",
       "title": "A tidy top folder",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "The top folder holds what the tools need there and the front page's own files. Notes, the handover, the spec, the setup guide and the research live under docs.",
       "depends": [
         "pl-share-source"
       ],
       "evidence": [
-        "tools/art/tests/test_validate_art.py"
+        "PR #774 merged",
+        "tools/art/tests/test_validate_art.py",
+        "teardown 2026-12-29: kept resources — a cloud session with no SSD; nothing was built"
       ],
       "updated": "2026-12-29",
-      "releaseExemption": "Ollie asked for it on 29 December 2026, once the repository was public; the iPhone game does not wait for it.",
-      "branch": "claude/pl-tidy-root"
+      "releaseExemption": "Ollie asked for it on 29 December 2026, once the repository was public; the iPhone game does not wait for it."
     },
     {
       "id": "pl-grant-item",
