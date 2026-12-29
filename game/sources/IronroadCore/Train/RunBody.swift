@@ -99,7 +99,7 @@ public struct RunBody: Codable, Sendable, Equatable {
     public func evidence(metres: Double?, activeSeconds: Double) -> ActivityEvidence {
         ActivityEvidence(activity: activity, source: .health, activeSeconds: activeSeconds,
                          distanceMetres: ActivityScoring.scoredDistance(metres, activity: activity, isIndoor: isIndoor).flatMap { $0 > 0 ? $0 : nil },
-                         averageWatts: isPaidByPower ? averageWatts : nil)
+                         averageWatts: isPaidByPower ? averageWatts : nil, plannedSeconds: plannedMetres == nil ? plannedSeconds : nil)
     }
 
     public var kind: WorkoutRecordingKind { .init(activity: activity, isIndoor: isIndoor) }

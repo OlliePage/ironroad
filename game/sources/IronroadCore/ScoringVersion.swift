@@ -15,7 +15,7 @@ import Foundation
 /// ingests stamp v7. `v8` adds the neglect bonus, scores the exercises a
 /// player made in Hevy and caps the repetitions one set counts as; `v9` is v8
 /// with lifting paid for outfits to multiply; `v10` is v9 with rowing's muscles
-/// weighted. None of the three is current: a server stamps v10 on new work while it counts outfits, and on new
+/// weighted; `v11` is v10 with a minute's grace after a time that was set. None of the four is current: a server stamps v11 on new work while it counts outfits, and on new
 /// workouts without them the version in `IRONROAD_SCORING_VERSION`.
 public struct ScoringVersion: Sendable, Equatable {
     public let id: Int
@@ -326,8 +326,18 @@ public struct ScoringVersion: Sendable, Equatable {
         neglect: v9.neglect, gearLed: v9.gearLed, skillGear: v9.skillGear
     )
 
+    /// v10 with a minute's grace to finish in after the time that was set,
+    /// before a short workout becomes a long one (`ActivityScoring.Rules.v11`).
+    /// Workouts already stamped v6-v10 keep that stamp and their XP.
+    public static let v11 = ScoringVersion(
+        id: 11, lifting: v10.lifting, levelMultiplierCoefficient: v10.levelMultiplierCoefficient,
+        strengthExponent: v10.strengthExponent, skillsTakingLevelMultiplier: v10.skillsTakingLevelMultiplier,
+        muscleMemory: v10.muscleMemory, decay: v10.decay, cardio: v10.cardio, activity: .v11,
+        neglect: v10.neglect, gearLed: v10.gearLed, skillGear: v10.skillGear
+    )
+
     /// What a server that counts outfits stamps on everything new.
-    public static var withOutfits: ScoringVersion { v10 }
+    public static var withOutfits: ScoringVersion { v11 }
 
     public static let registry: [Int: ScoringVersion] = [
         v1.id: v1,
@@ -339,7 +349,8 @@ public struct ScoringVersion: Sendable, Equatable {
         v7.id: v7,
         v8.id: v8,
         v9.id: v9,
-        v10.id: v10
+        v10.id: v10,
+        v11.id: v11
     ]
 
     public static func supported(id: Int) -> ScoringVersion? {

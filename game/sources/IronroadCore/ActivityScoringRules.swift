@@ -7,7 +7,8 @@ extension ActivityScoring {
         case alwaysEndurance
         case alwaysConditioning
         /// Conditioning up to `Rules.conditioningMaxContinuousSeconds` of
-        /// scored active time, Endurance beyond it.
+        /// scored active time, Endurance beyond it. A time that was set stands
+        /// for one up to `Rules.lateFinishSeconds` longer.
         case durationDependent
     }
 
@@ -111,6 +112,9 @@ extension ActivityScoring {
         /// and the record is refused rather than scored at the cap.
         public let implausibleSpeedFactor: Double
         public let registry: [ActivityType: Entry]
+        /// How long after the time that was set a workout may be finished and
+        /// still train what that time trains. None before `ScoringVersion.v11`.
+        public internal(set) var lateFinishSeconds = 0.0
 
         /// Three muscles share a row, a run, a walk or a swim, so weights
         /// divide what three equal shares would pay.
@@ -209,6 +213,15 @@ extension ActivityScoring {
                 flexibilityHalfMinutesPerDay: v6.flexibilityHalfMinutesPerDay, pilatesCoreShare: v6.pilatesCoreShare,
                 muscleShare: v6.muscleShare, implausibleSpeedFactor: v6.implausibleSpeedFactor, registry: registry
             )
+        }()
+
+        /// v10, but a ten-minute target finished at 10:16 is still a ten-minute
+        /// workout. Nobody presses Finish on the second, and at 9:55 the app had
+        /// shown levels in Conditioning that were gone at the end (Ollie, 29 December 2026).
+        public static let v11: Rules = {
+            var rules = v10
+            rules.lateFinishSeconds = 60
+            return rules
         }()
     }
 }

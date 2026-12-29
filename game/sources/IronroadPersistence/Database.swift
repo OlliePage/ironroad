@@ -2856,6 +2856,14 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v121-xp-history") { db in
             try migrateXPHistory(in: db)
         }
+        // `pr-late-finish-conditioning`: the time set before a recorded outing, which
+        // it is paid by (`ActivityScoring.Rules.lateFinishSeconds`). The one on its
+        // track comes too late for that. Outings from before this, from an app that
+        // does not say, and with no time set keep NULL. Additive column, no CHECK;
+        // see `MigrationPortabilityTests`.
+        migrator.registerMigration("v122-paid-target") { db in
+            try db.execute(sql: "ALTER TABLE activity_record ADD COLUMN planned_seconds DOUBLE")
+        }
         return migrator
     }
 }

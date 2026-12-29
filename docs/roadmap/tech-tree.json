@@ -7604,6 +7604,24 @@
       "updated": "2026-09-11"
     },
     {
+      "id": "pr-late-finish-conditioning",
+      "area": "progression",
+      "title": "A ten-minute target finished late keeps Conditioning",
+      "status": "merged",
+      "size": "S",
+      "summary": "A run, row, ride or swim set for ten minutes or less still trains Conditioning when it is finished up to a minute after its time. Ollie chose the minute. Scoring version 11; what was already paid stays.",
+      "depends": [
+        "pr-activity-scorer",
+        "sh-row-report-fixes"
+      ],
+      "evidence": [
+        "game/tests/IronroadCoreTests/TenMinuteRowTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/804"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Ollie approved it on 29 December 2026 after a row; the game's release does not wait for it."
+    },
+    {
       "id": "pr-timed-holds",
       "area": "progression",
       "title": "Timed holds score as bodyweight work",
@@ -17122,6 +17140,24 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-watch-second-screen",
+      "area": "shell",
+      "title": "The Watch as a second screen in a row",
+      "status": "branch",
+      "size": "M",
+      "summary": "While the iPhone shows a row or a ride, the Watch shows your heart over the whole river, the big moments, and the river by night with the wrist down.",
+      "depends": [
+        "sh-train-watch-beside",
+        "sh-train-machines"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-12-29-watch-second-screen-design.md"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/watch-complementary-ui-daa34a"
+    },
+    {
       "id": "sh-train-river",
       "area": "shell",
       "title": "The boat and the river",
@@ -17313,16 +17349,18 @@
       "id": "in-train-heart-trace",
       "area": "ingest",
       "title": "A ride's heart rate is kept on the iPhone",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Every heart-rate reading of a ride is kept, on the iPhone alone, and becomes a road that a ghost can be raced on.",
-      "session": "claude/in-train-heart-trace — Task 1: the speed rule and the trace",
       "depends": [
         "sh-train-watch-beside"
       ],
-      "evidence": [],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/802"
+      ],
       "updated": "2026-12-29",
-      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/in-train-heart-trace"
     },
     {
       "id": "pl-open-sign-up",

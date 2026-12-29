@@ -57,6 +57,8 @@ public struct ActivityRecord: Sendable, Equatable {
     public let heartRateBaseXP: Double?
     /// The plan it was started from (`HealthActivities.planHeader`). It pays nothing, and is told by nobody but Ironroad.
     public var planID: String?
+    /// The time set before it (`ActivityTrackSubmission.targetHeader`). Nil with none, and where nobody has said.
+    public var plannedSeconds: Double?
 
     public init(
         recordID: String, source: ActivitySource, sourceWorkoutID: String, activity: ActivityType,
@@ -84,7 +86,7 @@ public struct ActivityRecord: Sendable, Equatable {
             activity: activity, source: source, activeSeconds: activeSeconds,
             elapsedSeconds: elapsedSeconds, distanceMetres: distanceMetres, averageWatts: averageWatts,
             attestedHeartRateBaseXP: heartRateBaseXP,
-            flexibilityMinutesEarlierToday: flexibilityMinutesEarlierToday
+            flexibilityMinutesEarlierToday: flexibilityMinutesEarlierToday, plannedSeconds: plannedSeconds
         )
     }
 }
