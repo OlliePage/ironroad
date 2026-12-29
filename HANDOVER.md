@@ -22,6 +22,8 @@ iPhone or iPad opens on the welcome and signs in with Apple in it. Rules a later
   whether it works, and a saved connection that cannot be read is left for a later launch to judge.
 - **Nobody is left at a door that does not open.** While `IRONROAD_SIGN_IN` is `owner`, a stranger gets the two words, and
   anybody the server turns away goes to Settings, Connection, with the reason and the setup code field open.
+- **That field comes alone** (`SettingsForm.showsSetupCode`, `sh-connection-setup`, 29 December): no choice of server, no
+  address and no keys. Those are Developer settings' own.
 - **"I have a setup code"** stands under Apple's button and under "Ollie let me in", and goes to the same place. It was
   not on the approved drawings: it was added that night, in the style of "I don't have Hevy Pro".
 - **`testANewInstallOpensOnTheWelcome` opens the app with no launch argument**, on a simulator as new. Every other screen
