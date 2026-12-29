@@ -176,7 +176,7 @@ Ollie wrote these on [the page of four questions](https://claude.ai/artifact/RNX
 
 | Question | Decision, and why |
 |---|---|
-| Version number | The release's own, since 29 December 2026: "One version number" in `CLAUDE.md`. There is no 1.0; "1.0" in these plans means Train finished |
+| Version number | The release's own, since 29 December 2026: "One version number" in `AGENTS.md`. There is no 1.0; "1.0" in these plans means Train finished |
 | How a lift reaches scoring | Stored as an Ironroad workout and scored by the path Hevy lifts use. Never written to Hevy |
 | How a run reaches scoring | Saved to Apple Health, then sent through today's `POST /activities/health` with that workout's own ID, so the copy any device finds later answers `duplicate`. Never through the lifting path; no third source. If Health is refused it is sent under an ID the app makes |
 | The same lift in two places | Lifts that share half the shorter one's time are one workout, whichever app or device recorded them. The second Save is asked "KEEP ONE" or "Keep both". Hevy's later copy of a lift logged here is kept but not paid. It is a copy only when what was logged here in that time holds at least half as many sets, so a set tried in Ironroad never costs a whole workout logged in Hevy (the lead's decision, 27 December 2026) |

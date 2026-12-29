@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SKIP = {".git", ".build", "DerivedData", "docs", ".venv"}
 # The instructions name the old values on purpose, and SetupCodeTests holds an
 # encoded example that contains the old address.
-KEEP = {"README.md", "SETUP.md", "CLAUDE.md", "AGENTS.md", "personalise.py", "SetupCodeTests.swift"}
+KEEP = {"README.md", "setup.md", "CLAUDE.md", "AGENTS.md", "personalise.py", "SetupCodeTests.swift"}
 
 
 def matching(pattern):

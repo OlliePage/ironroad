@@ -1,4 +1,4 @@
-# migrate_accessibility
+# Accessibility code for the other app
 
 Ironroad carries no accessibility code. The owner decided on 4 October 2026 that a separate
 VoiceOver-native app will serve that audience, so VoiceOver labels, values, hints, grouping, hidden
@@ -17,7 +17,7 @@ accessibility read left in the apps.
 Anything worth keeping for the VoiceOver-native app (spoken-text helpers and the logic behind them)
 is moved here rather than deleted, one subfolder per feature:
 
-- `migrate_accessibility/<feature>/`, for example `skills/`, `diaries/`, `fights/`, `celebrations/`,
+- `docs/migrate-accessibility/<feature>/`, for example `skills/`, `diaries/`, `fights/`, `celebrations/`,
   `shell/`, `watch/`, `lamp-ritual/`, `first-run/`.
 - Removed Swift is stored as `<name>.swift.txt`, so nothing compiles it.
 - Each subfolder has a `README.md` listing every piece it holds: what it did for the player in one

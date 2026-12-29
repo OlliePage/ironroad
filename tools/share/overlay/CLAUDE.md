@@ -3,7 +3,7 @@
 This is a snapshot shared with friends of the owner, Ollie. Whoever is talking to
 you is probably one of those friends, setting it up for themselves.
 
-- **To get it running, follow `SETUP.md`** in order. Prove each stage before the next.
+- **To get it running, follow `docs/setup.md`** in order. Prove each stage before the next.
 - Documents and comments refer to files, roadmap ids and pull requests that are not
   in this copy. That is expected. Don't try to restore them.
 - **Never use Ollie's servers, Apple team or app identifiers.** Until
@@ -34,6 +34,6 @@ you is probably one of those friends, setting it up for themselves.
   formula needs a new version, or old results stop adding up.
 - Database migrations only ever get added. Never edit one that has run on real data.
 - One server, one SQLite file. Never run two copies against the same database.
-- `ironroad-app-spec.md` decides how the game behaves.
+- `docs/ironroad-app-spec.md` decides how the game behaves.
 - Some tests scan the source for wording and style. Read the test's own comment before
   changing its allowlist.

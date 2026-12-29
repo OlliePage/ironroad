@@ -37,7 +37,7 @@ from update_push import PushError, send as send_update_push
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLES = {"iOS": "uk.co.ollie.ironroad", "watchOS": "uk.co.ollie.ironroad.watch"}
 DEVICE_NAMES = {"iOS": "iPhone", "watchOS": "Apple Watch"}
-# The "What's new" release log Settings reads on both apps. See CLAUDE.md's
+# The "What's new" release log Settings reads on both apps. See AGENTS.md's
 # "Release log (What's new)" section for who updates it and when.
 RELEASES_JSON_PATH = "Apps/Shared/releases.json"
 VERIFIED = "installed and verified"

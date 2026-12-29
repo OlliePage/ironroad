@@ -230,7 +230,7 @@ fails the same way, change the adapter, run every recording, one pull request.
 - [ ] Every line of the hands-on table is passed, or carries its reason and a node. Update `HANDOVER.md`, `sh-train-in-ironroad`'s summary, and the
       privacy audit's list of permissions against what the finished app asks for. Check that decisions 16 and 25 in
       `docs/product/2026-09-06-grill-session-decisions.md` say what slices 6, 11 and 13 made true.
-- [ ] Nothing to do for the version: it is the release's own number ("One version number" in `CLAUDE.md`), and "1.0" here means Train
+- [ ] Nothing to do for the version: it is the release's own number ("One version number" in `AGENTS.md`), and "1.0" here means Train
       finished.
 - [ ] Do the steps in "The contract for this slice": every screen of slices 1 to 16 looked at once more on the build that becomes 1.0, with
       `gate --slice 16 --photos <photos>`, and no line left `differs`.

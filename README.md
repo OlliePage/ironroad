@@ -114,23 +114,34 @@ It's a big download, and the first build takes 10 to 30 minutes. When it's done 
 prints the levels.
 
 **The app.** Open `Ironroad.xcodeproj` in Xcode 26 or later, pick an iPhone simulator and press Run. To connect it
-to your server, follow stage 2 of [SETUP.md](SETUP.md).
+to your server, follow stage 2 of [the setup guide](docs/setup.md).
 
 **Do you need a Mac?** Only to build the app, because Apple's Xcode runs on nothing else. The scoring, the loot, the
 fights and the server are plain Swift, and you can change and test them on Linux or Windows. You can edit the app's
 code there too. To check that it compiles, run the CI workflow from the Actions tab of your fork, and GitHub builds
 it on one of its Macs.
 
-**The whole thing, on your own phone.** [SETUP.md](SETUP.md) goes on to a server of your own and the app on
+**The whole thing, on your own phone.** [The setup guide](docs/setup.md) goes on to a server of your own and the app on
 your iPhone and Watch. You'll need a Mac, Hevy Pro and a paid Apple Developer account.
 
 **Using a coding agent?** Most people will. Open the folder in it and paste this:
 
-> Read SETUP.md and get Ironroad running for me. Start with stage 1 and show me it working before you go on.
+> Read docs/setup.md and get Ironroad running for me. Start with stage 1 and show me it working before you go on.
 > Stop and ask whenever you need an account, a payment, a password or my phone.
 
-Want to change something? The [technical guide](docs/technical-guide.md) covers how it's built, and
-[the spec](ironroad-app-spec.md) has every formula.
+## Where things are
+
+| | |
+|---|---|
+| `Apps`, `AppsTests` | The iPhone, iPad and Watch apps, and their tests |
+| `Sources`, `Tests` | The game's rules and the server, and their tests |
+| `content`, `assets` | Exercises, items and achievements, and the world's scenery |
+| `design` | Approved art, mock-ups and design reviews |
+| `docs` | Guides, decisions and the roadmap |
+| `qa`, `scripts`, `tools` | Practice workouts, release scripts and art generators |
+
+To change something, start with the [technical guide](docs/technical-guide.md). [The spec](docs/ironroad-app-spec.md)
+has every formula.
 
 ## Licence
 

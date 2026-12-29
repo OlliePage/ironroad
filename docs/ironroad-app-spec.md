@@ -80,7 +80,7 @@ Anything beyond level 99 is out of scope. Skills cap there and stay there.
 ## Lifting XP
 
 > The formulas below are the unchanged registered v2 behavior. The
-> [equipment-led progression amendment](docs/product/2026-09-10-equipment-led-progression-and-loot.md)
+> [equipment-led progression amendment](product/2026-09-10-equipment-led-progression-and-loot.md)
 > defines the next calibration task; it does not rewrite historical awards.
 
 Estimated 1RM per exercise, Epley:
@@ -119,7 +119,7 @@ level 50 leaves the late game a wall. A quadratic is nearly flat early and rises
 steeply late, which is where the problem is. The coefficient is 9, not 4
 (decision 27). Its historical pacing estimates were 80 at 1.1 years, 90 at 2.5,
 95 at 3.6 and 99 at 5.0 for a five-day lifter. On September 9, Ollie
-[accepted the current formula and deferred pacing calibration](docs/operations/2026-09-09-xp-calibration-deferred.md).
+[accepted the current formula and deferred pacing calibration](operations/2026-09-09-xp-calibration-deferred.md).
 Those estimates are not slice acceptance targets; the formula above is unchanged.
 
 `P` is evaluated against the level at that moment, under the scoring version
@@ -142,7 +142,7 @@ failure multiplier, `P` and `S` all apply unchanged. A 41-second plank pays
 about what 14 push-ups pay. Distance, step and floor work logged in Hevy is
 never lifting XP; it is cardio's, from Health. Versions 1 and 2 skip holds, so
 their stamped workouts replay as before
-([design](docs/superpowers/specs/2026-09-14-timed-holds-design.md)).
+([design](superpowers/specs/2026-09-14-timed-holds-design.md)).
 
 **A set far beyond the best** counts as only so many repetitions from scoring
 version 8. Version 9, which new workouts take from the release after December's
@@ -263,7 +263,7 @@ are clamped to 1–99 before arithmetic. This changes the headline and its futur
 congratulations, not XP, Kinetics, decay, or combat balance. Combat v1 retains its
 existing weighted input under `HeadlineNumbers.legacyCombatLevel`. Existing
 `fitness` storage and notification identifiers remain stable. See
-[the amendment](docs/product/2026-09-19-power-and-workout-rewards.md).
+[the amendment](product/2026-09-19-power-and-workout-rewards.md).
 
 **Scope amendment, 28 September 2026.** Ollie removed the aerobic-efficiency
 card, its trend lines and the accompanying VO2 max display from product scope.
@@ -379,7 +379,7 @@ Retrospective, not prescriptive. Everything below auto-detects from Hevy or Heal
 > **Amendment, 2026-09-22:** the collection log now holds items, grouped by
 > where they came from, as in OSRS. The per-movement record below moves into
 > each skill's page, and strength standards move to achievements. The
-> [collections record](docs/product/2026-09-22-collections-achievements-and-quests.md)
+> [collections record](product/2026-09-22-collections-achievements-and-quests.md)
 > is binding on the split; the movement table and per-entry fields below still
 > describe the per-skill records.
 
@@ -502,7 +502,7 @@ scaling would have bought weeks against years.
 ### Level-scaled set XP
 
 **Binding.** Retain the current formula for this slice. Pacing calibration is
-deferred by the [September 9 owner decision](docs/operations/2026-09-09-xp-calibration-deferred.md);
+deferred by the [September 9 owner decision](operations/2026-09-09-xp-calibration-deferred.md);
 later tuning must follow the scoring-version contract.
 
 Apply one multiplier to set XP, scaled by the level of the skill receiving it:
@@ -723,7 +723,7 @@ other loot, at that session's earned XP ÷ 13,034,431, and never guaranteed.
 ### Permanent boosts stay small
 
 > **Future-design restriction superseded on 2026-09-10.** The
-> [equipment-led amendment](docs/product/2026-09-10-equipment-led-progression-and-loot.md)
+> [equipment-led amendment](product/2026-09-10-equipment-led-progression-and-loot.md)
 > makes substantial permanent equipment progression part of the next version.
 > The Barbell description below remains a record of shipped behavior.
 
@@ -748,7 +748,7 @@ No consecutive-day streaks. A streak mechanic is an anti-rest-day mechanic, and 
 
 > **Next-version amendment, 2026-09-10:** equipment may improve subsequent
 > workout loot odds; pet and Whetstone guarantee constructions are superseded.
-> The [new mechanics record](docs/product/2026-09-10-equipment-led-progression-and-loot.md)
+> The [new mechanics record](product/2026-09-10-equipment-led-progression-and-loot.md)
 > names the exact changes and open calibration decisions. The rules below
 > remain the historical/live implementation until a versioned replacement ships.
 
@@ -769,13 +769,13 @@ type is weighted repetitions and whose title contains `barbell`. Apply this to
 the immutable per-set trace before the Energy multiplier. It does not boost
 drop chance, other Chest implements, custom exercises or other skills.
 
-**Preservation potion** (retired). It no longer drops, because nothing pauses decay except the pause in Settings ([Ollie's answers](docs/product/2026-12-22-owner-answers.md), answer 6). Any already in a bag stay there and do nothing.
+**Preservation potion** (retired). It no longer drops, because nothing pauses decay except the pause in Settings ([Ollie's answers](product/2026-12-22-owner-answers.md), answer 6). Any already in a bag stay there and do nothing.
 
 **Clue scroll** (uncommon). A generated micro-challenge with no expiry (decision 20) — "three sets above 85% on any horizontal push", "a hike with 400 m of ascent", "a session touching four muscle groups you haven't trained this month". Reward is cosmetic. One scroll is open at a time, and no new scroll drops while one is live. This is the quest system, but earned rather than prescribed, so the app never nags.
 
-**Random events** (designed 2026-09-14, not shipped). Old-school RuneScape's random events, as visitors: a stranger themed on one skill or a small group of them arrives on its own, roughly every three weeks, sets one challenge whose target is read from your *current* level in that skill, is judged from what you then actually do, and pays a graded lamp with a chance of its own cosmetic. Six visitors: the Floating Llama (Prayer, one long sitting), the Roadwarden (Endurance, a distance or 5 km inside a time), the Stoker (Conditioning), the Quarryman (a lifting group's volume or efforts), the Ironbelly (Core efforts or holds) and the Willow (Flexibility). A level-50 challenge suits a level-50 player and walls a level-20 one; that is the point, since the lamp it guards pays a share of the next level. One live at a time, on its own count; it leaves silently after fourteen days. Every figure is an assumption in [the amendment](docs/product/2026-09-14-random-events.md), which is binding on the shape; the ladders, cadence, departure and names are Ollie's to move. The pure rules live in `IronroadCore` (`RandomEvents.swift`); the server path, on-device Health judging and the phone card are separate roadmap nodes.
+**Random events** (designed 2026-09-14, not shipped). Old-school RuneScape's random events, as visitors: a stranger themed on one skill or a small group of them arrives on its own, roughly every three weeks, sets one challenge whose target is read from your *current* level in that skill, is judged from what you then actually do, and pays a graded lamp with a chance of its own cosmetic. Six visitors: the Floating Llama (Prayer, one long sitting), the Roadwarden (Endurance, a distance or 5 km inside a time), the Stoker (Conditioning), the Quarryman (a lifting group's volume or efforts), the Ironbelly (Core efforts or holds) and the Willow (Flexibility). A level-50 challenge suits a level-50 player and walls a level-20 one; that is the point, since the lamp it guards pays a share of the next level. One live at a time, on its own count; it leaves silently after fourteen days. Every figure is an assumption in [the amendment](product/2026-09-14-random-events.md), which is binding on the shape; the ladders, cadence, departure and names are Ollie's to move. The pure rules live in `IronroadCore` (`RandomEvents.swift`); the server path, on-device Health judging and the phone card are separate roadmap nodes.
 
-**Skill pet** (ultra rare). One per skill, fifteen total. The chance goes with the XP a session earns in the skill, and it is the same for the same XP at any level. No level makes a pet certain, 99 included, and a player already at 99 still has a chance in every session (EP2, [equipment-led progression](docs/product/2026-09-10-equipment-led-progression-and-loot.md): "Reaching level 99 does not force a pet").
+**Skill pet** (ultra rare). One per skill, fifteen total. The chance goes with the XP a session earns in the skill, and it is the same for the same XP at any level. No level makes a pet certain, 99 included, and a player already at 99 still has a chance in every session (EP2, [equipment-led progression](product/2026-09-10-equipment-led-progression-and-loot.md): "Reaching level 99 does not force a pet").
 
 Per session, if you don't already have the pet and the skill went from XP `a` to XP `b`:
 
@@ -833,7 +833,7 @@ Nothing interlocks. Every item is independently applicable, and if you want to s
 
 Two consequences of that principle:
 
-- **No per-item hold caps.** Nothing caps how many lamps or potions you may hold. The intended bag limit is 28 slots and lamps stack; the current server does not enforce capacity on grants, drops or purchases. A clue scroll is a bag item and takes one slot (Ollie, 2026-09-14; [the clue-scroll amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md)).
+- **No per-item hold caps.** Nothing caps how many lamps or potions you may hold. The intended bag limit is 28 slots and lamps stack; the current server does not enforce capacity on grants, drops or purchases. A clue scroll is a bag item and takes one slot (Ollie, 2026-09-14; [the clue-scroll amendment](product/2026-09-14-clue-scrolls-in-the-bag.md)).
 - **No expiry on resources.** A lamp that expires can't be saved for the right moment. Clue scrolls have no expiry either (decision 20).
 
 The freedom is close to free, because the two mechanics that need honest numbers — the pet curve and the neglect bonus — both read earned XP, which lamps never touch. A potion's extra does count as earned: see the note below.
@@ -883,7 +883,7 @@ the main Log destination. The implementation groups these under Log → Collecti
 Workouts and Lifts remain the other Log sections. Quests keep their existing
 separate destination; this correction does not move them into Inventory.
 
-**Quests tab (renamed Notice Board, 27 Sep 2026).** The random-event visitor's notice board (see *Random events* under *Drops*), and nothing else. The clue scroll lives in the bag and opens from there (Ollie, 2026-09-14, [amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md)); decision 20's no-expiry and one-open-at-a-time rules stand, its container clause is withdrawn. Completion of a scroll or a visit is detected automatically from a qualifying workout and pushes like a level-up; the reward arrives as a casket you open.
+**Quests tab (renamed Notice Board, 27 Sep 2026).** The random-event visitor's notice board (see *Random events* under *Drops*), and nothing else. The clue scroll lives in the bag and opens from there (Ollie, 2026-09-14, [amendment](product/2026-09-14-clue-scrolls-in-the-bag.md)); decision 20's no-expiry and one-open-at-a-time rules stand, its container clause is withdrawn. Completion of a scroll or a visit is detected automatically from a qualifying workout and pushes like a level-up; the reward arrives as a casket you open.
 
 **Pets (Log → Collections).** Fifteen slots, obtained and unobtained. An obtained pet is a piece of art with a border, presented like a Pokémon card — its own creature, not a reskinned skill icon. One can be set active and appears in the header, and optionally on the complication.
 
@@ -899,7 +899,7 @@ separate destination; this correction does not move them into Inventory.
 
 **September 13 first release:** Ollie requested independently selectable **Fitness**,
 **Energy** and **Kinetics** complications. Their current facts, supported slots,
-refresh and setup contract is in [the complication amendment](docs/product/2026-09-13-watch-complications.md).
+refresh and setup contract is in [the complication amendment](product/2026-09-13-watch-complications.md).
 The selected-skill/total-level/lowest-skill picker above followed on September 23 as
 the configurable **Skills** complication, described in the same amendment.
 

@@ -98,7 +98,7 @@ the practice server runs directly on the Mac with a certificate made for it.
 **Check:** pull down on Home to refresh. The total level is above 15, which is where
 everyone starts.
 
-[The practice server's guide](docs/operations/qa-rig.md) covers the Watch, test
+[The practice server's guide](operations/qa-rig.md) covers the Watch, test
 notifications and what each error means.
 
 ## Stage 3: your own server and your own workouts
@@ -150,7 +150,7 @@ To see it in the app, make a setup code with
 One server is for one person. Accounts for several players are not finished, so don't
 share yours with someone else.
 
-[The server reference](docs/technical-guide.md) lists every setting. Back up the
+[The server reference](technical-guide.md) lists every setting. Back up the
 database from time to time: it holds your whole training history.
 
 ## Stage 4: on your iPhone and Watch
@@ -202,5 +202,5 @@ signed with a free one.
 | `The server rejected the access key` in the app | The app has another server's keys. Make a new setup code. |
 | `Couldn't reach the server` in the simulator | The certificate is not trusted. Repeat the `add-root-cert` line. |
 | XP stays at zero after a workout on the practice server | It is waiting for the phone's energy reading. Run `swift run ironroad-qa clock advance 1d`. |
-| An exercise earns nothing | It has no muscle group in the exercise table. See [the content guide](docs/operations/content.md). |
+| An exercise earns nothing | It has no muscle group in the exercise table. See [the content guide](operations/content.md). |
 | A document mentions a file you don't have | It stayed in the owner's private repository. Carry on without it. |

@@ -76,8 +76,8 @@ def test_approved_visuals_require_hashes_and_consumer_links(tmp_path):
     assert va.check_approved_visuals(root) == []
     (root / "design/style/fight.png").write_bytes(b"silent replacement")
     assert any("hash differs" in b for b in va.check_approved_visuals(root))
-    (root / "HANDOVER.md").write_text("old authority")
-    assert any("T-ART-07 HANDOVER" in b for b in va.check_approved_visuals(root))
+    (root / "docs/handover.md").parent.mkdir(exist_ok=True); (root / "docs/handover.md").write_text("old authority")
+    assert any("T-ART-07 docs/handover" in b for b in va.check_approved_visuals(root))
 
 
 @pytest.mark.parametrize("change,expected", [
