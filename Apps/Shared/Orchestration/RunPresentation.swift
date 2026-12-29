@@ -319,6 +319,8 @@ public struct RunNumbers: Equatable, Sendable {
     /// "Paused 0:48". Nil while it goes.
     public let paused: String?
     public let pace: String?
+    /// What its pace is told in, which is one for each of a run, a row and a ride.
+    public let unit: PaceUnit
     /// "Pace /km", or "km/h": as the outing is told.
     public let paceHead: String
     public let isFast: Bool
@@ -343,6 +345,7 @@ public struct RunNumbers: Equatable, Sendable {
         title = body.isIndoor && [.rowing, .cycling].contains(body.activity) ? body.kind.name : body.kind.family
         let kit = JourneyKit.kit(for: body.activity), unit = kit.pace, isRow = body.activity == .rowing
         distanceHead = isRow ? RunCopy.metresHead : RunCopy.kilometresHead
+        self.unit = unit
         paceHead = RunCopy.head(unit)
         paceMark = RunCopy.mark(unit)
         lookingWords = body.distanceSource == .machine ? MachineCopy.joining : RunCopy.lookingForYou

@@ -32,7 +32,7 @@ final class WatchTrainPractice {
     private(set) var haptics: [WatchOutcomeHaptic] = []
     private(set) var claims: Set<String> = []
     private(set) var seen: [String] = []
-    private(set) var sleeps: [(until: Date, wake: CheckedContinuation<Void, any Error>)] = []
+    private var sleeps: [UUID: (until: Date, wake: CheckedContinuation<Void, any Error>)] = [:]
     /// Longer for a photograph, which must not lose its Undo.
     var undoWait: Duration = .seconds(6)
     /// How long Health is given, at START and at the end.
@@ -113,18 +113,16 @@ final class WatchTrainPractice {
         return run
     }
 
-    /// Nothing sleeps for real: the test moves the clock.
+    /// Nothing sleeps for real: the test moves the clock. Each sleeper has a name of its own, because a page may set its clock twice for one instant.
     private func sleep(_ duration: Duration) async throws {
-        let until = now.addingTimeInterval(duration / .seconds(1))
+        let id = UUID(), until = now.addingTimeInterval(duration / .seconds(1))
         try await withTaskCancellationHandler {
-            try Task.checkCancellation()
-            try await withCheckedThrowingContinuation { sleeps.append((until, $0)) }
-        } onCancel: { Task { @MainActor in self.wake(cancelled: until) } }
-    }
-
-    private func wake(cancelled until: Date) {
-        guard let index = sleeps.firstIndex(where: { $0.until == until }) else { return }
-        sleeps.remove(at: index).wake.resume(throwing: CancellationError())
+            try await withCheckedThrowingContinuation { (wake: CheckedContinuation<Void, any Error>) in
+                if Task.isCancelled { wake.resume(throwing: CancellationError()) } else { sleeps[id] = (until, wake) }
+            }
+        } onCancel: {
+            Task { @MainActor in self.sleeps.removeValue(forKey: id)?.wake.resume(throwing: CancellationError()) }
+        }
     }
 
     /// The time goes on, and whatever slept until then wakes.
@@ -132,9 +130,11 @@ final class WatchTrainPractice {
         // What has just begun to wait is asleep before the clock moves, or it would sleep from the later time.
         for _ in 0..<40 { await Task.yield() }
         now += seconds
-        let due = sleeps.filter { $0.until <= now }
-        sleeps.removeAll { $0.until <= now }
-        due.forEach { $0.wake.resume() }
+        let due = sleeps.filter { $0.value.until <= now }.sorted { $0.value.until < $1.value.until }
+        for sleeper in due {
+            sleeps[sleeper.key] = nil
+            sleeper.value.wake.resume()
+        }
         for _ in 0..<40 { await Task.yield() }
     }
 
@@ -164,12 +164,13 @@ final class WatchTrainPractice {
         if path == ["train"] { return try reply(200, APIJSONCoding.encode(home)) }
         if path.count == 3, path[1] == "routines" { return try reply(200, APIJSONCoding.encode(start(path[2]))) }
         if path == ["train", "exercises"] { return try reply(200, APIJSONCoding.encode(TrainExerciseListPayload(schemaVersion: 1, exercises: exercises))) }
-        if path == ["train", "figures"] {
-            let ids = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "ids" }?.value?.split(separator: ",").map(String.init)
-            let asked = exercises.filter { ids?.contains($0.id) == true }
+        // A run asks for the player's alone, and names no exercise. The run's own answers have those.
+        if path == ["train", "figures"],
+           let ids = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "ids" })?.value?.split(separator: ",").map(String.init) {
+            let asked = exercises.filter { ids.contains($0.id) }
             // The finish asks for all of the workout's own, and one left out has no XP there.
             let own = start("push-a").figures.exercises.filter { lift in
-                ids?.contains(lift.templateID) == true && !asked.contains { $0.id == lift.templateID }
+                ids.contains(lift.templateID) && !asked.contains { $0.id == lift.templateID }
             }
             return try reply(200, APIJSONCoding.encode(TrainFiguresPayload(player: player, exercises: asked.map(figures) + own)))
         }

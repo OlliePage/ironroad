@@ -34,9 +34,10 @@
    "asked": "A routine still from Hevy shows Hevy's white badge beside its sets and minutes and has no 'Delete routine'."
   },
   "own-version": {
-   "verdict": "differs",
-   "note": "The line is said and \"Delete routine\" is there. The badge went in this build and stays from the next one: the routine library, approved after the board, says it means \"came from Hevy\". A question for Ollie.",
-   "asked": "The first change to a routine from Hevy makes it the player's own: the badge goes, 'Delete routine' appears, and a line says 'Your own version now. The one in Hevy stays as it was.'"
+   "verdict": "agreed",
+   "note": "The line is said and \"Delete routine\" is there. The badge went in this build and stays from the next one. Rule 6 of the design: \"The Hevy badge means 'came from Hevy'. It stays after a change.\"",
+   "asked": "The first change to a routine from Hevy makes it the player's own: the badge goes, 'Delete routine' appears, and a line says 'Your own version now. The one in Hevy stays as it was.'",
+   "ollieSaid": "28 December 2026, to the design of the routine library: \"Approve it\" (docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md:3)"
   },
   "xp-counts": {
    "verdict": "match",
@@ -64,9 +65,10 @@
    "asked": "START, gold-bordered and about 60 high, stays fixed at the foot while the cards scroll beneath it."
   },
   "add-delete": {
-   "verdict": "differs",
-   "note": "\"Move to a folder\" stands between \"+ Add exercises\" and \"Delete routine\". It came with the routine library, after the board. The red is #E8604A. A question for Ollie.",
-   "asked": "Under the last card come a dashed '+ Add exercises' row and then 'Delete routine' as plain red text #E8604A."
+   "verdict": "agreed",
+   "note": "\"Move to a folder\" stands between \"+ Add exercises\" and \"Delete routine\". The red is #E8604A. Rule 5 of the design: \"Any routine can be changed, moved or deleted, wherever it came from\", and the list of its pictures says of the 8th: \"Move to a folder and Delete routine are below the list\".",
+   "asked": "Under the last card come a dashed '+ Add exercises' row and then 'Delete routine' as plain red text #E8604A.",
+   "ollieSaid": "28 December 2026, to the design of the routine library: \"Approve it\" (docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md:3); \"Build it\", the same day, to the pictures of its pages (design/concepts/2026-12-28-one-routine-screen/README.md)"
   }
  }
 }

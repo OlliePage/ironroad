@@ -8,19 +8,22 @@
  "checkedOn": "2026-12-28",
  "results": {
   "no-distance": {
-   "verdict": "differs",
-   "note": "Picture: \"No target\" is chosen in the box of three and the figure's place is empty; drawn is \"No distance\" between the two buttons. A later decision explains it: docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md, item 14: \"The same three choices stand at the top of every one: Distance, Time, No target\"; docs/superpowers/plans/2026-12-28-exercises.md: \"No target leaves the figure's space empty\".",
-   "asked": "One step below 1 km the middle reads 'No distance' in gold, on one line between the two buttons."
+   "verdict": "agreed",
+   "note": "Picture: \"No target\" is chosen in the box of three and the figure's place is empty; drawn is \"No distance\" between the two buttons. The approved picture 15-a-15-minute-run has the same box, and item 14 of that design says: \"The same three choices stand at the top of every one: Distance, Time, No target\".",
+   "asked": "One step below 1 km the middle reads 'No distance' in gold, on one line between the two buttons.",
+   "ollieSaid": "28 December 2026, to the drawings of the Exercises pages: \"Yes\" (docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md:106)"
   },
   "kind-button": {
-   "verdict": "differs",
-   "note": "Picture: a way back at the left, then TRAIN NOW over \"Outdoor run\"; drawn are an arrow down, \"How far\" and a button with the kind on it. A later decision explains it: RunPick's own line distance-first, \"changed on 28 December 2026\", has this heading, and in the same spec the kind is pressed in the list of exercises before this page opens (item 14).",
-   "asked": "At the right of 'How far' is a dark button with the kind on it and a small arrow. At the left is an arrow down that closes the page."
+   "verdict": "agreed",
+   "note": "Picture: a way back at the left, then TRAIN NOW over \"Outdoor run\", as in the approved picture 15-a-15-minute-run; drawn are an arrow down, \"How far\" and a button with the kind on it. The kind is pressed in the list of exercises before this page opens (item 14).",
+   "asked": "At the right of 'How far' is a dark button with the kind on it and a small arrow. At the left is an arrow down that closes the page.",
+   "ollieSaid": "28 December 2026, to the drawings of the Exercises pages: \"Yes\" (docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md:106)"
   },
   "road-and-runner": {
-   "verdict": "differs",
-   "note": "Picture: the rows of \"Run with\", and below them the medals, stand where the road is drawn, so there is no road on this page. A later decision explains it: RunPick's line six-choices (slice 7) puts the six rows there. No line says whether they stay with no target: a question for Ollie.",
-   "asked": "The app's own drawn road fills the middle, between two bronze lines, and the runner stands on it, his feet on the path. No blank and no system symbol."
+   "verdict": "agreed",
+   "note": "Picture: the rows of \"Run with\", and below them the medals, stand where the road is drawn, so there is no road on this page.",
+   "asked": "The app's own drawn road fills the middle, between two bronze lines, and the runner stands on it, his feet on the path. No blank and no system symbol.",
+   "ollieSaid": "28 December 2026, asked \"A run with no target on the iPhone: what fills the page above START?\": \"Who to run with\" (docs/product/2026-12-28-owner-answers-train.md, 6)"
   }
  }
 }
