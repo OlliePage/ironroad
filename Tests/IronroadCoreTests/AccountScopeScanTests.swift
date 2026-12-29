@@ -34,7 +34,10 @@ struct AccountScopeScanTests {
         ("SQLiteRecoveryEnergyCheck", "SELECT COALESCE(MAX(rowid),0) FROM recovery_energy_xp_outcome",
          "where a round of everybody's ends: each row then names its player"),
         ("SQLiteWorkoutCalculationReceipt", "INSERT INTO workout_calculation_skill VALUES", "the player is the first value"),
-        ("SQLiteWorkoutCalculationReceipt", "INSERT INTO workout_calculation_set VALUES", "the player is the first value")
+        ("SQLiteWorkoutCalculationReceipt", "INSERT INTO workout_calculation_set VALUES", "the player is the first value"),
+        ("SQLiteXPLogs", "SELECT skill, SUM(xp) AS xp FROM xp_history_entry WHERE \\(theirs)", "`theirs` begins with the player"),
+        ("SQLiteXPLogs", "SELECT skill, SUM(xp + own_lines_xp) AS xp FROM xp_history WHERE \\(theirs)", "`theirs` begins with the player"),
+        ("SQLiteXPLogs", "DELETE FROM \\(table) WHERE \\(theirs)", "`theirs` begins with the player")
     ]
 
     @Test("A statement about players' rows says whose, or is on the list of those that mean everybody's")

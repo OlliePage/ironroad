@@ -3630,6 +3630,25 @@
       "updated": "2026-12-22"
     },
     {
+      "id": "pl-share-source",
+      "area": "platform",
+      "title": "The source can be shared with friends",
+      "status": "branch",
+      "size": "S",
+      "summary": "The repository has a licence that lets friends change and share it and not sell it, the test workouts carry nobody's name, and master is protected once GitHub's plan allows it.",
+      "depends": [
+        "pl-one-version"
+      ],
+      "evidence": [
+        "LICENSE.md",
+        "PR #762 merged; waits for master to be protected, which needs a paid GitHub plan",
+        "README.md"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Ollie asked for it on 29 December 2026 for friends who want the source; the iPhone game does not wait for it.",
+      "branch": "claude/pl-readme-brochure"
+    },
+    {
       "id": "pl-sign-in-every-device",
       "area": "platform",
       "title": "Sign in with Apple on every device",
@@ -3826,6 +3845,23 @@
       ],
       "updated": "2026-12-29",
       "releaseExemption": "Tests only: players receive nothing from it."
+    },
+    {
+      "id": "pl-v60-last-mends",
+      "area": "platform",
+      "title": "Version 60's last five tests",
+      "status": "branch",
+      "size": "S",
+      "summary": "The journey through the closed fight guards first. The scan of whose rows are read knows the XP logs' shared condition. Three tests of Hevy's list no longer lose patience on a busy Mac.",
+      "depends": [
+        "fi-fights-souls"
+      ],
+      "evidence": [
+        "Tests/iOSUITests/IronroadJourneyTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Tests only: players receive nothing from it.",
+      "branch": "claude/pl-v60-last-mends"
     },
     {
       "id": "pl-notification-scoping",
