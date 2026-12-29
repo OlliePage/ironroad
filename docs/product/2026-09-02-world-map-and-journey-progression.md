@@ -480,7 +480,7 @@ accident.
 
 | Node | What happens |
 |---|---|
-| Campfire | **Set the respawn point**, and repair degraded gear for Move Points |
+| Campfire | **Set the respawn point**, show the food carried, and repair worn gear for Kinetics |
 | Merchant | Sell unwanted loot for Move Points; buy gear |
 | Treasure | A guaranteed drop |
 | Event | A clue scroll or a lamp |
@@ -497,11 +497,18 @@ back a death throws you.
 cooldown in the real world — elapsed rest and sleep restore it — and the world
 does not get to write recovery. An earlier draft of the table above said a
 campfire restores Energy and upgrades equipment; both are withdrawn. What it
-does instead is repair degraded gear, priced in Move Points, which are the
-game's one currency now that coins are gone. Repair therefore competes directly
-with walking: every point spent mending is a point not spent on the road, which
-is the trade that makes a campfire a decision rather than a free service. This
-depends on gear degrading in the first place, which nothing yet describes.
+does instead is repair worn gear.
+
+**Repair is paid in Kinetics** (29 December 2026). The first draft said Move
+Points, from before Kinetics became the one currency. Gear wears to 0 and comes
+off the body, and only Kinetics repair it
+([points and wear](2026-12-28-points-and-wear.md)). It can be repaired on its
+own page in the inventory from the first day, so a campfire is a second place
+for the same repair at the same price: no discount, and nothing free.
+
+A campfire gives back no hit points either, because there are none to give:
+every fight starts with all of them. Food is eaten in a fight, so the page at a
+campfire counts what is carried and heals nobody.
 
 The map therefore makes rest strategically valuable without awarding a single
 point of XP for it, and without any surface mentioning recovery. That is the
