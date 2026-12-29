@@ -151,6 +151,12 @@ public enum ItemCatalog {
         item(id)?.name ?? id.rawValue.replacingOccurrences(of: "_", with: " ").capitalized
     }
 
+    /// "2 × Stew, Bread": several things in one line, in the order given.
+    public static func names(of stacks: [ItemStack]) -> String {
+        stacks.map { $0.quantity == 1 ? name(of: $0.itemID) : "\($0.quantity) × \(name(of: $0.itemID))" }
+            .joined(separator: ", ")
+    }
+
     static func details(of id: ItemID) -> ItemDetails? {
         detailsByID[id]
     }

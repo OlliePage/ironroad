@@ -53,6 +53,12 @@ public enum Journey {
         /// pins the two together. A region with a `.boss` leg must have an
         /// entry, checked by `validate()`.
         public var regionBosses: [String: SpeciesID]
+        /// The creature at each den, keyed by region then leg: the server's own
+        /// mirror of the den nodes' `speciesID`, pinned by
+        /// `WorldMapRegionTests.journeyMirrorsTheDens`. Every `.den` leg must
+        /// have an entry, checked by `validate()`: without one its creature
+        /// could never be fought.
+        public var regionDens: [String: [Int: SpeciesID]]
         /// What can step onto each region's road, keyed by region. A region
         /// absent here has a quiet road.
         /// `WorldMapRegionTests.journeyMirrorsTheRoad` pins the leg ids to the
@@ -74,6 +80,7 @@ public enum Journey {
                 "lowlands": [4: "orchard", 10: "spring"]
             ],
             regionBosses: [String: SpeciesID] = ["lowlands": "anvil"],
+            regionDens: [String: [Int: SpeciesID]] = ["lowlands": [8: "moor_bandit"]],
             regionWilds: [String: Wilds] = ["lowlands": .lowlands]
         ) {
             self.xpPerMovePoint = xpPerMovePoint
@@ -82,6 +89,7 @@ public enum Journey {
             self.regionNodeKinds = regionNodeKinds
             self.regionGatherTables = regionGatherTables
             self.regionBosses = regionBosses
+            self.regionDens = regionDens
             self.regionWilds = regionWilds
         }
 
@@ -121,6 +129,16 @@ public enum Journey {
             regionBosses[regionID]
         }
 
+        /// What waits at the end of one leg's road: a den's creature or the
+        /// region's boss, beaten or not.
+        public func resident(regionID: String, leg: Int) -> SpeciesID? {
+            switch nodeKind(regionID: regionID, leg: leg) {
+            case .den: regionDens[regionID]?[leg]
+            case .boss: regionBoss(for: regionID)
+            default: nil
+            }
+        }
+
         public enum ValidationError: Error, Sendable, Equatable {
             /// `regionLegCounts` and `regionNodeKinds` do not name the same
             /// set of regions — a region with a leg count but no node-kind
@@ -138,6 +156,8 @@ public enum Journey {
             /// `GatherTables.all` — a gather node whose roll can never
             /// succeed.
             case unknownGatherTable(regionID: String, leg: Int, tableID: String)
+            /// A `.den` leg names no creature, or one the registry does not know.
+            case missingDen(regionID: String, leg: Int)
             /// A region with a `.boss` leg names no entry in `regionBosses` —
             /// a boss whose defeat could never be told.
             case missingBoss(regionID: String)
@@ -165,6 +185,11 @@ public enum Journey {
                 for leg in 0..<legCount {
                     guard let kind = nodeKind(regionID: regionID, leg: leg) else {
                         throw .missingNodeKind(regionID: regionID, leg: leg)
+                    }
+                    if kind == .den {
+                        guard let creature = resident(regionID: regionID, leg: leg),
+                              SpeciesRegistry.species(creature) != nil
+                        else { throw .missingDen(regionID: regionID, leg: leg) }
                     }
                     guard kind == .gather else { continue }
                     guard let tableID = gatherTableID(regionID: regionID, leg: leg) else {

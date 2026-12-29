@@ -52,7 +52,7 @@ public enum FightCopy {
         switch ending {
         case .won: totalLevelNow > totalLevel ? "Outgrown" : "Won"
         case .lost: "Beaten by who you were"
-        case .fled: "You got away"
+        case .fled: "Fled"
         case .walkedPast: "Walked past"
         }
     }
@@ -86,6 +86,14 @@ public enum FightCopy {
         let won = records.filter { $0.ending == .won }.count
         let lost = records.filter { $0.ending == .lost }.count
         return "You \(CountFormat.whole(won)), who you were \(CountFormat.whole(lost))."
+    }
+
+    /// What fleeing took. It moves nobody back along the road.
+    public static func flightCost(stamina: Int, used: [ItemStack]) -> String {
+        var costs: [String] = []
+        if stamina > 0 { costs.append("Fleeing took \(CountFormat.whole(stamina)) Stamina.") }
+        if !used.isEmpty { costs.append("You used up \(ItemCatalog.names(of: used)).") }
+        return costs.isEmpty ? "It cost you nothing but the fight." : costs.joined(separator: " ")
     }
 
     /// Shown when the server will not hand back the open fight, because it was
@@ -300,6 +308,10 @@ public enum FightCopy {
         }
         var samples = [
             formerSelfLine, formerSelfTotals(former), formerSelfStandsAgain(at: "the campfire"), formerSelfScore(records)
+        ]
+        samples += [
+            flightCost(stamina: 0, used: []),
+            flightCost(stamina: 10, used: [ItemStack(itemID: "stew", quantity: 2), ItemStack(itemID: "bread", quantity: 1)])
         ]
         samples += records.map { formerSelfRecord($0, now: .distantPast, calendar: .current) }
         for species in SpeciesRegistry.all + [former.species(rules: .default)] {

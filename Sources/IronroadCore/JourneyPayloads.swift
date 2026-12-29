@@ -42,17 +42,22 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
     /// node then offers no fight, and `POST /fights` refuses one. Optional on
     /// the wire for the same reason; nil also for a region with no known boss.
     public let bossDefeated: Bool?
-    /// What the latest walk met in the wild, in leg order: for a client whose
-    /// spend answer was lost, as `recentGathers` is. Optional on the wire for
-    /// the same reason; nil also when that walk met nothing.
+    /// What the latest walk met in the wild and has not fought, in leg order:
+    /// for a client whose spend answer was lost, as `recentGathers` is.
+    /// Optional on the wire for the same reason; nil also when there is none.
     public let recentEncounters: [JourneyRecentEncounterPayload]?
+    /// The fight still open. Nobody walks on until it is won, lost or fled, so
+    /// a client shows it before anything else on the road. Optional on the wire
+    /// for the same reason; nil also when no fight is open.
+    public let openFight: JourneyOpenFightPayload?
 
     public init(
         balance: Int, position: Int, regionID: String, spendable: Int,
         respawnLeg: Int? = nil, nodeKind: String? = nil,
         recentGathers: [JourneyRecentGatherPayload]? = nil,
         lastSpendOrdinal: Int64? = nil, movePointsPerLeg: Int? = nil,
-        bossDefeated: Bool? = nil, recentEncounters: [JourneyRecentEncounterPayload]? = nil
+        bossDefeated: Bool? = nil, recentEncounters: [JourneyRecentEncounterPayload]? = nil,
+        openFight: JourneyOpenFightPayload? = nil
     ) {
         self.balance = balance
         self.position = position
@@ -65,6 +70,7 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
         self.movePointsPerLeg = movePointsPerLeg
         self.bossDefeated = bossDefeated
         self.recentEncounters = recentEncounters
+        self.openFight = openFight
     }
 }
 
@@ -140,6 +146,17 @@ public struct JourneyRecentGatherPayload: Codable, Sendable, Equatable {
         self.spendOrdinal = spendOrdinal
         self.items = items
         self.occurredAt = occurredAt
+    }
+}
+
+/// A fight that has been opened and has not ended, and the leg it is on.
+public struct JourneyOpenFightPayload: Codable, Sendable, Equatable {
+    public let speciesID: String
+    public let leg: Int
+
+    public init(speciesID: String, leg: Int) {
+        self.speciesID = speciesID
+        self.leg = leg
     }
 }
 

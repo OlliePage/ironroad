@@ -17,18 +17,24 @@ func giveSkillCapes(levelsBySkill: [Skill: Int], at date: Date, in db: Database,
     }
 }
 
-/// What still lies in the piles nobody has gone back for.
+/// What still lies on the road from the last lost fight, by the rule
+/// `SQLiteFightStore.pile` shows it by: a later knock-out takes the pile before
+/// it for good.
 private func itemsStillFallen(_ db: Database, at date: Date, for user: UserID) throws -> Set<ItemID> {
     let rows = try Row.fetchAll(
         db,
-        sql: "SELECT fight_id, item_id, quantity, dropped_at FROM pile_item WHERE user_id = ? AND recovered_at IS NULL",
-        arguments: [user.rawValue]
+        sql: """
+            SELECT item_id, quantity, dropped_at FROM pile_item
+            WHERE user_id = :user AND recovered_at IS NULL AND fight_id = (
+                SELECT MAX(id) FROM fight WHERE user_id = :user AND outcome = 'knocked_out'
+            )
+            """,
+        arguments: ["user": user.rawValue]
     )
-    var left: Set<ItemID> = []
-    for (_, pile) in Dictionary(grouping: rows, by: { $0["fight_id"] as Int64 }) {
-        let dropped = pile.map { ItemStack(itemID: ItemID(rawValue: $0["item_id"]), quantity: $0["quantity"]) }
-        let droppedAt = Date(timeIntervalSince1970: pile[0]["dropped_at"])
-        left.formUnion(PileRot.remaining(dropped: dropped, droppedAt: droppedAt, now: date).map(\.itemID))
-    }
-    return left
+    guard let first = rows.first else { return [] }
+    let pauses = SkillDecay.effectiveIntervals(try rawPauseIntervals(in: db, for: user), rules: .default, now: date)
+    return Set(PileRot.remaining(
+        dropped: rows.map { ItemStack(itemID: ItemID(rawValue: $0["item_id"]), quantity: $0["quantity"]) },
+        droppedAt: Date(timeIntervalSince1970: first["dropped_at"]), now: date, pauses: pauses
+    ).map(\.itemID))
 }

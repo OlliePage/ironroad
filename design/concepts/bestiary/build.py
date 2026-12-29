@@ -64,10 +64,11 @@ COMMA = ('<svg viewBox="0 0 3 4" fill="currentColor" shape-rendering="crispEdges
 def commas(page): return re.sub(r'(?<=>)[^<]+', lambda words: words[0].replace(',', COMMA), page)
 
 MET = {'moor_bandit', 'bog_zombie', 'iron_golem', 'anvil'}
+PASSED = {'quarry_ghoul': 'Walked past 2'}  # seen on the road and never fought
 def slots(columns, high=60):
     return f'<div class="grid" style="grid-template-columns:repeat({columns},1fr)">' + ''.join(
         f'<div class="slot{" met" if s in MET else ""}"><div class="art">{creature(high, s in MET)}</div>'
-        f'<div class="name {"y" if s in MET else "m"}">{NAMES[s] if s in MET else "??"}</div></div>' for s in BOOK) + '</div>'
+        f'<div class="name {"y" if s in MET else "m"}">{NAMES[s] if s in MET else PASSED.get(s, "??")}</div></div>' for s in BOOK) + '</div>'
 def lands():
     return ('<div class="col" style="gap:8px"><div class="y" style="font-size:17px">Lands you have walked</div>'
             '<div class="col" style="gap:2px"><div style="font-size:16px">Lowland moor</div>'
@@ -86,7 +87,7 @@ def detail():
             '<div class="m" style="font-size:14px">HITS LAND SOFTLY • WEAK: FIRE • RESISTS: SLASH, PIERCE</div></div>'.replace('HITS LAND SOFTLY', 'HARD TO HURT')
             + facts(('Hit points', 120), ('Accuracy', 20), ('Defence', 40))
             + f'<div class="c">Max Hit 39 with a critical, 26 without.{after}</div>'
-            + facts(('Fought', 8), ('Beaten', 6), ('Knocked you out', 2))
+            + facts(('Won', 6), ('Lost', 2), ('Fled', 1), ('Walked past', 3))
             + '<div class="col" style="gap:10px"><div class="y" style="font-size:18px">Moves</div>'
             + move('Pound', 'None', 'Max Hit 27 with a critical, 18 without.' + after)
             + move('Quake', 'The golem winds up.', 'Max Hit 39 with a critical, 26 without.' + after) + '</div>'
@@ -106,7 +107,7 @@ def pile():
     def card(line, buttons):
         return ('<div class="stone col c" style="width:320px;margin:0 auto;padding:14px;gap:10px;box-shadow:0 8px 14px #000a"><div class="g" style="font-size:22px">What you dropped</div>'
                 f'<div style="font-size:14px">{line}</div><div class="col" style="gap:6px">' + row('plate_helm', 'Plate Helm', 1) + row('wooden_heeled_boots', 'Wooden-Heeled Boots', 1)
-                + '</div><div class="m" style="font-size:14px">The road takes something from it in 3 days.</div><div class="f" style="gap:8px">' + buttons + '</div></div>')
+                + '</div><div class="m" style="font-size:14px">The road takes Plate Helm in 3 days.</div><div style="font-size:14px;color:#FF6B5B">Fall again before you pick it up and all of it is gone for good.</div><div class="f" style="gap:8px">' + buttons + '</div></div>')
     plate = ('<div class="f stone" style="width:max-content;margin:0 auto;padding:0 12px;height:48px;gap:10px">' + item('plate_helm', 32)
              + '<div class="col" style="gap:2px"><span class="g" style="font-size:16px">What you dropped</span><span style="font-size:14px">The Cache · 2 legs on</span></div></div>')
     label = lambda t: f'<div class="m c" style="font:13px -apple-system">{t}</div>'
@@ -120,7 +121,7 @@ def pad():
             '<div class="col" style="width:258px;background:#24291f;border:1.5px solid #C4AD69;border-radius:10px;padding:10px 16px 22px;gap:18px;box-shadow:0 8px 14px #000a">'
             '<div class="y f" style="font-size:19px;height:44px;justify-content:center">Iron Golem</div>' + detail() + '</div></div>')
 
-BOARDS = {'Bestiary': (402, 1020, bestiary), 'Creature': (402, 900, opened), 'Pile': (402, 720, pile), 'PadBestiary': (734, 1010, pad)}
+BOARDS = {'Bestiary': (402, 1020, bestiary), 'Creature': (402, 900, opened), 'Pile': (402, 800, pile), 'PadBestiary': (734, 1010, pad)}
 if __name__ == '__main__':
     WORK.mkdir(parents=True, exist_ok=True)
     css = CSS.replace('FONT', inside(ROOT / 'Apps/Shared/Fonts/runescape_uf.ttf', 'font/ttf'))

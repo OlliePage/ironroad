@@ -73,38 +73,38 @@ extension SQLiteJourneyStore {
         return constants.formerSelfLeg(for: regionID, after: campfire, isOwed: true)
     }
 
-    /// Called as a walk sets off: one the walk before it met, and nobody
+    /// Called as a walk sets off: whatever the walk before it met, and nobody
     /// fought, has been walked past. It is written as a fight that never
-    /// opened, which is what the bestiary reads and what puts the next one on
-    /// the next leg that can hold it.
-    func recordFormerSelfWalkedPast(_ db: Database, at date: Date, for user: UserID) throws {
+    /// opened, which is what the bestiary counts, and what puts the next former
+    /// self on the next leg that can hold it.
+    func recordWalkedPast(_ db: Database, at date: Date, for user: UserID) throws {
         guard let walk = try journeyLastWalk(db, for: user) else { return }
-        let metAt = walk.spentAt.timeIntervalSince1970
-        let wasFought = try Bool.fetchOne(
-            db, sql: "SELECT EXISTS (SELECT 1 FROM fight WHERE user_id = ? AND species_id = ? AND opened_at >= ?)",
-            arguments: [user.rawValue, FormerSelf.speciesID.rawValue, metAt]
-        ) ?? false
-        guard !wasFought, let met = try formerSelf(db, for: user) else { return }
         let rules = CombatRules.default
-        // It was never fought, so what the player would have fought it with is
-        // not kept: bare hands and an empty bag stand for that.
-        let input = FightInput(
-            character: CombatStatistics.project(levelsBySkill: met.levels, weapon: nil, rules: rules),
-            weapon: nil, armourDefence: 0, prayersUnlocked: [], bag: [], speciesID: FormerSelf.speciesID,
-            seed: 0, rulesVersion: rules.schemaVersion, formerSelf: met.former
-        )
-        try db.execute(
-            sql: """
-                INSERT INTO fight
-                    (user_id, species_id, seed, rules_version, input_json, opened_at, leg, abandoned_at, abandoned_reason)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-            arguments: [
-                user.rawValue, FormerSelf.speciesID.rawValue, SeedHex.encode(0), rules.schemaVersion,
-                String(decoding: try APIJSONCoding.encode(input), as: UTF8.self), metAt, met.leg,
-                date.timeIntervalSince1970, FightAbandonment.walkedPast.rawValue
-            ]
-        )
+        let formerSelf = try self.formerSelf(db, for: user)
+        for met in try unfought(on: walk, formerSelf: formerSelf, db, for: user) {
+            let isFormerSelf = met.speciesID == FormerSelf.speciesID
+            // It was never fought, so what the player would have fought it with
+            // is not kept: bare hands and an empty bag stand for that.
+            let input = FightInput(
+                character: CombatStatistics.project(
+                    levelsBySkill: isFormerSelf ? formerSelf?.levels ?? [:] : [:], weapon: nil, rules: rules),
+                weapon: nil, armourDefence: 0, prayersUnlocked: [], bag: [], speciesID: met.speciesID,
+                seed: 0, rulesVersion: rules.schemaVersion, formerSelf: isFormerSelf ? formerSelf?.former : nil
+            )
+            try db.execute(
+                sql: """
+                    INSERT INTO fight
+                        (user_id, species_id, seed, rules_version, input_json, opened_at, leg, abandoned_at, abandoned_reason)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                arguments: [
+                    user.rawValue, met.speciesID.rawValue, SeedHex.encode(0), rules.schemaVersion,
+                    String(decoding: try APIJSONCoding.encode(input), as: UTF8.self),
+                    walk.spentAt.timeIntervalSince1970, met.leg,
+                    date.timeIntervalSince1970, FightAbandonment.walkedPast.rawValue
+                ]
+            )
+        }
     }
 
     /// True when the last one met before `time` was not beaten: it was walked

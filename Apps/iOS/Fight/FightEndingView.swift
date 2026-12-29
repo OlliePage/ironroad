@@ -97,7 +97,7 @@ struct FightEndingView: View {
         switch session.outcome {
         case .won?: session.formerSelf.map { ending(.won, $0) } ?? "SPOILS"
         case .knockedOut?: victor.map { ending(.lost, $0) } ?? "YOU WERE KNOCKED OUT"
-        case .fled?: "YOU GET AWAY"
+        case .fled?: "YOU FLED"
         case nil: ""
         }
     }
@@ -117,8 +117,11 @@ struct FightEndingView: View {
     }
 
     private var bannerTint: Color {
-        if case .knockedOut? = session.outcome { return IronroadStyle.decayText }
-        return IronroadStyle.levelUp
+        switch session.outcome {
+        case .knockedOut?: IronroadStyle.decayText
+        case .fled?: IronroadStyle.cream
+        default: IronroadStyle.levelUp
+        }
     }
 
     @ViewBuilder
@@ -140,6 +143,11 @@ struct FightEndingView: View {
                 stacks(result.kept, empty: "Nothing.")
                 Text("LEFT WHERE YOU FELL").font(IronroadStyle.gameFont(size: 11)).foregroundStyle(IronroadStyle.header)
                 stacks(result.dropped, empty: "Nothing.")
+                if let lost = result.lostForGood {
+                    Text("GONE FOR GOOD").font(IronroadStyle.gameFont(size: 11)).foregroundStyle(IronroadStyle.decayText)
+                        .lineLimit(1)
+                    stacks(lost, empty: "Nothing.")
+                }
                 Text("You wake at the last campfire.")
                     .font(.system(size: 12))
                     .foregroundStyle(IronroadStyle.muted)
@@ -147,10 +155,18 @@ struct FightEndingView: View {
                     IronroadStyle.wordsText(FightCopy.formerSelfStandsAgain(at: place(leg)), size: 14)
                         .foregroundStyle(IronroadStyle.cream)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("phone.fight.ending.stands-again")
                 }
             }
         case .fled?:
+            IronroadStyle.wordsText(
+                FightCopy.flightCost(stamina: session.staminaSpentFleeing, used: session.used), size: 14
+            )
+            .foregroundStyle(IronroadStyle.cream)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("phone.fight.ending.flight-cost")
             Text("\(session.species.name) is where it was.")
                 .font(.system(size: 12))
                 .foregroundStyle(IronroadStyle.muted)

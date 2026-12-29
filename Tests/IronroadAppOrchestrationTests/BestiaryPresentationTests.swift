@@ -36,7 +36,7 @@ struct BestiaryPresentationTests {
         _ state: RevealState, won: Int = 0, isBoss: Bool = false, card: SpeciesCardPayload?
     ) -> SpeciesRecordPayload {
         SpeciesRecordPayload(speciesID: "marsh_troll", art: "species_marsh_troll", isBoss: isBoss, revealState: state,
-                             fought: won + 2, killed: won, killedYou: 1, card: card)
+                             fought: won + 2, killed: won, killedYou: 1, walkedPast: 3, card: card)
     }
 
     private static func payload(_ records: [SpeciesRecordPayload]) -> CompendiumPayload {
@@ -133,7 +133,29 @@ struct BestiaryPresentationTests {
         #expect(Self.strings(in: slot).isEmpty)
         #expect(slot.visibleText.isEmpty)
         // Nothing beside the card can say more, such as that it is a boss.
-        #expect(Mirror(reflecting: slot).children.map(\.label) == ["id", "art", "card"])
+        #expect(Mirror(reflecting: slot).children.map(\.label) == ["id", "art", "card", "walkedPast"])
+    }
+
+    @Test("Walking past is counted beside won and lost, teaches nothing, and is counted on a dark shape too")
+    func walkedPast() throws {
+        func slot(_ id: SpeciesID, fought: Int, won: Int = 0, walkedPast: Int) throws -> BestiaryPresentation.Slot {
+            try Self.slot(SpeciesRecordCounts(
+                speciesID: id, fought: fought, killed: won, killedYou: 0, dropsSeen: [], walkedPast: walkedPast))
+        }
+        let seen = try slot("moor_bandit", fought: 0, walkedPast: 1_250)
+        #expect(seen.card == nil)
+        #expect(seen.visibleText == ["Walked past 1,250"])
+
+        let fought = try slot("moor_bandit", fought: 3, won: 1, walkedPast: 3)
+        #expect(fought.walkedPast == nil, "its card says so")
+        #expect(fought.card?.record.map(\.visibleText)
+            == [["Won", "1"], ["Lost", "0"], ["Fled", "2"], ["Walked past", "3"]])
+        #expect(try slot("moor_bandit", fought: 1, walkedPast: 0).card?.record.last?.visibleText == ["Walked past", "0"])
+        #expect(try slot("anvil", fought: 1, walkedPast: 0).card?.record.map(\.label) == ["Won", "Lost", "Fled"],
+                "nobody can walk past a boss")
+        // The number met is of creatures fought.
+        #expect(try BestiaryPresentation(payload: Compendium.build(records: [SpeciesRecordCounts(
+            speciesID: "moor_bandit", fought: 0, killed: 0, killedYou: 0, dropsSeen: [], walkedPast: 3)])).metCount == 0)
     }
 
     // MARK: A card in each state
@@ -146,7 +168,7 @@ struct BestiaryPresentationTests {
             "Marsh Troll", "Troll • Tier 2", "HITS HARD • WEAK: FIRE • RESISTS: NONE",
             "Hit points", "1,250", "Accuracy", "31", "Defence", "17",
             "Max Hit 42 with a critical, 28 without. Before your defence and Block.",
-            "Fought", "2", "Beaten", "0", "Knocked you out", "1",
+            "Won", "0", "Lost", "1", "Fled", "1", "Walked past", "3",
             "0 / 5 wins to learn the rest",
             "Bite", "Warning", "?", "Max Hit ?",
             "Stomp", "Warning", "?", "Max Hit ?",
@@ -185,7 +207,7 @@ struct BestiaryPresentationTests {
             "Marsh Troll", "Boss • Troll • Tier 2", "HITS HARD • WEAK: FIRE • RESISTS: NONE",
             "Hit points", "1,250", "Accuracy", "31", "Defence", "17",
             "Max Hit 42 with a critical, 28 without. Before your defence and Block.",
-            "Fought", "8", "Beaten", "6", "Knocked you out", "1",
+            "Won", "6", "Lost", "1", "Fled", "1",
             "Bite", "Warning", "None", "Max Hit 27 with a critical, 18 without. Before your defence and Block.",
             "Stomp", "Warning", "The troll draws breath.",
             "Max Hit 42 with a critical, 28 without. Before your defence and Block.",
@@ -465,7 +487,7 @@ struct BestiaryPresentationTests {
             "You 2, who you were 2.",
             "Outgrown. Beaten by 41 total levels. 5 May.",
             "Won. 1 total level down. 5 May 2027.",
-            "You got away. 1 total level up. 4 May 2027.",
+            "Fled. 1 total level up. 4 May 2027.",
             "Beaten by who you were. The same total level. 3 May 2027.",
             "Beaten by who you were. 41 total levels down. 2 May 2027.",
             "Walked past. 41 total levels down. 1 May 2027."
@@ -504,7 +526,7 @@ struct BestiaryPresentationTests {
 
     @Test("The lands walked are the server's own words, and an older server's silence is an empty page")
     func lands() throws {
-        let walked = try BestiaryPresentation(payload: Compendium.build(records: [], walkedRegionIDs: ["lowlands"]))
+        let walked = try BestiaryPresentation(payload: Compendium.build(records: [], walkedBiomes: ["lowland_moor"]))
         #expect(walked.lands.map(\.id) == ["lowland_moor"])
         #expect(try BestiaryPresentation(payload: Self.payload([])).lands.isEmpty)
     }

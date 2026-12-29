@@ -37,6 +37,10 @@ public enum FightOpening: Sendable, Equatable {
     /// in. It stays dead (`fi-bosses`).
     case bossDefeated
     case unknownSpecies
+    /// Refused: nothing of that species waits on the leg named, or on any leg
+    /// of the latest walk when none is. Knocked out since that walk, the
+    /// traveller has met nothing.
+    case notMet
 }
 
 public enum FightSubmission: Sendable, Equatable {
@@ -65,8 +69,9 @@ public enum FightOpenError: Error, Equatable, Sendable {
 /// Opens a fight by snapshotting its inputs against a server-issued seed,
 /// replays a submission through the engine, and records what happened.
 public protocol FightStore: Sendable {
-    /// Opens an encounter under `rules` unless one is already open, or the
-    /// species is a boss the player has beaten in the region they are in. The
+    /// Opens an encounter under `rules` unless one is already open, the
+    /// species is a boss the player has beaten in the region they are in, or
+    /// the player has not met it where they say it is. The
     /// checks and the insert share one write transaction. `bodyMassKilograms`
     /// is the seven-day average v5 reads for hit points (decision 19); nil
     /// means the rules' reference mass. `leg` is where the phone says the

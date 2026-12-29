@@ -60,10 +60,51 @@ public enum JourneyWalkPlanner {
 public struct JourneyPendingSpend: Codable, Sendable, Equatable {
     public let ordinal: Int64
     public let toLeg: Int
+    /// Where the walk set out from. Nil in one kept by an earlier build.
+    public let fromLeg: Int?
 
-    public init(ordinal: Int64, toLeg: Int) {
+    public init(ordinal: Int64, toLeg: Int, fromLeg: Int? = nil) {
         self.ordinal = ordinal
         self.toLeg = toLeg
+        self.fromLeg = fromLeg
+    }
+}
+
+/// A walk that is paid for and has not all been walked on the screen: its
+/// answer was lost, or the app closed before the end of it. Kept on the device
+/// so that closing the app is no way past what waits on the road.
+public struct JourneyUntoldWalk: Codable, Sendable, Equatable {
+    public let ordinal: Int64
+    /// The last leg already walked on the screen.
+    public let fromLeg: Int
+    public let toLeg: Int
+
+    public init(ordinal: Int64, fromLeg: Int, toLeg: Int) {
+        self.ordinal = ordinal
+        self.fromLeg = fromLeg
+        self.toLeg = toLeg
+    }
+
+    /// The pending spend, if `read` shows it landed as it was asked for.
+    public init?(_ pending: JourneyPendingSpend, landedIn read: JourneyStatePayload) {
+        guard let fromLeg = pending.fromLeg, read.lastSpendOrdinal == pending.ordinal, read.position == pending.toLeg
+        else { return nil }
+        self.init(ordinal: pending.ordinal, fromLeg: fromLeg, toLeg: pending.toLeg)
+    }
+
+    /// The same walk once `leg` has been walked to.
+    public func walked(to leg: Int) -> JourneyUntoldWalk {
+        JourneyUntoldWalk(ordinal: ordinal, fromLeg: max(fromLeg, leg), toLeg: toLeg)
+    }
+
+    /// The rest of it, or nothing when no creature waits there, and when a
+    /// later walk or a knock-out has ended it.
+    public func steps(in read: JourneyStatePayload, region: WorldMapRegion) -> [JourneyArrivalStep] {
+        guard read.lastSpendOrdinal == ordinal, read.position == toLeg else { return [] }
+        let steps = JourneyArrivalSteps.passThrough(
+            from: fromLeg, to: toLeg, region: region, bossDefeated: read.bossDefeated, met: read.recentEncounters
+        )
+        return steps.contains { $0.isEncounter } ? steps : []
     }
 }
 
@@ -102,7 +143,7 @@ public enum JourneySpendOrdinal {
 }
 
 /// `POST /journey/spend`'s answers, read from the status and the error code
-/// (both refusals are 409).
+/// (three refusals are 409).
 public enum JourneySpendReply: Sendable, Equatable {
     case spent(JourneySpendResponsePayload)
     /// The ordinal was already used: the spend landed earlier, or another
@@ -112,6 +153,8 @@ public enum JourneySpendReply: Sendable, Equatable {
     case insufficientMovePoints
     /// An unknown region or an unreachable leg. Nothing was written.
     case refused
+    /// A fight is open, and nobody walks on until it ends. Nothing was written.
+    case fightOpen
 
     public enum Failure: Error, Sendable, Equatable {
         case unauthorised
@@ -121,7 +164,7 @@ public enum JourneySpendReply: Sendable, Equatable {
         case malformed
     }
 
-    /// Reads an HTTP answer. Both refusals are 409, so the error code in the
+    /// Reads an HTTP answer. Three refusals are 409, so the error code in the
     /// body decides which.
     public static func read(status: Int, body: Data) -> Result<JourneySpendReply, Failure> {
         switch status {
@@ -138,6 +181,7 @@ public enum JourneySpendReply: Sendable, Equatable {
             switch (try? JSONDecoder().decode(ErrorBody.self, from: body))?.error.code {
             case "wrong_ordinal": return .success(.wrongOrdinal)
             case "insufficient_move_points": return .success(.insufficientMovePoints)
+            case "encounter_open": return .success(.fightOpen)
             default: return .failure(.otherConflict)
             }
         default:
@@ -170,6 +214,10 @@ public struct JourneyArrivalStep: Sendable, Equatable {
     public init(leg: Int, show: Show?) {
         self.leg = leg
         self.show = show
+    }
+
+    public var isEncounter: Bool {
+        if case .encounter? = show { true } else { false }
     }
 }
 
@@ -233,31 +281,43 @@ public enum JourneyArrivalSteps {
     }
 }
 
-/// Where the unanswered spend lives between launches: `UserDefaults` on the
-/// phone, memory in tests.
+/// Where the unanswered spend and the walk not yet shown live between launches:
+/// `UserDefaults` on the phone, memory in tests.
 public protocol JourneyPendingSpendStore: AnyObject {
     var pendingSpend: JourneyPendingSpend? { get set }
+    var untoldWalk: JourneyUntoldWalk? { get set }
 }
 
 /// One player's, so that somebody else's walk on the same phone is never sent
 /// under theirs.
 public final class UserDefaultsJourneyPendingSpendStore: JourneyPendingSpendStore {
-    private let key: String
+    private let player: String
     private let defaults: UserDefaults
 
     public init(player: String, defaults: UserDefaults) {
-        key = "ironroad.journey.pendingSpend.\(player)"
+        self.player = player
         self.defaults = defaults
     }
 
     public var pendingSpend: JourneyPendingSpend? {
-        get { defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(JourneyPendingSpend.self, from: $0) } }
-        set {
-            if let newValue, let data = try? JSONEncoder().encode(newValue) {
-                defaults.set(data, forKey: key)
-            } else {
-                defaults.removeObject(forKey: key)
-            }
+        get { read("ironroad.journey.pendingSpend.\(player)") }
+        set { write(newValue, "ironroad.journey.pendingSpend.\(player)") }
+    }
+
+    public var untoldWalk: JourneyUntoldWalk? {
+        get { read("ironroad.journey.untoldWalk.\(player)") }
+        set { write(newValue, "ironroad.journey.untoldWalk.\(player)") }
+    }
+
+    private func read<Value: Decodable>(_ key: String) -> Value? {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(Value.self, from: $0) }
+    }
+
+    private func write(_ value: (some Encodable)?, _ key: String) {
+        if let value, let data = try? JSONEncoder().encode(value) {
+            defaults.set(data, forKey: key)
+        } else {
+            defaults.removeObject(forKey: key)
         }
     }
 }
@@ -272,6 +332,9 @@ public enum JourneySpendOutcome {
     /// An unknown region or an unreachable leg, or a walk agreed to before a
     /// knock-out moved the avatar back; nothing was written.
     case refused
+    /// A fight is open, and the road is closed until it ends; nothing was
+    /// written. With a fresh read when one came back.
+    case fightOpen(JourneyStatePayload?)
     /// The ordinal had been used already, or the avatar no longer stood where
     /// the walk was priced from. `landed` says whether it was this spend that
     /// used the ordinal (its answer was lost). Either way the avatar walks the
@@ -309,7 +372,7 @@ public enum JourneySpender {
         guard let request = JourneySpendOrdinal.request(for: plan, state: state, pending: store.pendingSpend) else {
             return .olderServer
         }
-        let pending = JourneyPendingSpend(ordinal: request.ordinal, toLeg: request.toLeg)
+        let pending = JourneyPendingSpend(ordinal: request.ordinal, toLeg: request.toLeg, fromLeg: plan.fromLeg)
         store.pendingSpend = pending
         let reply: JourneySpendReply
         do {
@@ -335,6 +398,9 @@ public enum JourneySpender {
         case .refused:
             store.pendingSpend = nil
             return .refused
+        case .fightOpen:
+            store.pendingSpend = nil
+            return .fightOpen(try? await read())
         case .wrongOrdinal:
             let after: JourneyStatePayload
             do {
@@ -398,10 +464,11 @@ public enum JourneyWalkCopy {
     public static let alreadyClaimed = "Nothing left here: you took it on an earlier visit."
     public static let notLoaded = "Still finding your place on the road. Try again in a moment."
     public static let refused = "That walk can't be taken from here. Nothing was spent."
+    public static let fightOpen = "A fight is still open. The road is closed until it ends."
 
     public static let staticCopy = [
         walk, notNow, carryOn, tryAgain, dismiss, cannotWalkYet, olderServer, landedEarlier, movedOn,
-        unreachable, writeKey, failed, rested, clueScroll, merchant, alreadyClaimed, notLoaded, refused
+        unreachable, writeKey, failed, rested, clueScroll, merchant, alreadyClaimed, notLoaded, refused, fightOpen
     ]
 
     public static func confirmTitle(destination: String) -> String {

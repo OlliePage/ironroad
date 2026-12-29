@@ -33,6 +33,9 @@ final class PhoneJourneyStore: ObservableObject {
     @Published private(set) var state: JourneyStatePayload?
     @Published private(set) var displayedLeg: Int
     @Published private(set) var phase: Phase = .idle
+    /// Where a fight the server still holds open is brought up. It comes before
+    /// anything else on the road.
+    var fight: PhoneFightCoordinator?
     /// Nil until the server has said, and from one too old to say where.
     @Published private var fallen: PilePayload?
     private var timesPickedUp = 0
@@ -47,6 +50,8 @@ final class PhoneJourneyStore: ObservableObject {
     private let makePendingStore: (String) -> JourneyPendingSpendStore
     private let isDemo: Bool
     private var queue: [JourneyArrivalStep] = []
+    /// From a walk's first leg until its last, stops included.
+    private var isOnAWalk = false
     private var noticeAfterWalk: String?
 
     convenience init(settings: ConnectionSettings, region: WorldMapRegion = .lowlands, defaults: UserDefaults = .standard) {
@@ -100,19 +105,62 @@ final class PhoneJourneyStore: ObservableObject {
 
     // MARK: Reading
 
+    /// Reads the road again, and brings up what must be faced on it before
+    /// anything else: a fight still open, or a walk not all shown.
     func refresh() async {
-        guard !isDemo else { return }
-        let asker = player()
-        if asker != owner { begin(for: asker) }
-        guard let client = try? makeClient?() else { return }
-        let pickedUpBefore = timesPickedUp
-        async let dropped = try? client.pile()
-        if let read = try? await client.journey(), asker == player() { accept(read) }
-        // One asked for before a pile was picked up would put it back.
-        if let read = await dropped, timesPickedUp == pickedUpBefore, asker == player() { fallen = read }
+        guard await read() else { return }
+        if await !faceOpenFight() { await tellUntoldWalk() }
     }
 
-    /// What lies on the road from lost fights, for the plate on the map.
+    /// Whether the server answered.
+    @discardableResult
+    private func read() async -> Bool {
+        guard !isDemo else { return false }
+        let asker = player()
+        if asker != owner { begin(for: asker) }
+        guard let client = try? makeClient?() else { return false }
+        let pickedUpBefore = timesPickedUp
+        async let dropped = try? client.pile()
+        let journey = try? await client.journey()
+        let pile = await dropped
+        guard asker == player() else { return false }
+        // One asked for before a pile was picked up would put it back.
+        if let pile, timesPickedUp == pickedUpBefore { fallen = pile }
+        guard let journey else { return false }
+        accept(journey)
+        return true
+    }
+
+    /// Nobody walks on while a fight is open: every way forward leads back to it.
+    private func faceOpenFight() async -> Bool {
+        guard let open = state?.openFight else { return false }
+        await fight?.resume(open)
+        return true
+    }
+
+    /// A walk whose answer was lost, or that the app was closed in, is walked
+    /// now, so that what waits on it is still met.
+    private func tellUntoldWalk() async {
+        guard let untold = pendingStore.untoldWalk, let state, state.openFight == nil,
+              fight.map({ $0.phase == .idle }) ?? true else { return }
+        switch phase {
+        case .idle, .confirming, .failed: break
+        default: return
+        }
+        let steps = untold.steps(in: state, region: region)
+        guard !steps.isEmpty else {
+            pendingStore.untoldWalk = nil
+            return
+        }
+        displayedLeg = untold.fromLeg
+        await walk(steps)
+    }
+
+    /// Where the avatar stands when it is not walking: at the fight it has not
+    /// finished, and otherwise where the walks have brought it.
+    private var restingLeg: Int? { state.map { $0.openFight?.leg ?? $0.position } }
+
+    /// What lies on the road from the last lost fight, for the plate on the map.
     var pile: JourneyPile? {
         state.flatMap { JourneyPile(in: fallen, regionID: region.id, position: $0.position) }
     }
@@ -123,7 +171,8 @@ final class PhoneJourneyStore: ObservableObject {
         owner = player
         pendingStore = makePendingStore(player)
         (state, displayedLeg, phase) = (nil, 0, .idle)
-        (queue, noticeAfterWalk, fallen) = ([], nil, nil)
+        (queue, noticeAfterWalk, fallen, isOnAWalk) = ([], nil, nil, false)
+        fight?.leave()
     }
 
     private func accept(_ read: JourneyStatePayload) {
@@ -131,8 +180,19 @@ final class PhoneJourneyStore: ObservableObject {
         state = read
         if let pending = pendingStore.pendingSpend, JourneySpendOrdinal.hasLanded(pending, in: read) {
             pendingStore.pendingSpend = nil
+            if let landed = JourneyUntoldWalk(pending, landedIn: read) { pendingStore.untoldWalk = landed }
         }
-        if phase == .idle { displayedLeg = read.position }
+        // What has been fought is not met again when the walk goes on.
+        if let fought = read.openFight?.leg ?? (fight?.isInFight == true ? waitingEncounter?.leg : nil) {
+            pendingStore.untoldWalk = pendingStore.untoldWalk?.walked(to: fought)
+        }
+        if read.openFight != nil {
+            switch phase {
+            case .confirming, .failed: phase = .idle
+            default: break
+            }
+        }
+        if phase == .idle, let restingLeg { displayedLeg = restingLeg }
     }
 
     // MARK: Walking
@@ -142,11 +202,16 @@ final class PhoneJourneyStore: ObservableObject {
     func tap(_ node: WorldMapNode) async {
         if player() != owner { await refresh() }
         guard phase == .idle else { return }
+        if await faceOpenFight() { return }
         var decision = state.map { JourneyWalkPlanner.decide(tapped: node, state: $0, region: region) }
         if JourneySpender.wantsFreshRead(decision), !isDemo {
             phase = .reading
-            await refresh()
+            await read()
             phase = .idle
+            if let restingLeg { displayedLeg = restingLeg }
+            if await faceOpenFight() { return }
+            await tellUntoldWalk()
+            guard phase == .idle else { return }
             decision = state.map { JourneyWalkPlanner.decide(tapped: node, state: $0, region: region) }
         }
         switch decision {
@@ -167,7 +232,7 @@ final class PhoneJourneyStore: ObservableObject {
         switch phase {
         case .confirming, .notice, .failed:
             phase = .idle
-            if let state { displayedLeg = state.position }
+            if let restingLeg { displayedLeg = restingLeg }
         default:
             break
         }
@@ -217,13 +282,24 @@ final class PhoneJourneyStore: ObservableObject {
             ))
         case .refused:
             phase = .notice(JourneyWalkCopy.refused)
+        case .fightOpen(let fresh):
+            phase = .idle
+            if let fresh { accept(fresh) }
+            if await !faceOpenFight() { phase = .notice(JourneyWalkCopy.fightOpen) }
         case .alreadySettled(let landed, let after, let steps):
             self.state = after
             await walk(steps, then: landed ? JourneyWalkCopy.landedEarlier : JourneyWalkCopy.movedOn)
         case .olderServer:
             phase = .notice(JourneyWalkCopy.olderServer)
         case .unanswered(let error):
-            phase = .failed(plan, message(for: error))
+            guard pendingStore.pendingSpend == nil else {
+                phase = .failed(plan, message(for: error))
+                return
+            }
+            // A read in the meantime has shown that it landed.
+            phase = .idle
+            if let restingLeg { displayedLeg = restingLeg }
+            await tellUntoldWalk()
         }
     }
 
@@ -234,6 +310,25 @@ final class PhoneJourneyStore: ObservableObject {
         await continueWalk()
     }
 
+    /// The fight's card, its ending or its failure has closed, on a walk or not.
+    func fightClosed(_ closed: PhoneFightCoordinator.Phase) async {
+        // One that went wrong may be open on the server all the same. Then the
+        // walk waits, and the next tap on the road goes back to the fight.
+        if closed.mayHaveLeftAFightOpen, await read(), state?.openFight != nil {
+            if waitingEncounter != nil { endWalk() }
+            return
+        }
+        if closed.isKnockOut { pendingStore.untoldWalk = nil }
+        await encounterClosed(knockedOut: closed.isKnockOut)
+        if await read() { await tellUntoldWalk() }
+    }
+
+    private func endWalk() {
+        (queue, noticeAfterWalk, isOnAWalk) = ([], nil, false)
+        phase = .idle
+        if let restingLeg { displayedLeg = restingLeg }
+    }
+
     /// The encounter card the walk stopped for has closed, by Walk On, a
     /// fight's ending, or a failure to open it. A traveller knocked out there
     /// is back at a campfire, so the rest of the walk is not walked.
@@ -241,12 +336,10 @@ final class PhoneJourneyStore: ObservableObject {
         guard let waiting = waitingEncounter else { return }
         guard knockedOut else { return await continueWalk() }
         let end = queue.last?.leg ?? waiting.leg
-        queue = []
-        noticeAfterWalk = nil
-        phase = .idle
+        endWalk()
         // Still at the walk's end, the state is from before the fall: the
         // avatar stays where it fell until a read says where it woke.
-        if let state, state.position != end { displayedLeg = state.position }
+        if state?.position == end { displayedLeg = waiting.leg }
     }
 
     struct WaitingEncounter: Equatable {
@@ -286,8 +379,7 @@ final class PhoneJourneyStore: ObservableObject {
             timesPickedUp += 1
             let left = try? await client.pile()
             guard walker == owner else { return }
-            // Only what is still ahead is left. A read that fails keeps that much.
-            fallen = left ?? fallen?.leaving(regionID: region.id, reachedBy: state?.position ?? 0)
+            fallen = left ?? .empty
             await continueWalk()
         } catch {
             guard walker == owner else { return }
@@ -299,11 +391,25 @@ final class PhoneJourneyStore: ObservableObject {
     private func walk(_ steps: [JourneyArrivalStep], then closingNotice: String? = nil) async {
         queue = JourneyArrivalSteps.stopping(steps, atPileIn: fallen, regionID: region.id)
         noticeAfterWalk = closingNotice
+        isOnAWalk = true
         await continueWalk()
+    }
+
+    /// Before each stretch, what of the walk is still to be met, so that an app
+    /// closed on the way opens there again.
+    private func keepUntoldWalk() {
+        guard isOnAWalk else { return }
+        guard let next = queue.first(where: \.isEncounter), let end = queue.last?.leg,
+              let state, state.position == end, let ordinal = state.lastSpendOrdinal else {
+            pendingStore.untoldWalk = nil
+            return
+        }
+        pendingStore.untoldWalk = JourneyUntoldWalk(ordinal: ordinal, fromLeg: next.leg - 1, toLeg: end)
     }
 
     private func continueWalk() async {
         let walker = owner
+        keepUntoldWalk()
         while !queue.isEmpty {
             let step = queue.removeFirst()
             phase = .walking
@@ -322,8 +428,9 @@ final class PhoneJourneyStore: ObservableObject {
                 return
             }
         }
+        isOnAWalk = false
         phase = .idle
-        if let state { displayedLeg = state.position }
+        if let restingLeg { displayedLeg = restingLeg }
         if let notice = noticeAfterWalk {
             noticeAfterWalk = nil
             phase = .notice(notice)
@@ -357,4 +464,5 @@ final class PhoneJourneyStore: ObservableObject {
 /// The demo journey records nothing, so it keeps nothing either.
 private final class MemoryJourneyPendingSpendStore: JourneyPendingSpendStore {
     var pendingSpend: JourneyPendingSpend?
+    var untoldWalk: JourneyUntoldWalk?
 }

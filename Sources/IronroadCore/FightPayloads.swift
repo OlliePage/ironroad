@@ -217,6 +217,9 @@ public struct FightResultPayload: Codable, Sendable, Equatable {
     /// On a knock-out, what stayed in the bag and what fell. Empty otherwise.
     public let kept: [ItemStack]
     public let dropped: [ItemStack]
+    /// What still lay on the road from the knock-out before, which this one
+    /// took for good. Nil when nothing did.
+    public let lostForGood: [ItemStack]?
     public let bag: BagPayload
     /// Where a former self that has just won stands next, on the way back from
     /// the campfire the player wakes at. Absent for every other fight.
@@ -224,7 +227,8 @@ public struct FightResultPayload: Codable, Sendable, Equatable {
 
     public init(
         fightID: Int64, outcome: FightOutcome, turns: Int, fingerprint: String,
-        kept: [ItemStack], dropped: [ItemStack], bag: BagPayload, formerSelfLeg: Int? = nil
+        kept: [ItemStack], dropped: [ItemStack], lostForGood: [ItemStack]? = nil, bag: BagPayload,
+        formerSelfLeg: Int? = nil
     ) {
         self.fightID = fightID
         self.outcome = outcome
@@ -232,22 +236,23 @@ public struct FightResultPayload: Codable, Sendable, Equatable {
         self.fingerprint = fingerprint
         self.kept = kept
         self.dropped = dropped
+        self.lostForGood = lostForGood
         self.bag = bag
         self.formerSelfLeg = formerSelfLeg
     }
 }
 
-/// What lies on the road from lost fights (`GET /pile`), or what was just
-/// picked up from it (`POST /pile/recover`).
+/// What lies on the road from the last lost fight (`GET /pile`), or what was
+/// just picked up from it (`POST /pile/recover`).
 public struct PilePayload: Codable, Sendable, Equatable {
-    /// The latest fight lost, what it was against and when.
+    /// The fight lost, what it was against and when.
     public let fightID: Int64?
     public let speciesID: String?
     public let droppedAt: Date?
-    /// Every pile together, one stack an item.
     public let remaining: [ItemStack]
-    /// Each pile where it lies, nearest the entrance first. Optional on the
-    /// wire: an older server sends none.
+    /// The pile where it lies. There is only ever one, because a knock-out
+    /// takes whatever was left of the one before. Optional on the wire: an
+    /// older server sends none.
     public let piles: [FallenPilePayload]?
 
     public init(
@@ -262,6 +267,11 @@ public struct PilePayload: Codable, Sendable, Equatable {
     }
 
     public static let empty = PilePayload(fightID: nil, speciesID: nil, droppedAt: nil, remaining: [])
+
+    public init(_ pile: FallenPilePayload) {
+        self.init(fightID: pile.fightID, speciesID: pile.speciesID, droppedAt: pile.droppedAt,
+                  remaining: pile.items, piles: [pile])
+    }
 }
 
 /// What one lost fight left on the road.
@@ -276,15 +286,18 @@ public struct FallenPilePayload: Codable, Sendable, Equatable, Identifiable {
     /// them (they woke at a campfire past it, or walked by) stays in reach.
     public let isReached: Bool
     public let droppedAt: Date
-    /// When the road takes the next thing from it.
+    /// When the road takes the next thing from it. While `isHeld`, that is how
+    /// long is left once the pause ends, counted from now.
     public let nextLossAt: Date
+    /// True while the decay pause holds the pile as it lies. Nil otherwise.
+    public let isHeld: Bool?
     public let items: [ItemStack]
 
     public var id: Int64 { fightID }
 
     public init(
         fightID: Int64, speciesID: String, regionID: String, leg: Int, isReached: Bool,
-        droppedAt: Date, nextLossAt: Date, items: [ItemStack]
+        droppedAt: Date, nextLossAt: Date, isHeld: Bool? = nil, items: [ItemStack]
     ) {
         self.fightID = fightID
         self.speciesID = speciesID
@@ -293,6 +306,7 @@ public struct FallenPilePayload: Codable, Sendable, Equatable, Identifiable {
         self.isReached = isReached
         self.droppedAt = droppedAt
         self.nextLossAt = nextLossAt
+        self.isHeld = isHeld
         self.items = items
     }
 }
@@ -319,13 +333,18 @@ public struct SpeciesRecordCounts: Codable, Sendable, Equatable {
     public let killed: Int
     public let killedYou: Int
     public let dropsSeen: [ItemID]
+    /// Met on the road and not fought. No part of `fought`.
+    public let walkedPast: Int
 
-    public init(speciesID: SpeciesID, fought: Int, killed: Int, killedYou: Int, dropsSeen: [ItemID]) {
+    public init(
+        speciesID: SpeciesID, fought: Int, killed: Int, killedYou: Int, dropsSeen: [ItemID], walkedPast: Int = 0
+    ) {
         self.speciesID = speciesID
         self.fought = fought
         self.killed = killed
         self.killedYou = killedYou
         self.dropsSeen = dropsSeen
+        self.walkedPast = walkedPast
     }
 }
 
@@ -442,11 +461,17 @@ public struct SpeciesRecordPayload: Codable, Sendable, Equatable {
     public let fought: Int
     public let killed: Int
     public let killedYou: Int
+    /// Fights got away from: every fight ends in one of the three.
+    public var fled: Int { max(0, fought - killed - killedYou) }
+    /// How often it was met on the road and not fought. It teaches nothing, so
+    /// it moves no reveal state. Optional on the wire: an older server does not
+    /// count it.
+    public let walkedPast: Int?
     public let card: SpeciesCardPayload?
 
     public init(
         speciesID: String, art: String, isBoss: Bool, revealState: RevealState,
-        fought: Int, killed: Int, killedYou: Int, card: SpeciesCardPayload?
+        fought: Int, killed: Int, killedYou: Int, walkedPast: Int? = nil, card: SpeciesCardPayload?
     ) {
         self.speciesID = speciesID
         self.art = art
@@ -455,6 +480,7 @@ public struct SpeciesRecordPayload: Codable, Sendable, Equatable {
         self.fought = fought
         self.killed = killed
         self.killedYou = killedYou
+        self.walkedPast = walkedPast
         self.card = card
     }
 }
@@ -517,19 +543,17 @@ public struct BiomeNotePayload: Codable, Sendable, Equatable, Identifiable {
 /// The spec's four reveal states over the registry and the counts, and what
 /// may be said about the land once it has been walked.
 public enum Compendium {
-    /// `walkedRegionIDs` are the regions the player has walked a leg of. The
+    /// `walkedBiomes` are the kinds of country the player has walked a leg of. The
     /// world may explain itself afterwards and never before (decision 34), so
     /// nothing else is ever sent. With `outfits`, a card's drops are what a win
     /// really leaves: `FightGearOdds` in place of the outfit pieces its table names.
     public static func build(
         records: [SpeciesRecordCounts],
-        walkedRegionIDs: Set<String> = [],
+        walkedBiomes: Set<String> = [],
         outfits: OutfitLadder? = nil,
         formerSelves: [FormerSelfRecordPayload] = [],
-        rules: CombatRules = .default,
-        journey: Journey.Constants = .default
+        rules: CombatRules = .default
     ) -> CompendiumPayload {
-        let walked = Set(walkedRegionIDs.compactMap { journey.regionWilds[$0]?.biome })
         let countsByID = Dictionary(records.map { ($0.speciesID, $0) }, uniquingKeysWith: { first, second in
             // Two records for one species are two partial counts; merging keeps the
             // read-model total rather than trapping a route on a data anomaly.
@@ -538,7 +562,8 @@ public enum Compendium {
                 fought: first.fought + second.fought,
                 killed: first.killed + second.killed,
                 killedYou: first.killedYou + second.killedYou,
-                dropsSeen: first.dropsSeen + second.dropsSeen.filter { !first.dropsSeen.contains($0) }
+                dropsSeen: first.dropsSeen + second.dropsSeen.filter { !first.dropsSeen.contains($0) },
+                walkedPast: first.walkedPast + second.walkedPast
             )
         })
         var payloads: [SpeciesRecordPayload] = []
@@ -592,14 +617,14 @@ public enum Compendium {
             payloads.append(SpeciesRecordPayload(
                 speciesID: species.id.rawValue, art: species.art, isBoss: species.isBoss,
                 revealState: state, fought: counts.fought, killed: counts.killed,
-                killedYou: counts.killedYou, card: card
+                killedYou: counts.killedYou, walkedPast: counts.walkedPast, card: card
             ))
         }
         return CompendiumPayload(
             records: payloads, speciesCount: SpeciesRegistry.all.count,
             encounteredCount: encountered, killedCount: killed,
             killedRepeatedlyThreshold: rules.killedRepeatedlyThreshold,
-            biomes: WorldRegistry.biomes.filter { walked.contains($0.id) }.map { BiomeNotePayload($0) },
+            biomes: WorldRegistry.biomes.filter { walkedBiomes.contains($0.id) }.map { BiomeNotePayload($0) },
             formerSelves: formerSelves.isEmpty ? nil : formerSelves
         )
     }
