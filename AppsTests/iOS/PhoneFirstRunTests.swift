@@ -1,5 +1,6 @@
 import Foundation
 import IronroadCore
+import SwiftUI
 import Testing
 @testable import Ironroad
 
@@ -36,6 +37,92 @@ struct PhoneFirstRunTests {
             #expect(!PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: true, arguments: ["Ironroad"], isOpen: true))
             #expect(!PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: false, arguments: ["Ironroad"], isOpen: true))
         }
+    }
+
+    @Test("Keys that work belong to somebody playing, saved or not")
+    func inUse() throws {
+        try withDefaults { defaults in
+            let settings = ConnectionSettings.preview()
+            #expect(PhoneFirstRunHost.opensOnLaunch(on: settings, defaults: defaults, arguments: ["Ironroad"]))
+            settings.serverURLString = "https://first-run.invalid"
+            settings.readKey = "read"
+            #expect(settings.isUnconnected)
+            #expect(!PhoneFirstRunHost.opensOnLaunch(on: settings, defaults: defaults, arguments: ["Ironroad"]))
+        }
+    }
+
+    /// Stands in for the game. With a visitor due, it brings one the moment it is
+    /// built, on a page that fills the screen.
+    private struct Game: View {
+        let record: Record
+        let isVisitorDue: Bool
+        @State private var isVisited = false
+
+        var body: some View {
+            Color.black
+                .onAppear {
+                    record.timesBuilt += 1
+                    isVisited = isVisitorDue
+                }
+                .fullScreenCover(isPresented: $isVisited) { Color.brown }
+        }
+    }
+
+    @MainActor
+    private final class Record {
+        var timesBuilt = 0
+        var isHidden = false
+    }
+
+    private func host(_ record: Record, on stage: FirstRunStage, isVisitorDue: Bool = false) throws -> WorkoutViewHost {
+        try WorkoutViewHost(Game(record: record, isVisitorDue: isVisitorDue).modifier(PhoneFirstRunHost(
+            settings: .preview(), services: { _ in Self.nothing },
+            hidesGame: Binding(get: { record.isHidden }, set: { record.isHidden = $0 }),
+            openConnection: { _, _ in }, stage: stage)))
+    }
+
+    private static let nothing = FirstRunServices(
+        facts: { FirstRunFacts() }, waitingWords: { nil }, signIn: { .cancelled }, privacyPolicy: nil,
+        saveWeight: { _ in nil }, connectHevy: { _ in .refused }, copiedKey: { nil },
+        turnOnHealth: { _ in }, turnOnAlerts: {}, session: { nil })
+
+    private func wait(until isSo: () -> Bool) async throws {
+        for _ in 0..<100 where !isSo() { try await Task.sleep(for: .milliseconds(50)) }
+    }
+
+    @Test("Nothing of the game runs or comes up over the welcome of a new install, and it is there when the welcome ends")
+    func noGameBehind() async throws {
+        let record = Record(), stage = FirstRunStage(opensOnLaunch: true)
+        let host = try host(record, on: stage, isVisitorDue: true)
+        defer { host.close() }
+        try await wait { record.isHidden }
+        #expect(stage.open?.showing == .firstRun)
+        // Long enough for the visitor to have come, had there been a game to bring it.
+        try await Task.sleep(for: .seconds(1))
+        #expect(record.timesBuilt == 0)
+        #expect(host.window.rootViewController?.presentedViewController == nil)
+
+        stage.close()
+        try await wait { host.window.rootViewController?.presentedViewController != nil }
+        #expect(record.timesBuilt == 1)
+        #expect(!record.isHidden)
+        #expect(host.window.rootViewController?.presentedViewController != nil)
+    }
+
+    @Test("An app with a player opens on its game, and the welcome seen again from Settings leaves that game as it was")
+    func gameStaysBehind() async throws {
+        let record = Record(), stage = FirstRunStage(opensOnLaunch: false)
+        let host = try host(record, on: stage)
+        defer { host.close() }
+        try await wait { record.timesBuilt > 0 }
+        #expect(stage.open == nil)
+        stage.show(.tour, with: Self.nothing)
+        try await wait { record.isHidden }
+        #expect(record.isHidden)
+        stage.close()
+        try await wait { !record.isHidden }
+        #expect(!record.isHidden)
+        #expect(record.timesBuilt == 1)
     }
 
     @Test("Somebody already waiting comes back to their words, not to the opening screens")

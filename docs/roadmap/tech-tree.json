@@ -13359,15 +13359,15 @@
       "title": "The welcome opens on a new install",
       "status": "active",
       "size": "S",
-      "summary": "A new iPhone or iPad opens on the welcome and signs in with Apple in it. One that has ever been connected never sees it, not even when its saved connection cannot be read. Somebody the server will not let in is told so and taken to Settings, Connection, with the setup code open. Whoever has a setup code can go straight there. A journey opens the app as a new install does, with nothing told to it.",
-      "session": "claude/sh-first-run-on — Written and handed in; it waits to be compiled and for its tests",
+      "summary": "A new iPhone or iPad opens on the welcome and signs in with Apple in it. One that has ever been connected never sees it, not even when its saved connection cannot be read. Somebody the server will not let in is told so and taken to Settings, Connection, with the setup code open. Whoever has a setup code can go straight there. The game is not built until the welcome ends, so nothing of it runs or comes up behind it. A journey opens the app as a new install does, with nothing told to it.",
+      "session": "claude/sh-first-run-on — It compiles. Its journey failed once: the game stood behind the welcome. Mended and handed in again",
       "depends": [
         "sh-welcome-frames",
         "sh-first-run-policy",
         "pl-sign-in-every-device"
       ],
       "evidence": [],
-      "updated": "2026-12-28",
+      "updated": "2026-12-29",
       "releaseExemption": "Follows Ollie's ruling of 28 December 2026 that whatever is merged is switched on; the iPhone game does not wait for it."
     },
     {

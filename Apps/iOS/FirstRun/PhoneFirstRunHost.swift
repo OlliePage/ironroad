@@ -23,6 +23,28 @@ extension EnvironmentValues {
     }
 }
 
+/// What of the first run is on show, and whether there is a game behind it yet.
+@MainActor
+final class FirstRunStage: ObservableObject {
+    /// With the services it began with: made afresh whenever the game behind
+    /// redraws, they would lose a sign-in half way through.
+    @Published private(set) var open: (showing: PhoneFirstRunHost.Showing, services: FirstRunServices)?
+    /// An app that opens on the welcome has none until it ends. A game that is
+    /// only out of sight is at work as soon as the player is let in, and its
+    /// visitor, result or diary would come up over the pages still to go:
+    /// a full-screen page is not hidden with what opened it.
+    @Published private(set) var hasGame: Bool
+
+    init(opensOnLaunch: Bool) { hasGame = !opensOnLaunch }
+
+    func show(_ showing: PhoneFirstRunHost.Showing, with services: FirstRunServices) { open = (showing, services) }
+
+    func close() {
+        hasGame = true
+        open = nil
+    }
+}
+
 /// Puts the first run over the app: on a new install, and its opening screens,
 /// or all of it against a chosen server, whenever Settings asks for them.
 struct PhoneFirstRunHost: ViewModifier {
@@ -36,47 +58,63 @@ struct PhoneFirstRunHost: ViewModifier {
     /// Opens Settings › Connection at the setup code, for somebody who has one or
     /// whom the server will not let in, with what it said, if anything.
     let openConnection: (ServerWorld, String?) -> Void
-    /// What is on show, with the services it began with: made afresh whenever
-    /// the game behind redraws, they would lose a sign-in half way through.
-    @State private var open: (showing: Showing, services: FirstRunServices)?
-    private var showing: Showing? { open?.showing }
+    @StateObject private var stage: FirstRunStage
+    private var showing: Showing? { stage.open?.showing }
 
-    private func show(_ showing: Showing) { open = (showing, services(showing.world)) }
+    /// Whether to open on the welcome is settled here, once, before the game could be built.
+    init(settings: ConnectionSettings, services: @escaping (ServerWorld?) -> FirstRunServices, hidesGame: Binding<Bool>,
+         openConnection: @escaping (ServerWorld, String?) -> Void, stage: FirstRunStage? = nil) {
+        self.settings = settings
+        self.services = services
+        _hidesGame = hidesGame
+        self.openConnection = openConnection
+        _stage = StateObject(wrappedValue: stage ?? FirstRunStage(opensOnLaunch: Self.opensOnLaunch(
+            on: settings, defaults: .standard, arguments: ProcessInfo.processInfo.arguments)))
+    }
+
+    private func show(_ showing: Showing) { stage.show(showing, with: services(showing.world)) }
 
     func body(content: Content) -> some View {
-        content
-            // The game waits out of sight, so nothing of it can be touched or
-            // found behind the first run, and is as it was afterwards.
-            .opacity(showing == nil ? 1 : 0)
-            .background(IronroadStyle.background.ignoresSafeArea())
-            .environment(\.openWelcome, { show(.tour) })
-            .environment(\.joinAsNewPlayer, { show(.joining($0)) })
-            .overlay {
-                if let (showing, services) = open {
-                    PhoneFirstRunScreen(startingAt: Self.start(waitingWords: showing == .tour ? nil : services.waitingWords()),
-                                        isTourOnly: showing == .tour, services: services) { ending, problem in
-                        // Also for whoever goes to Connection: with a setup code
-                        // to fetch, the next launch must not start the welcome again.
-                        if showing == .firstRun { Self.markCompleted(.standard) }
-                        open = nil
-                        if ending == .connection, let world = showing.world { openConnection(world, problem) }
-                    }
-                    .transition(.opacity)
-                }
+        ZStack {
+            IronroadStyle.background.ignoresSafeArea()
+            if stage.hasGame {
+                content
+                    // Opened again from Settings, the welcome only covers the
+                    // game, which is as it was afterwards.
+                    .opacity(showing == nil ? 1 : 0)
+                    .allowsHitTesting(showing == nil)
+                    // Whole at once, and the welcome fades away from over it.
+                    .transition(.identity)
             }
-            .animation(.easeOut(duration: 0.25), value: showing)
-            .onChange(of: showing) { _, now in hidesGame = now != nil }
-            // Not a task, which would let the game be seen before the welcome.
-            .onAppear {
-                #if DEBUG
-                if ProcessInfo.processInfo.arguments.contains("--ironroad-open=welcome") { show(.tour) }
-                #endif
-                if Self.opensOnLaunch(on: settings, defaults: .standard, arguments: ProcessInfo.processInfo.arguments) {
-                    var atOnce = Transaction()
-                    atOnce.disablesAnimations = true
-                    withTransaction(atOnce) { show(.firstRun) }
+        }
+        .environment(\.openWelcome, { show(.tour) })
+        .environment(\.joinAsNewPlayer, { show(.joining($0)) })
+        .overlay {
+            if let (showing, services) = stage.open {
+                PhoneFirstRunScreen(startingAt: Self.start(waitingWords: showing == .tour ? nil : services.waitingWords()),
+                                    isTourOnly: showing == .tour, services: services) { ending, problem in
+                    // Also for whoever goes to Connection: with a setup code
+                    // to fetch, the next launch must not start the welcome again.
+                    if showing == .firstRun { Self.markCompleted(.standard) }
+                    stage.close()
+                    if ending == .connection, let world = showing.world { openConnection(world, problem) }
                 }
+                .transition(.opacity)
             }
+        }
+        .animation(.easeOut(duration: 0.25), value: showing)
+        .onChange(of: showing) { _, now in hidesGame = now != nil }
+        // Not a task, which would show an empty screen before the welcome.
+        .onAppear {
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("--ironroad-open=welcome") { show(.tour) }
+            #endif
+            if !stage.hasGame, stage.open == nil {
+                var atOnce = Transaction()
+                atOnce.disablesAnimations = true
+                withTransaction(atOnce) { show(.firstRun) }
+            }
+        }
     }
 
     /// Somebody already waiting to be let in has seen the opening screens.
@@ -84,9 +122,10 @@ struct PhoneFirstRunHost: ViewModifier {
 
     /// Asks what is saved, not whether it works: keys the server has refused,
     /// or that have lost their player's name, still belong to somebody playing.
+    /// So do keys that work and are not saved, as in the tests of the whole app.
     static func opensOnLaunch(on settings: ConnectionSettings, defaults: UserDefaults, arguments: [String],
                               isOpen: Bool = FirstRunLaunchPolicy.isOpen) -> Bool {
-        opensOnLaunch(defaults: defaults, isConnected: !settings.isUnconnected,
+        opensOnLaunch(defaults: defaults, isConnected: !settings.isUnconnected || settings.configuration != nil,
                       isUnreadable: settings.isConnectionUnreadable, arguments: arguments, isOpen: isOpen)
     }
 
