@@ -487,6 +487,7 @@
 		4D5B109920DCAE5728B26250 /* SettingsBodyMassHealthSyncSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D3A56F64F5079FBA0B6638A /* SettingsBodyMassHealthSyncSection.swift */; };
 		4D7B736FC5E1FB409A0A1A14 /* FightSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C54961F01C6992409A2493F7 /* FightSession.swift */; };
 		4D96AB817698E546207E18EC /* WatchComplicationPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3694CA8149F2C724E3B0F9D /* WatchComplicationPublisher.swift */; };
+		4DA3042CECF13BB8468BE796 /* StepDistanceSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A9939BDBF40A39786882C03 /* StepDistanceSource.swift */; };
 		4DC35697931E51C93EB619C4 /* PhoneLogLiftsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C8F5EFA3C9F22911AED344B /* PhoneLogLiftsSection.swift */; };
 		4DCDDF0985E3D5AE2E7C713D /* WatchBesideScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F8C03ED44814F8412CA703A /* WatchBesideScreenTests.swift */; };
 		4E5527AE1A120786F08B0548 /* PhoneKitCatchUpTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B94831496B37D67E71149042 /* PhoneKitCatchUpTests.swift */; };
@@ -2286,6 +2287,7 @@
 		78D243C91FE48F9C5B1EA9B8 /* PadResultChest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadResultChest.swift; sourceTree = "<group>"; };
 		78D874D0EB99ADEA4C8123CC /* WorkoutPourScreenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutPourScreenTests.swift; sourceTree = "<group>"; };
 		7948093B7A8B4645967CE775 /* PhoneWorkoutSyncStatusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneWorkoutSyncStatusView.swift; sourceTree = "<group>"; };
+		7A9939BDBF40A39786882C03 /* StepDistanceSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepDistanceSource.swift; sourceTree = "<group>"; };
 		7AB05CAD1ACF1E1BB6122CA8 /* RunRoad.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunRoad.swift; sourceTree = "<group>"; };
 		7AB8752E3203528020CA1B0E /* PadLampRitual.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadLampRitual.swift; sourceTree = "<group>"; };
 		7AB9CCBA89B118CFFC8BD305 /* ActivityTrackClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityTrackClient.swift; sourceTree = "<group>"; };
@@ -4064,6 +4066,7 @@
 				D6B9968E439089A2714DF61C /* SetRoadScreen.swift */,
 				F28192F980292D04FC04889E /* SetTableSizes.swift */,
 				9CF79F04424DD88A8F92ECC8 /* SettingsLockScreenPanelRow.swift */,
+				7A9939BDBF40A39786882C03 /* StepDistanceSource.swift */,
 				88C1C993F760AE5D11CBE9DC /* StretchPage.swift */,
 				EEE89B36CD3779748AEEDFB1 /* StretchScreen.swift */,
 				645A7082B7191BA74EB2FB27 /* TrainBoards.swift */,
@@ -6517,6 +6520,7 @@
 				1E9E51B3CF1C779EAB0CCF52 /* SleepRecoverySettingPolicy.swift in Sources */,
 				10A80BDC0653A948237BA084 /* SmallCelebrationPresentation.swift in Sources */,
 				88504BE26384B46F7906B5A1 /* SparkStar.swift in Sources */,
+				4DA3042CECF13BB8468BE796 /* StepDistanceSource.swift in Sources */,
 				9367233350D99537E0881867 /* StoneTwoWaySwitch.swift in Sources */,
 				5CF3B91E55B67F120B0C8DD4 /* StrengthStandardsReadValidation.swift in Sources */,
 				F49A4872809FCB88A4EC682E /* StretchPage.swift in Sources */,

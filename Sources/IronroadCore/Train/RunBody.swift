@@ -62,7 +62,7 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var stretches: StretchSession?
     /// Race time at the last reading.
     private var reachedSeconds = 0.0
-    /// The same by the reading's own time, on the Watch, which has it a few seconds late.
+    /// The same by the reading's own time, for the Watch's and the step counter's, which come a few seconds late.
     var measuredAt: Double?
     /// The time of the run itself, without its pauses, when the metres last went up. Nil in a run begun by an older build.
     private var wentOnSeconds: Double?
@@ -119,6 +119,15 @@ public struct RunBody: Codable, Sendable, Equatable {
 
     /// While this is false `isMeasured` is as well, so the page asks how far it was.
     public var hasDistance: Bool { (typedMetres ?? 0) > 0 || isMeasured }
+
+    /// Worked out from the player's steps. The treadmill's own screen knows better, so at the finish it may be put right.
+    public var isEstimate: Bool { distanceSource == .steps }
+
+    /// The finish asks how far it was, or whether what the steps came to is right. A stretch goes nowhere.
+    public var asksHowFar: Bool { stretches == nil && (!isMeasured || isEstimate) }
+
+    /// When the distance was last read. START before the first reading.
+    public var measuredUntil: Date { clock.startedAt.addingTimeInterval(reachedSeconds) }
 
     /// Whether Save waits until the player has said how far it was. A gym bike's is
     /// asked for and not needed, because it earns nothing (Ollie, 28 December 2026). A stretch goes nowhere.
@@ -192,7 +201,7 @@ public struct RunBody: Codable, Sendable, Equatable {
             let share = seconds > reachedSeconds ? max(0, (point - reachedSeconds) / (seconds - reachedSeconds)) : 1
             track.append(from + share * (to - from))
         }
-        if distanceSource == .watch, metres == nil || to > from { measuredAt = min(seconds, max(0, now.timeIntervalSince(clock.startedAt))) }
+        if [.watch, .steps].contains(distanceSource), metres == nil || to > from { measuredAt = min(seconds, max(0, now.timeIntervalSince(clock.startedAt))) }
         let active = clock.activeSeconds(at: now)
         if metres == nil || to > from { wentOnSeconds = active }
         metres = to

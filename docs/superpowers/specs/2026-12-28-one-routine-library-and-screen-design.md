@@ -138,7 +138,9 @@ planning offers a run or a swim only by copying a past one. A run can be set by 
     the day at once with last time's sets, which can be changed there like a routine's; a run opens its page, as it does in TRAIN.
 18. **Nothing is saved as a routine.** It goes in the Log and pays XP like any other workout.
 19. **How far is measured where the iPhone can:** a run, a walk, a cycle and a row outdoors. On a treadmill, a gym bike or a rowing machine,
-    and for any swim, it keeps the time and asks how far at the end. A distance is never made up. Joining a treadmill or a bike to the
+    and for any swim, it keeps the time and asks how far at the end. A distance is never made up. Since 29 December 2026 an iPhone that is carried
+    measures a treadmill run or walk by the player's steps (Ollie: "using the built-in step counter and accelerometer"). That is Apple's estimate, so
+    the finish asks whether it is right. An iPhone on the treadmill's shelf counts nothing, and there the distance is asked for as before. Joining a treadmill or a bike to the
     iPhone is `sh-train-treadmill-bike` and its neighbours; a swim measured by the Watch is still version 2 of Train.
 20. **A planned one** shows on its day with its name and target, "Treadmill run, 15 min", and TRAIN ticks it by rule 1.
 21. **The Watch's run page** gets Distance, Time and No target too.

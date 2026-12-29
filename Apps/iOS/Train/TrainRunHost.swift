@@ -34,6 +34,8 @@ protocol RunSource: AnyObject, Observable {
     var problem: String? { get }
     /// Whether this device can be carried along, to say how far.
     var measures: Bool { get }
+    /// Whether it may count the steps of whoever carries it.
+    var countsSteps: Bool { get }
     /// What was done of this before, and whoever of it can be raced.
     func runsToRace(_ activity: ActivityType) -> RunsToRace?
     /// What joins a gym machine. Nil where nothing can.
@@ -65,6 +67,9 @@ extension RunSource {
     var settles: String { "" }
     var routeFile: URL? { nil }
     var measures: Bool { true }
+    var countsSteps: Bool { false }
+    /// Whether this device by itself can say how far, once it is started.
+    func canMeasure(_ kind: WorkoutRecordingKind) -> Bool { kind.isMeasured && measures || kind.countsSteps && countsSteps }
     var race: RaceActions { RaceActions() }
     func runsToRace(_ activity: ActivityType) -> RunsToRace? { nil }
     var machine: MachineSession? { nil }
@@ -194,9 +199,9 @@ final class RunDesk {
 
     /// Only what is drawn on its way can be raced, and only by what measures it: what goes along, or a machine that is joined.
     var hasGhosts: Bool {
-        guard runs != nil else { return false }
-        if let kind = aim.kind.machine { return machine?.isHeld(for: kind) == true && aim.kind.hasRoad }
-        return source?.measures == true && aim.kind.isMeasured && aim.kind.hasRoad
+        guard runs != nil, aim.kind.hasRoad else { return false }
+        if let kind = aim.kind.machine, machine?.isHeld(for: kind) == true { return true }
+        return source?.canMeasure(aim.kind) == true
     }
     var runs: RunsToRace? { runs(for: aim.kind) }
 

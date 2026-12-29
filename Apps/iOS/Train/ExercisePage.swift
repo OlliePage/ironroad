@@ -57,6 +57,11 @@ struct ExercisePage: View {
     /// without scrolling. That takes every gap here: 778 points on an iPhone 17 Pro, 4 of them spare.
     /// A machine's line takes more than there is, so under one they scroll instead (board `MachineJoined`).
     private var isClose: Bool { ghosts != nil && machine == nil && !isPad }
+    /// It has to be carried for that, so it is said beside whoever is raced as well.
+    private var countsSteps: Bool {
+        guard let machine = aim.kind.machine else { return false }
+        return measures == true && aim.kind.countsSteps && self.machine?.isHeld(for: machine) != true
+    }
     private var own: [RunHistoryItem] { runs.map { ExercisePageCopy.own(aim.kind, in: $0.runs) } ?? [] }
     /// The last time is all there is to go by before there are two.
     private var about: String? { aim.about(GhostChoices.usual(own) ?? own.first?.secondsPerKilometre) }
@@ -206,11 +211,13 @@ struct ExercisePage: View {
                     line(ExercisePageCopy.lastTime(last, kind: aim.kind, now: still ?? .now, calendar: .current), IronroadStyle.muted)
                         .accessibilityIdentifier("train.run.last-time")
                 }
-                if let measures { line(ExercisePageCopy.measuring(aim.kind, on: DeviceWords.kind, measures: measures), IronroadStyle.cream) }
+            }
+            if ghosts == nil || countsSteps, let measures {
+                line(ExercisePageCopy.measuring(aim.kind, on: DeviceWords.kind, measures: measures), IronroadStyle.cream)
             }
             ForEach(refusals, id: \.self) { line($0, IronroadStyle.muted, size: isPad ? 22 : 17) }
         }
-        .padding(.top, ghosts != nil && refusals.isEmpty ? 0 : 12)
+        .padding(.top, ghosts != nil && refusals.isEmpty && !countsSteps ? 0 : 12)
     }
 
     private func line(_ words: String, _ colour: Color, size: CGFloat? = nil) -> some View {
@@ -227,7 +234,7 @@ extension ExercisePage {
     /// To do now, from what is open on TRAIN.
     init(desk: RunDesk, source: any RunSource, isPad: Bool, isBeside: Bool = false) {
         self.init(aim: Binding(get: { desk.aim }, set: { desk.aim = $0 }), runs: desk.runs, hasGhosts: desk.hasGhosts, machine: desk.machine,
-                  refusals: source.refusals(for: desk.aim.kind), measures: source.measures, isPad: isPad, isBeside: isBeside,
+                  refusals: source.refusals(for: desk.aim.kind), measures: source.canMeasure(desk.aim.kind), isPad: isPad, isBeside: isBeside,
                   history: desk.history, findsMachine: desk.findsMachine, button: WorkoutLogCopy.start, press: desk.press,
                   question: .init(isOpen: desk.asksMachine, start: desk.start, putAway: desk.putQuestionAway), back: desk.close)
     }

@@ -157,6 +157,9 @@ enum TrainFixture {
         /// The two of them with START pressed, and START with two treadmills near.
         case startAsks = "PhotoStartAsks", startAsksWhich = "PhotoStartAsksWhich", padStartAsks = "PhotoPadStartAsks"
 
+        /// `RunDoneAsk` after a treadmill run that the iPhone's steps came to 4.83 km of.
+        case stepsDone = "PhotoStepsDone"
+
         var hasPressedStart: Bool { [.startAsks, .startAsksWhich, .padStartAsks].contains(self) }
         var isOnPad: Bool { [.padMachineNear, .padStartAsks].contains(self) }
 
@@ -167,6 +170,7 @@ enum TrainFixture {
             case .machineWhoBike: .rideClock
             case .machineNear, .machineFar, .startAsks, .startAsksWhich: .machineList
             case .padMachineNear, .padStartAsks: .padExercises
+            case .stepsDone: .runDoneAsk
             }
         }
     }

@@ -112,6 +112,8 @@ targets:
           - bluetooth-peripheral
         # One sentence for all that uses Bluetooth: the iPad's heart rate and the machines in a gym.
         NSBluetoothAlwaysUsageDescription: Ironroad uses Bluetooth to pass your Watch's heart rate from your iPhone to your own iPad, and to read the gym machine you pick.
+        # Asked at the first treadmill run or walk that no machine measures.
+        NSMotionUsageDescription: Ironroad counts your steps while you run or walk on a treadmill, to measure how far you have gone.
         # One window on an iPad, of any size: two would each hold a bag of
         # their own while sharing one inbox. Xcode's generated manifest allows
         # several.

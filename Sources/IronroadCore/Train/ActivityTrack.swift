@@ -1,7 +1,11 @@
 import Foundation
 
 /// Where a run's distance came from.
-public enum ActivityDistanceSource: String, Codable, Sendable { case gps, typed, machine, watch }
+public enum ActivityDistanceSource: String, Codable, Sendable {
+    case gps, typed, machine, watch
+    /// The iPhone's step counter, on a treadmill. An older server does not know it, and refuses the track.
+    case steps
+}
 
 /// Who won the race that a run was, kept beside its track so that every device tells the same score.
 public enum RaceWinner: String, Codable, Sendable {

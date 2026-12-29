@@ -256,7 +256,7 @@ final class RunSender {
         var track = ActivityTrackSubmission(
             recordID: recordID, runID: body.runID.uuidString.lowercased(), activity: body.activity, startedAt: body.clock.startedAt, endedAt: end,
             activeSeconds: min(body.clock.activeSeconds(at: end), end.timeIntervalSince(body.clock.startedAt)), distanceMetres: metres,
-            isIndoor: body.isIndoor, distanceSource: body.distanceSource,
+            isIndoor: body.isIndoor, distanceSource: body.typedMetres == nil ? body.distanceSource : .typed,
             // Where it had to be told, the part that was measured is not the whole of it.
             metres: body.typedMetres == nil && metres > 0 ? body.track : [])
         track.target = body.target

@@ -52,6 +52,9 @@ extension WorkoutRecordingKind {
     /// Whether an iPhone taken along can say how far it was. It hears nothing under water.
     public var isMeasured: Bool { !isIndoor && activity != .swimming }
 
+    /// Whether an iPhone taken along can tell how far by the player's steps, where it has no satellites: on a treadmill.
+    public var countsSteps: Bool { isIndoor && [.running, .walking].contains(activity) }
+
     /// The sort of machine it is done on, which can be joined to say how far (`MachineSession`). Nil for any other.
     public var machine: MachineKind? {
         switch (activity, isIndoor) {
