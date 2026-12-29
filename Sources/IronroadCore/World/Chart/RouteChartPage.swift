@@ -17,6 +17,8 @@ public struct RouteChartPage: Equatable, Sendable {
     /// How much of the page a mark covers, from its middle.
     static let mark = 32.0
     static let nameHeight = 48.0
+    /// From one line of a gate's words to the next.
+    public static let lineHeight = 42.0
 
     /// The least distance between two places, so that marks can be drawn small enough to stay apart.
     public var closest: Double {
@@ -44,13 +46,13 @@ public struct RouteChartPage: Equatable, Sendable {
         let near = MapNear(lines, height: height)
         var taken: [String: PageBox] = [:], locks: [String: PagePoint] = [:]
         @discardableResult
-        func put(_ id: String, _ words: String, beside spot: PagePoint, first side: Double, gaps: [Double]) -> Bool {
+        func put(_ id: String, _ lines: [String], beside spot: PagePoint, first side: Double, gaps: [Double]) -> Bool {
             // The game's font at 40 units is seldom wider than this. The screen sets a longer line smaller.
-            let wide = Double(17 * words.count + 14)
+            let wide = Double(17 * (lines.map(\.count).max() ?? 0) + 14), half = (nameHeight + lineHeight * Double(lines.count - 1)) / 2
             for side in [side, -side] {
                 for gap in gaps {
                     let left = side > 0 ? spot.x + gap : spot.x - gap - wide
-                    let box = PageBox(left: left, top: spot.y - nameHeight / 2, right: left + wide, bottom: spot.y + nameHeight / 2)
+                    let box = PageBox(left: left, top: spot.y - half, right: left + wide, bottom: spot.y + half)
                     let marks = spots.contains { $0.key != id && !box.isApart(from: PageBox(round: $0.value, by: mark)) }
                     if left < 20 || box.right > MapPage.width - 20 || marks || near.hasAny(in: box.grown(by: MapRoad.half + 2)) { continue }
                     if taken.values.contains(where: { !box.isApart(from: $0, by: 6) }) { continue }
@@ -63,14 +65,14 @@ public struct RouteChartPage: Equatable, Sendable {
         for place in graph.places.sorted(by: { ($0.depth, $0.lane) < ($1.depth, $1.lane) }) {
             guard let spot = spots[place.id] else { continue }
             let side = place.lane != 0 ? Double(place.lane) : place.depth.isMultiple(of: 2) ? -1 : 1
-            put(place.id, place.name, beside: spot, first: side, gaps: [40, 58, 76, 100])
+            put(place.id, [place.name], beside: spot, first: side, gaps: [40, 58, 76, 100])
         }
         for leg in graph.legs {
             guard let gate = leg.gate, let line = shortcuts[leg.id], let foot = line.first, line.count > 8 else { continue }
             // As near its lower end as there is room for the words beside it, but off the road that both leave from.
             let along = [0.25, 0.35, 0.45, 0.55, 0.65, 0.75].map { line[Int(Double(line.count) * $0)] }
             locks[leg.id] = along.first { spot in
-                put(leg.id, gate.words, beside: spot, first: spot.x < foot.x ? -1 : 1, gaps: [24, 34, 50])
+                put(leg.id, gate.lines, beside: spot, first: spot.x < foot.x ? -1 : 1, gaps: [24, 34, 50])
             } ?? along[0]
         }
         return (taken, locks)

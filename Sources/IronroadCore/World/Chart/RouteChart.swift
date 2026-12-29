@@ -32,8 +32,8 @@ public struct RouteChart: Sendable, Equatable {
     /// The way that led here, from the entrance.
     public let walked: [RouteGraph.Leg]
 
-    /// `sight` is how many legs ahead can be seen.
-    public init(graph: RouteGraph, trail: RouteTrail, sight: Int) {
+    /// `sight` is how many legs ahead can be seen from each place stood on, and `known` whatever else can be.
+    public init(graph: RouteGraph, trail: RouteTrail, sight: Int, known: Set<String> = []) {
         self.graph = graph
         self.trail = trail
         guard let last = trail.stood.last, let here = graph.place(last) else {
@@ -58,7 +58,7 @@ public struct RouteChart: Sendable, Equatable {
             before = stand
         }
         // What was seen from further back stays, unless a fork has closed the way to it.
-        let shown = seen.intersection(graph.reach(from: last, legs: graph.places.count, without: shut)).union(trail.stood)
+        let shown = seen.intersection(graph.reach(from: last, legs: graph.places.count, without: shut)).union(trail.stood).union(known)
         places = graph.places.filter { shown.contains($0.id) }
         legs = graph.legs.filter { shown.contains($0.from) && shown.contains($0.to) && !shut.contains($0.id) }
         walked = way
@@ -69,13 +69,24 @@ public struct RouteChart: Sendable, Equatable {
         if trail.used.contains(place.id) { return .used }
         guard trail.stood.contains(place.id) else { return .seen }
         // These give what they have to whoever arrives, once.
-        return [.treasure, .event, .gather].contains(place.kind) ? .used : .reached
+        return [.treasure, .event].contains(place.kind) ? .used : .reached
     }
 
     public func mark(of leg: RouteGraph.Leg) -> LegMark {
         if walked.contains(leg) { return .walked }
-        guard leg.gate != nil else { return .ahead }
-        return trail.open.contains(leg.id) ? .open : .locked
+        return leg.gate.map { $0.isOpen ? .open : .locked } ?? .ahead
+    }
+
+    /// Whether the road there is closed: no lost fight sends anybody back past the campfire they would wake at.
+    public func isClosed(_ place: RouteGraph.Place) -> Bool {
+        guard let here, let camp = trail.camp.flatMap(graph.place) else { return false }
+        return place.depth < min(camp.depth, here.depth)
+    }
+
+    /// Whether what a short cut asks still matters: it leaves the road here or further on.
+    public func isAhead(_ leg: RouteGraph.Leg) -> Bool {
+        guard let here, let start = graph.place(leg.from) else { return false }
+        return start.depth >= here.depth
     }
 
     /// Every way on from here to a shown place, the cheapest first. More than one means there is a fork or a short cut to choose.

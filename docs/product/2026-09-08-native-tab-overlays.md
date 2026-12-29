@@ -33,6 +33,9 @@ slot; tapping the existing server-backed weapon opens its live equip detail.
 Smaller viewports scroll rather than flattening cells. Empty slots remain
 empty; this change adds no inventory state or reward.
 
+> **Since 29 December 2026 (`wd-route-map`)** the Map tab goes to the world itself, and the chart is
+> opened from the 3D road alone. The painting, zoom, pan, Fit and You below are as they were.
+
 Map opens the approved tea-stained Lowlands chart. The whole terrain fits on
 first opening; zoom, pan, pinch, Fit, You and landmark inspection are native
 controls. Its position and reveal radius come from the same region and

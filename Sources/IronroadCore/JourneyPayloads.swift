@@ -69,6 +69,13 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
     /// walked on since. No phone was there when it was lost, so this is how one
     /// hears of it. Optional on the wire for the same reason.
     public let lostFight: JourneyLostFightPayload?
+    /// How the player's fights at this region's dens and its boss have ended,
+    /// in the order of the road: only stops where one has. Optional on the wire
+    /// for the same reason.
+    public let stopRecords: [JourneyStopRecordPayload]?
+    /// Stops short of `furthestLeg` that no walk has stood on, because a short
+    /// cut went round them. Optional on the wire for the same reason.
+    public let goneRoundLegs: [Int]?
 
     public init(
         balance: Int, position: Int, regionID: String, spendable: Int,
@@ -78,7 +85,8 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
         bossDefeated: Bool? = nil, recentEncounters: [JourneyRecentEncounterPayload]? = nil,
         region: JourneyRegionPayload? = nil, furthestLeg: Int? = nil,
         archive: [JourneyArchivedRegionPayload]? = nil, regionDocument: JourneyRegionDocumentKey? = nil,
-        openFight: JourneyOpenFightPayload? = nil, lostFight: JourneyLostFightPayload? = nil
+        openFight: JourneyOpenFightPayload? = nil, lostFight: JourneyLostFightPayload? = nil,
+        stopRecords: [JourneyStopRecordPayload]? = nil, goneRoundLegs: [Int]? = nil
     ) {
         self.balance = balance
         self.position = position
@@ -97,6 +105,23 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
         self.regionDocument = regionDocument
         self.openFight = openFight
         self.lostFight = lostFight
+        self.stopRecords = stopRecords
+        self.goneRoundLegs = goneRoundLegs
+    }
+}
+
+/// The score between a player and whatever lives at one stop.
+public struct JourneyStopRecordPayload: Codable, Sendable, Equatable {
+    public let leg: Int
+    /// How many times the player was knocked out there, a fight lost by
+    /// leaving it open included.
+    public let lost: Int
+    public let won: Int
+
+    public init(leg: Int, lost: Int, won: Int) {
+        self.leg = leg
+        self.lost = lost
+        self.won = won
     }
 }
 

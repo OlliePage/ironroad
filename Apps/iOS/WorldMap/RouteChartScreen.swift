@@ -1,27 +1,31 @@
 import IronroadCore
 import SwiftUI
 
-/// The chart of the region somebody is in, opened from the road by the Map tab: the places they can see, the ways between them,
-/// and what each way costs. A touch on a place says what it is, and one ahead can be walked to from here.
+/// The chart of the region somebody is in, opened from the road: the places they can see, the ways between them, and what each way
+/// costs. A touch on a place or a gate says what it is, and a place ahead can be walked to from here.
 struct RouteChartScreen: View {
     let chart: RouteChart
-    /// The Lowlands have a chart painted by hand. Every other region's is drawn.
+    /// The Lowlands have a chart painted by hand. Every other region is on bare paper until there is one for its country.
     let isPainted: Bool
     /// The Move Points in hand, nil while nobody has said.
     let purse: Int?
+    /// On the back of the chart.
+    let finished: FinishedRegionsPresentation
+    let close: () -> Void
     /// Nil while a walk or a fight is under way.
     let onWalk: ((RouteChart.Way) -> Void)?
 
-    @Environment(\.displayScale) private var displayScale
-    @State private var sheet: RouteChartSheet?
+    @State private var page: RouteChartPage?
     @State private var window: RouteChartWindow?
-    @State private var area = CGSize.zero
+    @State private var showsFinished = false
+    /// A place's id or a short cut's.
     @State private var asked: String?
     @State private var road = 0
     @State private var dragged: RouteChartWindow?
     @State private var pinched: Double?
 
-    private var place: RouteGraph.Place? { chart.places.first { $0.id == asked } ?? chart.here }
+    private var gate: RouteGraph.Leg? { chart.legs.first { $0.gate != nil && $0.id == asked } }
+    private var place: RouteGraph.Place? { gate == nil ? chart.places.first { $0.id == asked } ?? chart.here : nil }
 
     var body: some View {
         let offers = place.map { RouteChartOffer.all(to: $0.id, on: chart, purse: purse) } ?? []
@@ -30,44 +34,52 @@ struct RouteChartScreen: View {
             GeometryReader { proxy in paper(proxy.size, asked: chosen?.way) }
             strip(chosen)
             if offers.count > 1 { choices(offers) }
-            Text("Tap Map again to fold away")
-                .font(IronroadStyle.gameFont(size: 16))
-                .foregroundStyle(IronroadStyle.figure)
-                .frame(maxWidth: .infinity, minHeight: 26)
-                .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
+            Button(action: close) {
+                Text("Back to the road")
+                    .font(IronroadStyle.gameFont(size: 18))
+                    .foregroundStyle(IronroadStyle.figure)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("phone.route-map.close")
         }
+        .padding(8)
+        .background(IronroadStyle.background)
         .containerIdentifier("phone.route-map.screen")
         .onChange(of: chart.here?.id) { _, _ in
             ask(nil)
-            if let spot = chart.here.flatMap({ sheet?.page.spots[$0.id] }) { window = window?.centred(on: spot) }
+            if let spot = chart.here.flatMap({ page?.spots[$0.id] }) { window = window?.centred(on: spot) }
         }
     }
 
     // MARK: The page
 
-    /// What the page has to be drawn again for.
+    /// What the page has to be laid out again for.
     private struct Need: Equatable {
-        let region: String
-        let legs: [String]
-        let width: Double
+        let graph: RouteGraph
+        let isPlaced: Bool
+        let size: CGSize
     }
 
     private func paper(_ size: CGSize, asked way: RouteChart.Way?) -> some View {
         ZStack {
             RouteChartInk.sheet
-            if let sheet, let window, sheet.region == chart.graph.id {
-                RouteChartPicture(sheet: sheet, chart: chart, window: window, asked: way)
-                marks(sheet.page, window)
+            if let page, let window, chart.here != nil {
+                RouteChartPicture(page: page, isPainted: isPainted, chart: chart, window: window, asked: way, gate: gate?.id)
+                marks(page, window)
             } else {
-                Text(chart.here == nil ? "Position unavailable" : "Drawing the chart")
-                    .font(IronroadStyle.gameFont(size: 18)).foregroundStyle(RouteChartInk.ink)
+                Text("Position unavailable").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(RouteChartInk.ink)
             }
         }
         .frame(width: size.width, height: size.height)
         .contentShape(Rectangle())
         .gesture(SpatialTapGesture().onEnded { touch in
-            guard let sheet, let window else { return }
-            let shown = sheet.page.spots.filter { spot in chart.places.contains { $0.id == spot.key } }
+            guard let page, let window else { return }
+            let shown = page.spots.merging(page.locks) { $1 }.filter { spot in
+                chart.places.contains { $0.id == spot.key } || chart.legs.contains { $0.id == spot.key }
+            }
             if let found = window.place(at: MapPoint(x: touch.location.x, y: touch.location.y), of: shown) { ask(found) }
         })
         .simultaneousGesture(DragGesture(minimumDistance: 6)
@@ -87,6 +99,15 @@ struct RouteChartScreen: View {
             }
             .onEnded { _ in pinched = nil })
         .overlay(alignment: .bottomTrailing) { controls.padding(8) }
+        .overlay { if showsFinished, !finished.rows.isEmpty { FinishedRegionsView(page: finished) } }
+        .overlay(alignment: .topTrailing) {
+            if !finished.rows.isEmpty {
+                FinishedRegionsTab(title: showsFinished ? FinishedRegionsPresentation.close : FinishedRegionsPresentation.open) {
+                    showsFinished.toggle()
+                }
+                .padding(8)
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .overlay(RoundedRectangle(cornerRadius: 6).stroke(IronroadStyle.muted.opacity(0.7)))
         .overlay(alignment: .topLeading) {
@@ -95,27 +116,15 @@ struct RouteChartScreen: View {
                 .accessibilityIdentifier("phone.route-map.zoom-\(Int(((window?.zoom ?? 1) * 100).rounded()))")
         }
         .containerIdentifier("phone.route-map.chart")
-        .onChange(of: size, initial: true) { _, new in
-            area = new
-            window = window?.resized(width: new.width, height: new.height)
-        }
-        .task(id: Need(region: chart.graph.id, legs: chart.legs.map(\.id), width: size.width)) { await draw(size.width) }
+        .onChange(of: Need(graph: chart.graph, isPlaced: chart.here != nil, size: size), initial: true) { _, need in lay(need.size) }
     }
 
-    private func draw(_ width: Double) async {
-        guard width > 1, chart.here != nil else { return }
-        let new: RouteChartSheet
-        if isPainted {
-            new = RouteChartSheet(region: chart.graph.id, page: .painted(chart.graph), isPainted: true)
-        } else {
-            new = await RouteChartPress.shared.sheet(for: chart, width: width, scale: displayScale)
-        }
-        guard !Task.isCancelled else { return }
-        let isSamePage = new.page == sheet?.page
-        sheet = new
-        guard !isSamePage || window == nil else { return }
-        let here = chart.here.flatMap { new.page.spots[$0.id] }
-        let opening = RouteChartWindow.opening(width: area.width, height: area.height, pageHeight: new.page.height, on: here)
+    private func lay(_ size: CGSize) {
+        guard size.width > 1, let here = chart.here else { return }
+        let new = isPainted ? RouteChartPage.painted(chart.graph) : .laid(chart.graph)
+        if let window, new == page { return self.window = window.resized(width: size.width, height: size.height) }
+        page = new
+        let opening = RouteChartWindow.opening(width: size.width, height: size.height, pageHeight: new.height, on: new.spots[here.id])
         // The painted chart is seen whole first, as a picture.
         window = isPainted ? opening.zoomed(to: 1) : opening
     }
@@ -127,7 +136,9 @@ struct RouteChartScreen: View {
             if let spot = page.spots[place.id].map(window.spot) {
                 let isHere = place.id == chart.here?.id
                 RouteChartMark(place: place, mark: chart.mark(of: place), isHere: isHere, isAsked: place.id == self.place?.id && !isHere,
-                               isCamp: place.id == chart.trail.camp, hasPile: place.id == chart.trail.pile, side: side)
+                               isCamp: place.id == chart.trail.camp, hasPile: place.id == chart.trail.pile,
+                               lost: chart.trail.scores[place.id]?.lost ?? 0, side: side)
+                    .opacity(chart.isClosed(place) ? 0.5 : 1)
                     .containerIdentifier("phone.route-map.node.\(place.id)")
                     .position(x: spot.x, y: spot.y)
                     .zIndex(isHere ? 1 : 0)
@@ -145,10 +156,16 @@ struct RouteChartScreen: View {
                 RouteChartMark(place: place, mark: chart.mark(of: place), isHere: place.id == chart.here?.id, side: 32)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(place?.name ?? chart.graph.name)
+                Text(gate?.gate?.verb ?? place?.name ?? chart.graph.name)
                     .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.figure)
-                Text(place.map(chart.detail(of:)) ?? "Position unavailable")
+                Text(gate.flatMap { leg in leg.gate.map { chart.detail(of: $0, price: leg.price) } }
+                    ?? place.map(chart.detail(of:)) ?? "Position unavailable")
                     .font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.cream)
+                if let score = place.flatMap(chart.score(at:)) {
+                    Text(score).font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.lagging)
+                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("phone.route-map.score")
+                }
             }
             .lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 0)
@@ -216,7 +233,7 @@ struct RouteChartScreen: View {
                 control("fit", isOff: window?.zoom == 1) { window = window?.zoomed(to: 1) } label: { Text("Fit") }
                 control("locate", isOff: chart.here == nil) {
                     ask(nil)
-                    if let spot = chart.here.flatMap({ sheet?.page.spots[$0.id] }) { window = window?.zoomed(to: 2).centred(on: spot) }
+                    if let spot = chart.here.flatMap({ page?.spots[$0.id] }) { window = window?.zoomed(to: 2).centred(on: spot) }
                 } label: { Text("You") }
             }
         }

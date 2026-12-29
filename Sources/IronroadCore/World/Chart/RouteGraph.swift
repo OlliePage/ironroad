@@ -18,22 +18,24 @@ public struct RouteGraph: Sendable, Equatable {
     }
 
     public struct Leg: Sendable, Equatable, Identifiable {
-        /// What a short cut asks for: the skill, and its level.
+        /// What a short cut asks for, in the words the walk uses.
         public struct Gate: Sendable, Equatable {
-            public let skill: String
-            public let level: Int
+            /// "Haul": how it is crossed.
+            public let verb: String
+            /// "Back 60"
+            public let asks: String
+            /// "you have 54", or nothing once it is open.
+            public let lack: String?
+            public var isOpen: Bool { lack == nil }
+            /// As the chart writes it beside the lock.
+            public var lines: [String] { [verb, asks] + (lack.map { [$0] } ?? []) }
 
-            public init(skill: String, level: Int) { (self.skill, self.level) = (skill, level) }
+            public init(verb: String, asks: String, lack: String?) { (self.verb, self.asks, self.lack) = (verb, asks, lack) }
 
-            /// "Climb · 70": what is done there and the level it wants, never the skill's own name (§9.3).
-            public var words: String { "\(Self.verbs[skill] ?? "Pass") · \(level)" }
-
-            /// World contract §2.9.
-            private static let verbs = [
-                "quads": "Climb", "calves": "Climb", "back": "Haul", "biceps": "Haul", "chest": "Force", "triceps": "Force",
-                "shoulders": "Hoist", "glutes": "Leap", "hamstrings": "Leap", "core": "Balance", "forearms": "Grip",
-                "endurance": "Cross", "conditioning": "Sprint", "flexibility": "Squeeze", "prayer": "Walk on water",
-            ]
+            public init(_ shortcut: JourneyRegionPayload.Shortcut) {
+                self.init(verb: shortcut.verb, asks: "\(shortcut.skill.displayName) \(shortcut.level)",
+                          lack: shortcut.isOpen ? nil : shortcut.youHave)
+            }
         }
 
         public let id: String
@@ -60,8 +62,8 @@ public struct RouteGraph: Sendable, Equatable {
         (self.id, self.name, self.width, self.height, self.places, self.legs) = (id, name, width, height, places, legs)
     }
 
-    /// Nil for a region that was never laid out on a chart, as the one made by hand was not.
-    public init?(_ region: WorldRegion) {
+    /// Nil for a region that was never laid out on a chart, as the one made by hand was not. `levels` open its gates.
+    public init?(_ region: WorldRegion, levels: [Skill: Int] = [:]) {
         guard let size = region.contentSize else { return nil }
         var places: [Place] = []
         for node in region.nodes {
@@ -71,8 +73,12 @@ public struct RouteGraph: Sendable, Equatable {
         }
         self.init(id: region.id, name: region.name, width: Double(size.width), height: Double(size.height), places: places,
                   legs: region.legs.map { leg in
-                      Leg(id: leg.id, from: leg.from, to: leg.to, price: leg.costMP,
-                          gate: leg.gate.map { Leg.Gate(skill: $0.skill, level: $0.level) })
+                      Leg(id: leg.id, from: leg.from, to: leg.to, price: leg.costMP, gate: leg.gate.flatMap { gate in
+                          Skill(rawValue: gate.skill).map { skill in
+                              Leg.Gate(JourneyRegionPayload.Shortcut(id: leg.id, fromLeg: 0, toLeg: 0, cost: leg.costMP, skill: skill,
+                                                                     level: gate.level, bestLevel: levels[skill, default: 1]))
+                          }
+                      })
                   })
     }
 
@@ -98,12 +104,13 @@ public struct RouteTrail: Sendable, Equatable {
     public var camp: String?
     /// Where what they dropped still lies.
     public var pile: String?
-    /// The short cuts they have the level for.
-    public var open: Set<String>
     /// Places with nothing left that do not say so by their kind: a beaten boss.
     public var used: Set<String>
+    /// How the fights at a den or a boss have ended, where any has.
+    public var scores: [String: JourneyStopRecordPayload]
 
-    public init(stood: [String], camp: String? = nil, pile: String? = nil, open: Set<String> = [], used: Set<String> = []) {
-        (self.stood, self.camp, self.pile, self.open, self.used) = (stood, camp, pile, open, used)
+    public init(stood: [String], camp: String? = nil, pile: String? = nil, used: Set<String> = [],
+                scores: [String: JourneyStopRecordPayload] = [:]) {
+        (self.stood, self.camp, self.pile, self.used, self.scores) = (stood, camp, pile, used, scores)
     }
 }

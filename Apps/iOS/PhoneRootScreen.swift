@@ -71,6 +71,8 @@ struct PhoneRootScreen: View {
     @State private var encounterDismissalRevision = 0
     @State private var eventReturnDestination: ShellDestination?
     @State private var keyboardVisible = false
+    /// The traveller's chart, open over the 3D road.
+    @State private var chartIsOpen = false
     // The workout release exposes the closed world. Development previews are
     // explicit and are compiled out of Release builds.
     private static var previewsWorld: Bool {
@@ -300,7 +302,7 @@ struct PhoneRootScreen: View {
         _journey = StateObject(wrappedValue: journeyStore)
 
         var initialShell = ShellOverlayPresentation()
-        if let initialDestination, initialDestination != .map || Self.previewsWorld {
+        if let initialDestination, initialDestination != .map {
             initialShell.select(initialDestination)
         } else if initialDestination == nil,
                   ShellLaunchPolicy.opensHome(arguments: ProcessInfo.processInfo.arguments) {
@@ -315,8 +317,6 @@ struct PhoneRootScreen: View {
                 initialShell.select(.wornEquipment)
             } else if arguments.contains("--ironroad-demo-skills") {
                 initialShell.select(.skills)
-            } else if arguments.contains("--ironroad-demo-map"), Self.previewsWorld {
-                initialShell.select(.map)
             } else if arguments.contains("--ironroad-demo-inventory") {
                 initialShell.select(.inventory)
             } else if arguments.contains("--ironroad-demo-log") {
@@ -667,6 +667,7 @@ struct PhoneRootScreen: View {
         }
         .onChange(of: fight.isInFight) { _, inFight in
             if inFight { shrinkWorkout() }
+            chartIsOpen = false
             if let destination = shell.openDestination,
                (inFight && (destination.opensFromTop || destination == .map || destination == .train))
                 || (!inFight && destination == .bag) {
@@ -1401,8 +1402,12 @@ struct PhoneRootScreen: View {
     private func selectTab(_ destination: ShellDestination) {
         guard !lampIsAlight else { return }
         fitnessGuideSource = nil
-        if destination == .map, !Self.previewsWorld {
-            return
+        if destination == .map {
+            // The Map is the road itself, under every page. The chart is opened from there.
+            guard Self.previewsWorld else { return }
+            shrinkWorkout()
+            chartIsOpen = false
+            shell.dismiss()
         } else {
             // On iPad TRAIN's own tab leaves the workout for the page, a routine for
             // the list, and otherwise goes back to a workout that is going.
@@ -1682,11 +1687,7 @@ struct PhoneRootScreen: View {
                 .opacity(workoutIsInFront ? 0 : 1)
                 .allowsHitTesting(!workoutIsInFront)
         case .map:
-            if Self.previewsWorld {
-                JourneyChartPage(journey: journey, canWalk: fight.phase == .idle, close: { shell.dismiss() })
-            } else {
-                PhoneClosedWorldView()
-            }
+            PhoneClosedWorldView()
         case .settings:
             let form = place.settings.form(for: settingsPresentationID, on: shellLayout.style,
                                            opensConnection: settingsOpensConnection, settings: settings)
@@ -2008,7 +2009,7 @@ struct PhoneRootScreen: View {
                 bossDefeated: journey.state?.bossDefeated == true, pile: journey.pile?.leg,
                 openGates: Set(journey.region.shortcuts.filter(\.isOpen).map(\.id))),
             dress: VistaReview.dress(levels: liveSkillLevels, worn: liveWornItems.compactMapValues { $0 }),
-            isActive: shell.isShowingJourney && !shellOverlayVisible && scenePhase == .active,
+            isActive: shell.isShowingJourney && !shellOverlayVisible && !chartIsOpen && scenePhase == .active,
             onTapRoad: { touched in
                 guard journey.phase == .idle, fight.phase == .idle else { return }
                 let (region, here) = (journey.region, journey.displayedLeg)
@@ -2022,6 +2023,19 @@ struct PhoneRootScreen: View {
             },
             onOpen: { journey.hasArrived = $0 }
         )
+        .overlay(alignment: .trailing) {
+            if journey.phase == .idle, fight.phase == .idle { JourneyChartFolded { chartIsOpen = true }.padding(8) }
+        }
+        .overlay {
+            if chartIsOpen {
+                JourneyChartPage(journey: journey, canWalk: fight.phase == .idle, close: { chartIsOpen = false })
+                    // The figures float over the foot of it on an iPhone.
+                    .padding(.bottom, shellLayout.style == .phone ? ShellLayout.resourceHeight : 0)
+                    .background(IronroadStyle.background)
+                    .transition(.scale(scale: 0.2, anchor: .trailing).combined(with: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: chartIsOpen)
     }
 
     @ViewBuilder
@@ -2080,7 +2094,7 @@ struct PhoneRootScreen: View {
                 repair: { await repairGear($0, for: $1) }, leave: { Task { await journey.leaveCamp() } }
             )
         case .idle:
-            if fight.phase == .idle {
+            if fight.phase == .idle, !chartIsOpen {
                 VStack(spacing: 8) {
                     if let pile = journey.pile {
                         JourneyPilePlate(pile: pile, place: journey.title(ofLeg: pile.leg)) { journey.openPile() }

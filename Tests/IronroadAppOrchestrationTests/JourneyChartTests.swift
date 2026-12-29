@@ -37,6 +37,80 @@ struct JourneyChartTests {
         #expect(try detail(11, from: 11, beaten: true) == "You are here · Boss beaten")
     }
 
+    @Test("After a knock-out the chart keeps the road already reached, and closes what lies short of the campfire")
+    func afterAKnockOut() throws {
+        func chart(at leg: Int) -> RouteChart {
+            RouteChart(of: Self.region, at: leg, state: JourneyStatePayload(
+                balance: 9, position: leg, regionID: Self.region.id, spendable: 9, respawnLeg: 2, movePointsPerLeg: 1, furthestLeg: 8))
+        }
+        let woken = chart(at: 2), onward = chart(at: 5)
+        #expect(woken.places.map(\.depth) == Array(0...8) && woken.here?.depth == 2 && woken.walked.count == 2)
+        #expect(woken.places.allSatisfy { woken.mark(of: $0) != .seen })
+        #expect(woken.detail(of: woken.places[1]) == "Waypoint · behind you for good")
+        #expect(woken.detail(of: woken.places[3]) == "Merchant · 1 leg ahead")
+        // Past the campfire the ground can still be lost, so it is not closed.
+        #expect(onward.detail(of: onward.places[3]) == "Merchant · 2 legs behind")
+        #expect(onward.places.filter(onward.isClosed).map(\.depth) == [0, 1])
+    }
+
+    @Test("A den says how often it has beaten them, whether or not they have ever beaten it")
+    func scores() throws {
+        func score(lost: Int, won: Int) throws -> String? {
+            let chart = RouteChart(of: Self.region, at: 9, state: JourneyStatePayload(
+                balance: 9, position: 9, regionID: Self.region.id, spendable: 9, stopRecords: [.init(leg: 8, lost: lost, won: won)]))
+            #expect(chart.score(at: chart.places[7]) == nil)
+            return chart.score(at: chart.places[8])
+        }
+        #expect(try score(lost: 3, won: 0) == "It has beaten you 3 times. You have never beaten it.")
+        #expect(try score(lost: 1, won: 2) == "It has beaten you once. You have beaten it twice.")
+        #expect(try score(lost: 0, won: 1) == "You have beaten it once.")
+        for line in [try score(lost: 3, won: 0), try score(lost: 1, won: 2)].compactMap({ $0 }) {
+            #expect(DisplayCopyPolicy.violations(in: line).isEmpty && FightSurfaceStyle.violations(in: line).isEmpty, "\(line)")
+        }
+    }
+
+    // MARK: Short cuts
+
+    /// Nine stops up the middle of the page at 4 Move Points a leg, with a short cut from the third to the sixth for 5.
+    private func moor(best: Int, at leg: Int = 0, furthest: Int? = nil, goneRound: [Int]? = nil) throws -> RouteChart {
+        let stops = (0..<9).map { leg in
+            JourneyRegionPayload.Stop(id: "stop\(leg)", name: "Stop \(leg)", kind: leg == 8 ? "boss" : "waypoint", x: 50, y: 190 - leg * 20,
+                                      speciesID: leg == 8 ? "moss_witch" : nil)
+        }
+        let rope = JourneyRegionPayload.Shortcut(id: "rope", fromLeg: 2, toLeg: 5, cost: 5, skill: .back, level: 60, bestLevel: best)
+        let state = JourneyStatePayload(
+            balance: 40, position: leg, regionID: "moor", spendable: 10, movePointsPerLeg: 4, bossDefeated: false,
+            region: JourneyRegionPayload(index: 1, name: "The Moor", width: 100, height: 200, stops: stops, shortcuts: [rope]),
+            furthestLeg: furthest ?? leg, goneRoundLegs: goneRound)
+        return RouteChart(of: try #require(WorldMapRegion(opened: state)), at: leg, state: state)
+    }
+
+    @Test("A shut short cut says what it asks and what they have, and is no way there; an open one is, at its own price")
+    func shortCuts() throws {
+        let shut = try moor(best: 54), open = try moor(best: 60)
+        let gate = try #require(shut.legs.first { $0.id == "rope" }), opened = try #require(open.legs.first { $0.id == "rope" })
+        #expect(shut.mark(of: gate) == .locked && gate.gate?.lines == ["Haul", "Back 60", "you have 54"])
+        #expect(shut.detail(of: try #require(gate.gate), price: gate.price) == "Short cut · Back 60, you have 54")
+        #expect(open.mark(of: opened) == .open && open.detail(of: try #require(opened.gate), price: opened.price) == "Short cut · open · 5 Move Points")
+        #expect(RouteChartOffer.all(to: "stop5", on: shut, purse: 40).map(\.offer.price) == ["20 Move Points"])
+        let ways = RouteChartOffer.all(to: "stop5", on: open, purse: 14)
+        #expect(ways.map(\.offer.price) == ["13 Move Points", "20 Move Points"])
+        #expect(ways.map(\.by) == ["Haul", "By Stop 3"] && ways.map(\.offer.shortfall) == [nil, "You have 14"])
+        // Its words and its lock have room on the page, and matter until it is behind them.
+        let page = RouteChartPage.laid(shut.graph)
+        #expect(page.names["rope"] != nil && page.locks["rope"] != nil && shut.isAhead(gate))
+        #expect(try moor(best: 54, at: 3).isAhead(gate) == false)
+    }
+
+    @Test("Gone by the short cut, the way behind is the short cut, and what it went round is not marked as reached")
+    func goneRound() throws {
+        let chart = try moor(best: 60, at: 6, goneRound: [3, 4])
+        #expect(chart.walked.map(\.to) == ["stop1", "stop2", "stop5", "stop6"])
+        #expect(chart.places.filter { chart.mark(of: $0) == .seen }.map(\.depth) == [3, 4, 7, 8])
+        // By the road past an open one, the way behind is the road.
+        #expect(try moor(best: 60, at: 6, goneRound: []).walked.count == 6)
+    }
+
     @Test("Nothing is shown of a place the server has not said, or of another region")
     func nowhere() {
         for leg in [-1, 12, Int.max] { #expect(RouteChart(of: Self.region, at: leg, state: nil).places.isEmpty) }

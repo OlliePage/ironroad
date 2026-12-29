@@ -5,7 +5,7 @@ import Testing
 @Suite("The chart of a region")
 struct RouteChartTests {
     /// A gate, a fork by the mill or the ford that joins again at the inn, a short cut from the gate to the inn, and the end.
-    private static let graph: RouteGraph = {
+    private static func graph(isOpen: Bool) -> RouteGraph {
         func place(_ id: String, _ kind: JourneyNodeKind, _ depth: Int, lane: Int = 0) -> RouteGraph.Place {
             .init(id: id, kind: kind, name: id.capitalized, depth: depth, lane: lane, spot: PagePoint(x: 200 + 60 * Double(lane), y: 900 - 200 * Double(depth)))
         }
@@ -16,11 +16,11 @@ struct RouteChartTests {
             id: "test", name: "Test", width: 400, height: 1_000,
             places: [place("gate", .campfire, 0), place("mill", .treasure, 1), place("ford", .waypoint, 1, lane: 1), place("inn", .campfire, 2), place("end", .boss, 3)],
             legs: [leg("gate", "mill", 2), leg("gate", "ford", 1), leg("mill", "inn", 2), leg("ford", "inn", 4), leg("inn", "end", 2),
-                   leg("gate", "inn", 1, gate: .init(skill: "back", level: 40))])
-    }()
+                   leg("gate", "inn", 1, gate: .init(verb: "Haul", asks: "Back 40", lack: isOpen ? nil : "you have 12"))])
+    }
 
-    private func chart(_ stood: String..., open: Set<String> = [], used: Set<String> = [], sight: Int = 1) -> RouteChart {
-        RouteChart(graph: Self.graph, trail: RouteTrail(stood: stood, open: open, used: used), sight: sight)
+    private func chart(_ stood: String..., isOpen: Bool = false, camp: String? = nil, used: Set<String> = [], sight: Int = 1) -> RouteChart {
+        RouteChart(graph: Self.graph(isOpen: isOpen), trail: RouteTrail(stood: stood, camp: camp, used: used), sight: sight)
     }
 
     @Test("A fork shows both its roads until one is taken, and then the other is gone")
@@ -39,10 +39,9 @@ struct RouteChartTests {
         let two = chart("gate", sight: 2).ways(to: "inn")
         #expect(two.map(\.price) == [4, 5])
         #expect(two.map { chart("gate", sight: 2).landmark(of: $0, among: two)?.name } == ["Mill", "Ford"])
-        let open = chart("gate", open: ["gate-inn"], sight: 2), three = open.ways(to: "inn")
+        let open = chart("gate", isOpen: true, sight: 2), three = open.ways(to: "inn")
         #expect(three.map(\.price) == [1, 4, 5] && open.landmark(of: three[0], among: three) == nil)
         #expect(chart("gate", "mill").ways(to: "gate").isEmpty)
-        #expect(Self.graph.legs.last?.gate?.words == "Haul · 40")
     }
 
     @Test("A place is only seen, or reached, or has nothing left, and a beaten boss stays beaten")
@@ -50,6 +49,14 @@ struct RouteChartTests {
         let chart = chart("gate", "mill", used: ["end"], sight: 3)
         let marks = Dictionary(uniqueKeysWithValues: chart.places.map { ($0.id, chart.mark(of: $0)) })
         #expect(marks == ["gate": .reached, "mill": .used, "inn": .seen, "end": .used])
+    }
+
+    @Test("The road short of the campfire is closed, and the road from it is not, wherever they stand past it")
+    func closed() {
+        func closed(_ chart: RouteChart) -> [String] { chart.places.filter(chart.isClosed).map(\.id) }
+        #expect(closed(chart("gate", "mill", "inn", camp: "inn")) == ["gate", "mill"])
+        #expect(closed(chart("gate", "mill", "inn", "end", camp: "inn")) == ["gate", "mill"])
+        #expect(closed(chart("gate", "mill")).isEmpty, "nobody has rested")
     }
 
     /// Five has a short cut that asks for flexibility and six one for the quads. Forty-two has none.
