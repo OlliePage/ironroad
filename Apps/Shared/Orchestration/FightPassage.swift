@@ -75,7 +75,7 @@ struct FightPassage: Sendable, Equatable {
     /// has been played is played again.
     init(opening session: FightSession) {
         self.init(from: FightBoard(session), at: session, leaving: nil)
-        guard session.state.plays.isEmpty else {
+        guard session.state.plays.isEmpty, !session.isOver else {
             rest(session.outcome)
             cue(takesPlays: !session.isOver)
             return
