@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-28
+subject: Bench Press (Dumbbell), Hevy template 3601968B
+status: in the app (AD-056)
+prompt: The man and bench of the barbell bench press, holding the two dumbbells of the standing dumbbell press.
