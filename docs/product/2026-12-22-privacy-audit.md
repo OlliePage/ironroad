@@ -696,8 +696,7 @@ asks for them for TestFlight alone.
 3. **Host the page.** GitHub Pages costs nothing and already serves the roadmap, from a small public
    repository because the main one is private. Use a second small public repository. The roadmap's own would
    also work, but anyone who shortened the address would find the roadmap. Then put the address in App Store
-   Connect, in TestFlight's test information and in the app, at
-   `IronroadPrivacyPolicy` in `project.yml`; the app shows no link until then.
+   Connect, in TestFlight's test information and in the app, which has no link yet.
 4. **Check the ICO fee before the first friend joins.** Probably nothing is due while this is a hobby. The
    ICO exempts purely personal or household use with no link to a business, and names information held for a
    hobby as an example. Friends' health data on a server goes further than its examples, so take its

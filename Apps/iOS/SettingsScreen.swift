@@ -153,7 +153,6 @@ struct SettingsScreen: View {
                     .contentShape(Rectangle())
                     .onTapGesture { form.tapBuildNumber() }
                     .accessibilityIdentifier("phone.settings.app-version")
-                    PrivacyPolicyLink(size: 14)
                 }
                 .padding(14)
                 .frame(maxWidth: 520)
@@ -677,23 +676,6 @@ struct SettingsScreen: View {
         }
     }
 
-}
-
-/// At the foot of Settings on iPhone and iPad, once the policy has an address.
-struct PrivacyPolicyLink: View {
-    let size: CGFloat
-
-    var body: some View {
-        if let address = AppBuildInfo.current.privacyPolicy {
-            Link(destination: address) {
-                Text(FirstRunCopy.privacy).font(IronroadStyle.font(.body, size: size)).underline()
-                    .foregroundStyle(IronroadStyle.muted)
-                    .frame(minHeight: 44).contentShape(Rectangle())
-            }
-            .padding(.horizontal, 4)
-            .accessibilityIdentifier("phone.settings.privacy-policy")
-        }
-    }
 }
 
 /// The setup code and the keys are typed into these on iPhone and iPad alike.

@@ -11,7 +11,7 @@ Do them in this order. The rest of this page does not work without them.
 | | What | Where |
 |---|---|---|
 | 1 | Put the [privacy policy](../product/2026-12-22-privacy-policy.md) on a public page. **Only you.** | [Privacy audit](../product/2026-12-22-privacy-audit.md#what-only-the-owner-can-do), item 3. The same list has Fly's agreement, the ICO's question and each friend's written yes. |
-| 2 | Put the page's address in `project.yml`, at `IronroadPrivacyPolicy`, run `scripts/regenerate-project.sh` and merge. | The welcome and the foot of Settings then link to it. Until then they show no link, and no build for friends can be made. |
+| 2 | Put the page's address in `project.yml`, at `IronroadPrivacyPolicy`, run `scripts/regenerate-project.sh` and merge. | Apple wants it for a build outside your team, and until it is there none can be made. Players read the app's own Privacy page, in Settings and in the welcome. |
 | 3 | Retire the three shared keys, then set `IRONROAD_SIGN_IN = "friends"` in `fly.toml` and release the server. **Only you.** | [Runbook](production-runbook.md#retiring-the-three-shared-keys). The server refuses to start with friends and shared keys together. |
 | 4 | Make the code that Apple's reviewer gets in with. | "Apple's review", below |
 | 5 | Fill in TestFlight's Test Information. | "Apple's review", below |
@@ -41,10 +41,12 @@ Before anything reaches Apple, the script stops if:
   private key or a Fly token. It names the file and never shows the key;
 - a file made for developers is in it: the demo weeks, the avatar pictures, a test
   program;
-- the app has no address for the privacy policy;
+- the privacy policy has no public address in `project.yml`;
 - any testing group has a public link, because whoever found it would be in.
 
-The first two hold for every release, not only this one.
+The first two hold for every release, not only this one. The files for developers and
+the policy's address are looked for before the archive is built, in under a second, and
+again in the finished app.
 
 A resumed run stays what it began as. `make update-check` says which build friends
 can have and the day it stops.
@@ -125,6 +127,8 @@ testers do not.
    the App Store if they have not got it, and tap Accept, then Install.
 2. **The welcome.** Four screens show the game and ask for nothing.
 3. **Sign in with Apple.** Ironroad gets no name and no email address from Apple.
+   Privacy policy, under the button, opens a page that says what Ironroad keeps and who
+   sees it. The same page is in Settings afterwards.
 4. **Two words**, such as "amber otter". They tap SEND TO OLLIE, or ring you.
    **Only you** let them in: `python3 scripts/player_accounts.py let-in`, live server,
    and no, they do not play yet ([the whole of it](player-accounts.md#somebody-new-wants-to-play)).
@@ -188,7 +192,7 @@ an account have tests of their own. **No build for friends has been made or sent
 Apple.** On your own spare iPhone, look at:
 
 - [ ] the invitation, the install and the welcome, on an iPhone new to Ironroad;
-- [ ] the link to the policy opens the page, in the welcome and at the foot of Settings;
+- [ ] the Privacy page opens and scrolls, from the welcome and in Settings;
 - [ ] Settings, Connection has no Developer settings;
 - [ ] the waiting words, being let in, and a first workout that earns XP;
 - [ ] no to Health and no to alerts at Apple's own sheets, then yes in Settings;

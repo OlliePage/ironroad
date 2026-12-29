@@ -150,7 +150,6 @@ struct PadSettingsList: View {
                     .contentShape(Rectangle())
                     .onTapGesture { form.tapBuildNumber() }
                     .accessibilityIdentifier("phone.settings.app-version")
-                    PrivacyPolicyLink(size: PadPanes.Size.small)
                     #if DEBUG
                     VStack(spacing: 0) { rowView(.page(.avatarLab)) }
                         .padSettingsStone().padding(.top, 14)

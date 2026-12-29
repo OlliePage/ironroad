@@ -95,7 +95,7 @@ extension FirstRunServices {
                 }
                 return result
             },
-            privacyPolicy: AppBuildInfo.current.privacyPolicy,
+            privacyPolicy: nil,
             suggestedName: { friends.friends?.suggestedName },
             saveName: { await friends.setName($0).map(FriendsCopy.problem) },
             saveWeight: { await saveWeight($0, in: bodyMass) },

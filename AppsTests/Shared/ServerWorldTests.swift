@@ -55,14 +55,6 @@ struct ServerWorldTests {
         #expect(!DeveloperSettingsDoor(choice: false, isDeveloperBuild: true, isConnectedAnotherWay: true, knowsTestWorld: true).isOpen)
     }
 
-    @Test("There is a link to the privacy policy only once it has an address", arguments: [
-        (nil, nil), ("", nil), ("http://example.org/privacy", nil), ("https://example.org/privacy", "https://example.org/privacy"),
-    ] as [(String?, String?)])
-    func privacyPolicy(written: String?, link: String?) {
-        let info = written.map { ["IronroadPrivacyPolicy": $0] } ?? [:]
-        #expect(AppBuildInfo(info: info).privacyPolicy?.absoluteString == link)
-    }
-
     @Test("The two worlds are distinct and only the real one ships an address")
     func theCatalogue() {
         #expect(ServerWorld.all.count == 2)

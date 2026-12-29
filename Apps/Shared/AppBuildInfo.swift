@@ -6,8 +6,6 @@ struct AppBuildInfo {
     let version: String
     let build: String
     let revision: String?
-    /// Where the privacy policy is on the web. Until it is published there is none, and no link.
-    let privacyPolicy: URL?
 
     static var current: AppBuildInfo { AppBuildInfo(info: Bundle.main.infoDictionary ?? [:]) }
 
@@ -16,7 +14,6 @@ struct AppBuildInfo {
         build = (info["CFBundleVersion"] as? String) ?? "Unknown"
         let candidate = info["IronroadSourceRevision"] as? String ?? ""
         revision = candidate.count == 40 && candidate.allSatisfy(\.isHexDigit) ? candidate : nil
-        privacyPolicy = (info["IronroadPrivacyPolicy"] as? String).flatMap(URL.init(string:)).flatMap { $0.scheme == "https" ? $0 : nil }
     }
 
     var versionLabel: String { "\(version) (\(build))" }

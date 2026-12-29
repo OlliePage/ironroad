@@ -6,6 +6,7 @@ All relocatable output stays on the approved SSD. Xcode account signing may
 contact Apple. The explicit upload mode uses an existing private API key.
 """
 import argparse
+import fnmatch
 import json
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timezone
@@ -156,10 +157,40 @@ def refuse_keys(app):
                 raise UpdateError(f'App contains {name}: {path.relative_to(app)}')
 
 
-def privacy_policy(info):
-    """The policy's address in the app, or None. Without one the app shows no link."""
-    address = str(info.get('IronroadPrivacyPolicy') or '').strip()
-    return address if re.fullmatch(r'https://[^\s/]+\.[^\s]+', address) else None
+def require_privacy_policy(info):
+    """Apple wants the policy at a public address for a build outside the team."""
+    if not re.fullmatch(r'https://[^\s/]+\.[^\s]+', str(info.get('IronroadPrivacyPolicy') or '').strip()):
+        raise UpdateError('Friends can have no build until the privacy policy is public: publish it, and put its '
+                          'address in project.yml at IronroadPrivacyPolicy.')
+
+
+def check_source(source, for_friends=False):
+    """Before the archive, in under a second: what `audit` would otherwise refuse after it.
+
+    Xcode copies every file on a target's lists but those that EXCLUDED_SOURCE_FILE_NAMES names."""
+    project = source / 'Ironroad.xcodeproj/project.pbxproj'
+    read = subprocess.run(['plutil', '-convert', 'json', '-o', '-', project], capture_output=True)
+    if read.returncode:
+        raise UpdateError('Could not read the Xcode project: ' + str(project))
+    objects = json.loads(read.stdout)['objects']
+    def matches(name, patterns):
+        return any(fnmatch.fnmatchcase(name, pattern) for pattern in patterns)
+    for target in objects.values():
+        if target['isa'] != 'PBXNativeTarget' or '.bundle.' in target['productType']:
+            continue
+        release = next(objects[each] for each in objects[target['buildConfigurationList']]['buildConfigurations']
+                       if objects[each]['name'] == 'Release')
+        left_out = release['buildSettings'].get('EXCLUDED_SOURCE_FILE_NAMES', '').split()
+        for phase in (objects[each] for each in target['buildPhases']):
+            if phase['isa'] not in ('PBXResourcesBuildPhase', 'PBXCopyFilesBuildPhase'):
+                continue
+            for item in phase['files']:
+                name = Path(objects.get(objects[item].get('fileRef'), {}).get('path', '')).name
+                if matches(name, DEVELOPER_FILES + DEVELOPER_FOLDERS) and not matches(name, left_out):
+                    raise UpdateError(f"A release would carry {name} in {target['name']}, which only a developer build "
+                                      'uses. Name it in project.yml at EXCLUDED_SOURCE_FILE_NAMES.')
+    if for_friends:
+        require_privacy_policy(plistlib.loads((source / 'Apps/iOS/Info.plist').read_bytes()))
 
 
 def audit(app, revision, number, *, distribution=False, signed=signed_entitlements, for_friends=False):
@@ -220,9 +251,8 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
                 if not isinstance(info.get(key), str) or not info[key].strip():
                     raise UpdateError(f'Missing Health purpose string: {identifier} {key}')
         if identifier == MAIN_ID:
-            if for_friends and not privacy_policy(info):
-                raise UpdateError('Friends must be able to read the privacy policy in the app: publish it, and put its '
-                                  'address in project.yml at IronroadPrivacyPolicy.')
+            if for_friends:
+                require_privacy_policy(info)
             if any(words in info['NSHealthUpdateUsageDescription'] for words in ('only reads', 'never changes your records')):
                 raise UpdateError('The Health purpose string says Ironroad only reads, and it saves lifts and runs.')
             if not str(info.get('NSLocationWhenInUseUsageDescription') or '').strip():
@@ -329,6 +359,7 @@ def prepare(run, number, execute=logged_command, inspect=audit, *, gate=None, re
         if (source / 'Secrets').exists() or (source / '.env').exists():
             raise UpdateError('Clean archive source unexpectedly contains local credentials.')
         execute([source / 'scripts/regenerate-project.sh', '--check'], cwd=source)
+        check_source(source, for_friends)
         for name in ('DerivedData', 'packages', 'module-cache'):
             (run / name).mkdir(exist_ok=resume)
         PACKAGE_CACHE.mkdir(parents=True, exist_ok=True)

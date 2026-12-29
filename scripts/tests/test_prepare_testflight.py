@@ -5,13 +5,14 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import prepare_testflight as tf
 import update_apps
 
 SHA = 'a' * 40
+check_source = tf.check_source
 
 class PreparationTests(unittest.TestCase):
     def setUp(self):
@@ -19,8 +20,10 @@ class PreparationTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.run = Path(self.temp.name)
         self.cache = self.run / 'shared-package-cache'
-        patcher = patch.object(tf, 'PACKAGE_CACHE', self.cache)
-        patcher.start(); self.addCleanup(patcher.stop)
+        # The checkout is made up too, so there is no project in it to read.
+        for name, stand_in in (('PACKAGE_CACHE', self.cache), ('check_source', Mock())):
+            patcher = patch.object(tf, name, stand_in)
+            patcher.start(); self.addCleanup(patcher.stop)
 
     def package(self, version='0.1.0'):
         app = self.run / 'Ironroad.app'
@@ -125,18 +128,14 @@ class PreparationTests(unittest.TestCase):
 
     def test_a_release_leaves_out_what_only_developer_builds_use(self):
         # They took up 42 of the released app's 207 MB.
-        excluded = re.search(r'EXCLUDED_SOURCE_FILE_NAMES: "(.*)"', (tf.ROOT / 'project.yml').read_text()).group(1).split()
         app = self.package()
         for folder in ('Bakes', 'DemoFixtures'):
             with self.subTest(folder=folder):
-                self.assertIn(folder, excluded)
                 (app / folder).mkdir()
                 with self.assertRaisesRegex(tf.UpdateError, folder):
                     tf.audit(app, SHA, '3000', signed=self.entitlements)
                 (app / folder).rmdir()
         # The Watch shipped the demo's week until 29 December 2026: it is a file of its own there.
-        watch = (tf.ROOT / 'project.yml').read_text().split('\n  IronroadWatch:')[1].split('\n  IronroadComplications:')[0]
-        self.assertIn('EXCLUDED_SOURCE_FILE_NAMES: "forecast-20*.json"', watch)
         for name in ('Watch/Ironroad.app/forecast-2026-10-04T23:00:00Z.json', 'AvatarProofManifest.json'):
             with self.subTest(name=name):
                 (app / name).write_text('{}')
@@ -144,6 +143,44 @@ class PreparationTests(unittest.TestCase):
                     tf.audit(app, SHA, '3000', signed=self.entitlements)
                 (app / name).unlink()
         tf.audit(app, SHA, '3000', signed=self.entitlements)
+
+    def test_the_project_is_read_for_developers_files_before_the_archive(self):
+        check_source(tf.ROOT)
+        project = (tf.ROOT / 'Ironroad.xcodeproj/project.pbxproj').read_text()
+        source = self.run / 'read'
+        (source / 'Ironroad.xcodeproj').mkdir(parents=True)
+        for setting, less, fault in (
+                ('EXCLUDED_SOURCE_FILE_NAMES = "forecast-20*.json";', '', 'forecast-2026-10-04T23:00:00Z.json in IronroadWatch'),
+                ('AvatarProof*.usdz ', '', 'AvatarProof.*usdz in Ironroad,'),
+                (' DemoFixtures";', '";', 'DemoFixtures in Ironroad,')):
+            with self.subTest(setting=setting):
+                self.assertIn(setting, project)
+                (source / 'Ironroad.xcodeproj/project.pbxproj').write_text(project.replace(setting, less))
+                with self.assertRaisesRegex(tf.UpdateError, fault):
+                    check_source(source)
+
+    def test_friends_wait_for_the_privacy_policy_before_the_archive(self):
+        source = self.run / 'read'
+        (source / 'Ironroad.xcodeproj').mkdir(parents=True); (source / 'Apps/iOS').mkdir(parents=True)
+        (source / 'Ironroad.xcodeproj/project.pbxproj').write_bytes((tf.ROOT / 'Ironroad.xcodeproj/project.pbxproj').read_bytes())
+        info = source / 'Apps/iOS/Info.plist'
+        info.write_bytes(plistlib.dumps(dict(IronroadPrivacyPolicy='')))
+        check_source(source)
+        with self.assertRaisesRegex(tf.UpdateError, 'privacy policy'):
+            check_source(source, for_friends=True)
+        info.write_bytes(plistlib.dumps(dict(IronroadPrivacyPolicy='https://example.org/privacy/')))
+        check_source(source, for_friends=True)
+
+    def test_a_project_that_is_refused_is_never_archived(self):
+        calls = []
+        def execute(args, **kwargs):
+            calls.append(list(map(str, args)))
+            return SHA if 'rev-parse' in args else ''
+        tf.check_source.side_effect = tf.UpdateError('A release would carry it')
+        with self.assertRaises(tf.UpdateError):
+            tf.prepare(self.run, '3000', execute, for_friends=True)
+        tf.check_source.assert_called_once_with(self.run / 'source', True)
+        self.assertFalse(any('archive' in args for args in calls))
 
     def test_failed_release_tests_prevent_archive(self):
         calls = []
@@ -526,8 +563,10 @@ class ConcurrentReleaseGateTests(unittest.TestCase):
         self.archive = self.run / 'Ironroad.xcarchive'
         self.calls = []
         self.cache = self.run / 'shared-package-cache'
-        patcher = patch.object(tf, 'PACKAGE_CACHE', self.cache)
-        patcher.start(); self.addCleanup(patcher.stop)
+        # The checkout is made up too, so there is no project in it to read.
+        for name, stand_in in (('PACKAGE_CACHE', self.cache), ('check_source', Mock())):
+            patcher = patch.object(tf, name, stand_in)
+            patcher.start(); self.addCleanup(patcher.stop)
 
     def inspect(self, app, revision, number, **kwargs):
         self.calls.append(['audit', kwargs.get('distribution', False)])
