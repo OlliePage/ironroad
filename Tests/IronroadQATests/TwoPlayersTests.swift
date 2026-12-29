@@ -40,6 +40,8 @@ struct TwoPlayersTests {
         let path: String
         let client: any TestClientProtocol
         let services: [any Service]
+        /// Drained, it has done what the server does after it has answered.
+        let runner: DetachedBackgroundRunner
 
         func ask(
             _ method: HTTPRequest.Method, _ uri: String, key: String?, body: Data? = nil
@@ -67,6 +69,27 @@ struct TwoPlayersTests {
                 "schemaVersion": 1, "ticket": challenge.ticket, "identityToken": note.identityToken]))
         }
 
+        /// The phone's own code (`SignInExchange`), against this server.
+        var phone: SignInExchange {
+            SignInExchange(address: TwoPlayersTests.address, device: .iPhone) { path, body, key in
+                let answer = try await ask(.post, path, key: key, body: body)
+                return (answer.status.code, answer.body)
+            }
+        }
+
+        /// What Apple's sheet gives the phone for one challenge.
+        func note(for challenge: SignInExchange.Challenge, as subject: String) async throws -> String {
+            let asked = try JSONEncoder().encode(QAAppleNoteRequest(subject: subject, nonce: phone.appleNonce(for: challenge)))
+            return try JSONDecoder().decode(QAAppleNotePayload.self,
+                from: await ask(.post, "/dev/apple/note", key: TwoPlayersTests.secret, body: asked).body).identityToken
+        }
+
+        /// One tap on Sign in with Apple, in the phone's own code.
+        func signInOnThePhone(as subject: String) async throws -> SignInAnswer {
+            let challenge = try await phone.challenge()
+            return try await phone.signIn(challenge, identityToken: note(for: challenge, as: subject))
+        }
+
         /// Signs in, is let in by the operator, and signs in again.
         func join(as subject: String, letIn: (String) -> [String]) async throws -> Keys {
             struct Waiting: Decodable { let words: [String] }
@@ -92,8 +115,10 @@ struct TwoPlayersTests {
         }
     }
 
+    /// With `clockStands`, the server's time is moved by the test alone, so two
+    /// answers that are far apart can be the same to the last figure.
     private func withServer(
-        changing changes: [String: String] = [:], _ body: @escaping @Sendable (Server) async throws -> Void
+        changing changes: [String: String] = [:], clockStands: Bool = false, _ body: @escaping @Sendable (Server) async throws -> Void
     ) async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("two-players-\(UUID())", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -105,7 +130,8 @@ struct TwoPlayersTests {
             "QA_DATA_DIR": folder.path, "QA_TLS_TERMINATED_BY_PROXY": "1",
             "IRONROAD_SIGN_IN": "friends", "IRONROAD_PUBLIC_URL": Self.address
         ].merging(changes) { $1 })
-        let clock = try QAClock(stateFile: configuration.clockStateFile)
+        let stands = clockStands ? Date() : nil
+        let clock = try QAClock(stateFile: configuration.clockStateFile, wallClock: { stands ?? Date() })
         let database = try IronroadDatabase(path: configuration.databasePath)
         try await SQLiteAccountStore(database: database).prepareOwner(readKey: configuration.ownersReadKey, at: clock.now())
         let stash = FixtureStash(directory: configuration.stashDirectory)
@@ -122,7 +148,7 @@ struct TwoPlayersTests {
                 store: SQLiteXPForecastStore(database: database, bodyMassResolver: set.bodyMassProvider.resolver),
                 templates: set.exerciseTemplates, fetchLibrary: stash.routineLibrary, connection: "qa",
                 configuredBodyMassKilograms: configuration.bodyMassKilograms, now: clock.now, playerTemplates: set.stores.playerTemplates),
-            trainParts: configuration.trainParts,
+            xpForecastEnabled: configuration.xpForecastEnabled, trainParts: configuration.trainParts,
             fetchAppleKeys: standIn.transport(beside: { _ in throw NoAnswer() }, logger: logger), logger: logger)
         QADevRoutes.mount(on: composition.router, clock: clock, stash: stash, ingestLedger: set.ingestLedger,
             energyXPTimeouts: set.workoutEnergyXP, sweepBatchLimit: 1,
@@ -130,7 +156,7 @@ struct TwoPlayersTests {
         let runner = composition.runner, services = composition.services
         try await Application(router: composition.router).test(.router) { client in
             try await body(Server(clock: clock, database: database, path: configuration.databasePath, client: client,
-                                  services: services))
+                                  services: services, runner: runner))
             await runner.drain()
         }
     }
@@ -159,27 +185,16 @@ struct TwoPlayersTests {
     @Test("The phone's own code waits, is let in, and signs out")
     func phoneSignsIn() async throws {
         try await withServer { server in
-            let phone = SignInExchange(address: Self.address, device: .iPhone) { path, body, key in
-                let answer = try await server.ask(.post, path, key: key, body: body)
-                return (answer.status.code, answer.body)
-            }
-            func signIn() async throws -> SignInAnswer {
-                let challenge = try await phone.challenge()
-                let asked = try JSONEncoder().encode(QAAppleNoteRequest(subject: "test.sam", nonce: phone.appleNonce(for: challenge)))
-                let note = try JSONDecoder().decode(QAAppleNotePayload.self,
-                    from: await server.ask(.post, "/dev/apple/note", key: Self.secret, body: asked).body)
-                return try await phone.signIn(challenge, identityToken: note.identityToken)
-            }
-            guard case .waiting(let words) = try await signIn() else { Issue.record("Not asked to wait"); return }
+            guard case .waiting(let words) = try await server.signInOnThePhone(as: "test.sam") else { Issue.record("Not asked to wait"); return }
             #expect(words.count == 2)
             #expect(try server.operate("account-admit", "--words", words.joined(separator: "-"), "--label", "Sam").exitCode == 0)
-            guard case .signedIn(let keys) = try await signIn() else { Issue.record("Not let in"); return }
+            guard case .signedIn(let keys) = try await server.signInOnThePhone(as: "test.sam") else { Issue.record("Not let in"); return }
             #expect(try await server.ask(.get, "/bag", key: keys.readKey).status == .ok)
 
             let owed = OwedSignOut(address: Self.address, appWriteKey: keys.appWriteKey, reason: .player)
-            #expect(await phone.signOut(owed))
+            #expect(await server.phone.signOut(owed))
             #expect(try await server.ask(.get, "/bag", key: keys.readKey).status == .unauthorized)
-            #expect(await phone.signOut(owed), "a second try is over too")
+            #expect(await server.phone.signOut(owed), "a second try is over too")
         }
     }
 
@@ -231,7 +246,7 @@ struct TwoPlayersTests {
             }
 
             for (player, other) in [(players[0], players[1]), (players[1], players[0])] {
-                try await play(player, other, on: server)
+                try await play(player, beside: other.id, on: server)
             }
             try await readBack(players, on: server)
             try await notifications(players, on: server)
@@ -462,69 +477,148 @@ struct TwoPlayersTests {
         }
     }
 
-    /// Asked for with the phone's own code (`SignInExchange`), as in `phoneSignsIn`.
-    @Test("A player who deletes their account takes every row of theirs and none of the other's")
-    func deletesAccount() async throws {
-        try await withServer { server in
-            _ = try server.clock.advance(by: 40 * Self.day)
-            let owner = try await server.join(as: "test.ollie") { ["account-link", "--words", $0, "--user", "owner"] }
-            let friend = try await server.join(as: "test.sam") { ["account-admit", "--words", $0, "--label", "Sam"] }
-            let friendID = try #require(try await server.database.writer.read {
-                try String.fetchOne($0, sql: "SELECT user_id FROM account WHERE label = 'Sam'")
-            })
-            let players = [
-                Player(name: "the owner", id: "owner", keys: owner, run: "44444444-0000-4000-8000-000000000001",
-                       phone: "44444444-0000-4000-8000-000000000002", token: String(repeating: "4d", count: 32), metres: 5_000, balance: 41),
-                Player(name: "the friend", id: friendID, keys: friend, run: "55555555-0000-4000-8000-000000000001",
-                       phone: "55555555-0000-4000-8000-000000000002", token: String(repeating: "5e", count: 32), metres: 3_000, balance: 73)
-            ]
-            for player in players {
-                _ = try SQLiteOperatorItemGrantStore(databasePath: server.path).grant(
-                    item: "lamp_lesser", quantity: 3, operationID: "two-players", at: server.clock.now(), for: UserID(player.id))
-            }
-            try await play(players[0], players[1], on: server)
-            try await play(players[1], players[0], on: server)
+    // MARK: One iPhone, two players, and one account deleted
 
+    /// The whole of it, through the routes and in the phone's own code: the owner
+    /// plays and signs out, a friend signs in on the same iPhone, plays and
+    /// deletes their account, and the owner signs in again.
+    @Test("Two players share an iPhone, one deletes their account, and the other has the same history, levels, bag and plans to the last figure")
+    func deletesAccount() async throws {
+        try await withServer(changing: ["WORKOUT_XP_FINALIZATION_POLICY": "immediateNeutral"], clockStands: true) { server in
+            // Nothing says who made one up, so the erase takes "made-up" too: the
+            // owner has it in a plan and has never done it.
+            let list = """
+                [{"id": "press", "title": "Press", "type": "weight_reps", "primary_muscle_group": "chest", \
+                "secondary_muscle_groups": ["triceps"], "is_custom": false}, \
+                {"id": "made-up", "title": "Ollie's own", "type": "weight_reps", "primary_muscle_group": "lats", \
+                "secondary_muscle_groups": ["biceps"], "is_custom": true}]
+                """
+            #expect(try await server.ask(.put, "/dev/hevy/exercise-templates", key: Self.secret, body: Data(list.utf8)).status == .ok)
+            let iPhone = "44444444-0000-4000-8000-000000000001", token = String(repeating: "4d", count: 32)
+            let now = Date(timeIntervalSince1970: server.clock.now().timeIntervalSince1970.rounded(.down))
+            let tomorrow = now.addingTimeInterval(Self.day)
+            func give(_ user: String) throws {
+                _ = try SQLiteOperatorItemGrantStore(databasePath: server.path).grant(
+                    item: "lamp_lesser", quantity: 3, operationID: "two-players", at: server.clock.now(), for: UserID(user))
+            }
+            func plan(_ request: XPForecastPlanCreateRequest, _ keys: Keys) async throws {
+                let answer = try await server.ask(.post, "/forecast/plans", key: keys.appWriteKey, body: APIJSONCoding.encode(request))
+                #expect(answer.status == .created, "\(String(decoding: answer.body, as: UTF8.self))")
+            }
+            func delete(_ keys: Keys, signingInAs subject: String) async throws -> Bool {
+                let challenge = try await server.phone.challenge()
+                return try await server.phone.deleteAccount(challenge, identityToken: server.note(for: challenge, as: subject),
+                                                            authorizationCode: nil, appWriteKey: keys.appWriteKey)
+            }
             func mayDelete(_ keys: Keys) async throws -> Bool {
                 let answer = try await server.ask(.get, "/account", key: keys.readKey)
                 return SignInExchange.canBeDeleted((answer.status.code, answer.body))
             }
-            #expect(try await mayDelete(friend))
+
+            // The owner plays, and signs out.
+            let owner = try await server.join(as: "test.ollie") { ["account-link", "--words", $0, "--user", "owner"] }
+            let atFirst = try await figures(owner.readKey, on: server)
+            try give("owner")
+            try await play(Player(name: "the owner", id: "owner", keys: owner, run: "44444444-0000-4000-8000-000000000002",
+                                  phone: iPhone, token: token, metres: 5_000, balance: 41), beside: "nobody", on: server)
+            let lift = LoggedWorkoutSubmission(
+                schemaVersion: 1, id: "44444444-0000-4000-8000-000000000003", routineID: nil, title: "Push",
+                startedAt: now.addingTimeInterval(-10_800), endedAt: now.addingTimeInterval(-7_200), keepBoth: false,
+                exercises: [.init(templateID: "press", title: "Press", supersetID: nil,
+                                  sets: [LoggedSet(kind: "normal", weightKilograms: 60, repetitions: 8)])])
+            #expect(try await server.ask(.post, "/train/workouts", key: owner.appWriteKey, body: APIJSONCoding.encode(lift)).status == .ok)
+            for templateID in ["press", "made-up"] {
+                try await plan(XPForecastPlanCreateRequest(templateID: templateID, plannedAt: tomorrow, timeZone: "UTC"), owner)
+            }
+            let run = PlannedExercisePayload(kind: .init(activity: .running, isIndoor: false), target: .metres(5_000))
+            try await plan(XPForecastPlanCreateRequest(exercise: run, plannedAt: tomorrow, timeZone: "UTC"), owner)
+            await server.runner.drain()
+            let before = try await figures(owner.readKey, on: server)
+            for uri in ["/workouts", "/skills", "/skills/chest/ledger", "/bag", "/forecast/plans"] {
+                #expect(before[uri] != atFirst[uri], "\(uri) says nothing of what the owner did")
+            }
+            #expect(before.keys.filter { $0.hasPrefix("/workouts/") }.count == 2 && before.keys.filter { $0.hasPrefix("/forecast/plans/") }.count == 3)
             #expect(try await !mayDelete(owner))
-
-            let phone = SignInExchange(address: Self.address, device: .iPhone) { path, body, key in
-                let answer = try await server.ask(.post, path, key: key, body: body)
-                return (answer.status.code, answer.body)
-            }
-            func delete(_ keys: Keys, signingInAs subject: String) async throws -> Bool {
-                let challenge = try await phone.challenge()
-                let asked = try JSONEncoder().encode(QAAppleNoteRequest(subject: subject, nonce: phone.appleNonce(for: challenge)))
-                let note = try JSONDecoder().decode(QAAppleNotePayload.self,
-                    from: await server.ask(.post, "/dev/apple/note", key: Self.secret, body: asked).body)
-                return try await phone.deleteAccount(challenge, identityToken: note.identityToken, authorizationCode: nil,
-                                                     appWriteKey: keys.appWriteKey)
-            }
-            await #expect(throws: SignInProblem.notTheirAccount) { try await delete(friend, signingInAs: "test.ollie") }
             await #expect(throws: SignInProblem.ownerStays) { try await delete(owner, signingInAs: "test.ollie") }
-            #expect(try await server.ask(.get, "/bag", key: friend.readKey).status == .ok)
-
+            #expect(await server.phone.signOut(OwedSignOut(address: Self.address, appWriteKey: owner.appWriteKey, reason: .player)))
+            await server.runner.drain()
             let kept = try server.rows(of: "owner")
+
+            // A friend signs in on the same iPhone, and plays.
+            let friend = try await server.join(as: "test.sam") { ["account-admit", "--words", $0, "--label", "Sam"] }
+            let friendID = try #require(try await server.database.writer.read {
+                try String.fetchOne($0, sql: "SELECT user_id FROM account WHERE label = 'Sam'")
+            })
+            try give(friendID)
+            // An iPhone has one registration, which is whoever's is signed in on
+            // it. What was waiting to be sent there for the owner goes with it.
+            let passing = Set(SQLiteNotificationEventKind.allCases.map(\.deliveryTable) + ["device_push_registration"])
+            try await play(Player(name: "the friend", id: friendID, keys: friend, run: "55555555-0000-4000-8000-000000000001",
+                                  phone: iPhone, token: token, metres: 3_000, balance: 73), beside: "owner", passing: passing, on: server)
+            try await plan(XPForecastPlanCreateRequest(exercise: run, plannedAt: tomorrow, timeZone: "UTC"), friend)
+
+            // The friend deletes their account.
+            #expect(try await mayDelete(friend))
+            await #expect(throws: SignInProblem.notTheirAccount) { try await delete(friend, signingInAs: "test.ollie") }
+            #expect(try await server.ask(.get, "/bag", key: friend.readKey).status == .ok)
             // This server has no key to ask Apple with, and says so.
             #expect(try await !delete(friend, signingInAs: "test.sam"))
             #expect(try await server.ask(.get, "/bag", key: friend.readKey).status == .unauthorized)
             #expect(try await !delete(friend, signingInAs: "test.sam"), "the phone takes a second try to mean that it is done")
+            await server.runner.drain()
             // The pass a day later, which takes the account's own row as well.
             _ = try await SQLiteAccountDeletionStore(database: server.database).eraseRequested(at: server.clock.now().addingTimeInterval(2 * Self.day))
             #expect(try server.rows(of: friendID).filter { !$0.value.isEmpty }.keys.sorted() == [])
-            let after = try server.rows(of: "owner")
-            #expect(kept.keys.filter { kept[$0] != after[$0] } == [])
-            #expect(try await server.ask(.get, "/bag", key: owner.readKey).status == .ok)
+            let left = try server.rows(of: "owner")
+            #expect(kept.keys.filter { kept[$0] != left[$0] && !passing.contains($0) } == [])
+
+            // The owner signs in on it again.
+            guard case .signedIn(let again) = try await server.signInOnThePhone(as: "test.ollie") else { Issue.record("Not let in"); return }
+            #expect(again.accountTag == owner.accountTag)
+            let after = try await figures(again.readKey, on: server)
+            #expect(after.keys.sorted() == before.keys.sorted())
+            for (uri, told) in before.sorted(by: { $0.key < $1.key }) { #expect(after[uri] == told, "\(uri)") }
+
+            // Whoever deleted their account is a stranger again, and waits like one.
+            guard case .waiting = try await server.signInOnThePhone(as: "test.sam") else { Issue.record("Let in without the owner's word"); return }
+        }
+    }
+
+    /// What the phone is told of a player's history, levels, bag and plans, by
+    /// address: each workout's own page, each skill's and each plan's as well.
+    private func figures(_ key: String, on server: Server) async throws -> [String: String] {
+        var asking = ["/workouts", "/skills", "/bag", "/equipment", "/forecast/plans", "/train"]
+            + Skill.allCases.map { "/skills/\($0.rawValue)/ledger" }
+        var told: [String: String] = [:]
+        while let uri = asking.popLast() {
+            let answer = try await server.ask(.get, uri, key: key)
+            #expect(answer.status == .ok, "\(uri): \(String(decoding: answer.body, as: UTF8.self))")
+            let page = try JSONSerialization.jsonObject(with: answer.body, options: .fragmentsAllowed)
+            told[uri] = Self.spelled(page)
+            func ids(_ list: String) -> [String] {
+                ((page as? [String: Any])?[list] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }
+            }
+            if uri == "/workouts" { asking += ids("workouts").map { "/workouts/\($0)" } }
+            if uri == "/forecast/plans" { asking += ids("plans").map { "/forecast/plans/\($0)/routine?timeZone=UTC" } }
+        }
+        return told
+    }
+
+    /// Swift orders a dictionary afresh each time, so a list goes by what is in
+    /// it, and a number by twelve figures: the last of sixteen is the order that
+    /// a sum was added in.
+    private static func spelled(_ value: Any) -> String {
+        switch value {
+        case let object as [String: Any]: "{\(object.map { "\($0.key): \(spelled($0.value))" }.sorted().joined(separator: ", "))}"
+        case let list as [Any]: "[\(list.map(spelled).sorted().joined(separator: ", "))]"
+        case let number as NSNumber: String(format: "%.12g", number.doubleValue)
+        default: "\(value)"
         }
     }
 
     /// Sends what a phone sends, one thing at a time, and after each looks for a
-    /// change in every row the other player has.
-    private func play(_ player: Player, _ other: Player, on server: Server) async throws {
+    /// change in every row the other player has, but for what passes to this one.
+    private func play(_ player: Player, beside other: String, passing: Set<String> = [], on server: Server) async throws {
         let now = Date(timeIntervalSince1970: server.clock.now().timeIntervalSince1970.rounded(.down))
         let run = HealthActivitySubmission(submissionID: "health-\(player.run)", workoutUUID: player.run, sourceRevision: 1,
             activity: .running, startedAt: now.addingTimeInterval(-3_600), endedAt: now.addingTimeInterval(-1_800),
@@ -543,11 +637,11 @@ struct TwoPlayersTests {
             ("an Energy reading", .put, "/energy/snapshots/\(player.run)", write, try APIJSONCoding.encode(energy)),
             ("a lamp", .post, "/bag/lamps/spend", write, try APIJSONCoding.encode(lamp))
         ] {
-            let (mine, theirs) = (try server.rows(of: player.id), try server.rows(of: other.id))
+            let (mine, theirs) = (try server.rows(of: player.id), try server.rows(of: other))
             let answer = try await server.ask(method, uri, key: key, body: body)
             #expect(answer.status == .ok, "\(what) from \(player.name): \(String(decoding: answer.body, as: UTF8.self))")
-            let after = try server.rows(of: other.id)
-            #expect(theirs.keys.filter { theirs[$0] != after[$0] } == [], "\(what) from \(player.name) reached the other's rows")
+            let after = try server.rows(of: other)
+            #expect(theirs.keys.filter { theirs[$0] != after[$0] && !passing.contains($0) } == [], "\(what) from \(player.name) reached the other's rows")
             #expect(try server.rows(of: player.id) != mine, "\(what) from \(player.name) was not kept")
         }
     }
