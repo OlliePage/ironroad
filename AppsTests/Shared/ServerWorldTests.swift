@@ -43,6 +43,26 @@ struct ServerWorldTests {
         #expect(ConnectionPageLayout.statusLine(connectedURLString: "https://own.example")
             == "Connected to your server.")
     }
+
+    @Test("A friend never meets Developer settings, and whoever builds Ironroad keeps them")
+    func developerSettings() {
+        #expect(!DeveloperSettingsDoor().isOpen)
+        #expect(DeveloperSettingsDoor(isDeveloperBuild: true).isOpen)
+        #expect(DeveloperSettingsDoor(isConnectedAnotherWay: true).isOpen)
+        #expect(DeveloperSettingsDoor(knowsTestWorld: true).isOpen)
+        // The taps on the build number have the last word, either way.
+        #expect(DeveloperSettingsDoor(choice: true).isOpen)
+        #expect(!DeveloperSettingsDoor(choice: false, isDeveloperBuild: true, isConnectedAnotherWay: true, knowsTestWorld: true).isOpen)
+    }
+
+    @Test("There is a link to the privacy policy only once it has an address", arguments: [
+        (nil, nil), ("", nil), ("http://example.org/privacy", nil), ("https://example.org/privacy", "https://example.org/privacy"),
+    ] as [(String?, String?)])
+    func privacyPolicy(written: String?, link: String?) {
+        let info = written.map { ["IronroadPrivacyPolicy": $0] } ?? [:]
+        #expect(AppBuildInfo(info: info).privacyPolicy?.absoluteString == link)
+    }
+
     @Test("The two worlds are distinct and only the real one ships an address")
     func theCatalogue() {
         #expect(ServerWorld.all.count == 2)

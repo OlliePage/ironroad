@@ -21,7 +21,7 @@ struct PadSettingsConnection: View {
             PadSignedIn(hasEnded: form.endedWorld != nil, signIn: form.signIn).padSettingsCard(padding: 20)
         }
         if let world = form.selectedBundledWorld { worldCard(world) }
-        developerCard
+        if form.offersDeveloperSettings { developerCard }
         if form.showsDeveloperSettings {
             setupCodeCard
             if let pending = form.pendingReplacement { replacementCard(pending) }

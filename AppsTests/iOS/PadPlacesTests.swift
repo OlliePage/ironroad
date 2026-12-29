@@ -217,6 +217,32 @@ struct PadPlacesTests {
         #expect(shown.signIn.problem == nil && !shown.showsDeveloperSettings)
     }
 
+    @Test("Five taps on the build number put Developer settings away on this device, and five more bring them back")
+    func developerSettingsPutAway() throws {
+        let suite = "PadPlacesTests.developer." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = Self.settings(), form = SettingsForm(settings: settings, defaults: defaults)
+        func tap(_ times: Int) { for _ in 0..<times { form.tapBuildNumber() } }
+        form.showsDeveloperSettings = true
+        tap(4)
+        #expect(form.offersDeveloperSettings && form.developerNote == nil)
+        tap(1)
+        #expect(!form.offersDeveloperSettings && form.developerNote == SettingsCopy.developerHidden)
+        // Remembered here, and somebody the welcome sends with a setup code still finds where it goes.
+        let next = SettingsForm(settings: settings, defaults: defaults)
+        #expect(!next.offersDeveloperSettings)
+        next.openSetupCode(for: .production, saying: nil)
+        #expect(next.offersDeveloperSettings)
+        // Four taps and a fifth another day are not five taps.
+        tap(4)
+        form.putAway()
+        tap(1)
+        #expect(!form.offersDeveloperSettings && form.developerNote == nil)
+        tap(4)
+        #expect(form.offersDeveloperSettings && form.developerNote == SettingsCopy.developerShown)
+    }
+
     @Test("The weight box empties for its own reading, and keeps what was typed since for another's")
     func weightConfirmed() {
         let entry = WeightEntry()

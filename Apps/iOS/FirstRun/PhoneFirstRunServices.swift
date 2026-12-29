@@ -74,7 +74,7 @@ extension FirstRunServices {
                 }
                 return result
             },
-            privacyPolicy: nil,
+            privacyPolicy: AppBuildInfo.current.privacyPolicy,
             saveWeight: { await saveWeight($0, in: bodyMass) },
             connectHevy: { _ in .refused },
             copiedKey: { nil },

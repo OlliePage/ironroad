@@ -80,7 +80,7 @@ private struct PadSettingsPanes: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: -overlap) {
-            PadSettingsList(screen: screen, list: list, layout: layout, shown: shown,
+            PadSettingsList(screen: screen, form: form, list: list, layout: layout, shown: shown,
                             choose: { form.chosen = $0 }, chosenFoot: $chosenFoot)
                 .frame(width: layout.listWidth + layout.gap + overlap)
                 .zIndex(1)
@@ -110,6 +110,7 @@ struct PadSettingsList: View {
     nonisolated static let space = "pad.settings"
 
     let screen: SettingsScreen
+    let form: SettingsForm
     let list: SettingsList
     let layout: SettingsPadLayout
     let shown: SettingsPage
@@ -142,10 +143,14 @@ struct PadSettingsList: View {
                         IronroadStyle.numberText("IRONROAD", size: 17)
                         IronroadStyle.numberText(AppBuildInfo.current.versionLabel, size: PadPanes.Size.small)
                         IronroadStyle.numberText("Build \(AppBuildInfo.current.sourceLabel)", size: PadPanes.Size.caption)
+                        if let note = form.developerNote { PadSettingsWords(note, size: PadPanes.Size.small, colour: IronroadStyle.muted) }
                     }
                     .foregroundStyle(IronroadStyle.muted)
                     .padding(.horizontal, 4)
+                    .contentShape(Rectangle())
+                    .onTapGesture { form.tapBuildNumber() }
                     .accessibilityIdentifier("phone.settings.app-version")
+                    PrivacyPolicyLink(size: PadPanes.Size.small)
                     #if DEBUG
                     VStack(spacing: 0) { rowView(.page(.avatarLab)) }
                         .padSettingsStone().padding(.top, 14)

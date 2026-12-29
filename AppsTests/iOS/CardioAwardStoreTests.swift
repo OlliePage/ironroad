@@ -1164,7 +1164,7 @@ final class CardioSettingsPresentationTests: XCTestCase {
         await harness.store.start()
         await harness.store.setEnabled(true)
         XCTAssertEqual(harness.store.state.detail,
-            "Heart-rate readings stay on this iPhone. Your server gets the type, times, distance, climb and power, plus one XP figure if heart rate is used.")
+            "Heart-rate readings stay on this iPhone. Ironroad's server gets the type, times, distance, climb and power, plus one XP figure if heart rate is used.")
         for width: CGFloat in [375, 320] {
             let host = try WorkoutViewHost(PhoneSettingsPage(title: "Every workout counts", identifier: "cardio-test") {
                 SettingsCardioSection(store: harness.store)

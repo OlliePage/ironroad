@@ -144,6 +144,8 @@ public enum SettingsCopy {
     public static let productionWorld = "Ironroad"
     public static let testWorld = "Test world"
     public static let developerSettings = "Developer settings"
+    public static let developerShown = "Developer settings are now in Connection."
+    public static let developerHidden = "Developer settings are hidden."
     public static let accessIncluded = "Access is included in this build."
     public static let saveConnection = "Save connection"
     public static let developerHint = "Choose a world, then save to connect. Keys are stored securely on this device."

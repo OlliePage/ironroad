@@ -272,7 +272,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         XCTAssertEqual(Set(Mirror(reflecting: award).children.compactMap(\.label)),
                        ["awardID", "source", "skill", "xp", "occurredAt", "formulaVersion", "startedAt", "localDay", "creditedMinutes"])
         for text in [HealthAwardCopy.credited(.mindfulSession), HealthAwardCopy.credited(.mobilitySession), HealthAwardCopy.mindfulRecord] {
-            XCTAssertTrue(["Your server gets", "ID", "start and finish times", "minutes", "XP"].allSatisfy(text.contains), text)
+            XCTAssertTrue(["Ironroad's server gets", "ID", "start and finish times", "minutes", "XP"].allSatisfy(text.contains), text)
         }
 
         let session = WorkoutSummaryPayload(id: id, title: "Mindful minutes", startedAt: nil, endedAt: ended, exerciseCount: 0,
