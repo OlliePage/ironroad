@@ -113,6 +113,19 @@
       ]
     },
     {
+      "what": "The things beside the 3D road",
+      "paths": [
+        "Apps/iOS/Resources/WorldMeshes/*.usdz"
+      ],
+      "right": "ours",
+      "from": "modelled and painted by script, 29 December 2026 (AD-062)",
+      "evidence": [
+        "tools/world/ironroad_props/props.py",
+        "tools/world/ironroad_props/paint.py",
+        "tools/world/README.md"
+      ]
+    },
+    {
       "what": "Five visitors, and the ring, the sash and the scarf",
       "paths": [
         "Apps/iOS/RoadwardenAssets.xcassets/Visitor*",
