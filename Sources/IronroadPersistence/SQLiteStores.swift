@@ -313,6 +313,15 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         }
     }
 
+    public func wornBarbellBoosts() async throws -> [EquipmentXPBoost] {
+        try await database.writer.read { db in
+            let worn = try bagReadWorn(db, for: user)
+            guard worn[.weapon].map(Barbells.itemIDs.contains) == true else { return [] }
+            let levels = try readTotals(in: db, for: user).map { ($0.skill, $0.peakLevel) }
+            return Barbells.boosts(worn: worn, levelsBySkill: Dictionary(uniqueKeysWithValues: levels))
+        }
+    }
+
     public func commit(
         workoutID: String,
         xpBySkill: [Skill: Double],

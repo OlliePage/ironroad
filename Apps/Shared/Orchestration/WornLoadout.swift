@@ -45,7 +45,14 @@ struct WornLoadout: Equatable {
         EquipmentBoostSummary.rows(equippedItems: bySlot.values.compactMap { occupant in
             guard case .barbell(let owned) = occupant else { return nil }
             return owned.item
-        }, liftingXPMultiplier: liftingXPMultiplier, skillGear: skillGear)
+        }, liftingXPMultiplier: liftingXPMultiplier, skillGear: skillGear, barbell: countedBarbell)
+    }
+
+    /// The bag's own barbell in the hand. A server that counts outfits counts
+    /// it too, and lets nobody hold one their best level does not allow.
+    private var countedBarbell: ItemID? {
+        guard liftingXPMultiplier != nil, case .bagItem(let itemID)? = bySlot[.weapon] else { return nil }
+        return itemID
     }
 
     /// The XP boosts follow what is drawn in the hand, so a Barbell record hidden as stale earns none.

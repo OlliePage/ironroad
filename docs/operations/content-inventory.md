@@ -5,7 +5,7 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 
 | | How many | Words | Numbers | Where it comes from | Picture |
 |---|---|---|---|---|---|
-| Items | 99 | 96 of 99 | all | all | 66 of 99 |
+| Items | 136 | 133 of 136 | all | 133 of 136 | 71 of 136 |
 | Creatures | 18 | all | all | all | 0 of 18 |
 | Places | 20 | all | all | all | 0 of 20 |
 | Exercises | 438 | all | all | all | 337 of 438 |
@@ -37,10 +37,11 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 - **19 without a picture.** A plain box is drawn for each. The foods, the draughts and the Tattered Cape come only from fights and the world, which are closed; the rest can be worn today. Barbell Vest, Bread, Chalk Cape, Hawkeye Tonic, Ironbelly Sash, Llama Wool Scarf, Lotus Ring, Marathon Leggings, Mountain Hood, Pie, Quarryman's Ring, Sea Glass Necklace, Stew, Stoker's Gauntlets, Stoneskin Draught, Strength Draught, Tattered Cape, Twin Bell Gloves, Willow Wreath.
 - **3 without words.** What a fragment is for is Ollie's question 44, so its line waits for the answer. Ash Icon Fragment, Iron Frame Fragment, Moor Palette Fragment.
 
-### The equipment ladder (`it-equipment-ladder`)
+### The ladder's pictures and last finds (`it-ladder-pictures`)
 
-- **14 without a picture.** They come only from fights, which are closed. Abbot's Blade, Ash King's Brand, Ash Spear, Chain Coif, Chain Hauberk, Chain Leggings, Ember Brand, Hart Spear, Iron Maul, Moor Cudgel, Pitch Torch, Quarry Blade, Reeve's Hammer, Rusted Dirk.
+- **46 without a picture.** A plain box is drawn for each. All but the Star-Iron and Lodestone Barbells and the Gilded Laurel come from fights, the world and the shop, which are closed. Abbot's Blade, Ash King's Brand, Ash Spear, Basalt Tower Shield, Belted Plaid, Bent Collar Clip, Bog-Iron Lump, Bowl of Porridge, Bumper-Plate Buckler, Chain Coif, Chain Hauberk, Chain Leggings, Chalked Hatchet, Cracked Iron Plate, Drowned Hymnal, Ember Brand, Empty Shaker Flask, Fell Haggis, Frayed Skipping Rope, Gilded Laurel, Hart Spear, Heather Kilt, Hex-Bar Halberd, Hobnailed Boots, Iron Maul, Iron Plate Targe, Kipper, Larch Caber, Linen Vest, Linen Wrist-Wraps, Lodestone Barbell, Moor Cudgel, Mug of Raw Eggs, Odd Glove, Oxblood Draught, Pitch Torch, Quarry Blade, Reeve's Hammer, Roast Hen and Barley, Rusted Dirk, Sandbag Cosh, Skipping-Rope Lash, Star-Iron Barbell, Sweat-Stained Towel, Wheelwright's Axle, Wolf-Chewed Boot.
 - **54 without a rarity.** No approved record gives one, and the app shows none rather than guess (decision 45). Abbot's Blade, Ash King's Brand, Ash Spear, Barbell Vest, Bonus XP Potion, Bread, Chain Coif, Chain Hauberk, Chain Leggings, Chalk Cape, Ember Brand, Greater Lamp, Hart Spear, Hawkeye Tonic, Iron Maul, Ironbelly Sash, Ironbound Barbell, Leather Hood, Leather Jerkin, Leather Leggings, Llama Wool Scarf, Lotus Ring, Marathon Leggings, Moor Cudgel, Mountain Hood, Pie, Pitch Torch, Plate Cuirass, Plate Gauntlets, Plate Greaves, Plate Helm, Plate Sabatons, Preservation Potion, Quarry Blade, Quarryman's Ring, Radiant Lamp, Reeve's Hammer, Road Amulet, Roadwarden's Boots, Rusted Dirk, Sea Glass Necklace, Standard Lamp, Stew, Stoker's Gauntlets, Stoneskin Draught, Strength Draught, Tattered Cape, Thick Creatine Shake, Thick Whey Shake, Twin Bell Gloves, Wayfarer's Boots, Wayfarer's Shield, Willow Wreath, Woodcutter's Axe.
+- **3 without a source.** No workout leaves a piece before it has a picture. Gilded Laurel, Lodestone Barbell, Star-Iron Barbell.
 
 ### The visitor cutscene and notice board (`it-random-events-ui`)
 
@@ -52,11 +53,13 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 
 ## How a player comes by an item
 
-- A workout: 61
-- Fights, still closed: 21
+- A workout: 62
+- Fights, still closed: 51
 - A diary: 7
 - A visitor: 6
 - Mixing: 3
+- No way yet: 3
+- Level 99 in its skill: 3
 - Kept by those who have one; no longer found: 1
 
 ## Whose it is
@@ -65,7 +68,7 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 |---|---|---|---|
 | Exercise pictures | 301 | Made for us with an image tool | OpenAI's image tool, from prompts we wrote and kept beside each drawing; approved in batches |
 | Pictures of a runner, a gym bike, a rowing boat and a cyclist | 4 | Ours | put together in code from the exercise pictures, 28 December 2026 |
-| Pictures of items | 159 | Made for us with an image tool | an image tool, from prompts we wrote and kept; approved piece by piece from September to October 2026 |
+| Pictures of items | 174 | Made for us with an image tool | an image tool, from prompts we wrote and kept; approved piece by piece from September to October 2026 |
 | Six recoloured leather and plate pieces | 18 | Ours | recoloured by script from the approved item pictures (AD-048) |
 | The Ironbound Barbell | 3 | Given to us by Ollie | cut from the icon Ollie gave us on 2 September 2026 |
 | Fourteen skill icons | 14 | Given to us by Ollie | cut from Ollie's own screenshots of 1 September 2026 |

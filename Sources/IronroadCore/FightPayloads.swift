@@ -378,6 +378,9 @@ public struct SpeciesCardPayload: Codable, Sendable, Equatable {
     /// The armour it may leave besides (`FightGearOdds`), beside `dropTable`.
     /// Nil from an older server and where armour does not count for XP.
     public let gear: [GearChancePayload]?
+    /// Everything else a win may leave (`WildFinds`), known when `gear` is.
+    /// Nil from an older server.
+    public let finds: [WildFind]?
     /// The registry's offensive scaling stat under the old `maxHit` key. It is
     /// not a damage figure and nothing reads it: the server writes it, and
     /// each move's `power`, only because phone builds from before 2026-09-23
@@ -387,7 +390,7 @@ public struct SpeciesCardPayload: Codable, Sendable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case name, kind, tier, lean, weakness, resistances, accuracy, defence, hitPoints
-        case escapeThreshold, ceiling, moves, dropsSeen, dropTable, gear
+        case escapeThreshold, ceiling, moves, dropsSeen, dropTable, gear, finds
         case retiredMaxHit = "maxHit"
     }
 
@@ -395,13 +398,13 @@ public struct SpeciesCardPayload: Codable, Sendable, Equatable {
         name: String, kind: String, tier: Int, lean: Lean, weakness: DamageType,
         resistances: [DamageType], accuracy: Int, defence: Int, hitPoints: Int,
         escapeThreshold: Int, ceiling: MaxHitCeiling?, moves: [BestiaryMovePayload],
-        dropsSeen: [ItemID], dropTable: DropTable?, gear: [GearChancePayload]? = nil
+        dropsSeen: [ItemID], dropTable: DropTable?, gear: [GearChancePayload]? = nil, finds: [WildFind]? = nil
     ) {
         self.init(
             name: name, kind: kind, tier: tier, lean: lean, weakness: weakness,
             resistances: resistances, accuracy: accuracy, defence: defence, hitPoints: hitPoints,
             escapeThreshold: escapeThreshold, ceiling: ceiling, moves: moves,
-            dropsSeen: dropsSeen, dropTable: dropTable, gear: gear, retiredMaxHit: nil
+            dropsSeen: dropsSeen, dropTable: dropTable, gear: gear, finds: finds, retiredMaxHit: nil
         )
     }
 
@@ -409,7 +412,7 @@ public struct SpeciesCardPayload: Codable, Sendable, Equatable {
         name: String, kind: String, tier: Int, lean: Lean, weakness: DamageType,
         resistances: [DamageType], accuracy: Int, defence: Int, hitPoints: Int,
         escapeThreshold: Int, ceiling: MaxHitCeiling?, moves: [BestiaryMovePayload],
-        dropsSeen: [ItemID], dropTable: DropTable?, gear: [GearChancePayload]?, retiredMaxHit: Int?
+        dropsSeen: [ItemID], dropTable: DropTable?, gear: [GearChancePayload]?, finds: [WildFind]?, retiredMaxHit: Int?
     ) {
         self.name = name
         self.kind = kind
@@ -426,6 +429,7 @@ public struct SpeciesCardPayload: Codable, Sendable, Equatable {
         self.dropsSeen = dropsSeen
         self.dropTable = dropTable
         self.gear = gear
+        self.finds = finds
         self.retiredMaxHit = retiredMaxHit
     }
 }
@@ -582,6 +586,7 @@ public enum Compendium {
                 },
                 dropsSeen: state == .encountered ? [] : counts.dropsSeen,
                 dropTable: dropTable, gear: gear,
+                finds: isKnown && outfits != nil ? WildFinds.finds(from: species) : nil,
                 retiredMaxHit: species.maxHit
             )
             payloads.append(SpeciesRecordPayload(

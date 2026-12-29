@@ -50,9 +50,12 @@ extension SQLiteJourneyStore {
         // Something the catalogue no longer knows cannot be swung.
         let weapon = DamageSkills.forAttacks(weapon: held) == nil ? nil : held
         let former = FormerSelf(
-            character: CombatStatistics.project(
-                levelsBySkill: levels.then, weapon: weapon,
-                bodyMassKilograms: try bodyMassResolver(db, day, user), rules: rules
+            character: WornFightBonuses.applied(
+                to: CombatStatistics.project(
+                    levelsBySkill: levels.then, weapon: weapon,
+                    bodyMassKilograms: try bodyMassResolver(db, day, user), rules: rules
+                ),
+                worn: pieces.map(\.itemID), levelsBySkill: levels.then, rules: rules
             ),
             weapon: weapon,
             armourDefence: pieces.filter { $0.slot != WornSlot.weapon.rawValue }

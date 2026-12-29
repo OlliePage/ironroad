@@ -5,10 +5,5 @@
 # content/ironroad-content.sqlite, so the line goes the moment its id is an
 # ItemCatalog item, or the test fails. The list may only shrink.
 
-blued_steel_barbell it-catalogue-drops-and-art
-cape_of_the_iron_bar it-catalogue-drops-and-art
-cape_of_the_long_road it-catalogue-drops-and-art
-cape_of_the_still_hour it-catalogue-drops-and-art
 chalk_block it-catalogue-drops-and-art
 red_mist_draught it-catalogue-drops-and-art
-tidewrack_greatsword it-catalogue-drops-and-art
