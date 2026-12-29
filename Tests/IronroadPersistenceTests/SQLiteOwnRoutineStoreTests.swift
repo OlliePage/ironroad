@@ -133,7 +133,8 @@ struct SQLiteOwnRoutineStoreTests {
         #expect(left.offered(besideNone: false).map(\.title) == ["Pull", "Legs"])
         // An old page of the ready-made one deletes what it became.
         #expect(try await world.store.delete(id: "starter-push", andHevys: true, at: Self.at, for: .owner))
-        #expect(try await world.titles() == [] && world.store.starters(for: .owner) == left)
+        #expect(try await world.titles() == [])
+        #expect(try await world.store.starters(for: .owner) == left)
         guard case .saved = try await world.store.restore(id: own.id, for: .owner) else { Issue.record("not restored"); return }
         #expect(try await world.titles() == ["Push"])
     }
