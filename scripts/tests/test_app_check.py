@@ -303,6 +303,12 @@ class RunTests(unittest.TestCase):
         self.assertEqual(asked, [(None, app_check.SCREENS), ('/runs/one', app_check.SCREENS)])
         self.assertEqual(ran, [[], [], [], ['IronroadWatchTests/One'], [], [], [], []])
 
+    def test_a_second_try_has_the_first_launch_again_whatever_it_leaves_out(self):
+        self.made_new.return_value = {'TEST_RUNNER_NEW_PHONE': '1'}
+        os.environ[app_check.app_check_follows.SETTING] = '/runs/one'
+        with patch.object(app_check.app_check_follows, 'plan', return_value={'leftOut': {'iPhone': [app_check.FIRST_LAUNCH]}}):
+            self.assertEqual(self.run_check([0, 0, 0]), (0, 3))
+
     def test_the_folder_for_the_apps_comes_from_the_environment(self):
         used = []
         def commands(*_, build=None, **__):
