@@ -14,15 +14,16 @@ kill_timeout = 300
   # This server's own address, exactly as `Apps/Shared/ServerWorld.swift` has it.
   # Every sign-in is tied to it.
   IRONROAD_PUBLIC_URL = "https://ironroad.fly.dev"
-  # Sign in with Apple, for the owner alone (Ollie, 28 December 2026: "I just want
-  # to be able to sign in with Apple, and it just works"). Anybody else who tries
-  # waits, and gets in nowhere. "off" is the way back: setup codes go on working.
-  IRONROAD_SIGN_IN = "owner"
+  # Whoever signs in with Apple has an account, made on the spot (Ollie, 29 December
+  # 2026: "it creates the account, and that's it"). TestFlight's invitations say who
+  # can install the app. "friends" is the way back: whoever has an account plays on,
+  # and nobody new gets one by themselves. "closed" also stops every new sign-in.
+  IRONROAD_SIGN_IN = "open"
   # The three keys that every device used before signing in, and that setup codes
-  # carry. "false" retires them, on a day that Ollie picks: any device of theirs
-  # still connected by key is shut out from then on. The production runbook's
-  # section 10 says what to check first. "true" brings them back.
-  IRONROAD_SHARED_KEYS = "true"
+  # carry, retired once Ollie's own devices were signed in with Apple. "true" brings
+  # them back, as long as the three secrets are still there, but not beside "open" or
+  # "friends" above.
+  IRONROAD_SHARED_KEYS = "false"
   # A Watch can have a key of its own, which opens boxes, wears gear, sends
   # finished outings and a short list of other changes with the iPhone away
   # (docs/superpowers/specs/2026-12-26-watch-key-design.md). "false" is the way
