@@ -27,7 +27,8 @@ final class VistaMaterialsTests: XCTestCase {
         let stone = try XCTUnwrap(materials.model(from: PhysicallyBasedMaterial(), sways: true) as? CustomMaterial)
         XCTAssertNil(stone.emissiveColor.texture)
         XCTAssertEqual(stone.custom.value.y, 0)
-        XCTAssertNil(stone.opacityThreshold)
+        // Nothing of it is cut out. RealityKit may give no threshold back as nought, which cuts nothing either.
+        XCTAssertEqual(stone.opacityThreshold ?? 0, 0)
 
         // A painted card is cut out, and seen from both sides.
         var leaf = PhysicallyBasedMaterial()
