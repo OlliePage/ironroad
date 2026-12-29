@@ -96,11 +96,13 @@ struct ChooserScreen<Exercises: View>: View {
     /// The row in the player's hand, over everything else.
     @ViewBuilder private var held: some View {
         if let carried {
+            // It leans after the finger, and never past the list's own edges, which cut it.
+            let room = area.width * 0.07, lean = min(room, max(0, room + (carried.finger.x - area.midX) * 0.2))
             ChooserRow(row: carried.row, isTight: look.isTight, tick: {}, open: {})
-                .frame(width: area.width * 0.93)
+                .frame(width: area.width - room)
                 .shadow(color: .black.opacity(0.8), radius: 12, y: 8)
                 .alignmentGuide(.top) { $0.height * 0.12 }
-                .offset(x: area.minX + area.width * 0.07 + (carried.finger.x - area.midX) * 0.2, y: carried.finger.y)
+                .offset(x: area.minX + lean, y: carried.finger.y)
                 .allowsHitTesting(false)
                 .transition(.opacity)
         }
