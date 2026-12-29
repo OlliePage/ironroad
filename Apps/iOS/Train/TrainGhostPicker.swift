@@ -84,9 +84,9 @@ struct TrainGhostPicker: View {
         // Until one is picked it is a list, and not somebody to race.
         case .history where offer.item == nil: Image("NavLog").resizable().interpolation(.none).scaledToFit().frame(width: 44, height: 44)
         default:
-            // A boat is longer than its place, at two of the screen's pixels to one of its own.
+            // A boat is longer than its place and a cyclist taller, so they are at two of the screen's pixels to one of their own.
             let figure = JourneyKit.kit(for: runs.activity).figure
-            GhostFigure(figure: figure, scale: figure == .boat ? 2.0 / 3 : 1).opacity(isChosen ? 1 : 0.5)
+            GhostFigure(figure: figure, scale: figure == .runner ? 1 : 2.0 / 3).opacity(isChosen ? 1 : 0.5)
         }
     }
 

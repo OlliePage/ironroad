@@ -57,7 +57,7 @@ struct SettingsPrayerSection: View {
                     }
                 }
                 DisclosureGroup(SettingsCopy.howPrayerCounts) {
-                    Text(SettingsCopy.prayerRule)
+                    IronroadStyle.wordsText(SettingsCopy.prayerRule, size: IronroadStyle.TypeStyle.body.size)
                         .padding(.top, 4)
                 }
                 .tint(IronroadStyle.header)

@@ -55,7 +55,7 @@ struct PadSettingsWords: View {
     }
 
     var body: some View {
-        IronroadStyle.numberText(words, size: size)
+        IronroadStyle.wordsText(words, size: size)
             .foregroundStyle(colour)
             .lineSpacing(leading)
             .fixedSize(horizontal: false, vertical: true)

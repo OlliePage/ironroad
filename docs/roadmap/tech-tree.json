@@ -13869,6 +13869,22 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "qa-train-last-faults",
+      "area": "quality",
+      "title": "Three faults the photographs found",
+      "status": "branch",
+      "size": "S",
+      "summary": "A level's mountain keeps clear of the medal on a run's finish, the cyclist fits inside its box, and Settings has whole commas.",
+      "depends": [
+        "qa-train-compare"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/InkedMapLayoutTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/qa-train-last-faults"
+    },
+    {
       "id": "qa-train-lift-agreed",
       "area": "quality",
       "title": "Ollie agrees five Train screens as built",

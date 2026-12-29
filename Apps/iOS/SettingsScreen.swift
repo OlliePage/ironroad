@@ -147,7 +147,7 @@ struct SettingsScreen: View {
                         Text("IRONROAD").font(IronroadStyle.gameFont(size: 17))
                         Text(AppBuildInfo.current.versionLabel).font(IronroadStyle.font(.body, size: 16))
                         Text("Build \(AppBuildInfo.current.sourceLabel)").font(IronroadStyle.font(.body, size: 14))
-                        Text(SettingsCopy.fontCredit).font(IronroadStyle.font(.body, size: 14))
+                        IronroadStyle.wordsText(SettingsCopy.fontCredit, size: 14)
                     }
                     .foregroundStyle(IronroadStyle.muted)
                     .padding(.horizontal, 4)
@@ -433,7 +433,7 @@ struct SettingsScreen: View {
                     }
                 } footer: {
                     if form.showsDeveloperSettings {
-                        Text(SettingsCopy.developerHint)
+                        IronroadStyle.wordsText(SettingsCopy.developerHint, size: 17)
                     }
                 }
                 .listRowBackground(IronroadStyle.inset)
@@ -558,7 +558,7 @@ struct SettingsScreen: View {
                 ForEach(ReleaseLog.current.releases) { release in
                     Section {
                         ForEach(release.notes, id: \.self) { note in
-                            Text(note).foregroundStyle(IronroadStyle.cream)
+                            IronroadStyle.wordsText(note, size: 17).foregroundStyle(IronroadStyle.cream)
                         }
                     } header: {
                         IronroadStyle.numberText(whatsNewSectionHeader(for: release), size: 17)
@@ -778,9 +778,9 @@ struct SettingsPreferenceLabel: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Group {
                     if let detailIdentifier {
-                        IronroadStyle.numberText(detail, size: 15).accessibilityIdentifier(detailIdentifier)
+                        IronroadStyle.wordsText(detail, size: 15).accessibilityIdentifier(detailIdentifier)
                     } else {
-                        IronroadStyle.numberText(detail, size: 15)
+                        IronroadStyle.wordsText(detail, size: 15)
                     }
                 }
                 .foregroundStyle(IronroadStyle.muted)
@@ -816,7 +816,7 @@ private struct SettingsEnergySection: View {
                 IronroadStyle.numberText(energyStore.sleepTitle, size: 14)
                 DisclosureGroup(SettingsCopy.aboutSleep) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(energyStore.sleepDetail)
+                        IronroadStyle.wordsText(energyStore.sleepDetail, size: IronroadStyle.TypeStyle.body.size)
                         Text(SettingsCopy.sleepRestores)
                         if let note = energyStore.healthSourceNote { Text(note) }
                     }
@@ -885,7 +885,7 @@ struct SettingsCardioSection: View {
         Section {
             if store.enabled {
                 LabeledContent(SettingsCopy.maximumHeartRate) {
-                    Text(Self.maximumDescription(store))
+                    IronroadStyle.wordsText(Self.maximumDescription(store), size: 17)
                         .foregroundStyle(IronroadStyle.cream)
                         .multilineTextAlignment(.trailing)
                 }
@@ -912,7 +912,7 @@ struct SettingsCardioSection: View {
                     .accessibilityIdentifier("phone.settings.cardio.maximum-reset")
                 }
                 LabeledContent(SettingsCopy.restingHeartRate) {
-                    Text(Self.restingDescription(store))
+                    IronroadStyle.wordsText(Self.restingDescription(store), size: 17)
                         .foregroundStyle(IronroadStyle.cream)
                         .multilineTextAlignment(.trailing)
                 }
@@ -966,10 +966,10 @@ struct SettingsCardioSection: View {
             Text(WorkoutLogCopy.appleHealth).font(IronroadStyle.gameFont(size: 17))
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
-                Text(store.state.detail).lineLimit(3...)
-                Text(SettingsCopy.howWorkoutsEarn)
-                Text(SettingsCopy.howEffortIsMeasured)
-                if let note = store.healthSourceNote { Text(note) }
+                IronroadStyle.wordsText(store.state.detail, size: 17).lineLimit(3...)
+                IronroadStyle.wordsText(SettingsCopy.howWorkoutsEarn, size: 17)
+                IronroadStyle.wordsText(SettingsCopy.howEffortIsMeasured, size: 17)
+                if let note = store.healthSourceNote { IronroadStyle.wordsText(note, size: 17) }
                 if let error = store.errorMessage {
                     Text(error)
                         .foregroundStyle(.red)

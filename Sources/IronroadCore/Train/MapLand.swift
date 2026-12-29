@@ -144,6 +144,8 @@ struct MapLand {
     let tip: PagePoint?
     /// The painted lake: its middle and how far it reaches.
     let paintedLake: (middle: PagePoint, wide: Double, tall: Double)?
+    /// Where something else will be written over the map.
+    let written: PageBox?
 
     var country = MapCountry()
 
@@ -163,13 +165,14 @@ struct MapLand {
     var hidden: Set<Int> = []
 
     init(way: MapRoad, roads: [[PagePoint]]?, height: Double, seed: UInt64, tip: PagePoint?,
-         paintedLake: (middle: PagePoint, wide: Double, tall: Double)? = nil) {
+         paintedLake: (middle: PagePoint, wide: Double, tall: Double)? = nil, written: PageBox? = nil) {
         self.way = way
         self.roads = roads ?? way.lines
         self.height = height
         self.seed = seed
         self.tip = tip
         self.paintedLake = paintedLake
+        self.written = written
         var drawn = self.roads.flatMap { MapGeometry.evenly($0, gap: MapRoad.step) }
         // A run that has not moved stands on a road of one point.
         if drawn.isEmpty { drawn = way.points }
@@ -253,24 +256,27 @@ struct MapLand {
         dice.shuffle(&drawings)
         let taken = Set(country.peaks.map(\.rock.drawing)), here = way.point(atMetres: peak.atMetres)
         drawings.removeAll { taken.contains($0) }
-        for reach in [180.0, 230, 330, 430] {
-            for share in [1, 0.92, 0.84, 0.76, 0.68, 0.6] {
-                if let found = nearest(peak, tall: min(highest, peak.tall * share), to: here, reach: reach, drawings) {
-                    country.peaks.append(found)
-                    return
+        // A level told under other words is better than one left out.
+        for written in written == nil ? [nil] : [written, nil] {
+            for reach in [180.0, 230, 330, 430] {
+                for share in [1, 0.92, 0.84, 0.76, 0.68, 0.6] {
+                    if let found = nearest(peak, tall: min(highest, peak.tall * share), to: here, reach: reach, drawings, clearOf: written) {
+                        country.peaks.append(found)
+                        return
+                    }
                 }
             }
         }
     }
 
-    private func nearest(_ peak: MapPeak, tall: Double, to here: PagePoint, reach: Double, _ drawings: [Int]) -> StandingPeak? {
+    private func nearest(_ peak: MapPeak, tall: Double, to here: PagePoint, reach: Double, _ drawings: [Int], clearOf written: PageBox?) -> StandingPeak? {
         var best: (ring: Double, peak: StandingPeak)?
         for index in drawings {
             let drawing = MapDrawing.all[index], size = tall / drawing.tall
             // Enlarged much further, its pen strokes would be broader than its neighbours'.
             if size > 2.6 * drawing.drawn || size > 290 { continue }
             for ring in stride(from: 50, to: min(best?.ring ?? .infinity, reach + 150), by: 18) {
-                if let found = stand(peak, index, size: size, ring: ring, round: here, reach: reach) {
+                if let found = stand(peak, index, size: size, ring: ring, round: here, reach: reach, clearOf: written) {
                     best = (ring, found)
                     break
                 }
@@ -279,16 +285,17 @@ struct MapLand {
         return best?.peak
     }
 
-    private func stand(_ peak: MapPeak, _ drawing: Int, size: Double, ring: Double, round here: PagePoint, reach: Double) -> StandingPeak? {
+    private func stand(_ peak: MapPeak, _ drawing: Int, size: Double, ring: Double, round here: PagePoint, reach: Double,
+                       clearOf written: PageBox?) -> StandingPeak? {
         for turn in stride(from: 0.0, to: 360, by: 20) {
             let angle = turn * .pi / 180
             let rock = SceneryPiece(drawing, x: here.x + ring * cos(angle), y: here.y + ring * sin(angle) + size * 0.3, width: size)
-            if let found = standing(peak, on: rock, near: here, reach: reach) { return found }
+            if let found = standing(peak, on: rock, near: here, reach: reach, clearOf: written) { return found }
         }
         return nil
     }
 
-    private func standing(_ peak: MapPeak, on rock: SceneryPiece, near here: PagePoint, reach: Double) -> StandingPeak? {
+    private func standing(_ peak: MapPeak, on rock: SceneryPiece, near here: PagePoint, reach: Double, clearOf written: PageBox?) -> StandingPeak? {
         let shape = rock.outline, box = PageBox(shape), top = rock.summit, flag = StandingPeak.flag
         let middle = min(max(top.x, box.left + 40), box.right - 40), half = peak.nameWidth / 2
         let under = rock.foot.y - top.y > StandingPeak.tooLow ? top.y + 22 : box.bottom + 4
@@ -296,6 +303,7 @@ struct MapLand {
         let whole = PageBox(left: min(box.left, name.left), top: top.y - flag, right: max(box.right, name.right), bottom: max(box.bottom, name.bottom))
         let page = PageBox(left: 6, top: 6, right: MapPage.width - 6, bottom: height - 6)
         guard page.holds(PagePoint(x: whole.left, y: whole.top)), page.holds(PagePoint(x: whole.right, y: whole.bottom)) else { return nil }
+        if let written, !whole.isApart(from: written) { return nil }
         if isOnPeak(whole, gap: 8) || isOnBridge(whole) { return nil }
         guard shape.contains(where: { $0.distance(to: here) <= reach }) else { return nil }
         if road.hasAny(in: name.grown(by: MapRoad.half + 4)) { return nil }
