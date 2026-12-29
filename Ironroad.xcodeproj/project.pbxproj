@@ -1182,6 +1182,7 @@
 		B939FB66E52FD8B51885DAEC /* DemoFixtures in Resources */ = {isa = PBXBuildFile; fileRef = F04EEE21737CC787DD222B36 /* DemoFixtures */; };
 		B93CF9F31D17B0019A86048C /* SkillIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 867255EF548316995810D2FD /* SkillIcon.swift */; };
 		B9679EF930DDB1DAE6883A51 /* PadFriendsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A41A18177191B8E9871B0C4 /* PadFriendsPage.swift */; };
+		B9C882AEADA341EB76EC6E05 /* MachineStartQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 102ABD254763F49732B27CCB /* MachineStartQuestion.swift */; };
 		B9D1BE0B870DD3E70B13081B /* JourneyPileCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0BF01B1F153A4FB87A20307 /* JourneyPileCard.swift */; };
 		B9F296C3CF22C2CBCF9ACC85 /* MonthGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C56F95414CEF2F32CCC2D10 /* MonthGrid.swift */; };
 		BA03FFEA2C107203CC6FCE6D /* JourneyPile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 180A3657F352D204156F584C /* JourneyPile.swift */; };
@@ -1794,6 +1795,7 @@
 		0F7BCD2F233CBA64879C8CAD /* InkedMapPainterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InkedMapPainterTests.swift; sourceTree = "<group>"; };
 		0FD59478D4A7E4539D8E6C57 /* WatchActivityQuestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchActivityQuestion.swift; sourceTree = "<group>"; };
 		1019FE70849767031C161BC1 /* FadingArrow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FadingArrow.swift; sourceTree = "<group>"; };
+		102ABD254763F49732B27CCB /* MachineStartQuestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MachineStartQuestion.swift; sourceTree = "<group>"; };
 		1033CB7058526801B1B24CAA /* InventoryConnectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventoryConnectionTests.swift; sourceTree = "<group>"; };
 		1048816D00990945C0BBB347 /* PhoneLampRitualScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneLampRitualScreen.swift; sourceTree = "<group>"; };
 		1081D3223E408C264845A0CF /* WorkoutLogCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutLogCopy.swift; sourceTree = "<group>"; };
@@ -3780,6 +3782,7 @@
 				AAB620B6B0B1E96675FA9D41 /* MachineQuestion.swift */,
 				904B3A01BE39E7B35BA0DC2A /* MachineRawLogFile.swift */,
 				02624A4E97622CC91EAEBD51 /* MachineSession.swift */,
+				102ABD254763F49732B27CCB /* MachineStartQuestion.swift */,
 				15A416905C1A6F2FDC99E970 /* ScriptedMachineLink.swift */,
 			);
 			path = Machines;
@@ -6178,6 +6181,7 @@
 				07DCB6A229E7E8CDA0EF03E9 /* MachineQuestion.swift in Sources */,
 				882925FAA3410F23A156E530 /* MachineRawLogFile.swift in Sources */,
 				224B64CBC827D61BEBDFB3B2 /* MachineSession.swift in Sources */,
+				B9C882AEADA341EB76EC6E05 /* MachineStartQuestion.swift in Sources */,
 				DD76936A5577DB0443886258 /* MedalArt.swift in Sources */,
 				6BB70ACEBC9CD16EDFED78FC /* MedalClimbReview.swift in Sources */,
 				E92F7BCDBD956563012A33F8 /* MedalClimbView.swift in Sources */,

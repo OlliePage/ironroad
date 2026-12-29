@@ -29,6 +29,8 @@ struct ExercisePage: View {
     /// Something is being saved, and the button waits.
     var isBusy = false
     let press: () -> Void
+    /// START's own question, with a machine near. Nil where nothing starts here.
+    var question: Question?
     /// Takes it out of the week, for one that is planned.
     var remove: (() -> Void)?
     let back: () -> Void
@@ -41,9 +43,14 @@ struct ExercisePage: View {
         case words(String)
     }
 
+    struct Question {
+        let isOpen: Bool, start: () -> Void, putAway: () -> Void
+    }
+
     @State private var showsHistory = false
     @State private var isFindingMachine = false
     @Environment(\.workoutInstant) private var still
+    @Environment(\.scenePhase) private var scenePhase
 
     private var ghosts: RunsToRace? { hasGhosts ? runs : nil }
     /// On an iPhone the six rows, the pace under one of them and the medals all stand over START
@@ -60,7 +67,7 @@ struct ExercisePage: View {
                 heading
                 TrainTargetPicker(aim: $aim, about: about, isPad: isPad, isClose: isClose)
                 if let machine, let kind = aim.kind.machine {
-                    TrainMachineLine(session: machine, kind: kind, isPad: isPad) { isFindingMachine = true }
+                    TrainMachineLine(session: machine, kind: kind, isPad: isPad, isListOpen: isFindingMachine) { isFindingMachine = true }
                         .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { isFindingMachine ? PanelAnchors(button: $0) : nil }
                 }
             }
@@ -95,12 +102,25 @@ struct ExercisePage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlayPreferenceValue(PanelAnchorKey.self) { anchors in machines(anchors?.button) }
         .overlay {
+            if let question, let machine {
+                FinishSheet(isOpen: question.isOpen, width: isPad ? 520 : nil, putAway: question.putAway) {
+                    // Beside the list it ends at its own panel's edge, with no foot of the screen under it.
+                    MachineStartQuestion(session: machine, start: question.start).padding(.bottom, isBeside ? 12 : 0)
+                }
+            }
+        }
+        .overlay {
             if let ghosts, showsHistory { TrainRunHistoryPanel(runs: ghosts, order: history ?? .newest) { showsHistory = false } }
         }
         .onAppear { if history != nil { showsHistory = true } }
         .onChange(of: machine != nil, initial: true) { if findsMachine, $1 { isFindingMachine = true } }
         .onChange(of: aim, initial: true) { if let runs { (runs.target, runs.isIndoor) = (aim.target, aim.kind.isIndoor) } }
         .task(id: runs?.activity) { await runs?.refresh() }
+        // It looks for as long as the page is in sight. Apple's own question over it does not count as out of sight.
+        .onChange(of: scenePhase == .background || machine == nil ? nil : aim.kind.machine, initial: true) { _, kind in
+            if let kind { machine?.look(for: kind) } else { machine?.stopLooking() }
+        }
+        .onDisappear { machine?.stopLooking() }
         .onChange(of: isFindingMachine) { _, isOpen in
             if isOpen, let kind = aim.kind.machine { machine?.open(for: kind) } else { machine?.close() }
         }
@@ -209,7 +229,8 @@ extension ExercisePage {
     init(desk: RunDesk, source: any RunSource, isPad: Bool, isBeside: Bool = false) {
         self.init(aim: Binding(get: { desk.aim }, set: { desk.aim = $0 }), runs: desk.runs, hasGhosts: desk.hasGhosts, machine: desk.machine,
                   refusals: source.refusals(for: desk.aim.kind), measures: source.measures, isPad: isPad, isBeside: isBeside,
-                  history: desk.history, findsMachine: desk.findsMachine, button: WorkoutLogCopy.start, press: desk.start, back: desk.close)
+                  history: desk.history, findsMachine: desk.findsMachine, button: WorkoutLogCopy.start, press: desk.press,
+                  question: .init(isOpen: desk.asksMachine, start: desk.start, putAway: desk.putQuestionAway), back: desk.close)
     }
 }
 

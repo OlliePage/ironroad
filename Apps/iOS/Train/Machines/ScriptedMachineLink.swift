@@ -22,6 +22,8 @@ final class ScriptedMachineLink: MachineLink {
         case ski
         /// A belt at 10 km/h, which says what it is, and one that says only its name.
         case treadmill, lfTreadmill
+        /// The first of them, with another beside it.
+        case twoTreadmills
         /// The first of them held at 1,240 m, for a photograph.
         case heldTreadmill
         /// Joined by its name, and it shares nothing.
@@ -35,7 +37,7 @@ final class ScriptedMachineLink: MachineLink {
 
         var kind: MachineKind {
             switch self {
-            case .treadmill, .lfTreadmill, .heldTreadmill, .lfSilent: .running
+            case .treadmill, .lfTreadmill, .twoTreadmills, .heldTreadmill, .lfSilent: .running
             case .bike, .wattsBike, .concept2Bike: .cycling
             default: .rowing
             }
@@ -52,7 +54,7 @@ final class ScriptedMachineLink: MachineLink {
         /// What it calls itself, and whether it calls out as a Concept2.
         var name: (words: String, isConcept2: Bool) {
             switch self {
-            case .treadmill, .heldTreadmill: ("Treadmill 7", false)
+            case .treadmill, .twoTreadmills, .heldTreadmill: ("Treadmill 7", false)
             case .lfTreadmill, .lfSilent: ("LF 4021", false)
             case .bike: ("Bike 12", false)
             case .wattsBike: ("Wattbike 3", false)
@@ -149,7 +151,8 @@ final class ScriptedMachineLink: MachineLink {
         if isLooking, !isAway {
             let name = (script ?? .good).name
             hear(Self.machine, name.words, isConcept2: name.isConcept2, signal: -52)
-            hear(Self.other, "PM5 430500042 Row", signal: -70)
+            let hasTwo = script == .twoTreadmills
+            hear(Self.other, hasTwo ? "Treadmill 8" : "PM5 430500042 Row", isConcept2: !hasTwo, signal: -70)
         }
         guard isJoined else { return }
         if isAway {
@@ -162,7 +165,7 @@ final class ScriptedMachineLink: MachineLink {
         case .leftover: say(metres: 2_000 + max(0, seconds - 6) * Self.speed, seconds: 480 + seconds, isMoving: true)
         case .noDistance: onPacket?(Self.common(speed: Self.speed))
         case .ski: say(metres: metres, seconds: seconds, type: 128)
-        case .treadmill, .lfTreadmill: onPacket?(Self.treadmill(speed: Script.treadmill.speed, metres: metres, seconds: seconds))
+        case .treadmill, .lfTreadmill, .twoTreadmills: onPacket?(Self.treadmill(speed: Script.treadmill.speed, metres: metres, seconds: seconds))
         case .heldTreadmill: onPacket?(Self.treadmill(speed: Script.treadmill.speed, metres: 1_240, seconds: 480))
         case .bike: onPacket?(Self.bike(speed: Script.bike.speed, metres: metres, seconds: seconds, cadence: 90, watts: 200))
         case .wattsBike: onPacket?(Self.wattsOnly(cadence: 90, watts: 200))

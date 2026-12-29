@@ -148,12 +148,25 @@ enum TrainFixture {
         case ridePickNoRides = "PhotoRidePickNoRides"
         /// The question of `MachineWho`, over a gym's bike that tells no distance.
         case machineWhoBike = "PhotoMachineWhoBike"
+        /// `MachineList` before its list is opened, with a treadmill near.
+        case machineNear = "PhotoMachineNear"
+        /// The same with none near, ten seconds on.
+        case machineFar = "PhotoMachineFar"
+        /// `PadExercises` with a treadmill run chosen and a treadmill near: START is in the list there.
+        case padMachineNear = "PhotoPadMachineNear"
+        /// The two of them with START pressed, and START with two treadmills near.
+        case startAsks = "PhotoStartAsks", startAsksWhich = "PhotoStartAsksWhich", padStartAsks = "PhotoPadStartAsks"
+
+        var hasPressedStart: Bool { [.startAsks, .startAsksWhich, .padStartAsks].contains(self) }
+        var isOnPad: Bool { [.padMachineNear, .padStartAsks].contains(self) }
 
         var board: Board {
             switch self {
             case .choiceFoot: .choice
             case .ridePickNoRides: .ridePick
             case .machineWhoBike: .rideClock
+            case .machineNear, .machineFar, .startAsks, .startAsksWhich: .machineList
+            case .padMachineNear, .padStartAsks: .padExercises
             }
         }
     }
@@ -243,6 +256,12 @@ enum TrainFixture {
 
     @MainActor
     static func arrange(_ place: TrainPlace) {
+        if photograph?.hasPressedStart == true {
+            Task {
+                while place.run.machine?.isOneNear != true { try? await Task.sleep(for: .milliseconds(100)) }
+                place.run.press()
+            }
+        }
         if let board, board.isRun {
             if board.isRowOnItsWay {
                 place.run.source = WrittenRow(board, at: instant, moment: moment ?? 0)
@@ -256,7 +275,7 @@ enum TrainFixture {
             place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest, .medalHistory: .fastest][board]
             if board.isOnMap { place.run.view = .map }
             place.run.isChoosing = board == .runDoneDiscard
-            place.run.findsMachine = board.machineScript != nil
+            place.run.findsMachine = board.machineScript != nil && photograph == nil
             if board.setsUpRun {
                 var aim = RunAim()
                 if board.machineScript != nil { aim.kind = .init(activity: .running, isIndoor: true) }
@@ -282,6 +301,7 @@ enum TrainFixture {
             place.list = .exercises
             var aim = RunAim()
             (aim.choice, aim.target) = (.time, .seconds(900))
+            if photograph?.isOnPad == true { aim.kind = .init(activity: .running, isIndoor: true) }
             place.run.show(aim, isChoosing: false, isAlone: false)
         case .stretchList: place.list = .exercises
         case .stretchReady: place.run.setUpStretches()
@@ -592,7 +612,7 @@ enum TrainFixture {
             card("shoulders", "Shoulders, Arms and a Bit of Core", source: "ironroad", sets: 12, minutes: 29,
                  skills: [.shoulders, .biceps, .core], templates: ["7B8D84E8", "422B08F1", "7E3BC8B6"]),
         ]
-        let running: Set<TrainPart> = board?.machineScript == nil ? [.lift, .run] : [.lift, .run, .machines]
+        let running: Set<TrainPart> = board?.machineScript == nil && photograph?.isOnPad != true ? [.lift, .run] : [.lift, .run, .machines]
         // With `--ironroad-train-run` as well, `--ironroad-train-stretch` can be played by hand.
         let stretches = board?.isStretch == true || arguments.contains("--ironroad-train-stretch")
         return TrainHomePayload(
