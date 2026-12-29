@@ -49,6 +49,8 @@ final class IronroadJourneyTests: XCTestCase {
         see("phone.firstRun.waiting")
         see("phone.firstRun.setup-code")
         tap("phone.firstRun.let-in")
+        see("phone.firstRun.name")
+        tap("phone.firstRun.primary")
         see("phone.firstRun.weight")
         let weight = words("phone.firstRun.kilograms")
         tap("phone.firstRun.weight.heavier")
@@ -98,6 +100,8 @@ final class IronroadJourneyTests: XCTestCase {
         see(Self.connection)
         // Each world has its own address: a practice workout must never reach the real one.
         bring("phone.settings.server-url", on: Self.connection)
+        // Just above it, and the page has come up from the code below them both.
+        bring("phone.settings.world", on: Self.connection)
         let world = app.segmentedControls["phone.settings.world"].firstMatch
         check(world.exists, "There is no choice of world")
         if !isLost { world.buttons["Dev"].tap() }
@@ -116,6 +120,20 @@ final class IronroadJourneyTests: XCTestCase {
         bring("phone.settings.sign-out", on: Self.connection)
         tap("phone.settings.sign-out")
         tap("phone.settings.sign-out.confirm")
+        gone("phone.settings.signed-in")
+        // In once more, and the account is deleted for good.
+        bring("phone.settings.sign-in", on: Self.connection)
+        tap("phone.settings.sign-in")
+        bring("phone.settings.sign-in.words", on: Self.connection)
+        bring("phone.settings.sign-in", on: Self.connection)
+        tap("phone.settings.sign-in")
+        see("phone.home.screen")
+        openConnection()
+        bring("phone.settings.delete-account", on: Self.connection)
+        tap("phone.settings.delete-account")
+        bring("phone.settings.delete-account.confirm", on: Self.connection)
+        tap("phone.settings.delete-account.confirm")
+        see("phone.settings.account-deleted")
         gone("phone.settings.signed-in")
         // A good code still connects, and opens Home.
         bring("phone.settings.developer-disclosure", on: Self.connection)

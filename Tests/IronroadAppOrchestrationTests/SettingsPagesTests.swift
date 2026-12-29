@@ -11,7 +11,7 @@ struct SettingsPagesTests {
     func order() {
         let list = SettingsList()
         #expect(list.sections.map(\.title) == ["YOUR PREFERENCES", "CONNECTION & SUPPORT"])
-        #expect(list.sections[0].rows == [.page(.bodyWeight), .page(.sleep), .page(.everyWorkoutCounts),
+        #expect(list.sections[0].rows == [.page(.bodyWeight), .page(.name), .page(.sleep), .page(.everyWorkoutCounts),
                                           .page(.mindfulness), .page(.fadingSpeed), .page(.decay), .page(.notifications),
                                           .sound])
         #expect(list.sections[1].rows == [.page(.connection), .page(.diagnostics), .page(.whatsNew), .welcome])
@@ -28,7 +28,7 @@ struct SettingsPagesTests {
     @Test("A row whose part of the app is not running is left out, and the others stay")
     func missing() {
         let list = SettingsList(missing: [.sleep, .decay])
-        #expect(list.pages == [.bodyWeight, .everyWorkoutCounts, .mindfulness, .fadingSpeed, .notifications,
+        #expect(list.pages == [.bodyWeight, .name, .everyWorkoutCounts, .mindfulness, .fadingSpeed, .notifications,
                                .connection, .diagnostics, .whatsNew])
         #expect(list.sections[0].rows.last == .sound)
         #expect(list.sections[1].rows.last == .welcome)
@@ -37,7 +37,7 @@ struct SettingsPagesTests {
     @Test("An iPad opens on the first page, or on Connection until there is one")
     func firstPage() {
         #expect(SettingsList().first(isConnected: true) == .bodyWeight)
-        #expect(SettingsList(missing: [.bodyWeight]).first(isConnected: true) == .sleep)
+        #expect(SettingsList(missing: [.bodyWeight, .name]).first(isConnected: true) == .sleep)
         #expect(SettingsList().first(isConnected: false) == .connection)
     }
 
@@ -104,7 +104,7 @@ struct SettingsCopyTests {
     @Test("No sentence a player reads here carries an em dash")
     func dashes() {
         let words = SettingsPage.allCases.filter { $0.rawValue != "avatar-proof" }.map(\.title) + [
-            SettingsCopy.bodyWeightDetail, SettingsCopy.workoutsDetail, SettingsCopy.mindfulnessDetail,
+            SettingsCopy.bodyWeightDetail, SettingsCopy.nameDetail, SettingsCopy.workoutsDetail, SettingsCopy.mindfulnessDetail,
             SettingsCopy.notificationsDetail, SettingsCopy.diagnosticsDetail, SettingsCopy.welcomeTitle,
             SettingsCopy.welcomeDetail, SettingsCopy.sleepDetail(isOn: true), SettingsCopy.sleepDetail(isOn: false),
             SettingsCopy.sleepRestores, SettingsCopy.asleepNotCredited, SettingsCopy.prayerRule, SettingsCopy.decayRule,

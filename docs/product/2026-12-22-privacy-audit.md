@@ -550,7 +550,11 @@ item here is collected.
 - **Never kept:** a name, an email or internet address, or the signed note Apple gives the phone (lines
   266-277). The app does not ask Apple for a name or email.
 - **In the logs:** the account id and whether each attempt worked (lines 271-277, `SignInRoutes.swift`).
-- **To Apple:** a request to end the link when an account is deleted.
+- **To Apple:** a request to end the link when an account is deleted. It carries a one-use code that Apple gave the
+  phone a moment before, which the server neither keeps nor logs (`AppleRemoval.swift`).
+- **Deleted by the player** in Settings, Connection, once they have signed in with Apple again
+  (`AccountDeletion.swift`). The iPhone or iPad that asked and its Watch clear themselves; another iPhone or iPad
+  keeps its own copy until the app is deleted there, and the app says so.
 
 Other planned work adds more: each friend's own Hevy key on the server (`pl-hevy-per-user`), and friends
 seeing each other's total level and skill grid (`sh-friends`).

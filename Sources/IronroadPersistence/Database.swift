@@ -71,6 +71,10 @@ public struct IronroadDatabase: Sendable {
         var configuration = Configuration()
         configuration.prepareDatabase { db in
             try db.execute(sql: "PRAGMA foreign_keys = ON")
+            // Zeros go over whatever is deleted, so that a deleted name is not
+            // left in the file. Ubuntu's SQLite does this unasked, and Apple's
+            // does not. `SQLiteAccountErasure.eraseWhileServing` relies on it.
+            try db.execute(sql: "PRAGMA secure_delete = ON")
             if enableWAL {
                 // A levels read must not block workout ingest. WAL permits one
                 // writer alongside readers while retaining SQLite durability.
@@ -2754,10 +2758,9 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v102-sign-in-devices") { db in
             try migrateSignInDevices(in: db)
         }
-        // `sh-friends`: who is friends with whom, and the codes that make it so
-        // (`SQLiteFriendStore`).
-        migrator.registerMigration("v103-friends") { db in
-            try migrateFriends(in: db)
+        // `sh-friends`: what each player goes by (`SQLiteFriendStore`).
+        migrator.registerMigration("v103-player-name") { db in
+            try migratePlayerNames(in: db)
         }
         // `wd-move-point-economy`: what has been sold and bought, in Kinetics
         // (`KineticsLedger.swift`).

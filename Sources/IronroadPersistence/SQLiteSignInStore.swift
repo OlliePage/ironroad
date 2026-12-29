@@ -227,9 +227,7 @@ public struct SQLiteSignInStore: SignInStore {
                                 at: date, in: db)
             }
             try Self.forgetOldRequests(at: date, in: db)
-            let requests = db.changesCount
-            return AccountUpkeep(signInsEnded: due.count, requestsForgotten: requests,
-                                 invitationsForgotten: try SQLiteFriendStore.forgetOldInvitations(at: date, in: db))
+            return AccountUpkeep(signInsEnded: due.count, requestsForgotten: db.changesCount)
         }
     }
 }

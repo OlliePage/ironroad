@@ -5,7 +5,7 @@ import Foundation
 /// nothing; the rest set the player up.
 public enum FirstRunStep: String, CaseIterable, Sendable {
     case gate, levelUp, loot, rest
-    case signIn, waiting, weight
+    case signIn, waiting, name, weight
     case hevy, hevyRefused, noHevyPro
     case health, alerts, firstSession
 
@@ -20,6 +20,8 @@ public struct FirstRunFacts: Sendable, Equatable {
     public var isConnected: Bool
     /// The server is taking sign-ins and this build can ask Apple.
     public var offersSignIn: Bool
+    /// The player has not chosen what everybody else sees them as.
+    public var needsName: Bool
     /// No weight is recorded yet. Lifts are scored against it, so a first
     /// session waits for one.
     public var needsWeight: Bool
@@ -34,11 +36,12 @@ public struct FirstRunFacts: Sendable, Equatable {
     /// A scored session is ready to show.
     public var hasSession: Bool
 
-    public init(isConnected: Bool = false, offersSignIn: Bool = false, needsWeight: Bool = false,
-                offersHevy: Bool = false, liftsCount: Bool = false, alertsUndecided: Bool = false,
+    public init(isConnected: Bool = false, offersSignIn: Bool = false, needsName: Bool = false,
+                needsWeight: Bool = false, offersHevy: Bool = false, liftsCount: Bool = false, alertsUndecided: Bool = false,
                 hasSession: Bool = false) {
         self.isConnected = isConnected
         self.offersSignIn = offersSignIn
+        self.needsName = needsName
         self.needsWeight = needsWeight
         self.offersHevy = offersHevy
         self.liftsCount = liftsCount
@@ -78,6 +81,7 @@ public struct FirstRunFlow: Sendable, Equatable {
         case .rest: isTourOnly ? finish() : leaveTour(facts)
         // Neither is ever passed without the player's own keys.
         case .signIn, .waiting: if facts.isConnected { leaveSignIn(facts) }
+        case .name: leaveName(facts)
         case .weight: leaveWeight(facts)
         case .hevy, .noHevyPro: step = .health
         case .hevyRefused: step = .hevy
@@ -129,6 +133,10 @@ public struct FirstRunFlow: Sendable, Equatable {
     }
 
     private mutating func leaveSignIn(_ facts: FirstRunFacts) {
+        if facts.needsName { step = .name } else { leaveName(facts) }
+    }
+
+    private mutating func leaveName(_ facts: FirstRunFacts) {
         if facts.needsWeight { step = .weight } else { leaveWeight(facts) }
     }
 
@@ -150,6 +158,9 @@ public struct FirstRunFlow: Sendable, Equatable {
 public enum FirstRunLaunchPolicy {
     public static let completedKey = "ironroad.firstRun.completedVersion"
     public static let currentVersion = 1
+    /// Kept in place of a version once somebody else has signed in on a device
+    /// that was played on before: the welcome is new to them.
+    public static let owedToNewPlayer = -1
     public static let forceArgument = "--ironroad-first-run"
     private static let developmentPrefixes = ["--ironroad-", "--roadwarden-", "--pause-curtain"]
 
@@ -168,7 +179,7 @@ public enum FirstRunLaunchPolicy {
         if completedVersion >= currentVersion { return .skip }
         // Someone already playing when this version arrives never needed a
         // welcome; recording it keeps a later disconnect from springing one.
-        if isConnected { return .markCompletedAndSkip }
+        if isConnected { return completedVersion == owedToNewPlayer && isOpen ? .present : .markCompletedAndSkip }
         // Nothing is recorded: a later launch that can read it decides.
         if isUnreadable { return .skip }
         return isOpen ? .present : .skip

@@ -18,10 +18,6 @@ struct SQLiteAccountErasureTests {
         }
     }
 
-    /// Texts that only friend's rows hold. Their id alone would not do: "friend"
-    /// is also in the names of two tables.
-    private static let ofFriend = ["latest-friend", "custom-friend", "phone-of-friend", "Plan of friend", "as friend has it", "asked by friend"]
-
     /// Which of these texts the database file or its write-ahead log holds.
     private func texts(_ texts: [String], in path: String) throws -> [String] {
         let files = try [path, path + "-wal"].filter { FileManager.default.fileExists(atPath: $0) }
@@ -82,9 +78,7 @@ struct SQLiteAccountErasureTests {
             #expect(result.erased.rowsByTable == held.mapValues(\.count))
             #expect(result.cleanUp == .done)
             #expect(try Fixture.rows(of: user, in: database).filter { !$0.value.isEmpty }.keys.sorted() == [])
-            #expect(result.erased.friendshipsOfOthers == ["friendship of \(other)": 1])
-            #expect(try Fixture.differences(others, Fixture.rows(of: other, in: database)) == ["friendship"])
-            #expect(try Fixture.rows(of: other, in: database)["friendship"] == [])
+            #expect(try Fixture.differences(others, Fixture.rows(of: other, in: database)).isEmpty)
             let after = try Fixture.contents(database)
             for table in AccountTableManifest.tables where table.holding != .account && table.name != "exercise_template" {
                 #expect(after[table.name] == contents[table.name], "\(table.name)")
@@ -246,9 +240,7 @@ struct SQLiteAccountErasureTests {
 
             let erased = try SQLiteAccountErasure(database: database).erase(Fixture.friend).erased
             #expect(erased.deliveriesOfOthers == Dictionary(uniqueKeysWithValues: tables.map { ("\($0) of owner", 1) }))
-            #expect(erased.friendshipsOfOthers == ["friendship of owner": 1])
-            var kept = before.mapValues { $0.filter { row in !phones.contains { row.contains($0) } } }
-            kept["friendship"] = []
+            let kept = before.mapValues { $0.filter { row in !phones.contains { row.contains($0) } } }
             #expect(try Fixture.differences(kept, Fixture.rows(of: .owner, in: database)).isEmpty)
         }
     }
@@ -320,8 +312,7 @@ struct SQLiteAccountErasureTests {
     @Test("Nothing the account wrote is left in the database file or its log")
     func fileBytes() async throws {
         try await onCopy { database, path in
-            // What owner called them goes with owner's side of the friendship.
-            let all = Self.ofFriend + ["Typed by nobody", "Rowan as owner", "Workout latest-owner"]
+            let all = ["friend", "Typed by nobody", "Workout latest-owner"]
             let before = try texts(all, in: path)
             #expect(before == all)
             #expect(try SQLiteAccountErasure(database: database).erase(Fixture.friend).cleanUp == .done)
@@ -348,7 +339,7 @@ struct SQLiteAccountErasureTests {
             #expect(first.erased.rows > 0)
             #expect(first.cleanUp != .done)
             #expect(try Fixture.rows(of: Fixture.friend, in: database).allSatisfy { $0.value.isEmpty })
-            let stillThere = try texts(Self.ofFriend, in: path)
+            let stillThere = try texts(["friend"], in: path)
             #expect(!stillThere.isEmpty, "The report should be true")
 
             let contents = try Fixture.contents(database)
@@ -356,7 +347,7 @@ struct SQLiteAccountErasureTests {
             #expect(second.erased.rows == 0)
             #expect(second.erased.customExercisesRemoved == 0)
             #expect(second.cleanUp == .done)
-            let left = try texts(Self.ofFriend, in: path)
+            let left = try texts(["friend"], in: path)
             #expect(left.isEmpty)
             #expect(try Fixture.differences(contents, Fixture.contents(database)).isEmpty)
         }
@@ -446,8 +437,6 @@ struct SQLiteAccountErasureTests {
             #expect(!text.contains(SQLiteAccountErasure.ownerNote))
             #expect(!text.contains("Typed by"), "Exercise names are the player's own words")
             #expect(!text.contains("of owner:"), "No phone has changed hands")
-            #expect(text.contains("friend has friends. Their side of it names this account, so that goes too, 1 in all."))
-            #expect(!text.contains("Rowan"), "Names are the players' own words")
 
             let owner = SQLiteAccountErasure.previewText(try erasure.preview(for: .owner))
             #expect(owner.contains("account-erase --user owner --apply --confirm owner --erase-owner-account\n"))

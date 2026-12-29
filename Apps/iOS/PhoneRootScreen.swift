@@ -28,6 +28,8 @@ struct PhoneRootScreen: View {
     /// The app's too: a workout outlives any one screen.
     @State private var liveWorkout: LiveWorkoutStore
     @State private var whetstones: WhetstoneBook
+    /// Everybody who plays, for Skills, Settings and the welcome.
+    @State private var friends: FriendsStore
     @StateObject private var clueScrolls: PhoneClueScrollStore
     @StateObject private var diaries: PhoneDiaryStore
     /// Stage 5, Task 3: lets a `--ironroad-demo-activity-receipts` fixture
@@ -192,6 +194,7 @@ struct PhoneRootScreen: View {
         _whetstones = State(initialValue: WhetstoneBook(settings: settings))
         _liveWorkout = State(initialValue: liveWorkout
             ?? LiveWorkoutStore(.init(client: { nil }, scope: { "" }, energy: { nil }, isReady: false)))
+        _friends = State(initialValue: .live(settings: settings))
         self.activityDetailRequest = activityDetailRequest
         self.activityAnswerRequest = activityAnswerRequest
         // An injected pause store may run independently of other live services.
@@ -887,7 +890,7 @@ struct PhoneRootScreen: View {
         .live(settings: settings,
               joining: world.map { .init(world: $0, settings: settings, signIn: .forThisLaunch(settings: settings)) },
               bodyMass: bodyMass, notifications: notifications, cardio: cardioStore,
-              prayer: prayerStore, energy: energyStore, bodyMassSync: bodyMassHealthSync)
+              prayer: prayerStore, energy: energyStore, bodyMassSync: bodyMassHealthSync, friends: friends)
     }
 
     // Keep layout and lifecycle as separate expressions so the complete shell
@@ -958,7 +961,9 @@ struct PhoneRootScreen: View {
             async let cardio: Void = cardioStore.start()
             async let prayer: Void = prayerStore.start()
             async let bodyMassHealth: Void = bodyMassHealthSync.start()
-            _ = await (energy, equipment, cardio, prayer, bodyMassHealth)
+            // Read before anybody opens it, so the list is there at once.
+            async let everybody: Void = friends.refresh()
+            _ = await (energy, equipment, cardio, prayer, bodyMassHealth, everybody)
             await randomEvents.refresh()
             await bagStore.refresh()
             await petStore.refresh()
@@ -1578,6 +1583,47 @@ struct PhoneRootScreen: View {
             .zIndex(displayed == destination ? 1 : 0)
     }
 
+    @ViewBuilder
+    private func skillsPage(in shellLayout: ShellLayout) -> some View {
+        if shellLayout.style == .pad {
+            PadSkillsPage(
+                grid: viewModel, settings: settings, decayPause: decayPause, place: place.skills,
+                opening: skillsPresentationID, xpFinalizationRevision: workoutProgressRevision,
+                isOpen: shell.openDestination == .skills && !place.skills.friends.isOpen(in: skillsPresentationID),
+                isPowerCardOpen: fitnessGuideSource == "skills",
+                showPowerCard: { fitnessGuideSource = "skills" },
+                showFriends: showFriends,
+                refreshSkills: { await workoutCoordinator.refresh() }
+            )
+            .id(settings.configurationVersion)
+        } else {
+            NavigationStack(path: place.skills.phonePath(in: skillsPresentationID)) {
+                PhoneSkillGridScreen(
+                    viewModel: viewModel,
+                    settings: settings,
+                    xpFinalizationRevision: workoutProgressRevision,
+                    showFitnessGuide: { fitnessGuideSource = "skills" },
+                    showFriends: showFriends,
+                    refreshAction: { await workoutCoordinator.refresh() }
+                )
+                    .toolbar(.hidden, for: .navigationBar)
+                    .navigationDestination(for: SkillsRoute.self) { route in
+                        PhoneSkillsDestination(
+                            route: route, place: place.skills, grid: viewModel, settings: settings,
+                            xpFinalizationRevision: workoutProgressRevision,
+                            refreshSkills: { await workoutCoordinator.refresh() })
+                    }
+            }
+            .environment(\.skillsKeepsPlace, true)
+            // Ledger destinations contain immutable rows from one account.
+            // Changing the server or read key must discard that navigation
+            // stack rather than resolving an old workout ID in a new account.
+            .id("\(settings.configurationVersion):\(skillsPresentationID)")
+        }
+    }
+
+    private func showFriends() { place.skills.friends.open(in: skillsPresentationID) }
+
     /// The frame is handed in: the stored one is a frame late, so an iPad would
     /// open on the iPhone's pages and start reads it at once throws away.
     @ViewBuilder
@@ -1633,7 +1679,8 @@ struct PhoneRootScreen: View {
                 nearbyHeart: nearbyHeart,
                 hevySwitch: hevySwitch,
                 workoutHistory: workoutHistory,
-                logsHere: showsTrain
+                logsHere: showsTrain,
+                friends: friends
             )
             if shellLayout.style == .pad {
                 PadSettingsPage(screen: screen, form: form, presentation: settingsPresentationID,
@@ -1686,38 +1733,9 @@ struct PhoneRootScreen: View {
             )) { Button("OK", role: .cancel) {} }
             .id(settings.configurationVersion)
         case .skills:
-            if shellLayout.style == .pad {
-                PadSkillsPage(
-                    grid: viewModel, settings: settings, decayPause: decayPause, place: place.skills,
-                    opening: skillsPresentationID, xpFinalizationRevision: workoutProgressRevision,
-                    isOpen: shell.openDestination == .skills, isPowerCardOpen: fitnessGuideSource == "skills",
-                    showPowerCard: { fitnessGuideSource = "skills" },
-                    refreshSkills: { await workoutCoordinator.refresh() }
-                )
-                .id(settings.configurationVersion)
-            } else {
-                NavigationStack(path: place.skills.phonePath(in: skillsPresentationID)) {
-                    PhoneSkillGridScreen(
-                        viewModel: viewModel,
-                        settings: settings,
-                        xpFinalizationRevision: workoutProgressRevision,
-                        showFitnessGuide: { fitnessGuideSource = "skills" },
-                        refreshAction: { await workoutCoordinator.refresh() }
-                    )
-                        .toolbar(.hidden, for: .navigationBar)
-                        .navigationDestination(for: SkillsRoute.self) { route in
-                            PhoneSkillsDestination(
-                                route: route, place: place.skills, grid: viewModel, settings: settings,
-                                xpFinalizationRevision: workoutProgressRevision,
-                                refreshSkills: { await workoutCoordinator.refresh() })
-                        }
-                }
-                .environment(\.skillsKeepsPlace, true)
-                // Ledger destinations contain immutable rows from one account.
-                // Changing the server or read key must discard that navigation
-                // stack rather than resolving an old workout ID in a new account.
-                .id("\(settings.configurationVersion):\(skillsPresentationID)")
-            }
+            skillsPage(in: shellLayout)
+                .friendsOver(friends, place: place.skills.friends, opening: skillsPresentationID,
+                             isPad: shellLayout.style == .pad, isInFront: shell.openDestination == .skills)
         case .adventureLog:
             AdventureLogPage(
                 settings: settings,
