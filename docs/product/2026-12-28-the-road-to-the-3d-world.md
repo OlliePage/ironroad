@@ -74,7 +74,7 @@ battery on a real phone before the content grows.
 
 Nothing here is to be drawn before there is one real picture from the app on the M5 and the `VISTA-LIGHT` lines that
 `VistaSkyTests` prints. With those, first set `LUX` and `PROBE` in `tools/world/ironroad_props/light.py`: `LUX` is the red
-of "level sun" less "level shade", over 0.93 (the sine of the sun's height, 0.62, times 1.5 for `keyPerMille`), and
+of "level sun" less "level shade", over 0.92 (the sine of the sun's height, 0.62, times 1.5 for `keyPerMille`), and
 `PROBE` is the green of "level shade" over the tool's own, times today's. If the tool's picture then differs from
 the app's, mend the tool before any figure below.
 
@@ -109,7 +109,7 @@ Every "next" was chosen by eye from the sheet of 29 December and none has been t
 | | darkest needles, and the next | `cards.bough_card` | `0B0F09`, `232B18` | `182013`, `303A22` | 0 |
 | | the dark inside | `cards.spruce` | `10170F` | `1A2318` | 0 |
 | | yellow tips, how often and what | `cards.bough_card` | 0.22, `CB9C48` | 0.07, `A08C4C` | 0 |
-| 5. Layers | rows of boughs, and boughs in the lowest | `cards.SPRUCES` | 11, 13 (wind: 11, 11) | 9, 11 (wind: 9, 9) | -400 a tree |
+| 5. Layers | rows of boughs, and boughs in the lowest | `cards.SPRUCES` | 11, 13 (wind: 11, 11) | 9, 11 (wind: 9, 9) | -200 a tree |
 | | a bough's card at its foot, middle and tip | `cards.spruce`, `edge` | 0.70, 1.0, 0.55 | 0.48, 0.94, 0.36 | 0 |
 | | the dark inside, how wide | `cards.spruce`, second `tube` | 0.42, 0.21 | 0.52, 0.28 | 0 |
 
