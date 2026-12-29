@@ -15,9 +15,19 @@ struct FirstRunProblem: View {
     }
 }
 
+/// The other way in, for somebody who was given a code. Settings › Connection takes it.
+struct FirstRunSetupCodeButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        FirstRunQuietButton(label: FirstRunCopy.setupCode, identifier: "setup-code", action: action)
+    }
+}
+
 struct FirstRunSignInPage: View {
     let privacyPolicy: URL?
     let signIn: () async -> String?
+    let useCode: () -> Void
     @State private var isAsking = false
     @State private(set) var problem: String?
 
@@ -31,6 +41,7 @@ struct FirstRunSignInPage: View {
             FirstRunProblem(message: problem)
             apple(height: 56, width: 375)
                 .padding(.top, 10)
+            setupCode
             privacy(size: 24)
         }
     }
@@ -40,6 +51,8 @@ struct FirstRunSignInPage: View {
             .frame(maxWidth: width).frame(height: height)
             .disabled(isAsking)
     }
+
+    var setupCode: some View { FirstRunSetupCodeButton(action: useCode).disabled(isAsking) }
 
     @ViewBuilder func privacy(size: CGFloat) -> some View {
         if let privacyPolicy {
@@ -67,6 +80,7 @@ struct FirstRunSignInPage: View {
 struct FirstRunWaitingPage: View {
     let words: [String]
     let signIn: () async -> String?
+    let useCode: () -> Void
     @State private var isAsking = false
     @State private(set) var problem: String?
 
@@ -80,7 +94,7 @@ struct FirstRunWaitingPage: View {
             send(.phone)
             FirstRunLine(FirstRunCopy.waitingLine, size: 22)
                 .shadow(color: .black, radius: 4)
-            retry
+            VStack(spacing: 4) { waysOn }
         }
     }
 
@@ -108,8 +122,10 @@ struct FirstRunWaitingPage: View {
             .firstRunPrimary(arrangement)
     }
 
-    var retry: some View {
+    @ViewBuilder var waysOn: some View {
         FirstRunQuietButton(label: FirstRunCopy.waitingRetry, identifier: "let-in", action: ask)
+            .disabled(isAsking)
+        FirstRunSetupCodeButton(action: useCode)
             .disabled(isAsking)
     }
 

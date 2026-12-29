@@ -23,9 +23,8 @@ extension EnvironmentValues {
     }
 }
 
-/// Puts the first run over the app: on a new install once
-/// `FirstRunLaunchPolicy.isOpen`, and its opening screens, or all of it against
-/// a chosen server, whenever Settings asks for them.
+/// Puts the first run over the app: on a new install, and its opening screens,
+/// or all of it against a chosen server, whenever Settings asks for them.
 struct PhoneFirstRunHost: ViewModifier {
     /// `alerts` is that one screen, after the first session of a player whose
     /// welcome ended before they had one.
@@ -36,6 +35,9 @@ struct PhoneFirstRunHost: ViewModifier {
     let services: (ServerWorld?) -> FirstRunServices
     /// Set while the welcome hides the game, so a keyboard cannot reach it either.
     @Binding var hidesGame: Bool
+    /// Opens Settings › Connection at the setup code, for somebody who has one or
+    /// whom the server will not let in, with what it said, if anything.
+    let openConnection: (ServerWorld, String?) -> Void
     /// A session has been scored and nothing else is on screen.
     let mayAskForAlerts: Bool
     /// What is on show, with the services it began with: made afresh whenever
@@ -62,18 +64,28 @@ struct PhoneFirstRunHost: ViewModifier {
                 if let (showing, services) = open {
                     PhoneFirstRunScreen(startingAt: showing == .alerts
                                             ? .alerts : Self.start(waitingWords: showing == .tour ? nil : services.waitingWords()),
-                                        isTourOnly: showing == .tour, services: services) {
-                        if showing == .firstRun {
+                                        isTourOnly: showing == .tour, services: services) { ending, problem in
+                        // Also for whoever goes to Connection: with a setup code
+                        // to fetch, the next launch must not start the welcome again.
+                        // Nor for somebody new who signed in on the way.
+                        if showing != .tour, showing != .alerts {
                             Self.markCompleted(.standard)
                             Self.keepAlertsForLater(services.facts(), in: .standard)
                         }
                         open = nil
+                        if ending == .connection, let world = showing.world { openConnection(world, problem) }
                     }
                     .transition(.opacity)
                 }
             }
             .animation(.easeOut(duration: 0.25), value: showing)
             .onChange(of: showing) { _, now in hidesGame = now != nil }
+            // Somebody else has just signed in, from Settings.
+            .onChange(of: settings.configurationVersion) {
+                guard open == nil, settings.isSignedIn,
+                      Self.opensOnLaunch(on: settings, defaults: .standard, arguments: ProcessInfo.processInfo.arguments) else { return }
+                show(signedInWorld.map { Showing.joining($0) } ?? .firstRun)
+            }
             .task(id: mayAskForAlerts && showing == nil) {
                 guard mayAskForAlerts, showing == nil, Self.owesAlerts(.standard) else { return }
                 // Whatever else the session brought comes up first, and puts this off.
@@ -82,25 +94,40 @@ struct PhoneFirstRunHost: ViewModifier {
                 guard !Task.isCancelled, Self.takeAlerts(.standard), isUndecided else { return }
                 show(.alerts)
             }
-            .task {
+            // Not a task, which would let the game be seen before the welcome.
+            .onAppear {
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("--ironroad-open=welcome") { show(.tour) }
                 #endif
-                if Self.opensOnLaunch(defaults: .standard, isConnected: settings.configuration != nil,
-                                      arguments: ProcessInfo.processInfo.arguments) {
-                    show(.firstRun)
+                if Self.opensOnLaunch(on: settings, defaults: .standard, arguments: ProcessInfo.processInfo.arguments) {
+                    var atOnce = Transaction()
+                    atOnce.disablesAnimations = true
+                    withTransaction(atOnce) { show(signedInWorld.map { Showing.joining($0) } ?? .firstRun) }
                 }
             }
+    }
+
+    /// The welcome goes on with the server somebody has signed in to.
+    private var signedInWorld: ServerWorld? {
+        settings.isSignedIn ? ServerWorld.world(matching: settings.serverURLString) : nil
     }
 
     /// Somebody already waiting to be let in has seen the opening screens.
     static func start(waitingWords: [String]?) -> FirstRunStep { waitingWords == nil ? .gate : .waiting }
 
-    static func opensOnLaunch(defaults: UserDefaults, isConnected: Bool, arguments: [String],
+    /// Asks what is saved, not whether it works: keys the server has refused,
+    /// or that have lost their player's name, still belong to somebody playing.
+    static func opensOnLaunch(on settings: ConnectionSettings, defaults: UserDefaults, arguments: [String],
                               isOpen: Bool = FirstRunLaunchPolicy.isOpen) -> Bool {
+        opensOnLaunch(defaults: defaults, isConnected: !settings.isUnconnected,
+                      isUnreadable: settings.isConnectionUnreadable, arguments: arguments, isOpen: isOpen)
+    }
+
+    static func opensOnLaunch(defaults: UserDefaults, isConnected: Bool, isUnreadable: Bool = false,
+                              arguments: [String], isOpen: Bool = FirstRunLaunchPolicy.isOpen) -> Bool {
         switch FirstRunLaunchPolicy.shouldPresent(
             completedVersion: defaults.integer(forKey: FirstRunLaunchPolicy.completedKey),
-            isConnected: isConnected, arguments: arguments, isOpen: isOpen) {
+            isConnected: isConnected, isUnreadable: isUnreadable, arguments: arguments, isOpen: isOpen) {
         case .present: return true
         case .skip: return false
         case .markCompletedAndSkip:
@@ -130,5 +157,12 @@ struct PhoneFirstRunHost: ViewModifier {
 }
 
 private extension PhoneFirstRunHost.Showing {
-    var world: ServerWorld? { if case .joining(let world) = self { world } else { nil } }
+    /// The server to sign in to. The opening screens and the alerts alone have none.
+    var world: ServerWorld? {
+        switch self {
+        case .firstRun: .production
+        case .tour, .alerts: nil
+        case .joining(let world): world
+        }
+    }
 }

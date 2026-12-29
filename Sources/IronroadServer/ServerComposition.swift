@@ -256,6 +256,9 @@ public struct ServerComposition {
         xpForecastNudges: (any XPForecastNudgeStore)? = nil,
         // The one call to Apple that signing in needs. Without it nobody can.
         fetchAppleKeys: ApplePublicKeys.Transport? = nil,
+        // Has Apple forget a player who deletes their account. Nil if this
+        // server has no key to ask with; the deletion does not need it.
+        appleRemoval: AppleRemoval? = nil,
         // The outside check's one GET, built by the entrypoint because this
         // library has no HTTP client. Nil (no `HEALTH_HEARTBEAT_URL`, and
         // always the QA server) runs no heartbeat.
@@ -494,7 +497,8 @@ public struct ServerComposition {
             callers: callers,
             meter: meter,
             signIn: SignInRoutes(mode: settings.signIn, publicURL: settings.publicURL, transport: fetchAppleKeys,
-                                 store: stores.signIns, now: now, logger: logger),
+                                 store: stores.signIns, deletions: stores.accountDeletion, removal: appleRemoval,
+                                 runner: runner, now: now, logger: logger),
             watchKeys: WatchKeyRoutes(store: watchKeys, now: now, logger: logger),
             workoutEnergyDebits: stores.workoutEnergyDebits,
             workoutEnergyCostRevisions: stores.workoutEnergyCostRevisions,
@@ -594,7 +598,7 @@ public struct ServerComposition {
         // Whether or not sign-in is on: what the database holds runs out all
         // the same.
         if let signIns {
-            services.append(AccountUpkeepService(store: signIns, now: now, logger: logger))
+            services.append(AccountUpkeepService(store: signIns, deletions: stores.accountDeletion, now: now, logger: logger))
         }
 
         if let bonusWeekends = stores.bonusWeekends {

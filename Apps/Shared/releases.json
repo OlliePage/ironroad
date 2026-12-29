@@ -27,13 +27,17 @@
         "Your medals now run with you on the Watch too, and one you win there gets a screen of its own.",
         "Racing your medals, each coin shows at its true place on the map, on iPhone and iPad.",
         "On a ride the road now goes by at a bicycle's speed, and your rpm stays on screen in a pause.",
-        "If nothing measured how far you went, Save now waits until you put it in. A gym bike needs none."
+        "If nothing measured how far you went, Save now waits until you put it in. A gym bike needs none.",
+        "When somebody else signs in on your iPhone or iPad, they start fresh and get the welcome.",
+        "You can delete your account, and everything in it, from Settings, Connection."
       ]
     },
     {
       "date": "2026-12-28",
-      "label": "Server v55",
+      "label": "Server v56",
       "notes": [
+        "Sign in with Apple in Settings, Connection: no codes, and your iPhone and iPad both stay signed in.",
+        "Your Apple Watch can sign in with Apple by itself, so it no longer needs your iPhone to be set up.",
         "Pick your rowing machine in Train and its distance, pace and time come straight from it.",
         "Ride in Train: outdoors by GPS, or on a gym bike with your distance and watts typed at the end.",
         "As a skill levels up after a workout, its new bar starts with a sliver of green, not empty.",

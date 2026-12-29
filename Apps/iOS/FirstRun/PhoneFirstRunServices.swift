@@ -58,7 +58,7 @@ extension FirstRunServices {
                 return FirstRunFacts(
                     isConnected: joining?.isIn ?? (settings.configuration != nil),
                     offersSignIn: joining != nil,
-                    needsWeight: bodyMass.snapshot?.latest == nil && bodyMass.pending == nil,
+                    needsWeight: bodyMass.hasNoneRecorded,
                     liftsCount: session != nil,
                     alertsUndecided: notifications.authorizationState == .notDetermined,
                     hasSession: session != nil)
@@ -68,7 +68,12 @@ extension FirstRunServices {
                 guard let joining else { return .cancelled }
                 let result = await joining.ask()
                 // Whether to ask their weight is the new player's own answer.
-                if result == .letIn { await bodyMass.refresh() }
+                if result == .letIn {
+                    await bodyMass.refresh()
+                    // The game behind may have asked at the same moment, and
+                    // then only the later of the two is listened to.
+                    if bodyMass.snapshot == nil, bodyMass.readError == nil { await bodyMass.refresh() }
+                }
                 return result
             },
             privacyPolicy: nil,
