@@ -4,6 +4,7 @@ import SwiftUI
 /// TRAIN on an iPad with room for two columns: what is ticked at the left, and
 /// the list with START at the right, where planning has it too.
 struct PadTrainPage<List: View>: View {
+    let store: LiveWorkoutStore
     let place: TrainPlace
     let home: TrainHomePayload
     let model: ChooserModel?
@@ -14,8 +15,6 @@ struct PadTrainPage<List: View>: View {
     /// The exercise that is open, in the place of a routine.
     let showsExercise: Bool
     let open: (ChooserModel.Row) -> Void
-    /// Hevy's newer version of it, beside the player's own.
-    let look: (ChooserModel.Row) -> Void
     @ViewBuilder let list: List
 
     private let sizes = TrainSizes.pad
@@ -38,6 +37,8 @@ struct PadTrainPage<List: View>: View {
                         .onAppear { place.run.openLast() }
                         // A machine that was joined and not used is let go of, as on the page that covers everything.
                         .onDisappear { if !place.run.isOpen { place.run.close() } }
+                } else if place.lookedAtID != nil {
+                    HevyVersionBesideList(store: store, place: place)
                 } else {
                     ScrollView { ticked }.scrollIndicators(.hidden).contentMargins(.bottom, 0, for: .scrollContent)
                 }
@@ -50,6 +51,14 @@ struct PadTrainPage<List: View>: View {
                 .background(Color(hex: 0x0A0906).opacity(0.34), in: RoundedRectangle(cornerRadius: 9))
                 .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(IronroadStyle.muted.opacity(0.38)).allowsHitTesting(false) }
         }
+        // The left is of what is ticked.
+        .onChange(of: model?.tickedRow?.id) { place.leaveLook(store) }
+    }
+
+    /// Nil once it has been answered, before the list has been read again.
+    private func look(_ row: ChooserModel.Row) -> (() -> Void)? {
+        guard case .routine(let id) = row.id, row.isNewer, store.routines.answeredID != id else { return nil }
+        return { place.look(at: id, store) }
     }
 
     @ViewBuilder
@@ -57,7 +66,7 @@ struct PadTrainPage<List: View>: View {
         if let row = model?.tickedRow {
             let card: TrainRoutineCard? = if case .routine(let id) = row.id { home.routines.first { $0.routineID == id } } else { nil }
             VStack(alignment: .leading, spacing: 0) {
-                PadTickedCard(row: row, card: card, payload: begun?.start == model?.start ? begun?.payload : nil, sizes: sizes, look: row.isNewer ? { look(row) } : nil)
+                PadTickedCard(row: row, card: card, payload: begun?.start == model?.start ? begun?.payload : nil, sizes: sizes, look: look(row))
                     .contentShape(Rectangle())
                     .onTapGesture { if row.hasPage { open(row) } }
                 if let card { TrainInReach(levels: card.inReach, record: card.recordInReach, snapshots: snapshots, sizes: sizes) }

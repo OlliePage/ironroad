@@ -259,10 +259,11 @@ final class RunDesk {
     }
 
     #if DEBUG
-    func show(_ aim: RunAim, isChoosing: Bool) {
+    /// `isAlone` is off for a page beside TRAIN's list.
+    func show(_ aim: RunAim, isChoosing: Bool, isAlone: Bool = true) {
         (self.aim, hasRead) = (aim, true)
         self.isChoosing = isChoosing
-        isSettingUp = true
+        isSettingUp = isAlone
     }
     #endif
 }

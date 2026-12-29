@@ -1,0 +1,10 @@
+{
+  "same": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. One ExercisesList for both ways in (PlanExercises, TrainChooser)."
+  },
+  "heading": {
+    "verdict": "differs",
+    "note": "Mended, and to be judged from a photograph by somebody who did not mend it. HOME is gone (614869b47). The arrow stays cream, by the lead's decision, and the line says so."
+  }
+}

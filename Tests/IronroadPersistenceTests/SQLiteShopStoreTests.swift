@@ -6,25 +6,22 @@ import Testing
 
 @testable import IronroadPersistence
 
-/// Coins are retired (Ollie, 24 Sep 2026: "just remove coins from the game
-/// now ... we use kinetics here"). `SQLiteShopStore.sell`/`.buy` now refuse
-/// every request with `.coinsRetired` before touching the ledger, rather
-/// than being repriced here — no client has ever shipped against
-/// `/shop/sell` or `/shop/buy` (see
-/// `docs/superpowers/plans/2026-09-24-it-coins-removed.md`), so the shop
-/// closes outright instead of waiting on the fractional Kinetics pricing
-/// decision. This suite replaces the old per-scenario sell/buy coverage
-/// (moving quantity between the bag and coins, idempotency, each named
-/// refusal reason) that pinned the old coin economy: every one of those
-/// scenarios now resolves to the same `.coinsRetired` outcome, so they
-/// collapsed into the parametrized tests below. `.stock` (`GET /shop`) does
-/// not touch the ledger and keeps its own coverage unchanged.
+/// The merchant's trades, in Kinetics. Sales are facts about the world: they are
+/// written once, and nothing that works XP out again may touch them.
 @Suite("SQLite shop store")
 struct SQLiteShopStoreTests {
     private static let now = Date(timeIntervalSince1970: 1_788_270_000)
 
+    private static func id(_ number: Int) -> String {
+        "shop-11111111-1111-4111-8111-" + String(repeating: "0", count: 12 - String(number).count) + String(number)
+    }
+
+    private static func request(_ number: Int, _ item: String, _ quantity: Int = 1) -> ShopTransactionRequest {
+        ShopTransactionRequest(transactionID: id(number), itemID: item, quantity: quantity)
+    }
+
     private func seedBag(
-        _ database: IronroadDatabase, user: UserID,
+        _ database: IronroadDatabase, user: UserID = .owner,
         itemID: String, quantity: Int, wornSlot: String? = nil
     ) async throws {
         try await database.writer.write { db in
@@ -38,135 +35,274 @@ struct SQLiteShopStoreTests {
         }
     }
 
-    private func heldQuantity(
-        _ database: IronroadDatabase, user: UserID, itemID: String
-    ) async throws -> Int {
-        try await database.writer.read { db in
-            try Int.fetchOne(
-                db,
-                sql: "SELECT quantity FROM bag_item WHERE user_id = ? AND item_id = ?",
-                arguments: [user.rawValue, itemID]
-            ) ?? 0
+    /// Whole coins from one workout, with 2,000 XP towards the next.
+    private func seedForged(_ database: IronroadDatabase, user: UserID = .owner, coins: Int64) async throws {
+        let units = coins * Kinetics.unitsPerCoin + 2_000_000
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO kinetics_forge
+                    (user_id, workout_id, current_units, eligible_units, forged, remainder_before, remainder_after, balance_after)
+                VALUES (?, 'seed', ?, ?, ?, 0, 2000000, ?)
+                """, arguments: [user.rawValue, units, units, coins, coins])
         }
     }
 
-    private func transactionRowCount(_ database: IronroadDatabase) async throws -> Int {
+    private func held(_ database: IronroadDatabase, user: UserID = .owner, _ itemID: String) async throws -> Int {
         try await database.writer.read { db in
-            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM shop_transaction") ?? 0
+            try Int.fetchOne(db, sql: "SELECT quantity FROM bag_item WHERE user_id = ? AND item_id = ?",
+                             arguments: [user.rawValue, itemID]) ?? 0
         }
     }
 
-    // MARK: The shop is closed
-
-    /// Every shape a request used to succeed, be refused for its own named
-    /// reason, or be malformed under — an ordinary sellable item, coins
-    /// itself, an unknown item, a zero quantity and a quantity past the
-    /// maximum — now answers the same way. The refusal fires before
-    /// `perform`'s own quantity-range guard, so even a malformed quantity
-    /// reads as "the shop is closed", not `.invalidQuantity`.
-    @Test("Selling always refuses: coins are retired", arguments: [
-        ("bread", 1), (ItemCatalog.coins.rawValue, 10), ("no-such-item", 1),
-        ("bread", 0), ("bread", -1), ("bread", ShopConstants.maximumTransactionQuantity + 1)
-    ])
-    func sellAlwaysRefusesCoinsRetired(itemID: String, quantity: Int) async throws {
-        let database = try IronroadDatabase.inMemory()
-        try await seedBag(database, user: .owner, itemID: "bread", quantity: 5)
-        let store = SQLiteShopStore(database: database)
-
-        let result = try await store.sell(
-            ShopTransactionRequest(
-                transactionID: "shop-11111111-1111-4111-8111-000000000001",
-                itemID: itemID, quantity: quantity
-            ),
-            at: Self.now, for: .owner
-        )
-        #expect(result == .refused(.coinsRetired))
-        #expect(try await transactionRowCount(database) == 0)
-        #expect(try await heldQuantity(database, user: .owner, itemID: "bread") == 5)
-        #expect(try await heldQuantity(database, user: .owner, itemID: ItemCatalog.coins.rawValue) == 0)
+    private func ledger(_ database: IronroadDatabase, user: UserID = .owner) async throws -> [Int64] {
+        try await database.writer.read { db in
+            try Int64.fetchAll(db, sql: "SELECT thousandths FROM kinetics_ledger WHERE user_id = ? ORDER BY id", arguments: [user.rawValue])
+        }
     }
 
-    @Test("Buying always refuses: coins are retired", arguments: [
-        ("bread", 1), ("tattered_cape", 1), ("no-such-item", 1),
-        ("bread", 0), ("bread", ShopConstants.maximumTransactionQuantity + 1)
-    ])
-    func buyAlwaysRefusesCoinsRetired(itemID: String, quantity: Int) async throws {
-        let database = try IronroadDatabase.inMemory()
-        try await seedBag(database, user: .owner, itemID: ItemCatalog.coins.rawValue, quantity: 1_000_000)
-        let store = SQLiteShopStore(database: database)
-
-        let result = try await store.buy(
-            ShopTransactionRequest(
-                transactionID: "shop-22222222-2222-4222-8222-000000000002",
-                itemID: itemID, quantity: quantity
-            ),
-            at: Self.now, for: .owner
-        )
-        #expect(result == .refused(.coinsRetired))
-        #expect(try await transactionRowCount(database) == 0)
-        #expect(try await heldQuantity(database, user: .owner, itemID: ItemCatalog.coins.rawValue) == 1_000_000)
+    private func wallet(_ database: IronroadDatabase, user: UserID = .owner) async throws -> KineticsWallet {
+        try await SQLiteKineticsStore(database: database).wallet(for: user)
     }
 
-    @Test("A closed shop still never mints coins for a plainly sellable surplus item")
-    func sellingNeverMintsCoinsForAnOrdinarySurplusItem() async throws {
-        // Regression for the old sell path's "moves quantity from the bag to
-        // coins" behaviour: proves the credit side is gone, not merely that
-        // some refusal reason changed.
-        let database = try IronroadDatabase.inMemory()
-        try await seedBag(database, user: .owner, itemID: "bread", quantity: 5)
-        let store = SQLiteShopStore(database: database)
-
-        let result = try await store.sell(
-            ShopTransactionRequest(
-                transactionID: "shop-33333333-3333-4333-8333-000000000003",
-                itemID: "bread", quantity: 3
-            ),
-            at: Self.now, for: .owner
-        )
-        #expect(result == .refused(.coinsRetired))
-        #expect(try await heldQuantity(database, user: .owner, itemID: "bread") == 5)
-        #expect(try await heldQuantity(database, user: .owner, itemID: ItemCatalog.coins.rawValue) == 0)
+    private func recorded(_ result: ShopTransactionResult) throws -> ShopTransactionResponse {
+        guard case .recorded(let response) = result else { throw Unexpected(result: result) }
+        return response
     }
 
-    @Test("A second account is refused exactly the same way as the first")
-    func secondAccountAlsoRefused() async throws {
-        let database = try IronroadDatabase.inMemory()
-        let other = try UserID("second-account")
-        try await seedBag(database, user: other, itemID: "bread", quantity: 5)
-        let store = SQLiteShopStore(database: database)
+    private struct Unexpected: Error { let result: ShopTransactionResult }
 
-        let result = try await store.sell(
-            ShopTransactionRequest(
-                transactionID: "shop-44444444-4444-4444-8444-000000000004",
-                itemID: "bread", quantity: 1
-            ),
-            at: Self.now, for: other
-        )
-        #expect(result == .refused(.coinsRetired))
-        #expect(try await heldQuantity(database, user: other, itemID: "bread") == 5)
+    // MARK: Trading
+
+    @Test("Selling takes the items and pays a whole number of thousandths into the wallet")
+    func sell() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedBag(database, itemID: "bread", quantity: 5)
+        try await seedForged(database, coins: 3)
+        let store = SQLiteShopStore(database: database, isOpen: true)
+
+        let response = try recorded(try await store.sell(Self.request(1, "bread", 3), at: Self.now, for: .owner))
+        #expect(response.kind == "sell" && !response.duplicate)
+        #expect(response.thousandths == 750 && response.balanceThousandths == 3_750)
+        #expect(response.bag.stacks == [ItemStack(itemID: "bread", quantity: 2)])
+        #expect(try await ledger(database) == [750])
+        #expect(try await wallet(database) == KineticsWallet(balance: 3, remainderUnits: 2_000_000, thousandths: 3_750))
+        #expect(try await store.stock(at: Self.now, for: .owner).balanceThousandths == 3_750)
     }
 
-    // MARK: Stock read (unaffected: `.stock` never touches the ledger)
-
-    @Test("GET /shop's store method reports the caller's coin balance")
-    func stockReportsCoinBalance() async throws {
+    @Test("Buying costs four times the selling price and never touches what workouts forged")
+    func buy() async throws {
         let database = try IronroadDatabase.inMemory()
-        try await seedBag(database, user: .owner, itemID: ItemCatalog.coins.rawValue, quantity: 42)
-        let store = SQLiteShopStore(database: database)
+        try await seedForged(database, coins: 5)
+        let store = SQLiteShopStore(database: database, isOpen: true)
 
-        let payload = try await store.stock(at: Self.now, for: .owner)
-        #expect(payload.coins == 42)
-        #expect(!payload.stock.isEmpty)
+        let response = try recorded(try await store.buy(Self.request(1, "bread", 2), at: Self.now, for: .owner))
+        #expect(response.kind == "buy" && response.thousandths == -2_000 && response.balanceThousandths == 3_000)
+        #expect(try await held(database, "bread") == 2)
+        #expect(try await wallet(database) == KineticsWallet(balance: 3, remainderUnits: 2_000_000))
+        #expect(try await database.writer.read { try bankedKineticsUnits(in: $0, for: .owner) } == 22_000_000)
     }
 
-    // MARK: No capacity rule for the fight store's own drop credit
+    @Test("A piece of today's gear is bought at its tier's price, and refused once the day has turned")
+    func gearOfTheDay() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedForged(database, coins: 100)
+        let store = SQLiteShopStore(database: database, isOpen: true)
+        let today = try await store.stock(at: Self.now, for: .owner)
+        // Found by looking ahead: any day that no longer has it will do.
+        let entry = try #require(today.stock.first { !$0.staple })
+        let gone = try #require((1...60).map { Self.now.addingTimeInterval(Double($0) * 86_400) }.first { date in
+            !ShopStock.stock(userSeed: ShopStock.userSeed(.owner), day: ShopStock.day(at: date)).contains { $0.itemID.rawValue == entry.itemID }
+        })
+        #expect(try recorded(try await store.buy(Self.request(1, entry.itemID), at: Self.now, for: .owner)).thousandths == -entry.buyThousandths)
+        #expect(try await store.buy(Self.request(2, entry.itemID), at: gone, for: .owner) == .refused(.notInStock))
+        // The first purchase, asked for again, still gets its answer.
+        guard case .duplicate = try await store.buy(Self.request(1, entry.itemID), at: gone, for: .owner) else {
+            Issue.record("a retry after midnight should get its first answer"); return
+        }
+        #expect(try await ledger(database) == [-entry.buyThousandths])
+    }
 
+    @Test("A purchase the wallet cannot meet by a single thousandth is refused")
+    func tooFew() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedForged(database, coins: 1)
+        let store = SQLiteShopStore(database: database, isOpen: true)
+        #expect(try await store.buy(Self.request(1, "bread", 2), at: Self.now, for: .owner) == .refused(.insufficientKinetics))
+        #expect(try await held(database, "bread") == 0)
+        #expect(try await ledger(database).isEmpty)
+        // Exactly enough is enough.
+        #expect(try recorded(try await store.buy(Self.request(2, "bread"), at: Self.now, for: .owner)).balanceThousandths == 0)
+    }
+
+    // MARK: Refusals
+
+    private static let refusals: [(item: String, quantity: Int, refusal: ShopTransactionRefusal)] = [
+        ("bread", 6, .insufficientHeld), ("iron_maul", 1, .worn), ("lamp_lesser", 1, .ledgerSide),
+        ("coins", 1, .unpriced), ("fellrunners_spear", 1, .unpriced), ("no-such-item", 1, .unknownItem),
+        ("bread", 0, .invalidQuantity), ("bread", -1, .invalidQuantity),
+        ("bread", ShopConstants.maximumTransactionQuantity + 1, .invalidQuantity)
+    ]
+
+    @Test("What cannot be sold is refused by name, and nothing moves", arguments: refusals)
+    func sellRefusals(item: String, quantity: Int, refusal: ShopTransactionRefusal) async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedBag(database, itemID: "bread", quantity: 5)
+        try await seedBag(database, itemID: "iron_maul", quantity: 1, wornSlot: "weapon")
+        for id in ["lamp_lesser", "coins", "fellrunners_spear"] { try await seedBag(database, itemID: id, quantity: 1) }
+        let store = SQLiteShopStore(database: database, isOpen: true)
+        #expect(try await store.sell(Self.request(1, item, quantity), at: Self.now, for: .owner) == .refused(refusal))
+        #expect(try await held(database, "bread") == 5)
+        #expect(try await ledger(database).isEmpty)
+    }
+
+    @Test("A shut shop trades nothing, but a trade it already made still gets its answer")
+    func shut() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedBag(database, itemID: "bread", quantity: 5)
+        try await seedForged(database, coins: 5)
+        let open = SQLiteShopStore(database: database, isOpen: true), shut = SQLiteShopStore(database: database)
+        #expect(!shut.isOpen)
+        _ = try recorded(try await open.sell(Self.request(1, "bread"), at: Self.now, for: .owner))
+        #expect(try await shut.sell(Self.request(2, "bread"), at: Self.now, for: .owner) == .refused(.closed))
+        #expect(try await shut.buy(Self.request(3, "bread"), at: Self.now, for: .owner) == .refused(.closed))
+        guard case .duplicate(let again) = try await shut.sell(Self.request(1, "bread"), at: Self.now, for: .owner) else {
+            Issue.record("a retry after the shop shut should get its first answer"); return
+        }
+        #expect(again.thousandths == 250)
+        #expect(try await held(database, "bread") == 4)
+        #expect(try await ledger(database) == [250])
+    }
+
+    @Test("Food the open encounter's board counts on cannot be sold until it ends; surplus can")
+    func sellKeepsTheOpenEncountersFood() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedBag(database, itemID: "bread", quantity: 2)
+        let fights = SQLiteFightStore(database: database, equipment: SQLiteEquipmentStore(database: database))
+        let levels = Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, 99) })
+        guard case .opened(let ticket) = try await fights.open(
+            speciesID: "moor_bandit", levelsBySkill: levels, seed: 5, at: Self.now, for: .owner
+        ) else { Issue.record("expected a fresh encounter"); return }
+        try #require(ticket.input.bag == [ItemStack(itemID: "bread", quantity: 2)])
+        // Bought or found since the fight opened: not on the board.
+        try await database.writer.write { db in try bagAdjust(db, item: "bread", by: 1, at: Self.now, for: .owner) }
+        let store = SQLiteShopStore(database: database, isOpen: true)
+
+        _ = try recorded(try await store.sell(Self.request(1, "bread"), at: Self.now, for: .owner))
+        #expect(try await store.sell(Self.request(2, "bread"), at: Self.now, for: .owner) == .refused(.heldForOpenFight))
+        #expect(try await held(database, "bread") == 2)
+
+        // Once the encounter ends, the bread is the player's to sell.
+        var state = try FightState(input: ticket.input)
+        while !state.isOver {
+            try state.apply(state.stamina >= state.attackMoves[0].staminaCost ? .play(.attack(0)) : .endTurn)
+        }
+        let log = try FightEngine.run(input: ticket.input, plays: state.plays)
+        _ = try await fights.submit(fightID: ticket.fightID, plays: state.plays,
+                                    fingerprint: try log.fingerprint(), at: Self.now, for: .owner)
+        _ = try recorded(try await store.sell(Self.request(3, "bread"), at: Self.now, for: .owner))
+    }
+
+    // MARK: Once, and only once
+
+    @Test("A retry is paid once, and the same id for something else is a conflict")
+    func retryAndConflict() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedBag(database, itemID: "bread", quantity: 5)
+        let store = SQLiteShopStore(database: database, isOpen: true)
+        _ = try recorded(try await store.sell(Self.request(1, "bread", 2), at: Self.now, for: .owner))
+        guard case .duplicate(let again) = try await store.sell(Self.request(1, "bread", 2), at: Self.now, for: .owner) else {
+            Issue.record("expected the first answer again"); return
+        }
+        #expect(again.duplicate && again.thousandths == 500 && again.balanceThousandths == 500)
+        #expect(try await store.sell(Self.request(1, "bread", 1), at: Self.now, for: .owner) == .conflict)
+        #expect(try await store.sell(Self.request(1, "stew", 2), at: Self.now, for: .owner) == .conflict)
+        #expect(try await store.buy(Self.request(1, "bread", 2), at: Self.now, for: .owner) == .conflict)
+        #expect(try await held(database, "bread") == 3)
+        #expect(try await ledger(database) == [500])
+    }
+
+    @Test("Two players trade under the same id without touching each other")
+    func twoPlayers() async throws {
+        let database = try IronroadDatabase.inMemory(), other = try UserID("second-account")
+        for user in [UserID.owner, other] { try await seedBag(database, user: user, itemID: "bread", quantity: 5) }
+        try await seedForged(database, user: other, coins: 9)
+        let store = SQLiteShopStore(database: database, isOpen: true)
+        #expect(try recorded(try await store.sell(Self.request(1, "bread", 1), at: Self.now, for: .owner)).balanceThousandths == 250)
+        #expect(try recorded(try await store.buy(Self.request(1, "bread", 1), at: Self.now, for: other)).balanceThousandths == 8_000)
+        #expect(try await held(database, "bread") == 4)
+        #expect(try await held(database, user: other, "bread") == 6)
+        #expect(try await ledger(database) == [250])
+        #expect(try await ledger(database, user: other) == [-1_000])
+    }
+
+    @Test("If the ledger row cannot be written, the bag does not move either")
+    func allOrNothing() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedBag(database, itemID: "bread", quantity: 5)
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                CREATE TRIGGER force_ledger_failure BEFORE INSERT ON kinetics_ledger
+                BEGIN SELECT RAISE(ABORT, 'forced failure'); END
+                """)
+        }
+        let store = SQLiteShopStore(database: database, isOpen: true)
+        await #expect(throws: (any Error).self) {
+            _ = try await store.sell(Self.request(1, "bread", 2), at: Self.now, for: .owner)
+        }
+        #expect(try await held(database, "bread") == 5)
+    }
+
+    // MARK: Workouts and corrections
+
+    @Test("A correction leaves every sale alone; below what was spent the wallet is empty, workouts still forge, and nothing can be bought")
+    func correctedBelowSpent() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedForged(database, coins: 5)
+        let store = SQLiteShopStore(database: database, isOpen: true)
+        _ = try recorded(try await store.buy(Self.request(1, "bread", 4), at: Self.now, for: .owner))
+        let later = Date(timeIntervalSince1970: 2_000_000_000)
+        let receipt = try await database.writer.write { db -> KineticsForgeReceipt? in
+            // The seeded workout has no XP behind it, so this takes all of it back.
+            try reconcileKinetics(in: db, for: .owner)
+            #expect(try bankedKineticsUnits(in: db, for: .owner) == 0)
+            #expect(try kineticsBalanceThousandths(in: db, for: .owner) == -4_000)
+            #expect(try kineticsWallet(in: db, for: .owner) == KineticsWallet(balance: 0, remainderUnits: 0))
+            return try forgeKinetics(workoutID: "next", xp: 12_000, occurredAt: later, in: db, for: .owner)
+        }
+        #expect(receipt?.forged == 3)
+        #expect(try await ledger(database) == [-4_000])
+        #expect(try await wallet(database) == KineticsWallet(balance: 0, remainderUnits: 0))
+        // Three forged, four spent: still one short, so even a loaf waits.
+        #expect(try await store.buy(Self.request(2, "bread"), at: later, for: .owner) == .refused(.insufficientKinetics))
+        _ = try await database.writer.write { db in
+            try forgeKinetics(workoutID: "after", xp: 8_000, occurredAt: later, in: db, for: .owner)
+        }
+        #expect(try recorded(try await store.buy(Self.request(2, "bread"), at: later, for: .owner)).balanceThousandths == 0)
+    }
+
+    @Test("An older database gains an empty ledger and keeps the coin trades it had")
+    func olderDatabase() throws {
+        let queue = try DatabaseQueue()
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v101-routine-library")
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO shop_transaction (user_id, transaction_id, kind, item_id, quantity, coins, day, occurred_at)
+                VALUES ('owner', 'old', 'sell', 'bread', 1, 2, 1, 100)
+                """)
+        }
+        try IronroadDatabase.migrator.migrate(queue)
+        try queue.read { db in
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM shop_transaction") == 1)
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM kinetics_ledger") == 0)
+            #expect(try kineticsWallet(in: db, for: .owner) == KineticsWallet(balance: 0, remainderUnits: 0))
+        }
+    }
+
+    // MARK: No capacity rule
+
+    /// The shop applies none either, because both go through `bagAdjust`.
     @Test("The fight store's own drop credit applies no capacity limit")
     func noCapacityRuleExistsForFightDropCredits() async throws {
-        // Formerly asserted alongside the shop's own buy path too (Decision
-        // 4's "a full bag whatever the fight store does"); that half moved
-        // with the rest of the closed shop's coverage above, since the shop
-        // can no longer credit anything to compare against.
         let database = try IronroadDatabase.inMemory()
         let fight = SQLiteFightStore(database: database, equipment: SQLiteEquipmentStore(database: database))
 

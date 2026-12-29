@@ -293,7 +293,7 @@ final class RunProof: RunSource {
 extension TrainFixture.Board {
     var isPad: Bool { rawValue.hasPrefix("Pad") }
     /// The page before START.
-    var setsUpRun: Bool { [.runPick, .runPickNone, .runPickRefused, .padRunPick, .exerciseSwim, .ridePick].contains(self) || picksGhost || machineScript != nil }
+    var setsUpRun: Bool { [.runPick, .runPickNone, .runPickRefused, .padRunPick, .exerciseRun, .exerciseSwim, .ridePick].contains(self) || picksGhost || machineScript != nil }
     /// What stands beside a page that has its machine, or its list, open.
     var machineScript: ScriptedMachineLink.Script? {
         switch self {
@@ -332,7 +332,7 @@ extension TrainFixture.Board {
     var isRace: Bool {
         let raced: [Self] = [
             .runPick, .runPlain, .run, .runMap, .runNear, .runBehind, .runFar, .runPass, .runPause, .runGhost, .pickNobody, .pickRun, .padRunMap, .padRunGhost,
-            .medalRun, .medalNumbers, .medalPause, .medalMap, .medalPad,
+            .medalRun, .medalNumbers, .medalPause, .medalMap, .medalPad, .exerciseRun, .runTimed,
             .ridePick, .ride, .rideMap, .rideBehind, .rideLevel, .ridePause, .rideGhost, .ridePlain, .padRide, .padRidePause, .padRidePlain, .padRideMap,
         ]
         return raced.contains(self) || picksGhost || isOnTreadmill
@@ -363,8 +363,15 @@ extension TrainFixture.Board {
         setsUpRun || endsRun || isRace || isRow || isRide || isStretch || [.runPlain, .runBare, .runLooking, .runClock, .runHeld, .padRunHeart, .padRunTall, .padRunNarrow,
                                  .padRunTallHeart, .padRunNarrowHeart, .padRunHeld].contains(self)
     }
+    /// For a time, and not for a distance. Drawn a day after the others.
+    var isTimedRun: Bool { self == .exerciseRun || self == .runTimed }
     /// 06:58 before it, 07:21 on the way, 07:32 at the end.
-    var runInstant: TimeInterval { isStretch ? stretchInstant : setsUpRun ? 1_798_354_680 : endsRun ? 1_798_356_720 : 1_798_356_060 }
+    var runInstant: TimeInterval {
+        if isStretch { return stretchInstant }
+        if self == .runTimed { return 1_798_442_460 }
+        if self == .exerciseRun || self == .exerciseSwim { return ChooserBoards.instant }
+        return setsUpRun ? 1_798_354_680 : endsRun ? 1_798_356_720 : 1_798_356_060
+    }
 }
 
 /// The figures the boards of a run are drawn with.

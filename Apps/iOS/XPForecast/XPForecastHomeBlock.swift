@@ -383,7 +383,7 @@ struct XPForecastDayPanel: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("phone.home.forecast.session.\(session.planID)")
                     if !session.coverage.isComplete, session.coverage.estimatedExerciseCount > 0 {
-                        Text("\(session.coverage.notEstimatedExerciseCount) not estimated")
+                        Text(XPForecastPlanText.meta(session.coverage))
                             .font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.lagging)
                     }
                     if session.raisesPower { powerLine(session.powerAfter) }

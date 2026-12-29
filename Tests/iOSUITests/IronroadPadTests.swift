@@ -83,6 +83,12 @@ final class IronroadPadTests: XCTestCase {
         drag(routine("r-push-a"), to: element("phone.forecast.plan.day.11"))
         wasAsked("Letting go over Sunday did not add the routine")
         tap("pad.plan.back")
+        // The first way out of a week with something in it plays its forecast.
+        let forecast = app.buttons["phone.forecast.reveal.continue"].firstMatch
+        see(forecast, "The first forecast did not play")
+        isTrue("The first forecast does not end") { forecast.isEnabled }
+        forecast.tap()
+        isGone(forecast, "The first forecast stayed")
         drag(element("phone.forecast.day.8"), to: element("phone.forecast.day.11"))
         wasAsked("Letting go over Sunday on Home did not move the session")
 

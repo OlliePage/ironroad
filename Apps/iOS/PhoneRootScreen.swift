@@ -74,6 +74,7 @@ struct PhoneRootScreen: View {
         #if DEBUG
         return CommandLine.arguments.contains("--ironroad-demo-world")
             || CommandLine.arguments.contains("--ironroad-demo-fight")
+            || VistaReview.isRequested
         #else
         return false
         #endif
@@ -385,6 +386,19 @@ struct PhoneRootScreen: View {
                                             endTurn: { fight.endTurn() },
                                             flee: { fight.flee() }
                                         )
+                                    } else if #available(iOS 27.0, *), VistaReview.isRequested {
+                                        VistaView(
+                                            region: .lowlands,
+                                            music: worldMusic.mix,
+                                            stop: journey.displayedLeg,
+                                            isActive: shell.isShowingJourney && !shellOverlayVisible && scenePhase == .active,
+                                            onTapRoad: {
+                                                guard journey.phase == .idle, fight.phase == .idle,
+                                                      let next = WorldMapRegion.lowlands.node(atLegIndex: journey.displayedLeg + 1)
+                                                else { return }
+                                                Task { await journey.tap(next) }
+                                            }
+                                        )
                                     } else {
                                         WorldMapView(
                                             region: .lowlands,
@@ -412,7 +426,8 @@ struct PhoneRootScreen: View {
                                     if Self.previewsWorld {
                                         fightOverlay
                                         journeyOverlay
-                                        worldMusic
+                                        // The 3D road brings its own.
+                                        if !VistaReview.isRequested { worldMusic }
                                     }
                                 }
                                 pauseCurtain(presentation)
@@ -535,7 +550,9 @@ struct PhoneRootScreen: View {
                 .onPreferenceChange(PhoneFitnessGuideSize.self) { if $0.height > 0 { fitnessGuideSize = $0 } }
                 .overlay(alignment: .topTrailing) {
                     PhoneNotificationOverlay(inbox: outcomeInbox,
-                        showsBell: !fight.isInFight && (shell.openDestination == .home || shell.openDestination == .adventureLog),
+                        showsBell: !fight.isInFight && (shell.openDestination == .home || shell.openDestination == .adventureLog)
+                            // New routine stands there.
+                            && !(layout.style == .phone && planHasFoot),
                         topInset: layout.bell.y - 22, trailingInset: proxy.size.width - layout.bell.x - 22,
                         availableHeight: max(240, well.height - 76))
                         .environment(\.shellLayout, layout)
@@ -601,8 +618,7 @@ struct PhoneRootScreen: View {
             }
         }
         .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
-        .modifier(RoutineHost(store: liveWorkout, place: place.train, forecast: xpForecast, isPhone: shellLayout.style == .phone,
-                              isPlanOpen: place.plan.isOpen))
+        .modifier(RoutineHost(store: liveWorkout, place: place.train, forecast: xpForecast, plan: place.plan, isPhone: shellLayout.style == .phone))
         .modifier(ExercisesHost(store: liveWorkout, place: place.train, isPhone: shellLayout.style == .phone))
         .modifier(PlanExerciseHost(store: xpForecast, live: liveWorkout, place: place, isPhone: shellLayout.style == .phone))
         .modifier(LiveWorkoutHost(store: liveWorkout, place: place.train, layout: shellLayout, isInFront: workoutIsInFront,
@@ -1266,7 +1282,7 @@ struct PhoneRootScreen: View {
     private var diaryCelebrationPresentationKey: String {
         // Moves when it becomes safe to present, and with each answer while it is.
         let answered = canPresentDiaryCelebration ? diaries.answeredAt.timeIntervalSinceReferenceDate : 0
-        return "\(diaries.book?.notices.map(\.taskID).joined(separator: ",") ?? ""):\(answered)"
+        return "\(diaries.book?.unseenIDs.joined(separator: ",") ?? ""):\(answered)"
     }
 
     /// "Today" for anything without a real workout title (a correction, a
@@ -1544,12 +1560,16 @@ struct PhoneRootScreen: View {
     /// The iPhone's list for a day of the week has a button there too.
     private var planHasFoot: Bool { shell.openDestination == .home && place.plan.pickerDay != nil }
 
-    /// On iPad planning the week is a page of its own over Home, with its own name.
+    /// The week is being planned: on iPad a page of its own over Home, with its own name.
     private var plansWeek: Bool { shell.openDestination == .home && place.plan.isOpen }
 
     private func title(for destination: ShellDestination, in layout: ShellLayout) -> PhoneShellTitle? {
-        // On an iPhone the board gives only TRAIN's name another size.
-        guard layout.style == .pad else { return destination == .train ? PhoneShellTitle(text: WorkoutLogCopy.trainNow, size: 26) : nil }
+        // On an iPhone it is the first line of the list, as "ADD TO MONDAY 28" is of the week's (`ChooserHeader`).
+        guard layout.style == .pad else {
+            // That line has its own way back, and stands in the place of HOME.
+            if destination == .home, place.plan.pickerDay != nil { return PhoneShellTitle(text: "", isLeftOut: true) }
+            return destination == .train ? PhoneShellTitle(text: WorkoutLogCopy.trainNow, size: 22, colour: IronroadStyle.cream) : nil
+        }
         switch destination {
         case .home where place.plan.isOpen: return PhoneShellTitle(text: "PLAN YOUR WEEK")
         case .train:
@@ -1572,12 +1592,15 @@ struct PhoneRootScreen: View {
         }
     }
 
+    /// Only beside the routines. While a workout goes there is no other list.
+    private var offersNewRoutine: Bool { liveWorkout.canMakeRoutines && (place.train.list == .routines || liveWorkout.workout != nil) }
+
     /// What is wrong with the list, or else a new routine to put on it.
     @ViewBuilder
     private func trainTrailing(_ layout: ShellLayout) -> some View {
         if liveWorkout.homeProblem != nil {
             TrainProblemNotice(store: liveWorkout)
-        } else if layout.style == .phone, liveWorkout.canMakeRoutines {
+        } else if layout.style == .phone, offersNewRoutine {
             NewRoutineButton { place.train.makeRoutine(liveWorkout) }
         }
     }
@@ -1586,7 +1609,7 @@ struct PhoneRootScreen: View {
     private func titleAccessory(for destination: ShellDestination) -> some View {
         switch destination {
         case .train:
-            if !workoutIsInFront, !place.train.isPageOpenInTrain, !place.train.isEveryExerciseOpen, liveWorkout.canMakeRoutines {
+            if !workoutIsInFront, !place.train.isPageOpenInTrain, !place.train.isEveryExerciseOpen, offersNewRoutine {
                 NewRoutineButton { place.train.makeRoutine(liveWorkout) }
             }
         case .quests: PadChallengesSwitch(presentation: $challengesPresentation)
@@ -1764,6 +1787,7 @@ struct PhoneRootScreen: View {
             .alert(xpForecast.actionMessage ?? "", isPresented: Binding(
                 get: { xpForecast.actionMessage != nil }, set: { if !$0 { xpForecast.actionMessage = nil } }
             )) { Button("OK", role: .cancel) {} }
+            .modifier(FirstForecast(store: xpForecast, plan: place.plan, isPlanning: plansWeek))
             .id(settings.configurationVersion)
         case .skills:
             skillsPage(in: shellLayout)

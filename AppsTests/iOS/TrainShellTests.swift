@@ -214,7 +214,7 @@ struct TrainShellTests {
         }
     }
 
-    /// Measured on the boards `TrainHome` and `PadTrainHome`, at the widths they draw.
+    /// As the drawings have them, at the widths they draw.
     @Test("The tiles of the levels in reach are as high as the boards draw them")
     func boardHeights() throws {
         let home = TrainFixture.home, pushA = try #require(home.suggested)

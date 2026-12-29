@@ -552,7 +552,7 @@ private struct PadHomeDay: View {
     @ViewBuilder
     private var missing: some View {
         if !session.coverage.isComplete, session.coverage.estimatedExerciseCount > 0 {
-            Text("\(session.coverage.notEstimatedExerciseCount) not estimated")
+            Text(XPForecastPlanText.meta(session.coverage))
                 .font(IronroadStyle.font(.body, size: PadPanes.Size.small)).foregroundStyle(IronroadStyle.lagging)
         }
     }

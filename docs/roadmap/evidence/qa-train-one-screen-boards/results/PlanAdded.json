@@ -1,0 +1,10 @@
+{
+  "card": {
+    "verdict": "differs",
+    "note": "Mended, and to be judged from a photograph by somebody who did not mend it. The bar \"Back ... to 60\" is off it: the picture, the name, what is estimated, the XP, then XP breakdown and Remove. The iPad's card, which has no board here, keeps its bar."
+  },
+  "week-foot": {
+    "verdict": "differs",
+    "note": "Mended, and to be judged from a photograph by somebody who did not mend it. \"Power 40\" stands alone while the plan does not change it (27c40ef13), and there is no Save (038b271e0)."
+  }
+}

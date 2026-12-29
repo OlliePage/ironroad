@@ -584,24 +584,6 @@ struct XPForecastPrimaryButton: View {
     }
 }
 
-/// The quieter outlined button: "Save", "Add another".
-struct XPForecastSecondaryButton: View {
-    let title: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(IronroadStyle.gameFont(size: 20))
-                .foregroundStyle(IronroadStyle.figure)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
-                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(IronroadStyle.phoneBronze, lineWidth: 2) }
-        }
-        .buttonStyle(.plain)
-    }
-}
-
 /// Loading, failure and empty states inside the forecast's panels.
 struct XPForecastStateView: View {
     let title: String

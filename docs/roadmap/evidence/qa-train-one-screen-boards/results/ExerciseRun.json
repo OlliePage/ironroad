@@ -1,0 +1,22 @@
+{
+  "number": {
+    "verdict": "differs",
+    "note": "The line's words were corrected to its picture on 29 December 2026: \"min\" is as large as \"15\". The app has not changed. To be judged afresh."
+  },
+  "usual": {
+    "verdict": "differs",
+    "note": "The line was changed to the app's way on 29 December 2026 (README, \"The one routine screen\"), and is to be judged afresh. The app has the medals under the rows, which the picture has not, and there is no room for both."
+  },
+  "steps": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. Five minutes a press, and a number can be typed, from 1 to 720 (RunAim)."
+  },
+  "changes": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. Each kind keeps its distance and its time (RunAim.Kept)."
+  },
+  "kept": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. RunAim is kept by kind and by indoors or out."
+  }
+}

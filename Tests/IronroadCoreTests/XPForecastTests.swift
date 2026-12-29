@@ -383,6 +383,8 @@ struct XPForecastTests {
         let oneSet = XPForecast.Coverage(exerciseCount: 2, estimatedExerciseCount: 2,
                                          notEstimated: [.init(exerciseTitle: "Bench", reason: "No weight planned.", sourceExerciseIndex: 0, sourceSetIndex: 2)])
         #expect(!oneSet.isComplete)
+        #expect(XPForecastText.exercises(6, coverage: .init(partial)) == "5 of 6 estimated")
+        #expect(XPForecastText.exercises(2, coverage: .init(oneSet)) == "2 exercises · partly estimated", "never \"2 of 2\"")
         #expect(!XPForecast.Coverage(exerciseCount: 0, estimatedExerciseCount: 0, notEstimated: []).isComplete)
     }
 

@@ -165,7 +165,7 @@ public enum XPForecast {
             exerciseCount > 0 && estimatedExerciseCount == exerciseCount && notEstimated.isEmpty
         }
         public var isEstimatedAtAll: Bool { estimatedExerciseCount > 0 }
-        /// Exercises with nothing estimated, for "1 not estimated".
+        /// Exercises with nothing estimated.
         public var notEstimatedExerciseCount: Int { max(0, exerciseCount - estimatedExerciseCount) }
     }
 

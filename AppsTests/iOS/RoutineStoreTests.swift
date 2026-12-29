@@ -24,11 +24,19 @@ struct RoutineStoreTests {
         var losesReply = false
         /// Hevy's newer version, while it waits for the player's answer.
         private(set) var isWaiting = true, tookHevys = false
-        private(set) var sent: [RoutineSaveRequest] = [], asked: [String] = []
+        private(set) var sent: [RoutineSaveRequest] = [], asked: [String] = [], planned: [XPForecastPlanCreateRequest] = []
 
         func store() -> LiveWorkoutStore {
             LiveWorkoutStore(.init(client: { self.client }, scope: { self.scope }, energy: { nil }, now: { self.now }, isReady: true,
                                    canLog: true, defaults: defaults, files: LiveWorkoutFiles(directory: folder)))
+        }
+
+        /// The week's own store, on the same server.
+        func week() -> XPForecastPhoneStore {
+            let client = client
+            let week = XPForecastPhoneStore(timeZone: TimeZone(identifier: "Europe/London")!, defaults: defaults, now: { six }, makeClient: { _ in client })
+            week.configure(.init(baseURL: URL(string: "https://example.invalid")!, readKey: "read", writeKey: "write", scope: scope))
+            return week
         }
 
         var client: SkillsAPIClient {
@@ -44,6 +52,13 @@ struct RoutineStoreTests {
                 (body, HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!)
             }
             if case .noSignal = server { throw URLError(.notConnectedToInternet) }
+            if url.path == "/forecast/plans", method == "POST" {
+                let plan = try APIJSONCoding.decode(XPForecastPlanCreateRequest.self, from: request.httpBody ?? Data())
+                planned.append(plan)
+                return answer(201, try APIJSONCoding.encode(XPForecastPlanPayload(
+                    id: "plan-\(planned.count)", routineID: plan.routineID ?? "past", routineTitle: "Push A", folderTitle: nil, sourceRevision: nil,
+                    plannedAt: plan.plannedAt, timeZone: plan.timeZone, day: "2026-12-27", overrides: [], source: .current, createdAt: six, updatedAt: six)))
+            }
             if url.lastPathComponent == "hevy" {
                 let missing = Data(#"{"error":{"code":"routine_not_found","message":"No."}}"#.utf8)
                 if method == "GET" {
@@ -287,6 +302,35 @@ struct RoutineStoreTests {
         store.routines.remove(exercise: made.exercises[1].id)
         await store.routines.send()
         #expect(device.sent.last?.routine.title == "Mine" && device.sent.last?.baseRevision == 0)
+    }
+
+    @Test("Add on a page opened from the week: that one goes in as it is now, and one press is at the week with nothing left ticked")
+    func addedFromItsPage() async throws {
+        let device = Device(), store = device.store(), week = device.week(), plan = PlanPlace(), place = TrainPlace()
+        await store.refreshHome()
+        plan.open(on: Self.six)
+        plan.pick(for: Self.six, in: week)
+        week.ticked = [.routine("push-a"), .routine("legs")]
+        place.planningDay = Self.six
+        place.openRoutine("push-a", store)
+        await store.read(routineID: "push-a")
+        let press = try #require(store.routines.page?.document.exercises.first)
+        store.routines.change(.weight(90), set: press.sets[0].id, of: press.id)
+        let own = try #require(store.routines.page?.document.id)
+        #expect(own != "push-a" && place.button(store, week, plan).title == "Add to Sunday")
+        await place.addToWeek(store, week, plan)
+        // The server has the change before it is asked to plan it.
+        let changes = device.asked.filter { !$0.hasPrefix("GET") }
+        #expect(changes.count == 2 && changes.first?.contains(own) == true)
+        #expect(device.planned.map(\.routineID) == [own])
+        #expect(!place.isPageOpen && plan.pickerDay == nil && !week.hasPicked && week.actionMessage == nil)
+
+        // A past workout's page goes the same way.
+        plan.pick(for: Self.six, in: week)
+        place.planningDay = Self.six
+        place.pastPage = .init(start: .pastSession("swim"), title: "Swimming")
+        await place.addToWeek(store, week, plan)
+        #expect(device.planned.last?.pastSessionID == "swim" && !place.isPageOpen && plan.pickerDay == nil)
     }
 
     @Test("Another exercise takes the place and the rest of the one it is changed for")

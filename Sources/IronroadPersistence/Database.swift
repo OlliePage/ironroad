@@ -2762,6 +2762,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v103-player-name") { db in
             try migratePlayerNames(in: db)
         }
+        // `wd-move-point-economy`: what has been sold and bought, in Kinetics
+        // (`KineticsLedger.swift`).
+        migrator.registerMigration("v107-kinetics-ledger") { db in
+            try migrateKineticsLedger(in: db)
+        }
         // `fi-wild-encounters`: the leg a fight is on. A walk stops for a wild
         // encounter short of where it was paid to, so the walk log alone cannot
         // say where a lost fight left the pile. NULL on every fight from before
@@ -2776,6 +2781,11 @@ public struct IronroadDatabase: Sendable {
         // NULL. Additive column, no CHECK; see `MigrationPortabilityTests`.
         migrator.registerMigration("v112-planned-outing") { db in
             try db.execute(sql: "ALTER TABLE activity_record ADD COLUMN plan_id TEXT")
+        }
+        // `it-achievements`: the ranks reached with achievement points
+        // (`SQLiteDiaryStore`). They fill from the ticks at the next reading.
+        migrator.registerMigration("v113-achievement-rank") { db in
+            try migrateAchievementRanks(in: db)
         }
         // `sh-finish-truth`: the distance or the time set before a recorded
         // outing, so that the Log can say it stopped short. Tracks from before
