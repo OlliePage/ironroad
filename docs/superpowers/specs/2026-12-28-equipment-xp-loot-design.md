@@ -93,6 +93,8 @@ XP from swims).
 
 ## Left out, with the question each waits on
 
+1 and 2 are the card `it-conditioning-flexibility-gear`.
+
 1. **Conditioning gear.** Nothing is approved: no piece, no picture, no number.
    *Should Conditioning get an outfit of its own, or should Fellrunner and
    Tidewalker raise Conditioning as well as Endurance?*
