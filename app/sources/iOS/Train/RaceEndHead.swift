@@ -50,7 +50,7 @@ struct RaceEndWords: View {
 
     var body: some View {
         VStack(spacing: sizes.figureGap + 2) {
-            Text(page.words.title).font(IronroadStyle.gameFont(size: sizes.head))
+            IronroadStyle.wordsText(page.words.title, size: sizes.head)
                 .foregroundStyle(hasWon ? IronroadStyle.figure : IronroadStyle.cream)
                 .shadow(color: .black, radius: 0, x: 3, y: 3)
                 .lineLimit(1).minimumScaleFactor(0.6)
