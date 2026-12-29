@@ -2758,12 +2758,21 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v102-sign-in-devices") { db in
             try migrateSignInDevices(in: db)
         }
+        // `sh-friends`: what each player goes by (`SQLiteFriendStore`).
+        migrator.registerMigration("v103-player-name") { db in
+            try migratePlayerNames(in: db)
+        }
+        // `pl-data-deletion`: what a player deleted that their phone could send
+        // again (`SQLiteDataLeftOut`).
+        migrator.registerMigration("v104-data-left-out") { db in
+            try migrateDataLeftOut(in: db)
+        }
         // `pl-hevy-per-user`: each player's own Hevy (`SQLiteHevyConnectionStore`).
         migrator.registerMigration("v106-hevy-per-player") { db in
             try migrateHevyConnections(in: db)
         }
         // `wd-move-point-economy`: what has been sold and bought, in Kinetics
-        // (`KineticsLedger.swift`). v103 to v105 belong to other branches.
+        // (`KineticsLedger.swift`).
         migrator.registerMigration("v107-kinetics-ledger") { db in
             try migrateKineticsLedger(in: db)
         }

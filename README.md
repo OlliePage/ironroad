@@ -46,10 +46,10 @@ rejected, and the map of all of it onto the tech tree, is
 The tree itself is `docs/roadmap/tech-tree.json`, published at the URL in its
 `meta.pagesUrl`.
 
-Today it serves one person. Friends are decided (decision 26): a second user
-will see a friend's grid and be ranked on total level, which needs accounts,
-per-user Hevy keys, a privacy policy, a deletion path and a TestFlight build;
-rows, stores and routes are already scoped by a user id.
+Today it serves one person. Friends are decided: everybody with an account sees
+everybody else's total level and skill levels, and is ranked on the total
+([the decision](docs/product/2026-12-28-friends-everybody.md)). Letting a second
+person in still needs per-user Hevy keys and a published privacy policy.
 
 `ironroad-app-spec.md` is the authority on mechanics, formulas and constants.
 The Claude Design bundle is the authority on appearance. Where they disagree,

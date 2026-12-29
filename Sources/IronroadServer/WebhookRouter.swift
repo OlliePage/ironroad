@@ -184,6 +184,9 @@ public enum WebhookRouter {
         workoutSources: (any WorkoutSourceStore)? = nil,
         // Players' own Hevy keys. Nil takes none, and says so.
         hevyConnections: HevyConnections? = nil,
+        playerData: (any PlayerDataStore)? = nil,
+        // `/friends`: 503 without the store.
+        friends: (any FriendStore)? = nil,
         // The seed is issued here, never chosen by the phone, so luck cannot
         // be rerolled. Injected so tests and the QA server are deterministic.
         seedGenerator: @escaping @Sendable () -> UInt64 = { UInt64.random(in: .min ... .max) },
@@ -250,6 +253,8 @@ public enum WebhookRouter {
         registerOwnExerciseRoutes(on: players, service: train, now: now, logger: logger)
         registerWorkoutSourceRoutes(on: players, sources: workoutSources, connections: hevyConnections, now: now, logger: logger)
         HevyConnectionRoutes(connections: hevyConnections, logger: logger).mount(on: players)
+        registerPlayerDataRoutes(on: players, data: playerData, now: now, logger: logger)
+        registerFriendRoutes(on: players, store: friends, now: now, logger: logger)
 
         // What `GET /sync` says, which the operator's summary repeats.
         @Sendable func syncStatus(for user: UserID) async throws -> WorkoutSyncPayload {
@@ -1127,7 +1132,7 @@ public enum WebhookRouter {
             healthActivities, activityAnswers, sessionDrops, workoutEnergyXP, energySnapshots,
             workoutOutcomes, notificationPreferences, devicePushRegistrations, fights, bag, mixing,
             drinking, lamps, journey, shop, randomEvents, diaries, content, train, activityTracks,
-            workoutSources, train?.ownRoutines, train?.ownExercises
+            workoutSources, playerData, train?.ownRoutines, train?.ownExercises, friends
         ]
         let writeStoresReady = writeStores.allSatisfy { $0 != nil } && (xpForecast != nil || !xpForecastEnabled)
 
@@ -2826,9 +2831,10 @@ public enum WebhookRouter {
             let receivedAt = now()
             do {
                 let data = try await collectHealthActivityBody(request)
-                let submission = try decodeSubsetJSON(
+                var submission = try decodeSubsetJSON(
                     HealthActivitySubmission.self, from: data, allowedKeys: Set(HealthActivities.keys)
                 )
+                submission.isRecordedHere = request.headers[.init(HealthActivitySubmission.recordedHereHeader)!].map { $0 == "1" }
                 var record: ActivityRecord
                 do {
                     record = try HealthActivities.validate(submission, now: receivedAt)

@@ -17,18 +17,22 @@ struct PadSettingsDetail: View {
             if let store = screen.bodyMassStore {
                 pane(fills: layout.showsMonth, refresh: screen.refreshWorkoutProgress) {
                     PadSettingsBodyWeight(store: store, healthSync: screen.bodyMassHealthSyncStore,
-                                          entry: form.weight, layout: layout,
+                                          settings: screen.settings, entry: form.weight, layout: layout,
                                           touched: { form.chosen = page }, refresh: screen.refreshWorkoutProgress)
                 }
             }
+        case .name:
+            if let store = screen.friends {
+                pane { FriendNameForm(store: store).frame(maxWidth: 460).frame(maxWidth: .infinity).padding(.top, 10) }
+            }
         case .sleep:
-            if let store = screen.energyStore { pane { PadSettingsSleep(store: store) } }
+            if let store = screen.energyStore { pane { PadSettingsSleep(store: store, screen: screen) } }
         case .everyWorkoutCounts:
             if let store = screen.cardioStore {
                 pane { PadSettingsWorkouts(screen: screen, store: store, entry: form.cardio, layout: layout) }
             }
         case .mindfulness:
-            if let store = screen.prayerStore { pane { PadSettingsMindfulness(store: store) } }
+            if let store = screen.prayerStore { pane { PadSettingsMindfulness(store: store, screen: screen) } }
         case .fadingSpeed:
             if let store = screen.fadingSpeedStore, let skills = screen.skillModel {
                 pane { FadingSpeedChoices(store: store, skills: skills) }
@@ -78,6 +82,7 @@ private struct PadSystemSettingsLink: View {
 
 private struct PadSettingsSleep: View {
     @ObservedObject var store: RecoveryEnergyStore
+    let screen: SettingsScreen
 
     var body: some View {
         HStack(spacing: 14) {
@@ -96,6 +101,7 @@ private struct PadSettingsSleep: View {
                     .padding(.vertical, -8)
             }
             if let error = store.errorMessage { PadSettingsWords(error, colour: IronroadStyle.decayText) }
+            DataDeletionControl(.energy, settings: screen.settings, deleted: screen.refreshWorkoutProgress)
         }
         .padSettingsCard(fills: true)
     }
@@ -103,6 +109,7 @@ private struct PadSettingsSleep: View {
 
 private struct PadSettingsMindfulness: View {
     @ObservedObject var store: PrayerAwardStore
+    let screen: SettingsScreen
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -130,6 +137,7 @@ private struct PadSettingsMindfulness: View {
             PadSettingsLabel(SettingsCopy.howPrayerCounts)
             PadSettingsWords(SettingsCopy.prayerRule)
             if let error = store.lastError { PadSettingsWords(error, colour: IronroadStyle.decayText) }
+            DataDeletionControl(.mindfulness, settings: screen.settings, deleted: screen.refreshWorkoutProgress)
         }
         .padSettingsCard(fills: true)
     }
@@ -225,6 +233,13 @@ private struct PadSettingsWorkouts: View {
             PadSettingsWords(SettingsCopy.howEffortIsMeasured)
             if let note = store.healthSourceNote { PadSettingsWords(note) }
             if let error = store.errorMessage { PadSettingsWords(error, colour: IronroadStyle.decayText) }
+        }
+        .padSettingsCard()
+        VStack(alignment: .leading, spacing: 4) {
+            DataDeletionControl(.healthWorkouts, settings: screen.settings, deleted: screen.refreshWorkoutProgress)
+            if let hevy = screen.hevySwitch {
+                HevyDataDeletion(hevy: hevy, settings: screen.settings, deleted: screen.refreshWorkoutProgress)
+            }
         }
         .padSettingsCard()
     }

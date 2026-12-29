@@ -16,6 +16,7 @@ struct SettingsScreen: View {
     let workoutHistory: PhoneAdventureLogViewModel?
     /// False for a player who has no TRAIN yet.
     let logsHere: Bool
+    let friends: FriendsStore?
     let bodyMassStore: PhoneBodyMassStore?
     let bodyMassHealthSyncStore: BodyMassHealthSyncStore?
     let skillModel: SkillGridViewModel?
@@ -58,7 +59,8 @@ struct SettingsScreen: View {
         hevySwitch: PhoneHevySwitchStore? = nil,
         hevyConnection: PhoneHevyConnectionStore? = nil,
         workoutHistory: PhoneAdventureLogViewModel? = nil,
-        logsHere: Bool = true
+        logsHere: Bool = true,
+        friends: FriendsStore? = nil
     ) {
         self.settings = settings
         self.energyStore = energyStore
@@ -72,6 +74,7 @@ struct SettingsScreen: View {
         self.hevyConnection = hevyConnection
         self.workoutHistory = workoutHistory
         self.logsHere = logsHere
+        self.friends = friends
         self.bodyMassStore = bodyMassStore
         self.bodyMassHealthSyncStore = bodyMassHealthSyncStore
         self.skillModel = skillModel
@@ -108,6 +111,7 @@ struct SettingsScreen: View {
     var list: SettingsList {
         var missing: Set<SettingsPage> = []
         if bodyMassStore == nil { missing.insert(.bodyWeight) }
+        if friends == nil { missing.insert(.name) }
         if energyStore == nil { missing.insert(.sleep) }
         if cardioStore == nil { missing.insert(.everyWorkoutCounts) }
         if prayerStore == nil { missing.insert(.mindfulness) }
@@ -176,8 +180,8 @@ struct SettingsScreen: View {
     @ViewBuilder
     private func rowView(_ row: SettingsRow) -> some View {
         switch row {
-        case .page(.sleep): if let energyStore { SettingsEnergySection(energyStore: energyStore) }
-        case .page(.mindfulness): if let prayerStore { SettingsPrayerSection(store: prayerStore) }
+        case .page(.sleep): if let energyStore { SettingsEnergySection(energyStore: energyStore, settings: settings, refresh: refreshWorkoutProgress) }
+        case .page(.mindfulness): if let prayerStore { SettingsPrayerSection(store: prayerStore, settings: settings, refresh: refreshWorkoutProgress) }
         case .page(.decay):
             if let decayPauseStore {
                 SettingsDecayPauseSection(store: decayPauseStore)
@@ -208,6 +212,7 @@ struct SettingsScreen: View {
     func detail(of page: SettingsPage) -> String {
         switch page {
         case .bodyWeight: SettingsCopy.bodyWeightDetail
+        case .name: friends?.friends?.name ?? SettingsCopy.nameDetail
         case .everyWorkoutCounts: logsHere ? SettingsCopy.workoutsDetail : WorkoutLogCopy.appleHealth
         case .notifications: SettingsCopy.notificationsDetail
         case .connection:
@@ -226,7 +231,15 @@ struct SettingsScreen: View {
         case .bodyWeight:
             if let bodyMassStore {
                 PhoneBodyMassScreen(store: bodyMassStore, healthSync: bodyMassHealthSyncStore,
-                                    refresh: refreshWorkoutProgress, entry: form.weight)
+                                    refresh: refreshWorkoutProgress, entry: form.weight, settings: settings)
+            }
+        case .name:
+            if let friends {
+                PhoneSettingsPage(title: page.title, identifier: "phone.settings.player-name.screen", isTitleLarge: true) {
+                    FriendNameForm(store: friends)
+                        .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
+                }
+                .contentMargins(.horizontal, 18, for: .scrollContent)
             }
         case .everyWorkoutCounts:
             if let cardioStore {
@@ -234,6 +247,11 @@ struct SettingsScreen: View {
                     EveryWorkoutCounts(health: cardioStore, hevy: hevySwitch, log: workoutHistory, logsHere: logsHere)
                         .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
                     SettingsCardioSection(store: cardioStore, entry: form.cardio)
+                    Section {
+                        DataDeletionControl(.healthWorkouts, settings: settings, deleted: refreshWorkoutProgress)
+                        if let hevySwitch { HevyDataDeletion(hevy: hevySwitch, settings: settings, deleted: refreshWorkoutProgress) }
+                    }
+                    .listRowBackground(IronroadStyle.inset)
                 }
                 .contentMargins(.horizontal, 18, for: .scrollContent)
             }
@@ -774,6 +792,9 @@ struct SettingsPreferenceLabel: View {
 
 private struct SettingsEnergySection: View {
     @ObservedObject var energyStore: RecoveryEnergyStore
+    let settings: ConnectionSettings
+    /// Run once the server has deleted something.
+    let refresh: () async -> Void
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -816,6 +837,7 @@ private struct SettingsEnergySection: View {
                 if let error = energyStore.errorMessage {
                     Text(error).foregroundStyle(.red)
                 }
+                DataDeletionControl(.energy, settings: settings, deleted: refresh)
             }
             .font(IronroadStyle.font(.body))
             .foregroundStyle(IronroadStyle.muted)

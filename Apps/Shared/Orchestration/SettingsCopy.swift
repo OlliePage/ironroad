@@ -3,6 +3,8 @@ import IronroadCore
 /// What Settings says, kept once so the iPhone's rows and the iPad's panes say the same.
 public enum SettingsCopy {
     public static let bodyWeightDetail = "Measurements used for your training"
+    /// Until there is a name to show there instead.
+    public static let nameDetail = "What everybody who plays sees"
     public static let workoutsDetail = "Ironroad, Apple Health and Hevy"
     public static let mindfulnessDetail = "Apple Health & Prayer XP"
     public static let notificationsDetail = "Choose your workout alerts"
@@ -104,6 +106,7 @@ public enum SettingsCopy {
     public static let measuredAt = "Measured at"
     public static let recordWeight = "Record weight"
     public static let weightRule = "Enter 40–250 kg. Recorded measurements help calculate workout XP."
+    public static let typedIn = "Typed in"
     public static let weightRecorded = "Weight recorded."
     public static let waitingForConfirmation = "Waiting for confirmation"
     public static let retryKeeps = "Retry keeps this same measurement."

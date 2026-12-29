@@ -89,6 +89,8 @@ public struct SQLiteStoreSet: Sendable {
     public let ownRoutines: SQLiteOwnRoutineStore
     public let ownExercises: SQLiteOwnExerciseStore
     public let workoutSources: SQLiteWorkoutSourceStore
+    public let playerData: SQLitePlayerDataStore
+    public let friends: SQLiteFriendStore
     public let hevyConnections: SQLiteHevyConnectionStore
     /// The two stores that are tied to one player, for anybody but `user`.
     private let hevyStores: @Sendable (UserID) -> PlayerHevyStores
@@ -183,6 +185,8 @@ public struct SQLiteStoreSet: Sendable {
         self.ownExercises = SQLiteOwnExerciseStore(database: database)
         self.workoutSources = SQLiteWorkoutSourceStore(database: database)
         self.hevyConnections = SQLiteHevyConnectionStore(database: database)
+        self.playerData = SQLitePlayerDataStore(database: database, provider: bodyMassProvider)
+        self.friends = SQLiteFriendStore(database: database, liveDecay: decayDigestEnabled, bodyMassResolver: datedBodyMassResolver)
         self.mixing = SQLiteItemMixStore(database: database)
         self.drinking = SQLiteItemDrinkStore(database: database)
         self.lamps = SQLiteLampStore(database: database, rules: lampRules, liveDecay: decayDigestEnabled,
@@ -443,8 +447,10 @@ public struct SQLiteStoreSet: Sendable {
             ownExercises: ownExercises,
             trainExercises: trainExercises,
             workoutSources: workoutSources,
+            playerData: playerData,
             hevyConnections: hevyConnections,
-            hevyStores: hevyStores
+            hevyStores: hevyStores,
+            friends: friends
         )
     }
 }

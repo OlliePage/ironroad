@@ -124,13 +124,15 @@ testers do not.
 1. **The invitation.** They open Apple's email on the iPhone, install TestFlight from
    the App Store if they have not got it, and tap Accept, then Install.
 2. **The welcome.** Four screens show the game and ask for nothing.
-3. **Sign in with Apple.** Ironroad never asks for their name or email.
+3. **Sign in with Apple.** Ironroad gets no name and no email address from Apple.
 4. **Two words**, such as "amber otter". They tap SEND TO OLLIE, or ring you.
    **Only you** let them in: `python3 scripts/player_accounts.py let-in`, live server,
    and no, they do not play yet ([the whole of it](player-accounts.md#somebody-new-wants-to-play)).
    A request lasts 14 days.
-5. **In.** They tap "Ollie let me in" and Apple's button once more, and give their
-   weight. Lifts are scored against it.
+5. **In.** They tap "Ollie let me in" and Apple's button once more. They choose the
+   name others see, and give their weight, which lifts are scored against. From now on
+   they and everybody else who plays
+   [see each other's levels](../product/2026-12-28-friends-everybody.md), yours included.
 6. **Hevy**, if the server takes players' keys
    ([it is switched on apart](production-runbook.md#hevy_key_encryption_key_base64), and
    waits for Apple's answer). With Hevy Pro they paste their own key. Without, they lift

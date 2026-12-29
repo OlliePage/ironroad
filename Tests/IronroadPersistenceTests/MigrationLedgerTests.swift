@@ -117,6 +117,8 @@ struct MigrationLedgerTests {
         "v100-own-exercise",
         "v101-routine-library",
         "v102-sign-in-devices",
+        "v103-player-name",
+        "v104-data-left-out",
         "v106-hevy-per-player",
         "v107-kinetics-ledger",
         "v109-fight-leg",
