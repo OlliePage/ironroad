@@ -9303,6 +9303,23 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-linux-compile",
+      "area": "quality",
+      "title": "The package tests compile on Linux again",
+      "status": "branch",
+      "size": "S",
+      "summary": "One line in ActivityTrackTests was too much for the Linux compiler, so nobody on Linux could run the tests.",
+      "depends": [
+        "pl-share-source"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/ActivityTrackTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "A test that did not compile on Linux; the iPhone game does not wait for it.",
+      "branch": "claude/qa-linux-compile"
+    },
+    {
       "id": "qa-xcode27-test-compile",
       "area": "quality",
       "title": "Test suite compiles on Xcode 27",
