@@ -66,8 +66,7 @@ struct PetPictureTests {
                         let ahead = max(0, abs(at.z - leg.paw.z - leg.middle) - rig.halfStep)
                         let apart = SIMD2(at.x - leg.paw.x, ahead)
                         let long = (apart * apart).sum().squareRoot()
-                        // The tortoise just fits between a camp's fire and its bedroll.
-                        #expect(long > Double(thing.radiusMM) / 1_000 - 0.01, "\(thing.id) at \(alongMM)")
+                        #expect(long > Double(thing.radiusMM) / 1_000 + 0.05, "\(thing.id) at \(alongMM)")
                     }
                 }
             }

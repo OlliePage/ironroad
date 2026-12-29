@@ -41,7 +41,7 @@ struct FightSweepTests {
 
     struct Plan: Decodable {
         var seeds: UInt64?
-        /// No new try starts after this many seconds.
+        /// Everything stops after this many seconds, a try half done too.
         var seconds: Double?
         var tries: [Try]
     }
@@ -77,7 +77,7 @@ struct FightSweepTests {
     static let asked = ProcessInfo.processInfo.environment["IRONROAD_FIGHT_SWEEP"]
     static let levels = [5, 10, 20, 30, 40, 50, 60, 70, 80, 90]
     /// Seeds a fit is made on. Never the ones it is judged on.
-    static let fitSeeds: ClosedRange<UInt64> = 10_001...10_060
+    static let fitSeeds: ClosedRange<UInt64> = 10_001...10_040
 
     static func cells(_ strength: CreatureStrength) -> [Cell] {
         SpeciesRegistry.all.flatMap { species in
@@ -85,45 +85,65 @@ struct FightSweepTests {
         }
     }
 
+    struct OutOfTime: Error {}
+
     /// `work` for everything in `items` at once, answers in the items' order.
+    /// Past `end` it stops with `OutOfTime`; one piece is at most 700 fights.
     static func together<Item: Sendable, Answer: Sendable>(
-        _ items: [Item], _ work: @escaping @Sendable (Item) throws -> Answer
+        _ items: [Item], until end: Date, _ work: @escaping @Sendable (Item) throws -> Answer
     ) async throws -> [Answer] {
         try await withThrowingTaskGroup(of: (Int, Answer).self) { group in
-            for (index, item) in items.enumerated() { group.addTask { (index, try work(item)) } }
+            for (index, item) in items.enumerated() {
+                group.addTask {
+                    guard Date.now < end else { throw OutOfTime() }
+                    return (index, try work(item))
+                }
+            }
             var answers = [Answer?](repeating: nil, count: items.count)
             for try await (index, answer) in group { answers[index] = answer }
             return answers.compactMap(\.self)
         }
     }
 
-    @Test("Numbers tried", .enabled(if: FightSweepTests.asked != nil), .timeLimit(.minutes(20)))
+    @Test("Numbers tried", .enabled(if: FightSweepTests.asked != nil), .timeLimit(.minutes(10)))
     func sweep() async throws {
         let plan = try JSONDecoder().decode(Plan.self, from: Data(try #require(Self.asked).utf8))
         let seeds = 1...max(1, plan.seeds ?? 100)
         let begun = Date.now
+        let end = begun.addingTimeInterval(plan.seconds ?? 480)
         print("kitMeasured: " + FightDifficultyTests.levels.map {
             "\($0): \(FightPlayer.shopKit(at: $0, rules: .v7))"
         }.joined(separator: ", "))
         for (index, one) in plan.tries.enumerated() {
-            guard Date.now.timeIntervalSince(begun) < plan.seconds ?? 600 else {
-                print("STOPPED before try \(index + 1) of \(plan.tries.count): out of time")
+            let name = one.name ?? "try \(index + 1)"
+            do {
+                var strength = try one.base()
+                if one.fit == true {
+                    strength = try await Self.fitted(strength, one, until: end)
+                    print("FITTED \(name) after \(Int(Date.now.timeIntervalSince(begun))) s: \(try Self.written(strength))")
+                }
+                try await Self.report(name, strength, one.rules(with: strength), seeds: seeds, until: end)
+                print("  after \(Int(Date.now.timeIntervalSince(begun))) s")
+            } catch is OutOfTime {
+                print("STOPPED in try \(index + 1) of \(plan.tries.count), \(name): out of time")
                 break
             }
-            var strength = try one.base()
-            if one.fit == true { strength = try await Self.fitted(strength, one) }
-            try await Self.report(one.name ?? "try \(index + 1)", strength, one.rules(with: strength), seeds: seeds)
-            print("  after \(Int(Date.now.timeIntervalSince(begun))) s")
         }
+    }
+
+    static func written(_ strength: CreatureStrength) throws -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        return String(decoding: try encoder.encode(strength), as: UTF8.self)
     }
 
     // MARK: Fitting hit points
 
     /// Every creature's hit points at every level for the share of wins aimed
     /// at, then drawn together into one row a kind and one figure a creature.
-    static func fitted(_ start: CreatureStrength, _ one: Try) async throws -> CreatureStrength {
+    static func fitted(_ start: CreatureStrength, _ one: Try, until end: Date) async throws -> CreatureStrength {
         let cells = Self.cells(start)
-        let found = try await together(cells) { cell -> Double in
+        let found = try await together(cells, until: end) { cell -> Double in
             let id = cell.species.id.rawValue
             let aim = cell.species.isBoss ? 0.5 : 0.75
             var alone = start
@@ -131,7 +151,8 @@ struct FightSweepTests {
             let whole = Double(alone.meeting(cell.species, against: cell.level).hitPoints)
             // In logarithms: as many times too few as too many.
             var (low, high) = (log(0.1), log(10.0))
-            for _ in 0..<8 {
+            for _ in 0..<7 {
+                guard Date.now < end else { throw OutOfTime() }
                 let middle = (low + high) / 2
                 alone.hitPointsPercent[id] = max(1, Int((exp(middle) * 100).rounded()))
                 let share = try FightPlayer.tenth.meets(
@@ -186,11 +207,12 @@ struct FightSweepTests {
     // MARK: Telling
 
     static func report(
-        _ name: String, _ strength: CreatureStrength, _ rules: CombatRules, seeds: ClosedRange<UInt64>
+        _ name: String, _ strength: CreatureStrength, _ rules: CombatRules, seeds: ClosedRange<UInt64>,
+        until end: Date
     ) async throws {
         let cells = Self.cells(strength)
         typealias Shares = [FightPlayer.Tally]
-        let shares: [Shares] = try await together(cells) { cell in
+        let shares: [Shares] = try await together(cells, until: end) { cell in
             let foe = FightPlayer.Opponent.creature(cell.species)
             let bareBacked = cell.species.isBoss
             return try [
@@ -221,7 +243,7 @@ struct FightSweepTests {
             }
         }
         for ahead in [0, FightDifficultyTests.softness, 10] {
-            let rows = try await together(levels) { level in
+            let rows = try await together(levels, until: end) { level in
                 try FightPlayer.allCases.map {
                     try $0.meets(.formerSelf(ahead: ahead), level: level, seeds: seeds, rules: rules)
                 }
@@ -230,8 +252,6 @@ struct FightSweepTests {
             print("    former_self \(ahead) ahead: \(all.map(told).joined(separator: " ")) | "
                   + zip(levels, rows).map { "L\($0) \($1.map(told).joined(separator: " "))" }.joined(separator: " | "))
         }
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
-        print("  NUMBERS \(String(decoding: try encoder.encode(strength), as: UTF8.self))")
+        print("  NUMBERS \(try written(strength))")
     }
 }

@@ -68,6 +68,11 @@ public struct WorldSceneComposer: Sendable {
         standing(on: try find(id, sMM: sMM), sMM: sMM, uMM: 0, aheadMM: 0, surface.noise)
     }
 
+    /// The ground as drawn, beside the road or on it.
+    public func ground(x: Int, z: Int) -> WorldPoint {
+        WorldPoint(x, surface.height(x: x, z: z, noise: surface.noise), z)
+    }
+
     /// Where a traveller at a stop stands: the end of the road that leads to
     /// it, or the start of the first road, for the stop they set out from.
     public func arrival(at stop: String) -> (leg: String, sMM: Int)? {

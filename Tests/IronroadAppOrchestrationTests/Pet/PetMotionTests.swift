@@ -31,6 +31,7 @@ struct PetMotionTests {
         var motion = PetMotion()
         var before: [PetMotion.Print] = []
         var landed = 0
+        let hips = try #require(rig.number(of: "pet_hips"))
         for frame in 0...Int((walk.seconds + 1) * 60) {
             let lie = try place(walk.moment(at: Double(frame) / 60).alongMM)
             let stance = rig.stance(motion.advance(.init(seconds: 1.0 / 60, place: lie), rig: rig))
@@ -42,6 +43,8 @@ struct PetMotionTests {
                 if !before[index].isDown { landed += 1 } else { #expect(paw.at == before[index].at) }
             }
             #expect(motion.prints.filter(\.isDown).count >= 2)
+            // Nor does the body crouch to let it.
+            #expect(stance.places[hips].y > 0.9 * rig.height, "frame \(frame)")
             before = motion.prints
         }
         // It trots: four steps to every stride of its own, and a few to set off and stop.
