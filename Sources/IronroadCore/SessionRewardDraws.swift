@@ -56,7 +56,7 @@ public struct SessionRewardDraws: Sendable, Equatable {
         gearTable: GearDropTable,
         gearRoll: (ItemID) -> Double
     ) -> SessionRewardDraws {
-        let baseWorkoutXP = baseXPBySkill.values.reduce(0, +)
+        let baseWorkoutXP = baseXPBySkill.total
         let equipmentUnitRolls = (0..<EquipmentDropTable.default.entries.count).map { _ in dropRoll() }
         let equipmentDrops = EquipmentDropTable.default.roll(
             baseWorkoutXP: baseWorkoutXP, unitRolls: equipmentUnitRolls, acquiredAt: occurredAt

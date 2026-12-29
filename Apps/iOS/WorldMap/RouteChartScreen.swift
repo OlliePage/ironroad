@@ -166,9 +166,9 @@ struct RouteChartScreen: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(gate?.gate?.verb ?? place?.name ?? chart.graph.name)
                     .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.figure)
-                Text(gate.flatMap { leg in leg.gate.map { chart.detail(of: $0, price: leg.price) } }
-                    ?? place.map(chart.detail(of:)) ?? "Position unavailable")
-                    .font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.cream)
+                IronroadStyle.numberText(gate.flatMap { leg in leg.gate.map { chart.detail(of: $0, price: leg.price) } }
+                    ?? place.map(chart.detail(of:)) ?? "Position unavailable", size: 14)
+                    .foregroundStyle(IronroadStyle.cream)
                 if let score = place.flatMap(chart.score(at:)) {
                     Text(score).font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.lagging)
                         .lineLimit(2).fixedSize(horizontal: false, vertical: true)

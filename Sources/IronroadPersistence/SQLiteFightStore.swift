@@ -475,7 +475,6 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 fightID, user.rawValue
             ]
         )
-        if case .won = responseOutcome { try regions.openNextIfEarned(db, at: endedAt, for: user) }
         return result
     }
 

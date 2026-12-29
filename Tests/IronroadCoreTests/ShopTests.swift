@@ -188,6 +188,7 @@ struct ShopTests {
     func transactionKindRawValuesAreWireValues() {
         #expect(ShopTransactionKind.sell.rawValue == "sell")
         #expect(ShopTransactionKind.buy.rawValue == "buy")
+        #expect(ShopTransactionKind.workoutDeleted.rawValue == "workout_deleted")
     }
 
     // MARK: ShopRules.validate()

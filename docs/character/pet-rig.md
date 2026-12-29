@@ -34,11 +34,16 @@ its own way of going first.
   whichever way the road bends, so a pet never has to change sides. Along the Lowlands the tortoise is
   1.4 to 1.7 m back, the fox 1.6 to 2.1 m and the deer 1.8 to 2.4 m. The least road to be seen between
   a pet and the traveller is the deer's, 14 points at the hearth.
-- The road is level for 1.2 m to each side of its middle. At a stop things stand nearer than that, a
-  camp's fire 0.2 m from the middle on the left and its bedroll 0.3 m on the right, so there a pet goes
-  in between them, 0.05 m to the right of the middle.
+- At a stop things stand near the middle of the road: a camp's fire 0.2 m from it on the left and its
+  bedroll 0.3 m on the right. They are placed by the road that comes in, and the road may bend towards
+  one of them; at the hearth it turns 28 degrees, to the very edge of the fire. So a pet goes straight on
+  through a stop, whatever the road does, 0.05 m to the right of the middle, and back out to its own
+  side afterwards. It is never more than 0.6 m from the middle, and clears the fire by 9 cm.
+- Its height is that of the ground as drawn under it, which is not level across the road.
 - Its steps come from the ground it covers itself: a paw is put down at a place in the world and stays
-  there until it is lifted.
+  there until it is lifted. When it sets off they grow over about a stride: a paw put down on a short
+  step cannot stay there for as long as on a full one. Where a leg would still not reach its paw, the
+  body is lowered until it does.
 - The tortoise takes one stride and a half a second and no more, 0.73 m/s. On a walk it falls behind,
   2 m at most, and when the traveller stops it comes on and is in its place about three seconds later.
   It never runs. Where a long walk is cut short in the dark, it has caught up when the picture comes back.

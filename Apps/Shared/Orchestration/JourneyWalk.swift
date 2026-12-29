@@ -536,7 +536,7 @@ public enum JourneyWalkCopy {
     public static let notLoaded = "Still finding your place on the road. Try again in a moment."
     public static let refused = "That walk can't be taken from here. Nothing was spent."
     public static let divides = "The road divides. Choose your way on the chart."
-    public static let closesTheOther = "The other way closes for good."
+    public static let closesTheOther = "The way not taken closes for good."
     public static let roadNotRead = "The road could not be read from the server."
     public static let fightOpen = "A fight is still open. The road is closed until it ends."
 

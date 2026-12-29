@@ -126,6 +126,7 @@ struct FightRouteTests {
     private struct WalkedJourney: JourneyStore {
         let biomes: Set<String>
         func walkedBiomes(for user: UserID) async throws -> Set<String> { biomes }
+        func openNextRegion(for user: UserID) async throws {}
         func state(for user: UserID) async throws -> JourneyStatePayload {
             JourneyStatePayload(balance: 0, position: 0, regionID: "lowlands", spendable: 0)
         }

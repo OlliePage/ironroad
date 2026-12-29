@@ -109,7 +109,7 @@ final class DataDeletionStore: ObservableObject {
     }
 
     /// The request may have reached the server, and only its answer been lost.
-    private static func mayHaveGone(_ error: any Error) -> Bool {
+    static func mayHaveGone(_ error: any Error) -> Bool {
         switch error as? SkillsAPIError {
         case .transport, .malformedResponse: true
         case .server(let status): status == 502 || status == 504
@@ -117,7 +117,7 @@ final class DataDeletionStore: ObservableObject {
         }
     }
 
-    private static func words(for error: any Error) -> String {
+    static func words(for error: any Error) -> String {
         if let refusal = error as? PlayerDataRefusal { return DataDeletionCopy.refused(refusal) }
         return switch error as? SkillsAPIError {
         case .transport: DataDeletionCopy.noSignal

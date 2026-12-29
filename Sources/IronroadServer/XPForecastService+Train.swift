@@ -71,7 +71,7 @@ extension XPForecastService {
         let calendar = XPForecastCalendar(timeZone: try Self.zone(timeZone))
         let tomorrow = calendar.end(of: calendar.day(containing: instant))
         let today = try await stillAhead(at: instant, calendar: calendar, for: user).filter { $0.doneAt < tomorrow }
-            .sorted { ($0.plan.plannedAt, $0.plan.createdAt, $0.plan.id) < ($1.plan.plannedAt, $1.plan.createdAt, $1.plan.id) }
+            .sorted { XPForecastPlanRecord.inOrder($0.plan, $1.plan) }
         guard let last = today.map(\.doneAt).max() else { return [] }
         let context = try await planningContext(asOf: instant, energy: energy, for: user)
         // Those Hevy has not told us of leave a gap in the figure, never the tab empty.

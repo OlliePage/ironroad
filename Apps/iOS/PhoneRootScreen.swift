@@ -1864,6 +1864,13 @@ struct PhoneRootScreen: View {
                 removed: {
                     workoutCoordinator.progressionDidChange()
                     await workoutCoordinator.refresh()
+                    // Its loot, its pet and its achievements went with it.
+                    await bagStore.refresh()
+                    await equipmentModel.refresh()
+                    await petStore.refresh()
+                    await itemLogStore.refresh()
+                    await clueScrolls.refresh()
+                    await diaries.refresh()
                 },
                 // Opening a drop credits the bag on the server; the retained
                 // bag must not keep showing the stacks from before it.
@@ -2544,7 +2551,7 @@ private struct PhoneResourceIsland: View {
             powerLevel: skills.fitnessLevel,
             energyBalance: boardEnergy ?? (settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised"
                 ? nil : settings.recoveryEnergySnapshot.balance),
-            kinetics: skills.kinetics?.balance,
+            kinetics: skills.kinetics?.standing,
             energyColour: RecoveryEnergyBalanceDisplay.colour(settings.recoveryEnergySnapshot.balance,
                                                               otherwise: IronroadStyle.figure),
             showFitnessGuide: showFitnessGuide,

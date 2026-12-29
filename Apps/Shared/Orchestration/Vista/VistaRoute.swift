@@ -84,6 +84,9 @@ struct VistaRoute: Sendable, Equatable {
         stretches.count(where: { $0.fromMM + $0.lengthMM <= along })
     }
 
+    /// What a stop is called in the world.
+    func name(stop: Int) -> String? { nodes.indices.contains(stop) ? nodes[stop].id : nil }
+
     /// Every stop as the composer asks after it.
     func states(_ stops: VistaStops) -> [WorldNodeState] {
         nodes.enumerated().map { stop, node in

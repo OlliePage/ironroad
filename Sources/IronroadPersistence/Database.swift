@@ -9,6 +9,7 @@ import GRDB
 /// this target so the server-facing protocols do not depend on GRDB.
 public struct IronroadDatabase: Sendable {
     public let writer: any DatabaseWriter
+    let regionsBeingMade = RegionsBeingMade()
 
     /// `gearWears` is `IRONROAD_GEAR_WEAR`, for as long as this server runs.
     /// Everything that wears or repairs gear works inside a transaction, so

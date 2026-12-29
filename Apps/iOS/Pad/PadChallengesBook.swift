@@ -244,7 +244,7 @@ struct PadDiaryBook: View {
                 Text(claimedText).font(IronroadStyle.gameFont(size: PadPanes.Size.caption))
                     .foregroundStyle(ParchmentInk.secondaryText)
             } else if tier.reward.claimable {
-                DiaryClaimButton(seed: UInt64(abs(claimKey.hashValue)) % 5_000, isLarge: true) {
+                DiaryClaimButton(seed: FNV1a64.hash(claimKey.utf8) % 5_000, isLarge: true) {
                     place.open(page.id)
                     Task { await diaries.claim(diary: page.id, tier: tier.id) }
                 }

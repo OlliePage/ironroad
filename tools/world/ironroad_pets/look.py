@@ -92,7 +92,7 @@ def shapes(pet: Pet, page) -> dict[str, Shape]:
             lies.paws[c] = ((out * 0.12 * high, 0, under(c, (-0.25 if front else 0.10) * high)), 0, 0)
         elif kind == "hoofed":
             lies.paws[c] = ((0, 0, under(c, 0.05 * high, hang=90)), 0, 90) if front else (
-                (0, 0, under(c, -0.18 * high, heel=-15, hang=-60)), -15, -60)
+                (0, 0, under(c, -0.15 * high, heel=-15, hang=-60)), -15, -60)
         else:
             lies.paws[c] = ((out * 0.02 * high, 0, 0.17 * high), -40, 0) if front else (
                 (out * 0.05 * high, 0, under(c, -0.10 * high, heel=-70)), -70, 0)

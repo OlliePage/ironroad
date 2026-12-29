@@ -595,6 +595,11 @@ public enum JourneySpendResult: Sendable, Equatable {
 /// from the spend log, campfire rests and knock-outs — so deleting this
 /// store's rows loses no skill level and no earned XP.
 public protocol JourneyStore: Sendable {
+    /// Makes the region that the player's last boss has earned them, if it is
+    /// not there yet. The win does not wait for it, so whatever asks about the
+    /// road calls this first.
+    func openNextRegion(for user: UserID) async throws
+
     func state(for user: UserID) async throws -> JourneyStatePayload
 
     /// The region the player is in, as the world contract writes one down

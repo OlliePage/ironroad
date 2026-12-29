@@ -45,10 +45,13 @@ struct GroupedFigureFlow {
     /// whether a call follows.
     private static let reference = try! NSRegularExpression(
         pattern: #"(?:\b([A-Z][A-Za-z0-9_]*)\.|(\.))?\b([A-Za-z_][A-Za-z0-9_]*)\b(\s*\()?"#)
-    /// Names too common to follow from one file into every other.
+    /// Names too common to follow from one file into every other. Beside a
+    /// text of that name there is a number (`xp`), a case (`.standing`,
+    /// `.named(`) or a word, and the name says nothing of which it is.
     private static let generic: Set<String> = [
         "value", "text", "title", "name", "label", "detail", "message", "subtitle", "headline",
         "caption", "body", "description", "summary", "line", "note", "status", "kind", "id", "workoutID",
+        "xp", "named", "standing",
     ]
 
     /// Producers that are not followed. A set's distance goes into the line of
@@ -298,10 +301,11 @@ struct GroupedFigureFlow {
         return String(code[start..<end])
     }
 
-    /// The argument lists of every call to `name(` in `code`.
+    /// The argument lists of every call to `name(` in `code`. Where the
+    /// function is declared is not one: its own parameters feed it nothing.
     private static func callArguments(of name: String, in code: String) -> [String] {
         guard let regex = try? NSRegularExpression(
-            pattern: "(?<![A-Za-z0-9_])\(NSRegularExpression.escapedPattern(for: name))\\(") else { return [] }
+            pattern: "(?<!func )(?<![A-Za-z0-9_])\(NSRegularExpression.escapedPattern(for: name))\\(") else { return [] }
         return regex.matches(in: code, range: NSRange(code.startIndex..., in: code)).compactMap { match in
             guard let range = Range(match.range, in: code) else { return nil }
             var depth = 1

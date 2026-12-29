@@ -35,6 +35,7 @@ public enum DataDeletionCopy {
         case .notSureYet: "What is here came in the last 30 days, and Ironroad may have recorded it itself. Ask again in a month."
         case .hevyIsOn: "Switch Hevy off first. While it is on, your routines come straight back."
         case .changedSinceAsked: "Something has changed since you were asked, so nothing was deleted. This is how it stands now."
+        case .fightIsOpen: "Finish your fight first. It counts on what is in your bag."
         }
     }
 

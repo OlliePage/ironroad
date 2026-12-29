@@ -38,7 +38,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
     let database: IronroadDatabase
     /// The first region's, until `on` puts a player's own road in their place.
     private(set) var constants: Journey.Constants
-    let regions: SQLiteJourneyRegions
+    var regions: SQLiteJourneyRegions
     let nodeRules: JourneyNodeRules
     /// The clue-scroll plan's granting seam (Decision 5): built in parallel
     /// on `v21-clue-scroll` and wired by the architect once both land — this
@@ -230,12 +230,16 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         }
     }
 
-    /// Opens what wins from before `IRONROAD_REGION_TIERS` went on have earned.
-    /// For start-up; does nothing while it is off. `failed` counts players
-    /// whose next region could not be made.
-    public func openEarnedRegions(at date: Date) async throws -> (opened: Int, failed: Int) {
-        guard date.timeIntervalSince1970.isFinite else { throw SQLiteJourneyStoreError.invalidDate }
-        return try await database.writer.write { db in try regions.openEarned(db, at: date) }
+    public func openNextRegion(for user: UserID) async throws {
+        try await regions.openNext(in: database, for: user)
+    }
+
+    /// Opens what wins have earned and nobody has looked for since: those from
+    /// before `IRONROAD_REGION_TIERS` went on, and any the last server left
+    /// unmade. For start-up; does nothing while the switch is off. `failed`
+    /// counts players whose next region could not be made.
+    public func openEarnedRegions() async throws -> (opened: Int, failed: Int) {
+        try await regions.openEarned(in: database)
     }
 
     /// This store with the stops, boss and price of the road the player is on.
