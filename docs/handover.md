@@ -1815,7 +1815,7 @@ to `AccountTableManifest.tables`, and one that adds a column to a shared or
 special table must name it on that table's line**: `AccountTableManifestTests`
 fails until it does, and both commands refuse to run. An erase happens at once
 and copies made by hand go within 30 days (D7), someone who comes back starts
-again (D8), and Ollie runs both commands; AI assistants never see friends' records (D9): see the [decisions made for
+again (D8), and Ollie runs both commands (D9). Assistants may run release rehearsals on a copy of the live database (Ollie, 29 December 2026): see the [decisions made for
 Ollie](product/2026-12-22-decisions-made-for-ollie.md). What disconnecting
 Hevy does without an erase is still Ollie's to decide. After restoring a
 backup, every erase made since has to be repeated. See [the

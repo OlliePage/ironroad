@@ -147,10 +147,6 @@ def server_docker_cannot_start(database):
     return None
 
 
-# The tests put a stand-in in its place.
-original_run_by_an_assistant = rehearsal.run_by_an_assistant
-
-
 class Host:
     """Answers what the script asks of Docker and Fly, and keeps every command.
 
@@ -191,8 +187,6 @@ class Host:
         self.today = self.rehearsed.replace("[env]", '[env]\n  IRONROAD_OLD_SWITCH = "true"')
         self.server_changed = False
         self.exercise_list = ""
-        # What `list-users` prints on the live server, and its exit code.
-        self.players = 0, "owner\tbag items: 9\ttables: 40\n"
         self.settings = {k: str(v) for k, v in tomllib.loads(self.rehearsed)["env"].items()}
 
     # The script's clock, so a server that never listens costs no real time.
@@ -377,9 +371,6 @@ class Host:
                     }
                 ]
             )
-        if arguments[:2] == ["ssh", "console"]:
-            assert "serving01" in arguments and arguments[-1].endswith("/app/ironroad-server list-users"), arguments
-            return self.players
         if arguments[0] == "releases":
             release = {"Version": self.serving["version"], "ImageRef": self.serving["tag"]}
             return 0, json.dumps([release])
@@ -411,8 +402,6 @@ class BootCheckCase(unittest.TestCase):
             "rehearsal_base": lambda: self.root,
             "check_git_tree": lambda: (HEAD, HEAD, MIGRATIONS),
             "time": self.host,
-            # Ollie at his own terminal, whoever runs these tests.
-            "run_by_an_assistant": lambda: False,
         }.items():
             patcher = patch.object(rehearsal, name, stand_in)
             patcher.start()
@@ -1576,78 +1565,6 @@ class DeployNobodyPlannedTests(BootCheckCase):
         self.main("freshsnapshot", "--label", "test")
         answer = self.answer_in(self.main("report", "--label", "test"))
         self.assertIn("way back is snapshot vs_rehearsal", answer)
-
-
-class AssistantTests(BootCheckCase):
-    """Decision D9: an AI assistant gets no copy that holds another player's records."""
-
-    others = "owner\tbag items: 9\ttables: 40\nrowan\tbag items: 2\ttables: 31\n"
-
-    def by_an_assistant(self, step):
-        said = io.StringIO()
-        self.host.commands.clear()
-        with patch.object(rehearsal, "run_by_an_assistant", return_value=True), redirect_stdout(said), redirect_stderr(said):
-            code = rehearsal.main([step, "--label", "test", "--preapprove-rehearsal"])
-        self.assertNotIn("rowan", said.getvalue())
-        return code, said.getvalue()
-
-    def nothing_was_made_or_read(self):
-        for command in self.host.commands:
-            self.assertFalse({"create", "sftp", "docker", "run", "deploy"} & set(command), command)
-
-    def test_every_step_that_makes_or_uses_a_copy_refuses_while_a_friend_has_an_account(self):
-        self.host.players = 0, self.others
-        for step in rehearsal.COPY_STEPS:
-            with self.subTest(step=step):
-                code, said = self.by_an_assistant(step)
-                self.assertEqual(code, 1)
-                self.assertIn("1 person besides Ollie has an account", said)
-                self.assertIn(f"snapshot_rehearsal.py {step} --label test", said)
-                self.nothing_was_made_or_read()
-
-    def test_a_whole_rehearsal_stops_before_it_takes_a_snapshot_or_builds(self):
-        self.host.players = 0, self.others
-        rehearsal.State("test").update(inventory_at=rehearsal.now())
-        with patch.object(rehearsal, "preflight"):
-            code, said = self.by_an_assistant("all")
-        self.assertEqual(code, 1)
-        self.assertIn("An AI assistant may not do this step", said)
-        self.nothing_was_made_or_read()
-
-    def test_it_refuses_too_when_nobody_can_say_who_has_an_account(self):
-        for answer in ((1, ""), (0, ""), (255, self.others), (0, "rowan\tbag items: 2\ttables: 31\n")):
-            with self.subTest(answer=answer):
-                self.host.players = answer
-                code, said = self.by_an_assistant("bootcheck")
-                self.assertEqual(code, 1)
-                self.assertIn("could not be read", said)
-
-    def test_the_download_itself_asks_again(self):
-        # Somebody can sign up while the snapshot is taken.
-        rehearsal.State("test").update(download_dir=None)
-        self.host.players = 0, self.others
-        with patch.object(rehearsal, "run_by_an_assistant", return_value=True), redirect_stdout(io.StringIO()):
-            with self.assertRaisesRegex(rehearsal.RehearsalError, "may not do this step"):
-                rehearsal.fetch(rehearsal.State("test"), self.options)
-        self.nothing_was_made_or_read()
-
-    def test_with_only_the_owner_an_assistant_may_and_ollie_always_may(self):
-        self.assertEqual(self.by_an_assistant("bootcheck")[0], 0)
-        self.host.commands.clear()
-        self.host.players = 0, self.others
-        self.main("bootcheck", "--label", "test")
-        self.assertFalse([c for c in self.host.commands if "ssh" in c], "nobody is asked who plays")
-
-    def test_who_counts_as_an_assistant(self):
-        asked = original_run_by_an_assistant
-        with patch.dict(os.environ, clear=True), patch.object(rehearsal.sys, "stdin") as stdin:
-            stdin.isatty.return_value = True
-            self.assertFalse(asked())
-            for name in ("CLAUDECODE", "AI_AGENT", "CODEX_SANDBOX"):
-                with patch.dict(os.environ, {name: "1"}):
-                    self.assertTrue(asked(), name)
-            stdin.isatty.return_value = False
-            self.assertTrue(asked(), "nobody at a terminal")
 
 
 class RunbookTests(unittest.TestCase):

@@ -591,7 +591,8 @@ but is not connected (`WebhookIngestService.swift:71`, `ServerComposition.swift:
 only to the server they are pointed at, which can be the test server, and to the player's own other devices. They include only Ironroad's own code
 and Apple's (`project.yml:56-61,136-139,165-168,197-200,268-275,331-335`).
 
-**About Claude.** From 22 December 2026 decision D9 keeps friends' records, and copies of the live database once a
+**About Claude.** *Overruled by Ollie on 29 December 2026: assistants may run release rehearsals on a copy of the live
+database, friends' records included.* From 22 December 2026 decision D9 kept friends' records, and copies of the live database once a
 friend is on it, away from AI assistants. The October release records describe an
 assistant working beside a fetched copy of the live database
 (`2026-10-12-exercise-attribution-release.md:15,20,25`). So far that is the owner's own data. OpenAI's Codex
@@ -720,7 +721,8 @@ asks for them for TestFlight alone.
 
 1. *Done, 27 December 2026: Ollie gave both.* **Fill in the two blanks** in the policy: a name and a contact address. TestFlight also shows testers a
    feedback email address, which can be the same one.
-2. **Run exports and erases yourself once a friend has joined,** and keep AI assistants away from friends'
+2. *Overruled in part, 29 December 2026: Ollie lets assistants run release rehearsals on a copy of the live database. What
+   the last sentence lists is not done.* **Run exports and erases yourself once a friend has joined,** and keep AI assistants away from friends'
    records and copies of the live database. Claude settled this for you (D9, changed on 22 December), and you can
    overrule it. The reason: Apple says Health information may not go to another company, even with permission,
    unless that company also gives the person a health or fitness service. The policy already says assistants are

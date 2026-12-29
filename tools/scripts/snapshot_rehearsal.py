@@ -10,10 +10,8 @@ Machine, pushing the release image) asks for a typed "yes" first. Nothing is
 ever deleted: the rehearsal volume and Machine are kept until the drill is
 signed off, as the runbook requires, and cleanup is a separate reviewed action.
 
-The copy holds every player's records. So while anybody but the owner has an
-account, the steps that make or use it refuse to run for an AI assistant, and
-Ollie runs them himself. tools/scripts/rehearse_on_fly.py makes no copy; it is
-not in use yet.
+The copy holds every player's records. tools/scripts/rehearse_on_fly.py makes no
+copy; it is on trial.
 
 Private database copies stay under this checkout's shared Git directory in
 ironroad-rehearsals/<label>/, mode 0700 directories and 0600 files, never in
@@ -90,8 +88,6 @@ STEPS = (
     "report",
 )
 EXTRA_STEPS = ("predeploy", "freshsnapshot", "status")
-# The steps that bring the live data to this Mac, or work on it here.
-COPY_STEPS = ("restore", "fetch", "rehearse", "bootcheck")
 LABEL_PATTERN = r"[a-z0-9-]{1,10}"
 POLL_SECONDS = float(os.environ.get("IRONROAD_POLL_SECONDS", "5"))
 SNAPSHOT_WAIT_SECONDS = 900
@@ -825,57 +821,6 @@ def require_unchanged_production(state):
     return found
 
 
-# ------------------------------------------------- whose records a copy holds
-
-
-def run_by_an_assistant():
-    """Whether an AI assistant started this. Claude Code and Codex mark every command
-    they run. Without a mark there must still be a person at a terminal."""
-    marked = any(name in ("CLAUDECODE", "AI_AGENT") or name.startswith("CODEX_") for name in os.environ)
-    return marked or not sys.stdin.isatty()
-
-
-def other_accounts(state):
-    """READ-ONLY: how many people besides the owner have an account on the live
-    server, or None if that cannot be told. Their names stay in this program."""
-    asked = ["setpriv", "--reuid=10001", "--regid=10001", "--clear-groups", "/app/ironroad-server", "list-users"]
-    try:
-        _, _, serving, _ = read_topology()
-        listed = run(
-            [FLY, "ssh", "console", "-q", "-a", APP, "--machine", serving["id"], "-C", shlex.join(asked)],
-            echo=False, show_stderr=False, check=False, timeout=120,
-        )
-    except RehearsalError:
-        return None
-    players = re.findall(r"^(\S+)\tbag items: \d+\ttables: \d+\s*$", listed.stdout, re.M)
-    if listed.returncode or "owner" not in players:
-        return None
-    return len(players) - 1
-
-
-def refuse_a_copy_to_an_assistant(state):
-    """Decision D9 of 22 December 2026: AI assistants never see other players'
-    records, or a copy of the live database once one is on it. Asked again
-    right before the download, because anybody may sign up in between."""
-    if not run_by_an_assistant():
-        return
-    others = other_accounts(state)
-    if others == 0:
-        return
-    who = (
-        "how many people have an account could not be read"
-        if others is None
-        else f"{others} {'person besides Ollie has an account' if others == 1 else 'people besides Ollie have accounts'}"
-    )
-    raise RehearsalError(
-        f"An AI assistant may not do this step: it puts a copy of the live database on this Mac, and {who}. "
-        "Decision D9 (docs/product/2026-12-22-decisions-made-for-ollie.md) keeps other players' records from "
-        "assistants. Nothing was downloaded or opened. Do not work round this. Ollie runs the command below himself, "
-        "in a terminal of his own. The rehearsal that makes no copy is tools/scripts/rehearse_on_fly.py, for when "
-        "Ollie has said that it may be used."
-    )
-
-
 # -------------------------------------------------------------------- steps
 
 
@@ -1476,7 +1421,6 @@ def fetch(state, options):
             f"Already downloaded into {state['download_dir']} at {state['fetched_at']}; skipping."
         )
         return
-    refuse_a_copy_to_an_assistant(state)
     machines, _, serving, _ = read_topology(state)
     machine = verify_rehearsal_machine(state, machines, serving)
     if lifecycle(machine) in ("stopped", "suspended"):
@@ -3872,12 +3816,8 @@ def main(argv):
                 early.wait()
                 early.check()
             print(f"\n== {step} ==", flush=True)
-            if options.step in COPY_STEPS:
-                refuse_a_copy_to_an_assistant(state)
             functions[step](state, options)
             if step == "inventory" and options.step == "all":
-                # Before anything is made or built for it.
-                refuse_a_copy_to_an_assistant(state)
                 early.start()
     except RehearsalError as error:
         sys.stdout.flush()
