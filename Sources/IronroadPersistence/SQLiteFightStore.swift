@@ -9,7 +9,7 @@ public enum SQLiteFightStoreError: Error, Equatable {
 }
 
 /// Why an encounter closed without a win, a death or a Flee: the vocabulary
-/// of `fight.abandoned_reason`. Neither is a penalty; an abandoned fight has
+/// of `fight.abandoned_reason`. None is a penalty; an abandoned fight has
 /// no outcome, so it is never a death and never a compendium count.
 enum FightAbandonment: String {
     /// Left open by the phone before encounters were enforced (v45).
@@ -19,6 +19,9 @@ enum FightAbandonment: String {
     /// Its stored input no longer decodes or names a species the registry
     /// knows, so it can be neither resumed nor replayed.
     case unreadable = "unreadable"
+    /// A former self met on a walk and never fought before the next one. The
+    /// row is written closed, and only for the bestiary to remember it by.
+    case walkedPast = "walked_past"
 }
 
 /// Fights, the bag and the pile share one type because a submission writes
@@ -345,9 +348,11 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 outcomeName = "fled"
             }
 
+            let isLostToFormerSelf = input.speciesID == FormerSelf.speciesID && log.outcome == .knockedOut
             let result = FightResultPayload(
                 fightID: fightID, outcome: responseOutcome, turns: log.turns, fingerprint: computed,
-                kept: kept, dropped: dropped, lostForGood: lostForGood, bag: try readBag(db, for: user)
+                kept: kept, dropped: dropped, lostForGood: lostForGood, bag: try readBag(db, for: user),
+                formerSelfLeg: try isLostToFormerSelf ? journey.formerSelfLegAfterLoss(db, for: user) : nil
             )
             // Only time orders a knock-out against a walk, and at the same
             // instant the knock-out comes last (`Journey.standing`). Never
@@ -425,16 +430,24 @@ public struct SQLiteFightStore: FightStore, Sendable {
             try Row.fetchAll(
                 db,
                 sql: """
-                    SELECT input_json, submitted_at FROM fight
-                    WHERE user_id = ? AND species_id = ? AND outcome = 'won' ORDER BY id
+                    SELECT input_json, outcome, COALESCE(submitted_at, opened_at) AS ended_at FROM fight
+                    WHERE user_id = ? AND species_id = ? AND (outcome IS NOT NULL OR abandoned_reason = ?)
+                    ORDER BY id
                     """,
-                arguments: [user.rawValue, FormerSelf.speciesID.rawValue]
-            ).compactMap { row in
+                arguments: [user.rawValue, FormerSelf.speciesID.rawValue, FightAbandonment.walkedPast.rawValue]
+            ).compactMap { row -> FormerSelfRecordPayload? in
                 let input = try APIJSONCoding.decode(FightInput.self, from: Data((row["input_json"] as String).utf8))
-                return input.formerSelf.map {
-                    FormerSelfRecordPayload(totalLevel: $0.totalLevel, totalLevelNow: $0.totalLevelNow,
-                                            beatenAt: Date(timeIntervalSince1970: row["submitted_at"]))
+                guard let former = input.formerSelf else { return nil }
+                let ending: FormerSelfRecordPayload.Ending
+                switch row["outcome"] as String? {
+                case "won": ending = .won
+                case "knocked_out": ending = .lost
+                case "fled": ending = .fled
+                default: ending = .walkedPast
                 }
+                return FormerSelfRecordPayload(ending: ending, totalLevel: former.totalLevel,
+                                               totalLevelNow: former.totalLevelNow,
+                                               date: Date(timeIntervalSince1970: row["ended_at"]))
             }
         }
     }

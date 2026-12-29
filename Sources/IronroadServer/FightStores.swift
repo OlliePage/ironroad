@@ -119,7 +119,8 @@ public protocol FightStore: Sendable {
     /// One entry per species the user has fought, derived from the log.
     func records(for user: UserID) async throws -> [SpeciesRecordCounts]
 
-    /// Every former self the player has beaten, oldest first.
+    /// Every meeting with a former self that is over, oldest first: won, lost,
+    /// got away from or walked past.
     func formerSelves(for user: UserID) async throws -> [FormerSelfRecordPayload]
 }
 

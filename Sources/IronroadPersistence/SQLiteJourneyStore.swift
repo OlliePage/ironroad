@@ -133,6 +133,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             // the last of them at the earliest, it can never read as undone,
             // even if the clock stopped or went back in between.
             let spentAt = knockOuts.map { $0.occurredAt.addingTimeInterval(0.001) }.reduce(date, max)
+            try self.recordFormerSelfWalkedPast(db, at: date, for: user)
             try db.execute(
                 sql: """
                     INSERT INTO journey_spend
