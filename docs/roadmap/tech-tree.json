@@ -5268,6 +5268,21 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-watch-resend-test",
+      "area": "quality",
+      "title": "The Watch's resend test holds on a busy Mac",
+      "status": "branch",
+      "size": "S",
+      "summary": "The test of a workout saved without signal moved its clock before the Watch had begun to wait, and stopped version 61's app once.",
+      "depends": [],
+      "evidence": [
+        "AppsTests/watchOS/WatchTrainTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "A test's own mend; the game's release does not wait for it.",
+      "branch": "claude/qa-watch-resend-test"
+    },
+    {
       "id": "qa-grill-punch-cards",
       "area": "quality",
       "title": "Grill workstreams and wave-two plans",

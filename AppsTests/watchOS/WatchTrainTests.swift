@@ -378,8 +378,12 @@ struct WatchTrainTests {
         await practice.pass(5)
         await saving.value
         practice.answer = .pending
-        await practice.pass(60)
-        await eventually { train.store.unsent.isEmpty }
+        // The minute begins once the try before it has failed. On a busy Mac that can be after the
+        // clock has moved here, and then it ends with the second minute.
+        for _ in 0..<2 where !train.store.unsent.isEmpty {
+            await practice.pass(60)
+            await eventually { train.store.unsent.isEmpty }
+        }
         #expect(practice.sent.count == 1 && train.store.unsent.isEmpty)
     }
 
