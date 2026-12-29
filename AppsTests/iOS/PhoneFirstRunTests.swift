@@ -95,8 +95,8 @@ struct PhoneFirstRunTests {
     }
 
     private static let nothing = FirstRunServices(
-        facts: { FirstRunFacts() }, waitingWords: { nil }, signIn: { .cancelled }, privacyPolicy: nil,
-        saveWeight: { _ in nil }, connectHevy: { _ in .refused }, copiedKey: { nil },
+        facts: { FirstRunFacts() }, waitingWords: { nil }, signIn: { .cancelled },
+        suggestedName: { nil }, saveName: { _ in nil }, saveWeight: { _ in nil }, connectHevy: { _ in .refused }, copiedKey: { nil },
         turnOnHealth: { _ in }, turnOnAlerts: {}, session: { nil })
 
     @Test("Nothing of the game runs or comes up over a new install's welcome, not even once they are let in, and it is there at the end")
