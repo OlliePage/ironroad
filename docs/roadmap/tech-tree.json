@@ -3558,7 +3558,8 @@
         "app/sources/iOS/Train/RaceEndHead.swift"
       ],
       "updated": "2026-12-29",
-      "branch": "claude/sh-row-report-fixes"
+      "branch": "claude/sh-row-report-fixes",
+      "releaseExemption": "Two slips on looks, found on 29 December 2026 after the row report's fixes; the game's release does not wait for them."
     },
     {
       "id": "sh-watch-live-cardio",
