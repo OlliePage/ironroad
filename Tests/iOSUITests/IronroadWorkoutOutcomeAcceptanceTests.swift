@@ -47,7 +47,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     func testRealWorkoutSkipAndStoredLevelActionReachStats() async throws {
         button("phone.navigation.skills").tap()
         XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Total level: 15"].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.totalLevelLine(15).waitForExistence(timeout: 10),
                       "The disposable server's initial Stats must load before the workout arrives.")
         let bottomRailY = button("phone.navigation.home").frame.minY
 
@@ -155,7 +155,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertTrue(stats.waitForExistence(timeout: 10))
         XCTAssertTrue(element("phone.root").exists)
         requireStatsInFront()
-        XCTAssertTrue(app.staticTexts["Total level: \(outcome.totalLevelAfter)"].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.totalLevelLine(outcome.totalLevelAfter).waitForExistence(timeout: 10),
                       "Stats must display the terminal outcome's total level.")
         capture(wonSomething ? "Stats, opened from its tab after a chest" : "Stats, opened by View levels")
         try await waitForSeenReceipt(eventID: outcome.id)
@@ -396,7 +396,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         action.tap()
         XCTAssertTrue(element("phone.outcome.detail").waitForNonExistence(timeout: 15))
         requireStatsInFront()
-        XCTAssertTrue(app.staticTexts["Total level: 15"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.totalLevelLine(15).waitForExistence(timeout: 10))
         capture("Correction opened current Stats after deletion")
         try await waitForSeenReceipt(eventID: correction.id)
     }
