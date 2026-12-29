@@ -346,7 +346,7 @@ sign-in is off (it now ends Watch keys too). `sh-watch-opens-boxes` and the key 
 
 ## Proof
 
-- Every player route tried with a live Watch key: the seventeen (28 December 2026) pass the check, every other answers 403,
+- Every player route tried with a live Watch key: the eighteen (28 December 2026; signing out is the last, for a Watch's own sign-in) pass the check, every other answers 403,
   both report routes and the public ones behave as with no key.
 - An ended, replaced, wrong or half key: 401 everywhere. A store fault, or `WATCH_KEYS_ENABLED=false`: 503.
 - Made with a shared key: works, stops when that key changes or shared keys go. Made by a sign-in: stops

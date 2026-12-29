@@ -947,7 +947,7 @@ struct DatabaseTests {
             "device_push_registration": ["user_id",
                 "installation_id", "platform", "environment", "topic",
                 "token", "revision", "app_version", "enabled", "updated_at",
-                "time_zone", "disabled_reason"
+                "time_zone", "disabled_reason", "sign_in_id"
             ],
             "push_delivery": ["user_id",
                 "delivery_id", "event_id", "installation_id", "platform",
@@ -978,7 +978,7 @@ struct DatabaseTests {
             ],
             "device_push_registration": ["TEXT",
                 "TEXT", "TEXT", "TEXT", "TEXT", "BLOB", "INTEGER", "TEXT",
-                "INTEGER", "DOUBLE", "TEXT", "TEXT"
+                "INTEGER", "DOUBLE", "TEXT", "TEXT", "TEXT"
             ],
             "push_delivery": ["TEXT",
                 "TEXT", "TEXT", "TEXT", "TEXT", "INTEGER", "TEXT", "TEXT",
@@ -993,7 +993,7 @@ struct DatabaseTests {
                 "total_level_before", "total_level_after"
             ],
             "event_receipt": ["seen_at"],
-            "device_push_registration": ["disabled_reason"],
+            "device_push_registration": ["disabled_reason", "sign_in_id"],
             "push_delivery": [
                 "lease_id", "lease_expires_at", "completed_at",
                 "provider_status", "failure_kind", "failure_reason"
