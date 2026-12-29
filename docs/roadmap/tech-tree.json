@@ -7592,7 +7592,7 @@
       "title": "A ten-minute target finished late keeps Conditioning",
       "status": "branch",
       "size": "S",
-      "summary": "A run, row, ride or swim set for ten minutes or less still trains Conditioning when it is finished up to a minute after its time. Scoring version 11; what was already paid stays.",
+      "summary": "A run, row, ride or swim set for ten minutes or less still trains Conditioning when it is finished up to a minute after its time. Ollie chose the minute. Scoring version 11; what was already paid stays.",
       "depends": [
         "pr-activity-scorer",
         "sh-row-report-fixes"
