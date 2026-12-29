@@ -139,12 +139,15 @@ struct WatchSignInTests {
 
         // Signed out, and then somebody else.
         try write(files(owner).workout)
+        let record = folder.appendingPathComponent("Train/Ironroad trial record.txt")
+        try write(record)
         let rub = try JSONEncoder().encode([owner: Data("a rub".utf8)])
         defaults.set(rub, forKey: PlayerTraces.waitingRubs)
         #expect(connect(3, readKey: "irk1_friend", tag: Self.tag))
         #expect(settings.newPlayerNeedsInstallation)
         #expect(!has(files(owner).copy) && has(files(owner).workout))
         #expect(defaults.data(forKey: PlayerTraces.waitingRubs) == rub, "a lamp rub with no answer waits for its own player as well")
+        #expect(has(record), "nobody's account is deleted")
 
         // The shared keys name nobody new, so they clear nothing.
         let friend = settings.accountScope
@@ -280,6 +283,8 @@ struct WatchSignInTests {
         let workout = folder.appendingPathComponent("Train/\(SHA256.hexDigest(Array(player.utf8)))/unsent-1.json")
         try FileManager.default.createDirectory(at: workout.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data("{}".utf8).write(to: workout)
+        let record = folder.appendingPathComponent("Train/Ironroad trial record.txt")
+        try Data("{}".utf8).write(to: record)
         let rubs = [player: Data("theirs".utf8), "somebody-else": Data("another's".utf8)]
         defaults.set(try JSONEncoder().encode(rubs), forKey: PlayerTraces.waitingRubs)
         func waiting() throws -> [String] {
@@ -294,8 +299,9 @@ struct WatchSignInTests {
         hear("somebody-else")
         #expect(FileManager.default.fileExists(atPath: workout.path))
         #expect(try waiting() == [player, "somebody-else"].sorted())
+        #expect(FileManager.default.fileExists(atPath: record.path))
         hear(player)
-        #expect(!FileManager.default.fileExists(atPath: workout.path))
+        #expect(!FileManager.default.fileExists(atPath: workout.path) && !FileManager.default.fileExists(atPath: record.path))
         #expect(try waiting() == ["somebody-else"])
         #expect(settings.configuration == nil && settings.watchSignInHolder.current == nil)
 

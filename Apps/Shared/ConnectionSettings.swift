@@ -676,6 +676,10 @@ final class ConnectionSettings: NSObject, ObservableObject {
     private let playersFolder: URL
     /// What would be a setting, were it not of the player's body: no backup has it.
     private let bodyFigures: BodyFigures
+    #if os(iOS)
+        /// The key each player's iPhone and iPad share for the heart rate (`NearbyHeart`).
+        var nearbyKeys = NearbyKeys.keychain
+    #endif
     /// The keys that shipped inside this build, if any. Injected rather than
     /// read statically so a test can supply its own, and so the preview
     /// profile can be handed none: a UI test must see an unconfigured phone
@@ -1981,7 +1985,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
             lastPlayers[server] = nil
             defaults.set(scope, forKey: Keys.deletedPlayer)
             startClean(after: [scope])
-            clearLeftPlayers()
+            stopSendingTrialRecord()
+            clearLeftPlayers(isDeletion: true)
         }
     #endif
 
@@ -2022,7 +2027,9 @@ final class ConnectionSettings: NSObject, ObservableObject {
 
     /// A Watch has nowhere to ask first, so it keeps what a player has not sent,
     /// unless their account is deleted: then there is nobody to send it for.
-    private func clearLeftPlayers(isLaunch: Bool = false) {
+    /// Two things go only with a deleted account, here and once more at the next
+    /// launch: what names nobody, and the key that an iPhone and an iPad share.
+    private func clearLeftPlayers(isLaunch: Bool = false, isDeletion: Bool = false) {
         guard !playersToClear.isEmpty else { return }
         if !isLaunch {
             // These are kept for whoever plays here, and by now that is somebody new.
@@ -2031,7 +2038,13 @@ final class ConnectionSettings: NSObject, ObservableObject {
         }
         let traces = PlayerTraces(folder: playersFolder, defaults: defaults), deleted = defaults.string(forKey: Keys.deletedPlayer)
         for scope in playersToClear where scope != savedAccountScope {
-            let isClear = traces.clear(scope, keepingUnsent: Self.isWatch && scope != deleted)
+            let isDeleted = scope == deleted
+            let isClear = traces.clear(scope, keepingUnsent: Self.isWatch && !isDeleted,
+                                       withUnnamed: isDeleted && (isDeletion || isLaunch))
+            #if os(iOS)
+                // iCloud takes it off their other devices as well, so it stays for a player who only makes way.
+                if isDeleted { nearbyKeys.delete(scope) }
+            #endif
             if isClear, isLaunch { playersToClear.removeAll { $0 == scope } }
         }
         bodyFigures.readAgain()
@@ -2534,8 +2547,16 @@ extension ConnectionSettings: WCSessionDelegate {
     #if os(iOS)
         /// The file is gone as soon as this returns.
         nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
-            guard file.metadata?[Self.trialRecordKey] != nil else { return }
+            guard Self.takesTrialRecord(file.metadata, deletedPlayer: UserDefaults.standard.string(forKey: Keys.deletedPlayer)) else { return }
             TrialRecordFile.keep(fromTheWatch: file.fileURL)
+        }
+
+        /// One that the Watch sent before its player's account was deleted may
+        /// arrive after. A Watch with an older app does not say whose it is.
+        nonisolated static func takesTrialRecord(_ metadata: [String: Any]?, deletedPlayer: String?) -> Bool {
+            guard let sender = metadata?[trialRecordKey] else { return false }
+            guard let mark = sender as? String, let deletedPlayer else { return true }
+            return mark != BesideState.mark(of: deletedPlayer)
         }
 
         nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
@@ -2822,7 +2843,7 @@ extension ConnectionSettings {
             players[world.id] = ""
             _ = store(players, account: Keys.signedInPlayersKeychainAccount)
         }
-        clearLeftPlayers()
+        clearLeftPlayers(isDeletion: true)
         return true
     }
 

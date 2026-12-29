@@ -58,12 +58,32 @@ struct PlayerTracesTests {
 
         #expect(Self.files(Self.leaver).filter(device.has).isEmpty)
         #expect(!device.has("Train/\(Self.digest(Self.leaver))"))
-        #expect(Self.files(Self.other).allSatisfy(device.has) && device.has("Train/Ironroad trial record.txt"))
+        #expect(Self.files(Self.other).allSatisfy(device.has))
+        #expect(device.has("Train/Ironroad trial record.txt"), "a player who makes way or signs out may still send it, and it names nobody")
         let kept = device.defaults.dictionaryRepresentation().keys
         #expect(!kept.contains { $0.contains(Self.leaver) || $0.contains(Self.digest(Self.leaver)) })
         #expect(device.defaults.string(forKey: "ironroad.activePet." + Self.other) == "fox")
         #expect(device.defaults.string(forKey: "ironroad.sound.phone.v1") == "coin")
         #expect(device.traces.clear(Self.leaver), "there is nothing left, which is no fault")
+    }
+
+    /// The app then says "nothing of it is left here". These hold the times of workouts and, from a machine,
+    /// distances. They never say whose, so another player's go with them. All it costs them is to choose the machine again.
+    @Test("With a deleted account the trial records and what the machines sent and counted go too, whoever's workouts are in them")
+    func unnamed() throws {
+        let device = Device()
+        let records = ["Train/Ironroad trial record.txt", "Train/Ironroad trial record from the Watch.txt",
+                       "Train/Trial record for the iPhone/1.txt", "Train/Machines/machine-1798394400-1.jsonl", "BodyFigures/machines.json"]
+        for path in records + Self.files(Self.leaver) + Self.files(Self.other) { try device.write(path) }
+
+        #expect(device.traces.clear(Self.leaver))
+        #expect(device.traces.clear(Self.leaver, keepingUnsent: true))
+        #expect(records.allSatisfy(device.has))
+
+        #expect(device.traces.clear(Self.leaver, withUnnamed: true))
+        #expect(!records.contains(where: device.has))
+        #expect(Self.files(Self.other).allSatisfy(device.has))
+        #expect(device.traces.clear(Self.leaver, withUnnamed: true), "there is nothing left, which is no fault")
     }
 
     private static let bests = "ironroad.personal-best.sheen-history.v1"
