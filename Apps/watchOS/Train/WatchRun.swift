@@ -3,7 +3,7 @@ import IronroadCore
 import Observation
 
 /// A run or a walk on the wrist: what is set before START, which page shows,
-/// what the crown turns, and the tap for going past the ghost. The run itself,
+/// what the crown turns, and the taps as you and the ghost go past each other. The run itself,
 /// its race, what is kept on the disk and the sending are the iPhone's own
 /// (`LiveRun`).
 @MainActor @Observable
@@ -242,7 +242,7 @@ final class WatchRun {
 
     /// Once a second, and at every reading.
     private func ticked() {
-        if tap.isDue(live.body, at: now) { services.haptic(.overtake) }
+        if let turn = tap.due(live.body, at: now) { services.haptic(turn == .youPassed ? .overtake : .overtaken) }
     }
 
     /// Both side buttons together, which is Apple's own sign for a pause.

@@ -10,6 +10,8 @@ public struct RunPanelPacing: Sendable {
         case turned
         /// You have gone past your ghost.
         case tookTheLead
+        /// Your ghost has gone past you.
+        case lostTheLead
     }
 
     public static let secondsBetweenUpdates = 5.0
@@ -17,7 +19,7 @@ public struct RunPanelPacing: Sendable {
     /// soonest. Asked for thirty seconds it takes two minutes all the same.
     public static let secondsUntilStale = 120.0
     /// Two who run side by side go past each other again and again.
-    public static let secondsBetweenAlerts = 60.0
+    public static let secondsBetweenAlerts = RaceState.secondsBetweenTurns
 
     private var updatedAt: Date?
     private var alertedAt: Date?
@@ -32,9 +34,9 @@ public struct RunPanelPacing: Sendable {
             guard run.pausedAt == nil, since >= Self.secondsBetweenUpdates || since < 0 else { return (false, nil) }
         }
         updatedAt = now
-        guard moment == .tookTheLead, !appIsActive, let ghost = run.ghost,
+        guard moment == .tookTheLead || moment == .lostTheLead, !appIsActive, let ghost = run.ghost,
               alertedAt.map({ abs(now.timeIntervalSince($0)) >= Self.secondsBetweenAlerts }) ?? true else { return (true, nil) }
         alertedAt = now
-        return (true, TrainPanelAlert(title: RaceWords.inFront, body: "\(ghost.name) \(ghost.gap)", obeysSoundSwitch: true))
+        return (true, TrainPanelAlert(title: moment == .tookTheLead ? RaceWords.inFront : RaceWords.behind, body: "\(ghost.name) \(ghost.gap)", obeysSoundSwitch: true))
     }
 }

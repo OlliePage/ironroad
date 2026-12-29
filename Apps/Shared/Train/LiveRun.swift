@@ -34,6 +34,8 @@ final class LiveRun {
         var askForAlerts: () async -> Void = {}
         /// The time is up and the app is here, so it says so itself.
         var timeIsUp: () -> Void = {}
+        /// You or the ghost has gone past the other. The Watch has taps of its own.
+        var passed: (GhostTurn) -> Void = { _ in }
         /// The result with this ID belongs to the finish on screen, and no
         /// longer does.
         var claim: (_ activityID: String) -> Void = { _ in }
@@ -444,8 +446,9 @@ final class LiveRun {
         }
         sayTheTimeIsUp(after: next.clock.activeSeconds(at: now))
         if next.clock.activeSeconds(at: now) - writtenAt >= 10 { write() }
-        let tookTheLead = next.race?.lead.isInFront == false && body?.race?.lead.isInFront == true
-        moved?(tookTheLead ? .tookTheLead : passed.isEmpty ? .tick : .turned)
+        let turn = body?.race?.turn(since: next.race)
+        if let turn { services.passed(turn) }
+        moved?(turn == .youPassed ? .tookTheLead : turn == .itPassed ? .lostTheLead : passed.isEmpty ? .tick : .turned)
         askWhose()
         services.ticked()
     }
