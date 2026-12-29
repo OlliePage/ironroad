@@ -141,6 +141,32 @@ struct QAServerConfigurationTests {
         #expect(source.components(separatedBy: "mixingEnabled: configuration.mixingEnabled").count == 4)
     }
 
+    /// The practice server is where the shop is tried before it opens to players.
+    @Test("QA's shop follows production's switch and rules, is shut by default, and the entrypoint passes both on")
+    func shopGate() throws {
+        let unset = try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists)
+        #expect(unset.shopOpen == false)
+        #expect(unset.shopRules == .default)
+        for (raw, expected) in [("true", true), ("1", true), ("false", false), ("0", false)] {
+            let configuration = try QAServerConfiguration.fromEnvironment(
+                environment(extra: ["IRONROAD_SHOP_OPEN": raw]), fileExists: alwaysExists)
+            #expect(configuration.shopOpen == expected)
+        }
+        let ruled = try QAServerConfiguration.fromEnvironment(
+            environment(extra: ["IRONROAD_SHOP_ROTATING_GEAR_COUNT": "5"]), fileExists: alwaysExists)
+        #expect(ruled.shopRules.rotatingGearCount == 5)
+        expectSameErrorAsProduction(["IRONROAD_SHOP_OPEN": "yes"])
+
+        let entrypoint = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Sources/ironroad-qa-server/Entrypoint.swift")
+        let source = try String(contentsOf: entrypoint, encoding: .utf8)
+        #expect(source.contains("shopRules: configuration.shopRules"))
+        #expect(source.contains("shopOpen: configuration.shopOpen"))
+    }
+
     @Test("QA rejects ambiguous digest opt-in through production validation")
     func invalidDecayDigestGate() {
         expectSameErrorAsProduction(["DECAY_DIGEST_ENABLED": "yes"])
@@ -445,6 +471,17 @@ struct QAServerConfigurationTests {
             fileExists: alwaysExists
         )
         #expect(real.webhookSecret == strongSecret)
+    }
+
+    @Test("What seals players' own Hevy keys is not even looked at, so this server takes nobody's")
+    func takesNoPlayersHevyKey() throws {
+        // Production does not start with a secret that is not one.
+        let extra = ["HEVY_KEY_ENCRYPTION_KEY_BASE64": "not a secret"]
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: extra.merging(["HEVY_API_KEY": "hevy-key"]) { $1 }))
+        }
+        let configuration = try QAServerConfiguration.fromEnvironment(environment(extra: extra), fileExists: alwaysExists)
+        #expect(configuration.webhookSecret == strongSecret)
     }
 
     @Test("HOST is not configurable")

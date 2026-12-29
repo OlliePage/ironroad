@@ -61,6 +61,30 @@ struct MonitoringPlayersTests {
         #expect(report.status == .ok)
     }
 
+    @Test("A player's own Hevy that has stopped being read is a warning at most, and says whose and why")
+    func playersOwnHevy() async throws {
+        let longAgo = Self.now.addingTimeInterval(-90 * 86_400)
+        func friends(_ state: HevyConnection.State, failed: Int = 0) async -> MonitoringReportPayload {
+            await report([
+                .owner: MonitoringMeasurements(
+                    lastIngestClaimAt: Self.now, reconciliationLastPassAt: Self.now, reconciliationIntervalSeconds: 3_600),
+                Self.friend: MonitoringMeasurements(
+                    failedIngests: failed, reconciliationLastPassAt: longAgo, reconciliationIntervalSeconds: 3_600, ownHevy: state)
+            ])
+        }
+        let late = await friends(.connected)
+        #expect(late.status == .warn)
+        #expect(try signal(.reconciliationStale, in: late).note?.hasPrefix("For player friend-1.") == true)
+
+        // Lifts that failed with a good key are this server's fault. With a
+        // refused one they wait for the player.
+        #expect(await friends(.connected, failed: 999).status == .critical)
+        let refused = await friends(.refused, failed: 999)
+        #expect(refused.status == .warn)
+        #expect(try signal(.failedIngests, in: refused).note?.contains("Hevy does not take their key.") == true)
+        #expect(!(late.signals + refused.signals).contains { $0.id == .webhookSilence && $0.status != .ok })
+    }
+
     @Test("A friend's iPhone that sends no Energy is a warning, and the owner's is still critical")
     func quietPhones() async throws {
         let quiet = MonitoringMeasurements(energyRecentScoredWorkouts: 1, energyProvisionalScores: 999)

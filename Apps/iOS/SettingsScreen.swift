@@ -12,6 +12,7 @@ struct SettingsScreen: View {
     let lockScreenPanel: TrainPanelHost?
     let nearbyHeart: NearbyHeart?
     let hevySwitch: PhoneHevySwitchStore?
+    let hevyConnection: PhoneHevyConnectionStore?
     let workoutHistory: PhoneAdventureLogViewModel?
     /// False for a player who has no TRAIN yet.
     let logsHere: Bool
@@ -55,6 +56,7 @@ struct SettingsScreen: View {
         lockScreenPanel: TrainPanelHost? = nil,
         nearbyHeart: NearbyHeart? = nil,
         hevySwitch: PhoneHevySwitchStore? = nil,
+        hevyConnection: PhoneHevyConnectionStore? = nil,
         workoutHistory: PhoneAdventureLogViewModel? = nil,
         logsHere: Bool = true
     ) {
@@ -67,6 +69,7 @@ struct SettingsScreen: View {
         self.lockScreenPanel = lockScreenPanel
         self.nearbyHeart = nearbyHeart
         self.hevySwitch = hevySwitch
+        self.hevyConnection = hevyConnection
         self.workoutHistory = workoutHistory
         self.logsHere = logsHere
         self.bodyMassStore = bodyMassStore
@@ -295,10 +298,12 @@ struct SettingsScreen: View {
                     Text(form.status)
                         .font(IronroadStyle.font(.body))
                         .accessibilityIdentifier("phone.settings.connection.status")
+                        .task(id: settings.configurationVersion) { await hevyConnection?.refresh() }
                 }
                 .listRowBackground(IronroadStyle.inset)
                 if let world = form.worldToSignInTo { signInSection(world) }
                 if settings.isSignedIn { PhoneSignedInSection(hasEnded: form.endedWorld != nil, signIn: form.signIn) }
+                if let hevyConnection { PhoneHevyConnectionSection(store: hevyConnection) }
                 if let world = form.selectedBundledWorld {
                     Section {
                         if form.connectionLayout.showsWorldPicker {

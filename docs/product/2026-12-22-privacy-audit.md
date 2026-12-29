@@ -329,6 +329,12 @@ Added 28 December 2026. Under the same switch as lifts typed in Ironroad.
   This is on unless a setting turns it off (`ServerConfiguration.swift:572`).
 - **On the iPhone and Watch:** the last list they loaded, titles included
   (`PhoneAdventureLogViewModel.swift:34`, `WatchWorkoutReadModels.swift:115`).
+- **A player's own Hevy** (`pl-hevy-per-user`; off until the server has `HEVY_KEY_ENCRYPTION_KEY_BASE64`): the player types
+  or pastes their key in the app, which sends it once and keeps no copy. The server seals it for that player alone and
+  keeps it beside a fingerprint, the day it was given and the day Hevy last took it (`hevy_connection`,
+  `HevyKeyVault.swift`). Everything else in this entry and the next is then read from their account in the same way. It
+  also keeps which made-up exercises came from whose Hevy (`hevy_custom_exercise`). The key is in no log, answer, error
+  or export. Taking it back, closing the account or erasing it deletes it at once; what was read stays, except in an erase.
 - **Changed or deleted in Hevy:** an edit replaces the stored workout, but the figures it was first scored from
   are kept (`SQLiteWorkoutReingestion.swift:60-80`). A deletion takes away the XP and leaves the details
   (`SQLiteWorkoutReingestion.swift:84-115`), except that an older workout's copy goes at a weekly check
@@ -461,8 +467,8 @@ Added 28 December 2026. Under the same switch as lifts typed in Ironroad.
   iPhone's or a Watch's, and whether the server has its notifications as on or off, with the reason for off. An
   app that registers adds its version (`WebhookRouter.swift:1714-1723,1775-1781`). So the log shows when the
   apps were opened.
-- **Not written:** weight, sleep, heart rate, keys or push tokens. [Fault 9](#faults-found-for-other-work)
-  is a gap: an error from Hevy is logged as it came.
+- **Not written:** weight, sleep, heart rate, keys or push tokens. What Hevy says in an error is not written either,
+  only what kind it was and how long.
 - **On the iPhone and Watch:** nothing about a person. The apps' only two log lines are an error about
   picture files, in test builds, and a review screen (`BakeStore.swift:188`, `ItemMixingReview.swift:16`).
 
@@ -556,7 +562,8 @@ item here is collected.
   (`AccountDeletion.swift`). The iPhone or iPad that asked and its Watch clear themselves; another iPhone or iPad
   keeps its own copy until the app is deleted there, and the app says so.
 
-Other planned work adds more: each friend's own Hevy key on the server (`pl-hevy-per-user`), and friends
+Each friend's own Hevy key on the server (`pl-hevy-per-user`) is built and waits for its secret (entry 7). Other
+planned work adds more: friends
 seeing each other's total level and skill grid (`sh-friends`).
 
 ## Privacy manifests
@@ -712,8 +719,8 @@ Swift, `project.yml` and the app spec were out of bounds for the audit, so these
 7. **A damaged Energy file is set aside and never deleted** (`RecoveryEnergyPersistence.swift:178-187`).
    Any sleep samples in it survive turning Sleep recovery off.
 8. **Removing a workout only hides it** on the server (entry 7). The app should say so, or delete it.
-9. **Hevy's error replies go into the logs and the database** as they came, up to 1,024 characters
-   (`HevyClient.swift:270-280`, `HevyError.swift:61-64`, `WebhookIngestService.swift:258-265`).
+9. *Fixed (`pl-hevy-per-user`).* **Hevy's error replies went into the logs and the database** as they came, up to
+   1,024 characters. Now only the kind of error and how long the reply was (`HevyError.swift`).
 10. **The unconnected link to the test server** would send workout descriptions and notes, which the live
     server itself does not keep (`DevServerClient.swift:92-99`). Trim it before connecting it.
 11. **One committed test workout names real people** in its file name and title. Take it out before anyone
@@ -724,7 +731,7 @@ Swift, `project.yml` and the app spec were out of bounds for the audit, so these
     (`SQLiteBodyMassStore.swift:89-95`), and nothing already counted is taken back when it is deleted in Health.
     So a wrong weigh-in cannot be put right, and somebody who says no to weigh-ins alone cannot have only their
     weight removed. UK law gives people both rights (UK GDPR Articles 16 and 17), and the policy says they can
-    ask. What disconnecting Hevy should do without an erase is undecided too.
+    ask. Taking a Hevy key back deletes the key and leaves what was read (entry 7).
 13. *Fixed (D32).* **The planned welcome turned all four Health switches on.** Its design said "Four switches, all on"
     (`2026-10-04-welcome-frames-design.md:64`), and the code waiting for it chose them all
     (`FirstRunHealthChoice.swift:14-17`). No screen uses that code yet. It would have made the policy's "all off to

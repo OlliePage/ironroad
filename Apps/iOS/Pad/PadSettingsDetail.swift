@@ -40,7 +40,7 @@ struct PadSettingsDetail: View {
         case .connection:
             pane { 
                 PadSettingsConnection(settings: screen.settings, form: form, layout: layout,
-                                      onConnected: screen.onConnected)
+                                      hevy: screen.hevyConnection, onConnected: screen.onConnected)
              }
         case .diagnostics:
             if let skills = screen.skillModel, let sync = screen.syncStatus {

@@ -77,6 +77,11 @@ struct FirstRunFlowTests {
         #expect(walk(from: .weight, held) == [.weight, .health])
     }
 
+    @Test("Asked about by themselves, after the first session, alerts are the only screen")
+    func alertsAlone() {
+        #expect(walk(from: .alerts, FirstRunFacts(isConnected: true)) == [.alerts])
+    }
+
     @Test("Without Hevy Pro the player goes on to Apple Health, and can change their mind")
     func noPro() {
         var flow = FirstRunFlow(startingAt: .hevy)

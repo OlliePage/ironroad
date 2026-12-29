@@ -89,10 +89,12 @@ struct WatchOutcomeSkillAwardRow: View {
 
 enum WatchOutcomeFeedback {
     static func haptic(for outcome: WorkoutOutcomePayload) -> WatchOutcomeHaptic {
-        let hasIncrease = outcome.progression.map { !$0.levelIncreases.isEmpty }
-            ?? outcome.skillAwards.contains { $0.levelAfter > $0.levelBefore }
-        if hasIncrease { return .levelUp }
-        return outcome.earnedXP ? .success : .none
+        // A won pet is as large as level 99, whatever else the workout raised.
+        if !outcome.petWins.isEmpty { return WatchOutcomeHaptic(.large) }
+        let levels = outcome.progression?.levelIncreases.map(\.levelAfter)
+            ?? outcome.skillAwards.filter { $0.levelAfter > $0.levelBefore }.map(\.levelAfter)
+        guard let highest = levels.max() else { return outcome.earnedXP ? .success : .none }
+        return CelebrationSize.forLevel(highest) == .large ? WatchOutcomeHaptic(.large) : .levelUp
     }
 
     static func haptic(for item: ProgressionInboxItem) -> WatchOutcomeHaptic {
@@ -100,6 +102,12 @@ enum WatchOutcomeFeedback {
         case .outcome(let outcome): haptic(for: outcome)
         case .correction, .decayDigest: .none
         }
+    }
+
+    /// A rubbed lamp. One that Check result finds had landed already is not a new reward.
+    static func haptic(for rub: LampSpendResponse, isCheck: Bool) -> WatchOutcomeHaptic {
+        guard !(isCheck && rub.duplicate), let size = CelebrationSize.forRub(rub) else { return .none }
+        return WatchOutcomeHaptic(size)
     }
 }
 
@@ -334,6 +342,13 @@ struct WatchWorkoutOutcomeScreen: View {
                 IronroadStyle.numberText(box(for: outcome).words.body, size: IronroadStyle.TypeStyle.body.size)
                     .foregroundStyle(IronroadStyle.cream)
                     .multilineTextAlignment(.center)
+            }
+            ForEach(outcome.petWins, id: \.self) { pet in
+                Text(PetWinPresentation.title(pet))
+                    .font(IronroadStyle.gameFont(size: 17))
+                    .foregroundStyle(IronroadStyle.figure)
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("watch.outcome.pet")
             }
             WatchSessionBonusLines(bonuses: outcome.bonuses)
             Text("Total level \(outcome.totalLevelAfter)")

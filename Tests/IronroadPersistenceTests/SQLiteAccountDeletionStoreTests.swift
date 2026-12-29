@@ -59,12 +59,13 @@ struct SQLiteAccountDeletionStoreTests {
         }
     }
 
-    @Test("Closing ends every key and notification, unlinks Apple and marks the rows to go, in one step")
+    @Test("Closing ends every key and notification, deletes the Hevy key, unlinks Apple and marks the rows to go, in one step")
     func close() async throws {
         try await onServer { server in
             let phone = try await server.signIns.begin(for: Self.friend, on: .iPhone, at: Self.asked)
             let watch = try await server.signIns.beginOnWatch(for: Self.friend, at: Self.asked)
             let owners = try await server.signIns.begin(for: .owner, on: .iPhone, at: Self.asked)
+            #expect(try server.tables().contains("hevy_connection"))
 
             #expect(try await server.close() == .closed)
 
@@ -80,7 +81,8 @@ struct SQLiteAccountDeletionStoreTests {
                         AND erase_requested_at = \(Self.asked.timeIntervalSince1970) AND apple_subject IS NULL AND label IS NULL
                     """),
                 ("notifications", "SELECT COUNT(*) FROM device_push_registration WHERE user_id = 'friend' AND enabled = 1"),
-                ("Watch keys", "SELECT COUNT(*) FROM watch_key WHERE user_id = 'friend'")
+                ("Watch keys", "SELECT COUNT(*) FROM watch_key WHERE user_id = 'friend'"),
+                ("the Hevy key", "SELECT COUNT(*) FROM hevy_connection WHERE user_id = 'friend'")
             ] {
                 #expect(try await server.database.writer.read { try Int.fetchOne($0, sql: sql) } == 0, "\(what)")
             }

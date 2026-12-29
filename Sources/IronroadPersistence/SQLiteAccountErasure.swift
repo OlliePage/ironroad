@@ -145,9 +145,10 @@ public struct SQLiteAccountErasure: Sendable {
             (SELECT installation_id, platform FROM device_push_registration WHERE user_id = :user)
         """
 
-    /// The exercise list does not say who typed a custom exercise's name, so
-    /// this is every one that another account does not need: this account's
-    /// own, and any that no stored workout uses. Hevy's list fills it again.
+    /// The exercise list does not say who typed the name of a custom exercise
+    /// from the owner's Hevy, so this is every one that another account does not
+    /// need: this account's own, and any that no stored workout uses and no other
+    /// player's Hevy brought. Hevy's list fills it again.
     private func unsharedExercises(besides user: UserID, in db: Database) throws -> Set<String> {
         try String.fetchSet(db, sql: "SELECT id FROM exercise_template WHERE is_custom IS NOT 0")
             .subtracting(AccountTableManifest.customExercises(usedBy: .others, user, in: db))
@@ -290,6 +291,10 @@ public struct SQLiteAccountErasure: Sendable {
         The player's Hevy key, if the server has it. With it the server fetches its exercise list again, the names they typed \
         included. Replace HEVY_API_KEY as described above.
         """,
+        """
+        A Hevy key the player gave in the app themselves. account-close deletes it, and within a minute the server has \
+        finished with that Hevy account. Close the account before erasing it.
+        """,
         "The Hevy webhook, which sends new workouts. Remove it at hevy.com/settings?developer.",
         """
         The Energy check, which keeps its place by row numbers that the clean-up can change. \
@@ -360,8 +365,8 @@ public struct SQLiteAccountErasure: Sendable {
             """) + """
 
 
-            The server's copy of Hevy's exercise list does not say who named a custom exercise, so every one that no other \
-            account uses goes too:
+            The server's copy of Hevy's exercise list does not always say who named a custom exercise, so every one that no \
+            other account uses goes too:
               custom exercises removed: \(contents.customExercisesRemoved)
               custom exercises of this account kept, because another account uses them: \(contents.customExercisesKept)
             """

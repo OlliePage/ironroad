@@ -89,7 +89,8 @@ public struct SQLiteMonitoringStore: MonitoringStore {
             unscoredWorkouts: Int,
             unscoredWorkoutsBeforeConnection: Int,
             deadLetterPushes: Int,
-            hevy: HevySwitch
+            hevy: HevySwitch,
+            ownHevy: (state: HevyConnection.State, connectedAt: Double)?
         ) in
             // `MAX(since)` restricted to `completed` rows (fixer pass H1):
             // `since` is rewritten by every state transition, including
@@ -106,10 +107,11 @@ public struct SQLiteMonitoringStore: MonitoringStore {
                     """,
                 arguments: [user.rawValue]
             )
+            // One that waits for its player's weight has not failed.
             let failedIngests = try Int.fetchOne(
                 db,
-                sql: "SELECT COUNT(*) FROM ingest WHERE user_id = ? AND state = 'failed'",
-                arguments: [user.rawValue]
+                sql: "SELECT COUNT(*) FROM ingest WHERE user_id = ? AND state = 'failed' AND error IS NOT ?",
+                arguments: [user.rawValue, IngestStatus.needsWeight]
             ) ?? 0
             let staleInFlight = try Int.fetchOne(
                 db,
@@ -230,13 +232,19 @@ public struct SQLiteMonitoringStore: MonitoringStore {
                 arguments: [deadLetterCutoff]
             ) ?? 0
 
+            var ownHevy: (state: HevyConnection.State, connectedAt: Double)?
+            if let row = try Row.fetchOne(db, sql: "SELECT state, connected_at FROM hevy_connection WHERE user_id = ?",
+                                          arguments: [user.rawValue]) {
+                ownHevy = (HevyConnection.State(rawValue: row["state"]) ?? .refused, row["connected_at"])
+            }
+
             return (
                 lastIngestClaimAt, failedIngests, staleInFlight, overdueEnergy,
                 energyRecentScoredWorkouts, energySnapshotAsOf, energyProvisionalScores,
                 reconciliationLastPassAt,
                 unscoredIsBeforeConnection.count(where: { !$0 }),
                 unscoredIsBeforeConnection.count(where: { $0 }),
-                deadLetterPushes, try hevySwitch(in: db, for: user)
+                deadLetterPushes, try hevySwitch(in: db, for: user), ownHevy
             )
         }
 
@@ -274,7 +282,10 @@ public struct SQLiteMonitoringStore: MonitoringStore {
             energyRecentScoredWorkouts: rows.energyRecentScoredWorkouts,
             energySnapshotAsOf: rows.energySnapshotAsOf.map(Date.init(timeIntervalSince1970:)),
             energyProvisionalScores: rows.energyProvisionalScores,
-            reconciliationLastPassAt: rows.reconciliationLastPassAt.map(Date.init(timeIntervalSince1970:)),
+            // A player's own Hevy cannot be late from before they connected it.
+            reconciliationLastPassAt: rows.ownHevy
+                .map { max($0.connectedAt, rows.reconciliationLastPassAt ?? $0.connectedAt) }
+                .map(Date.init(timeIntervalSince1970:)) ?? rows.reconciliationLastPassAt.map(Date.init(timeIntervalSince1970:)),
             reconciliationIntervalSeconds: (reconciliationIntervalSeconds ?? 0) > 0
                 ? reconciliationIntervalSeconds : nil,
             reconciliationReferenceAt: reconciliationReferenceAt,
@@ -286,7 +297,8 @@ public struct SQLiteMonitoringStore: MonitoringStore {
             filesystemUseError: filesystemUseError,
             archiveCountError: archiveCountError,
             hevyIsOff: !rows.hevy.isOn,
-            hevyOnSince: rows.hevy.isOn ? rows.hevy.changedAt : nil
+            hevyOnSince: rows.hevy.isOn ? rows.hevy.changedAt : nil,
+            ownHevy: rows.ownHevy?.state
         )
     }
 }

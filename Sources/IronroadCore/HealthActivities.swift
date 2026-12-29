@@ -119,6 +119,15 @@ public enum HealthActivities {
 
     public static let maximumBodyBytes = 4_096
 
+    /// The plan an outing was started from. It goes beside the summary and not in it: a server from before
+    /// this refuses a key it does not know, and the outing with it, and takes no notice of a header.
+    public static let planHeader = "X-Ironroad-Plan"
+
+    /// Nil for what can be no plan's name. The outing is taken all the same.
+    public static func planID(_ header: String?) -> String? {
+        header.flatMap { (1...LoggedWorkoutLimits.planIDBytes).contains($0.utf8.count) ? $0 : nil }
+    }
+
     /// How far an outing's active time may read past its own start and end.
     /// Dates cross the wire to the millisecond and active time in full, so an
     /// outing with no pauses can read up to a millisecond too long, and an

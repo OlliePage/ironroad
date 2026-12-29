@@ -378,6 +378,25 @@ struct RunPresentationTests {
         #expect(page.asksHowFar && page.canSave && page.figures.map(\.words) == ["20:00", "6:15"])
     }
 
+    @Test("One that was left going says when it ended and why, and has a field for its minutes")
+    func leftGoing() {
+        var body = run(metres: 6_000, seconds: 2_000)
+        body.finish(at: at(30_000))
+        var page = RunFinish(.init(body: body, now: at(30_000), signal: .lost))
+        let last = RunCopy.timeOfDay(at(2_000)), end = RunCopy.timeOfDay(at(3_800))
+        #expect(page.leftGoing == "Nothing was measured after \(last), so it ended at \(end)." && page.leftGoingOnWatch == "Ended at \(end)")
+        #expect(page.minutes == "63" && page.canSave && page.figures.map(\.words).prefix(2) == ["6.00", "1:03:20"])
+        body.put(activeSeconds: RunFinish.seconds("33") ?? 0)
+        page = RunFinish(.init(body: body, now: at(30_000), signal: .lost))
+        #expect(page.minutes == "33" && page.figures.map(\.words).prefix(2) == ["6.00", "33:00"] && page.leftGoing != nil)
+        #expect(["", "0", "1441", "90"].map(RunFinish.seconds) == [nil, nil, nil, 5_400])
+
+        var ride = run(.cycling, isIndoor: true, metres: nil, seconds: 0)
+        ride.finish(at: at(30_000))
+        page = RunFinish(.init(body: ride, now: at(30_000), signal: nil))
+        #expect(page.leftGoing == RunCopy.neverMeasured(.cycling) && page.minutes == "500" && page.asksWatts)
+    }
+
     @Test("A row is typed in metres, with its pace for 500 m")
     func typedRow() {
         var body = run(.rowing, isIndoor: true, planned: 5_000, metres: nil, seconds: 0)
@@ -445,6 +464,8 @@ struct RunPresentationTests {
         for planned in [nil, 2_000] as [Double?] {
             var body = run(kind.activity, isIndoor: kind.isIndoor, planned: planned, metres: measured, seconds: 1_200)
             body.finishPressedAt = at(1_200)
+            body.figures = TrainPlayerFigures(schemaVersion: 1, scoringVersion: 1, instant: Self.start, bodyMassKilograms: 80, energyMultiplier: 1,
+                                              trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: [])
             let worth = RunWorth(total: 9_000, bySkill: [.endurance: 9_000], next: nil)
             var page = RunFinish(.init(body: body, now: at(1_200), signal: .good, worth: worth))
             let isGymBike = kind.activity == .cycling && kind.isIndoor

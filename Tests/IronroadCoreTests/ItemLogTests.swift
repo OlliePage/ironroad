@@ -118,7 +118,7 @@ struct ItemLogTests {
 
     @Test("Everything a workout or a fight can drop has a place in the log")
     func everyDropHasASlot() {
-        let drops = GearDropTable.builtInWithIngredients.entries.map(\.itemID)
+        let drops = (GearDropTable.builtInWithIngredients.entries + GearDropTable.builtInSkillGear.entries).map(\.itemID)
             + SessionDropTable.default.entries.compactMap(\.itemID)
             + SpeciesRegistry.all.flatMap(\.drops.entries).map(\.itemID)
         for id in drops {

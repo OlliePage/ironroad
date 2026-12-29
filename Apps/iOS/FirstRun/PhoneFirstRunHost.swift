@@ -26,7 +26,9 @@ extension EnvironmentValues {
 /// Puts the first run over the app: on a new install, and its opening screens,
 /// or all of it against a chosen server, whenever Settings asks for them.
 struct PhoneFirstRunHost: ViewModifier {
-    enum Showing: Equatable { case firstRun, tour, joining(ServerWorld) }
+    /// `alerts` is that one screen, after the first session of a player whose
+    /// welcome ended before they had one.
+    enum Showing: Equatable { case firstRun, tour, joining(ServerWorld), alerts }
 
     @ObservedObject var settings: ConnectionSettings
     /// Given the server to sign in to, when there is one.
@@ -36,12 +38,19 @@ struct PhoneFirstRunHost: ViewModifier {
     /// Opens Settings › Connection at the setup code, for somebody who has one or
     /// whom the server will not let in, with what it said, if anything.
     let openConnection: (ServerWorld, String?) -> Void
+    /// A session has been scored and nothing else is on screen.
+    let mayAskForAlerts: Bool
     /// What is on show, with the services it began with: made afresh whenever
     /// the game behind redraws, they would lose a sign-in half way through.
     @State private var open: (showing: Showing, services: FirstRunServices)?
     private var showing: Showing? { open?.showing }
 
-    private func show(_ showing: Showing) { open = (showing, services(showing.world)) }
+    private func show(_ showing: Showing) {
+        var services = self.services(showing.world)
+        // The session has just been celebrated, so its page does not follow.
+        if showing == .alerts { services.facts = { FirstRunFacts(isConnected: true) } }
+        open = (showing, services)
+    }
 
     func body(content: Content) -> some View {
         content
@@ -53,12 +62,16 @@ struct PhoneFirstRunHost: ViewModifier {
             .environment(\.joinAsNewPlayer, { show(.joining($0)) })
             .overlay {
                 if let (showing, services) = open {
-                    PhoneFirstRunScreen(startingAt: Self.start(waitingWords: showing == .tour ? nil : services.waitingWords()),
+                    PhoneFirstRunScreen(startingAt: showing == .alerts
+                                            ? .alerts : Self.start(waitingWords: showing == .tour ? nil : services.waitingWords()),
                                         isTourOnly: showing == .tour, services: services) { ending, problem in
                         // Also for whoever goes to Connection: with a setup code
                         // to fetch, the next launch must not start the welcome again.
                         // Nor for somebody new who signed in on the way.
-                        if showing != .tour { Self.markCompleted(.standard) }
+                        if showing != .tour, showing != .alerts {
+                            Self.markCompleted(.standard)
+                            Self.keepAlertsForLater(services.facts(), in: .standard)
+                        }
                         open = nil
                         if ending == .connection, let world = showing.world { openConnection(world, problem) }
                     }
@@ -72,6 +85,14 @@ struct PhoneFirstRunHost: ViewModifier {
                 guard open == nil, settings.isSignedIn,
                       Self.opensOnLaunch(on: settings, defaults: .standard, arguments: ProcessInfo.processInfo.arguments) else { return }
                 show(signedInWorld.map { Showing.joining($0) } ?? .firstRun)
+            }
+            .task(id: mayAskForAlerts && showing == nil) {
+                guard mayAskForAlerts, showing == nil, Self.owesAlerts(.standard) else { return }
+                // Whatever else the session brought comes up first, and puts this off.
+                do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                let isUndecided = await services(nil).areAlertsUndecided()
+                guard !Task.isCancelled, Self.takeAlerts(.standard), isUndecided else { return }
+                show(.alerts)
             }
             // Not a task, which would let the game be seen before the welcome.
             .onAppear {
@@ -118,14 +139,29 @@ struct PhoneFirstRunHost: ViewModifier {
     static func markCompleted(_ defaults: UserDefaults) {
         defaults.set(FirstRunLaunchPolicy.currentVersion, forKey: FirstRunLaunchPolicy.completedKey)
     }
+
+    /// With no session yet the welcome passed over the alerts, which then had
+    /// nothing to say. They are asked about once, after the first.
+    static func keepAlertsForLater(_ facts: FirstRunFacts, in defaults: UserDefaults) {
+        defaults.set(facts.alertsUndecided && !facts.liftsCount, forKey: FirstRunLaunchPolicy.alertsKey)
+    }
+
+    static func owesAlerts(_ defaults: UserDefaults) -> Bool { defaults.bool(forKey: FirstRunLaunchPolicy.alertsKey) }
+
+    /// True once.
+    static func takeAlerts(_ defaults: UserDefaults) -> Bool {
+        guard owesAlerts(defaults) else { return false }
+        defaults.removeObject(forKey: FirstRunLaunchPolicy.alertsKey)
+        return true
+    }
 }
 
 private extension PhoneFirstRunHost.Showing {
-    /// The server to sign in to. The opening screens alone have none.
+    /// The server to sign in to. The opening screens and the alerts alone have none.
     var world: ServerWorld? {
         switch self {
         case .firstRun: .production
-        case .tour: nil
+        case .tour, .alerts: nil
         case .joining(let world): world
         }
     }

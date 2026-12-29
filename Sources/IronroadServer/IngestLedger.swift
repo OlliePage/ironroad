@@ -11,6 +11,14 @@ public enum IngestStatus: Sendable, Equatable {
     /// Processing failed. Re-claimable, because a retry after a transient
     /// Hevy fault is exactly what should succeed.
     case failed(at: Date, error: String)
+
+    /// Kept in place of an error when nothing is wrong: the workout is scored
+    /// once its player has said what they weigh. The health report leaves it out.
+    public static let needsWeight = "waiting for the player's weight"
+
+    var waitsForWeight: Bool {
+        if case .failed(_, Self.needsWeight) = self { true } else { false }
+    }
 }
 
 /// Idempotency for webhook ingest.
