@@ -162,21 +162,14 @@ struct GhostFigure: View {
     var brightness: Float = 1
     /// Points to one pixel of the art.
     var scale: CGFloat = 1
-
-    private var drawings: CGFloat {
-        switch figure {
-        case .runner, .walker: 12
-        case .boat: 4
-        case .bicycle: 8
-        }
-    }
+    @Environment(\.ownBody) private var ownBody
 
     var body: some View {
         let size = CGSize(width: figure.size.width, height: figure.size.height)
         Canvas { context, _ in
             context.addFilter(.colorMatrix(.lit(red: 1.755 * brightness, green: 1.86 * brightness, blue: 1.946 * brightness)))
-            context.draw(Image(figure.strip).interpolation(.none),
-                         in: CGRect(x: 0, y: 0, width: size.width * drawings * scale, height: size.height * scale))
+            let own = OwnBodyArt.shipped.figure(figure.strip, of: ownBody)
+            context.draw(own.image(0), in: own.box(CGRect(x: 0, y: 0, width: size.width * scale, height: size.height * scale)))
         }
         .frame(width: size.width * scale, height: size.height * scale)
         .clipped()

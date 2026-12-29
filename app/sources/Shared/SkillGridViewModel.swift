@@ -256,6 +256,13 @@ final class SkillGridViewModel: ObservableObject {
         }
     }
 
+    /// The player as the training screens draw them, or nil before the first read, when the levels here are nobody's.
+    /// `worn` is what this device knows better than that read, such as a bag just changed.
+    func ownBody(worn: [WornSlot: ItemID]? = nil) -> OwnBody? {
+        guard hasLoadedOnce else { return nil }
+        return OwnBody(levels: Dictionary(uniqueKeysWithValues: snapshots.map { ($0.skill, $0.level) }), worn: worn ?? acceptedRead?.payload.wornBySlot ?? [:])
+    }
+
     /// Its page is up, so this device never tells of these again.
     func told(of page: LevelsLost) {
         guard let acceptedRead else { return }

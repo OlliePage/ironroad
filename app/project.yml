@@ -66,6 +66,9 @@ targets:
       - path: ../design/assets/pets
         buildPhase: resources
         includes: ["fox.glb", "deer.glb", "tortoise.glb"]
+      # The player's own body (`OwnBodyArt`). A folder reference, because every picture has its own folder of layers.
+      - path: ../design/assets/own-body
+        type: folder
     dependencies:
       - package: IronroadPackage
         product: IronroadCore
@@ -314,6 +317,9 @@ targets:
       - path: sources/Shared
       - path: sources/watchOS
       - path: sources/WatchComplicationSupport
+      # The player's own body (`OwnBodyArt`), as on the phone.
+      - path: ../design/assets/own-body
+        type: folder
       # The Today card's DEBUG demo week (`WatchForecastDemo`): the iPhone
       # demo's Monday 5 October forecast, so a simulator capture needs no
       # server.

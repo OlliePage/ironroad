@@ -67,6 +67,11 @@ struct WatchBesideScreen: View {
     @State private var art: JourneyArt?
 
     private var face: WatchBesideFace { train.besideFace }
+    /// Of a row or a ride. A lift has no road.
+    private var kit: JourneyKit? {
+        guard let state = helper.state, state.kind == .row || state.kind == .ride else { return nil }
+        return state.activity.map { .kit(for: $0) }
+    }
     private var isRacing: Bool { !isWristDown && face.page(helper.state, now: train.time(.now), isLost: helper.lostAt != nil) == .race }
 
     var body: some View {
@@ -102,10 +107,7 @@ struct WatchBesideScreen: View {
             guard face.showsBack, (try? await Task.sleep(for: .seconds(4))) != nil else { return }
             face.showsBack = false
         }
-        .task(id: helper.state?.activity) {
-            guard let activity = helper.state?.activity, helper.state?.kind == .row || helper.state?.kind == .ride else { return }
-            art = await JourneyArt.load(.kit(for: activity))
-        }
+        .loads($art, for: kit)
         .onChange(of: helper.state, initial: true) { follow() }
         .containerIdentifier("watch.beside")
     }

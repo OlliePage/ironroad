@@ -4,52 +4,45 @@ Ollie, 29 December 2026: "I'd love for the actual avatar you see on the running 
 screens, etc., to be the real avatar that is equipped with the equipment that you give it and is proportionally as big as
 its skills are."
 
-The mock-ups are on a [canvas](https://claude.ai/artifact/BFN9g699rDqy7gtWr3ehCy), built on the app's own road, river and
-rest scenes. **No app screen changes until Ollie has approved them.** Pictures and the drawing code are in
-`design/concepts/train/own-body/` and `tools/art/train_body.py`.
+Later that day, after two sets of figures drawn by code were rejected: "I'll use a different model to build the sprites.
+Let's just do surrounding work. [...] Then we can just replace in the avatars when they're drawn by a better model."
 
-## What changes for the player
+So this is everything but the pictures. **Until they arrive, every screen shows the figure it showed before.** The drawings
+that were rejected are not kept. What to draw is in [the brief](../../art/own-body-brief.md).
 
-Today one stock figure runs, rides, rows and rests, and never changes. It becomes the player's own:
+## What the player will see
 
-- Each of the eleven lifting skills sizes its own muscle, at today's level, in 20 stages (AD-042). Quads at 86 and chest
-  at 16 look exactly like that.
+The one stock figure that runs, rides, rows and rests becomes the player's own, on iPhone, iPad and Watch:
+
+- Each of the eleven lifting skills sizes its own muscle, at today's level, in 20 stages (AD-042).
 - It wears what is equipped, piece by piece, over the muscle. With nothing equipped it is barefoot in a loincloth.
-- It is the same on iPhone, iPad and Watch.
+- When a level or a piece of gear changes, so does the figure, on the next screen or the one that is up.
 
-## How it is drawn
+## How it works
 
-The figure is about 56 pixels tall, so there is no picture for each body: 20 stages of eleven muscles are far too many. The
-app draws it. Bones give the pose, each muscle is a rounded mass on its bone, and the light, outline and colours are those
-of today's strips. Gear is drawn the same way over the muscle, so it grows too.
+1. **Who the player is.** `OwnBody` holds the stage of each lifting skill and what is worn. The server now sends what is worn
+   with the levels (`worn` in `GET /skills`), so the Watch, which has no bag to hand, can dress the figure too. If the bag
+   cannot be read, the levels are still sent. The iPhone and iPad use their own bag where they have it, which is right the
+   moment something is put on.
+2. **Which pictures.** `design/assets/own-body/book.json` lists the pictures that have been drawn, each as layers.
+   `BodyArtBook` picks the layers for a body.
+3. **Putting it together.** `OwnBodyArt` lays them over each other once for each body and keeps the result. It makes the
+   nine lights of a rest from the daylight one. A picture that is missing, or has a file missing or of the wrong size, is
+   today's figure: never half a body.
+4. **Showing it.** Every screen that draws the figure asks `OwnBodyArt` for it: the road, the corner of the map, the road
+   between sets, rest and stretch, pause, finish, the medal steps, the ghost's party and the ghost buttons.
 
-- The drawing is a pure function in `IronroadCore`: levels, gear and pose in, pixels out. `tools/art/train_body.py` is its
-  pattern, and the two must agree pixel for pixel on a set of sample bodies.
-- A strip is drawn once, off the main thread, when levels or gear change, and kept. Nothing is drawn afresh while you run.
-- `JourneyArt.load` takes the drawn strip in place of `TrainRunStride`, `TrainWalkStride`, `TrainRideTurn` and
-  `TrainRowStroke`. The bicycle and the boat become pictures of their own. The rest scenes take the seated and standing
-  figures, coloured for each of the nine lights, and the boulder becomes its own picture.
-- Drawings on foot are 62 pixels tall where today's are 56, to make room for a helmet. The feet stay where they are.
-
-The rejected bodies (the MPFB proof of PR #288 and the model of PR #303) are not used.
+`tools/art/own_body.py` makes templates, checks a delivery and draws a preview.
 
 ## Decided here, for Ollie to change
 
-- **The ghost has the body you have now.** "Last time" showing the body you had then is version 2.
-- **The head is today's.** The approved face is still to come (AD-046).
-- **Nothing is in its hands.** The equipped weapon stays in the character screen, because the hands are on handlebars and oars.
+- **The ghost has the body you have now.** "Last time" with the body you had then is version 2. The server can already work
+  out the levels of any day, and what was worn since 23 December 2026 (`SQLiteFormerSelf`).
+- **The body follows the level now**, so it shrinks when a level is lost.
+- **Nothing is in its hands**, because they are on handlebars and oars.
 - **The exercise pictures stay as they are.** They show how a lift is done. Your own body doing each lift is version 2.
 
-## Order of work, each part released when it is ready
+## When the pictures come
 
-1. Run, walk, ride and row on iPhone, iPad and Watch, with every body and the four lifting outfits.
-2. The rest and stretch screens.
-3. The finish, medal and cheering scenes.
-
-Before part 1 is released: the walking pose, and the five Prayer, Endurance and Flexibility outfits (chain,
-fellrunner, tidewalker, abbey and still hour) have to be drawn, or somebody wearing one would run in a loincloth.
-
-## How we know it works
-
-The drawing code's tests hold that every skill changes the figure, that all 20 stages differ and that no drawing is cut off.
-In the app: change a level and a piece of gear on the practice server, then see both on the run, ride, row and rest screens.
+Put them in the folder, run `check` and `preview`, show Ollie the preview, then add the line to What's new and release. The
+ride can go first and alone.

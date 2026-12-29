@@ -155,21 +155,21 @@ struct WatchRestScreen: View {
 struct WatchRestRoad: View {
     let light: Double
     let scale: WatchBoardScale
+    @Environment(\.ownBody) private var ownBody
 
     var body: some View {
         let blend = RestRoad.blend(light), left = scale.size.width - 301, top = scale.size.height - 352
+        let figure = OwnBodyArt.shipped.figure("RestRoadTallSitting", of: ownBody)
+        let place = figure.box(CGRect(x: left + 217.5, y: top + 237, width: 73.5, height: 97.5))
         ZStack(alignment: .topLeading) {
             lit(blend) { index in
                 Image("RestRoadTall\(index)").resizable().interpolation(.none).frame(width: 301.5, height: 450)
             }
             .offset(x: left, y: top)
             lit(blend) { index in
-                // Nine frames stand one under another in the file, one for each light.
-                Image("RestRoadTallSitting").resizable().interpolation(.none)
-                    .frame(width: 73.5, height: 97.5 * 9).offset(y: -97.5 * CGFloat(index))
-                    .frame(width: 73.5, height: 97.5, alignment: .top).clipped()
+                Image(uiImage: figure.drawings[index]).resizable().interpolation(.none).frame(width: place.width, height: place.height)
             }
-            .offset(x: left + 217.5, y: top + 237)
+            .offset(x: place.minX, y: place.minY)
         }
         .frame(width: scale.size.width, height: scale.size.height, alignment: .topLeading)
         .clipped()

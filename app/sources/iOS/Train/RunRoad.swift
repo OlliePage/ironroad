@@ -73,6 +73,7 @@ struct RunRoad: View {
     @State private var isOver = false
     @Environment(\.workoutMoment) private var moment
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.ownBody) private var ownBody
 
     var body: some View {
         GeometryReader { proxy in
@@ -121,20 +122,17 @@ struct RunRoad: View {
                 let size = CGSize(width: kit.figure.size.width, height: kit.figure.size.height)
                 let box = CGRect(origin: CGPoint(x: ((art.width - size.width) / 2).rounded(), y: foot - up), size: size)
                 let drawing = isAfloat ? kit.drawings - 1 : kit.drawing(metres / kit.metresPerCycle)
-                var cut = context
-                cut.clip(to: Path(box))
-                cut.draw(Image(kit.figure.strip).interpolation(.none),
-                         in: CGRect(x: box.minX - CGFloat(drawing) * box.width, y: box.minY, width: CGFloat(kit.drawings) * box.width, height: box.height))
+                let own = OwnBodyArt.shipped.figure(kit.figure.strip, of: ownBody)
+                context.draw(own.image(drawing), in: own.box(box))
                 return
             }
             let box = CGRect(origin: CGPoint(x: across.rounded(), y: foot - 74), size: Self.figure)
             if figure == .standing || arrival.isStanding {
-                context.draw(Image("TrainRunPaused").interpolation(.none), in: box)
+                let own = OwnBodyArt.shipped.figure("TrainRunPaused", of: ownBody)
+                context.draw(own.image(0), in: own.box(box))
             } else {
-                var cut = context
-                cut.clip(to: Path(box))
-                cut.draw(Image(kit.figure.strip).interpolation(.none), in: CGRect(
-                    x: box.minX - box.width * CGFloat(arrival.drawing), y: box.minY, width: box.width * 12, height: box.height))
+                let own = OwnBodyArt.shipped.figure(kit.figure.strip, of: ownBody)
+                context.draw(own.image(arrival.drawing), in: own.box(box))
             }
         }
     }

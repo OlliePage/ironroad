@@ -139,10 +139,14 @@ public struct SkillsPayload: Codable, Sendable, Equatable {
     /// The highest Power has been. The skills' own bests cannot say: they were reached on different days.
     /// Nil from an older server.
     public let bestPower: Int?
+    /// What is worn, so that a device which never reads the bag, the Watch, can still draw the player.
+    /// Nil from an older server, and when the bag could not be read.
+    public let worn: [WornItemPayload]?
 
     public init(skills: [SkillPayload], totalLevel: Int, kinetics: KineticsWallet? = nil,
                 decayForecast: SkillDecayForecastPayload? = nil, bonusWeekend: BonusWeekend? = nil, levelFalls: [LevelFall]? = nil,
-                bestPower: Int? = nil) {
+                bestPower: Int? = nil, worn: [WornItemPayload]? = nil) {
+        self.worn = worn
         self.levelFalls = levelFalls
         self.bestPower = bestPower
         self.skills = skills
@@ -151,6 +155,9 @@ public struct SkillsPayload: Codable, Sendable, Equatable {
         self.decayForecast = decayForecast
         self.bonusWeekend = bonusWeekend
     }
+
+    /// Nil when the server did not say.
+    public var wornBySlot: [WornSlot: ItemID]? { worn.map { BagPayload(stacks: [], worn: $0, coins: 0).wornBySlot } }
 
     /// A forecast and its baseline are one read snapshot. Never combine a
     /// warning with a newer skill total, a missing row, or an ambiguous row.
@@ -167,7 +174,7 @@ public struct SkillsPayload: Codable, Sendable, Equatable {
         }
     }
 
-    private enum CodingKeys: String, CodingKey { case skills, totalLevel, kinetics, decayForecast, bonusWeekend, levelFalls, bestPower }
+    private enum CodingKeys: String, CodingKey { case skills, totalLevel, kinetics, decayForecast, bonusWeekend, levelFalls, bestPower, worn }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -178,6 +185,7 @@ public struct SkillsPayload: Codable, Sendable, Equatable {
         bonusWeekend = try container.decodeIfPresent(BonusWeekend.self, forKey: .bonusWeekend)
         levelFalls = try container.decodeIfPresent([LevelFall].self, forKey: .levelFalls)
         bestPower = try container.decodeIfPresent(Int.self, forKey: .bestPower)
+        worn = try container.decodeIfPresent([WornItemPayload].self, forKey: .worn)
         try validateDecayForecast()
     }
 
@@ -191,5 +199,6 @@ public struct SkillsPayload: Codable, Sendable, Equatable {
         try container.encodeIfPresent(bonusWeekend, forKey: .bonusWeekend)
         try container.encodeIfPresent(levelFalls, forKey: .levelFalls)
         try container.encodeIfPresent(bestPower, forKey: .bestPower)
+        try container.encodeIfPresent(worn, forKey: .worn)
     }
 }

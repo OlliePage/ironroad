@@ -951,6 +951,7 @@ struct PhoneRootScreen: View {
         .environment(whetstones)
         .environment(liveWorkout)
         .environment(bestiary)
+        .environment(\.ownBody, viewModel.ownBody(worn: bagStore.snapshot?.wornBySlot))
         .environment(\.openConnection, { openConnection() })
         .environment(\.openBodyWeight, { openBodyWeight() })
         .environment(\.signInHasEnded, settings.signInHasEnded)

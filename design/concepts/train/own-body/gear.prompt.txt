@@ -1,6 +1,0 @@
-origin: generated
-tool: drawn in code by tools/art/train_body.py; no image model
-date: 2026-12-29
-subject: ch-train-own-body concept
-status: proposed
-prompt: Five example bodies in nothing, leather, ironbound, plate and blackiron, running. The head, boat and background are the app's own art.

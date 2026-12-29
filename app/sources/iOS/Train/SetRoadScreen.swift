@@ -94,6 +94,6 @@ private struct SetRoadScene: View {
                 }
             }
         }
-        .task { if art == nil { art = await JourneyArt.load(road.kit) } }
+        .loads($art, for: road.kit)
     }
 }

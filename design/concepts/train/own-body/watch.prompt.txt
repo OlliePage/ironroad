@@ -1,6 +1,0 @@
-origin: generated
-tool: drawn in code by tools/art/train_body.py; no image model
-date: 2026-12-29
-subject: ch-train-own-body concept
-status: proposed
-prompt: Today's Watch run screen (design/contract/train/built/WatchRun.jpg), then the same photograph with its two runners replaced by two example bodies. The head, boat and background are the app's own art.
