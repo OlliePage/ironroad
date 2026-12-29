@@ -15836,15 +15836,18 @@
       "id": "sh-train-ipad-watch-direct",
       "area": "shell",
       "title": "An iPad and a Watch with no iPhone",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "With your iPhone at home, the Watch joins a workout on your iPad by itself: your heart on the iPad, the race on the wrist.",
-      "session": "claude/sh-ipad-watch-direct — The iPad is found by Bluetooth and the Watch joins it",
       "depends": [
         "sh-train-watch-second-screen"
       ],
-      "evidence": [],
-      "updated": "2026-12-29"
+      "evidence": [
+        "docs/superpowers/specs/2026-12-29-watch-second-screen-design.md"
+      ],
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
+      "updated": "2026-12-29",
+      "branch": "claude/sh-ipad-watch-direct"
     },
     {
       "id": "sh-train-lift-mend",

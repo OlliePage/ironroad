@@ -38,10 +38,15 @@ until it is turned on. With the iPhone at home the iPad has no heart rate and th
 **The way that is open.** Apple's shared workout session and WatchConnectivity both belong to the paired iPhone. Bluetooth does not: a Watch may look
 for and join a device (`CBCentralManager`, watchOS 2), but may not advertise itself, and an iPad may advertise (`CBPeripheralManager`). So the iPad
 is found and the Watch joins it, which is the other way round from the iPad and the iPhone now. The messages and their seal stay. The Watch needs
-the player's key, given to it by its own sign-in and not by the iPhone. The iPad then tells the race too, for the same page. No switch to find.
+the player's key. The iPad then tells the race too, for the same page. No switch to find.
 
 **The limit.** Nothing found lets an iPad open an app on a Watch. The player opens Ironroad on the Watch, and it joins by itself.
 With the iPhone near, that can go on opening it.
+
+**As built, 29 December 2026** (`PadBesideLinks`, `WatchPadWire`, `NearbyWatchKey`). The first page of a workout on the iPad makes the key, iCloud
+Keychain takes it to the iPhone, and the iPhone hands it to the Watch with the rest of its connection. So the iPhone is needed once, at home, and
+only a player with both an iPad and a Watch is ever asked for Bluetooth. The way through the iPhone stays, because it can open Ironroad on the
+Watch. When a Watch has joined by itself the iPhone is refused. A Watch that has not joined an iPad is not called disconnected.
 
 **Only real devices can prove it.** Simulators have no Bluetooth.
 
