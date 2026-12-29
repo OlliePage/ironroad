@@ -143,6 +143,7 @@ struct PadSettingsList: View {
                         IronroadStyle.numberText("IRONROAD", size: 17)
                         IronroadStyle.numberText(AppBuildInfo.current.versionLabel, size: PadPanes.Size.small)
                         IronroadStyle.numberText("Build \(AppBuildInfo.current.sourceLabel)", size: PadPanes.Size.caption)
+                        IronroadStyle.numberText(SettingsCopy.fontCredit, size: PadPanes.Size.caption)
                     }
                     .foregroundStyle(IronroadStyle.muted)
                     .padding(.horizontal, 4)

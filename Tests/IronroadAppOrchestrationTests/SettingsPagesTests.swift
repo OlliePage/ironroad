@@ -113,7 +113,8 @@ struct SettingsCopyTests {
             SettingsCopy.weighInRule, SettingsCopy.weightRule, SettingsCopy.retryKeeps,
             SettingsCopy.discardExplained(on: "phone"), SettingsCopy.discardExplained(on: "iPad"),
             SettingsCopy.whyNotifications, SettingsCopy.notificationsRule, SettingsCopy.deliveredQuietly,
-            SettingsCopy.deliveredForNow, SettingsCopy.notificationsDenied, SettingsCopy.developerHint
+            SettingsCopy.deliveredForNow, SettingsCopy.notificationsDenied, SettingsCopy.developerHint,
+            SettingsCopy.fontCredit
         ]
         for text in words { #expect(!text.contains("—"), "\(text)") }
     }

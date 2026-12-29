@@ -14,6 +14,8 @@ public enum SettingsCopy {
     public static let welcomeDetail = "What the game is about"
     public static let nothingReleased = "Nothing recorded yet"
     public static let reviewHealthAccess = "Review Apple Health access"
+    /// The font's own terms ask for its maker's name beside its own (`Apps/Shared/Fonts/README.md`).
+    public static let fontCredit = "Font: RuneScape UF by nayfan, CC BY-ND 3.0"
 
     public static func connectionDetail(canRead: Bool, canWrite: Bool) -> String {
         canRead ? (canWrite ? "Connected" : "Read access ready") : "Not connected"
