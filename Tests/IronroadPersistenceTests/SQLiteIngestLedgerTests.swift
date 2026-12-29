@@ -305,7 +305,8 @@ struct SQLiteIngestLedgerTests {
 
     @Test("Concurrent claims have exactly one winner")
     func concurrentClaims() async throws {
-        let ledger = try makeLedger()
+        // A claim five minutes old may be taken over, and the claims of a busy Mac can be that far apart.
+        let ledger = try makeLedger(now: { Date(timeIntervalSince1970: 1_800_000_000) })
         let winnerCount = await withTaskGroup(of: Bool.self) { group in
             for _ in 0..<20 {
                 group.addTask {
