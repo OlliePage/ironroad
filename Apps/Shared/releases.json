@@ -3,8 +3,19 @@
   "releases": [
     {
       "date": "2026-12-29",
-      "label": "Server v58",
+      "label": "Server v59",
       "notes": [
+        "Deleting a workout now says what you lose, loot and pet too. Then it is gone for good.",
+        "Some skills' bests now read lower: the highest level you really stood at. No level was lost.",
+        "The best Power on Home and Skills is now one you really had, not your best skills added up.",
+        "Climb back to a Power level you lost and it says Back to level 40, not Congratulations!",
+        "Your score against your ghost is now the same on your iPhone, iPad and Watch.",
+        "When a new run takes one of your old medals, you now see which one, and by how much.",
+        "Many more exercises have their own picture: squats, cleans, snatches, kettlebells and carries.",
+        "Two workouts planned for one time now stay in the order you added them.",
+        "Pick a workout for a time that is taken, and it now shows the XP it will really pay.",
+        "Stretch is in Train's Exercises: eight guided holds, about 7 minutes, and they pay Flexibility.",
+        "Five more visitors may come: the Drystone Waller, Gatepost, Floating Llama, Stoker and Withy.",
         "Gear now wears out in about 20 workouts, then breaks and comes off. Repairs cost Kinetics.",
         "Lose a level and a page of its own says why and what wins it back. Climb back, and it says so.",
         "The finish and the Log now name each set that fell short, each one left out and each run cut short.",
@@ -15,11 +26,9 @@
         "Splitting mindful minutes into short sittings no longer finds more: a day now shares its finds.",
         "No level promises a pet any more. One can come long after 99, and your workout's result says so.",
         "In the morning the moon refills the ring around your boot. A poor night, or none recorded, says so.",
-        "Stretch is in Train's Exercises: eight guided holds, about 7 minutes, and they pay Flexibility.",
         "Find gear that raises Prayer and Endurance XP, and a barbell for 10% more Chest and Quads XP.",
         "A rare new find: a Whetstone doubles one skill's XP until it has added half a level.",
         "Level 99 now feels far bigger. Stand there in Chest, Endurance or Prayer and its cape is yours.",
-        "Five more visitors may come: the Drystone Waller, Gatepost, Floating Llama, Stoker and Withy.",
         "Each achievement is now worth points, and your score gives you one of six ranks on that page.",
         "Tap Total level under your skills to see everybody who plays, ranked, and who has passed you.",
         "Nearly every exercise now shows a picture. Find one by what it uses or works: type barbell or legs.",
@@ -57,18 +66,7 @@
         "Racing your medals, each coin shows at its true place on the map, on iPhone and iPad.",
         "On a ride the road now goes by at a bicycle's speed, and your rpm stays on screen in a pause.",
         "If nothing measured how far you went, Save now waits until you put it in. A gym bike needs none.",
-        "When you type how far you went, the whole distance now shows, with its unit beside it.",
-        "Your score against your ghost is now the same on your iPhone, iPad and Watch.",
-        "When a new run takes one of your old medals, you now see which one, and by how much.",
-        "Many more exercises have their own picture: squats, cleans, snatches, kettlebells and carries.",
-        "Join with your own Hevy, and your last session is brought in and scored in about a minute.",
-        "You can delete your account, and everything in it, from Settings, Connection.",
-        "Given a setup code? You now get one box to paste it in, and nothing about servers or keys.",
-        "Climb back to a Power level you lost and it says Back to level 40, not Congratulations!",
-        "The best Power on Home and Skills is now one you really had, not your best skills added up.",
-        "Some skills' bests now read lower: the highest level you really stood at. No level was lost.",
-        "Two workouts planned for one time now stay in the order you added them.",
-        "Deleting a workout now says what you lose, loot and pet too. Then it is gone for good."
+        "When you type how far you went, the whole distance now shows, with its unit beside it."
       ]
     },
     {
