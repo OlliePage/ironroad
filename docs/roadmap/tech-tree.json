@@ -11254,12 +11254,14 @@
       "id": "pl-clear-top",
       "area": "platform",
       "title": "Nothing loose at the top",
-      "status": "active",
+      "status": "done",
       "size": "M",
       "summary": "The top of the repository holds the five folders, the README, the licence and the agents' rules. The Xcode project, the Swift package, Docker, Fly and Make files sit in the folder they belong to.",
-      "session": "claude/pl-clear-top — Moving the build files out of the top folder",
       "depends": [],
-      "evidence": [],
+      "evidence": [
+        "AGENTS.md",
+        "teardown 2026-12-29: kept resources — Built on the M5; cleared by this session"
+      ],
       "updated": "2026-12-29",
       "releaseExemption": "Asked for by Ollie on 29 December 2026; the game's release does not wait for it."
     },
