@@ -244,16 +244,16 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
         let forged = try forgeKinetics(workoutID: workoutID, xp: totalXP, occurredAt: shell.occurredAt, in: db, for: user)
         let totalLevelBefore = beforeTotals.reduce(0) { $0 + $1.level }
         let totalLevelAfter = afterTotals.reduce(0) { $0 + $1.level }
-        var progression: WorkoutOutcomeProgressionSnapshot? = schemaVersion == 2 ? .init(
-            asOf: finalizedAt,
-            skills: zip(beforeTotals, afterTotals).map { before, after in
+        var progression: WorkoutOutcomeProgressionSnapshot?
+        if schemaVersion == 2 {
+            let changes = WorkoutOutcomeProgressionSnapshot(asOf: finalizedAt, skills: zip(beforeTotals, afterTotals).map { before, after in
                 .init(skill: before.skill, totalXPBefore: before.total, totalXPAfter: after.total,
                       levelBefore: before.level, levelAfter: after.level)
+            })
+            if let power = changes.fitnessLevelIncrease {
+                bests[.fitness] = try max(power.before, readBestPower(beforeWorkout: workoutID, for: user, from: db))
             }
-        ) : nil
-        if let power = progression?.fitnessLevelIncrease {
-            bests[.fitness] = try max(power.before, readBestPower(beforeWorkout: workoutID, for: user, from: db))
-            progression?.bestPowerBefore = bests[.fitness]
+            progression = .init(asOf: finalizedAt, skills: changes.skills, bests: bests)
         }
         let energy = WorkoutOutcomeEnergyXP(
             status: terminalEnergy.status,
@@ -745,7 +745,7 @@ func readStoredWorkoutOutcome(
             return .init(skill: skill, totalXPBefore: snapshot["total_xp_before"], totalXPAfter: snapshot["total_xp_after"],
                          levelBefore: snapshot["level_before"], levelAfter: snapshot["level_after"])
         }
-        progression = .init(asOf: Date(timeIntervalSince1970: finalizedAt), skills: skills, bestPowerBefore: bests[.fitness])
+        progression = .init(asOf: Date(timeIntervalSince1970: finalizedAt), skills: skills, bests: bests)
     }
     let outcome = WorkoutOutcomePayload(
         schemaVersion: row["schema_version"],

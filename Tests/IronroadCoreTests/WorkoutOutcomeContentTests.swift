@@ -58,6 +58,16 @@ struct WorkoutOutcomeContentTests {
         #expect(try words([award(.chest, 5, 9, best: 7)]) == ["Level up!", "Chest is now level 9. 600 XP earned from Workout."])
         #expect(try words([award(.chest, 5, 7, best: 9)])
             == ["Back to level 7", "Chest is back to level 7. Its best is 9. 600 XP earned from Workout."])
+
+        // The workout paid Back, and Chest is up because its fading was undone.
+        let rows = Skill.allCases.map { skill in
+            WorkoutOutcomeSkillProgression(skill: skill, totalXPBefore: 0, totalXPAfter: 0, levelBefore: skill == .chest ? 5 : 1,
+                                           levelAfter: skill == .chest ? 7 : 1)
+        }
+        let undone = try WorkoutOutcomePresenter.make(facts: .init(workoutTitle: "Workout", totalXP: 600, skillAwards: [award(.back, 1, 1, best: nil)],
+            reward: nil, progression: .init(asOf: Date(timeIntervalSince1970: 100), skills: rows, bests: [.skill(.chest): 9])),
+            preferences: .defaults, content: EnglishWorkoutOutcomeContentV3()).presentation
+        #expect(undone.title == "Back to level 7" && undone.body == "Chest is back to level 7. Its best is 9. 600 XP earned from Workout.")
     }
 
     @Test("More than two levelled skills are truncated with canonical ties")

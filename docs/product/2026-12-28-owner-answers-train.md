@@ -76,4 +76,9 @@ the question above.
 - "Level up!" is only for a level never reached before. One climbed back to says "Back to level 69".
 - Power is judged by its own best, on the card `pr-power-best-level`. That best is not stored: the XP records are added up again in the
   order they happened. What an earlier result said does not change.
+- "best 42" beside Power on Home and Skills is that same number: the most Power has been at one time. It is not what the skills' separate
+  bests would come to, which were reached on different days. It shows only while Power is lower. A server that does not send it shows none.
+- A level that rises beside the workout, as when its fading is undone, is judged by its own best too: "Back to level 30" when held before.
+- The bests travel in a result only to an app that asks for them (`X-Ironroad-Outcome-Bests`): an older one refuses a result with a field
+  it does not know, and the whole list with it.
 - With level-up notices off, a workout that lost a level and gained one says both, the loss first: "One down, one up".

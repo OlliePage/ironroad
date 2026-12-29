@@ -88,10 +88,10 @@ func readLevelBestsBefore(eventID: String, for user: UserID, from db: Database) 
     }
 }
 
-/// The highest Power had been before this workout. Nothing keeps it: it is worked out from the same entries
+/// The highest Power has been, or had been before one workout. Nothing keeps it: it is worked out from the same entries
 /// the totals add up (`readTotals`), taken in the order they happened. The workout is left out, with the runs,
 /// rides and rows inside it; one that still waits for its Energy counts for nothing, as it does there.
-func readBestPower(beforeWorkout workoutID: String, for user: UserID, from db: Database) throws -> Int {
+func readBestPower(beforeWorkout workoutID: String? = nil, for user: UserID, from db: Database) throws -> Int {
     let changes = try Row.fetchAll(db, sql: """
         SELECT event.occurred_at AS happened_at, event.skill AS skill,
                event.xp * (\(recoveryEnergyXPProgressionProjectionSQL)) AS xp
@@ -101,7 +101,7 @@ func readBestPower(beforeWorkout workoutID: String, for user: UserID, from db: D
             SELECT user_id, workout_id, skill, 'earned', xp_bonus, occurred_at FROM muscle_memory_event WHERE user_id = :user
         ) event
         LEFT JOIN recovery_energy_xp_outcome outcome ON \(activityAwareEnergyOutcomeJoinSQL())
-        WHERE event.kind <> 'earned' OR (event.workout_id <> :workout AND NOT EXISTS (
+        WHERE :workout IS NULL OR event.kind <> 'earned' OR (event.workout_id <> :workout AND NOT EXISTS (
             SELECT 1 FROM activity inside WHERE inside.user_id = event.user_id
               AND inside.activity_id = event.workout_id AND inside.energy_workout_id = :workout))
         UNION ALL

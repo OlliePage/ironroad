@@ -1208,7 +1208,7 @@
       "title": "Power's best level is known",
       "status": "active",
       "size": "S",
-      "summary": "A Power level held before says Back to level 40, not Congratulations, wherever it is announced. With level notices off, a workout that lost one level and raised another says both, the loss first.",
+      "summary": "A Power level held before says Back to level 40, not Congratulations, wherever it is announced. The best shown beside Power on Home and Skills is the most it has really been, not the skills' separate bests added up. With level notices off, a workout that lost one level and raised another says both, the loss first.",
       "session": "claude/pr-power-best-level — Power's best worked out from the XP records, and both halves of a mixed result told",
       "releaseExemption": "A fault in how a lost level is told, put right on 29 December 2026; the iPhone game does not wait for it.",
       "depends": [

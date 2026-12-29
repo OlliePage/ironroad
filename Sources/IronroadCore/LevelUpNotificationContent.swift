@@ -45,12 +45,12 @@ public enum LevelUpNotificationContent {
         }
         var notices = try Skill.allCases.compactMap { skill -> LevelUpNotificationPreview? in
             guard let increase = increases.first(where: { $0.skill == skill }) else { return nil }
-            let award = outcome.skillAwards.first { $0.skill == skill }
+            let best = outcome.bestBefore(skill)
             return try make(eventID: outcome.id, subject: .skill(skill), finalLevel: increase.levelAfter,
-                            isRegained: award?.isRegained == true, best: award?.bestLevelBefore)
+                            isRegained: best.map { increase.levelAfter <= $0 } == true, best: best)
         }
         if let fitness = outcome.progression?.fitnessLevelIncrease {
-            let best = outcome.progression?.bestPowerBefore
+            let best = outcome.progression?.bests[.fitness]
             let isRegained = best.map { fitness.after <= $0 } ?? (!notices.isEmpty && notices.allSatisfy(\.isRegained))
             notices.append(try make(eventID: outcome.id, subject: .fitness, finalLevel: fitness.after, isRegained: isRegained, best: best))
         }

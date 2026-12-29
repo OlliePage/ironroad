@@ -132,14 +132,34 @@ public struct WorkoutOutcomeSkillProgression: Codable, Sendable, Equatable {
 public struct WorkoutOutcomeProgressionSnapshot: Codable, Sendable, Equatable {
     public let asOf: Date
     public let skills: [WorkoutOutcomeSkillProgression]
-    /// The highest Power had been before the workout. Nil where it did not rise, and on a receipt from before
-    /// it was kept. Additive, as `bestLevelBefore` is.
-    public var bestPowerBefore: Int?
+    /// The best that each one that rose had been before the workout: every skill, awarded or not, and Power.
+    /// None on a receipt from before they were kept.
+    public let bests: [LevelUpSubject: Int]
 
-    public init(asOf: Date, skills: [WorkoutOutcomeSkillProgression], bestPowerBefore: Int? = nil) {
+    public init(asOf: Date, skills: [WorkoutOutcomeSkillProgression], bests: [LevelUpSubject: Int] = [:]) {
         self.asOf = asOf
         self.skills = skills
-        self.bestPowerBefore = bestPowerBefore
+        self.bests = bests
+    }
+
+    private enum CodingKeys: String, CodingKey { case asOf, skills, bests }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        asOf = try container.decode(Date.self, forKey: .asOf)
+        skills = try container.decode([WorkoutOutcomeSkillProgression].self, forKey: .skills)
+        bests = try (container.decodeIfPresent([String: Int].self, forKey: .bests) ?? [:]).reduce(into: [:]) { bests, row in
+            if let subject = LevelUpSubject(rawValue: row.key) { bests[subject] = row.value }
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(asOf, forKey: .asOf)
+        try container.encode(skills, forKey: .skills)
+        if !bests.isEmpty, encoder.userInfo[WorkoutOutcomePayload.omitBestsFromEncoding] as? Bool != true {
+            try container.encode(Dictionary(uniqueKeysWithValues: bests.map { ($0.key.rawValue, $0.value) }), forKey: .bests)
+        }
     }
 
     public var levelIncreases: [WorkoutOutcomeSkillProgression] { skills.filter { $0.levelChange > 0 } }
@@ -325,11 +345,19 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         return self
     }
 
+    /// The best that a skill which rose had been before the workout. One that rose beside it, as when fading is
+    /// undone, has no award to say. Nil on a receipt from before it was kept.
+    public func bestBefore(_ skill: Skill) -> Int? {
+        skillAwards.first { $0.skill == skill }?.bestLevelBefore ?? progression?.bests[.skill(skill)]
+    }
+
     /// Leaves `bonusWeekend`, `comeback` and `petWins` out, for an installed
     /// app that refuses an outcome with a key it does not know.
     public static let omitExtrasFromEncoding = CodingUserInfoKey(rawValue: "ironroad.omitOutcomeExtras")!
     /// Leaves `brokenGear` out, for one that knows those three and not this.
     public static let omitBrokenGearFromEncoding = CodingUserInfoKey(rawValue: "ironroad.omitBrokenGear")!
+    /// The same for `progression.bests`.
+    public static let omitBestsFromEncoding = CodingUserInfoKey(rawValue: "ironroad.omitOutcomeBests")!
 
     /// An activity that settled after its own XP had landed was stored with the
     /// same totals before and after, so its result claims no change and no
@@ -368,7 +396,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
             energyXP: energyXP, totalXP: totalXP,
             totalLevelBefore: rows.reduce(0) { $0 + $1.levelBefore }, totalLevelAfter: totalLevelAfter,
             skillAwards: awards, reward: reward, presentation: presentation, seenAt: seenAt,
-            progression: WorkoutOutcomeProgressionSnapshot(asOf: progression.asOf, skills: rows, bestPowerBefore: progression.bestPowerBefore),
+            progression: WorkoutOutcomeProgressionSnapshot(asOf: progression.asOf, skills: rows, bests: progression.bests),
             kinetics: kinetics, bonusWeekend: bonusWeekend, comeback: comeback, petWins: petWins,
             brokenGear: brokenGear
         )

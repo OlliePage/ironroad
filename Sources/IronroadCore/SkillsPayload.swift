@@ -125,10 +125,15 @@ public struct SkillsPayload: Codable, Sendable, Equatable {
     public let decayForecast: SkillDecayForecastPayload?
     /// Levels lost to atrophy, for each device to tell of once. Nil from an older server.
     public let levelFalls: [LevelFall]?
+    /// The highest Power has been. The skills' own bests cannot say: they were reached on different days.
+    /// Nil from an older server.
+    public let bestPower: Int?
 
     public init(skills: [SkillPayload], totalLevel: Int, kinetics: KineticsWallet? = nil,
-                decayForecast: SkillDecayForecastPayload? = nil, bonusWeekend: BonusWeekend? = nil, levelFalls: [LevelFall]? = nil) {
+                decayForecast: SkillDecayForecastPayload? = nil, bonusWeekend: BonusWeekend? = nil, levelFalls: [LevelFall]? = nil,
+                bestPower: Int? = nil) {
         self.levelFalls = levelFalls
+        self.bestPower = bestPower
         self.skills = skills
         self.totalLevel = totalLevel
         self.kinetics = kinetics
@@ -151,7 +156,7 @@ public struct SkillsPayload: Codable, Sendable, Equatable {
         }
     }
 
-    private enum CodingKeys: String, CodingKey { case skills, totalLevel, kinetics, decayForecast, bonusWeekend, levelFalls }
+    private enum CodingKeys: String, CodingKey { case skills, totalLevel, kinetics, decayForecast, bonusWeekend, levelFalls, bestPower }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -161,6 +166,7 @@ public struct SkillsPayload: Codable, Sendable, Equatable {
         decayForecast = try container.decodeIfPresent(SkillDecayForecastPayload.self, forKey: .decayForecast)
         bonusWeekend = try container.decodeIfPresent(BonusWeekend.self, forKey: .bonusWeekend)
         levelFalls = try container.decodeIfPresent([LevelFall].self, forKey: .levelFalls)
+        bestPower = try container.decodeIfPresent(Int.self, forKey: .bestPower)
         try validateDecayForecast()
     }
 
@@ -173,5 +179,6 @@ public struct SkillsPayload: Codable, Sendable, Equatable {
         try container.encodeIfPresent(decayForecast, forKey: .decayForecast)
         try container.encodeIfPresent(bonusWeekend, forKey: .bonusWeekend)
         try container.encodeIfPresent(levelFalls, forKey: .levelFalls)
+        try container.encodeIfPresent(bestPower, forKey: .bestPower)
     }
 }

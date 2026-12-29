@@ -25,6 +25,8 @@ public struct WorkoutOutcomeContentArguments: Sendable, Equatable {
     public let wholeXP: Int
     public let skillAwards: [WorkoutOutcomeSkillAward]
     public let levelChanges: [WorkoutOutcomeSkillProgression]
+    /// The best each risen skill had been, for one that no award tells of.
+    public let bests: [LevelUpSubject: Int]
     public let reward: WorkoutOutcomeReward?
     /// The part of `wholeXP` that `activities` earned, when the workout's sets earned some
     /// as well. Nil when one or the other earned all of it.
@@ -37,6 +39,7 @@ public struct WorkoutOutcomeContentArguments: Sendable, Equatable {
         wholeXP: Int,
         skillAwards: [WorkoutOutcomeSkillAward],
         levelChanges: [WorkoutOutcomeSkillProgression]? = nil,
+        bests: [LevelUpSubject: Int] = [:],
         reward: WorkoutOutcomeReward? = nil,
         wholeActivityXP: Int? = nil,
         activities: [ActivityType] = []
@@ -44,6 +47,7 @@ public struct WorkoutOutcomeContentArguments: Sendable, Equatable {
         self.workoutTitle = workoutTitle
         self.wholeXP = wholeXP
         self.skillAwards = skillAwards
+        self.bests = bests
         self.reward = reward
         self.wholeActivityXP = wholeActivityXP
         self.activities = activities
@@ -207,6 +211,7 @@ public enum WorkoutOutcomePresenter {
             wholeXP: whole(totalXP),
             skillAwards: levelAwards,
             levelChanges: levelChanges,
+            bests: facts.progression?.bests ?? [:],
             reward: facts.reward,
             wholeActivityXP: bothEarned ? whole(facts.activityXP) : nil,
             activities: totalXP > 0 ? facts.activities : facts.sentBefore
@@ -404,17 +409,19 @@ public struct EnglishWorkoutOutcomeContentV3: WorkoutOutcomeContentProviding {
         guard key == .singleLevel || key == .multiLevel else { return nil }
         let new = try EnglishWorkoutOutcomeContentV2().content(for: key, arguments: arguments)
         func levels(_ count: Int) -> String { count == 1 ? "1 level" : "\(count) levels" }
+        func bestLevel(of skill: Skill) -> Int? {
+            arguments.skillAwards.first { $0.skill == skill }?.bestLevelBefore ?? arguments.bests[.skill(skill)]
+        }
         let title: String, body: String
         if key == .singleLevel {
-            guard let award = arguments.skillAwards.first(where: \.isRegained), let best = award.bestLevelBefore else { return nil }
+            guard let change = arguments.levelChanges.first, let best = bestLevel(of: change.skill), change.levelAfter <= best else { return nil }
             let xp = EnglishWorkoutOutcomeContentV1.grouped(arguments.wholeXP), inside = EnglishWorkoutOutcomeContentV2.activityPart(of: arguments)
-            title = "Back to level \(award.levelAfter)"
-            body = "\(award.skill.displayName) is back to level \(award.levelAfter)" + (best > award.levelAfter ? ". Its best is \(best)." : ", its best.")
+            title = "Back to level \(change.levelAfter)"
+            body = "\(change.skill.displayName) is back to level \(change.levelAfter)" + (best > change.levelAfter ? ". Its best is \(best)." : ", its best.")
                 + (arguments.wholeXP > 0 ? " \(xp) XP earned from \(arguments.workoutTitle)\(inside)." : "")
         } else {
             let back = arguments.levelChanges.reduce(0) { count, change in
-                let best = arguments.skillAwards.first { $0.skill == change.skill }?.bestLevelBefore ?? change.levelBefore
-                return count + max(0, min(change.levelAfter, best) - change.levelBefore)
+                count + max(0, min(change.levelAfter, bestLevel(of: change.skill) ?? change.levelBefore) - change.levelBefore)
             }
             guard back > 0 else { return nil }
             let gained = arguments.levelChanges.reduce(0) { $0 + $1.levelChange } - back

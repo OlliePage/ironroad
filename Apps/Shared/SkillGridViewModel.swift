@@ -14,12 +14,8 @@ final class SkillGridViewModel: ObservableObject {
     @Published private(set) var kinetics: KineticsWallet?
     @Published private(set) var totalLevel: Int
     @Published private(set) var fitnessLevel: Int
-    /// What the best levels would come to, while some of them are lost.
-    var bestFitnessLevel: Int? {
-        levelsToWinBack == 0 ? nil
-            : HeadlineNumbers.powerLevel(levelsBySkill: Dictionary(snapshots.map { ($0.skill, max($0.level, $0.peakLevel ?? $0.level)) },
-                                                                   uniquingKeysWith: { first, _ in first }))
-    }
+    /// The highest Power has been, while it is lower now. An older server does not say, and nothing here can work it out.
+    @Published private(set) var bestFitnessLevel: Int?
     var levelsToWinBack: Int { snapshots.reduce(0) { $0 + $1.levelsLost } }
     /// What every Home surface leads with; see `HomeHeadline`.
     var bonusWeekend: BonusWeekend? { acceptedRead?.payload.bonusWeekend }
@@ -250,7 +246,7 @@ final class SkillGridViewModel: ObservableObject {
             levelsLostMemory.begin(scope: identity.scope, lastSeen: record?.savedAt, now: now())
             if let record {
                 apply(SkillsPayload(skills: record.value.skills, totalLevel: record.value.totalLevel,
-                                    kinetics: record.value.kinetics), marksLoaded: true)
+                                    kinetics: record.value.kinetics, bestPower: record.value.bestPower), marksLoaded: true)
                 lastSuccessfulUpdate = record.savedAt
                 acceptedRead = .init(payload: record.value, identity: identity, updatedAt: record.savedAt)
             }
@@ -317,6 +313,7 @@ final class SkillGridViewModel: ObservableObject {
         let levels = Dictionary(uniqueKeysWithValues: states.map { ($0.skill, $0.level) })
         totalLevel = HeadlineNumbers.totalLevel(levelsBySkill: levels)
         fitnessLevel = HeadlineNumbers.powerLevel(levelsBySkill: levels)
+        bestFitnessLevel = payload.bestPower.flatMap { $0 > fitnessLevel ? $0 : nil }
         hasLoadedOnce = marksLoaded
     }
 
@@ -348,6 +345,7 @@ final class SkillGridViewModel: ObservableObject {
         snapshots = seed.snapshots
         totalLevel = seed.totalLevel
         fitnessLevel = seed.fitnessLevel
+        bestFitnessLevel = nil
         hasLoadedOnce = false
         lastSuccessfulUpdate = nil
         lastSuccessfulReadStartedAt = nil

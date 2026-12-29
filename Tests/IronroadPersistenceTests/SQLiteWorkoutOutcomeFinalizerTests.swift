@@ -76,7 +76,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             }
             // Triceps was never at 2 before. Power was, before Chest faded.
             #expect(words == ["chest: Back to level 9", "fitness: Back to level 2", "triceps: Congratulations!"])
-            #expect(outcome.progression?.bestPowerBefore == 2)
+            #expect(outcome.progression?.bests == [.skill(.chest): 9, .skill(.triceps): 1, .fitness: 2])
             #expect(outcome.presentation.body == "Chest 5 → 9 · Triceps 1 → 2 · 687 XP earned.")
         }
         let history = try #require(try await SQLiteWorkoutHistoryStore(database: database)
