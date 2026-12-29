@@ -52,7 +52,7 @@ struct LevelsLostPage: View {
 
     private var title: some View {
         Text(LevelsLostCopy.title(lost))
-            .font(IronroadStyle.gameFont(size: isPad ? 52 : 42)).foregroundStyle(IronroadStyle.fadedLevel)
+            .font(IronroadStyle.gameFont(size: isPad ? 64 : 52)).foregroundStyle(IronroadStyle.fadedLevel)
             .lineLimit(1).minimumScaleFactor(0.5)
             .accessibilityIdentifier("phone.levels-lost.title")
     }
@@ -97,20 +97,23 @@ struct LevelsLostPage: View {
         }
     }
 
-    /// The worst has the most room, and every other the same.
+    /// The worst has the largest stone and figures, and every other the same.
     private func line(_ row: LevelsLost.Row, isWorst: Bool, hasFallen: Bool) -> some View {
         let scale: CGFloat = isPad ? 1.2 : 1
         return HStack(spacing: 12 * scale) {
             LevelLostStone(row: row, hasFallen: hasFallen, height: (isWorst ? 84 : 52) * scale)
             VStack(alignment: .leading, spacing: 2) {
-                Text(row.skill.displayName).font(IronroadStyle.gameFont(size: (isWorst ? 26 : 21) * scale)).foregroundStyle(IronroadStyle.cream)
+                HStack(spacing: 4) {
+                    Text(row.skill.displayName).font(IronroadStyle.gameFont(size: (isWorst ? 26 : 21) * scale)).foregroundStyle(IronroadStyle.cream)
+                    Spacer(minLength: 0)
+                    if isWorst { LevelLostFigures(row: row, hasFallen: hasFallen, size: 42 * scale) }
+                }
                 Text(LevelsLostCopy.shortWhy(row)).font(IronroadStyle.gameFont(size: 16 * scale)).foregroundStyle(IronroadStyle.muted)
                 Text(LevelsLostCopy.shortWinsBack(row)).font(IronroadStyle.gameFont(size: 16 * scale))
                     .foregroundStyle(row.isWonBack ? IronroadStyle.progress : IronroadStyle.figure)
             }
             .lineLimit(1).minimumScaleFactor(0.7)
-            Spacer(minLength: 0)
-            LevelLostFigures(row: row, hasFallen: hasFallen, size: (isWorst ? 42 : 30) * scale)
+            if !isWorst { LevelLostFigures(row: row, hasFallen: hasFallen, size: 30 * scale) }
         }
         .padding(8 * scale)
         .background(IronroadStyle.rustPanel, in: RoundedRectangle(cornerRadius: 5))

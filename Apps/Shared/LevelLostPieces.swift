@@ -17,19 +17,20 @@ struct LevelLostStone: View {
     }
 }
 
-/// "69 → 68": the new number drops into its place.
+/// "69 → 68": the old number moves over as the new one drops in beside it.
 struct LevelLostFigures: View {
     let row: LevelsLost.Row
     let hasFallen: Bool
     let size: CGFloat
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: size * 0.2) {
+        HStack(spacing: size * 0.2) {
             Text("\(row.from)").foregroundStyle(hasFallen ? IronroadStyle.muted : IronroadStyle.figure)
-            Text("→").font(IronroadStyle.gameFont(size: size * 0.6)).foregroundStyle(IronroadStyle.header)
-                .opacity(hasFallen ? 1 : 0)
-            Text("\(row.to)").foregroundStyle(IronroadStyle.fadedLevel)
-                .offset(y: hasFallen ? 0 : size * -0.8).opacity(hasFallen ? 1 : 0)
+            if hasFallen {
+                LevelLostArrow(size: size * 0.4).transition(.opacity)
+                Text("\(row.to)").foregroundStyle(IronroadStyle.fadedLevel)
+                    .transition(.offset(y: size * -0.8).combined(with: .opacity))
+            }
         }
         .font(IronroadStyle.gameFont(size: size)).monospacedDigit()
         .fixedSize()
@@ -44,17 +45,23 @@ struct LevelLostTotal: View {
     var body: some View {
         // Won back already, the total has nothing missing.
         if lost.totalLevelBefore > lost.totalLevel {
-            HStack(alignment: .firstTextBaseline, spacing: size * 0.4) {
+            HStack(spacing: size * 0.4) {
                 Text(LevelsLostCopy.totalLevel).font(IronroadStyle.gameFont(size: size * 0.72)).foregroundStyle(IronroadStyle.muted)
                 Spacer(minLength: 0)
                 Text("\(lost.totalLevelBefore)").foregroundStyle(IronroadStyle.muted)
-                Text("→").font(IronroadStyle.gameFont(size: size * 0.6)).foregroundStyle(IronroadStyle.header)
+                LevelLostArrow(size: size * 0.4)
                 Text("\(lost.totalLevel)").foregroundStyle(IronroadStyle.fadedLevel)
             }
             .font(IronroadStyle.gameFont(size: size)).monospacedDigit()
             .lineLimit(1)
         }
     }
+}
+
+/// The falling arrow of a skill's tile, laid on its side: the house face has none.
+private struct LevelLostArrow: View {
+    let size: CGFloat
+    var body: some View { FadingArrow(size: size).rotationEffect(.degrees(-90)) }
 }
 
 /// The blow, felt sideways.

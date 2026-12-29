@@ -45,7 +45,7 @@ struct WatchLevelsLostPage: View {
             Text(LevelsLostCopy.why(row)).foregroundStyle(IronroadStyle.cream)
             Text(LevelsLostCopy.winsBack(row)).foregroundStyle(row.isWonBack ? IronroadStyle.progress : IronroadStyle.figure)
         }
-        .font(IronroadStyle.gameFont(size: 16)).multilineTextAlignment(.center)
+        .font(IronroadStyle.gameFont(size: 15)).multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .padding(8).frame(maxWidth: .infinity)
         .background(IronroadStyle.rustPanel, in: RoundedRectangle(cornerRadius: 8))
