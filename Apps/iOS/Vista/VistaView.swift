@@ -173,12 +173,14 @@ enum VistaReview {
     /// on one that is too hot, by the numbers of Apple's own `ThermalState`.
     static func ease() -> VistaEase {
         #if DEBUG
-            if let heat = number("--ironroad-journey-heat=").flatMap({ ProcessInfo.ThermalState(rawValue: $0) }) {
+            if let heat = number("--ironroad-journey-heat=").flatMap({ WorldRunRecord.Heat(rawValue: $0) }) {
                 return .wanted(heat: heat, isLowPower: false)
             }
         #endif
         let device = ProcessInfo.processInfo
-        return .wanted(heat: device.thermalState, isLowPower: device.isLowPowerModeEnabled)
+        // One that Apple has not named yet counts as hot.
+        return .wanted(
+            heat: WorldRunRecord.Heat(rawValue: device.thermalState.rawValue) ?? .serious, isLowPower: device.isLowPowerModeEnabled)
     }
 
     #if DEBUG

@@ -124,7 +124,8 @@ final class VistaStage {
         self.clock = clock
         loader = VistaMeshLoader(load: load)
         let cooling = VistaCooling(VistaReview.ease())
-        (self.cooling, ease) = (cooling, cooling.ease)
+        self.cooling = cooling
+        ease = cooling.ease
         for entity in [camera, sun, glow, traveller, cloud, dome] { root.addChild(entity) }
         camera.components.set(PerspectiveCameraComponent(
             near: 0.5, far: 140, fieldOfViewInDegrees: 40, fieldOfViewOrientation: .vertical))
