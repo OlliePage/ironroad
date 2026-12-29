@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v59, TestFlight build 3655",
-      "commit": "abbc37b32 / eca47893b",
+      "label": "Version 61's server",
+      "commit": "abbc37b32 / cbfab9e5c",
       "date": "2026-12-29"
     }
   },
@@ -3320,18 +3320,18 @@
       "id": "pl-folder-drag",
       "area": "shell",
       "title": "Drag a routine into a folder",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Hold a routine on the list and drop it on a folder; the ready-made Push, Pull and Legs stay until deleted; a stretch says each side before it starts.",
       "depends": [
         "pl-v60-last-mends"
       ],
       "evidence": [
-        "Tests/iOSUITests/IronroadTrainRoutineTests.swift"
+        "Tests/iOSUITests/IronroadTrainRoutineTests.swift",
+        "teardown 2026-12-29: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-12-29",
-      "releaseExemption": "Asked for by Ollie on 29 December 2026 for version 61; the release to players does not wait for it.",
-      "branch": "claude/pl-folder-drag"
+      "releaseExemption": "Asked for by Ollie on 29 December 2026 for version 61; the release to players does not wait for it."
     },
     {
       "id": "sh-iphone",
@@ -3870,18 +3870,18 @@
       "id": "pl-v60-last-mends",
       "area": "platform",
       "title": "Version 60's last five tests",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "The journey through the closed fight guards first. The scan of whose rows are read knows the XP logs' shared condition. Three tests of Hevy's list no longer lose patience on a busy Mac.",
       "depends": [
         "fi-fights-souls"
       ],
       "evidence": [
-        "Tests/iOSUITests/IronroadJourneyTests.swift"
+        "Tests/iOSUITests/IronroadJourneyTests.swift",
+        "teardown 2026-12-29: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-12-29",
-      "releaseExemption": "Tests only: players receive nothing from it.",
-      "branch": "claude/pl-v60-last-mends"
+      "releaseExemption": "Tests only: players receive nothing from it."
     },
     {
       "id": "pl-notification-scoping",
@@ -3923,7 +3923,7 @@
       "id": "pl-one-xp-figure",
       "area": "platform",
       "title": "Rehearse with the body mass the copy was scored with",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "On a copy, GET /skills gave two totals because the boot check set a made-up body mass of 80. It now takes the one the copy's own workouts recorded, so both totals agree. The live server never had the fault.",
       "depends": [
@@ -3932,11 +3932,11 @@
       "evidence": [
         "Sources/IronroadPersistence/SQLiteProjectedSessionDrops.swift",
         "Tests/IronroadPersistenceTests/WorkoutDeletionTests.swift",
-        "scripts/snapshot_rehearsal.py"
+        "scripts/snapshot_rehearsal.py",
+        "teardown 2026-12-29: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-12-29",
-      "releaseExemption": "A release tool: players receive nothing from it.",
-      "branch": "claude/pl-one-xp-figure"
+      "releaseExemption": "A release tool: players receive nothing from it."
     },
     {
       "id": "pl-accounts",
@@ -6284,7 +6284,7 @@
       "id": "pl-xp-history",
       "area": "platform",
       "title": "Two XP logs per account, compared by themselves",
-      "status": "branch",
+      "status": "live",
       "size": "M",
       "summary": "One history of every change to a skill's XP, one record of the XP that the phone was sent, and a comparison that names the first entry where they part.",
       "depends": [
@@ -6295,11 +6295,11 @@
         "Sources/IronroadServer/XPLogs.swift",
         "Tests/IronroadPersistenceTests/XPLogTests.swift",
         "docs/product/2026-12-29-xp-history.md",
-        "scripts/snapshot_rehearsal.py"
+        "scripts/snapshot_rehearsal.py",
+        "teardown 2026-12-29: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-12-29",
-      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/pl-xp-history"
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "pl-watch-visual-device-acceptance",
@@ -7143,18 +7143,17 @@
       "id": "fi-fights-souls",
       "area": "fights",
       "title": "Fights hard enough to be worth winning",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Fight rules v7 measured with the engine and tuned until careless play always loses, a known boss is won about half the time and an ordinary creature three times in four; then new fights open under it.",
       "depends": [
         "qa-fights-hard"
       ],
       "evidence": [
-        "https://github.com/OlliePage/ironroad/pull/753"
+        "https://github.com/OlliePage/ironroad/pull/753",
+        "teardown 2026-12-29: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-29",
-      "branch": "claude/pl-next-join-6",
-      "session": "claude/fi-fights-souls — tuning rules v7 with the engine"
+      "updated": "2026-12-29"
     },
     {
       "id": "fi-former-self",
@@ -12517,7 +12516,7 @@
       "id": "xp-stretch-forecast",
       "area": "progression",
       "title": "A second stretch on one day is forecast at what it pays",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "A day pays its first hour of flexibility in full, the next half hour at half and then nothing. The forecast priced every planned stretch as the first of its day; it now counts what was stretched that day and what is planned before it, by the scorer's own rule.",
       "depends": [
@@ -12527,11 +12526,11 @@
       "evidence": [
         "Sources/IronroadCore/XPForecast.swift",
         "Tests/IronroadCoreTests/XPForecastTests.swift",
-        "Tests/IronroadPersistenceTests/XPForecastServiceTests.swift"
+        "Tests/IronroadPersistenceTests/XPForecastServiceTests.swift",
+        "teardown 2026-12-29: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-12-29",
-      "releaseExemption": "A fault in the forecast of an addition Ollie asked for on 27 December 2026, put right on 29 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/xp-stretch-forecast"
+      "releaseExemption": "A fault in the forecast of an addition Ollie asked for on 27 December 2026, put right on 29 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "tf-log-tabs-blur",
@@ -13177,17 +13176,18 @@
       "id": "qa-train-compare",
       "area": "quality",
       "title": "Train's joined screens compared",
-      "status": "branch",
+      "status": "done",
       "size": "M",
       "summary": "Every screen of the joined release beside its drawing, by somebody who built none of it, and what differs mended.",
       "depends": [
         "pl-release-1228"
       ],
       "evidence": [
-        "design/contract/train/verdicts"
+        "design/contract/train/verdicts",
+        "teardown 2026-12-29: freed 0.0 GB; worktree kept (worktree holds ignored files that are not build output: qa/certs/); simulators: 0 removed, 4 kept",
+        "teardown 2026-12-29: kept resources — a release is building on this Mac; cleared after it"
       ],
-      "updated": "2026-12-29",
-      "branch": "claude/qa-train-last-screens"
+      "updated": "2026-12-29"
     },
     {
       "id": "qa-train-compare-wrist",
@@ -14020,34 +14020,33 @@
       "id": "qa-train-small-points",
       "area": "quality",
       "title": "Six smaller points the photographs found",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "All of a medal run's skills in sight, a milestone's level clear of the ghost's tab, the week's title in the middle, and three smaller mends on iPad and the gym bike.",
       "depends": [
         "qa-train-last-faults"
       ],
       "evidence": [
-        "Tests/IronroadCoreTests/JourneyFrameTests.swift"
+        "Tests/IronroadCoreTests/JourneyFrameTests.swift",
+        "teardown 2026-12-29: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-12-29",
-      "branch": "claude/qa-train-small-points"
+      "updated": "2026-12-29"
     },
     {
       "id": "qa-train-stone",
       "area": "quality",
       "title": "The milestone cut clean, and the photographs' figures",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The milestone on the road has an outline of its own. The photograph states that showed other figures than their boards are mended, and four that were missing are added.",
       "depends": [
         "qa-train-compare"
       ],
       "evidence": [
-        "https://github.com/OlliePage/ironroad/pull/753"
+        "https://github.com/OlliePage/ironroad/pull/753",
+        "teardown 2026-12-29: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-29",
-      "branch": "claude/pl-next-join-6",
-      "session": "claude/qa-train-stone — Cutting the milestone out of its painted background, and mending the photograph states"
+      "updated": "2026-12-29"
     },
     {
       "id": "qa-train-replay",
@@ -14119,17 +14118,17 @@
       "id": "qa-train-last-faults",
       "area": "quality",
       "title": "Three faults the photographs found",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "A level's mountain keeps clear of the medal on a run's finish, the cyclist fits inside its box, and Settings has whole commas.",
       "depends": [
         "qa-train-compare"
       ],
       "evidence": [
-        "Tests/IronroadCoreTests/InkedMapLayoutTests.swift"
+        "Tests/IronroadCoreTests/InkedMapLayoutTests.swift",
+        "teardown 2026-12-29: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-12-29",
-      "branch": "claude/qa-train-last-faults"
+      "updated": "2026-12-29"
     },
     {
       "id": "qa-train-lift-agreed",
@@ -14167,35 +14166,33 @@
       "id": "qa-train-plan-mends",
       "area": "quality",
       "title": "Planning, routines and pet banners as drawn",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "What a checker found different between the agreed drawings and the built screens of planning, the routine list and the pet banners, mended.",
       "depends": [
         "qa-train-compare"
       ],
       "evidence": [
-        "https://github.com/OlliePage/ironroad/pull/753"
+        "https://github.com/OlliePage/ironroad/pull/753",
+        "teardown 2026-12-29: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-29",
-      "branch": "claude/pl-next-join-6",
-      "session": "claude/qa-train-plan-mends — mending what the checker found in planning, the routine list and the pet banners"
+      "updated": "2026-12-29"
     },
     {
       "id": "qa-train-pad-mends",
       "area": "quality",
       "title": "Train on iPad and Watch as drawn",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "What a second look at the built app beside its drawings found on iPad and Watch, mended: the rest road's size, the exercise pictures, the dashes still to row, and five small ones.",
       "depends": [
         "qa-train-compare"
       ],
       "evidence": [
-        "https://github.com/OlliePage/ironroad/pull/753"
+        "https://github.com/OlliePage/ironroad/pull/753",
+        "teardown 2026-12-29: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-29",
-      "branch": "claude/pl-next-join-6",
-      "session": "claude/qa-train-pad-mends — mending what the comparison of 106771ee1 found on iPad and Watch"
+      "updated": "2026-12-29"
     },
     {
       "id": "qa-roadmap-pages-built-not-kept",
@@ -16239,6 +16236,7 @@
         "docs/operations/2026-12-28-train-v55-note.md",
         "docs/operations/2026-12-29-night-2-note.md",
         "docs/operations/2026-12-29-train-next-note.md",
+        "docs/operations/2026-12-29-version-61-release.md",
         "docs/superpowers/plans/2026-12-27-train-14-row-a-boat.md",
         "teardown 2026-12-29: kept resources — Photographs and logs of the comparing are still used; the main worktree is in use by the release",
         "teardown 2026-12-29: kept resources — Waits for a real machine",
@@ -16299,6 +16297,7 @@
         "docs/operations/2026-12-28-train-v55-note.md",
         "docs/operations/2026-12-29-night-2-note.md",
         "docs/operations/2026-12-29-train-next-note.md",
+        "docs/operations/2026-12-29-version-61-release.md",
         "docs/superpowers/plans/2026-12-27-train-15-treadmill-and-bicycle.md",
         "teardown 2026-12-29: kept resources — Photographs and logs of the comparing are still used; the main worktree is in use by the release",
         "teardown 2026-12-29: kept resources — Waits for a real machine",
@@ -16312,18 +16311,18 @@
       "id": "sh-train-walk-figure",
       "area": "shell",
       "title": "A walk has its own figure",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "On a walk the traveller and the ghost walk upright with twelve drawings of their own, in place of the runner slowed down.",
       "depends": [
         "sh-train-machines"
       ],
       "evidence": [
-        "Tests/IronroadCoreTests/JourneyFrameTests.swift"
+        "Tests/IronroadCoreTests/JourneyFrameTests.swift",
+        "teardown 2026-12-29: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-12-29",
-      "releaseExemption": "Ollie asked for it on 29 December 2026; the game can go out with a walk that uses the runner.",
-      "branch": "claude/sh-train-walk-figure"
+      "releaseExemption": "Ollie asked for it on 29 December 2026; the game can go out with a walk that uses the runner."
     },
     {
       "id": "sh-train-map",
@@ -17024,7 +17023,7 @@
       "id": "pl-open-sign-up",
       "area": "platform",
       "title": "Signing in with Apple makes the account",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "Ollie, 29 December 2026: a player taps Sign in with Apple, the account is made, and that is it. No words to send to anybody. Behind IRONROAD_SIGN_IN=open, which the server refuses while the three shared keys are on, so Ollie's iPhone and Watch move to their own sign-in first.",
       "releaseExemption": "Asked for by Ollie on 29 December 2026; the game's release does not wait for it.",
@@ -17034,10 +17033,10 @@
       "evidence": [
         "Tests/IronroadServerTests/SignInRoutesTests.swift",
         "docs/operations/production-runbook.md",
-        "docs/product/2026-12-28-friends-everybody.md"
+        "docs/product/2026-12-28-friends-everybody.md",
+        "teardown 2026-12-29: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-12-29",
-      "branch": "claude/open-sign-up"
+      "updated": "2026-12-29"
     }
   ],
   "branches": [
