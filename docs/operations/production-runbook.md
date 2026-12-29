@@ -590,8 +590,12 @@ does the first one on a new builder.
 **What it never waits for.** These run at most once a day in the background,
 or after the release:
 
-- every other test of the apps (`make app-check-full`, an hour or more). No Mac
-  starts it by itself: whoever released starts it once, when the build is with Apple;
+- every other test of the apps, and the scans once more (`make app-check-full`, an
+  hour or more). No Mac starts it by itself: whoever released starts it once, when
+  the build is with Apple. A release ends by saying how many tests it left out and
+  which command has them, and begins by saying when this Mac's last full run ended,
+  on which commit, what failed and how many releases have gone out since. That is a
+  warning and stops nothing (`scripts/full_check.py`);
 - the Linux migration gate below, which belongs to the change that adds a
   migration;
 - the slow Python suites, the character conformance run and screenshots;

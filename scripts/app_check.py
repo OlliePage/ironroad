@@ -2,7 +2,7 @@
 """The app's own tests, on simulators.
 
     python3 scripts/app_check.py          # what a release waits for (minutes)
-    python3 scripts/app_check.py --full   # every test there is (an hour or more)
+    python3 scripts/app_check.py --full   # every test that a release leaves out as well (an hour or more)
 
 A release waits only for the first: the iPhone and Watch unit tests that protect
 a player's history or would stop a broken app, and the few screen tests in
@@ -10,9 +10,10 @@ SCREENS. Ollie set the limit on 23 December 2026: a release takes 20 minutes at
 most. The unit tests that draw a page to read its words, its sizes or a rare
 moment leave themselves out, each with its reason (ReleaseCheck in
 AppsTests/iOS/PhoneWorkoutPresentationTests.swift), and the other screen tests
-drive the app by hand one after another. The full run has them all, after a
-change or a release and never in front of one. A failure there is fixed in the
-next build.
+drive the app by hand one after another. The full run has them all, and the scans
+of the code that the package tests leave out. It comes after a change or a release
+and never in front of one, and a failure there is fixed in the next build. Nothing
+starts it by itself, so it leaves word for the next release (full_check.py).
 
 The tests use an iPhone and a Watch simulator of their own, made here the first
 time, so they never open one that is signed in to the live server. The full run
@@ -34,6 +35,7 @@ import sys
 import time
 
 from slow_mac import time_limit
+import full_check
 
 ROOT = Path(__file__).resolve().parents[1]
 PHONE_NAME = 'Ironroad release check'
@@ -201,9 +203,18 @@ def fresh_output(root):
     return root
 
 
+def scans():
+    """The scans of the code. A release leaves the ones for looks out, and they run once before it begins."""
+    started = time.monotonic()
+    code = subprocess.run([ROOT / 'scripts/test.sh', '--filter', 'Scan|Register'], cwd=ROOT, stdin=subprocess.DEVNULL).returncode
+    minutes = (time.monotonic() - started) / 60
+    print(f'App check, scans of the code: {"passed" if code == 0 else "FAILED"} in {minutes:.1f} minutes.', flush=True)
+    return code == 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--full', action='store_true', help='every test there is; never in front of a release')
+    parser.add_argument('--full', action='store_true', help='the tests that a release leaves out as well; never in front of one')
     parser.add_argument('--output', type=Path, default=ROOT / '.build/app-check',
                         help='builds and results; a release gives its own run folder')
     parser.add_argument('--package-cache', type=Path, help='shared package downloads')
@@ -221,6 +232,7 @@ def main(argv=None):
             raise AppCheckError(f'The tests would hang with the compiled apps on {TESTS_HANG_ON}. '
                                 'IRONROAD_APP_CHECK_BUILD must name a folder on another disk.')
         check_room(apps, MINIMUM_FREE_AGAIN if (apps / 'Build').exists() else MINIMUM_FREE, 'the compiled apps')
+        tested = full_check.where(ROOT) if options.full else None
         phone, watch, *pads = simulators(full=options.full)
         pad = pads[0] if pads else None
         output = fresh_output(options.output)
@@ -237,6 +249,10 @@ def main(argv=None):
                 failed.append(name)
                 if not options.full:
                     break
+        if options.full:
+            if not scans():
+                failed.append('scans of the code')
+            full_check.remember(ROOT, tested, failed)
         if failed:
             raise AppCheckError(f'{", ".join(failed)} tests failed. Results: {output}')
         return 0
