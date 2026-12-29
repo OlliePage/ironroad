@@ -303,6 +303,8 @@ struct PadSkillsGrid: View {
                 }
                 .modifier(SkillGridBorder(isEarned: hasWholeDiary))
                 .padding(.bottom, SkillsPageLayout.tileGap)
+                // The border's corners reach two points into the total's row.
+                .zIndex(0.5)
                 FadingHeadline(now: "Total level: \(grid.totalLevel)",
                                lost: grid.levelsToWinBack > 0 ? "\(grid.levelsToWinBack) to win back" : nil,
                                size: layout.room == .roomy ? 18 : 16)
