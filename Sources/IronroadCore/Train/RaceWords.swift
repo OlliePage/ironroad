@@ -4,7 +4,7 @@ import Foundation
 public enum RaceWords {
     public static let lastTime = "Last time", usual = "Your usual", setPace = "Set a pace", nobody = "Nobody", justAhead = "Just ahead"
     public static let history = "History", justTheRoad = "Just the road"
-    public static let inFront = "You're in front", withYou = "With you", stepsOfPace = "5 seconds at a time"
+    public static let inFront = "You are past it", behind = "Your ghost is past you", withYou = "With you", stepsOfPace = "5 seconds at a time"
     /// How far one press takes "Set a pace".
     public static func steps(of unit: PaceUnit) -> String {
         switch unit {
@@ -34,7 +34,7 @@ public enum RaceWords {
     public static func nearest(_ metres: Double, _ activity: ActivityType = .running) -> String { "Nearest \(distance(metres, activity))" }
 
     /// Every sentence there is, for the check on what the app says.
-    public static let all = [lastTime, usual, setPace, nobody, justAhead, history, with(.running), with(.walking), with(.rowing), with(.cycling), justTheRoad, inFront,
+    public static let all = [lastTime, usual, setPace, nobody, justAhead, history, with(.running), with(.walking), with(.rowing), with(.cycling), justTheRoad, inFront, behind,
                              withYou, stepsOfPace, steps(of: .kilometresPerHour), noRides, count(3, activity: .cycling),
                              alsoOnTheRoad, toWin,
                              usualShort, bestShort, slower, faster, newest, fastest, nearest(6_000), nearest(5_000, .rowing), steps(of: .per500Metres),
@@ -85,7 +85,7 @@ public enum RaceWords {
         return "Last \(words[min(max(runs, 2), 10) - 2]) \(outing(activity))s"
     }
 
-    private static func outing(_ activity: ActivityType) -> String {
+    static func outing(_ activity: ActivityType) -> String {
         switch activity {
         case .walking: "walk"
         case .rowing: "row"

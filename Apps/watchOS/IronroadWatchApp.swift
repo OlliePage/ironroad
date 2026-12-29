@@ -371,7 +371,11 @@ struct IronroadWatchApp: App {
     /// Off a finished workout: to the box it brought while that is shut, and otherwise to the launcher.
     private func leaveTrain(_ outcome: WorkoutOutcomePayload?) {
         guard let outcome, workouts.boxes.box(for: outcome).button == .openBox,
-              let dropID = SealedRewardReveal(reward: outcome.reward)?.dropID, let workoutID = outcome.workoutID else { return outcomePath = [] }
+              let dropID = SealedRewardReveal(reward: outcome.reward)?.dropID, let workoutID = outcome.workoutID else {
+            // RACE IT AGAIN: the page before its START is up already.
+            if train.run?.page != .setUp { outcomePath = [] }
+            return
+        }
         outcomePath = [.box(dropID: dropID, entryID: workoutID)]
     }
 

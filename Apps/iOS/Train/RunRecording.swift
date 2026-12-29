@@ -44,7 +44,7 @@ enum RunRecording {
                 await recorder.ask(for: kind)
                 if kind.isMeasured, measures { await GPSDistanceSource.ask() }
             },
-            timeAlert: LocalRestAlert(request: TimeAlert.request, category: TimeAlert.category), askForAlerts: askForAlerts, timeIsUp: { ring() },
+            timeAlert: LocalRestAlert(request: TimeAlert.request, category: TimeAlert.category), askForAlerts: askForAlerts, timeIsUp: { ring() }, passed: { tap(for: $0) },
             claim: { inbox.claimResult(workoutID: $0) }, release: { inbox.releaseClaim(workoutID: $0) },
             trial: .shared))
         current = run
@@ -63,6 +63,18 @@ enum RunRecording {
     private static func ring() {
         guard UIApplication.shared.applicationState != .background else { return }
         AudioServicesPlayAlertSound(1007)
+    }
+
+    /// Heavy and twice when the ghost goes past the player, and once and light when they go past it. Away from the screen the panel's alert does it.
+    private static func tap(for turn: GhostTurn) {
+        guard UIApplication.shared.applicationState == .active else { return }
+        guard turn == .itPassed else { return UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+        let heavy = UIImpactFeedbackGenerator(style: .heavy)
+        heavy.impactOccurred()
+        Task {
+            try? await Task.sleep(for: .milliseconds(220))
+            heavy.impactOccurred()
+        }
     }
 }
 

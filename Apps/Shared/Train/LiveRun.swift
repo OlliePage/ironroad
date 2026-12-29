@@ -34,6 +34,8 @@ final class LiveRun {
         var askForAlerts: () async -> Void = {}
         /// The time is up and the app is here, so it says so itself.
         var timeIsUp: () -> Void = {}
+        /// You or the ghost has gone past the other. The Watch has taps of its own.
+        var passed: (GhostTurn) -> Void = { _ in }
         /// The result with this ID belongs to the finish on screen, and no
         /// longer does.
         var claim: (_ activityID: String) -> Void = { _ in }
@@ -77,6 +79,8 @@ final class LiveRun {
     /// be played: once, however often its finish is drawn.
     private(set) var win: MedalWin?
     private(set) var owesClimb = false
+    /// How its race ended is still to be shown, in the same way. That needs no answer from anybody.
+    private(set) var owesRace = false
     /// Nil when nothing measures this run: then there is a clock and no distance.
     private(set) var signal: DistanceReading.Signal?
     /// What was measuring it before the player said how far it was, for Keep going.
@@ -444,8 +448,9 @@ final class LiveRun {
         }
         sayTheTimeIsUp(after: next.clock.activeSeconds(at: now))
         if next.clock.activeSeconds(at: now) - writtenAt >= 10 { write() }
-        let tookTheLead = next.race?.lead.isInFront == false && body?.race?.lead.isInFront == true
-        moved?(tookTheLead ? .tookTheLead : passed.isEmpty ? .tick : .turned)
+        let turn = body?.race?.turn(since: next.race)
+        if let turn { services.passed(turn) }
+        moved?(turn == .youPassed ? .tookTheLead : turn == .itPassed ? .lostTheLead : passed.isEmpty ? .tick : .turned)
         askWhose()
         services.ticked()
     }
@@ -711,6 +716,7 @@ final class LiveRun {
         // One left behind is taken away when the disk is next read (`load`).
         try? services.files.removeDraft(scope: scope)
         ending = run
+        owesRace = true
         saved = .sending
         forget()
         readUnsent()
@@ -750,12 +756,13 @@ final class LiveRun {
     func leaveFinish() {
         ending = nil
         saved = nil
-        (win, owesClimb) = (nil, false)
+        (win, owesClimb, owesRace) = (nil, false, false)
         if let claimed { services.release(claimed) }
         claimed = nil
     }
 
     func climbStarted() { owesClimb = false }
+    func raceSeen() { owesRace = false }
 
     // MARK: - Sending
 

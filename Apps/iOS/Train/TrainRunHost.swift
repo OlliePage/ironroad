@@ -26,6 +26,9 @@ protocol RunSource: AnyObject, Observable {
     var win: MedalWin? { get }
     var owesClimb: Bool { get }
     func climbStarted()
+    /// The winner's page of a saved run's race is still to be shown.
+    var owesRace: Bool { get }
+    func raceSeen()
     var actions: RunActions { get }
     /// The last change is not on the disk, or the disk could not be read.
     var problem: String? { get }
@@ -54,6 +57,8 @@ extension RunSource {
     var win: MedalWin? { nil }
     var owesClimb: Bool { false }
     func climbStarted() {}
+    var owesRace: Bool { false }
+    func raceSeen() {}
     var problem: String? { nil }
     var settles: String { "" }
     var routeFile: URL? { nil }
@@ -112,6 +117,8 @@ final class RunDesk {
     /// What was set before has been read. Until then `aim` is nobody's choice, and may not be kept.
     @ObservationIgnored private var hasRead = false
     @ObservationIgnored private let defaults = UserDefaults.standard
+    /// RACE IT AGAIN was pressed on the finish. Its page opens as the finish is left.
+    private(set) var again: Rematch?
     /// Whether the server lets this player join a machine.
     var offersMachines = false
 
@@ -131,12 +138,27 @@ final class RunDesk {
         runs.pick(run)
     }
 
+    /// The next one is against the same ghost and as far.
+    func raceAgain(_ body: RunBody, against result: RaceResult) {
+        let next = Rematch(body, against: result)
+        runs(for: body.kind)?.raceAgain(next)
+        again = next
+    }
+
+    /// The finish has been left.
+    func openAgain() {
+        guard let next = again else { return }
+        again = nil
+        setUp(next.kind, target: next.target)
+    }
+
     /// The same exercise beside the list. Each opens at what was set for it last,
-    /// or at what is planned for today.
+    /// or at what is planned for today. A race to be run again is as far as it was.
     func choose(_ kind: WorkoutRecordingKind, target: WorkoutTarget? = nil) {
         openLast()
         aim.kind = kind
-        if let target { aim.target = target }
+        let again = runs(for: kind)?.rematch.flatMap { $0.kind == kind ? $0.target : nil }
+        if let target = target ?? again { aim.target = target }
     }
 
     /// The exercise that was done last, until another is chosen.
@@ -201,7 +223,10 @@ final class RunDesk {
             await source.start(aim, against: hasGhosts ? runs?.ghost : nil, medals: hasGhosts ? runs?.medalGhosts ?? [] : [])
             isStarting = false
             // Where it could not start, the page stays and says why.
-            if source.stage != nil { isSettingUp = false }
+            if source.stage != nil {
+                runs?.forgetRematch()
+                isSettingUp = false
+            }
         }
     }
 
@@ -307,13 +332,18 @@ struct TrainRunHost: ViewModifier {
             if let shown { inbox.finishForge(shown.id, identity: inbox.presentationIdentity) }
             leave()
             if let shown { finishClosed(shown) }
+            desk.openAgain()
         }
+        let runs = desk.runs(for: reading.body.kind), race = runs?.finish(of: reading.body, at: reading.now)
         return TrainRunFinish(reading: reading, saved: saved, result: result, win: source.win, owesClimb: source.owesClimb,
-                              climbStarted: source.climbStarted, isPad: isPad, services: services, actions: actions,
+                              climbStarted: source.climbStarted, race: race, owesRace: source.owesRace, raceSeen: source.raceSeen,
+                              raceAgain: { desk.raceAgain(reading.body, against: $0) }, isPad: isPad, services: services, actions: actions,
                               answer: source.answer, seen: { outcome in
             inbox.finishForge(outcome.id, identity: inbox.presentationIdentity)
         }, asksToDiscard: desk.isChoosing)
         .environment(desk)
+        // The server keeps how it went, and this device who won.
+        .task(id: saved == .no) { if saved != .no { runs?.keep(raceOf: reading.body, at: reading.now) } }
         .task(id: result?.outcome.id) {
             guard let result else { return }
             await inbox.didRenderCanonical(.init(outcome: result.outcome, identity: inbox.presentationIdentity))
