@@ -10,11 +10,11 @@ struct VistaWorldTests {
     private static let world = Result { try VistaWorld(region: .lowlands) }
     private let noon = VistaHour(day: 20_815, hour: 12)
 
-    private func picture(_ alongMM: Int, _ time: VistaHour? = nil, without drawn: Set<WorldGroundTile.ID> = []) async throws
-        -> VistaWorld.Picture
-    {
+    private func picture(
+        _ alongMM: Int, _ time: VistaHour? = nil, stops: VistaStops = VistaStops(), without drawn: Set<WorldGroundTile.ID> = []
+    ) async throws -> VistaWorld.Picture {
         try await Self.world.get().picture(
-            alongMM: alongMM, time: time ?? noon, viewport: .approved, stops: [], without: drawn)
+            alongMM: alongMM, time: time ?? noon, viewport: .approved, stops: stops, without: drawn)
     }
 
     @Test("Only ground not yet drawn is worked out again")
@@ -52,6 +52,27 @@ struct VistaWorldTests {
             let points = (foot.down - head.down) * Float(WorldViewport.approved.height)
             #expect(points > 84 && points < 104, "\(points) points at \(alongMM)")
         }
+    }
+
+    @Test("A chest is open once it is reached, a beaten boss is gone, and a pile lies where it was dropped")
+    func whatWasDone() async throws {
+        let route = try Self.world.get().route
+        func stop(_ kind: String) throws -> Int {
+            try #require(WorldMapRegion.lowlands.nodes.first { $0.kind.rawValue == kind }).legIndex
+        }
+        func things(_ kind: WorldThing.Kind, at stop: Int, _ stops: VistaStops) async throws -> [WorldThing] {
+            try await picture(route.alongMM(stop: stop), stops: stops).scene.things.filter { $0.kind == kind }
+        }
+        let (cache, boss, den) = (try stop("treasure"), try stop("boss"), try stop("den"))
+        #expect(route.reached(alongMM: route.alongMM(stop: cache)) == cache)
+        #expect(route.reached(alongMM: route.alongMM(stop: cache) - 1) == cache - 1)
+        #expect(route.reached(alongMM: 0) == 0)
+        #expect(try await things(.chest, at: cache, VistaStops(reached: cache - 1)).map(\.state) == [.shut])
+        #expect(try await things(.chest, at: cache, VistaStops(reached: cache)).map(\.state) == [.open])
+        #expect(try await things(.boss, at: boss, VistaStops(reached: boss)).count == 1)
+        #expect(try await things(.boss, at: boss, VistaStops(bossDefeated: true, reached: boss)).isEmpty)
+        #expect(try await things(.pile, at: den, VistaStops(reached: den)).isEmpty)
+        #expect(try await things(.pile, at: den, VistaStops(pile: den, reached: den - 1)).count == 1)
     }
 
     @Test("The day is the player's own, not Greenwich's")

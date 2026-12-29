@@ -61,6 +61,13 @@ struct VistaMeshRegister: Sendable, Equatable {
     var files: [String] { entries.values.map(\.file) }
     func entry(for asset: String) -> Entry? { entries[asset] }
 
+    /// The model for a thing as it is just now. One that has been opened has its
+    /// own, such as `chest_open`, and is drawn shut until somebody makes it.
+    func asset(for thing: WorldThing) -> String {
+        let open = "\(thing.asset)_open"
+        return thing.state == .open && entries[open] != nil ? open : thing.asset
+    }
+
     private static func fault(in row: Entry, isRepeat: Bool) -> String? {
         if isRepeat { return "listed twice" }
         if row.approvedIn.isEmpty { return "no decision named" }
