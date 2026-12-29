@@ -388,8 +388,15 @@ never blocks a repeat. Grant only to the owner's own account.
 `python3 scripts/player_accounts.py` lets people in, signs them out, closes their
 accounts and shows what each one costs. It works like the script above.
 [player-accounts.md](player-accounts.md) says when to use which. Every choice but
-`list` and `costs` is a **PRODUCTION MUTATION**, and says so by asking for a
+`list`, `costs` and `xp` is a **PRODUCTION MUTATION**, and says so by asking for a
 typed `yes`.
+
+### Why an account has the XP it has
+
+`python3 scripts/player_accounts.py xp`, or `ironroad-server account-xp --user <id> [--skill chest] [--since 2026-12-29]`,
+only looks. It says whether the server's records and the phone's figure agree, skill by skill and to within 1 XP; if not, the
+first entry where they part, with both body weights. Then it lists the history, newest first. The logs are `xp_history`,
+`xp_sent` and `xp_check`; a difference is also in the server's log as "The two XP logs differ", and stops a rehearsal.
 
 ## Exporting or erasing one account
 

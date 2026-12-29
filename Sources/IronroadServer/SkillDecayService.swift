@@ -43,6 +43,7 @@ public struct SkillDecayPolicy: Sendable, Equatable {
 public struct SkillDecayService: Service {
     public typealias Evaluate = @Sendable (_ now: Date, _ player: UserID) async throws -> SkillDecayBatch
     typealias EvaluateDigest = @Sendable (Date, UserID) async throws -> Void
+    typealias KeepXPLogs = @Sendable (XPCheckOccasion, Date, UserID) async -> Void
     typealias Clock = @Sendable () -> Date
     typealias Sleep = @Sendable (Duration) async throws -> Void
 
@@ -51,6 +52,7 @@ public struct SkillDecayService: Service {
     private let players: EveryPlayer
     private let evaluate: Evaluate
     private let evaluateDigest: EvaluateDigest?
+    private let keepXPLogs: KeepXPLogs?
     private let now: Clock
     private let sleep: Sleep
     private let logger: Logger
@@ -58,17 +60,26 @@ public struct SkillDecayService: Service {
     public init(
         store: any SkillDecayStore,
         digest: (any DecayDigestStore)? = nil,
+        xpLogs: (any XPLogStore)? = nil,
         players: EveryPlayer,
         policy: SkillDecayPolicy = .default,
         now: @escaping @Sendable () -> Date = Date.init,
         logger: Logger = Logger(label: "ironroad.skill-decay")
     ) {
+        // Written out by itself: inside the call below the compiler cannot work out its type.
+        let keepXPLogs: KeepXPLogs?
+        if let xpLogs {
+            keepXPLogs = { await xpLogs.keepAndCompare($0, at: $1, for: $2, logger: logger) }
+        } else {
+            keepXPLogs = nil
+        }
         self.init(
             interval: policy.scanInterval,
             evaluationHourUTC: policy.evaluationHourUTC,
             players: players,
             evaluate: { try await store.evaluate(at: $0, for: $1) },
             evaluateDigest: { _ = try await digest?.evaluate(at: $0, for: $1) },
+            keepXPLogs: keepXPLogs,
             now: now,
             sleep: { try await Task.sleep(for: $0) },
             logger: logger
@@ -83,6 +94,7 @@ public struct SkillDecayService: Service {
         players: EveryPlayer = EveryPlayer(.owner),
         evaluate: @escaping Evaluate,
         evaluateDigest: EvaluateDigest? = nil,
+        keepXPLogs: KeepXPLogs? = nil,
         now: @escaping Clock,
         sleep: @escaping Sleep,
         logger: Logger = Logger(label: "ironroad.skill-decay")
@@ -94,6 +106,7 @@ public struct SkillDecayService: Service {
         self.players = players
         self.evaluate = evaluate
         self.evaluateDigest = evaluateDigest
+        self.keepXPLogs = keepXPLogs
         self.now = now
         self.sleep = sleep
         self.logger = logger
@@ -105,6 +118,7 @@ public struct SkillDecayService: Service {
                 // Each player's own, so that one whose decay keeps failing
                 // neither stops nor repeats anybody else's.
                 var lastEvaluatedEpochDay: [UserID: Int] = [:]
+                var isFirstPass = true
                 while true {
                     try Task.checkCancellation()
                     let instant = now()
@@ -118,6 +132,7 @@ public struct SkillDecayService: Service {
                             lastEvaluatedEpochDay: lastEvaluatedEpochDay[player],
                             evaluationHourUTC: evaluationHourUTC
                         ) {
+                            let isStart = lastEvaluatedEpochDay[player] == nil
                             let batch = try await evaluate(instant, player)
                             lastEvaluatedEpochDay[player] = Self.epochDay(instant)
                             if batch.appendedRowCount > 0 || batch.totalXPRemoved > 0 {
@@ -126,6 +141,9 @@ public struct SkillDecayService: Service {
                                     "xpRemoved": .stringConvertible(batch.totalXPRemoved)
                                 ])
                             }
+                            // The books have their fading up to this very second,
+                            // so the two logs can be compared in full.
+                            await keepXPLogs?(isStart ? .start : .day, instant, player)
                         }
 
                         // Checked every tick once today's decay has evaluated,
@@ -159,6 +177,11 @@ public struct SkillDecayService: Service {
                             }
                         }
                     }
+                    if isFirstPass, keepXPLogs != nil {
+                        // `scripts/snapshot_rehearsal.py` waits for these words.
+                        logger.info("Compared the XP logs")
+                    }
+                    isFirstPass = false
                     try await sleep(interval)
                 }
             }

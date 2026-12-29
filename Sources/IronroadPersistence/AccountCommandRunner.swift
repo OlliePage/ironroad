@@ -40,6 +40,8 @@ public enum AccountCommandRunner {
                 try AccountUsageReport.read(databasePath: databasePath, month: month ?? AccountUsageReport.month(of: now))
                     .text(bill: bill)
             }
+        case .accountXP(let userID, let skill, let since):
+            return read("account-xp") { try AccountXPReport.text(databasePath: databasePath, user: UserID(userID), skill: skill, since: since) }
         case .accountAdmit(let words, let label):
             return change(databasePath) { try $0.admit(words: words, label: label, at: now) }
         case .accountLink(let words, let userID, let replacing):

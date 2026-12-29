@@ -52,6 +52,7 @@ public struct ServerStores: Sendable {
     // background service.
     public let skillDecay: (any SkillDecayStore)?
     public let decayDigest: (any DecayDigestStore)?
+    public let xpLogs: (any XPLogStore)?
     // Same reason again: a router built without the journey store serves
     // both journey routes as 503.
     public let journey: (any JourneyStore)?
@@ -196,6 +197,7 @@ public struct ServerStores: Sendable {
         bag: (any BagStore)? = nil,
         skillDecay: (any SkillDecayStore)? = nil,
         decayDigest: (any DecayDigestStore)? = nil,
+        xpLogs: (any XPLogStore)? = nil,
         journey: (any JourneyStore)? = nil,
         collectionLog: (any CollectionLogStore)? = nil,
         liftRecords: (any LiftRecordsStore)? = nil,
@@ -307,6 +309,7 @@ public struct ServerStores: Sendable {
         self.bag = bag
         self.skillDecay = skillDecay
         self.decayDigest = decayDigest
+        self.xpLogs = xpLogs
         self.journey = journey
     }
 }

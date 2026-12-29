@@ -39,6 +39,8 @@ public enum ServerCommand: Sendable, Equatable {
     // `pl-account-usage`: what each player made the server do in a month,
     // with a bill shared out by it if there is one.
     case accountUsage(month: String?, bill: Double?)
+    // `pl-xp-history`: why one account has the XP it has.
+    case accountXP(userID: String, skill: Skill?, since: String?)
     // `pl-data-deletion`: one account's data, copied out or deleted. An erase
     // only looks unless it is told to apply, with the id given twice.
     case accountExport(userID: String, path: String)
@@ -68,6 +70,7 @@ public enum ServerCommandLine {
       ironroad-server account-sign-out --all [--unlink]
       ironroad-server account-close --user <user-id>
       ironroad-server account-usage [--month <yyyy-mm>] [--bill <amount>]
+      ironroad-server account-xp --user <user-id> [--skill <skill>] [--since <yyyy-mm-dd>]
       ironroad-server account-export --user <user-id> --to <new-file>
       ironroad-server account-erase --user <user-id> [--apply --confirm <same-user-id> [--erase-owner-account]]
       ironroad-server --help
@@ -109,6 +112,14 @@ public enum ServerCommandLine {
                   values["--bill"]?.wholeMatch(of: #/[0-9]{1,6}(\.[0-9]{1,2})?/#) != nil || values["--bill"] == nil
             else { throw ParseError.invalidArguments }
             return .accountUsage(month: values["--month"], bill: values["--bill"].flatMap(Double.init))
+        }
+        if arguments.first == "account-xp" {
+            let values = try parseFlags(Array(arguments.dropFirst()), withValue: ["--user", "--skill", "--since"])
+            let skill = values["--skill"].flatMap(Skill.init(rawValue:))
+            guard let user = values["--user"], isAccountID(user), skill != nil || values["--skill"] == nil,
+                  values["--since"]?.wholeMatch(of: #/20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])/#) != nil || values["--since"] == nil
+            else { throw ParseError.invalidArguments }
+            return .accountXP(userID: user, skill: skill, since: values["--since"])
         }
         if arguments.first == "account-export" {
             let values = try parseFlags(Array(arguments.dropFirst()), withValue: ["--user", "--to"])

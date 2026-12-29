@@ -502,6 +502,7 @@ public struct ServerComposition {
             energySnapshots: stores.energySnapshots,
             workoutOutcomes: stores.workoutOutcomes,
             decayDigest: stores.decayDigest,
+            xpLogs: stores.xpLogs,
             kinetics: stores.kinetics,
             notificationPreferences: stores.notificationPreferences,
             devicePushRegistrations: stores.devicePushRegistrations,
@@ -586,12 +587,17 @@ public struct ServerComposition {
             let skillDecayService = SkillDecayService(
                 store: skillDecayStore,
                 digest: stores.decayDigest,
+                xpLogs: stores.xpLogs,
                 players: everyPlayer,
                 policy: settings.skillDecayPolicy,
                 now: now,
                 logger: logger
             )
             services.append(skillDecayService)
+        }
+
+        if let xpLogs = stores.xpLogs {
+            services.append(XPLogService(store: xpLogs, players: everyPlayer, now: now, logger: logger))
         }
 
         // Whether or not sign-in is on: what the database holds runs out all

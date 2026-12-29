@@ -85,7 +85,7 @@ struct PlayerDataDeletionTests {
         }
     }
 
-    private static func lift(_ id: String, at end: Date, for user: UserID, in database: IronroadDatabase, _ set: SQLiteStoreSet) async throws {
+    static func lift(_ id: String, at end: Date, for user: UserID, in database: IronroadDatabase, _ set: SQLiteStoreSet) async throws {
         let format = ISO8601DateFormatter()
         let workout = HevyWorkout(id: id, title: "Logged here", startTime: format.string(from: end.addingTimeInterval(-3_600)),
                                   endTime: format.string(from: end), exercises: [

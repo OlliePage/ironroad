@@ -36,6 +36,7 @@ public struct SQLiteStoreSet: Sendable {
     public let fights: SQLiteFightStore
     public let skillDecay: SQLiteSkillDecayStore
     public let decayDigest: SQLiteDecayDigestStore
+    public let xpLogs: SQLiteXPLogStore
     public let journey: SQLiteJourneyStore
     public let collectionLog: SQLiteCollectionLogStore
     public let liftRecords: SQLiteLiftRecordsStore
@@ -261,6 +262,7 @@ public struct SQLiteStoreSet: Sendable {
         self.skillDecay = SQLiteSkillDecayStore(database: database, bodyMassResolver: datedBodyMassResolver)
         self.decayDigest = SQLiteDecayDigestStore(database: database, enabled: decayDigestEnabled,
             deliveryCreationEnabled: deliveryCreationEnabled, bodyMassResolver: datedBodyMassResolver)
+        self.xpLogs = SQLiteXPLogStore(database: database, bodyMassResolver: datedBodyMassResolver)
         // The event node's clue-scroll seam
         // (`docs/superpowers/plans/2026-09-06-node-behaviours.md` Decision
         // 5), wired to `docs/superpowers/plans/2026-09-06-clue-scrolls.md`'s
@@ -423,6 +425,7 @@ public struct SQLiteStoreSet: Sendable {
             bag: fights,
             skillDecay: skillDecay,
             decayDigest: decayDigest,
+            xpLogs: xpLogs,
             journey: journey,
             collectionLog: collectionLog,
             liftRecords: liftRecords,
