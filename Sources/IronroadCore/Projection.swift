@@ -67,7 +67,7 @@ public enum Projection {
             set { fold.levelFallsSince = newValue }
         }
 
-        /// Whether every change to a skill's XP is kept, for `ProjectionState.bestPower`.
+        /// Whether every change to a skill's XP is kept, for `ProjectionState.bestsHeld`.
         public var keepsXPChanges: Bool {
             get { fold.xpChanges != nil }
             set { fold.xpChanges = newValue ? fold.xpChanges ?? [] : nil }
@@ -568,8 +568,8 @@ public struct ProjectionState: Sendable, Equatable {
     public let decayEvents: [ProjectedDecayEvent]
     /// Levels lost after `levelFallsSince`, oldest first. Empty unless that was given.
     public let levelFalls: [ProjectedLevelFall]
-    /// The highest Power has been, up to and including now. Nil unless the changes were kept.
-    public let bestPower: Int?
+    /// Up to and including now. Nil unless the changes were kept.
+    public let bestsHeld: HeadlineNumbers.BestsHeld?
     public let rollingBests: [String: LiftingXP.RollingBest]
     public let movePointAwards: [ProjectedMovePointAward]
     public let baseAwards: [ProjectedBaseAward]
@@ -597,10 +597,10 @@ public struct ProjectionState: Sendable, Equatable {
         decayStartsAt: [Skill: Date] = [:],
         dropDates: [Skill: [Date]] = [:],
         levelFalls: [ProjectedLevelFall] = [],
-        bestPower: Int? = nil
+        bestsHeld: HeadlineNumbers.BestsHeld? = nil
     ) {
         self.levelFalls = levelFalls
-        self.bestPower = bestPower
+        self.bestsHeld = bestsHeld
         self.xpEvents = xpEvents
         self.muscleMemoryEvents = muscleMemoryEvents
         self.setXP = setXP
@@ -985,7 +985,7 @@ private struct Fold {
             },
             levelFalls: levelFalls.sorted { $0.evaluatedDay < $1.evaluatedDay },
             // A skill's fading is only reached when it is next trained, so these are not in order yet.
-            bestPower: xpChanges.map { changes in HeadlineNumbers.bestPowerLevel(changes.sorted { $0.at < $1.at }) }
+            bestsHeld: xpChanges.map { changes in HeadlineNumbers.bestsHeld(changes.sorted { $0.at < $1.at }) }
         )
     }
 }

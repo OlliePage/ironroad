@@ -130,6 +130,7 @@ enum ReadPayloadValidation {
         for row in payload.skills {
             guard (1...LevelCurve.maximumLevel).contains(row.level),
                   (1...LevelCurve.maximumLevel).contains(row.peakLevel),
+                  (1...LevelCurve.maximumLevel).contains(row.bestHeldLevel ?? row.level),
                   [row.earnedXP, row.grantedXP, row.totalXP, row.decayed]
                     .allSatisfy({ $0.isFinite && $0 >= 0 && $0 < Double(Int.max) }),
                   row.progress.isFinite, (0...1).contains(row.progress),

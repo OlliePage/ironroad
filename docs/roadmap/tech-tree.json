@@ -1218,6 +1218,21 @@
       "updated": "2026-12-29"
     },
     {
+      "id": "pr-skill-best-held",
+      "area": "outcomes",
+      "title": "A skill's best is a level it held",
+      "status": "active",
+      "size": "S",
+      "summary": "Wherever a skill's best is named, it is the highest level the skill has stood at, not the level all its XP would come to if none had faded. Which gear may be worn and how fast lost levels return go on using that other number.",
+      "releaseExemption": "A fault in how a skill's best is told, put right on 29 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/pr-skill-best-held — the best of each skill worked out in the pass that gives Power's, and shown everywhere",
+      "depends": [
+        "pr-power-best-level"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "sh-level-lost",
       "area": "outcomes",
       "title": "A level lost is announced",

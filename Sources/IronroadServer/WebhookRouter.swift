@@ -300,7 +300,8 @@ public enum WebhookRouter {
                 else { totals = try await xpStore.totals(for: user) }
                 let wallet = try await kinetics?.wallet(for: user)
                 let payload = SkillsPayload(totals: totals, kinetics: wallet, decayForecast: snapshot?.forecast, bonusWeekend: try await bonusWeekends?.live(at: now()), decayStartsAt: snapshot?.decayStartsAt,
-                                            dropDates: snapshot?.dropDates, levelFalls: snapshot?.levelFalls, bestPower: snapshot?.bestPower)
+                                            dropDates: snapshot?.dropDates, levelFalls: snapshot?.levelFalls, bestPower: snapshot?.bestsHeld?.power,
+                                            skillBests: request.headers[.init("X-Ironroad-Bests-Held")!] == "1" ? snapshot?.bestsHeld : nil)
                 try payload.validateDecayForecast()
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(payload)

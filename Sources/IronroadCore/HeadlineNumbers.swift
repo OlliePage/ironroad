@@ -43,17 +43,34 @@ public enum HeadlineNumbers {
         }
     }
 
-    /// The highest Power has been. The skills' own bests cannot say: they were reached on different days.
+    /// The highest levels really stood at, each at one moment: what every screen, result and notice calls a best.
+    /// `SkillTotals.peakLevel` is the other figure, for two rules only. It can be a level nobody ever stood at.
+    public struct BestsHeld: Sendable, Equatable {
+        /// The skills' own bests cannot say it: they were reached on different days.
+        public let power: Int
+        public let levels: [Skill: Int]
+
+        public init(power: Int, levels: [Skill: Int]) {
+            self.power = power
+            self.levels = levels
+        }
+
+        /// Never under where the skill stands now, which adding in another order could make of a hair's breadth.
+        public func level(of totals: SkillTotals) -> Int { max(totals.level, levels[totals.skill] ?? LevelCurve.minimumLevel) }
+    }
+
     /// `changes` is every entry, by date; those of one moment count together.
-    public static func bestPowerLevel(_ changes: [XPChange]) -> Int {
-        var held: [Skill: Double] = [:], levels: [Skill: Int] = [:], best = powerLevel(levelsBySkill: [:])
+    public static func bestsHeld(_ changes: [XPChange]) -> BestsHeld {
+        var held: [Skill: Double] = [:], levels: [Skill: Int] = [:]
+        var power = powerLevel(levelsBySkill: [:]), bests: [Skill: Int] = [:]
         for (index, change) in changes.enumerated() {
             held[change.skill, default: 0] += change.xp
             levels[change.skill] = SkillTotals.level(forTotal: held[change.skill] ?? 0)
             guard index + 1 == changes.count || changes[index + 1].at != change.at else { continue }
-            best = max(best, powerLevel(levelsBySkill: levels))
+            power = max(power, powerLevel(levelsBySkill: levels))
+            bests.merge(levels, uniquingKeysWith: max)
         }
-        return best
+        return BestsHeld(power: power, levels: bests)
     }
 
     /// The skill with the lowest current level. A missing skill is untrained,

@@ -121,7 +121,7 @@ final class SkillGridViewModel: ObservableObject {
             let total = goal - Double(row.xpLeft)
             return SkillSnapshot(skill: held.skill, level: row.level, progress: (total - floor) / (goal - floor), earnedXP: total,
                                  grantedXP: 0, totalXP: total, xpToNextLevel: row.xpLeft, decayDaysRemaining: nil, hasPet: held.hasPet,
-                                 isLagging: false, peakLevel: row.level, decayedXP: 0)
+                                 isLagging: false, best: row.level, peakLevel: row.level, decayedXP: 0)
         }
         let model = SkillGridViewModel(previewing: skills, totalLevel: skills.reduce(0) { $0 + $1.level }, fitnessLevel: 55)
         model.kinetics = .init(balance: coins, remainderUnits: 0)
@@ -301,6 +301,7 @@ final class SkillGridViewModel: ObservableObject {
                 decayWarning: warnedSkills.contains($0.skill) ? forecast.map {
                     SkillDecayWarning(generatedAt: $0.generatedAt, validUntil: $0.validUntil, forecastAt: $0.forecastAt)
                 } : nil,
+                best: entry?.bestLevel,
                 peakLevel: entry?.peakLevelIsKnown == true ? entry?.peakLevel : nil,
                 bestLiftingLevel: bestLiftingLevel,
                 decayedXP: entry?.decayedIsKnown == true ? entry?.decayed : nil,

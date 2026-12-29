@@ -34,7 +34,7 @@ public struct SQLiteDecayDigestStore: DecayDigestStore {
                 validUntil: now.addingTimeInterval(SkillDecayForecastPayload.freshnessSeconds), skills: skills).validated()
             return DecaySkillSnapshot(totals: Skill.allCases.compactMap { snapshots.current[$0] }, forecast: forecast, decayStartsAt: snapshots.decayStartsAt,
                 dropDates: try decayIsPaused(at: now, in: db, for: user) ? [:] : snapshots.dropDates, levelFalls: snapshots.levelFalls,
-                bestPower: snapshots.bestPower)
+                bestsHeld: snapshots.bestsHeld)
         }
     }
 
@@ -55,19 +55,19 @@ public struct SQLiteDecayDigestStore: DecayDigestStore {
             let isPaused = pauses.contains { $0.start <= endedAt && ($0.end.map { $0 > endedAt } ?? true) }
             let speeds = try decaySpeeds(in: db, for: user)
             func standing(_ stream: [ProjectionEntry]) throws -> ProjectionState {
-                try Projection.replay(stream: stream, versions: ScoringVersion.registry, evaluateDecayThrough: endedAt,
-                                      decayPauses: pauses, decaySpeeds: speeds)
+                try Projection.folded(stream: stream, versions: ScoringVersion.registry, decayPauses: pauses, decaySpeeds: speeds,
+                                      keepsXPChanges: true).snapshot(evaluateDecayThrough: endedAt)
             }
             let before = try standing(earlier), after = try standing(earlier + entries.filter { own.contains($0.id) })
             func fading(_ skill: Skill, in state: ProjectionState) -> SkillFading? {
                 guard let held = state.totals[skill] else { return nil }
-                return SkillFading(level: held.level, peakLevel: held.peakLevel, decayStartsAt: state.decayStartsAt[skill],
+                return SkillFading(level: held.level, best: state.bestsHeld?.level(of: held), decayStartsAt: state.decayStartsAt[skill],
                                    dropsAt: isPaused ? nil : state.dropDates[skill]?.first, now: endedAt)
             }
             let saved = Skill.allCases.compactMap { skill -> SavedSkill? in
-                guard fading(skill, in: before) != nil, let old = before.totals[skill], let new = after.totals[skill],
+                guard fading(skill, in: before) != nil, let old = before.totals[skill], let new = after.totals[skill], let bests = before.bestsHeld,
                       let started = before.decayStartsAt[skill], let starts = after.decayStartsAt[skill], starts > started else { return nil }
-                return SavedSkill(skill: skill, levelBefore: old.level, levelAfter: new.level, bestLevel: old.peakLevel)
+                return SavedSkill(skill: skill, levelBefore: old.level, levelAfter: new.level, bestLevel: bests.level(of: old))
             }
             let left = Skill.allCases.compactMap { skill in
                 saved.contains { $0.skill == skill } ? nil : fading(skill, in: after).map { StillFadingSkill(skill: skill, levelsLost: $0.levelsLost) }
@@ -143,11 +143,11 @@ func readDecayDigestForecast(at now: Date, forecastAt: Date, in db: Database, fo
 private func readDecaySnapshots(at now: Date, forecastAt: Date, in db: Database, for user: UserID,
                                bodyMassResolver: ProjectionBodyMassResolver, levelFallsSince: Date? = nil) throws
     -> (current: [Skill: SkillTotals], future: [Skill: SkillTotals], decayStartsAt: [Skill: Date], dropDates: [Skill: [Date]],
-        levelFalls: [LevelFall], bestPower: Int?) {
+        levelFalls: [LevelFall], bestsHeld: HeadlineNumbers.BestsHeld?) {
     let snapshots = try readDecayedStanding(at: [now, forecastAt], in: db, for: user, bodyMassResolver: bodyMassResolver,
-                                            levelFallsSince: levelFallsSince)
+                                            levelFallsSince: levelFallsSince, keepsBests: levelFallsSince != nil)
     return (current: snapshots[0].totals, future: snapshots[1].totals, decayStartsAt: snapshots[0].decayStartsAt,
-            dropDates: snapshots[0].dropDates, levelFalls: snapshots[0].levelFalls, bestPower: snapshots[0].bestPower)
+            dropDates: snapshots[0].dropDates, levelFalls: snapshots[0].levelFalls, bestsHeld: snapshots[0].bestsHeld)
 }
 
 /// Totals with decay evaluated up to each of `dates` from the source
@@ -159,10 +159,11 @@ func readDecayedTotals(at dates: [Date], in db: Database, for user: UserID,
     try readDecayedStanding(at: dates, in: db, for: user, bodyMassResolver: bodyMassResolver).map(\.totals)
 }
 
-/// The levels lost and Power's best are for the page that shows them: the first of `dates`, when `levelFallsSince` is given.
-private func readDecayedStanding(at dates: [Date], in db: Database, for user: UserID,
-                                bodyMassResolver: ProjectionBodyMassResolver, levelFallsSince: Date? = nil) throws
-    -> [(totals: [Skill: SkillTotals], decayStartsAt: [Skill: Date], dropDates: [Skill: [Date]], levelFalls: [LevelFall], bestPower: Int?)] {
+/// The levels lost and the bests held are of the first of `dates`, and only when asked for.
+func readDecayedStanding(at dates: [Date], in db: Database, for user: UserID,
+                         bodyMassResolver: ProjectionBodyMassResolver, levelFallsSince: Date? = nil, keepsBests: Bool = false) throws
+    -> [(totals: [Skill: SkillTotals], decayStartsAt: [Skill: Date], dropDates: [Skill: [Date]], levelFalls: [LevelFall],
+         bestsHeld: HeadlineNumbers.BestsHeld?)] {
     let rawPauses = try rawPauseIntervals(in: db, for: user)
     // Open intervals continue into the forecast only while annual allowance remains.
     let pauses = dates.map { SkillDecay.effectiveIntervals(rawPauses, rules: .default, now: $0) }
@@ -174,16 +175,16 @@ private func readDecayedStanding(at dates: [Date], in db: Database, for user: Us
     if recorded {
         let (entries, _) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
         return try zip(dates, pauses).map { date, pauses in
-            let isShown = levelFallsSince != nil && date == dates.first
+            let isShown = date == dates.first
             let fold = try Projection.folded(stream: entries, versions: ScoringVersion.registry, decayPauses: pauses, decaySpeeds: speeds,
-                                             levelFallsSince: isShown ? levelFallsSince : nil, keepsXPChanges: isShown)
+                                             levelFallsSince: isShown ? levelFallsSince : nil, keepsXPChanges: isShown && keepsBests)
             let state = try fold.snapshot(evaluateDecayThrough: date)
             return (state.totals, state.decayStartsAt, state.dropDates, LevelFall.all(in: state, of: fold, stream: entries, at: date),
-                    state.bestPower)
+                    state.bestsHeld)
         }
     }
     let baseline = try readLegacyDigestTotals(in: db, for: user)
-    let bestPower: Int? = try levelFallsSince == nil ? nil : readBestPower(for: user, from: db)
+    let bestsHeld: HeadlineNumbers.BestsHeld? = try keepsBests ? readBestsHeld(for: user, from: db) : nil
     let lastFed = try Row.fetchAll(db, sql: """
         SELECT skill, MAX(occurred_at) AS last_fed FROM xp_event
         WHERE user_id = ? AND kind = 'earned' GROUP BY skill
@@ -208,7 +209,7 @@ private func readDecayedStanding(at dates: [Date], in db: Database, for user: Us
                 now: date, rules: SkillDecay.rules(at: date, base: SkillDecay.Rules.default.group(for: row.key), speeds: speeds),
                 pausedIntervals: pauses)
         }
-        return (totals, starts, drops, [], date == dates.first ? bestPower : nil)
+        return (totals, starts, drops, [], date == dates.first ? bestsHeld : nil)
     }
 }
 

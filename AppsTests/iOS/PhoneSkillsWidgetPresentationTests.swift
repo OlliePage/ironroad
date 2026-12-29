@@ -53,7 +53,7 @@ struct PhoneSkillsWidgetPresentationTests {
         let now = Date()
         let rows = Skill.allCases.enumerated().map { place, skill in
             SkillsWidgetRow(skill: skill, level: 30 + place, progress: 0.6,
-                            fading: SkillFading(level: 30 + place, peakLevel: 30 + place + [0, 1, 5][place % 3],
+                            fading: SkillFading(level: 30 + place, best: 30 + place + [0, 1, 5][place % 3],
                                                 decayStartsAt: now.addingTimeInterval(-86_400),
                                                 dropsAt: skill == .flexibility ? nil : now.addingTimeInterval(86_400 * Double(1 + (place + 13) % 15)), now: now))
         }

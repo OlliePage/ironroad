@@ -373,7 +373,7 @@ struct SQLiteDecayDigestStoreTests {
         let store = SQLiteDecayDigestStore(database: database, enabled: true)
         func power(day: Double, for user: UserID = .owner) async throws -> [Int?] {
             let live = try #require(try await store.skillsSnapshot(at: origin.addingTimeInterval(day * 86_400), for: user))
-            return [HeadlineNumbers.powerLevel(levelsBySkill: Dictionary(uniqueKeysWithValues: live.totals.map { ($0.skill, $0.level) })), live.bestPower]
+            return [HeadlineNumbers.powerLevel(levelsBySkill: Dictionary(uniqueKeysWithValues: live.totals.map { ($0.skill, $0.level) })), live.bestsHeld?.power]
         }
         // Endurance 49, and 31 once it has faded for three months.
         #expect(try await power(day: 1) == [6, 6])
@@ -385,6 +385,13 @@ struct SQLiteDecayDigestStoreTests {
                                  occurredAt: origin.addingTimeInterval(100 * 86_400), for: .owner)
         #expect(try await power(day: 101) == [9, 9])
         #expect(try await power(day: 300) == [8, 9])
+        // All of Endurance's XP now comes to 50, and it never stood above 49.
+        try await records.append(workoutID: "lamp-2", xpBySkill: [.endurance: 8_000], kind: .granted,
+                                 occurredAt: origin.addingTimeInterval(301 * 86_400), for: .owner)
+        let live = try #require(try await store.skillsSnapshot(at: origin.addingTimeInterval(302 * 86_400), for: .owner))
+        let endurance = try #require(live.totals.first { $0.skill == .endurance })
+        #expect(endurance.level < 49 && endurance.peakLevel == 50)
+        #expect(live.bestsHeld?.level(of: endurance) == 49)
     }
 
     @Test("Standing grace date follows canonical pause and version without writes", arguments: ScoringVersion.registry.keys.sorted())

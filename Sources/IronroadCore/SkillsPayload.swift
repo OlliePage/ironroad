@@ -17,11 +17,14 @@ public struct SkillPayload: Codable, Sendable, Equatable {
     /// Cumulative XP Atrophy has removed. Zero for a skill decay has never
     /// touched.
     public let decayed: Double
-    /// The level `earnedXP + grantedXP` alone reaches, ignoring decay —
-    /// always >= `level`. The skill grid's downward marker (a later,
-    /// Xcode-gated task) draws between the two.
+    /// `SkillTotals.peakLevel`, the number the rules use: which gear may be
+    /// worn, and how far lost levels return at double speed. No screen calls
+    /// it a best; that is `bestLevel`.
     public let peakLevel: Int
     public let peakLevelIsKnown: Bool
+    /// The highest level the skill has really stood at. Only to an app that
+    /// asks (`X-Ironroad-Bests-Held`), and nil from an older server.
+    public let bestHeldLevel: Int?
     public let decayedIsKnown: Bool
     /// The canonical end of training grace, including effective Settings pauses.
     /// A known nil means the skill has never been fed; an absent key is unknown.
@@ -48,8 +51,10 @@ public struct SkillPayload: Codable, Sendable, Equatable {
         decayStartsAt: Date? = nil,
         decayClockIsKnown: Bool = false,
         dropsAt: Date? = nil,
-        laterDropsAt: [Date]? = nil
+        laterDropsAt: [Date]? = nil,
+        bestHeldLevel: Int? = nil
     ) {
+        self.bestHeldLevel = bestHeldLevel
         self.skill = skill
         self.displayName = displayName
         self.level = level
@@ -70,12 +75,16 @@ public struct SkillPayload: Codable, Sendable, Equatable {
 
     public var resolvedSkill: Skill? { Skill(rawValue: skill) }
 
+    /// The best to name. An answer without one, as kept by the app before this,
+    /// is read as it was then: hiding a level lost would be worse.
+    public var bestLevel: Int? { bestHeldLevel.map { max($0, level) } ?? (peakLevelIsKnown ? peakLevel : nil) }
+
     // Preserve missing metadata through cache encode/decode. Numeric defaults
     // keep older callers compatible, while the detail page uses presence to
     // avoid treating unknown history as a known peak or zero decay.
     private enum CodingKeys: String, CodingKey {
         case skill, displayName, level, earnedXP, grantedXP, totalXP
-        case xpToNextLevel, progress, decayed, peakLevel, decayStartsAt, dropsAt, laterDropsAt
+        case xpToNextLevel, progress, decayed, peakLevel, decayStartsAt, dropsAt, laterDropsAt, bestHeldLevel
     }
 
     public init(from decoder: Decoder) throws {
@@ -96,6 +105,7 @@ public struct SkillPayload: Codable, Sendable, Equatable {
         decayClockIsKnown = container.contains(.decayStartsAt)
         dropsAt = try container.decodeIfPresent(Date.self, forKey: .dropsAt)
         laterDropsAt = try container.decodeIfPresent([Date].self, forKey: .laterDropsAt)
+        bestHeldLevel = try container.decodeIfPresent(Int.self, forKey: .bestHeldLevel)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -113,6 +123,7 @@ public struct SkillPayload: Codable, Sendable, Equatable {
         if decayClockIsKnown { try container.encode(decayStartsAt, forKey: .decayStartsAt) }
         try container.encodeIfPresent(dropsAt, forKey: .dropsAt)
         try container.encodeIfPresent(laterDropsAt, forKey: .laterDropsAt)
+        try container.encodeIfPresent(bestHeldLevel, forKey: .bestHeldLevel)
     }
 }
 

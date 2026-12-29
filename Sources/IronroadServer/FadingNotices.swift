@@ -39,7 +39,7 @@ public struct FadingNotices: Sendable {
         guard let snapshot = try await decay.skillsSnapshot(at: now, for: user) else { return [:] }
         return snapshot.totals.reduce(into: [:]) { found, held in
             let drops = snapshot.dropDates[held.skill] ?? []
-            found[held.skill] = SkillFading(level: held.level, peakLevel: held.peakLevel, decayStartsAt: snapshot.decayStartsAt?[held.skill],
+            found[held.skill] = SkillFading(level: held.level, best: snapshot.bestsHeld?.level(of: held), decayStartsAt: snapshot.decayStartsAt?[held.skill],
                                             dropsAt: drops.first, laterDropsAt: Array(drops.dropFirst()), now: now)
         }
     }

@@ -67,8 +67,8 @@ public struct SQLiteLampStore: LampStore {
             guard held >= request.quantity else { return .refused(.insufficientHeld) }
 
             // Read inside this write, so nothing lands between the price and the pay.
-            let totals = try readShownTotals(of: request.skill, at: date, liveDecay: liveDecay, in: db, for: user,
-                                             bodyMassResolver: bodyMassResolver)
+            let (totals, best) = try readShownStanding(of: request.skill, at: date, liveDecay: liveDecay, in: db, for: user,
+                                                       bodyMassResolver: bodyMassResolver)
             let outcome: LampSpend.Outcome
             switch LampSpend.spend(grade: grade, quantity: request.quantity,
                                    atTotalXP: totals?.total ?? 0, rules: rules) {
@@ -103,7 +103,7 @@ public struct SQLiteLampStore: LampStore {
                 requestID: request.requestID, itemID: request.itemID, skill: request.skill,
                 quantity: request.quantity, xpByLamp: outcome.lamps.map(\.xp),
                 levelBefore: outcome.levelBefore, levelAfter: outcome.levelAfter,
-                bag: try bagReadBag(db, for: user), duplicate: false, bestLevelBefore: totals?.peakLevel
+                bag: try bagReadBag(db, for: user), duplicate: false, bestLevelBefore: best
             ))
         }
     }
@@ -117,6 +117,19 @@ func readShownTotals(of skill: Skill, at date: Date, liveDecay: Bool, in db: Dat
     liveDecay
         ? try readDecayedTotals(at: [date], in: db, for: user, bodyMassResolver: bodyMassResolver)[0][skill]
         : try readTotals(in: db, for: user).first { $0.skill == skill }
+}
+
+/// `readShownTotals`, and the highest level the skill has stood at, which the result names.
+private func readShownStanding(of skill: Skill, at date: Date, liveDecay: Bool, in db: Database, for user: UserID,
+                               bodyMassResolver: ProjectionBodyMassResolver) throws -> (totals: SkillTotals?, best: Int?) {
+    if liveDecay {
+        let shown = try readDecayedStanding(at: [date], in: db, for: user, bodyMassResolver: bodyMassResolver, keepsBests: true)[0]
+        let totals = shown.totals[skill]
+        return (totals, totals.flatMap { shown.bestsHeld?.level(of: $0) })
+    }
+    guard let totals = try readTotals(in: db, for: user).first(where: { $0.skill == skill }) else { return (nil, nil) }
+    let hasFaded = totals.level < totals.peakLevel
+    return (totals, try hasFaded ? readBestsHeld(of: [skill], for: user, from: db).level(of: totals) : totals.level)
 }
 
 public enum SQLiteLampStoreError: Error, Equatable {
