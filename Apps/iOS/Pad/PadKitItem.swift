@@ -177,7 +177,7 @@ struct PadKitItem: View {
         case .equipment(let item, _):
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    IronroadStyle.numberText(PhoneBagItemDetail.title(ItemID(rawValue: item.item.id.rawValue), left: left(subject)).uppercased(),
+                    IronroadStyle.numberText(PhoneBagItemDetail.title(item.kindID, left: left(subject)).uppercased(),
                                              size: PadPanes.Size.button)
                         .foregroundStyle(IronroadStyle.figure).lineLimit(2)
                     Spacer(minLength: 0)
@@ -185,7 +185,7 @@ struct PadKitItem: View {
                         .font(IronroadStyle.gameFont(size: PadPanes.Size.caption)).tracking(0.7).lineLimit(1)
                         .foregroundStyle(EquipmentSurfacePalette.bonusHeading)
                 }
-                GearRepairWords(bag: bag, itemID: ItemID(rawValue: item.item.id.rawValue), size: PadPanes.Size.body)
+                GearRepairWords(bag: bag, itemID: item.kindID, size: PadPanes.Size.body)
                 ForEach(EquipmentBoostSummary.rows(equippedItems: [item.item]), id: \.text) { boost in
                     IronroadStyle.numberText(boost.text.uppercased(), size: PadPanes.Size.small)
                         .foregroundStyle(IronroadStyle.progress).lineLimit(2)
