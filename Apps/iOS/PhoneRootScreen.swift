@@ -104,6 +104,10 @@ struct PhoneRootScreen: View {
             levelsBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.level) }),
             totalXPBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.totalXP) }))
     }
+    private var worldMusic: WorldMusic {
+        WorldMusic(mix: WorldMusicMix(levels: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.level) })),
+                   isInFront: shell.isShowingJourney)
+    }
     @State private var tabFrames: [ShellDestination: CGRect] = [:]
     /// The frame last drawn. It remembers which side of the iPad's width the
     /// window was on, and places what floats above the shell.
@@ -402,6 +406,7 @@ struct PhoneRootScreen: View {
                                     if Self.previewsWorld {
                                         fightOverlay
                                         journeyOverlay
+                                        worldMusic
                                     }
                                 }
                                 pauseCurtain(presentation)
