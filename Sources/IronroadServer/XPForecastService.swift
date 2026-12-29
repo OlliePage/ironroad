@@ -886,7 +886,10 @@ public struct XPForecastService: Sendable {
         let tomorrow = calendar.end(of: today)
         let plans = try await store.plans(for: user)
         let todays = plans.filter { $0.plannedAt >= today.start && $0.plannedAt < tomorrow }
+        // Begun from last night's plan and finished after midnight, it was that plan and none of today's.
+        let earlier = Set(plans.filter { $0.plannedAt < today.start }.map(\.id))
         let finished = todays.isEmpty ? [] : try await store.pastSessions(from: today.start, to: asOf, for: user)
+            .filter { !earlier.contains($0.planID ?? "") }
         // Which routine it was matters only where there is more than one plan to choose from.
         let standing = todays.count > 1 && finished.contains { $0.routineID != nil } ? try await currentLibrary(for: user)?.standing ?? [:] : [:]
         let waiting = Set(Self.waiting(todays, after: finished, standing: standing).map(\.id))
