@@ -52,7 +52,7 @@ public struct SignInRoutes: Sendable {
             let keys = ApplePublicKeys(transport: transport, logger: logger)
             apple = Apple(tickets: tickets, keys: keys,
                           noteCheck: AppleNoteCheck(serverAddress: publicURL, tickets: tickets, keys: keys, logger: logger))
-        } else if mode == .owner || mode == .friends {
+        } else if mode.door != nil {
             logger.error("Sign-in is on, but this server has no way to check a note from Apple, so nobody can sign in")
         }
         self.init(mode: mode, apple: apple, store: store, deletions: deletions, removal: removal, runner: runner,
@@ -135,7 +135,7 @@ public struct SignInRoutes: Sendable {
     }
 
     private func signIn(_ request: Request) async -> Response {
-        guard let apple = openDoor, let store else { return Self.shut }
+        guard let apple = openDoor, let door = mode.door, let store else { return Self.shut }
         let note: Note
         switch await Self.body(Note.self, of: request, keys: ["schemaVersion", "ticket", "identityToken"],
                                optionalKeys: ["device"], version: \.schemaVersion) {
@@ -153,9 +153,12 @@ public struct SignInRoutes: Sendable {
 
         let response: Response
         do {
-            switch try await store.signIn(with: accepted.subject, on: device, onlyOwner: mode == .owner, at: now()) {
+            switch try await store.signIn(with: accepted.subject, on: device, through: door, at: now()) {
             case .signedIn(let user, let accountTag, let keys):
                 log("Signed in", user)
+                response = Self.json(.ok, SignedIn(accountTag: accountTag, keys: keys))
+            case .joined(let user, let accountTag, let keys):
+                log("Joined: signing in made the account", user)
                 response = Self.json(.ok, SignedIn(accountTag: accountTag, keys: keys))
             case .waiting(let words):
                 log("Asked to be let in")
@@ -168,6 +171,10 @@ public struct SignInRoutes: Sendable {
                 log("Could not ask to be let in: the waiting list is full")
                 response = apiError(.serviceUnavailable, code: "waiting_list_full",
                     message: "Too many people are waiting to be let in. Try again later.")
+            case .tooManyNew:
+                log("Could not make an account: today's are used up")
+                response = apiError(.serviceUnavailable, code: "too_many_new_players",
+                    message: "Too many new players joined today. Try again tomorrow.")
             }
         } catch {
             logger.error("Could not sign a player in", metadata: ["error": .string(String(describing: error))])
@@ -218,12 +225,7 @@ public struct SignInRoutes: Sendable {
 
     /// Nil while nobody can sign in: when it is switched off or closed, or this
     /// server lacks a part.
-    var openDoor: Apple? {
-        switch mode {
-        case .off, .closed: nil
-        case .owner, .friends: apple
-        }
-    }
+    var openDoor: Apple? { mode.door == nil ? nil : apple }
 
     /// False if players can sign in here and none of them could delete their account.
     var hasItsStores: Bool { openDoor == nil || deletions != nil }

@@ -16743,6 +16743,25 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "pl-open-sign-up",
+      "area": "platform",
+      "title": "Signing in with Apple makes the account",
+      "status": "branch",
+      "size": "S",
+      "summary": "Ollie, 29 December 2026: a player taps Sign in with Apple, the account is made, and that is it. No words to send to anybody. Behind IRONROAD_SIGN_IN=open, which the server refuses while the three shared keys are on, so Ollie's iPhone and Watch move to their own sign-in first.",
+      "releaseExemption": "Asked for by Ollie on 29 December 2026; the game's release does not wait for it.",
+      "depends": [
+        "pl-sign-in-every-device"
+      ],
+      "evidence": [
+        "Tests/IronroadServerTests/SignInRoutesTests.swift",
+        "docs/operations/production-runbook.md",
+        "docs/product/2026-12-28-friends-everybody.md"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/open-sign-up"
     }
   ],
   "branches": [

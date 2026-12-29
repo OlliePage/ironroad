@@ -15,8 +15,10 @@
     },
     {
       "date": "2026-12-29",
-      "label": "Server v59",
+      "label": "Server v60",
       "notes": [
+        "New players just tap Sign in with Apple: the account is made for you, with nothing to send.",
+        "Setup codes have retired. If a device says it cannot connect, sign in with Apple in Settings.",
         "Deleting a workout now says what you lose, loot and pet too. Then it is gone for good.",
         "Some skills' bests now read lower: the highest level you really stood at. No level was lost.",
         "The best Power on Home and Skills is now one you really had, not your best skills added up.",

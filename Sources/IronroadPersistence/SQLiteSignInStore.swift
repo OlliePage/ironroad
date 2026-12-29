@@ -21,6 +21,9 @@ public struct SQLiteSignInStore: SignInStore {
     private static let longestLife = 365 * day
     private static let longestWaitToJoin = 14 * day
     private static let mostWaiting = 20
+    /// Each account costs the server work every day, so a flood of them must end
+    /// by itself. Far more than have ever joined in a day.
+    public static let mostNewInADay = 50
 
     /// True of an open sign-in that is due to end. Every query that asks takes
     /// it from here, so a key and the daily pass cannot disagree. A sign-in
@@ -153,18 +156,24 @@ public struct SQLiteSignInStore: SignInStore {
     }
 
     public func signIn(
-        with subject: AppleSubject, on device: SignInDevice, onlyOwner: Bool, at date: Date
+        with subject: AppleSubject, on device: SignInDevice, through door: SignInDoor, at date: Date
     ) async throws -> SignInOutcome {
         try await database.writer.write { db in
             if let account = try Row.fetchOne(db, sql: """
                 SELECT user_id, local_tag FROM account WHERE apple_subject = ? AND closed_at IS NULL
                 """, arguments: [subject.value]) {
                 let user = try UserID(account["user_id"])
-                guard user == .owner || !onlyOwner else { return .notOpenYet(user) }
-                let keys: DeviceKeys = device == .watch
-                    ? try Self.beginOnWatch(for: user, at: date, in: db)
-                    : .phone(try Self.begin(for: user, on: device, at: date, in: db).keys)
-                return .signedIn(user, accountTag: account["local_tag"], keys: keys)
+                if case .ownerOnly = door, user != .owner { return .notOpenYet(user) }
+                return .signedIn(user, accountTag: account["local_tag"], keys: try Self.keys(for: user, on: device, at: date, in: db))
+            }
+            if case .anybody = door {
+                let made = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM account WHERE joined_at > ? AND user_id <> ?",
+                    arguments: [date.timeIntervalSince1970 - Self.day, UserID.owner.rawValue]) ?? 0
+                guard made < Self.mostNewInADay else { return .tooManyNew }
+                // They may have asked while others still had to be let in.
+                try db.execute(sql: "DELETE FROM join_request WHERE apple_subject = ?", arguments: [subject.value])
+                let new = try Self.makeAccount(for: subject.value, label: nil, at: date, in: db)
+                return .joined(new.user, accountTag: new.tag, keys: try Self.keys(for: new.user, on: device, at: date, in: db))
             }
             try Self.forgetOldRequests(at: date, in: db)
             if let words = try String.fetchOne(db, sql: "SELECT words FROM join_request WHERE apple_subject = ?",
@@ -178,6 +187,28 @@ public struct SQLiteSignInStore: SignInStore {
                 arguments: [words, subject.value, date.timeIntervalSince1970])
             return .waiting(words: words.components(separatedBy: "-"))
         }
+    }
+
+    private static func keys(for user: UserID, on device: SignInDevice, at date: Date, in db: Database) throws -> DeviceKeys {
+        device == .watch
+            ? try beginOnWatch(for: user, at: date, in: db)
+            : .phone(try begin(for: user, on: device, at: date, in: db).keys)
+    }
+
+    /// An account of its own for an Apple Account that has none, with all that a
+    /// player starts with.
+    static func makeAccount(
+        for subject: String, label: String?, at date: Date, in db: Database
+    ) throws -> (user: UserID, tag: String) {
+        let user = try UserID(UUID().uuidString.lowercased())
+        let tag = (0..<32).map { _ in String(format: "%02x", UInt8.random(in: .min ... .max)) }.joined()
+        let now = date.timeIntervalSince1970
+        try db.execute(sql: """
+            INSERT INTO account (user_id, local_tag, label, apple_subject, apple_linked_at, joined_at) VALUES (?, ?, ?, ?, ?, ?)
+            """, arguments: [user.rawValue, tag, label, subject, now, now])
+        try provisionDefaultNotificationPreferences(for: user, at: date, in: db)
+        try insertDecaySpeed(.initial, startingAt: date, in: db, for: user)
+        return (user, tag)
     }
 
     private static func forgetOldRequests(at date: Date, in db: Database) throws {

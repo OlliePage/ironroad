@@ -2185,8 +2185,8 @@ def boot_environment(path, commit=None, keys_from=None, database=None):
         "DATABASE_PATH": "/data/ironroad.sqlite",
         "WEBHOOK_ARCHIVE_DIR": "/data/webhook-archive",
     }
-    if values.get("IRONROAD_SIGN_IN", "").lower() == "friends":
-        # The server refuses to start with that and the shared keys together.
+    if values.get("IRONROAD_SIGN_IN", "").lower() in ("friends", "open"):
+        # The server refuses to start with either and the shared keys together.
         values["IRONROAD_SIGN_IN"] = "owner"
     if keys_from:
         # The copy it will start on belongs to these.

@@ -101,7 +101,7 @@ struct SignInExchangeTests {
     @Test("Each refusal says what the player can do", arguments: [
         (401, "sign_in_refused", SignInProblem.refused), (409, "ticket_expired", .tookTooLong),
         (503, "apple_unreachable", .appleUnreachable), (503, "not_open_yet", .notOpenYet),
-        (503, "waiting_list_full", .waitingListFull), (503, "sign_in_unavailable", .switchedOff),
+        (503, "waiting_list_full", .waitingListFull), (503, "too_many_new_players", .tooManyNew), (503, "sign_in_unavailable", .switchedOff),
         (503, "service_unavailable", .unexpected), (404, "", .switchedOff), (500, "", .unexpected),
     ])
     func refusals(status: Int, code: String, problem: SignInProblem) async {

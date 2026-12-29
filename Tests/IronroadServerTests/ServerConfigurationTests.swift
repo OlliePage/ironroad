@@ -932,6 +932,7 @@ struct ServerConfigurationTests {
     @Test("A server nobody could use, or that friends could not use safely, does not start", arguments: [
         ("nobody can get in", ["IRONROAD_SHARED_KEYS": "false"], "IRONROAD_SIGN_IN"),
         ("friends beside keys that open the owner's record", ["IRONROAD_SIGN_IN": "friends"], "IRONROAD_SIGN_IN"),
+        ("anybody beside keys that open the owner's record", ["IRONROAD_SIGN_IN": "open"], "IRONROAD_SIGN_IN"),
         ("owner, with no address", ["IRONROAD_SIGN_IN": "owner", "IRONROAD_PUBLIC_URL": nil], "IRONROAD_PUBLIC_URL"),
         ("closed, with no address", ["IRONROAD_SIGN_IN": "closed", "IRONROAD_PUBLIC_URL": " "], "IRONROAD_PUBLIC_URL"),
         ("friends, with no address",
