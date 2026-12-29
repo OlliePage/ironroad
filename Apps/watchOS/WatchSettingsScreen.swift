@@ -85,8 +85,8 @@ struct WatchSettingsScreen: View {
             }.buttonStyle(.plain).accessibilityIdentifier("watch.settings.whats-new")
             WatchMasterPanel {
                 Text("Ironroad").foregroundStyle(WatchMasterStyle.gold)
-                Text(AppBuildInfo.current.versionLabel)
-                Text(AppBuildInfo.current.sourceLabel).foregroundStyle(WatchMasterStyle.muted)
+                Text(AppBuildInfo.current.releaseLabel)
+                Text(AppBuildInfo.current.buildLabel).foregroundStyle(WatchMasterStyle.muted)
             }
             .accessibilityIdentifier("watch.settings.app-version")
         }

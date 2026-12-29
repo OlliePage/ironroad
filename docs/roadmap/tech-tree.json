@@ -3825,6 +3825,20 @@
       "updated": "2026-12-22"
     },
     {
+      "id": "pl-one-version",
+      "area": "platform",
+      "title": "One version number everywhere",
+      "status": "active",
+      "size": "S",
+      "summary": "TestFlight, Settings, What's new and every session say the same release number: 60, then 60.1 for an app-only release. The upload script works it out.",
+      "session": "claude/pl-one-version — Making the app version follow the release number",
+      "depends": [
+        "pl-testflight-upload"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "pl-one-xp-figure",
       "area": "platform",
       "title": "Rehearse with the body mass the copy was scored with",

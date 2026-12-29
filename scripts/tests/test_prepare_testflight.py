@@ -21,7 +21,7 @@ class PreparationTests(unittest.TestCase):
         self.run = Path(self.temp.name)
         self.cache = self.run / 'shared-package-cache'
         # The checkout is made up too, so there is no project in it to read.
-        for name, stand_in in (('PACKAGE_CACHE', self.cache), ('check_source', Mock())):
+        for name, stand_in in (('PACKAGE_CACHE', self.cache), ('check_source', Mock()), ('release_number', Mock(return_value=60))):
             patcher = patch.object(tf, name, stand_in)
             patcher.start(); self.addCleanup(patcher.stop)
 
@@ -79,11 +79,12 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual(friends, ordinary)
 
     def test_archive_uses_release_generic_destination_and_external_outputs(self):
-        cmd = tf.archive_command(self.run, SHA, '3000')
+        cmd = tf.archive_command(self.run, SHA, '3000', '60')
         self.assertIn('archive', cmd)
         self.assertEqual(cmd[cmd.index('-configuration') + 1], 'Release')
         self.assertEqual(cmd[cmd.index('-destination') + 1], 'generic/platform=iOS')
         self.assertIn('CURRENT_PROJECT_VERSION=3000', cmd)
+        self.assertIn('MARKETING_VERSION=60', cmd)
         self.assertIn('IRONROAD_SOURCE_REVISION=' + SHA, cmd)
         self.assertNotIn('-allowProvisioningDeviceRegistration', cmd)
         for option in ('-archivePath', '-derivedDataPath', '-clonedSourcePackagesDirPath'):
@@ -106,6 +107,13 @@ class PreparationTests(unittest.TestCase):
             with self.subTest(bundle=relative), self.assertRaisesRegex(tf.UpdateError, 'Marketing versions differ'):
                 audit()
             path.write_bytes(original)
+
+    def test_an_app_that_says_another_version_than_its_release_is_refused(self):
+        app = self.package('60')
+        audit = lambda version: tf.audit(app, SHA, '3000', distribution=True, signed=self.entitlements, expected_version=version)
+        self.assertEqual(audit('60')['version'], '60')
+        with self.assertRaisesRegex(tf.UpdateError, 'says version 60, but this release is 60.1'):
+            audit('60.1')
 
     def test_missing_encryption_metadata_fails_archive_audit(self):
         app = self.package()
@@ -197,7 +205,7 @@ class PreparationTests(unittest.TestCase):
         self.assertFalse((self.run / 'Ironroad.xcarchive').exists())
 
     def test_archive_shares_one_persistent_package_cache_but_keeps_its_own_clones(self):
-        cmd = tf.archive_command(self.run, SHA, '3000')
+        cmd = tf.archive_command(self.run, SHA, '3000', '60')
         self.assertEqual(Path(cmd[cmd.index('-packageCachePath') + 1]), self.cache)
         self.assertNotIn('-disablePackageRepositoryCache', cmd)
         # Concurrent builds sharing one clone directory deadlocked on 27 Sep 2026.
@@ -564,7 +572,7 @@ class ConcurrentReleaseGateTests(unittest.TestCase):
         self.calls = []
         self.cache = self.run / 'shared-package-cache'
         # The checkout is made up too, so there is no project in it to read.
-        for name, stand_in in (('PACKAGE_CACHE', self.cache), ('check_source', Mock())):
+        for name, stand_in in (('PACKAGE_CACHE', self.cache), ('check_source', Mock()), ('release_number', Mock(return_value=60))):
             patcher = patch.object(tf, name, stand_in)
             patcher.start(); self.addCleanup(patcher.stop)
 
