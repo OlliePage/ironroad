@@ -1,10 +1,10 @@
 {
  "board": "3861216eeb1089d07a36428ea951224a7745122c69c0820bbaeec48419e051ee",
  "source": null,
- "photo": "9352262ff758ba16866f4ed280ef28242bdc3134fdf84d9a833253c11547c5eb",
- "commit": "d91b908ca",
+ "photo": "1b9a4c0336622956b101f7116e156a26c346c40ec92ba23892d638154d68c32e",
+ "commit": "bce56b224",
  "builtBy": "the builder of slice 15",
- "checkedBy": "a comparing agent, who built none of it",
+ "checkedBy": "the orchestrating session, who built none of it",
  "checkedOn": "2026-12-29",
  "results": {
   "joined": {
@@ -24,8 +24,8 @@
   },
   "run-with": {
    "verdict": "match",
-   "note": "Picture: the runs to race are under it, the first one chosen, and go on beneath START. Your usual reads 5:46.",
-   "asked": "The runs to race are there once a machine is joined, with the first one chosen, and scroll under START. Before that there is the picture, for nobody can be raced on a run that is typed."
+   "note": "Seen on the bce56b224 photograph, beside the drawing: the runs to race stand under the joined machine, with \"Last time\" chosen, and scroll under START. The treadmill's line about the iPhone is seen on the page before a machine is joined.",
+   "asked": "The runs to race are there once a machine is joined, with the first one chosen, and scroll under START. Before that there is the picture, for nobody can be raced on a run that is typed. On an iPhone they are there from the first for a treadmill, which the player's own steps measure, with 'Keep your iPhone on you. It measures the distance by your steps.' under them. Ollie, 29 December 2026, of the iPhone 'in your pocket' or 'on your arm': 'using the built-in step counter and accelerometer'."
   },
   "own-kind": {
    "verdict": "match",

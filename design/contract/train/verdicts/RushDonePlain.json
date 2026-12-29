@@ -1,16 +1,16 @@
 {
  "board": "d7371fc6330178af7e0fdeade9b9e2aacbbe57ef4ff2d35e0f6eee0125188ca7",
  "source": "9f91dd251a18bdd1fd8a5f699acd703d17e19b74494ad1b336f92268e7391a0b",
- "photo": "a2c983e061b271926d0b8e0449c7d3e0efa2280f86bf23fd4f43cf9707b4df65",
- "commit": "3153eb70f531698e7c9bf3dbb84ab3e17ffc7d39",
+ "photo": "21846883e0c17ce0ecb0ee123d7bd46f7be8831031193423ee52f01669c58556",
+ "commit": "bce56b224",
  "builtBy": "finish builder",
- "checkedBy": "the lead, who built none of it",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "caption-xp-alone": {
    "verdict": "match",
-   "note": "As drawn.",
-   "asked": "The caption is just 'XP'. Nothing says that there was no last time, or that this one was less."
+   "note": "Seen on the bce56b224 photograph, beside the drawing: the caption is just \"XP\". The words for one that paid less are in the code. Tests: ComparisonLineTests and WorkoutComparisonTests.",
+   "asked": "The caption is just 'XP'. Nothing says that there was no last time. One that paid less than last time says by how much, in amber: 'XP, 571 less than last time'. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
   },
   "prize-in-the-middle": {
    "verdict": "match",

@@ -1,10 +1,10 @@
 {
  "board": "4d1713a661f6816185275de5d21e6c309c940f6988e2409df7286dae986d88a3",
  "source": "88c5b2e7475297760fa780344962957579d080ba3f77105586a007bcd19b601e",
- "photo": "7674ba39d0f92d9f20b1e0c9a6dc427aff9d7b55221859f54c46412584e12696",
- "commit": "c34e4e720",
+ "photo": "0ca0829a7d78cf6cf49f3bcbcbc61d941530e06158878109851696b95e26a7fa",
+ "commit": "bce56b224",
  "builtBy": "the builder of slice 15",
- "checkedBy": "a comparing agent, who built none of it",
+ "checkedBy": "the orchestrating session, who built none of it",
  "checkedOn": "2026-12-29",
  "results": {
   "road-over-numbers": {
@@ -49,8 +49,8 @@
   },
   "overtake": {
    "verdict": "match",
-   "note": "Code: \"You're in front\" is told at the crossing and again only after 3 m behind (GhostRaceTests: passingIsToldOnceAndNotAtEveryWobble; JourneyFrameTests: youGoPastWhereTheGhostStandsBesideYou). The words are whole by 225 ms, hold until 1,050 and are gone at 1,500, and the badge is not drawn meanwhile (FrontWords, JourneyScene.swift). Not filmed.",
-   "asked": "Pass the ghost and photograph at 0, 250, 900 and 1,600 ms. \"You're in front\" pops up large and yellow over the road at 250, holds at 900, and has risen and faded by 1,600. It comes at the crossing itself, and again only after you have fallen 3 metres behind. The badge steps aside while it shows."
+   "note": "Code: the words come at the crossing itself, for either side, and once in twenty seconds at most (RunPanelPacingTests). They are seen in the sky on RunPass.",
+   "asked": "Pass the ghost and photograph at 0, 250, 900 and 1,600 ms. \"You are past it\" pops up large and yellow over the road at 250, holds at 900, and has risen and faded by 1,600. It comes at the crossing itself, and again only after you have fallen 3 metres behind. When the ghost passes you, \"Your ghost is past you\" comes up in the same way, with two heavy taps. Neither is told within 20 seconds of the last. (Ollie, 29 December 2026: \"your ghost can beat you and thrash you\", and \"you have corrupted my app by making sure the user can never fall over and hides the fact of losing\".) The badge steps aside while it shows."
   },
   "stone-and-fireworks": {
    "verdict": "match",

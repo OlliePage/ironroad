@@ -1,11 +1,11 @@
 {
  "board": "9910353e7ab7e40d63401839e4f91ada858bc6e3e15e399558be32e26bb3c132",
  "source": "86ab80273ac1b75b09831e3058bc41333b039e755b1f460bc2d1bf4e59396d8c",
- "photo": "9777648c29af468defd34c6f27c4e92d9b78dc6341339620feb1aec894995974",
- "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "photo": "ac47a62fc86615b4d9d407bf69b680759395dc2195d3b0f6a0a271253949f1b5",
+ "commit": "bce56b224",
  "builtBy": "finish and Save builder",
- "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "badge-in-heading": {
    "verdict": "match",
@@ -24,8 +24,8 @@
   },
   "rest-as-today": {
    "verdict": "match",
-   "note": "As drawn. EXERCISES begins under the pill, a short scroll down.",
-   "asked": "Everything else is the app's workout page as it is today, in this order: Back, the card, NEW BEST, the Energy line, XP GAINED with a stone tile for each skill, then EXERCISES."
+   "note": "Seen on the bce56b224 photograph, beside the drawing: Back, the card, NEW BEST, the Energy line and XP GAINED in that order. This workout has no loss; the code puts FELL SHORT and LEFT OUT after NEW BEST (PhoneShortfalls). Tests: ComparisonLineTests and WorkoutComparisonTests.",
+   "asked": "Everything else is the app's workout page as it is today, in this order: Back, the card with how it stood beside the last workout, NEW BEST, FELL SHORT with both figures of each set below last time's, LEFT OUT with the exercise at the left and '2 of 4 sets' at the right, the Energy line, XP GAINED with a stone tile for each skill, then EXERCISES. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
   },
   "sums-match": {
    "verdict": "match",

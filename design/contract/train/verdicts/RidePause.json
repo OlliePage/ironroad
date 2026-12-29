@@ -1,11 +1,11 @@
 {
  "board": "fb049f53065222f22a556658b043498891ab9dd1d1f993a7d7bd3e428eb6e0f6",
  "source": "f1114462fc50b0523140e222f4dd766db81ab09d9b0d98663525f5d27b3b41cf",
- "photo": "24cf471babac4371feceaec7231cd27ec876f37ae123ca7e2dad2bff1fbf364a",
- "commit": "eea754530",
+ "photo": "0eddeb09a4934d620d925b0ba0b5ff5c91b9696afb08d5eaba11d35bb55661c4",
+ "commit": "ea3c12418",
  "builtBy": "the builders of the treadmill and the bicycle",
- "checkedBy": "independent checker of the rides, who built none of these screens",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "headline": {
    "verdict": "match",
@@ -28,8 +28,8 @@
    "asked": "You sit still on your bicycle, both hands on the bars and both feet on the pedals, with no leg or wheel moving. A ghost you have just changed to waits the same way. Neither is cut off or shown without the bicycle."
   },
   "rest-as-runpause": {
-   "verdict": "differs",
-   "note": "Picture: the third figure is 29.6 \"Km 10\", the last split, where the board keeps 93 \"Rpm\" (mended after this photograph, 407742d77), \"62 in 0.8 km\" is a tenth too far (f05abeac5), and the heart beside the beats is about a quarter smaller than drawn (mended after this photograph, 93c61c5d0). The word Paused under the time, the ghost's control, the four choices and the buttons are as drawn.",
+   "verdict": "match",
+   "note": "Seen on the ea3c12418 photograph, beside the drawing: 93 \"Rpm\" is the third figure, \"62 in 0.7 km\" and the heart are as drawn. The medals' row is the one agreed for every pause.",
    "asked": "Everything else matches RunPause (time-word, ghost-control, four-choices, buttons), with Ride's figures above."
   },
   "medals-have-room": {

@@ -1,15 +1,15 @@
 {
  "board": "66c884bb02304b6ec1e84508eb7ce0755b1f382650d713a22bfd7eb55c613e6d",
  "source": "9a5e9c6a96b31f07915caea6dd2c608983d58f22a12a0e487af4f87f20540fe8",
- "photo": "07ba576ae362951e603d0bc676d20292a1295f3e2988f7392a8c39f8d9586aa9",
- "commit": "eea754530",
+ "photo": "490e7306532c1377d12eed6cf34760c864bab92412ef66f52a87421ea65dda92",
+ "commit": "400714e3a",
  "builtBy": "medals builder",
- "checkedBy": "independent checker of the race and its medals",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "from": {
-   "verdict": "differs",
-   "note": "Picture: out of sight below START. The words and the amber are in the code (MedalGhostsTests). Mended after this photograph (36613ef49), as RidePick of d91b908ca shows: the rows 4 apart, the time at the end of the heading's line, and the medals whole over START.",
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph, beside the drawing: \"From 12 km\" stands in amber at the end of the heading.",
    "asked": "\"From 12 km\" stands in amber where the distance was."
   },
   "same-race": {
@@ -18,8 +18,8 @@
    "asked": "\"Your best\" is the quickest at that same distance, 12 km, so it and the medals speak of one race."
   },
   "rest-as-two": {
-   "verdict": "differs",
-   "note": "Picture: as MedalTwo, the medals are out of sight below START. Mended after this photograph (36613ef49), as RidePick of d91b908ca shows: the rows 4 apart, the time at the end of the heading's line, and the medals whole over START.",
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph, beside the drawing: the page is that of MedalTwo, whole.",
    "asked": "Everything else matches MedalTwo."
   }
  }

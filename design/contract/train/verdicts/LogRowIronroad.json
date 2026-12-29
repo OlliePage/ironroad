@@ -1,11 +1,11 @@
 {
  "board": "08f1d9fb666360852dbce426ba944b9916cf02c221f44c9d0c576ac83974ae56",
  "source": "c603c3160a0a9301c7fe8d57cf4ee2e450cf6957a46e83ce6b5c9150eeaf2e53",
- "photo": "417bd6c69cdd9225ae3afdc86ab127c367599d4e3805cb57d9b7901f7451c8cc",
- "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "photo": "eb61548d1cebde3850646a3d5c60ff3ab256af472361b3ada279c37d2a87b9ac",
+ "commit": "bce56b224",
  "builtBy": "finish and Save builder",
- "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "badge-every-row": {
    "verdict": "match",
@@ -24,8 +24,8 @@
   },
   "rest-as-today": {
    "verdict": "match",
-   "note": "As drawn. The name is the app's own size in the Log, 20, as the line about the rest asks.",
-   "asked": "Everything else in the row is the app's Log as it is today: drawn log book (42), name in gold (22), the date and time it ended in grey capitals, '5 exercises · 52 min', blue rosette for a best, Energy line, and a stone tile for each skill, two in a row."
+   "note": "Seen on the bce56b224 photograph, beside the drawing: the row is as drawn. This workout has none before it, so it says nothing more; the words for better and worse are in the code. Tests: ComparisonLineTests and WorkoutComparisonTests.",
+   "asked": "Everything else in the row is the app's Log as it is today: drawn log book (42), name in gold (22), the date and time it ended in grey capitals, '5 exercises · 52 min', blue rosette for a best, Energy line, and a stone tile for each skill, two in a row. Between the length and the Energy line it says how the workout stood beside the last one, better in green and worse in amber: '571 XP less than last time', '4 sets beat last time, 2 fell short', '11 of 16 sets done', 'Stopped at 3.20 of 5 km'. One with none before it says nothing. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
   },
   "no-recorded-line": {
    "verdict": "match",

@@ -1,11 +1,11 @@
 {
  "board": "4fb372909262619391ed478bf851a4faab0b1b85e987649f8dab3017a5d5771f",
  "source": "1fd7473f4e8e711615c413aa8ad313e53d99f33bf7ead1151a94144770577b46",
- "photo": "eda9e46883f753a8278b219b7872fffe1868e7634e72c47ecf21384a21211e5b",
- "commit": "eea754530",
+ "photo": "1a7846ce7663c93f755d43ff16013c89cca2718666bff4a7ada54edc7a899a14",
+ "commit": "106771ee1",
  "builtBy": "race builder",
- "checkedBy": "independent checker of the race and its medals",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "marker": {
    "verdict": "match",
@@ -28,8 +28,8 @@
    "asked": "The chart line is above the dotted line for its whole length and filled green, ending in a gold square. None of it is amber."
   },
   "amber-pace": {
-   "verdict": "differs",
-   "note": "Amber, and Km 2 is green, but the pace reads 5:53 and not 5:54. The page is right: it tells the last thirty seconds of the example race. The example is mended for the next build (5064ab740).",
+   "verdict": "match",
+   "note": "Seen on the 106771ee1 photograph, beside the drawing: 5:54 in amber and Km 2 in green.",
    "asked": "The pace 5:54 is amber because it is slower than the ghost's 5:50, even though you are in front. Every colour is judged against the ghost being raced: Km 2 at 5:43 is quicker than 5:50, so it is green. The board leaves it amber, which is a slip in the drawing."
   },
   "rest-as-run": {

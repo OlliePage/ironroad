@@ -1,10 +1,10 @@
 {
  "board": "ea32e25b264f355f2537c032a41693951f59155a563926d923af2fb8e399d190",
  "source": null,
- "photo": "07de8a8aa528c699f9d742f4093bf489af4ed20c00299e3d6cb21bdf38519568",
- "commit": "d91b908ca",
+ "photo": "35a765029f6f011ef6be1237077863b3ec20c755660522563579ddfbb5ea051b",
+ "commit": "106771ee1",
  "builtBy": "the builder of slice 15",
- "checkedBy": "a comparing agent, who built none of it",
+ "checkedBy": "the orchestrating session, who built none of it",
  "checkedOn": "2026-12-29",
  "results": {
   "as-a-run": {
@@ -43,8 +43,8 @@
    "asked": "Before the first ride of its kind a line under the heading reads 'No rides to race yet. This one will be here next time.'"
   },
   "medals": {
-   "verdict": "differs",
-   "note": "Picture: the three places stand just over START, whole, the gold one \"With you\". Silver says \"To win\" where the board has 28.9 on 12 Dec: only the example's rides. Mended after this photograph (c896443d1).",
+   "verdict": "match",
+   "note": "Seen on the 106771ee1 photograph, beside the drawing: gold 30.0 \"With you\", silver 28.9 on 12 Dec, and \"To win\".",
    "asked": "Under the rows is 'Also on the road' with the three places of MedalPick. The gold one is last time's own, so it reads 'With you'. They stand just over START, and all of it is on the screen without scrolling. The space above them is what the open pace takes, so opening it does not move them."
   }
  }

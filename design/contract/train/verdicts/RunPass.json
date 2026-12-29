@@ -1,16 +1,16 @@
 {
  "board": "bfa48217dcc452f4bf4519a33f1b5f3fc74d28231dc0b3bafdb724dc52a8fa88",
  "source": "c4fc9604baa9eb85d48e69bd56a80582261a69123cb5462f7f6844a6db0be963",
- "photo": "38643222fadf86caa348d8edec3d872ef241a65fabfbff150a4ae5825d69f95d",
- "commit": "d91b908ca",
+ "photo": "d709084a1a852f6176072787809754da36820b7b2acc1f175d4a59a8043a8f64",
+ "commit": "bce56b224",
  "builtBy": "race builder",
- "checkedBy": "a comparing agent, who built none of it",
+ "checkedBy": "the orchestrating session, who built none of it",
  "checkedOn": "2026-12-29",
  "results": {
   "words": {
    "verdict": "match",
-   "note": "Picture: \"You're in front\" on one line, centred over you, with a black shadow.",
-   "asked": "\"You're in front\" appears at the moment you cross, in the sky above the two figures, centred, gold with a black shadow in 34-point letters. It is on one line and covers neither figure."
+   "note": "Seen on the bce56b224 photograph, beside the drawing: \"You are past it\" in gold with a black shadow, centred in the sky on one line, over neither figure. \"Your ghost is past you\" is drawn by the same code (JourneyScene).",
+   "asked": "\"You are past it\" appears at the moment you cross, and \"Your ghost is past you\" when it does, in the sky above the two figures, centred, gold with a black shadow in 34-point letters. It is on one line and covers neither figure."
   },
   "badge-steps-aside": {
    "verdict": "match",

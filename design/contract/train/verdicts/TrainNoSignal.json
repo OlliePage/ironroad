@@ -1,21 +1,21 @@
 {
  "board": "f96cbd3c7c05437da15ece9c9c2cf6a4a4bd74800045861c9c40245a4b760419",
  "source": "638670ae33f0403b6e0c96a634b49070d2614646895a28d54bf14f8faba3262d",
- "photo": "e2fa61edec3713c01d335ff257d4a4c0c67fa18edf5c386f85e5979ac579ea18",
- "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "photo": "d41204f68ce4594ef65e9292038ce04e4dad3fdfe37a102e19cdb91b2282b1e2",
+ "commit": "bce56b224",
  "builtBy": "finish and Save builder",
- "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "no-signal": {
    "verdict": "match",
-   "note": "As drawn.",
-   "asked": "On the same line as the TRAIN heading, at the right, are exactly 'No signal' in grey and a 'Try again' button 36 high. There is no banner, pop-up or sentence about it, and nothing else on the page moves to make room."
+   "note": "Seen on the bce56b224 photograph, beside the drawing: \"No signal\" in grey and the \"Try again\" button at the right of TRAIN NOW, where \"+ New routine\" stands otherwise.",
+   "asked": "On the line of TRAIN NOW, at the right, are exactly 'No signal' in grey and a 'Try again' button 36 high, in the place of '+ New routine'. There is no banner, pop-up or sentence about it, and nothing else on the page moves to make room."
   },
   "saved-page-stays": {
    "verdict": "match",
-   "note": "As drawn.",
-   "asked": "Everything under the heading is where it is on TrainHome, with the figures saved last, at full strength and not greyed out."
+   "note": "Seen on the bce56b224 photograph, beside the drawing: everything under that line is at full strength, where TrainRoutines has it.",
+   "asked": "Everything under that line is where it is on TrainRoutines, with the figures read last, at full strength and not greyed out."
   },
   "still-starts": {
    "verdict": "match",
@@ -24,8 +24,8 @@
   },
   "try-again": {
    "verdict": "match",
-   "note": "A test: the words go when a read succeeds. The button asks at once, and the page asks by itself every 15 seconds.",
-   "asked": "When the signal is back, by itself or after 'Try again', 'No signal' and the button both go and nothing else moves."
+   "note": "Code: the words and the button stand only while the last read had no signal (TrainPage).",
+   "asked": "When the signal is back, by itself or after 'Try again', 'No signal' and the button both go, '+ New routine' stands there again and nothing else moves."
   }
  }
 }

@@ -1,11 +1,11 @@
 {
  "board": "425c053e7cbda653a2d4df4abe94b32e49b87797f963a3429865ac6e6d3ff9b5",
  "source": "074604744b2fd496ced658b8d98d53a042eee69e18f0e1974ceae63fe25cdb55",
- "photo": "30d6b57fa30cb0f57debac719dddcaf5f22cf1a3a9cb51e49bca423103659a3d",
- "commit": "eea754530",
+ "photo": "c2a553703a942c34606b05f7f54a6d3578ccd1beda4c8e26b9c6281b32341edf",
+ "commit": "106771ee1",
  "builtBy": "the builder of slice 5",
- "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
- "checkedOn": "2026-12-28",
+ "checkedBy": "the orchestrating session, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "start-empty": {
    "verdict": "match",
@@ -15,18 +15,23 @@
   "where-routines-come-from": {
    "verdict": "match",
    "note": "\"Your routines show here\" beside the Hevy badge, and no other line of explanation.",
-   "asked": "One row beneath, with 8 points between, has the white Hevy badge and exactly 'Your routines show here'. Nothing else on the page explains anything."
+   "asked": "One row beneath, with 12 points between, has the white Hevy badge and exactly 'Your routines show here'. Nothing else on the page explains anything."
   },
   "empty-workout-card": {
    "verdict": "match",
    "note": "348 by 236, the words at 34, the dumbbell 96 in the middle, START 62 high.",
-   "asked": "In the place of the suggested routine is a card 348 wide and 236 high with 'EMPTY WORKOUT' in yellow at 34, the drawn dumbbell at 96 points in the middle and the same gold-edged START button, 62 high."
+   "asked": "In the place of the list, under TRAIN NOW and the switch, is a card 348 wide and 236 high with 'EMPTY WORKOUT' in yellow at 34, the drawn dumbbell at 96 points in the middle and a gold-edged START button, 62 high. There is no box, no search and no other button at the foot."
   },
   "no-empty-boxes": {
    "verdict": "agreed",
    "note": "No IN REACH TODAY, no zeros and no empty list. But below the Hevy row stand two tiles, Exercises and Routines, where the board has plain ground. The approved design has those two choices on TRAIN; its picture has them as a switch at the top.",
-   "asked": "There is no 'IN REACH TODAY', no zeros, no empty list and no dimmed copy of a routine. Below the Hevy row is plain dark ground.",
+   "asked": "There are no zeros, no empty folder and no dimmed copy of a routine. Below the Hevy row is plain dark ground.",
    "ollieSaid": "28 December 2026, to the drawings of the Exercises pages: \"Yes\" (docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md:106)"
+  },
+  "top": {
+   "verdict": "match",
+   "note": "Seen on the 106771ee1 photograph, beside the drawing: TRAIN NOW in cream with \"+ New routine\" at its right, and the switch with Routines lit.",
+   "asked": "The top is that of TrainRoutines: TRAIN NOW in cream with '+ New routine' at its right, then the switch with Routines lit."
   }
  }
 }

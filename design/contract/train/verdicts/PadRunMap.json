@@ -1,10 +1,10 @@
 {
  "board": "2648da29c3f763371d5427161769acd32e8ef3ee9891505200490b13bca3e9d6",
  "source": "88c5b2e7475297760fa780344962957579d080ba3f77105586a007bcd19b601e",
- "photo": "92bb719f6adb08a8d6a26be9e7e595e1cb626ceb7371a56a57721123654dab58",
- "commit": "c34e4e720",
+ "photo": "d33b9d9ea5d641117aadf02e133c4e8b117ad13082add0562ef0b81959e9d7e3",
+ "commit": "400714e3a",
  "builtBy": "the builder of slice 16",
- "checkedBy": "a comparing agent, who built none of it",
+ "checkedBy": "the orchestrating session, who built none of it",
  "checkedOn": "2026-12-29",
  "results": {
   "map-fills-left": {
@@ -48,8 +48,8 @@
    "asked": "Under the switch, from the top: 4.18 km as the largest figure, Time 23:28 and Pace 4:55, with Pause above FINISH at the foot. Each figure has its small label at the left."
   },
   "heart-and-zones": {
-   "verdict": "differs",
-   "note": "Picture: the red heart and the beats are between the distance and the time, and the five bars between the pace and Pause, but 28 high where 84 is drawn. Mended after this photograph (47f494dd9); for somebody else to judge.",
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph, beside the drawing: the heart and 159 stand between distance and time, and the five bars have their drawn height.",
    "asked": "When there is a reading, the red heart and 159 stand in the column between the distance and the time, and the five zone bars, without numbers, between the pace and Pause. With no reading neither is there."
   },
   "ink-soaks-forward": {

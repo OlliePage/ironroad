@@ -1,10 +1,10 @@
 {
  "board": "a8ccb745635fbd61d141329e76ab1964e14f989ecd353916777e59d2f99c6037",
  "source": "0d9407bd412d13189b6463266501f04e6ff7b78825ef12c4b06e4f4d1c7c2043",
- "photo": "8fddd8a6024d940787ffb46e992b5347bc6b836473a43c84b90b1b85e93efe6b",
- "commit": "400714e3a",
+ "photo": "c5d0100b5b5c095a92bb1f5aa0067957d4008459ffd3e68af50896339aaa0ecc",
+ "commit": "bce56b224",
  "builtBy": "the Train builders",
- "checkedBy": "the last-screens checker, who built none of it",
+ "checkedBy": "the orchestrating session, who built none of it",
  "checkedOn": "2026-12-29",
  "results": {
   "columns": {
@@ -23,9 +23,9 @@
    "asked": "The routine's card has its name in large gold letters, \"26 sets, about 71 min\" under it, and the three skills it raises drawn at the right."
   },
   "exercises": {
-   "verdict": "differs",
-   "note": "All eight in two columns with picture, name and sets, but no thin line over them. The board's own file has none either, so it is the line's words that are wrong, not the app.",
-   "asked": "Under a thin line are all eight exercises in two columns, each with its drawn picture, its name and its sets, in the routine's order."
+   "verdict": "match",
+   "note": "Seen on the bce56b224 photograph, beside the drawing: all eight exercises in two columns with picture, name and sets, in the routine's order.",
+   "asked": "All eight exercises are in two columns, each with its drawn picture, its name and its sets, in the routine's order."
   },
   "in-reach": {
    "verdict": "match",

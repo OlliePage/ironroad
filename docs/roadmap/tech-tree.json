@@ -14021,13 +14021,15 @@
       "id": "qa-train-screens-rest",
       "area": "quality",
       "title": "The last Train screens, mended and seen again",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The lines of the Train drawings that were still open: a finish that hid its fifth skill, and new photographs of the screens mended since.",
-      "session": "claude/qa-train-screens-rest — mending and judging the last Train screens",
       "depends": [],
-      "evidence": [],
-      "updated": "2026-12-29"
+      "evidence": [
+        "design/contract/train/README.md"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/qa-train-screens-rest"
     },
     {
       "id": "qa-train-second-player",
