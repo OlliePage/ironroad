@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 63, TestFlight build 3661",
-      "commit": "69e0effd0 / 2155e07bc",
+      "label": "Version 63.1, TestFlight build 3663",
+      "commit": "06f3c7deb / 2155e07bc",
       "date": "2026-12-29"
     }
   },
@@ -8136,7 +8136,7 @@
       "id": "pl-refused-sign-in-words",
       "area": "platform",
       "title": "A device that isn't signed in says so, and stops saying it once it is",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "The shared keys have gone, but a refused device still said to check its access key, and the Energy message stayed after signing in. Every refusal now says to sign in with Apple, and the message goes with the first read that works.",
       "releaseExemption": "A mend Ollie asked for on 29 December 2026; the game's release does not wait for it.",
@@ -8144,10 +8144,12 @@
         "pl-sign-in-every-device"
       ],
       "evidence": [
-        "app/tests/iOS/PhoneEnergyOnTwoDevicesTests.swift"
+        "app/tests/iOS/PhoneEnergyOnTwoDevicesTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/793#issuecomment-8188351389",
+        "teardown 2026-12-29: freed 0.0 GB; worktree kept (no worktree at that path)",
+        "teardown 2026-12-29: freed 7.7 GB; worktree kept (no worktree at that path); simulators: 1 removed, 0 kept"
       ],
-      "updated": "2026-12-29",
-      "branch": "claude/cranky-lichterman-b4f89f"
+      "updated": "2026-12-29"
     },
     {
       "id": "pl-device-updater-watch-delivery",
@@ -10047,7 +10049,7 @@
       "id": "sh-small-faults-64",
       "area": "shell",
       "title": "Cancel works to its edge",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "The Cancel button beside a new folder's name takes a tap anywhere on it, and the check of drawn commas no longer flags two lines that have none.",
       "depends": [],
@@ -11373,18 +11375,19 @@
       "id": "pl-rehearsal-tests-config",
       "area": "platform",
       "title": "The release tests know where the settings file is",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Since the settings file moved to game/deploy, every deploy command of the rehearsal names it. Fourteen of its tests still expected the old command and stopped every release. They now insist that the file is named.",
       "depends": [
         "pl-clear-top"
       ],
       "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/793#issuecomment-8188351389",
+        "teardown 2026-12-29: freed 0.0 GB; worktree kept (no worktree at that path)",
         "tools/scripts/tests/test_snapshot_rehearsal_speed.py"
       ],
       "updated": "2026-12-29",
-      "releaseExemption": "A repair to the release tests; no player receives it.",
-      "branch": "claude/pl-rehearsal-tests-config"
+      "releaseExemption": "A repair to the release tests; no player receives it."
     },
     {
       "id": "pl-release-tests-stdin",
@@ -14927,19 +14930,20 @@
       "id": "sh-first-run-bench-lift",
       "area": "shell",
       "title": "The welcome's bench press moves",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "On Lift. Level up. each tap lowers the bar to his chest and presses it up, in six drawings made from the approved one. The set counts at the top. From TestFlight feedback on version 63.",
       "depends": [
         "sh-train-untick"
       ],
       "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/793#issuecomment-8188351389",
         "game/tests/IronroadAppOrchestrationTests/FirstRunContentTests.swift",
+        "teardown 2026-12-29: freed 0.0 GB; worktree kept (no worktree at that path)",
         "tools/art/first_run_bench_lift.py"
       ],
       "updated": "2026-12-29",
-      "releaseExemption": "A change Ollie asked for on 29 December 2026; the game's release does not wait for it.",
-      "branch": "claude/first-run-bench-lift"
+      "releaseExemption": "A change Ollie asked for on 29 December 2026; the game's release does not wait for it."
     },
     {
       "id": "sh-fading-home",
@@ -16501,18 +16505,19 @@
       "id": "sh-train-untick",
       "area": "shell",
       "title": "A routine's tick comes off",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "Pressing the ticked routine in Train takes its tick off, and START waits until another is ticked. From TestFlight feedback on version 63.",
       "depends": [
         "sh-one-routine-screen"
       ],
       "evidence": [
-        "game/tests/IronroadAppOrchestrationTests/ChooserModelTests.swift"
+        "https://github.com/OlliePage/ironroad/pull/793#issuecomment-8188351389",
+        "game/tests/IronroadAppOrchestrationTests/ChooserModelTests.swift",
+        "teardown 2026-12-29: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-12-29",
-      "releaseExemption": "A mend Ollie asked for on 29 December 2026; the game's release does not wait for it.",
-      "branch": "claude/train-tick-comes-off"
+      "releaseExemption": "A mend Ollie asked for on 29 December 2026; the game's release does not wait for it."
     },
     {
       "id": "sh-train-walk-figure",
