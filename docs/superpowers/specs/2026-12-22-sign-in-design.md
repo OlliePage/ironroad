@@ -6,6 +6,11 @@ Ollie asked for initiative to be used; Ollie may overrule any choice
 1 to 5 of section 12, though nothing hands out a key or calls step 5 yet ·
 **Roadmap node:** `pl-auth`
 
+**Changed on 28 December 2026, by Ollie** (`pl-sign-in-every-device`): choice 5 is now one sign-in for each *kind* of
+device, so an iPhone, an iPad and a Watch are signed in side by side; choice 10 is settled by giving the Watch Apple's
+button, with its bundle id as a second `aud`; step 16's button is first in Settings › Connection; and step 15's switch,
+`IRONROAD_SIGN_IN=owner`, is in `fly.toml`. Migration v102. Where the text below says otherwise, this wins.
+
 The first part is for Ollie; the appendix is for whoever builds it. Facts about
 Apple are from its own pages, read on 22 December. "To confirm" marks what they
 leave unclear.
