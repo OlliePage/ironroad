@@ -2419,7 +2419,7 @@
       "id": "ch-realitykit",
       "area": "character",
       "title": "Live character in RealityKit, two treatments",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "RealityKit renders the character in the app from the same geometry, garments and shape keys the bake consumes. Two treatments on one mesh: in the world a perspective follow-camera, hourly light, weather, cape cloth and idle fidgets; in a fight an orthographic three-quarter-rear camera, one flat key, a rim in the enemy's colour, three or four shading bands, a heavy warm-brown outline, killed specular, paper grain, one hard ground ellipse. The device floor is a current-generation iPhone. Decisions 13 and 37.",
       "depends": [
@@ -2433,7 +2433,8 @@
         "docs/product/2026-09-06-grill-session-decisions.md#37-the-character-has-two-rendering-treatments",
         "research/art/ironroad-art-brief.md"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-12-28",
+      "session": "claude/ch-realitykit — The live traveller: the bake's own models, growth and clips in the app; then the world look, then the fight look"
     },
     {
       "id": "ch-fight-treatment",
