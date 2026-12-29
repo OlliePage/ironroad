@@ -20,6 +20,8 @@ protocol BesideLink: HeartRateSource {
     var state: BesideLinkState { get }
     /// The last reading for this workout, however old. A screen shows `heart(at:)`.
     var latest: HeartRateReading? { get }
+    /// A Watch is there to be asked. That it is charged, or on a wrist, nobody knows before it answers.
+    var isReady: Bool { get }
     /// Has the Watch open Ironroad and help with this workout. Asking twice for the same one asks once.
     func ask(_ state: BesideState) async
     /// How it stands now. Only the newest goes, once a second at most.
@@ -38,6 +40,7 @@ protocol BesideWire: AnyObject {
 }
 
 extension BesideLink {
+    var isReady: Bool { false }
     /// The heart as it is now, by when the reading was taken and not by when it came.
     func heart(at now: Date) -> HeartRateReading? { latest.flatMap { $0.isFresh(at: now) ? $0 : nil } }
 }
@@ -75,6 +78,7 @@ enum WorkoutConfiguration {
 @MainActor @Observable
 final class ScriptedBesideLink: BesideLink {
     var state: BesideLinkState
+    var isReady = false
     private(set) var latest: HeartRateReading?
     /// What it answers when it is asked.
     var answer = BesideLinkState.helping

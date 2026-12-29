@@ -82,6 +82,7 @@ final class PhoneBesideLink: BesideLink {
     }
 
     private var now: Date { services.now() }
+    var isReady: Bool { watch.hasWatch == true }
 
     func readings() -> AsyncStream<HeartRateReading> {
         voice?.finish()

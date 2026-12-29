@@ -58,26 +58,36 @@ struct PhoneBesideScreensTests {
         #expect(beside.chip(at: bench.now + 10) != nil && beside.chip(at: bench.now + 10.1) == nil)
     }
 
-    @Test("A Watch that never answered leaves no trace, and one that was lost is asked again by a tap")
+    @Test("A Watch that goes, or never answers, is said once for some seconds. Working, or asked again, it says nothing")
     func lost() async throws {
         let link = ScriptedBesideLink(), (bench, app, beside) = try open(link)
+        var wake: [CheckedContinuation<Void, any Error>] = []
+        beside.sleep = { _ in try await withCheckedThrowingContinuation { wake.append($0) } }
         link.answer = .asking
         app.store.isAway = false
         await bench.until { link.state == .asking }
         #expect(beside.chip(at: bench.now) == nil)
         link.state = .none
-        await bench.rest()
+        await bench.until { !wake.isEmpty }
+        // It may be back at once, so nothing is said yet.
+        #expect(!beside.isGone)
+        wake.removeFirst().resume()
+        await bench.until { beside.isGone && !wake.isEmpty }
+        #expect(beside.chip(at: bench.now) == .gone)
+        wake.removeFirst().resume()
+        await bench.until { !beside.isGone }
         #expect(beside.chip(at: bench.now) == nil)
 
         link.state = .helping
         await bench.rest()
+        #expect(!beside.isGone && beside.chip(at: bench.now) == nil)
         link.state = .lost
-        await bench.rest()
-        #expect(beside.chip(at: bench.now) == .lost)
+        await bench.until { !wake.isEmpty }
         let asked = link.asked.count
         beside.askAgain()
         await bench.until { link.state == .asking }
-        #expect(link.asked.count == asked + 1 && beside.chip(at: bench.now) == .asking)
+        #expect(link.asked.count == asked + 1 && beside.chip(at: bench.now) == nil)
+        wake.forEach { $0.resume() }
     }
 
     @Test("In a run the Watch's heart wins while it is fresh, and a strap's is heard once it is not")
