@@ -42,7 +42,10 @@ invitations and codes:
   while the app is open.
 - **"Passed you" is said once,** for as long as the list stays open, and by each device for itself. Somebody who joins with
   more levels has passed nobody. Somebody who changed their name in between is not mentioned.
-- **Nothing is said** when somebody joins, or drops, or is passed by the player.
+- **A place lost is said too,** under that line, for as long: "3rd, was 2nd". It also counts somebody who joined with more
+  levels, for the player stands lower either way. The last place is shown like any other
+  ([No soft landings](2026-12-28-no-soft-landings.md), 29 December 2026).
+- **Nothing else is said** when somebody joins, or drops, or is passed by the player.
 
 ## Where it is in the code
 

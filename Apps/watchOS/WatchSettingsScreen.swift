@@ -21,13 +21,16 @@ struct WatchSettingsScreen: View {
                      : settings.watchConnectionSource == .local ? "Signed in on this Watch" : "Configured from iPhone")
                     .foregroundStyle(WatchMasterStyle.muted)
             }
-            WatchMasterPanel {
-                status("Hevy", value: hevyStatus, healthy: source.failure == nil && source.value?.configured == true && source.value?.failureCode == nil && source.value?.failedCount == 0)
-                if let value = source.value {
-                    Text(WatchSourceStatusCard.summary(value)).foregroundStyle(WatchMasterStyle.muted)
-                    if let date = value.lastCompletedSourceCheckAt { timestamp("Checked", date) }
+            // Nothing to say of Hevy to a player whose workouts do not come from it.
+            if source.value?.configured != false {
+                WatchMasterPanel {
+                    status("Hevy", value: hevyStatus, healthy: source.failure == nil && source.value != nil && source.value?.failureCode == nil && source.value?.failedCount == 0)
+                    if let value = source.value {
+                        Text(WatchSourceStatusCard.summary(value)).foregroundStyle(WatchMasterStyle.muted)
+                        if let date = value.lastCompletedSourceCheckAt { timestamp("Checked", date) }
+                    }
+                    if source.failure != nil && source.value != nil { Text("Showing saved Hevy status.").foregroundStyle(WatchMasterStyle.muted) }
                 }
-                if source.failure != nil && source.value != nil { Text("Showing saved Hevy status.").foregroundStyle(WatchMasterStyle.muted) }
             }
             WatchMasterPanel {
                 status("Fly.io server", value: serverStatus, healthy: source.failure == nil && source.lastSuccessfulUpdate != nil)
@@ -96,7 +99,6 @@ struct WatchSettingsScreen: View {
     private var hevyStatus: String {
         guard let value = source.value else { return "Unknown" }
         if source.failure != nil { return "Unverified · saved status" }
-        if !value.configured { return "Not configured" }
         if value.failureCode != nil || value.failedCount > 0 { return "Needs attention" }
         return value.lastCompletedSourceCheckAt == nil ? "Waiting for check" : "Configured"
     }

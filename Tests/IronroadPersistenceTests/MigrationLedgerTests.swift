@@ -117,7 +117,10 @@ struct MigrationLedgerTests {
         "v100-own-exercise",
         "v101-routine-library",
         "v102-sign-in-devices",
-        "v103-player-name"
+        "v103-player-name",
+        "v109-fight-leg",
+        "v112-planned-outing",
+        "v117-outing-target"
     ]
 
     @Test func energyChecksMigrationPreservesPopulatedV70() throws {

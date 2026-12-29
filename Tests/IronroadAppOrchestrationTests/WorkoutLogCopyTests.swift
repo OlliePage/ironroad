@@ -57,6 +57,8 @@ struct WorkoutLogCopyTests {
         #expect(says(.yearAgo, 62.5, 3) == "A year ago this week your best here was 62.5 kg × 8.")
         #expect(says(.longGap, nil, 43) == "It is 43 days since you last logged this.")
         #expect(says(.risingRun, nil, 4) == "Before today, your best here had gone up 4 times running.")
+        #expect(says(.fallingRun, nil, 3) == "Before today, your best here had gone down 3 times running.")
+        #expect(says(.lostSinceFirst, 7.5) == "Last time you lifted 7.5 kg less than when you first logged this.")
         #expect(says(.lastTime, 81.25) == "Last time your best here was 81.25 kg × 8.")
         #expect(says(.bestSet, daysAgo: 26, 90) == "Before today, your best here was 90 kg × 8, on 1 December.")
         #expect(says(.addedSinceFirst, 22.5) == "Before today, you had added 22.5 kg since you first logged this.")

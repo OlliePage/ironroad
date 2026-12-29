@@ -1,3 +1,4 @@
+import IronroadCore
 import SwiftUI
 
 /// The pixel-art picture drawn for an exercise, where one exists.
@@ -11,7 +12,8 @@ import SwiftUI
 /// anything else keeps the generic
 /// weight icon until its picture is drawn. Two names for one lift share a
 /// picture (Standing Military Press is the barbell overhead press; Seated
-/// Overhead Press is the seated dumbbell press).
+/// Overhead Press is the seated dumbbell press). An exercise with no drawing of
+/// its own may show another's: `ExerciseArtworkCoverage.sharedPictures`.
 enum ExercisePicture {
     static let assetNames: [String: String] = [
         // Logged since joining Ironroad
@@ -376,10 +378,37 @@ enum ExercisePicture {
         "30F03BF0": "ExerciseFrontLeverRaise", // Front Lever Raise
         "9E09CEC3": "ExerciseCleanAndJerk", // Clean and Jerk
         "F4E77594": "ExerciseHangSnatch", // Hang Snatch
+
+        // Put together from drawings already in the app, 28 Dec 2026 (AD-056)
+        "3601968B": "ExerciseBenchPressDumbbell", // Bench Press (Dumbbell)
+        "DDCC3821": "ExerciseSquatSmithMachine", // Squat (Smith Machine)
+        "9694DA61": "ExerciseSquatBodyweight", // Squat (Bodyweight)
+        "0B841777": "ExerciseShrugBarbell", // Shrug (Barbell)
+        "DCFF3E9F": "ExerciseSquatDumbbell", // Squat (Dumbbell)
+        "B09A1304": "ExerciseOverheadPressSmithMachine", // Overhead Press (Smith Machine)
+
+        // The cleans and snatches, put together the same way (AD-056)
+        "ABB00838": "ExerciseClean", // Clean
+        "BD4E7E53": "ExerciseHangClean", // Hang Clean
+        "FB09C938": "ExerciseSnatch", // Snatch
+        "F99C211D": "ExerciseKettlebellClean", // Kettlebell Clean
+        "89304423": "ExerciseKettlebellSnatch", // Kettlebell Snatch
+
+        // More lifts put together the same way (AD-056)
+        "F8A0FCCA": "ExerciseKettlebellSwing", // Kettlebell Swing
+        "6E6EE645": "ExerciseLungeBarbell", // Lunge (Barbell)
+        "91AF29E0": "ExerciseSeatedOverheadPressBarbell", // Seated Overhead Press (Barbell)
+        "5F4E6DD3": "ExerciseDeadliftDumbbell", // Deadlift (Dumbbell)
+        "20870ED5": "ExerciseDeadliftSmithMachine", // Deadlift (Smith Machine)
+        "EB813C91": "ExerciseBentOverRowSmithMachine", // Bent Over Row (Smith Machine)
+        "ADA8623C": "ExerciseBicepCurlCable", // Bicep Curl (Cable)
+        "E53CCBE5": "ExerciseStandingCalfRaiseBarbell", // Standing Calf Raise (Barbell)
+        "5DA40761": "ExerciseSingleLegStandingCalfRaiseDumbbell", // Single Leg Standing Calf Raise (Dumbbell)
+        "7593855D": "ExerciseSuitcaseCarryDumbbell", // Suitcase Carry (Dumbbell)
     ]
 
     static func assetName(templateID: String?) -> String? {
-        templateID.flatMap { assetNames[$0] }
+        ExerciseArtworkCoverage.pictureTemplateID(for: templateID).flatMap { assetNames[$0] }
     }
 }
 

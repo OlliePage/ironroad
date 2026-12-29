@@ -125,18 +125,25 @@ struct FriendsTotalLine: View {
     }
 }
 
-/// Who went past the player since they last opened the list, over that list.
+/// Who went past the player since they last opened the list, and the place that
+/// cost them, over that list.
 struct FriendsPassedLine: View {
-    let names: [String]
+    let store: FriendsStore
 
     var body: some View {
-        if let words = FriendsCopy.passed(names) {
-            IronroadStyle.wordsText(words, size: 18)
-                .foregroundStyle(IronroadStyle.cream)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("phone.friends.passed")
+        if let words = FriendsCopy.passed(store.passed) {
+            line(words, IronroadStyle.cream).accessibilityIdentifier("phone.friends.passed")
         }
+        if let fall = store.fall {
+            line(FriendsCopy.fell(to: fall.place, from: fall.was), IronroadStyle.lagging).accessibilityIdentifier("phone.friends.fell")
+        }
+    }
+
+    private func line(_ words: String, _ colour: Color) -> some View {
+        IronroadStyle.wordsText(words, size: 18)
+            .foregroundStyle(colour)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

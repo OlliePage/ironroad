@@ -99,12 +99,15 @@ public enum WorkoutLogCopy {
         case .yearAgo: return set.map { "A year ago \(fact.count == 0 ? "today" : "this week") your best here was \($0)." }
         case .longGap: return fact.count.map { "It is \($0) days since you last logged this." }
         case .risingRun: return fact.count.map { "Before today, your best here had gone up \($0) times running." }
+        case .fallingRun: return fact.count.map { "Before today, your best here had gone down \($0) times running." }
         case .lastTime: return set.map { "Last time your best here was \($0)." }
         case .bestSet:
             guard let set, let day else { return nil }
             return "Before today, your best here was \(set), on \(day)."
         case .addedSinceFirst:
             return fact.weightKilograms.map { "Before today, you had added \(KilogramCopy.liftedKilograms($0)) since you first logged this." }
+        case .lostSinceFirst:
+            return fact.weightKilograms.map { "Last time you lifted \(KilogramCopy.liftedKilograms($0)) less than when you first logged this." }
         case .firstTime:
             guard let set, let day else { return nil }
             return "You first logged this on \(day), with \(set)."
@@ -249,9 +252,43 @@ public enum WorkoutLogCopy {
     public static let sendsWithSignal = "Sends when there is signal"
     /// Under the total once it is being paid.
     public static let xp = "XP"
-    public static func moreThanLastTime(_ xp: String) -> String { "XP, \(xp) more than last time" }
+    public static func xpOnLastTime(_ gain: Int) -> String { "\(xp), \(onLastTime(gain))" }
+    /// "879 more than last time", "571 less than last time".
+    public static func onLastTime(_ gain: Int) -> String {
+        gain == 0 ? "the same as last time" : "\(XPFormat.whole(gain)) \(gain > 0 ? "more" : "less") than last time"
+    }
+    /// The same where a run stood in the workout. Its XP is in the total above, and last time's figure is of the lifts alone.
+    public static func liftsOnLastTime(_ gain: Int) -> String { "\(xp), lifts \(onLastTime(gain))" }
     /// The prizes beneath the skills: what each is, and a word on it.
     public static let struck = "struck", beatLastTime = "beat last time"
+    /// Under the sets that beat last time's, how many did not reach them.
+    public static func setsShort(_ count: Int) -> String { "\(count) fell short" }
+    /// In the Log, which has no figure above it: "571 XP less than last time", and on the workout's own page the day of it.
+    static func xpInLog(_ gain: Int, day: String? = nil) -> String {
+        let words = gain == 0 ? "As much XP as last time" : "\(XPFormat.whole(gain)) \(xp) \(gain > 0 ? "more" : "less") than last time"
+        return words + (day.map { ", \($0)" } ?? "")
+    }
+    /// "4 sets beat last time", with the nought where none did.
+    static func setsBeat(_ count: Int) -> String { "\(sets(count)) \(beatLastTime)" }
+    /// "11 of 16 sets done".
+    static func setsDone(_ count: Int, of all: Int) -> String { "\(sets(count, of: all)) done" }
+    /// Over the sets below last time's, and over what was planned and not done.
+    public static let fellShortHead = "Fell short", leftOutHead = "Left out"
+    /// Beside the figures of one that fell short: its place in the table.
+    public static func setName(_ number: Int?) -> String { number.map { "\(setHead) \($0)" } ?? dropSet }
+    /// "80 kg × 6, was 82.5 kg × 8".
+    public static func was(_ set: WorkoutComparison.WorseSet) -> String {
+        let now = target(set.now, kind: set.kind) ?? "", last = target(set.last, kind: set.kind) ?? ""
+        return "\(now), was \(last)"
+    }
+    /// "2 of 4 sets", or "All 3 sets" of one never begun.
+    public static func leftOut(_ lift: LeftOutLift) -> String {
+        lift.done > 0 ? sets(lift.sets, of: lift.planned) : lift.planned == 1 ? sets(1) : "All \(sets(lift.planned))"
+    }
+    /// Of one exercise in the Log's page: "2 sets fell short, 1 set left out".
+    static func shortfall(short: Int, left: Int) -> String {
+        [short > 0 ? "\(sets(short)) fell short" : nil, left > 0 ? "\(sets(left)) left out" : nil].compactMap { $0 }.joined(separator: ", ")
+    }
     public static func newBests(_ count: Int) -> String { "\(count) new bests" }
     public static func records(_ count: Int) -> String { count == 1 ? "1 record" : "\(count) records" }
     /// A record at the finish, in the list by its lift: "Most reps at 82.5 kg".
@@ -315,7 +352,7 @@ public enum WorkoutLogCopy {
         return weekday.format(instant)
     }
 
-    private static func shortDate(_ instant: Date, now: Date, _ calendar: Calendar) -> String {
+    static func shortDate(_ instant: Date, now: Date, _ calendar: Calendar) -> String {
         var day = Date.FormatStyle.dateTime.day().month(.abbreviated)
         if !calendar.isDate(instant, equalTo: now, toGranularity: .year) { day = day.year() }
         day.timeZone = calendar.timeZone
@@ -326,6 +363,10 @@ public enum WorkoutLogCopy {
     /// Of the sets, and of a workout that is to be removed.
     public static func cannotBeBroughtBack(_ count: Int) -> String {
         count == 1 ? "It can't be brought back." : "They can't be brought back."
+    }
+    /// The same where their XP is known: "12,450 XP goes with them."
+    public static func goes(_ count: Int, xp: String?) -> String {
+        xp.map { "\($0) XP goes with \(count == 1 ? "it" : "them")." } ?? cannotBeBroughtBack(count)
     }
     public static func keep(_ count: Int) -> String { count == 1 ? "Keep it" : "Keep them" }
 
@@ -357,6 +398,8 @@ public enum WorkoutLogCopy {
     }
 
     public static func sets(_ count: Int) -> String { count == 1 ? "1 set" : "\(count) sets" }
+    /// "16 of 20 sets" where some were left out, and "16 sets" where none was.
+    public static func sets(_ count: Int, of all: Int) -> String { count < all ? "\(count) of \(sets(all))" : sets(count) }
 
     /// "16 sets, about 52 min", or the sets alone when it has never been done.
     public static func size(sets count: Int, minutes: Int?) -> String {
@@ -462,7 +505,8 @@ public enum WorkoutLogCopy {
          advice(.takeOff(10)), advice(.justTheBar), advice(.inEachHand(28)),
          deleteRoutine, routines, newRoutine, anotherRoutine, makeYourOwn, threeToStart, changeAnything, undo, restLabel, addWeight, noExercisesYet, noWeightYet(sets: 3),
          onTheBar(PlateRule.load(15)), onTheBar(PlateRule.load(80.5)),
-         xp, moreThanLastTime("879"), struck, beatLastTime, newBests(2),
+         xp, xpOnLastTime(879), xpOnLastTime(-571), xpOnLastTime(0), onLastTime(-571), struck, beatLastTime, setsShort(3), newBests(2),
+         sets(16, of: 20), goes(16, xp: "12,450"), goes(1, xp: "840"),
          kinetics(3), openTheChest, newOnWatch, saveOnWatch, startOnWatch, discardThis, doneOnWatch, keepOneOnWatch, exercises(1), exercises(5),
          willGo(sets: 16, xp: "12,450"), willGo(sets: 1, xp: nil),
          plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)]
@@ -470,10 +514,19 @@ public enum WorkoutLogCopy {
                 .flatMap { [recordName($0), recordFigure($0), record($0)] }
             + LiftRecordKind.allCases.flatMap { [finishRecord($0, weightKilograms: 82.5), finishRecordNote($0, weightKilograms: 82.5)] }
             + [records(1), records(4), recordInReach(.init(templateID: "", title: "", weightKilograms: 82.5, repetitions: 9))]
+            + besideLastTime
             + RoutineNotice.all.map(routineNotice) + exerciseList + besideTheBody + ownPast
             + [newerInHevy, look, newRow, hevysVersion, keepMine, useHevys, moveToFolder, noFolder, newFolder, nameTheFolder, moveIn, "yours has 3", "not in yours", "changed",
                "Only in yours", update(.init(added: ["a"], updated: 1, newer: 1), problem: false) ?? "",
                update(.init(added: [], updated: 0, newer: 0), problem: false) ?? "", update(nil, problem: true) ?? ""]
+    }
+
+    /// What was better and what was worse, among `all`.
+    private static var besideLastTime: [String] {
+        let now = LoggedSet(kind: "normal", weightKilograms: 80, repetitions: 6), last = LoggedSet(kind: "normal", weightKilograms: 82.5, repetitions: 8)
+        return [liftsOnLastTime(-571), xpInLog(-571), xpInLog(879, day: "8 Dec"), xpInLog(0), setsBeat(0), setsBeat(4), setsDone(11, of: 16),
+                fellShortHead, leftOutHead, shortfall(short: 2, left: 1), setName(3), was(.init(exerciseIndex: 0, title: "", number: 3, kind: .weighted, now: now, last: last)),
+                leftOut(.init(templateID: "", title: "", done: 0, planned: 3)), leftOut(.init(templateID: "", title: "", done: 2, planned: 4))]
     }
 
     /// The records of a lift done with the body and a weight, among `all`.

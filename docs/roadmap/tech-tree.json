@@ -1800,7 +1800,7 @@
       "id": "wd-composer",
       "area": "world",
       "title": "World composer",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Framing trees, a focal landmark on the vanishing point, depth bands, weather by world day, light rigs by hour, and the node stages with their pedlar, pilgrim and sentry, all generated from the ninety-day skill vector and never announced in advance. Variety is not a hierarchy.",
       "depends": [
@@ -1811,7 +1811,8 @@
       "evidence": [
         "docs/product/2026-09-03-journey-view-and-living-world.md#the-world-must-be-composed-procedurally"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28",
+      "session": "claude/wd-composer — A scene from a region's data and a seed: ground, road, water, light and the approved closer camera, with its rules as tests"
     },
     {
       "id": "wd-props-2d",
@@ -1922,7 +1923,7 @@
       "id": "wd-audio",
       "area": "world",
       "title": "Adaptive music",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "The four-layer mix (weight, drone, tempo, air) with floor gains, driven by the skill vector and never announced: a change of training is a change of mix, never a switch.",
       "depends": [
@@ -1931,7 +1932,8 @@
       "evidence": [
         "docs/product/2026-09-03-journey-view-and-living-world.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-28",
+      "session": "claude/wd-audio — The four-layer mix as rules with tests, its sounds made in code, and the player that carries it out, silent while the world is closed"
     },
     {
       "id": "wd-campfire-services",
@@ -2031,7 +2033,7 @@
       "id": "wd-generator-window",
       "area": "world",
       "title": "The generator reads ninety days",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "generate(seed, levels[15]) becomes a function of the last ninety days of XP by skill rather than lifetime totals, so a maxed grid still has shape and a winter of swimming brings a coast; the app records the window vector and the document hash at region start. The compendium may say afterwards what a biome follows, never before. Decisions 33 and 34. Question 37 has to be answered first.",
       "depends": [
@@ -2043,7 +2045,8 @@
         "docs/product/2026-09-06-grill-session-decisions.md#33-the-world-generator-reads-a-rolling-90-day-window",
         "docs/product/2026-09-06-grill-session-decisions.md#34-the-world-may-explain-itself-retrospectively-never-prospectively"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28",
+      "session": "claude/wd-generator-window — The next region follows the last ninety days of training"
     },
     {
       "id": "wd-hero-meshes",
@@ -2417,7 +2420,7 @@
       "id": "ch-realitykit",
       "area": "character",
       "title": "Live character in RealityKit, two treatments",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "RealityKit renders the character in the app from the same geometry, garments and shape keys the bake consumes. Two treatments on one mesh: in the world a perspective follow-camera, hourly light, weather, cape cloth and idle fidgets; in a fight an orthographic three-quarter-rear camera, one flat key, a rim in the enemy's colour, three or four shading bands, a heavy warm-brown outline, killed specular, paper grain, one hard ground ellipse. The device floor is a current-generation iPhone. Decisions 13 and 37.",
       "depends": [
@@ -2431,7 +2434,8 @@
         "docs/product/2026-09-06-grill-session-decisions.md#37-the-character-has-two-rendering-treatments",
         "research/art/ironroad-art-brief.md"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-12-28",
+      "session": "claude/ch-realitykit — The live traveller: the bake's own models, growth and clips in the app; then the world look, then the fight look"
     },
     {
       "id": "ch-fight-treatment",
@@ -2691,7 +2695,7 @@
       "title": "Death, the pile and the walk back",
       "status": "dark",
       "size": "M",
-      "summary": "Keep three items, four at the Protect Item prayer level, drop the rest at the stage, respawn at the last campfire, rot. The engine, the store and the routes are built, and the fight's last screen shows what was kept and what was left. Nothing on the phone shows where the pile lies or picks it up yet. The pile is still ordered by the old coin price until wd-move-point-economy prices items in Kinetics.",
+      "summary": "Keep three items, four at the Protect Item prayer level, drop the rest at the stage, respawn at the last campfire, rot. The engine, the store and the routes are built, and the fight's last screen shows what was kept and what was left. The map shows where the pile lies, a walk stops at it, and it can be picked up once the traveller has come that far again (built with fi-wild-encounters, not yet compiled). The pile is still ordered by the old coin price until wd-move-point-economy prices items in Kinetics.",
       "depends": [
         "fi-core"
       ],
@@ -2791,9 +2795,9 @@
       "id": "fi-wild-encounters",
       "area": "fights",
       "title": "Wild encounters",
-      "status": "designed",
+      "status": "active",
       "size": "S",
-      "summary": "The per-leg roll off the spend-log entry that interrupts the walk with a lesser species of the biome, reproducible on replay; the engine's roll exists, the wiring into the spend does not.",
+      "summary": "The per-leg roll off the spend-log entry that interrupts the walk with a lesser species of the biome, reproducible on replay; built: every leg walked rolls once, except the road to a den or a boss, on a walk's answer and again on the next read.",
       "depends": [
         "fi-core",
         "wd-nodes"
@@ -2802,7 +2806,8 @@
         "docs/product/2026-09-03-fights-monsters-and-loot.md",
         "docs/superpowers/plans/2026-12-22-next-features/wild.md"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-28",
+      "session": "claude/fi-wild-encounters — The roll on every leg walked, on the arrival and after a lost answer; and the way back to a dropped pile"
     },
     {
       "id": "fi-open-encounter",
@@ -4374,10 +4379,11 @@
         "wd-scene-motion",
         "qa-live-render-budget",
         "qa-content-complete",
-        "fi-former-self"
+        "fi-former-self",
+        "fi-former-self-art"
       ],
       "evidence": [],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28"
     },
     {
       "id": "go-friends",
@@ -5408,7 +5414,7 @@
       "id": "qa-workout-to-world",
       "area": "quality",
       "title": "Real workout to visible game reward",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "Capture one signed-phone path: real workout -> correct XP/MP receipt -> route spend -> encounter -> fight loot -> equip -> visibly changed map avatar -> death/pile recovery or Flee. Reconcile ledger, spend log, fight record and bag; fighting itself grants no workout XP or movement currency.",
       "depends": [
@@ -5424,14 +5430,15 @@
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-09-08",
-      "releaseRequired": true
+      "updated": "2026-12-28",
+      "releaseRequired": true,
+      "session": "claude/qa-workout-to-world — one real workout of each kind, from the server's practice copy to every page that shows its reward"
     },
     {
       "id": "qa-session-recovery",
       "area": "quality",
       "title": "Interrupted and offline play recovery",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Fault-inject timeout after server commit, duplicate taps, network loss, background kill and restart during spends, fights, drops and equipping. Restore authoritative state without rerolls, double awards/spends or lost gear; distinguish cached from confirmed state. Reinstall recovers server-owned progress.",
       "depends": [
@@ -5444,10 +5451,10 @@
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-12-24",
+      "updated": "2026-12-28",
       "releaseRequired": true,
-      "branch": "claude/compassionate-meitner-1sjk5z",
-      "pauseReason": "On master: a repeated fight submission returns its stored result. Next: the other interruptions the summary lists"
+      "branch": "claude/qa-session-recovery-2",
+      "session": "claude/qa-session-recovery-2 — an outing left going is capped; a run carries its plan; stretches; a reinstall"
     },
     {
       "id": "qa-short-checks",
@@ -5945,6 +5952,22 @@
       "updated": "2026-09-13"
     },
     {
+      "id": "nt-ghost-wins",
+      "area": "outcomes",
+      "title": "Your ghost can beat you, and enjoys it",
+      "status": "active",
+      "size": "M",
+      "summary": "When your ghost finishes in front of you, its win is a moment as large as a medal: it cheers, says by how much, keeps the score, and a rematch is one press away. Beating it back is said as loudly.",
+      "session": "claude/nt-ghost-wins — The page of a race lost, a race won back, the score and RACE IT AGAIN",
+      "depends": [
+        "sh-train-ghost",
+        "sh-train-medals"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "nt-level-up-feedback",
       "area": "outcomes",
       "title": "Fitness level notices, no level-count summaries",
@@ -6058,9 +6081,9 @@
       "id": "nt-source-plugins",
       "area": "outcomes",
       "title": "Every activity app is a swappable plugin",
-      "status": "paused",
+      "status": "active",
       "size": "S",
-      "summary": "Stage 2 of docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md: each app (Hevy, Apple Health, future Strava or Garmin) becomes an adapter that reports a recorded activity with its evidence; one commit path replaces the Hevy and Health paths; rewards declare the evidence they need; workout wire names gain versioned activity aliases. Asked for by Ollie on 22 September 2026. The activity stages delivered the core of it: one activity record, an adapter for each app, one path that links and settles, and rewards that depend on evidence. What is left is renaming fields that installed apps read strictly, and merging the lifting path; neither gives a player anything.",
+      "summary": "Stage 2 of docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md: each app (Hevy, Apple Health, future Strava or Garmin) becomes an adapter that reports a recorded activity with its evidence; one commit path replaces the Hevy and Health paths; rewards declare the evidence they need; workout wire names gain versioned activity aliases. Asked for by Ollie on 22 September 2026. The activity stages delivered the core of it: one activity record, an adapter for each app, one path that links and settles, and rewards that depend on evidence. The Watch's words no longer take Hevy for granted. What is left is renaming fields that installed apps read strictly, and merging the lifting path; neither gives a player anything, and the design says when each is worth doing.",
       "depends": [
         "nt-source-neutral-outcomes",
         "pr-activity-scoring"
@@ -6070,8 +6093,8 @@
         "https://github.com/OlliePage/ironroad/pull/228"
       ],
       "updated": "2026-12-28",
-      "branch": "claude/activity-stage5",
-      "pauseReason": "The core is live with the activity stages. Next: versioned names for the fields installed apps read strictly, then the lifting path joined to the shared one. Neither gives a player anything."
+      "branch": "claude/nt-source-plugins",
+      "session": "claude/nt-source-plugins — words on the Watch that take Hevy for granted, and what is left of the card"
     },
     {
       "id": "nt-train-lock-press",
@@ -6258,6 +6281,36 @@
       "session": "claude/in-equipment-xp-loot — Pets are never certain at 99, and Prayer and Endurance get the approved gear and finds"
     },
     {
+      "id": "in-exercise-find",
+      "area": "ingest",
+      "title": "Find an exercise by equipment and by muscle",
+      "status": "active",
+      "size": "S",
+      "summary": "The exercise search also finds by equipment and by muscle, so that \"barbell\" finds Front Squat. A row of equipment buttons stands under the muscle buttons and the two work together, on iPhone and iPad.",
+      "session": "claude/in-exercise-find — search words for equipment and muscles, and the row of equipment buttons",
+      "depends": [
+        "in-exercise-library"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "in-exercise-library",
+      "area": "ingest",
+      "title": "Ironroad's own list of exercises",
+      "status": "active",
+      "size": "M",
+      "summary": "The 452 standard exercises are kept in Ironroad itself, so a new database, a player without Hevy or Ironroad after Hevy has the whole list to build routines from. Hevy only adds to it.",
+      "session": "claude/in-exercise-library — keeping the exercise list inside the server, so that no Hevy is needed",
+      "depends": [
+        "in-routine-library"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "it-progression-contracts",
       "area": "items",
       "title": "Shared progression equipment contracts",
@@ -6343,18 +6396,36 @@
       "id": "fi-former-self",
       "area": "fights",
       "title": "Your former self: a boss built from your own record",
-      "status": "open",
+      "status": "active",
       "size": "M",
-      "summary": "Saved idea, approved in principle by Ollie on 3 October 2026. A boss on the road that is your own traveller as you were 90 days ago, built from your levels, gear and hit points on that date. Beating it is proof of progress drawn from your own record. It reads only the smoothed record of months, never a session, so it keeps the rest-day rule. Levels can be worked out for a past date, but worn gear is overwritten in place, so a record of it has to start 90 days before the first one appears (fi-worn-gear-record). Design still to do: what happens when you are weaker than 90 days ago (after a layoff), how often it appears, and its reward.",
+      "summary": "A boss on the road that is your own traveller as you were 90 days ago, with the hit points, accuracy, defence, armour and weapon of that day. Once a region, on the last leg before its boss that does not end at a den, and only when your total level has risen since. Beating it gives the margin, on the ending and in the bestiary, and no loot. The first can be met on 24 March 2027, 90 days after the server began to keep what each player wears. Ollie approved the idea on 3 October 2026; Claude answered its open questions on 28 December and Ollie may change them. It stands as the plain silhouette until fi-former-self-art.",
       "depends": [
         "fi-bosses",
         "fi-e2e",
         "fi-worn-gear-record"
       ],
       "evidence": [
-        "docs/product/2026-10-03-former-self-boss.md"
+        "docs/product/2026-10-03-former-self-boss.md",
+        "docs/superpowers/specs/2026-12-28-former-self-design.md"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28",
+      "session": "claude/fi-former-self-boss — Your former self as a boss on the road, from your own record of 90 days ago"
+    },
+    {
+      "id": "fi-former-self-art",
+      "area": "fights",
+      "title": "Your former self, drawn in what you wore",
+      "status": "designed",
+      "size": "S",
+      "summary": "Your former self fights today as the plain silhouette, because the traveller has never been drawn in the fight's style. Once that drawing exists (ch-fight-treatment), draw it as the opponent, facing the player, in the gear the fight keeps for that day. The fight already carries the weapon; it needs the armour pieces by slot as well, which the worn gear record holds. No new creature art.",
+      "depends": [
+        "fi-former-self",
+        "ch-fight-treatment"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-12-28-former-self-design.md"
+      ],
+      "updated": "2026-12-28"
     },
     {
       "id": "fi-worn-gear-record",
@@ -10606,7 +10677,7 @@
       "id": "ch-exercise-picture-coverage",
       "area": "character",
       "title": "Every exercise has a picture, starting with Bench Press (Dumbbell)",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Ollie, 4 Oct: all exercises should have artwork. A server-side coverage check lists every exercise in players' history with no picture, and the missing art (first Bench Press (Dumbbell)) is drawn through the art quality gate.",
       "depends": [
@@ -10619,9 +10690,9 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/324 (brief only; no code yet)"
       ],
-      "updated": "2026-12-22",
+      "updated": "2026-12-28",
       "branch": "claude/ch-exercise-picture-coverage",
-      "pauseReason": "Missing artwork, authorised production census and app acceptance remain in parent; completed operator tooling is separate child."
+      "session": "claude/ch-exercise-picture-coverage — Counting which exercises have a picture, letting variants share the right one, and trying the first ten missing ones"
     },
     {
       "id": "sh-settled-xp-card",
@@ -12065,7 +12136,7 @@
       "status": "active",
       "size": "M",
       "summary": "Every screen of the joined release beside its drawing, by somebody who built none of it, and what differs mended.",
-      "session": "claude/qa-train-compare-watch — comparing records, swap and the Lock Screen with their drawings",
+      "session": "claude/qa-train-agreed-2 — every screen still without a passing verdict, and what differs mended",
       "depends": [
         "pl-release-1228"
       ],
@@ -12589,6 +12660,34 @@
         "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "qa-no-soft-landings",
+      "area": "quality",
+      "title": "No soft landings: the game says when you fell short",
+      "status": "active",
+      "size": "M",
+      "summary": "Ollie, 28 December 2026: no participation trophies, and a loss is shown. The ruling for every builder, and the places in Train and the plan that kept quiet: a workout that paid less than last time, a set below last time's, the sets of a routine left undone, what a discarded workout takes with it, a planned day missed, and a live XP figure that held instead of falling.",
+      "session": "claude/qa-no-soft-landings — The ruling, and the words and facts that hid a loss",
+      "depends": [
+        "sh-train-log-iphone"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
+      "id": "qa-no-soft-landings-2",
+      "area": "quality",
+      "title": "No soft landings: the plan, the ranks and the achievements",
+      "status": "active",
+      "size": "M",
+      "summary": "A planned day not trained stays marked missed and an ended week says how much of its plan was done; a missed Sunday is told; the leaderboard says a place lost; a late loss is told as a late win is; an achievement says how far short the best set is.",
+      "session": "claude/qa-no-soft-landings-2 — The second half of the ruling",
+      "depends": [
+        "qa-no-soft-landings"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
     },
     {
       "id": "qa-older-drafts-settled",
@@ -13417,6 +13516,22 @@
       "releaseExemption": "Follows Ollie's ruling of 28 December 2026 that whatever is merged is switched on; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-finish-truth",
+      "area": "shell",
+      "title": "The finish and the Log say when you did worse",
+      "status": "active",
+      "size": "M",
+      "summary": "Each set below last time's with both figures, the exercises and sets of a routine left out by name, and a run or ride that stopped short of its target: at the finish, and for good in the Log's list and pages. iPhone, iPad and Watch. Ollie, 29 December: the app \"hides the fact of losing, which is just a true infraction\".",
+      "session": "claude/sh-finish-truth — The list of worse sets, what was left out, and the same in the Log",
+      "depends": [
+        "qa-no-soft-landings",
+        "sh-train-lift-page"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-fading-home",
       "area": "shell",
       "title": "Home shows what is fading",
@@ -13625,7 +13740,7 @@
       "id": "pl-friends-copy",
       "area": "platform",
       "title": "A clean copy of Ironroad for friends",
-      "status": "paused",
+      "status": "active",
       "size": "S",
       "summary": "One command writes a snapshot of the repository that friends can be given: the code, its tests and the design records, with a front-page README, a setup guide an agent can follow and one script that swaps in their own names. It leaves out the working history, release receipts, reviews and anything tied to one person's machine.",
       "depends": [
@@ -13634,10 +13749,10 @@
       "evidence": [
         "tools/share/README.md"
       ],
-      "updated": "2026-12-26",
+      "updated": "2026-12-28",
       "releaseExemption": "A copy of the source for friends to run themselves; the installable friend build is pl-friend-build.",
-      "branch": "claude/festive-babbage-29houx",
-      "pauseReason": "Ollie, 26 December 2026: friends join by TestFlight. The copy is finished but for its last two trial runs, and is kept for a friend who wants to work on the code."
+      "branch": "claude/pl-friends-copy",
+      "session": "claude/pl-friends-copy — the last two trial runs, as far as they go without a build, and one command for the rest"
     },
     {
       "id": "pl-account-usage",
@@ -14495,6 +14610,21 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-rest-alert-off-main",
+      "area": "shell",
+      "title": "The rest's alert never holds the app up",
+      "status": "active",
+      "size": "S",
+      "summary": "Setting or taking away the alert of a rest asked the phone's notification service on the main thread and waited for it. On a slow device iOS can stop an app for that. It is asked in the background now, one request after the other.",
+      "session": "claude/sh-train-rest-alert-off-main — The rest's alert is set and taken away off the main thread",
+      "depends": [
+        "sh-train-rest-road"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "A mend of an addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-lift-page",

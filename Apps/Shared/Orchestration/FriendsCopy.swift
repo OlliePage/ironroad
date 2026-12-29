@@ -23,6 +23,14 @@ enum FriendsCopy {
         }
     }
 
+    /// With that line, of a place lost since then: "3rd, was 2nd".
+    static func fell(to place: Int, from was: Int) -> String { "\(ordinal(place)), was \(ordinal(was))" }
+
+    private static func ordinal(_ place: Int) -> String {
+        let ending = (11...13).contains(place % 100) ? "th" : [1: "st", 2: "nd", 3: "rd"][place % 10] ?? "th"
+        return "\(place)\(ending)"
+    }
+
     static func totalLevel(_ total: Int) -> String { "Total level: \(total)" }
 
     static func problem(_ problem: FriendsProblem) -> String {

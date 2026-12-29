@@ -22,13 +22,18 @@ extension SkillsAPIClient {
 
     /// Throws `TrackRefused` when asking again would bring the same answer.
     func saveActivityTrack(_ track: ActivityTrackSubmission) async throws {
-        let request = try writeRequest(path: ["activities", "track"], method: "POST", body: track)
+        var request = try writeRequest(path: ["activities", "track"], method: "POST", body: track)
+        if let target = ActivityTrackSubmission.header(track.target) {
+            request.setValue(target, forHTTPHeaderField: ActivityTrackSubmission.targetHeader)
+        }
         let response: URLResponse
         // The answer has no body.
         do { (_, response) = try await transport(request) } catch { throw SkillsAPIError.transport }
         guard let status = (response as? HTTPURLResponse)?.statusCode else { throw SkillsAPIError.malformedResponse }
         if (200..<300).contains(status) { return }
-        if status == 429 || status >= 500 { throw SkillsAPIError.server(status: status) }
+        // The key may have been changed since the run was sent, and the next one be known.
+        if status == 401 || status == 403 { throw SkillsAPIError.unauthorised }
+        if status == 408 || status == 429 || status >= 500 { throw SkillsAPIError.server(status: status) }
         throw TrackRefused(status: status)
     }
 

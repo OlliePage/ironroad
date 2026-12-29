@@ -169,7 +169,14 @@ final class WatchBesideSession: BesideHelping {
         guard isHelping else { return }
         lostAt = nil
         let before = reader.state, isFirst = before == nil
-        for tap in reader.take(data) { services.haptic(tap == .record ? .record : .overtake) }
+        for tap in reader.take(data) {
+            let haptic: WatchOutcomeHaptic = switch tap {
+            case .record: .record
+            case .overtake: .overtake
+            case .overtaken: .overtaken
+            }
+            services.haptic(haptic)
+        }
         // One of another workout, or of an app too new to read, is no word about this one.
         if reader.state != before { heardAt = now }
         road.take(reader.state, at: now)
@@ -249,10 +256,11 @@ final class WatchBesideSession: BesideHelping {
 
     // MARK: - What the heart says
 
-    /// The time up to now belongs to the zone before it, as in a run of the Watch's own.
+    /// The time up to this beat belongs to the zone before it, as in a run of the Watch's own.
+    /// It goes by the beat's own second: a busy Watch may hand it over late.
     private func count(_ reading: HeartRateReading) {
         guard isHelping, reader.state != nil else { return }
-        zones = counted(to: now)
+        zones = counted(to: min(now, reading.at))
         zones.add(0, zone: services.zone(reading.beats))
     }
 

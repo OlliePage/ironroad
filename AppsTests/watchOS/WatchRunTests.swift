@@ -120,6 +120,31 @@ struct WatchRunTests {
         #expect(track.distanceMetres == 100 && track.metres.isEmpty && track.validate() == nil)
     }
 
+    @Test("Left going all night the crown puts the time right, and a ride's distance too where nothing measured it")
+    func leftGoing() async throws {
+        let practice = WatchTrainPractice(), (_, run) = try await started(practice)
+        await go(run, practice, 60) { $0 * 3 }
+        practice.now += 9 * 3_600
+        await run.finish()
+        #expect(run.turnsTime && !run.live.asksHowFar && run.minutesDrum.value == 31 && run.minutesDrum.range == 1...541)
+        run.turnTyped(by: -30)
+        #expect(run.live.body?.clock.activeSeconds(at: practice.now) == 60 && run.live.body?.typedMetres == nil)
+        run.keepGoing()
+        #expect(!run.turnsTime && run.live.body?.clock.activeSeconds(at: practice.now) == 32_460)
+        await run.discard()
+
+        practice.session.isRefused = true
+        #expect(await run.live.start(.init(activity: .cycling, isIndoor: true), target: .none))
+        practice.now += 9 * 3_600
+        await run.finish()
+        #expect(run.turnsTime && run.live.asksHowFar && run.minutesDrum.value == 540)
+        run.turnTyped(by: -500)
+        run.choose(time: false)
+        run.turnTyped(by: 3)
+        #expect(run.live.body?.clock.activeSeconds(at: practice.now) == 2_400 && run.live.body?.typedMetres == 300)
+        await run.discard()
+    }
+
     @Test("A finish pressed at once has no time to pay by, and is not saved")
     func noTime() async throws {
         let practice = WatchTrainPractice()
@@ -363,6 +388,17 @@ struct WatchRunTests {
         #expect(run.live.unsent.isEmpty)
     }
 
+    @Test("Its outing waits for a server that is away, with the track sent once, and not for one with no diaries", arguments: [(503, 1), (nil, 0)] as [(Int?, Int)])
+    func outingAnswers(status: Int?, kept: Int) async throws {
+        let practice = WatchTrainPractice(), (_, run) = try await started(practice)
+        practice.runs.outing = status
+        await go(run, practice, 60, metres: { $0 * 3 })
+        await run.finish()
+        await save(run, practice)
+        #expect(try practice.files.unsentRuns(scope: practice.scope).count == kept)
+        #expect(practice.runs.tracks.count == 1 && run.live.unsent.isEmpty)
+    }
+
     @Test("With changes switched off the run is kept, and says why")
     func changesOff() async throws {
         let practice = WatchTrainPractice(), (train, run) = try await started(practice)
@@ -507,6 +543,33 @@ struct WatchRunTests {
         #expect(run.page == nil)
     }
 
+    @Test("The ghost that wins has its page before the XP, and the same race again opens when the finish is left")
+    func ghostWins() async throws {
+        let practice = WatchTrainPractice()
+        practice.runs.history = WatchRunServer.past
+        let (_, run) = try await opened(practice)
+        await run.readRuns()
+        run.open(.running)
+        run.choose(.lastTime)
+        while run.aim?.metres != 1_000 { run.turnAim(by: Int((1_000 - (run.aim?.metres ?? 0)) / 1_000)) }
+        await run.start()
+        // A kilometre in 6:00, and it did one in 5:38.
+        await go(run, practice, 360, metres: { $0 * 1_000 / 360 })
+        await run.finish()
+        #expect(run.racePage == nil, "It is not over before it is saved")
+        await save(run, practice)
+        let page = try #require(run.racePage)
+        #expect(page.words.title == "YOUR GHOST THRASHED YOU" && page.words.by == "by 0:22" && page.end.score.ghost == 1)
+        run.partyIsAt(.arrive, of: page.end)
+        #expect(practice.haptics.last == .ghostWins)
+        run.raceAgain(page.end.result)
+        #expect(run.racePage == nil && run.page != .setUp)
+        run.leave()
+        #expect(run.page == .setUp && run.aim?.metres == 1_000 && run.chosenOffer(.running)?.item?.id == "run-5")
+        await run.start()
+        #expect(run.runsToRace(.running).rematch == nil)
+    }
+
     @Test("Done with the XP still on its way shows the medal first, and a run that is asked about has none", arguments: [WatchRunServer.Answer.ok, .pending])
     func medalWithoutItsXP(answer: WatchRunServer.Answer) async throws {
         let practice = WatchTrainPractice()
@@ -563,6 +626,13 @@ struct WatchRunTests {
         practice.now += 86_400
         train.openRun(.running)
         #expect(watch.aim?.kind.isIndoor == false && watch.aim?.words == "5 km")
+        watch.close()
+        // It says which plan it is, which ticks off that one also after midnight.
+        practice.now -= 86_400
+        train.openRun(.running)
+        await watch.start()
+        #expect(watch.live.body?.planID == "r")
+        await watch.discard()
     }
 
     @Test("On a treadmill you race your last treadmill run, and outdoors your last run outdoors")
@@ -668,7 +738,7 @@ struct WatchRunTests {
 
     // MARK: - On the way
 
-    @Test("Going past is felt once, and being passed never")
+    @Test("Going past is felt once, and so is being passed, which is heavier")
     func overtaking() async throws {
         let practice = WatchTrainPractice()
         practice.runs.history = WatchRunServer.past
@@ -687,7 +757,7 @@ struct WatchRunTests {
         await go(run, practice, 50, metres: { $0 * ghost + ($0.truncatingRemainder(dividingBy: 10) == 0 ? 2 : -2) })
         #expect(practice.haptics == [.overtake])
         await go(run, practice, 60, metres: { [last = 2 + 150 * ghost] in max(last, $0 * ghost - 20) })
-        #expect(practice.haptics == [.overtake])
+        #expect(practice.haptics == [.overtake, .overtaken])
     }
 
     @Test("Paused, the crown moves the ghost by round fives, and back to his own pace leaves him where he was")

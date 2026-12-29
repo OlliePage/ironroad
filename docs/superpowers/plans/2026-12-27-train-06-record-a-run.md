@@ -64,7 +64,8 @@ checklist, for the finish picture only. They go in a new catalogue, `Apps/iOS/Tr
 
 ## Review focus
 
-1. Standing at a crossing for three minutes: GPS wander must add nothing, and the XP figure must not tick down. Tasks 7 and 8.
+1. Standing at a crossing for three minutes: GPS wander must add nothing. Tasks 7 and 8. (That the XP figure
+   must not tick down was overruled on 28 December 2026: `docs/product/2026-12-28-no-soft-landings.md`.)
 2. The app dies between Health's save and the server's answer. The same run must be sent once, under one ID. Task 9,
    `resumesFromEveryStep`.
 3. The first fix is 60 m wrong and the second is right. No first-second jump. Task 7, `theFirstFixIsNeverDistance`.

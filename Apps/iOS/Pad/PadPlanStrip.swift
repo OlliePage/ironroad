@@ -66,6 +66,9 @@ private struct PadPlanTile: View {
                 Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 20, height: 20).padding(4)
             }
         }
+        .overlay(alignment: .topLeading) {
+            if tile.state == .done, !tile.missed.isEmpty { XPForecastCross(size: 10).padding(6) }
+        }
         .overlay(alignment: .bottom) { if isChosen, !layout.coversDay { neck } }
         .contentShape(Rectangle())
         .opacity(tile.state == .past && !isChosen ? 0.55 : 1)
@@ -79,6 +82,7 @@ private struct PadPlanTile: View {
             switch tile.icon {
             case .skill(let skill): SkillIcon(skill: skill).frame(width: layout.iconSize, height: layout.iconSize)
             case .done: XPForecastTick(size: 30).foregroundStyle(IronroadStyle.progress)
+            case .missed: XPForecastCross(size: 30)
             case .add: Text("+").font(IronroadStyle.gameFont(size: 34)).foregroundStyle(IronroadStyle.figure)
             case .blank: Color.clear
             }
@@ -106,6 +110,7 @@ private struct PadPlanTile: View {
     private var fill: Color {
         if isChosen { return Color(hex: 0x5A4A2A) }
         if tile.state == .done { return Color(hex: 0x1E3A27) }
+        if tile.state == .missed { return XPForecastMissed.fill }
         if tile.isToday { return Color(hex: 0x3A2F1A) }
         return IronroadStyle.phoneRail.opacity(0.85)
     }
@@ -115,6 +120,7 @@ private struct PadPlanTile: View {
         if tile.isToday { return (IronroadStyle.figure, 2) }
         if isChosen { return (PadPanes.outline, PadPanes.outlineWidth) }
         if tile.state == .done { return (Color(hex: 0x2F7A4D), 1) }
+        if tile.state == .missed { return (XPForecastMissed.edge, 1) }
         return (IronroadStyle.phoneBronze.opacity(0.75), 1)
     }
 

@@ -245,6 +245,7 @@ public enum WebhookRouter {
         registerTrainRoutes(on: players, service: train, ingest: ingest, workoutOutcomes: workoutOutcomes, now: now, logger: logger)
         registerActivityTrackRoutes(on: players, service: train, tracks: activityTracks, now: now, logger: logger)
         let medals = MedalReplies(train: train, medals: activityTracks, logger: logger)
+        let comparisons = ComparisonReplies(train: train, tracks: activityTracks, history: workoutHistory, logger: logger)
         registerOwnRoutineRoutes(on: players, service: train, now: now, logger: logger)
         registerRoutineLibraryRoutes(on: players, service: train, now: now, logger: logger)
         registerOwnExerciseRoutes(on: players, service: train, now: now, logger: logger)
@@ -415,6 +416,7 @@ public enum WebhookRouter {
                     }
                 }
                 await medals.add(to: &workouts, for: caller)
+                await comparisons.add(to: &workouts, for: caller)
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(WorkoutListPayload(workouts: workouts))
                 return Response(
@@ -477,6 +479,7 @@ public enum WebhookRouter {
                     workout.records = try await liftRecords.workoutRecords(workoutIDs: [workoutID], historyEnabled: liftHistoryEnabled, for: user)[workoutID]
                 }
                 if request.uri.queryParameters["history"] != "original" { await medals.add(to: &workout, for: caller) }
+                if request.uri.queryParameters["history"] != "original", workout.frozenOriginal != true { await comparisons.add(to: &workout, for: caller) }
                 workout.resultID = try await workoutOutcomes?.resultID(ofWorkout: workoutID, for: user)
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(workout)
@@ -2096,10 +2099,12 @@ public enum WebhookRouter {
             guard let rules = clientFightRules(request) else { return rulesUnsupported() }
             do {
                 let data = try await collectFightBody(request)
-                let open = try decodeExactJSON(FightOpenRequest.self, from: data, keys: ["speciesID"])
+                let open = try decodeExactJSON(
+                    FightOpenRequest.self, from: data, keys: ["speciesID"], optionalKeys: ["leg"]
+                )
                 let user = caller.user
                 switch try await fights.open(
-                    speciesID: SpeciesID(rawValue: open.speciesID),
+                    speciesID: SpeciesID(rawValue: open.speciesID), onLeg: open.leg,
                     levelsBySkill: try await levels(for: user),
                     bodyMassKilograms: try await fightBodyMass(for: user), rules: rules,
                     seed: seedGenerator(), at: now(), for: user
@@ -2252,7 +2257,8 @@ public enum WebhookRouter {
             }
             do {
                 let records = try await fights.records(for: caller.user)
-                return try apiJSONResponse(.ok, Compendium.build(records: records))
+                let formerSelves = try await fights.formerSelves(for: caller.user)
+                return try apiJSONResponse(.ok, Compendium.build(records: records, formerSelves: formerSelves))
             } catch {
                 logger.error("Could not read fight records", metadata: ["error": .string(String(describing: error))])
                 return apiError(.serviceUnavailable, code: "service_unavailable",
@@ -2821,9 +2827,10 @@ public enum WebhookRouter {
                 let submission = try decodeSubsetJSON(
                     HealthActivitySubmission.self, from: data, allowedKeys: Set(HealthActivities.keys)
                 )
-                let record: ActivityRecord
+                var record: ActivityRecord
                 do {
                     record = try HealthActivities.validate(submission, now: receivedAt)
+                    record.planID = HealthActivities.planID(request.headers[.init(HealthActivities.planHeader)!])
                 } catch let reason as HealthActivityValidationError {
                     return apiError(.badRequest, code: "health_activity_invalid",
                         message: healthActivityInvalidMessage(reason),

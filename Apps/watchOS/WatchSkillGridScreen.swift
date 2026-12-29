@@ -273,7 +273,7 @@ private struct WatchAdventureLogScreen: View {
         } else if viewModel.workouts.isEmpty {
             WatchLogMessagePanel(
                 title: "NO ADVENTURES YET",
-                message: "Finish a Hevy workout and its XP will appear here.",
+                message: "Finish a workout and its XP will appear here.",
                 iconRows: WatchPixelArt.book,
                 seed: 1_802
             )
@@ -391,7 +391,8 @@ struct WatchWorkoutDetailScreen: View {
                     WatchWorkoutDetailHeader(
                         title: title,
                         metadata: workoutMetadata,
-                        xpText: XPFormat.whole(displayTotalXP)
+                        xpText: XPFormat.whole(displayTotalXP),
+                        comparison: ComparisonLine.lines(viewModel.detail.map(\.comparison) ?? summary?.comparison, now: .now)
                     )
                     }
                     WatchSessionBonusLines(bonuses: viewModel.detail?.bonuses ?? [])
@@ -461,6 +462,11 @@ struct WatchWorkoutDetailScreen: View {
     @ViewBuilder
     private var detailContent: some View {
         if let detail = viewModel.detail {
+            let shortfalls = FinishRecordGroup.shortfalls(detail)
+            if !shortfalls.isEmpty {
+                WatchMasterPanel { WatchShortfallLines(groups: shortfalls, name: 16, line: 15) }
+                    .accessibilityIdentifier("watch.workout.shortfalls")
+            }
             // Muscle memory is in the header's total, so it is in these figures too.
             WatchAttributionPanel(
                 attributions: WorkoutSkillTileFigure.figures(

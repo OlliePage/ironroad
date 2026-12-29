@@ -62,8 +62,8 @@ struct TrainChooser: View {
             ScrollView {
                 ExercisesList(chosen: isTight && !place.run.isStretching ? place.run.aim.kind : nil, isPlanned: { model?.planned($0) != nil },
                               isStretching: isTight && place.run.isStretching, records: records, open: { kind in
-                    let target = model?.planned(kind)
-                    if isTight { place.run.choose(kind, target: target) } else { place.run.setUp(kind, target: target) }
+                    let plan = model?.planned(kind)
+                    if isTight { place.run.choose(kind, plan: plan) } else { place.run.setUp(kind, plan: plan) }
                 },
                               // Beside the list only where the page of an exercise is there too.
                               stretch: stretches ? { if isTight, records { place.run.chooseStretches() } else { place.run.setUpStretches() } } : nil,

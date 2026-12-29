@@ -508,7 +508,7 @@
     {
      "id": "more-than-last",
      "kind": "words",
-     "text": "The caption reads 'XP, 879 more than last time'. When the workout earned less it says only 'XP' and never mentions less."
+     "text": "The caption reads 'XP, 879 more than last time'. When the workout earned less it says by how much: 'XP, 571 less than last time'."
     },
     {
      "id": "levels-green",
@@ -523,7 +523,7 @@
     {
      "id": "prizes",
      "kind": "layout",
-     "text": "Three small prizes share one row under the skills: the best, the Kinetics and the sets that beat last time, each with its art above its words. A prize that was not won is left out, with no gap."
+     "text": "Three small prizes share one row under the skills: the best, the Kinetics and the sets that beat last time, each with its art above its words. A prize that was not won is left out, with no gap, but sets that fell short of last time are told: '4 sets', 'beat last time' and, in amber, '3 fell short'. With none that beat last time it reads '0 sets'. Under the prizes, by lift, each of them has both figures in amber ('80 kg × 6, was 82.5 kg × 8') and what was left out of the routine is named ('2 of 4 sets'). Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "prize-art",
@@ -1961,7 +1961,7 @@
     {
      "id": "rest-as-today",
      "kind": "layout",
-     "text": "Everything else is the app's workout page as it is today, in this order: Back, the card, NEW BEST, the Energy line, XP GAINED with a stone tile for each skill, then EXERCISES."
+     "text": "Everything else is the app's workout page as it is today, in this order: Back, the card with how it stood beside the last workout, NEW BEST, FELL SHORT with both figures of each set below last time's, LEFT OUT with the exercise at the left and '2 of 4 sets' at the right, the Energy line, XP GAINED with a stone tile for each skill, then EXERCISES. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "sums-match",
@@ -2002,7 +2002,7 @@
     {
      "id": "rest-as-today",
      "kind": "layout",
-     "text": "Everything else in the row is the app's Log as it is today: drawn log book (42), name in gold (22), the date and time it ended in grey capitals, '5 exercises · 52 min', blue rosette for a best, Energy line, and a stone tile for each skill, two in a row."
+     "text": "Everything else in the row is the app's Log as it is today: drawn log book (42), name in gold (22), the date and time it ended in grey capitals, '5 exercises · 52 min', blue rosette for a best, Energy line, and a stone tile for each skill, two in a row. Between the length and the Energy line it says how the workout stood beside the last one, better in green and worse in amber: '571 XP less than last time', '4 sets beat last time, 2 fell short', '11 of 16 sets done', 'Stopped at 3.20 of 5 km'. One with none before it says nothing. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "no-recorded-line",
@@ -3138,7 +3138,7 @@
     {
      "id": "overtake-and-edge",
      "kind": "behaviour",
-     "text": "\"You're in front\" shows once when you pass the ghost, and a ghost out of sight leaves a marker at the edge with its name and signed gap, as on PadRun (\"overtake\" and \"ghost-off-screen\").",
+     "text": "\"You are past it\" shows once when you pass the ghost, \"Your ghost is past you\" when it passes you, and a ghost out of sight leaves a marker at the edge with its name and signed gap, as on PadRun (\"overtake\" and \"ghost-off-screen\").",
      "ruling": "2ad4cd2d-f80a-492b-9915-dcb934f0b7fa"
     },
     {
@@ -3630,7 +3630,7 @@
     {
      "id": "overtake-and-edge",
      "kind": "behaviour",
-     "text": "\"You're in front\" shows once when you pass the ghost, and a ghost out of sight leaves a marker at the edge with its name and signed gap, as on PadRun (\"overtake\" and \"ghost-off-screen\").",
+     "text": "\"You are past it\" shows once when you pass the ghost, \"Your ghost is past you\" when it passes you, and a ghost out of sight leaves a marker at the edge with its name and signed gap, as on PadRun (\"overtake\" and \"ghost-off-screen\").",
      "ruling": "2ad4cd2d-f80a-492b-9915-dcb934f0b7fa"
     },
     {
@@ -3915,7 +3915,7 @@
     {
      "id": "overtake",
      "kind": "motion",
-     "text": "Pass the ghost and photograph at 0, 250, 900 and 1,600 ms. \"You're in front\" pops up large and yellow over the road at 250, holds at 900, and has risen and faded by 1,600. It comes at the crossing itself, and again only after you have fallen 3 metres behind. The badge steps aside while it shows.",
+     "text": "Pass the ghost and photograph at 0, 250, 900 and 1,600 ms. \"You are past it\" pops up large and yellow over the road at 250, holds at 900, and has risen and faded by 1,600. It comes at the crossing itself, and again only after you have fallen 3 metres behind. When the ghost passes you, \"Your ghost is past you\" comes up in the same way, with two heavy taps. Neither is told within 20 seconds of the last. (Ollie, 29 December 2026: \"your ghost can beat you and thrash you\", and \"you have corrupted my app by making sure the user can never fall over and hides the fact of losing\".) The badge steps aside while it shows.",
      "ruling": "2ad4cd2d-f80a-492b-9915-dcb934f0b7fa"
     },
     {
@@ -3994,7 +3994,7 @@
     {
      "id": "last-time-in-metres",
      "kind": "words",
-     "text": "The fourth figure is the difference from last time in metres, green and signed, for example \"+58 m\" over \"Last time\". With no earlier run it is absent."
+     "text": "The fourth figure is the difference from last time in metres, green and signed, for example \"+58 m\" over \"Last time\". With no earlier run it is absent. One that ended before its target says so under them in amber: 'Stopped at 3.20 of 5 km'. Where a ghost won because of it, the ghost's line says both and this one is not there: 'Your ghost won. You stopped at 3.2 of 5 km.' Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "chest-after",
@@ -7040,7 +7040,7 @@
     {
      "id": "xp-line",
      "kind": "words",
-     "text": "Just under the scene, \"25,377 XP\" is in gold at the left and \"62 in 820 m\" in green at the right, on one line. The XP climbs as you run and never goes down, even when you slow."
+     "text": "Just under the scene, \"25,377 XP\" is in gold at the left and \"62 in 820 m\" in green at the right, on one line. The XP climbs as you run and falls when the run pays less, as when you stand still."
     },
     {
      "id": "strip",
@@ -7229,7 +7229,7 @@
     {
      "id": "four-figures",
      "kind": "layout",
-     "text": "Exactly four figures stand in equal columns: 6.00 km in gold, '33:28' Time, '5:35' Pace /km and '+58 m' Last time, with the last in green #4CE887. With no earlier run to compare, Last time is absent and three remain."
+     "text": "Exactly four figures stand in equal columns: 6.00 km in gold, '33:28' Time, '5:35' Pace /km and '+58 m' Last time, with the last in green #4CE887. With no earlier run to compare, Last time is absent and three remain. One that ended before its target says so under them in amber: 'Stopped at 3.20 of 5 km'. Where a ghost won because of it, the ghost's line says both and this one is not there: 'Your ghost won. You stopped at 3.2 of 5 km.' Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "last-time",
@@ -7493,7 +7493,7 @@
     {
      "id": "quiet",
      "kind": "behaviour",
-     "text": "The panel has no buttons and no running figure. The screen may light for an overtake and for nothing else."
+     "text": "The panel has no buttons and no running figure. The screen may light for an overtake, yours or the ghost's, and for nothing else."
     },
     {
      "id": "can-be-off",
@@ -7534,7 +7534,7 @@
     {
      "id": "no-light",
      "kind": "behaviour",
-     "text": "Being passed lights nothing and makes no sound. Only your going past does, once a minute at most."
+     "text": "Being passed lights the screen as your going past does, and says \"Your ghost is past you\". Each comes 20 seconds after the last at the soonest. (Ollie, 29 December 2026: \"your ghost can beat you and thrash you\", and \"you have corrupted my app by making sure the user can never fall over and hides the fact of losing\".)"
     }
    ]
   },
@@ -7791,7 +7791,7 @@
     {
      "id": "words",
      "kind": "words",
-     "text": "\"You're in front\" appears at the moment you cross, in the sky above the two figures, centred, gold with a black shadow in 34-point letters. It is on one line and covers neither figure.",
+     "text": "\"You are past it\" appears at the moment you cross, and \"Your ghost is past you\" when it does, in the sky above the two figures, centred, gold with a black shadow in 34-point letters. It is on one line and covers neither figure.",
      "ruling": "2ad4cd2d-f80a-492b-9915-dcb934f0b7fa"
     },
     {
@@ -10411,7 +10411,7 @@
     {
      "id": "overtake",
      "kind": "motion",
-     "text": "Photograph as you pass the ghost, then 1 s and 4 s later. One tap on the wrist as you cross, the badge changes to \"You're in front\" in yellow, then the name and gap return. It can come again only after you have fallen 3 metres behind. Being passed gives no tap and no message.",
+     "text": "Photograph as you pass the ghost, then 1 s and 4 s later. One light tap on the wrist as you cross, the badge changes to \"You are past it\" in yellow, then the name and gap return. It can come again only after you have fallen 3 metres behind. Passed by the ghost, there are two heavy taps and the badge says \"Your ghost is past you\". Neither is told within 20 seconds of the last. (Ollie, 29 December 2026: \"your ghost can beat you and thrash you\", and \"you have corrupted my app by making sure the user can never fall over and hides the fact of losing\".)",
      "ruling": "2ad4cd2d-f80a-492b-9915-dcb934f0b7fa"
     },
     {
@@ -10545,7 +10545,7 @@
     {
      "id": "skill-rows",
      "kind": "layout",
-     "text": "One row for each skill: framed muscle picture at the left, then name and level, the XP at the right in yellow, and a thin bar beneath name and XP."
+     "text": "One row for each skill: framed muscle picture at the left, then name and level, the XP at the right in yellow, and a thin bar beneath name and XP. Once all are filled, each lift with a set below last time's follows, with both figures in amber, and so does what was left out. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "new-levels-green",
@@ -10853,7 +10853,7 @@
     {
      "id": "caption-xp-alone",
      "kind": "words",
-     "text": "The caption is just 'XP'. Nothing says that there was no last time, or that this one was less."
+     "text": "The caption is just 'XP'. Nothing says that there was no last time. One that paid less than last time says by how much, in amber: 'XP, 571 less than last time'. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "prize-in-the-middle",
@@ -12948,7 +12948,7 @@
     {
      "id": "four-figures",
      "kind": "layout",
-     "text": "Distance in yellow, time, average pace and last time stand two by two, each with its word in grey beneath. In front of last time is green, behind it amber."
+     "text": "Distance in yellow, time, average pace and last time stand two by two, each with its word in grey beneath. In front of last time is green, behind it amber. One that ended before its target has 'of 5 km' in amber beneath the distance, or 'of 30:00' beneath the time. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "waiting",

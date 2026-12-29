@@ -57,9 +57,14 @@ public struct DiaryProgress: Sendable, Equatable {
     /// to work out what is left, which `fraction` alone would round.
     let achieved: Double?
     let parts: [Double]?
+    /// The best set or outing so far and what it lacks, for the task's sheet
+    /// (`docs/product/2026-12-28-no-soft-landings.md`). Nil where nothing has
+    /// been done, or where `DiaryGuides`' note says what is left.
+    let shortfall: String?
 
     public init(fraction: Double, text: String, counted: [String]? = nil, countedIdentities: Set<String>? = nil,
-                achieved: Double? = nil, parts: [Double]? = nil) {
+                achieved: Double? = nil, parts: [Double]? = nil, shortfall: String? = nil) {
+        self.shortfall = shortfall
         self.fraction = fraction.isFinite ? min(1, max(0, fraction)) : 0
         self.text = text
         self.counted = counted
@@ -312,25 +317,32 @@ private struct Context {
 
     private func repetitionsInSet(_ matcher: DiaryLiftMatcher, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
         var best = 0.0
+        var nearest: DiarySetEvidence?
         for set in sets where matcher.matches(set) && value(set.weightKilograms) == nil {
             guard let reps = value(set.repetitions) else { continue }
-            best = max(best, reps)
+            if reps > best { (best, nearest) = (reps, set) }
             if reps >= target { return (completion(set), nil) }
         }
+        let shown = DiaryFormat.unmet(best, goal: target)
         return (nil, DiaryProgress(fraction: best / target,
-                                   text: "best \(DiaryFormat.count(DiaryFormat.unmet(best, goal: target))) of \(DiaryFormat.repetitions(target))"))
+                                   text: "best \(DiaryFormat.count(shown)) of \(DiaryFormat.repetitions(target))",
+                                   shortfall: nearest.map { DiaryCopy.short($0, by: DiaryCopy.repetitions(target - shown)) }))
     }
 
     private func loadForRepetitions(_ matcher: DiaryLiftMatcher, ratio target: Double, repetitions: Double,
                                     added: Bool) -> (DiaryCompletion?, DiaryProgress?) {
         var best = 0.0
+        var nearest: (set: DiarySetEvidence, short: Double)?
         var sawUnverified = false
         for set in sets where matcher.matches(set) {
             guard let reps = value(set.repetitions), reps >= repetitions,
                   let weight = value(set.weightKilograms) else { continue }
             guard let mass = verifiedMass(at: set.occurredAt) else { sawUnverified = true; continue }
             let ratio = weight / mass
-            best = max(best, ratio)
+            if ratio > best {
+                best = ratio
+                nearest = (set: set, short: target * mass - weight)
+            }
             if ratio >= target { return (completion(set), nil) }
         }
         if best == 0, sawUnverified {
@@ -340,7 +352,13 @@ private struct Context {
         return (nil, DiaryProgress(
             fraction: best / target,
             text: "Best so far: \(DiaryFormat.ratio(DiaryFormat.unmet(best, goal: target, step: 0.01))) \(noun) for \(DiaryFormat.count(repetitions)) reps"
-                + " (goal \(DiaryFormat.ratio(target)) ×)"))
+                + " (goal \(DiaryFormat.ratio(target)) ×)",
+            shortfall: nearest.map { DiaryCopy.short($0.set, by: kilogramsShort($0.short)) }))
+    }
+
+    /// Never "0 kg", for a set that is a hair under.
+    private func kilogramsShort(_ kilograms: Double) -> String {
+        DiaryFormat.kilograms(DiaryFormat.unmet(kilograms, goal: 0, step: 0.1))
     }
 
     private func estimatedRatio(_ set: DiarySetEvidence, maximumRepetitions: Double? = nil) -> Double?? {
@@ -355,11 +373,12 @@ private struct Context {
 
     private func estimatedMax(_ matcher: DiaryLiftMatcher, ratio target: Double, maximumRepetitions: Double? = nil) -> (DiaryCompletion?, DiaryProgress?) {
         var best = 0.0
+        var nearest: DiarySetEvidence?
         var sawUnverified = false
         for set in sets where matcher.matches(set) {
             guard let outcome = estimatedRatio(set, maximumRepetitions: maximumRepetitions) else { continue }
             guard let ratio = outcome else { sawUnverified = true; continue }
-            best = max(best, ratio)
+            if ratio > best { (best, nearest) = (ratio, set) }
             if ratio >= target { return (completion(set), nil) }
         }
         if best == 0, sawUnverified {
@@ -368,7 +387,12 @@ private struct Context {
         }
         return (nil, DiaryProgress(fraction: best / target,
                                    text: "Best so far: \(DiaryFormat.ratio(DiaryFormat.unmet(best, goal: target, step: 0.01))) × your body weight (goal \(DiaryFormat.ratio(target)) ×)"
-                                    + standardExclusions([matcher], maximumRepetitions: maximumRepetitions)))
+                                    + standardExclusions([matcher], maximumRepetitions: maximumRepetitions),
+                                   shortfall: nearest.flatMap { set in
+                                       verifiedMass(at: set.occurredAt).map {
+                                           DiaryCopy.estimateShort(set, by: kilogramsShort((target - best) * $0))
+                                       }
+                                   }))
     }
 
     private func standardExclusions(_ matchers: [DiaryLiftMatcher], maximumRepetitions: Double? = nil) -> String {
@@ -408,18 +432,25 @@ private struct Context {
         return (nil, DiaryProgress(fraction: total / target,
                                    text: "Combined so far: \(DiaryFormat.ratio(DiaryFormat.unmet(total, goal: target, step: 0.01)))"
                                     + " × your body weight (goal \(DiaryFormat.ratio(target)) ×)"
-                                    + standardExclusions(matchers), parts: bests))
+                                    + standardExclusions(matchers), parts: bests,
+                                   shortfall: total > 0 ? DiaryCopy.totalShort(DiaryFormat.ratio(
+                                       DiaryFormat.unmet(target - total, goal: 0, step: 0.01))) : nil))
     }
 
     private func holdSeconds(_ matcher: DiaryLiftMatcher, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
         var best = 0.0
+        var nearest: DiarySetEvidence?
         for set in sets where matcher.matches(set) {
             guard let seconds = value(set.durationSeconds) else { continue }
-            best = max(best, seconds)
+            if seconds > best { (best, nearest) = (seconds, set) }
             if seconds >= target { return (completion(set), nil) }
         }
+        let shown = DiaryFormat.unmet(best, goal: target)
         return (nil, DiaryProgress(fraction: best / target,
-                                   text: "best \(DiaryFormat.count(DiaryFormat.unmet(best, goal: target))) of \(DiaryFormat.seconds(target))"))
+                                   text: "best \(DiaryFormat.count(shown)) of \(DiaryFormat.seconds(target))",
+                                   shortfall: nearest.map {
+                                       DiaryCopy.short("\($0.title), \(DiaryFormat.seconds(shown))", by: DiaryFormat.seconds(target - shown))
+                                   }))
     }
 
     private func volumeInSitting(_ matcher: DiaryLiftMatcher, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
@@ -435,9 +466,11 @@ private struct Context {
                 return (completion(set, "\(DiaryFormat.kilograms(running)) in one sitting"), nil)
             }
         }
+        let shown = DiaryFormat.unmet(best, goal: target)
         return (nil, DiaryProgress(
             fraction: best / target,
-            text: "best \(DiaryFormat.count(DiaryFormat.unmet(best, goal: target))) of \(DiaryFormat.kilograms(target)) in one sitting"))
+            text: "best \(DiaryFormat.count(shown)) of \(DiaryFormat.kilograms(target)) in one sitting",
+            shortfall: best > 0 ? DiaryCopy.short("\(DiaryFormat.count(shown)) kg in one sitting", by: DiaryFormat.kilograms(target - shown)) : nil))
     }
 
     private func lifetimeVolume(_ matcher: DiaryLiftMatcher, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
@@ -507,59 +540,79 @@ private struct Context {
 
     private func outingDistance(_ kinds: Set<DiaryOutingKind>, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
         var best = 0.0
+        var nearest: DiaryOutingEvidence?
         for outing in outings(kinds) {
-            best = max(best, outing.distanceMetres.flatMap { $0.isFinite ? $0 : nil } ?? 0)
+            let metres = outing.distanceMetres.flatMap { $0.isFinite ? $0 : nil } ?? 0
+            if metres > best { (best, nearest) = (metres, outing) }
             if reaches(outing, metres: target) { return (completion(outing), nil) }
         }
         return (nil, DiaryProgress(
             fraction: best / target,
-            text: "best \(DiaryFormat.distance(metres: best)) of \(DiaryFormat.distance(metres: target))"))
+            text: "best \(DiaryFormat.distance(metres: best)) of \(DiaryFormat.distance(metres: target))",
+            shortfall: nearest.map { DiaryCopy.short($0, by: metresShort(target - best)) }))
+    }
+
+    /// To the 10 m that the distances beside it are printed in.
+    private func metresShort(_ metres: Double) -> String {
+        DiaryFormat.distance(metres: DiaryFormat.unmet(metres, goal: 0, step: 10))
     }
 
     private func outingPace(_ kinds: Set<DiaryOutingKind>, metres target: Double, seconds limit: Double)
         -> (DiaryCompletion?, DiaryProgress?) {
         var bestTime: Double?
         var longest = 0.0
+        var quickest: DiaryOutingEvidence?, furthest: DiaryOutingEvidence?
         for outing in outings(kinds) {
             let distance = outing.distanceMetres.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? 0
-            longest = max(longest, distance)
+            if distance > longest { (longest, furthest) = (distance, outing) }
             guard reaches(outing, metres: target), outing.durationSeconds > 0 else { continue }
             let projected = outing.durationSeconds / distance * target
-            bestTime = min(bestTime ?? projected, projected)
+            if projected < bestTime ?? .infinity { (bestTime, quickest) = (projected, outing) }
             if projected <= limit { return (completion(outing), nil) }
         }
         if let bestTime {
+            let shown = DiaryFormat.unmet(bestTime, goal: limit)
             return (nil, DiaryProgress(
                 fraction: limit / bestTime,
-                text: "best \(DiaryFormat.clock(seconds: DiaryFormat.unmet(bestTime, goal: limit))) of \(DiaryFormat.clock(seconds: limit))"))
+                text: "best \(DiaryFormat.clock(seconds: shown)) of \(DiaryFormat.clock(seconds: limit))",
+                shortfall: quickest.map { DiaryCopy.tooSlow($0, by: DiaryFormat.clock(seconds: shown - limit), over: target) }))
         }
         return (nil, DiaryProgress(
             fraction: longest / target,
-            text: "longest \(DiaryFormat.distance(metres: longest)) of \(DiaryFormat.distance(metres: target))"))
+            text: "longest \(DiaryFormat.distance(metres: longest)) of \(DiaryFormat.distance(metres: target))",
+            shortfall: furthest.map { DiaryCopy.short($0, by: metresShort(target - longest)) }))
     }
 
     private func outingDuration(_ kinds: Set<DiaryOutingKind>, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
         var best = 0.0
+        var nearest: DiaryOutingEvidence?
         for outing in outings(kinds) {
-            best = max(best, outing.durationSeconds)
+            if outing.durationSeconds > best { (best, nearest) = (outing.durationSeconds, outing) }
             if outing.durationSeconds >= target { return (completion(outing), nil) }
         }
         return (nil, DiaryProgress(
             fraction: best / target,
-            text: "best \(DiaryFormat.minutes(seconds: best)) of \(DiaryFormat.minutesWord(seconds: target))"))
+            text: "best \(DiaryFormat.minutes(seconds: best)) of \(DiaryFormat.minutesWord(seconds: target))",
+            shortfall: nearest.map { DiaryCopy.short($0, by: DiaryFormat.minutesWord(seconds: ((target - best) / 60).rounded(.up) * 60)) }))
     }
 
     private func outingAscent(_ kinds: Set<DiaryOutingKind>, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
         var best = 0.0
+        var nearest: DiaryOutingEvidence?
         for outing in outings(kinds) {
             guard let ascent = outing.ascentMetres, ascent.isFinite, ascent > 0 else { continue }
-            best = max(best, ascent)
+            if ascent > best { (best, nearest) = (ascent, outing) }
             if ascent >= target {
                 return (completion(outing, "\(outing.kind.summaryName) with \(DiaryFormat.metres(ascent)) of ascent"), nil)
             }
         }
+        let shown = DiaryFormat.unmet(best, goal: target)
         return (nil, DiaryProgress(fraction: best / target,
-                                   text: "best \(DiaryFormat.metres(DiaryFormat.unmet(best, goal: target))) of \(DiaryFormat.metres(target))"))
+                                   text: "best \(DiaryFormat.metres(shown)) of \(DiaryFormat.metres(target))",
+                                   shortfall: nearest.map {
+                                       DiaryCopy.short("\($0.kind.summaryName) with \(DiaryFormat.metres(shown)) of ascent",
+                                                       by: DiaryFormat.metres(target.rounded(.up) - shown))
+                                   }))
     }
 
     private enum TotalKind { case distance, duration, ascent }
@@ -637,9 +690,11 @@ private struct Context {
         if let found = earliest {
             return (completion(found.group, "\(DiaryFormat.metres(found.sum)) inside \(hours)"), nil)
         }
+        let shown = DiaryFormat.unmet(best, goal: target)
         return (nil, DiaryProgress(
             fraction: best / target,
-            text: "best \(DiaryFormat.metres(DiaryFormat.unmet(best, goal: target))) of \(DiaryFormat.metres(target)) inside \(hours)"))
+            text: "best \(DiaryFormat.metres(shown)) of \(DiaryFormat.metres(target)) inside \(hours)",
+            shortfall: best > 0 ? DiaryCopy.short("\(DiaryFormat.metres(shown)) inside \(hours)", by: DiaryFormat.metres(target.rounded(.up) - shown)) : nil))
     }
 
     private func weeksInARow(_ kinds: Set<DiaryOutingKind>, weeks target: Int, minimumSeconds: Double)
@@ -680,7 +735,8 @@ private struct Context {
             week = next
         }
         return (nil, DiaryProgress(fraction: Double(best) / Double(max(1, target)),
-                                   text: "best \(best) of \(target) weeks in a row"))
+                                   text: "best \(best) of \(target) weeks in a row",
+                                   shortfall: best > 0 ? DiaryCopy.short(DiaryCopy.weeksInARow(best), by: DiaryCopy.weeks(target - best)) : nil))
     }
 
     /// The group, among one week's groups taken in end-time order (ties by

@@ -35,7 +35,7 @@ struct PadFriendsPage: View {
             VStack(spacing: 0) {
                 PhonePanelBackRow { place.close() }
                 FriendsHeading(FriendsCopy.title, size: PadPanes.Size.cardTitle)
-                FriendsPassedLine(names: store.passed)
+                FriendsPassedLine(store: store)
                 FriendsProblemLine(problem: store.problem)
                 ScrollView {
                     VStack(spacing: 8) {

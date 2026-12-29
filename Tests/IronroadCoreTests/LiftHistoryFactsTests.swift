@@ -69,6 +69,16 @@ struct LiftHistoryFactsTests {
         #expect(run([[(80, 8)], [(nil, 9)], [(82.5, 9)], [(85, 9)], [(87.5, 9)]]) == nil)
     }
 
+    @Test("Three falls or more are told as three rises are, and a day as good as the last ends them")
+    func fallingRun() {
+        func run(_ kilograms: [Double]) -> LiftHistoryFact? {
+            Self.facts(kilograms.enumerated().map { Self.session((kilograms.count - $0) * 7, [($1, 8)]) }).first
+        }
+        let four = run([80, 90, 87.5, 85, 82.5, 80])
+        #expect(four?.knownKind == .fallingRun && four?.count == 4)
+        #expect(run([90, 87.5, 85])?.knownKind != .fallingRun && run([90, 87.5, 85, 82.5, 82.5])?.knownKind != .fallingRun)
+    }
+
     @Test("The best set needs three days, and the first of equals has it")
     func bestSet() {
         let days = [Self.session(21, [(90, 5)]), Self.session(14, [(90, 5)]), Self.session(7, [(80, 8), (60, 5)])]
@@ -84,6 +94,11 @@ struct LiftHistoryFactsTests {
         }
         #expect(added(90, 62.5) == 22.5)
         #expect(added(89, 62.5) == nil && added(90, 40) == nil && added(90, 30) == nil)
+        // Lighter than on the first day is told in its place.
+        func lost(_ first: Int, _ last: Double) -> Double? {
+            Self.fact(.lostSinceFirst, [Self.session(first, [(40, 10)]), Self.session(30, [(90, 3)]), Self.session(7, [(last, 8)])])?.weightKilograms
+        }
+        #expect(lost(90, 32.5) == 7.5 && lost(89, 32.5) == nil && lost(90, 40) == nil && lost(90, 45) == nil)
         let first = Self.fact(.firstTime, [Self.session(90, [(40, 10), (35, 12)]), Self.session(7, [(60, 8)])])
         #expect(first?.weightKilograms == 40 && first?.repetitions == 10)
         #expect(Self.fact(.firstTime, [Self.session(89, [(40, 10)])]) == nil)

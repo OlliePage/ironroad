@@ -31,11 +31,11 @@ struct SQLiteLoggedWorkoutStoreTests {
         /// Keeps a workout as the route does: the bytes, and the accepted times.
         @discardableResult
         func log(_ letter: Character, _ start: Double, _ end: Double, routineID: String? = nil, title: String = "Upper",
-                 endedAt: Date? = nil, for user: UserID = .owner) async throws -> LoggedWorkoutRecording {
+                 endedAt: Date? = nil, keepBoth: Bool = false, for user: UserID = .owner) async throws -> LoggedWorkoutRecording {
             let sent = submission(letter, start, end, routineID: routineID, title: title)
             let accepted = LoggedWorkoutSubmission(
                 schemaVersion: 1, id: sent.id, routineID: sent.routineID, title: sent.title, startedAt: sent.startedAt,
-                endedAt: endedAt ?? sent.endedAt, keepBoth: false, exercises: sent.exercises)
+                endedAt: endedAt ?? sent.endedAt, keepBoth: keepBoth, exercises: sent.exercises)
             return try await store.record(accepted, body: APIJSONCoding.encode(sent), receivedAt: at(end), for: user)
         }
 
@@ -148,6 +148,20 @@ struct SQLiteLoggedWorkoutStoreTests {
         #expect(try await found(400, 460) == nil)
     }
 
+    @Test("Of two devices that send one lift at the same moment, only the first gets in")
+    func twoDevicesAtOnce() async throws {
+        let world = try world()
+        async let phone = world.log("1", 0, 60)
+        async let watch = world.log("2", 1, 61)
+        let answers = try await [phone, watch]
+        #expect(answers.filter { $0 == .recorded }.count == 1)
+        #expect(answers.contains { if case .alreadyInLog = $0 { true } else { false } })
+        #expect(try await world.store.unclaimed(for: .owner).count == 1)
+        // The player may still want both, and another player's lift is nothing to do with it.
+        #expect(try await world.log("3", 2, 62, keepBoth: true) == .recorded)
+        #expect(try await world.log("4", 0, 60, for: Self.friend) == .recorded)
+    }
+
     @Test("What is deleted, or is not a lift, is not a lift in the Log", arguments: [
         ("deleted", true, true), ("activity-1", false, true), ("derived-1", false, true), ("bare", false, false),
     ])
@@ -174,7 +188,7 @@ struct SQLiteLoggedWorkoutStoreTests {
         // A lift Hevy recorded is not one logged here.
         try await world.score("hevy", 0, 60)
         #expect(try await mark("copy", 0, 60) == false)
-        try await world.log("1", 0, 60)
+        try await world.log("1", 0, 60, keepBoth: true)
         #expect(try await mark("copy", 40, 100) == false)
         #expect(try await mark("copy", 0, 60, for: Self.friend) == false)
         #expect(try await repeats() == [:])
@@ -253,6 +267,39 @@ struct SQLiteLoggedWorkoutStoreTests {
             RoutineRun(workoutID: "hevy-old", startedAt: Self.at(0), endedAt: Self.at(60)),
         ])
         #expect(try await world.store.runs(routineID: "R1", title: "Push", limit: 1, for: .owner).count == 1)
+    }
+
+    @Test("Each exercise of a workout stands beside the newest one before it that had it")
+    func againstLastTime() async throws {
+        let world = try world()
+        func sets(_ counts: Int...) -> [LoggedSet] { counts.map { .init(kind: "normal", weightKilograms: 80, repetitions: $0) } }
+        try await world.score("first", 0, 60, exercises: [("BENCH", sets(5)), ("ROW", sets(6))])
+        try await world.score("second", 100, 160, exercises: [("BENCH", sets(8, 8)), ("DIP", sets(3)), ("BENCH", sets(7))])
+        try await world.score("gone", 170, 180, exercises: [("BENCH", sets(20))], deleted: true)
+        try await world.score("theirs", 170, 180, exercises: [("BENCH", sets(20))], for: Self.friend)
+        try await world.score("third", 200, 260, exercises: [("ROW", sets(4)), ("BENCH", sets(8, 6))])
+        let found = try await world.store.againstLastTime(workoutIDs: ["third", "first", "theirs", "gone"], for: .owner)
+        #expect(found["third"] == [
+            .init(exerciseIndex: 0, templateID: "ROW", title: "ROW", sets: sets(4), last: sets(6)),
+            .init(exerciseIndex: 1, templateID: "BENCH", title: "BENCH", sets: sets(8, 6), last: sets(8, 8, 7)),
+        ])
+        #expect(found["first"]?.map(\.last) == [[], []] && found["theirs"] == nil)
+        #expect(try await world.store.againstLastTime(workoutIDs: [], for: .owner).isEmpty)
+    }
+
+    @Test("Every lift in the Log says which routine it was done from, newest first")
+    func liftsDone() async throws {
+        let world = try world()
+        try await world.log("1", 300, 360, routineID: "R1", title: "Push")
+        try await world.score("ironroad-" + Self.id("1"), 300, 360, title: "Push")
+        try await world.score("hevy", 0, 60, title: "Pull")
+        try await world.score("activity-run", 400, 460, title: "Running", exercises: [])
+        try await world.score("gone", 500, 560, deleted: true)
+        try await world.score("theirs", 500, 560, for: Self.friend)
+        #expect(try await world.store.liftsDone(for: .owner) == [
+            .init(workoutID: "ironroad-" + Self.id("1"), title: "Push", routineID: "R1", isLoggedHere: true, endedAt: Self.at(360)),
+            .init(workoutID: "hevy", title: "Pull", routineID: nil, isLoggedHere: false, endedAt: Self.at(60)),
+        ])
     }
 
     @Test("The migration adds two empty tables to a database that is in use")

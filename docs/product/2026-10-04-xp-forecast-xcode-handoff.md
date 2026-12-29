@@ -126,6 +126,7 @@ others; `plan-01` exists in the `start` demo):
   nudges, which cannot see it.
 - Nudges ride the existing Level ups notification switch. The preference
   payload rejects a seventh key, so a new switch would break installed phones.
-- One day-specific nudge per day; a slipped session only counts within its
-  own Monday-to-Sunday week.
+- One day-specific nudge per day. A missed session is told the next morning, a
+  Sunday's too ([No soft landings](2026-12-28-no-soft-landings.md), 29 December
+  2026; until then one was not told across weeks).
 - The Watch Today card opens from a nudge tap only.

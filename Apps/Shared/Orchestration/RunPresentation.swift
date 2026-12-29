@@ -455,10 +455,17 @@ public struct RunFinish: Equatable, Sendable {
     public let figures: [Figure]
     /// "33:48 running, 35:48 in all", after a pause.
     public let bothTimes: String?
+    /// It ended before the distance or the time that was set. Nil where it did not, with no target, and until the
+    /// player has said how far it was.
+    public let stopped: StoppedShort?
     /// Nothing measured it, so the player says how far it was. It is asked wherever Save waits for the answer, and of a gym bike, where it does not.
     public let asksHowFar: Bool
     /// Of a ride indoors that no machine told the watts of: there is room for the average the bike's screen shows.
     public let asksWatts: Bool
+    /// It was left going: what is said of it, and on the wrist. The player can then say how long it was.
+    public let leftGoing: String?, leftGoingOnWatch: String?
+    /// The time as that field has it.
+    public let minutes: String
     /// What the field shows until something is typed.
     public let suggested: String?
     /// Beside the field. A row and a swim are told in metres.
@@ -477,9 +484,22 @@ public struct RunFinish: Equatable, Sendable {
     }
     /// Nil for what nobody holds, and for an empty field.
     public static func watts(_ typed: String) -> Double? { Double(typed).flatMap { RunBody.wattsAnybodyHolds.contains($0) ? $0 : nil } }
+    /// Seconds, of whole minutes. Nil for an empty field, and for more than a day.
+    public static func seconds(_ typed: String) -> Double? { Double(typed).flatMap { (1...1_440).contains($0) ? $0 * 60 : nil } }
     /// Metres. Nil for what is no distance, or is further than anybody goes.
     public static func metres(_ typed: String, _ activity: ActivityType) -> Double? {
         DistanceEntry.metres(typed).map { activity.isToldInMetres ? $0 : $0 * 1_000 }.flatMap { $0 <= 1_000_000 ? $0 : nil }
+    }
+
+    private static func leftGoing(_ body: RunBody, end: Date) -> (String?, String?) {
+        guard body.asksHowLong, let left = body.leftGoing else { return (nil, nil) }
+        let ended = RunCopy.timeOfDay(end)
+        return switch left.reason {
+        case .paused: (nil, nil)
+        case .neverMeasured: (RunCopy.neverMeasured(body.activity), RunCopy.howLongWasIt)
+        case .aDay: (RunCopy.leftForADay(body.activity, until: ended), RunCopy.ended(at: ended))
+        case .silent: (RunCopy.leftGoing(after: RunCopy.timeOfDay(left.last ?? end), until: ended), RunCopy.ended(at: ended))
+        }
     }
 
     /// A pause shorter than this says nothing about the run.
@@ -491,6 +511,8 @@ public struct RunFinish: Equatable, Sendable {
         name = body.kind.name
         asksHowFar = !body.isMeasured && !isStretch
         asksWatts = body.isPaidByPower && body.power?.averageWatts == nil
+        (leftGoing, leftGoingOnWatch) = Self.leftGoing(body, end: end)
+        minutes = "\(max(1, Int((active / 60).rounded())))"
         suggested = asksHowFar ? body.plannedMetres.map { Self.typed($0, body.activity) } : nil
         unit = body.activity.isToldInMetres ? RunCopy.metresHead : RunCopy.kilometresHead
         let metres = body.distance
@@ -519,6 +541,8 @@ public struct RunFinish: Equatable, Sendable {
         self.figures = figures
         bothTimes = !isStretch && all - active >= Self.leastPause
             ? RunCopy.bothTimes(body.activity, active: WorkoutLogCopy.clock(active), all: WorkoutLogCopy.clock(all)) : nil
+        stopped = body.target.metres != nil && !body.hasDistance ? nil
+            : StoppedShort(body.activity, target: body.target, metres: metres, activeSeconds: active)
         caption = !canSave ? nil : reading.isTooFast ? RunCopy.checkDistance : RunCopy.xpWaiting
         total = canSave ? reading.worth.map { XPFormat.whole($0.total) } : nil
 

@@ -14,8 +14,8 @@
   },
   "xp-line": {
    "verdict": "match",
-   "note": "As asked. The total never falls while you run: RunDistanceTests.neverDown.",
-   "asked": "Just under the scene, \"25,377 XP\" is in gold at the left and \"62 in 820 m\" in green at the right, on one line. The XP climbs as you run and never goes down, even when you slow."
+   "note": "As asked. The total falls as the run's worth does: RunDistanceTests.falls.",
+   "asked": "Just under the scene, \"25,377 XP\" is in gold at the left and \"62 in 820 m\" in green at the right, on one line. The XP climbs as you run and falls when the run pays less, as when you stand still."
   },
   "stride": {
    "verdict": "match",

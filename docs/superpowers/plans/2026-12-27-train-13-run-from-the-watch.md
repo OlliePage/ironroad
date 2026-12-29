@@ -223,14 +223,14 @@ public struct WatchHeartReference: Codable, Equatable, Sendable {      // applic
   `HeartZones.zone(beats:reference:constants:)` and `HeartZoneClock`, whose five times always add up to the run's clock.
 - With no live distance the rule is the iPhone's: the road moves at the set pace, else at 6:00 a kilometre (10:42 walking), with no
   ghost, badge or metres, and the finish asks for the distance.
-- `GhostGap`'s `.passed` plays the haptic once and shows "You're in front" in the badge for 3 s, then the name and gap return. That is
+- `GhostGap`'s `.passed` plays one light tap and shows "You are past it" in the badge for 3 s, and being passed plays two heavy taps and shows "Your ghost is past you", then the name and gap return. That is
   the Watch board's time; the iPhone's words leave sooner.
 - The rest of slice 6's rules hold: no reading older than 10 s, and an overtake is not repeated by a relaunch.
 - Works with no scoring figures: distance, race and zones carry on, and the XP and level places say "XP waiting".
 - [ ] Failing tests: gaps −5, 2, 3 tap once, at 2; 1, −1, 2, −2 never; being passed never; a relaunch does not tap for an old pass; a
   reading 11 s old is hidden; a context without `heartReference` parses as today (`WatchConnectionTransfer.parse`), and 400 or 20 is
-  dropped; 60 s before the first reading and 30 s with none later leave the five zone times equal to the clock; XP never falls on
-  screen over a slowing run; `LevelStones` fires once and opens no banner; "Your best 10.5 km +104 m" is whole at 162 points.
+  dropped; 60 s before the first reading and 30 s with none later leave the five zone times equal to the clock; XP falls on
+  screen as the run does (`docs/product/2026-12-28-no-soft-landings.md`); `LevelStones` fires once and opens no banner; "Your best 10.5 km +104 m" is whole at 162 points.
 - [ ] Run, implement, mend against the boards at 46 and 40 mm. A 60-second run holds under 10% of one processor in the simulator.
   Commit.
 
