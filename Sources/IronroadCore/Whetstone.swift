@@ -81,6 +81,9 @@ public enum Whetstone {
     /// How much a stone at work has still to add, never shown as nothing.
     public static func leftMessage(_ left: Double) -> String { "\(grouped(max(1, Int(left.rounded(.up))))) XP left" }
 
+    /// What the plan says of a session's XP while a stone is at work.
+    public static func forecastMessage(_ xp: Double) -> String { "Includes \(grouped(max(1, Int(xp.rounded())))) XP from your Whetstone." }
+
     public static func alreadyAtWorkMessage(on skill: Skill) -> String {
         "\(skill.displayName) already has a Whetstone at work. Wait until it is used up, or pick another skill."
     }
@@ -91,8 +94,8 @@ public enum Whetstone {
 
     /// A line for the wording rules to read (`DisplayCopyRegistry`).
     public static func sampleStrings() -> [String] {
-        [verb, usedMessage(on: .chest, charge: 413_472), leftMessage(413_472), alreadyAtWorkMessage(on: .chest),
-         skillAtMaximumLevelMessage(on: .chest)]
+        [verb, usedMessage(on: .chest, charge: 413_472), leftMessage(413_472), forecastMessage(4_250), alreadyAtWorkMessage(on: .chest),
+         skillAtMaximumLevelMessage(on: .chest), XPForecast.Assumption.whetstone.copy]
     }
 
     private static func grouped(_ value: Int) -> String {

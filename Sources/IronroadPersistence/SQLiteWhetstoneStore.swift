@@ -223,6 +223,11 @@ private func stonesAtWork(in db: Database, for user: UserID) throws -> [Skill: S
         }
 }
 
+/// What each stone at work has still to add, for the XP Forecast.
+func readWhetstonesLeft(in db: Database, for user: UserID) throws -> [Skill: Double] {
+    try stonesAtWork(in: db, for: user).mapValues(\.stone.left)
+}
+
 private func readStone(_ row: Row) throws -> WhetstoneAtWork {
     guard let skill = Skill(rawValue: row["skill"]) else { throw SQLiteWhetstoneError.invalidStoredUse }
     return WhetstoneAtWork(skill: skill, level: row["level"], charge: row["charge"], left: row["remaining"],

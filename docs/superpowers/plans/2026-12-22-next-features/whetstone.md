@@ -97,6 +97,10 @@ a line for each skill it paid on the workout's result and in the Log (`Whetstone
 It is on in `fly.toml`: Ollie, 28 December 2026, "if it's merged and deployed, it should be switched on by default, and that
 applies to every feature" (`docs/product/2026-12-28-owner-answers-train.md`). This replaces the first ruling's "switched off".
 
+The XP Forecast counts a stone at work: every planned session's XP, levels and dates hold what it will add until it runs
+out, the session's page says how much of its XP that is, and a day already done counts it too. In TRAIN a workout's figure is
+its own XP, as on its result, where the stone has a line of its own.
+
 Two things differ from the steps above. A find is written straight into the session's shut box, because running the whole
 reconcile again there would have taken away an outfit found in the same session; later corrections do judge it again from
 `whetstone_roll`. And the Watch cannot use one: its key may not call the route.
