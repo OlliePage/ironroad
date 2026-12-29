@@ -46,7 +46,8 @@ struct PhoneBagItemDetail: View {
     static func facts(for itemID: ItemID, outfitsCount: Bool, mixingAvailable: Bool) -> [String] {
         if mixingAvailable, let drink = ItemDrinking.fact(for: itemID) { return [drink] }
         guard let item = ItemCatalog.item(itemID), item.slot != nil else { return [] }
-        return EquipmentBoostSummary.facts(item, liftingXPMultiplier: outfitsCount ? OutfitLadder.live.multiplier(for: item.id) : nil)
+        return EquipmentBoostSummary.facts(item, liftingXPMultiplier: outfitsCount ? OutfitLadder.live.multiplier(for: item.id) : nil,
+                                           skillGear: outfitsCount ? .live : nil)
     }
     static func quantity(_ stack: ItemStack) -> String { "Quantity: \(CountFormat.whole(stack.quantity))" }
     /// Worn for its looks alone.
