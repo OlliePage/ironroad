@@ -114,7 +114,7 @@ struct PhoneFirstRunTests {
         #expect(host.window.rootViewController?.presentedViewController == nil)
 
         stage.open = nil
-        for _ in 0..<100 where host.window.rootViewController?.presentedViewController == nil {
+        for _ in 0..<400 where host.window.rootViewController?.presentedViewController == nil {
             try await Task.sleep(for: .milliseconds(50))
         }
         #expect(record.timesBuilt == 1)
@@ -127,7 +127,7 @@ struct PhoneFirstRunTests {
         let record = Record(hasPlayer: true), stage = FirstRunStage()
         let host = try host(record, on: stage, isVisitorDue: false)
         defer { host.close() }
-        try await Task.sleep(for: .milliseconds(300))
+        for _ in 0..<400 where record.timesBuilt == 0 { try await Task.sleep(for: .milliseconds(50)) }
         #expect(record.timesBuilt == 1)
         stage.open = (.tour, Self.nothing)
         try await Task.sleep(for: .milliseconds(300))

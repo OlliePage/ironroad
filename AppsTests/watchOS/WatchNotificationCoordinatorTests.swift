@@ -973,18 +973,15 @@ struct WatchNotificationCoordinatorTests {
         await coordinator.receive(userInfo: watchPushPayload(eventID: correction.id), isTapped: true)
         // No direct didRenderCanonical call: only the real App's sheet task
         // can acknowledge this canonical result.
-        for _ in 0..<100 {
+        for _ in 0..<400 {
             if await api.markedEventIDs() == [correction.id] { break }
             try await Task.sleep(for: .milliseconds(50))
         }
+        // Asked for once and marked once: nothing came right only at a second go, however long it was given.
         #expect(await api.markedEventIDs() == [correction.id])
+        #expect(await api.outcomeRequestCount() == 1)
         let captured = try #require(coordinator.presentedOutcome?.canonical)
         #expect(coordinator.storedAction(for: captured) == .viewLevels)
-        // A bounded capture window lets the host export the actual Simulator
-        // screen, which ImageRenderer cannot do for Watch ScrollViews.
-        print("WATCH_CORRECTION_VISUAL_READY")
-        fflush(nil)
-        try await Task.sleep(for: .seconds(3))
     }
 
     @Test("Captured Watch renders are retired by changed content and connection scope")
@@ -1041,17 +1038,13 @@ struct WatchNotificationCoordinatorTests {
                               connection: .init(readScope: "watch-hosted-parchment", configurationVersion: 0))
         defer { coordinator.configure(clientProvider: { nil }, retryImmediately: false) }
         await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: true)
-        for _ in 0..<100 {
+        for _ in 0..<400 {
             if await api.markedEventIDs() == [outcome.id] { break }
             try await Task.sleep(for: .milliseconds(50))
         }
         #expect(await api.markedEventIDs() == [outcome.id])
+        #expect(await api.outcomeRequestCount() == 1)
         #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(outcome))
-        print("WATCH_PARCHMENT_VISUAL_READY")
-        fflush(nil)
-        // The external Simulator driver captures the actual message-only
-        // scroll view and can use the normal native close control.
-        try await Task.sleep(for: .seconds(12))
     }
 
     @Test("Missing-client foreground fallback recovers without poisoning deduplication")

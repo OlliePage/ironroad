@@ -1187,7 +1187,7 @@ struct DatabaseTests {
                       )
                     ORDER BY delivery.due_at ASC,
                              delivery.created_at ASC,
-                             delivery.delivery_id ASC
+                             delivery.rowid ASC
                     LIMIT 20
                     """)
             ]

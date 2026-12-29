@@ -262,6 +262,10 @@ public enum XPForecast {
         /// own time for it has passed. It then waits at the end of the day, but
         /// a gap or a bonus is judged as if it began now.
         public let startsAt: Date
+        /// Which of two that begin at the same moment comes first. Nil for one
+        /// that is not in the plan yet: it follows those that are, as it would
+        /// once it was added.
+        public let turn: Turn?
         public let scoringVersion: Int
         /// Adapted lifting input, without rolling bests: the fold attaches
         /// the projected ones, so a second planned session sees the first.
@@ -300,12 +304,14 @@ public enum XPForecast {
             unweightedExercises: [UnweightedExercise] = [],
             bonusWeekend: BonusWeekend? = nil,
             startsAt: Date? = nil,
-            worn: [WornSlot: ItemID] = [:]
+            worn: [WornSlot: ItemID] = [:],
+            turn: Turn? = nil
         ) {
             self.id = id
             self.title = title
             self.plannedAt = plannedAt
             self.startsAt = startsAt ?? plannedAt
+            self.turn = turn
             self.scoringVersion = scoringVersion
             self.exercises = exercises
             self.bodyMassKilograms = bodyMassKilograms
@@ -320,6 +326,24 @@ public enum XPForecast {
             self.sourceCoordinatesByExerciseID = sourceCoordinatesByExerciseID
             self.bodyMassExerciseIDs = bodyMassExerciseIDs
             self.unweightedExercises = unweightedExercises
+        }
+
+        /// The place a plan has in the player's own list: the one due first,
+        /// then the one made first. `dueAt` is the time the player chose, also
+        /// once it has passed and `startsAt` has moved on to now.
+        public struct Turn: Sendable, Equatable, Comparable {
+            public let dueAt: Date
+            public let madeAt: Date
+            static let last = Turn(dueAt: .distantFuture, madeAt: .distantFuture)
+
+            public init(dueAt: Date, madeAt: Date) {
+                self.dueAt = dueAt
+                self.madeAt = madeAt
+            }
+
+            public static func < (one: Turn, other: Turn) -> Bool {
+                (one.dueAt, one.madeAt) < (other.dueAt, other.madeAt)
+            }
         }
 
         /// One planned set as the weight editor shows it.
@@ -370,7 +394,7 @@ public enum XPForecast {
                 energyMultiplier: energyMultiplier, coverage: coverage, assumptions: assumptions,
                 exerciseTitles: exerciseTitles, sourceCoordinatesByExerciseID: sourceCoordinatesByExerciseID,
                 bodyMassExerciseIDs: bodyMassExerciseIDs, unweightedExercises: unweightedExercises, bonusWeekend: bonusWeekend,
-                startsAt: startsAt.addingTimeInterval(date.timeIntervalSince(plannedAt))
+                startsAt: startsAt.addingTimeInterval(date.timeIntervalSince(plannedAt)), turn: turn
             )
         }
     }
@@ -565,7 +589,7 @@ public enum XPForecast {
         let drinkID = try drinkSessionID(in: sessions, asOf: state.asOf, drink: state.waitingDrink, comebackID: comebackID)
         let drinkLine = state.waitingDrink?.itemID == "bonus_xp_potion" ? Assumption.waitingPotion : .waitingShake
 
-        for session in ordered {
+        for (place, session) in ordered.enumerated() {
             let comeback = session.id == comebackID ? Comeback.multiplier : 1
             let drink = session.id == drinkID ? state.waitingDrink?.multiplier ?? 1 : 1
             let before = try accumulator.totals(evaluateDecayThrough: session.plannedAt)
@@ -577,7 +601,7 @@ public enum XPForecast {
             var unboosted: [Skill: Double] = [:]
             var fromStones: [Skill: Double] = [:]
             var receipt: KineticsForgeReceipt?
-            for entry in entries(for: session, comebackMultiplier: comeback, drinkMultiplier: drink) {
+            for entry in entries(for: session, place: place, comebackMultiplier: comeback, drinkMultiplier: drink) {
                 let creditedBefore = credited(accumulator.currentTotals)
                 try accumulator.append(entry)
                 var entryDrink = 1.0
@@ -616,7 +640,7 @@ public enum XPForecast {
                 (skill, (amount - (fromDrink[skill] ?? 0)) / comeback)
             })
             if !fromStones.isEmpty {
-                try accumulator.append(whetstoneGrant(fromStones, for: session))
+                try accumulator.append(whetstoneGrant(fromStones, for: session, place: place))
                 xp.merge(fromStones, uniquingKeysWith: +)
             }
             let after = try accumulator.totals(evaluateDecayThrough: session.plannedAt)
@@ -683,11 +707,11 @@ public enum XPForecast {
         let comebackID = comebackSessionID(in: repeats, asOf: state.asOf, gapStartedAt: state.comebackGapStartedAt, paidGaps: state.paidComebackGaps)
         let drinkID = try drinkSessionID(in: repeats, asOf: state.asOf, drink: state.waitingDrink, comebackID: comebackID)
         var stones = state.whetstonesLeft
-        for session in repeats {
+        for (place, session) in repeats.enumerated() {
             let comeback = session.id == comebackID ? Comeback.multiplier : 1
             let drink = session.id == drinkID ? state.waitingDrink?.multiplier ?? 1 : 1
             var fromStones: [Skill: Double] = [:]
-            for entry in entries(for: session, comebackMultiplier: comeback, drinkMultiplier: drink) {
+            for entry in entries(for: session, place: place, comebackMultiplier: comeback, drinkMultiplier: drink) {
                 let before = accumulator.currentTotals
                 try accumulator.append(entry)
                 var entryDrink = 1.0
@@ -701,7 +725,7 @@ public enum XPForecast {
                     fromStones[skill, default: 0] += paid
                 }
             }
-            if !fromStones.isEmpty { try accumulator.append(whetstoneGrant(fromStones, for: session)) }
+            if !fromStones.isEmpty { try accumulator.append(whetstoneGrant(fromStones, for: session, place: place)) }
             let totals = try accumulator.totals(evaluateDecayThrough: session.plannedAt)
             if Standing(totals: totals).power >= target { return session.plannedAt }
         }
@@ -872,12 +896,12 @@ public enum XPForecast {
         }
     }
 
-    /// Orders sessions the way their projection entries order: by instant,
-    /// then entry id. Activity entry ids join the session id with U+0001,
-    /// below every character an id may hold, so one session's entries never
-    /// straddle another's (`s1`'s run before `s10`).
+    /// Sessions in the order they are done: by instant, then by their turn. The
+    /// id, which means nothing to a player, only settles what those leave open.
     static func ordered(_ sessions: [PlannedSession]) -> [PlannedSession] {
-        sessions.sorted { ($0.plannedAt, entryID($0.id)) < ($1.plannedAt, entryID($1.id)) }
+        sessions.sorted {
+            ($0.plannedAt, $0.turn ?? .last, $0.id) < ($1.plannedAt, $1.turn ?? .last, $1.id)
+        }
     }
 
     /// A plan has a start and no length. An hour stands in for it, which
@@ -889,9 +913,12 @@ public enum XPForecast {
     private static func start(_ session: PlannedSession, asOf: Date) -> Date { max(session.startsAt, asOf) }
 
     /// The order planned sessions begin in. One whose time has passed comes
-    /// before those still ahead, although it waits at the end of the day.
+    /// before those still ahead, although it waits at the end of the day, and
+    /// two of those in the order they were due.
     private static func byStart(_ sessions: [PlannedSession], asOf: Date) -> [PlannedSession] {
-        sessions.sorted { (start($0, asOf: asOf), entryID($0.id)) < (start($1, asOf: asOf), entryID($1.id)) }
+        sessions.sorted {
+            (start($0, asOf: asOf), $0.turn ?? .last, $0.id) < (start($1, asOf: asOf), $1.turn ?? .last, $1.id)
+        }
     }
 
     /// The one planned session that uses a shake or potion already drunk: the
@@ -924,15 +951,20 @@ public enum XPForecast {
         }?.1.id
     }
 
-    static func entryID(_ sessionID: String, activity key: String? = nil) -> String {
-        key.map { "plan:\(sessionID)\u{1}\($0)" } ?? "plan:\(sessionID)"
+    /// The projection orders entries of one instant by id, so an id starts with
+    /// the session's place among those `ordered`. An activity's joins it with
+    /// U+0001, which is below every character an id may hold.
+    static func entryID(_ sessionID: String, place: Int = 0, activity key: String? = nil) -> String {
+        let digits = String(place)
+        let id = "plan:" + String(repeating: "0", count: max(0, 6 - digits.count)) + digits + ":" + sessionID
+        return key.map { id + "\u{1}" + $0 } ?? id
     }
 
-    static func entries(for session: PlannedSession, comebackMultiplier: Double, drinkMultiplier: Double) -> [ProjectionEntry] {
+    static func entries(for session: PlannedSession, place: Int, comebackMultiplier: Double, drinkMultiplier: Double) -> [ProjectionEntry] {
         var entries: [ProjectionEntry] = []
         if !session.exercises.isEmpty {
             entries.append(.workout(WorkoutEntry(
-                id: entryID(session.id), occurredAt: session.plannedAt,
+                id: entryID(session.id, place: place), occurredAt: session.plannedAt,
                 scoringVersion: session.scoringVersion, exercises: session.exercises,
                 energyMultiplier: session.energyMultiplier, bodyMassKilograms: session.bodyMassKilograms,
                 deleted: false, modifiersByExerciseID: session.modifiersByExerciseID, trainingMultiplier: session.trainingMultiplier,
@@ -942,7 +974,7 @@ public enum XPForecast {
         for activity in session.activities where !activity.baseXPBySkill.isEmpty {
             // A Hevy-founded activity takes its workout's Energy tier.
             entries.append(.derivedAward(DerivedAwardEntry(
-                id: entryID(session.id, activity: activity.key), occurredAt: session.plannedAt,
+                id: entryID(session.id, place: place, activity: activity.key), occurredAt: session.plannedAt,
                 scoringVersion: session.scoringVersion, xpBySkill: activity.baseXPBySkill,
                 source: "plan", energyMultiplier: session.energyMultiplier, trainingMultiplier: session.trainingMultiplier,
                 comebackMultiplier: comebackMultiplier, worn: session.worn, activity: activity.activity
@@ -953,8 +985,8 @@ public enum XPForecast {
 
     /// What the stones paid one session, as the granted XP it is. Its id sorts
     /// after the session's own entries and before any other session's.
-    private static func whetstoneGrant(_ paid: [Skill: Double], for session: PlannedSession) -> ProjectionEntry {
-        .grant(GrantedXPEntry(id: "\(entryID(session.id))\u{2}\(Whetstone.itemID.rawValue)", occurredAt: session.plannedAt, xpBySkill: paid))
+    private static func whetstoneGrant(_ paid: [Skill: Double], for session: PlannedSession, place: Int) -> ProjectionEntry {
+        .grant(GrantedXPEntry(id: "\(entryID(session.id, place: place))\u{2}\(Whetstone.itemID.rawValue)", occurredAt: session.plannedAt, xpBySkill: paid))
     }
 
     private static func credited(_ totals: [Skill: SkillTotals]) -> (earned: [Skill: Double], memory: [Skill: Double]) {

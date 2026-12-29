@@ -185,8 +185,7 @@ final class WatchResultStore: ObservableObject {
                                             prioritizing priority: Set<String>) -> [ProgressionInboxItem] {
         Array(values.withoutDeletedWorkouts().sorted {
             if priority.contains($0.id) != priority.contains($1.id) { return priority.contains($0.id) }
-            if $0.finalizedAt != $1.finalizedAt { return $0.finalizedAt > $1.finalizedAt }
-            return $0.id > $1.id
+            return $1.finishedBefore($0)
         }.prefix(maximumSavedResults))
     }
 

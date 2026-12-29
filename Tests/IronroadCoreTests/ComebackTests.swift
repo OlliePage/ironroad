@@ -254,6 +254,31 @@ private func replay(_ stream: [ProjectionEntry], through date: Date = now) throw
         #expect(alone.sessions.map(\.comebackMultiplier) == [1])
     }
 
+    /// The app saves every session ticked together at one time of day, and an id says nothing to a player.
+    @Test func ofTwoPlannedForOneMomentTheOneMadeFirstIsTheReturn() throws {
+        func session(_ id: String, at days: Double, due: Double, made: Double, startsAt: Date? = nil) -> XPForecast.PlannedSession {
+            .init(id: id, title: "Push", plannedAt: day(days), scoringVersion: current.id, exercises: [bench], bodyMassKilograms: 80,
+                  energyMultiplier: 1, coverage: .init(exerciseCount: 1, estimatedExerciseCount: 1, notEstimated: []), startsAt: startsAt,
+                  turn: .init(dueAt: day(due), madeAt: day(made)))
+        }
+        func doubled(_ sessions: [XPForecast.PlannedSession]) throws -> [String: Double] {
+            let forecast = try XPForecast.forecast(state: try state(lastSessionEnded: day(-10)), sessions: sessions, horizon: day(5))
+            return Dictionary(uniqueKeysWithValues: forecast.sessions.map { ($0.id, $0.comebackMultiplier) })
+        }
+        for (first, second) in [("a", "b"), ("b", "a")] {
+            let together = [session(second, at: 1, due: 1, made: -1), session(first, at: 1, due: 1, made: -2)]
+            #expect(try doubled(together) == [first: 2, second: 1])
+            #expect(XPForecast.ordered(together).map(\.id) == [first, second])
+            // Both of today's have passed their time, so either could begin now. The one due first is the return, whenever it was made.
+            let late = [session(second, at: 0.5, due: -0.1, made: -5, startsAt: now), session(first, at: 0.5, due: -0.2, made: -1, startsAt: now)]
+            #expect(try doubled(late) == [first: 2, second: 1])
+            // One that is only being looked at comes after those that are planned.
+            let looked = XPForecast.PlannedSession(id: second, title: "Push", plannedAt: day(1), scoringVersion: current.id, exercises: [bench],
+                bodyMassKilograms: 80, energyMultiplier: 1, coverage: .init(exerciseCount: 1, estimatedExerciseCount: 1, notEstimated: []))
+            #expect(try doubled([looked, session(first, at: 1, due: 1, made: -1)]) == [first: 2, second: 1])
+        }
+    }
+
     /// The figure alone would look like a mistake beside the next one.
     @Test func onlyTheDoubledSessionSaysItIncludesAComebackBonus() throws {
         let push = XPForecast.PlannedSession(id: "push", title: "Push", plannedAt: day(1), scoringVersion: current.id, exercises: [bench],
