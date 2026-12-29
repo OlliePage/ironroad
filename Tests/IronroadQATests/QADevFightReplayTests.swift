@@ -63,6 +63,8 @@ struct QADevFightReplayTests {
         }
         let expected = try FightEngine.run(input: input, plays: state.plays)
         let body = try APIJSONCoding.encode(QAFightReplayRequest(input: input, plays: state.plays))
+        // All but its last play: no one play is sure to leave a fight open under every rule.
+        let unfinished = try APIJSONCoding.encode(QAFightReplayRequest(input: input, plays: Array(state.plays.dropLast())))
 
         try await makeApplication().test(.router) { client in
             try await client.execute(
@@ -82,7 +84,6 @@ struct QADevFightReplayTests {
             ) { response in
                 #expect(response.status == .unauthorized)
             }
-            let unfinished = try APIJSONCoding.encode(QAFightReplayRequest(input: input, plays: [.endTurn]))
             try await client.execute(
                 uri: "/dev/fights/replay", method: .post,
                 headers: [.authorization: Self.webhookSecret, .contentType: "application/json"],

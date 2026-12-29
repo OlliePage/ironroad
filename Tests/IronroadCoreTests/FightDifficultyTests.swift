@@ -366,7 +366,6 @@ struct FightDifficultyTests {
     @Test("Below 70 a boss's opening blow has a second that nothing warns of: Block takes it, and only a critical fells a full bar",
           arguments: FightDifficultyTests.bosses)
     func secondBlow(boss: Species) throws {
-        var seen = 0
         for level in CreatureStrength.v7.rowLevels where level >= CreatureStrength.v7.ownLevel(of: boss) {
             let input = FightPlayer.tenth.input(against: .creature(boss), level: level, rules: Self.rules)
             let met = try #require(input.opponent(rules: Self.rules))
@@ -379,8 +378,11 @@ struct FightDifficultyTests {
             #expect(met.moves[strike].tell == nil)
             /// The second blow before Block takes its part, once the opening one
             /// has been answered. Nil when that one was not survived.
-            func blow(guarded: Bool) throws -> Int? {
-                var state = try FightState(input: input)
+            func blow(guarded: Bool, seed: UInt64) throws -> Int? {
+                var state = try FightState(input: FightInput(
+                    character: input.character, weapon: input.weapon, armourDefence: input.armourDefence,
+                    prayersUnlocked: input.prayersUnlocked, bag: input.bag, speciesID: input.speciesID, seed: seed,
+                    rulesVersion: input.rulesVersion))
                 try state.apply(.play(.block))
                 try state.apply(.endTurn)
                 guard !state.isOver else { return nil }
@@ -398,11 +400,18 @@ struct FightDifficultyTests {
                 }
                 return damage
             }
-            guard let answered = try blow(guarded: true), let taken = try blow(guarded: false) else { continue }
-            seen += 1
-            // The same rolls, but for what whole numbers drop.
-            #expect((answered * times / 100...(answered + 1) * times / 100).contains(taken), "level \(level): \(answered), then \(taken)")
-            #expect(taken <= MaxHit.ceiling(of: met.moves[strike], species: met, rules: Self.rules).maximum)
+            // More seeds than one: the opening blow is a critical in some, as in
+            // 0, and then the Quarry King's fells a full bar through one Block.
+            var seen = 0
+            for seed in UInt64(0)...3 {
+                guard let answered = try blow(guarded: true, seed: seed), let taken = try blow(guarded: false, seed: seed) else { continue }
+                seen += 1
+                // The same rolls, but for what whole numbers drop.
+                #expect((answered * times / 100...(answered + 1) * times / 100).contains(taken),
+                        "level \(level), seed \(seed): \(answered), then \(taken)")
+                #expect(taken <= MaxHit.ceiling(of: met.moves[strike], species: met, rules: Self.rules).maximum)
+            }
+            #expect(seen > 0, "level \(level): the opening blow was never survived")
             let arithmetic = DamageArithmetic(rules: Self.rules)
             let most = arithmetic.damage(
                 power: met.moves[strike].power, attackerMaxHit: met.maxHit,
@@ -411,7 +420,6 @@ struct FightDifficultyTests {
                 defenderRating: input.character.defence + input.armourDefence)
             #expect(most < input.character.hitPoints, "level \(level): \(most) of \(input.character.hitPoints)")
         }
-        #expect(seen > 0 || CreatureStrength.v7.ownLevel(of: boss) >= 70)
     }
 
     @Test("A boss staggered out of its opening blow has no second one, and no other creature has one at all")

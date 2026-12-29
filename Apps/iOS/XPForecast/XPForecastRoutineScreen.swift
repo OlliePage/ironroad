@@ -347,7 +347,7 @@ struct XPForecastRevealScreen: View {
                 withAnimation(.spring(duration: 0.35)) { step += 1 }
             }
         }
-        .accessibilityIdentifier("phone.forecast.reveal")
+        .containerIdentifier("phone.forecast.reveal")
     }
 
     /// iPad's says "?" where its week does, for training whose levels are not known.
