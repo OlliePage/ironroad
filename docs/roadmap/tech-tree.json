@@ -8847,6 +8847,21 @@
       "updated": "2026-10-14"
     },
     {
+      "id": "it-finds-by-the-day",
+      "area": "items",
+      "title": "A day's sittings share their finds",
+      "status": "active",
+      "size": "S",
+      "summary": "Three mindful sittings of ten minutes found three times as much as one of thirty. A later sitting on the same London day now draws only for what it adds.",
+      "releaseExemption": "A hole in the rules that qa-economy-balance found on 29 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/it-finds-by-the-day — a later sitting draws only for what the day has not drawn for yet",
+      "depends": [
+        "qa-economy-balance"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "it-strength-achievements",
       "area": "items",
       "title": "Five strength standards in Achievements",

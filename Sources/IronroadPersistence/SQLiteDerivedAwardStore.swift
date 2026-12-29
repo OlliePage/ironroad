@@ -183,6 +183,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                                          than: user, in: db) else { return .conflict }
             try stampBonusWeekend(workoutID: request.awardID, startedAt: nil, occurredAt: request.occurredAt, receivedAt: receivedAt, in: db, for: user)
             let beforeTotals = try readTotals(in: db, for: user)
+            let share = try undrawnShare(of: request, in: db, for: user)
 
             var wornGear = try WornGearHistory(in: db, for: user)
             let worn = try wornGear.worn(at: receivedAt)
@@ -264,7 +265,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
             // award as scored on the phone, before P: the unmodified figure
             // every Hevy roll reads.
             let draws = SessionRewardDraws.draw(
-                baseXPBySkill: [request.skill: request.xp],
+                baseXPBySkill: [request.skill: request.xp], share: share,
                 occurredAt: request.occurredAt, clueScrollRules: clueScrollRules, mixingEnabled: mixingEnabled,
                 dropRoll: dropRoll, gearRoll: gearRoll
             )
@@ -344,6 +345,19 @@ private func countedOnce(_ request: DerivedAwardRequest, in db: Database, for us
         awardID: request.awardID, source: request.source, skill: request.skill, xp: payable.xp,
         occurredAt: request.occurredAt, formulaVersion: request.formulaVersion,
         startedAt: startedAt, creditedMinutes: payable.minutes, localDay: localDay)
+}
+
+/// How much of its London day's finds a sitting still draws for; all of them
+/// for any other award. A sitting deleted from the Log still counts, because it
+/// was drawn for: deleting one never buys another draw.
+private func undrawnShare(of request: DerivedAwardRequest, in db: Database, for user: UserID) throws -> Double {
+    guard request.source == mindfulSource else { return 1 }
+    let day = ActivityDay.bounds(containing: request.occurredAt)
+    let drawnXP = try Double.fetchOne(db, sql: """
+        SELECT TOTAL(xp) FROM derived_award
+        WHERE user_id = ? AND source = ? AND occurred_at >= ? AND occurred_at < ?
+        """, arguments: [user.rawValue, mindfulSource, day.start.timeIntervalSince1970, day.end.timeIntervalSince1970]) ?? 0
+    return PrayerCredit.undrawnShare(ofSittingXP: request.xp, afterDrawing: drawnXP)
 }
 
 let mindfulSource = "healthkit.mindful-minutes"

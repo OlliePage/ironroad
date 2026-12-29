@@ -39,6 +39,18 @@ struct CareerYearsTests {
         #expect(with.lampXP > 0 && darkEnd.lampXP == 0)
     }
 
+    @Test("Three short sittings a day find about what one long one does")
+    func sittingsShareTheDay() throws {
+        let whole = CareerYears.Life(title: "One of thirty", sittingDays: [0, 1, 2, 3, 4, 5, 6], sittingMinutes: 30)
+        let once = try #require(CareerYears.career(whole, years: 2, seed: 5).years.last)
+        var split = whole
+        split.sittingMinutes = 10
+        split.sittingsADay = 3
+        let thrice = try #require(CareerYears.career(split, years: 2, seed: 5).years.last)
+        #expect(thrice.sessions == 3 * once.sessions && once.lamps > 100)
+        #expect(Double(thrice.lamps) < 1.4 * Double(once.lamps), "\(thrice.lamps) lamps against \(once.lamps)")
+    }
+
     @Test("Hard fading never leaves more than Easy does")
     func fading() throws {
         let rare = CareerYears.lives[5]

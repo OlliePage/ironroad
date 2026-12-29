@@ -69,7 +69,8 @@ XP from swims).
    earned Endurance XP, the goggles only in a swim. A common piece is 1 in 150, an
    uncommon 1 in 400, a rare 1 in 1,000 and an epic 1 in 4,000 for a full-size
    session (1,250 base XP, about nine minutes of prayer), and smaller sessions
-   scale down.
+   scale down. All of a London day's sittings share one set of finds: a later one
+   draws only for what the day has not drawn for yet (`PrayerCredit.undrawnShare`).
 5. **Loot, Move Points and the first-app-to-arrive rule read the bare XP**, so gear
    does not change them. Kinetics and pets follow the XP a session paid, as they
    do for lifts.

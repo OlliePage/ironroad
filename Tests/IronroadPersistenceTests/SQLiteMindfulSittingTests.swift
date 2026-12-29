@@ -40,11 +40,15 @@ struct SQLiteMindfulSittingTests {
                                    localDay: day)
     }
 
+    /// `roll` is every roll for the chest. A scroll is never found, because one
+    /// that asks for sittings would put its reward in a later chest.
     @discardableResult
     private static func send(_ request: DerivedAwardRequest, to database: IronroadDatabase,
-                             for user: UserID = .owner) async throws -> DerivedAwardRecordResult {
-        try await SQLiteDerivedAwardStore(database: database, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 },
-                                          pilotDropRoll: { 0.999 })
+                             for user: UserID = .owner, rolling roll: Double = 0.999) async throws -> DerivedAwardRecordResult {
+        var scrolls = ClueScrollRules.default
+        scrolls.maximumChance = 1e-12
+        return try await SQLiteDerivedAwardStore(database: database, clueScrollRules: scrolls, dropRoll: { roll },
+                                                 gearRoll: { _ in roll }, pilotDropRoll: { 0.999 })
             .record(request, source: source, receivedAt: request.occurredAt.addingTimeInterval(60), for: user)
     }
 
@@ -73,6 +77,20 @@ struct SQLiteMindfulSittingTests {
 
     private static func prayer(_ database: IronroadDatabase) async throws -> SkillTotals {
         try #require(try await SQLiteSkillXPStore(database: database).totals(for: .owner).first { $0.skill == .prayer })
+    }
+
+    /// What is in a sitting's chest.
+    private static func finds(_ number: Int, in database: IronroadDatabase, for user: UserID = .owner) async throws -> [String] {
+        let award = id(number)
+        return try await database.writer.read { db in
+            try String.fetchAll(db, sql: "SELECT item_id FROM session_drop WHERE user_id = ? AND workout_id = ? ORDER BY item_id",
+                                arguments: [user.rawValue, award])
+        }
+    }
+
+    private static func replay(_ database: IronroadDatabase) async throws {
+        _ = try await SQLiteProjectionStore(database: database)
+            .replay(fromDate: nil, reason: .devReplay, now: morning.addingTimeInterval(2 * 86_400), for: .owner)
     }
 
     private static func remove(_ number: Int, from database: IronroadDatabase) async throws {
@@ -185,6 +203,67 @@ struct SQLiteMindfulSittingTests {
         try await Self.remove(1, from: database)
         #expect(Self.repeated(try await Self.send(Self.sitting(2), to: database)) == 0)
         #expect(try await Self.prayer(database).earned == 0)
+    }
+
+    @Test("Three sittings of ten minutes find what one of thirty does, and the next London day finds again")
+    func aDaySharesItsFinds() async throws {
+        let split = try IronroadDatabase.inMemory(), whole = try IronroadDatabase.inMemory()
+        try await Self.send(Self.sitting(1, minutes: 30), to: whole, rolling: 0.001)
+        for number in 1...3 {
+            let before = Double(number - 1)
+            try await Self.send(Self.sitting(number, endedAt: Self.morning.addingTimeInterval(before * 3_600), after: before * 10),
+                                to: split, rolling: 0.001)
+        }
+        // Half past midnight in London, and still the evening before in UTC.
+        try await Self.send(Self.sitting(4, endedAt: Self.morning.addingTimeInterval(46_200), day: "2026-08-30"), to: split, rolling: 0.001)
+
+        let chest = try await Self.finds(1, in: whole)
+        #expect(chest.contains("lamp_radiant"))
+        for replayed in [false, true] {
+            if replayed { try await Self.replay(split) }
+            var found: [[String]] = []
+            for number in 1...4 { found.append(try await Self.finds(number, in: split)) }
+            #expect(found == [chest, [], [], chest], "replayed: \(replayed)")
+        }
+    }
+
+    @Test("A short sitting draws for what the day has left, and a replay adds nothing to it")
+    func aShortSittingDrawsForTheRest() async throws {
+        let database = try IronroadDatabase.inMemory()
+        // 0.10 finds a lesser lamp in five minutes, and not in the five after them.
+        for number in 1...2 {
+            let before = Double(number - 1)
+            try await Self.send(Self.sitting(number, endedAt: Self.morning.addingTimeInterval(before * 3_600), minutes: 5, after: before * 5),
+                                to: database, rolling: 0.10)
+        }
+        for replayed in [false, true] {
+            if replayed { try await Self.replay(database) }
+            let first = try await Self.finds(1, in: database), second = try await Self.finds(2, in: database)
+            #expect(first.contains("lamp_lesser") && !second.contains("lamp_lesser"), "replayed: \(replayed)")
+            #expect(!second.isEmpty, "a fragment is likelier than that, so it is still found")
+        }
+    }
+
+    @Test("Deleting a sitting buys no new draw, and one player's sittings use up none of another's")
+    func aDeletedSittingWasDrawnFor() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let first = try Self.sitting(1)
+        try await Self.send(first, to: database, rolling: 0.001)
+        let chest = try await Self.finds(1, in: database)
+        #expect(!chest.isEmpty)
+        #expect(Self.repeated(try await Self.send(first, to: database, rolling: 0.001)) == 1_360)
+        #expect(try await Self.finds(1, in: database) == chest)
+
+        try await Self.remove(1, from: database)
+        try await Self.send(first, to: database, rolling: 0.001)
+        let next = try Self.sitting(2, endedAt: Self.morning.addingTimeInterval(7_200))
+        #expect(Self.paid(try await Self.send(next, to: database, rolling: 0.001)) == 1_360)
+        #expect(try await Self.finds(1, in: database).isEmpty)
+        #expect(try await Self.finds(2, in: database).isEmpty)
+
+        let other = try UserID("other")
+        try await Self.send(Self.sitting(3, endedAt: Self.morning.addingTimeInterval(10_800)), to: database, for: other, rolling: 0.001)
+        #expect(try await Self.finds(3, in: database, for: other) == chest)
     }
 
     @Test("A sitting deleted from the Log gives its part of the day back")
