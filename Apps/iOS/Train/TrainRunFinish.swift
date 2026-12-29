@@ -285,7 +285,7 @@ struct TrainRunFinish: View {
                     .containerIdentifier("train.run.fact")
                 }
             }
-            if let stopped = page.stopped {
+            if let stopped = page.stopped, race?.tellsStop != true {
                 IronroadStyle.wordsText(RunCopy.stopped(stopped), size: sizes.caption)
                     .font(IronroadStyle.gameFont(size: sizes.caption))
                     .foregroundStyle(TrainPalette.rest)

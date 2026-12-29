@@ -3994,7 +3994,7 @@
     {
      "id": "last-time-in-metres",
      "kind": "words",
-     "text": "The fourth figure is the difference from last time in metres, green and signed, for example \"+58 m\" over \"Last time\". With no earlier run it is absent. One that ended before its target says so under them in amber: 'Stopped at 3.20 of 5 km'. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
+     "text": "The fourth figure is the difference from last time in metres, green and signed, for example \"+58 m\" over \"Last time\". With no earlier run it is absent. One that ended before its target says so under them in amber: 'Stopped at 3.20 of 5 km'. Where a ghost won because of it, the ghost's line says both and this one is not there: 'Your ghost won. You stopped at 3.2 of 5 km.' Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "chest-after",
@@ -7229,7 +7229,7 @@
     {
      "id": "four-figures",
      "kind": "layout",
-     "text": "Exactly four figures stand in equal columns: 6.00 km in gold, '33:28' Time, '5:35' Pace /km and '+58 m' Last time, with the last in green #4CE887. With no earlier run to compare, Last time is absent and three remain. One that ended before its target says so under them in amber: 'Stopped at 3.20 of 5 km'. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
+     "text": "Exactly four figures stand in equal columns: 6.00 km in gold, '33:28' Time, '5:35' Pace /km and '+58 m' Last time, with the last in green #4CE887. With no earlier run to compare, Last time is absent and three remain. One that ended before its target says so under them in amber: 'Stopped at 3.20 of 5 km'. Where a ghost won because of it, the ghost's line says both and this one is not there: 'Your ghost won. You stopped at 3.2 of 5 km.' Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "last-time",
