@@ -114,6 +114,18 @@ only when somebody other than its maker has seen it there and agreed, and it has
 `python -m ironroad_props install --models <that folder> --approved AD-062 cairn milestone`. Then run
 `scripts/regenerate-project.sh`.
 
+## Make the pets
+
+`ironroad_pets` makes the animals that follow the traveller, each from a page of its own (`fox.py`): a skeleton, the
+flesh along its bones, and its coat. The mesh, the weights, the picture and the `.glb` all come from that, in a few
+seconds. `docs/character/pet-rig.md` says what the app needs of one, and how it gets into the app.
+
+```
+cd tools/world
+python -m ironroad_pets build                      # into assets/pets
+python -m ironroad_pets sheet --out sheet.png fox  # in the approved picture, and in each of its postures
+```
+
 ## The Swift port and the parity sweeps
 
 `Sources/IronroadCore/World/` is the app's port of `generate` (with the road

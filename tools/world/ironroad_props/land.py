@@ -52,7 +52,7 @@ def stones(at: np.ndarray, chance) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     # Not quite round: broken to a few flat sides.
     way = np.arctan2(off[:, 1], off[:, 0])
     far = np.linalg.norm(off, axis=1) / size * (1 + 0.10 * np.cos(way * 3 + name(cell + 5) * 6) + 0.06 * np.cos(way * 5))
-    return lies * (1 - _step(0.82, 1.0, far)), lies * (1 - _step(0.9, 1.75, far)), _mix(F(0.5), F(1.75), name(cell + 97)) * (1.16 - 0.42 * far * far)
+    return lies * (1 - _step(0.82, 1.0, far)), lies * (1 - _step(0.9, 1.75, far)), _mix(F(0.42), F(1.30), name(cell + 97)) * (1.16 - 0.42 * far * far)
 
 
 def land(at: np.ndarray, ground: np.ndarray, earth: np.ndarray, road: np.ndarray, across: np.ndarray) -> np.ndarray:
@@ -65,15 +65,15 @@ def land(at: np.ndarray, ground: np.ndarray, earth: np.ndarray, road: np.ndarray
 
     # Two ruts where carts have gone, coming and going, and the earth they threw up.
     side = np.abs(across + (broad - 0.5) * 0.22 + (middle - 0.5) * 0.10)
-    worn = _step(0.18, 0.58, broad) * _mix(0.50, 1.0, fine)
+    worn = _step(0.08, 0.42, broad) * _mix(0.60, 1.0, fine)
     rut = np.exp(-((side - 0.34) / 0.08) ** 2) * worn
     lip = np.exp(-((side - 0.50) / 0.07) ** 2) * worn
-    soil = earth * (_mix(0.66, 1.28, 0.40 * middle + 0.35 * fine + 0.25 * grit) * (1 - 0.32 * rut + 0.14 * lip)
+    soil = earth * (_mix(0.66, 1.28, 0.40 * middle + 0.35 * fine + 0.25 * grit) * (1 - 0.44 * rut + 0.20 * lip)
                     * _mix(0.70, 1.0, _step(0.45, 0.95, road)))[:, None]
     grey = earth.mean(axis=1, keepdims=True)
     for scale, chance in ((5.5, 0.26), (13.0, 0.42)):
         cover, bed, light = stones(at * scale + 3, chance * _mix(1.25, 0.55, _step(0.5, 1.0, road)) * (1 - 0.6 * rut))
-        soil = soil * (1 - 0.42 * bed)[:, None]
+        soil = soil * (1 - 0.55 * bed)[:, None]
         soil = _mix(soil, _mix(earth, grey, 0.62) * light[:, None], cover[:, None])
 
     # What grows: dark between the tufts and lit on them, never one flat green.
