@@ -156,15 +156,14 @@ final class WatchRun {
     /// As it was last time, or as it is `planned` for today.
     func open(_ activity: ActivityType, planned: PlannedExercisePayload? = nil) {
         var aim = RunAim.kept(in: services.defaults)
-        aim.kind = planned?.kind ?? .init(activity: activity, isIndoor: services.defaults.bool(forKey: place("indoors", activity)))
-        if let planned { aim.target = planned.target }
+        let races = runsToRace(activity), again = races.rematch
+        aim.kind = planned?.kind ?? again?.kind ?? .init(activity: activity, isIndoor: services.defaults.bool(forKey: place("indoors", activity)))
+        if let target = planned?.target ?? again?.target { aim.target = target }
         self.aim = aim
         (isChoosing, startProblem) = (false, nil)
-        let races = runsToRace(activity)
         (races.target, races.isIndoor) = (aim.target, aim.kind.isIndoor)
-        if races.rematch?.kind == aim.kind {
-            // Whoever is to be raced again is chosen already.
-        } else if let kept = services.defaults.string(forKey: place("with", activity)), let offer = offers(activity).first(where: { "\($0.row)" == kept }) {
+        // Whoever is to be raced again is chosen already.
+        if again == nil, let kept = services.defaults.string(forKey: place("with", activity)), let offer = offers(activity).first(where: { "\($0.row)" == kept }) {
             races.choose(offer.row)
         }
         lightFirst()
@@ -450,10 +449,6 @@ final class WatchRun {
         guard let next = again else { return }
         again = nil
         open(next.kind.activity)
-        aim?.kind = next.kind
-        aim?.target = next.target
-        aimed()
-        lightFirst()
     }
 
     private func forgetFinish() { (result, resultAt, hasWaited, question, hasPoured, isLeaving) = (nil, nil, false, nil, false, false) }

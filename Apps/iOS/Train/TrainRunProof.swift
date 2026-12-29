@@ -13,6 +13,8 @@ final class RunProof: RunSource {
     private(set) var result: PhoneClaimedResult?
     private(set) var win: MedalWin?
     private(set) var owesClimb = false
+    /// Of a run that goes by itself. A board has its own page open.
+    private(set) var owesRace = false
     private var body: RunBody?
     private var signal: DistanceReading.Signal?
     private var heart: Double?
@@ -38,6 +40,7 @@ final class RunProof: RunSource {
     }
 
     func climbStarted() { owesClimb = false }
+    func raceSeen() { owesRace = false }
 
     // MARK: - One that goes by itself
 
@@ -57,6 +60,7 @@ final class RunProof: RunSource {
             },
             type: { self.body?.typedMetres = $0 }, typeWatts: { self.body?.typedWatts = $0 },
             save: {
+                self.owesRace = true
                 self.stage = .finish(.waiting)
                 Task {
                     try? await Task.sleep(for: .seconds(0.4))
@@ -84,7 +88,7 @@ final class RunProof: RunSource {
 
     private func end() {
         going?.cancel()
-        (stage, body, result, win, owesClimb) = (nil, nil, nil, nil, false)
+        (stage, body, result, win, owesClimb, owesRace) = (nil, nil, nil, nil, false, false)
     }
 
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {

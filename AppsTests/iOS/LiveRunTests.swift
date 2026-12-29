@@ -737,11 +737,13 @@ struct LiveRunTests {
         device.server.answer = .lost
         let run = await finished(device)
         await run.save()
-        #expect(run.win == nil && !run.owesClimb)
+        #expect(run.win == nil && !run.owesClimb && run.owesRace)
+        // Who won needs no server, and is shown once.
+        run.raceSeen()
         // The server had it, and says so when it is asked again.
         device.server.answer = .another
         await run.sendUnsent()
-        #expect(run.win == win && run.owesClimb)
+        #expect(run.win == win && run.owesClimb && !run.owesRace)
         run.climbStarted()
         await run.sendUnsent()
         #expect(run.win == win && !run.owesClimb)

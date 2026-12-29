@@ -53,9 +53,27 @@ final class TrainRunTests: XCTestCase {
         see("train.run.setup")
     }
 
-    /// From the finish to TRAIN: the pour, the forge from its first blow, the chest.
-    private func collect() {
+    /// Whoever won the race comes first, where there was one to win.
+    private func goOnFromTheRace() {
+        guard element("train.run.party").waitForExistence(timeout: 5) else { return }
+        sleep(5)
+        tap("train.run.party.go-on")
+    }
+
+    /// From the finish to TRAIN: the winner of the race, the pour, the forge from its first blow, the chest.
+    /// With `racesAgain` it leaves for the same race.
+    private func collect(racesAgain: Bool = false) {
         tap("train.finish.save")
+        if racesAgain {
+            // Finish was pressed on the way, so the ghost ran on and won.
+            see("train.run.party")
+            sleep(7)
+            photograph("05c The ghost wins")
+            XCTAssertEqual(element("train.run.party.title").label, "YOUR GHOST WINS")
+            tap("train.run.party.again")
+        } else {
+            goOnFromTheRace()
+        }
         XCTAssertTrue(app.buttons["train.run.forge"].waitForExistence(timeout: 40), "The XP did not end on the forge")
         XCTAssertEqual(element("train.finish.caption").label, "XP")
         photograph("06 Poured")
@@ -72,6 +90,12 @@ final class TrainRunTests: XCTestCase {
         tap("train.finish.chest")
         // Its server is not there, so the chest stays shut and the page lets go.
         tap("train.finish.done")
+        if racesAgain {
+            see("train.run.setup")
+            XCTAssertTrue(element("train.target.figure").label.hasPrefix("5 "), "The next race is not as far")
+            photograph("09 The same race")
+            tap("train.run.close")
+        }
         see("train.page")
         XCTAssertFalse(element("train.run.done").exists)
     }
@@ -114,7 +138,7 @@ final class TrainRunTests: XCTestCase {
         see("train.panel.discard")
         photograph("05b Discard")
         app.buttons["Keep it"].tap()
-        collect()
+        collect(racesAgain: true)
     }
 
     /// Two medals from START, a third while it is held, and one won at the end.
@@ -160,6 +184,7 @@ final class TrainRunTests: XCTestCase {
         see("train.run.medal-gap.silver")
         tap("train.run.finish")
         tap("train.finish.save")
+        goOnFromTheRace()
         see("train.medal.climb")
         sleep(3)
         photograph("25 On the steps")

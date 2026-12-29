@@ -153,11 +153,12 @@ final class RunDesk {
     }
 
     /// The same exercise beside the list. Each opens at what was set for it last,
-    /// or at what is planned for today.
+    /// or at what is planned for today. A race to be run again is as far as it was.
     func choose(_ kind: WorkoutRecordingKind, target: WorkoutTarget? = nil) {
         openLast()
         aim.kind = kind
-        if let target { aim.target = target }
+        let again = runs(for: kind)?.rematch.flatMap { $0.kind == kind ? $0.target : nil }
+        if let target = target ?? again { aim.target = target }
     }
 
     /// The exercise that was done last, until another is chosen.
