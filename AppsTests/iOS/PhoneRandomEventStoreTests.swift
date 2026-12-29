@@ -708,7 +708,9 @@ extension PhoneRandomEventStoreTests {
         let store = PhoneRandomEventStore(settings: settings,
             cardioAwards: CardioAwardStore(settings: settings, healthKit: NoEventHealth()),
             persistence: .init(rootOverride: root),
-            fetchEvents: { _, _ in .init(enabled: true, active: event, completed: [], serverNow: instant, liftingEnabled: true) })
+            // As the server says it once it knows the visitors who are won in minutes: without that, they are kept from the player.
+            fetchEvents: { _, _ in .init(enabled: true, active: event, completed: [], serverNow: instant, liftingEnabled: true,
+                                         healthVisitors: Dictionary(uniqueKeysWithValues: RandomEventVisitors.healthMinutes.map { ($0, true) })) })
         await store.refresh()
         #expect(store.currentEvent?.visitorID == visitorID)
         #expect(await store.setPresentationStage("board"))

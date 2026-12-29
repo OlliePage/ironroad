@@ -35,7 +35,7 @@ struct IronroadApp: App {
     init() {
         #if DEBUG
             let isUISmokeTest = DeveloperLaunchMode.isIsolated
-            ServerDoor.isShut = isUISmokeTest
+            if isUISmokeTest { URLProtocol.registerClass(ShutServerDoor.self) }
             let demoBundledWorlds: [ServerWorld] = ProcessInfo.processInfo.arguments
                 .contains("--ironroad-demo-bundled-worlds") ? ServerWorld.all
                 : (ProcessInfo.processInfo.arguments.contains("--ironroad-demo-bundled-worlds=dev") ? [.dev] : [])
