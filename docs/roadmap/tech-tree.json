@@ -12758,6 +12758,22 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "qa-train-gym-page",
+      "area": "quality",
+      "title": "The page for the gym, ten things to try",
+      "status": "branch",
+      "size": "S",
+      "summary": "One page for Ollie's iPhone at the gym: ten things to try in the order of a visit, the gym machines, the Watch and the map first, each marked worked or did not.",
+      "depends": [
+        "sh-train-map"
+      ],
+      "evidence": [
+        "docs/operations/train-gym-visit.html"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/qa-gym-page-57"
+    },
+    {
       "id": "qa-train-routines",
       "area": "quality",
       "title": "A whole workout played on the practice server",
