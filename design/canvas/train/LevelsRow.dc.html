@@ -97,9 +97,9 @@ const at=x=>{let l=1;while(l<99&&LV[l]<=x)l++;return l};
 const B='/_blob/',I={"endurance": "c05fffbbf3285090b4cb38a0f9228fea", "conditioning": "ce2b8f9efbda9b6b125090f09899910d", "calves": "772ce3955c23ffc32b8810e758eb2c94", "quads": "d12d1c72fef878e187c65a37f188df86", "hamstrings": "3b83ebec671728b87d4f60a92b4a6def", "back": "a1ff44f75291786135125eebf69bc8ca", "core": "f4b8ea41245803b78b09d36ea5cb0f2c"};
 const S={
 row:{at:[[0,0,0],[139,360,1150],[227,524,1544],[343,865,2667]],end:343,plan:600,g:x=>x*3.333,skills:[['Conditioning','conditioning',2060,1971],['Back','back',242499,254],['Hamstrings','hamstrings',70055,216],['Core','core',18840,226]],carry:774,
-head:'You stopped at 5:44',headC:'#F2E6C9',sub:'322 m behind your ghost',score:'Ghost 1, you 0',stop:'You stopped at 5:44 of 10:00',gX:'176px',mX:'-14px',sum:[['865','m','#FFE93F'],['5:43','Time','#F2E6C9'],['3:19','Pace /500 m','#F2E6C9'],['−322 m','Last time','#E8A33D']]},
+head:'You stopped at 5:44',headC:'#F2E6C9',sub:'Your ghost rowed on, 322 m ahead',score:'Ghost 1, you 0',stop:'You stopped at 5:44 of 10:00',gX:'176px',mX:'-14px',sum:[['865','m','#FFE93F'],['5:43','Time','#F2E6C9'],['3:19','Pace /500 m','#F2E6C9'],['−322 m','Last time','#E8A33D']]},
 win:{at:[[0,0,0],[1360,5000,24208]],end:1360,plan:1360,g:x=>x*3.64,skills:[['Endurance','endurance',321000,12167],['Back','back',199500,4013],['Hamstrings','hamstrings',91000,4014],['Core','core',58500,4014]],carry:1500,
-head:'You just beat it',headC:'#FFE93F',sub:'By 0:12, 44 m in front of last time',score:'Ghost 3, you 2',stop:'',gX:'56px',mX:'98px',sum:[]},
+head:'You pipped it at the post',headC:'#FFE93F',sub:'By 0:12, 44 m in front of last time',score:'Ghost 3, you 2',stop:'',gX:'56px',mX:'98px',sum:[]},
 run:{at:[[0,0,0],[1408,4180,25377],[2008,6000,36426]],end:2008,plan:6000,g:x=>x*2.955,skills:[['Endurance','endurance',321000,15701],['Conditioning','conditioning',171000,5181],['Calves','calves',81500,5181],['Quads','quads',152500,5181],['Hamstrings','hamstrings',91000,5181]],carry:0,sum:[]}};
 class Component extends DCLogic{
 state={ph:null,t:null,p:null,held:false};
