@@ -1,0 +1,30 @@
+{
+ "in-frame": {
+  "verdict": "match",
+  "note": "It is Home's own page in the frame, with Back and \"PLAN YOUR WEEK\" at 26 in gold. It is pushed and slides up over nothing."
+ },
+ "days": {
+  "verdict": "match",
+  "note": "Seven side by side with name, picture or + and date. The chosen day has the gold border."
+ },
+ "day": {
+  "verdict": "match",
+  "note": "The day in gold with its XP in a dashed box."
+ },
+ "card": {
+  "verdict": "differs",
+  "note": "All of it is there, and one thing more: between the facts and the two links stands a bar for the best skill, \"Back … to 60\" (XPForecastTopSkillBar)."
+ },
+ "another": {
+  "verdict": "match",
+  "note": "Dashed, as wide as the card, straight under it."
+ },
+ "week-foot": {
+  "verdict": "match",
+  "note": "It comes last, with the sword, the power, the XP and the coin. It has a › too, because it opens the week's sum."
+ },
+ "back-here": {
+  "verdict": "match",
+  "note": "\"Add to Monday\" comes back to it with Monday open, and \"+ Add another\" opens the list for the same day."
+ }
+}

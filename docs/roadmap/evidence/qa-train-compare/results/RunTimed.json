@@ -1,0 +1,26 @@
+{
+ "clock": {
+  "verdict": "differs",
+  "note": "\"of 15 min\" stands beside the clock in two lines. The picture has it so too: only the line says under."
+ },
+ "three-figures": {
+  "verdict": "match",
+  "note": "The distance, the pace and the last kilometre, under the clock."
+ },
+ "strip": {
+  "verdict": "match",
+  "note": "The flag stands as far off as the pace so far goes in the time set, so the square is as far along as the time is: seven tenths at 10:30. The levels stand at their own metres."
+ },
+ "chart": {
+  "verdict": "match",
+  "note": "The line reaches as far across as the time that is done."
+ },
+ "time-up": {
+  "verdict": "match",
+  "note": "Once, by sound and buzz, and by a notice with the phone locked. The run goes on until FINISH."
+ },
+ "paused": {
+  "verdict": "match",
+  "note": "The clock, the line and the fifteen minutes all wait."
+ }
+}

@@ -1,0 +1,34 @@
+{
+ "heading": {
+  "verdict": "match",
+  "note": "The small words over the routine's name."
+ },
+ "facts": {
+  "verdict": "match",
+  "note": "Sets, minutes and XP are worked out from Hevy's version, and the XP has no ≈."
+ },
+ "differs": {
+  "verdict": "match",
+  "note": "A gold edge with \"yours has 3\" or \"not in yours\", and the plain edge for what is the same."
+ },
+ "only-yours": {
+  "verdict": "match",
+  "note": "Last, at half strength, \"Only in yours\"."
+ },
+ "two-buttons": {
+  "verdict": "match",
+  "note": "Two alike, 60 high, \"Keep mine\" and \"Use Hevy's\". No third."
+ },
+ "no-changes": {
+  "verdict": "match",
+  "note": "No handles, nothing opens and nothing can be added."
+ },
+ "keep": {
+  "verdict": "match",
+  "note": "The band goes, and it is offered again only when Hevy's changes again. SQLiteRoutineLibraryTests has it."
+ },
+ "use": {
+  "verdict": "match",
+  "note": "Hevy's takes its place with Undo for six seconds, and it follows Hevy from then on. SQLiteRoutineLibraryTests has both ways."
+ }
+}

@@ -1,0 +1,26 @@
+{
+ "heading": {
+  "verdict": "match",
+  "note": "The small words over \"Pool swim\", with Time chosen."
+ },
+ "number": {
+  "verdict": "match",
+  "note": "\"20 min\" and \"About 850 m at your usual pace\". Always metres."
+ },
+ "last-time": {
+  "verdict": "match",
+  "note": "In muted letters under the picture."
+ },
+ "how": {
+  "verdict": "match",
+  "note": "The very words, and nobody to race."
+ },
+ "start": {
+  "verdict": "match",
+  "note": "START, 60 high, at the foot."
+ },
+ "asks": {
+  "verdict": "match",
+  "note": "It keeps the time and asks. With no distance typed none is made up."
+ }
+}

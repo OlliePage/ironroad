@@ -1,0 +1,34 @@
+{
+ "columns": {
+  "verdict": "match",
+  "note": "The list, All exercises and START at the right, and the page of the chosen one as the card at the left."
+ },
+ "no-new": {
+  "verdict": "match",
+  "note": "It is gone while Exercises is lit."
+ },
+ "chosen": {
+  "verdict": "match",
+  "note": "A gold border and a brown ground on the one, and the nine others plain."
+ },
+ "card": {
+  "verdict": "match",
+  "note": "The name at 40, the switch, the number and \"About 2.6 km at your usual pace\" under it."
+ },
+ "who": {
+  "verdict": "match",
+  "note": "An iPad has no \"Run with\" for a run outdoors. The runner stands in a bordered box with the last time under it."
+ },
+ "start": {
+  "verdict": "match",
+  "note": "At the foot of the list, and none in the card."
+ },
+ "follows": {
+  "verdict": "match",
+  "note": "Only the card changes, and START begins the marked one."
+ },
+ "ipad-words": {
+  "verdict": "match",
+  "note": "The words say \"Your iPad\", which times it and asks."
+ }
+}

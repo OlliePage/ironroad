@@ -1,0 +1,38 @@
+{
+ "heading": {
+  "verdict": "match",
+  "note": "\"TRAIN NOW\" alone."
+ },
+ "switch": {
+  "verdict": "match",
+  "note": "The same switch in the same place."
+ },
+ "five": {
+  "verdict": "match",
+  "note": "Five rows of 66 with 8 between, a picture, the name and two buttons of one size."
+ },
+ "kinds": {
+  "verdict": "match",
+  "note": "The words are these ten."
+ },
+ "all": {
+  "verdict": "match",
+  "note": "Last, with the list mark and the ›."
+ },
+ "nothing-else": {
+  "verdict": "match",
+  "note": "None of them is on it. TRAIN is lit."
+ },
+ "opens": {
+  "verdict": "match",
+  "note": "It opens that exercise's page as it was last set, and starts nothing."
+ },
+ "any-lift": {
+  "verdict": "match",
+  "note": "The one picked is the whole workout. A run picked there opens its own page."
+ },
+ "not-kept": {
+  "verdict": "match",
+  "note": "It is saved like any other workout and no routine is made of it."
+ }
+}
