@@ -112,8 +112,11 @@ struct SQLiteActivityTrackStoreTests {
     func answers() async throws {
         let world = try World()
         try await world.run(1, hoursAgo: 1)
-        let before = try await world.everything(except: ["activity_track"])
+        // The run is told that it was recorded here, by a refused track too.
+        let touched: Set<String> = ["activity_track", "activity_record"]
+        let before = try await world.everything(except: touched)
         #expect(try await world.save(1, hoursAgo: 1, metres: 4_700) == .distanceDisagrees)
+        #expect(try await world.database.writer.read { try Bool.fetchOne($0, sql: "SELECT recorded_here FROM activity_record") } == true)
         #expect(try await world.save(2, hoursAgo: 9) == .noSuchRun)
         #expect(try await world.save(1, hoursAgo: 1, activity: .walking) == .noSuchRun)
         #expect(try await world.store.track(recordID: "health-\(Self.uuid(1))", for: .owner) == nil)
@@ -123,7 +126,7 @@ struct SQLiteActivityTrackStoreTests {
         #expect(try await world.save(1, hoursAgo: 1) == .duplicate)
         #expect(try await world.save(1, hoursAgo: 1, metres: 5_001) == .conflict)
         #expect(try await world.everything() == kept)
-        #expect(try await world.everything(except: ["activity_track"]) == before)
+        #expect(try await world.everything(except: touched) == before)
         let track = try #require(try await world.store.track(recordID: "health-\(Self.uuid(1))", for: .owner))
         #expect(track.metres.count == 180 && track.metres.last == 5_000 && track.activeSeconds == 1_800 && track.stepSeconds == 10)
     }
@@ -409,6 +412,10 @@ struct SQLiteActivityTrackStoreTests {
         #expect(try await world.history().items.count == 2)
         try await world.database.writer.write { db in try db.execute(sql: "UPDATE workout_log SET deleted_at = 1") }
         #expect(try await world.history().items.isEmpty)
+        // Its track may still be on its way. It is taken, so that no device sends it for ever, and shown nowhere.
+        #expect(try await world.save(1, hoursAgo: 1) == .recorded)
+        #expect(try await world.history().items.isEmpty)
+        #expect(try await world.store.track(recordID: "health-" + Self.uuid(1), for: .owner) == nil)
     }
 
     @Test("Medals are given for each set by itself, to the workout it is in, and a ride indoors is another kind")

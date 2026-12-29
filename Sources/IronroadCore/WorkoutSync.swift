@@ -31,7 +31,7 @@ public struct WorkoutSyncPayload: Codable, Sendable, Equatable {
     public let processingCount: Int
     public let failedCount: Int
     public let scanPending: Bool
-    public let failureCode: FailureCode?
+    public private(set) var failureCode: FailureCode?
     /// Raw so future policies never prevent older clients decoding sync status.
     public private(set) var workoutXPFinalizationPolicy: String?
     public private(set) var workoutXPPolicy: WorkoutXPPolicyPayload?
@@ -49,6 +49,13 @@ public struct WorkoutSyncPayload: Codable, Sendable, Equatable {
         var payload = self
         payload.workoutXPFinalizationPolicy = policy.rawValue
         payload.workoutXPPolicy = .published(policy: policy)
+        return payload
+    }
+
+    /// The same, except that Hevy cannot be read for this reason.
+    public func failing(with failureCode: FailureCode) -> Self {
+        var payload = self
+        payload.failureCode = failureCode
         return payload
     }
 

@@ -144,7 +144,10 @@ func readEnergyHistoryLedger(skill: Skill, limit: Int, includeDecay: Bool, after
     let page = Array(groups.prefix(limit)), hasMore = groups.count > limit
     let next: String?
     if hasMore, let last = page.last {
-        next = try JSONEncoder().encode(EnergyLedgerCursor(version: 1, user: user.rawValue, skill: skill.rawValue,
+        // Sorted, so that one place in the ledger has one cursor.
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        next = try encoder.encode(EnergyLedgerCursor(version: 1, user: user.rawValue, skill: skill.rawValue,
             decay: includeDecay, time: last.time, rank: last.rank, key: last.key)).base64EncodedString()
             .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
     } else { next = nil }

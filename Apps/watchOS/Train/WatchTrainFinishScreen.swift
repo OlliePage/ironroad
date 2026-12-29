@@ -29,6 +29,8 @@ struct WatchTrainFinishScreen: View {
                 case .waiting:
                     ProgressView().tint(WatchTrainColour.gold).placed(scale, 84, 128, 40, 40)
                 case .saved(let words, let note): saved(words, note, scale)
+                // A Watch has nowhere to type it.
+                case .needsWeight: saved(WorkoutLogCopy.saved, WorkoutLogCopy.giveWeightOnPhone, scale)
                 }
             }
             .containerIdentifier("watch.train.finish.page")

@@ -29,9 +29,10 @@ enum AccountDataFixture {
 
     /// The account tables `played` leaves empty (as of v79), so these tests
     /// only ever see made-up rows in them. The first two are written by one-off
-    /// operator repairs of old mistakes, and the shop has refused every sale
-    /// since coins were retired.
-    static let notPlayed: Set<String> = ["activity_correction_operation", "recovery_energy_debit_revision", "shop_transaction"]
+    /// operator repairs of old mistakes, `shop_transaction` holds trades in
+    /// coins, and the shop is shut until the world opens.
+    static let notPlayed: Set<String> = ["activity_correction_operation", "recovery_energy_debit_revision", "shop_transaction",
+                                         "kinetics_ledger"]
 
     // MARK: Files
 

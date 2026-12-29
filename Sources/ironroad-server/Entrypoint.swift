@@ -35,6 +35,12 @@ struct Entrypoint {
         connectionPool: .init(idleTimeout: .seconds(healthHeartbeatTimeLimitSeconds))
     ))
 
+    /// For the keys players give. A redirect is a failure and not followed: the
+    /// key goes with the request, and must reach Hevy and nowhere else.
+    private static func playersHevyClient() -> HTTPClient {
+        HTTPClient(configuration: .init(redirectConfiguration: .disallow))
+    }
+
     /// One GET with no key, no body and nothing about a player in it. The
     /// client is given no logger, because the address is a secret.
     private static func healthHeartbeat(to address: URL) -> HealthHeartbeatService.Send {
@@ -43,6 +49,27 @@ struct Entrypoint {
                 HTTPClientRequest(url: address.absoluteString),
                 timeout: .seconds(healthHeartbeatTimeLimitSeconds)
             )
+            return Int(response.status.code)
+        }
+    }
+
+    /// Its own, like the heartbeat's, so that a dev server which never answers
+    /// takes no connection from anything else. A redirect is not followed: the
+    /// key and the workout go to the address that was given and nowhere on.
+    private static let devServerClient = HTTPClient(configuration: .init(
+        redirectConfiguration: .disallow,
+        connectionPool: .init(idleTimeout: .seconds(DevServerClient.timeLimitSeconds))
+    ))
+
+    /// The client is given no logger, because the key is in a header.
+    private static func devServer(at configuration: DevServerConfiguration) -> DevServer {
+        DevServer(configuration: configuration) { request in
+            var call = HTTPClientRequest(url: request.url.absoluteString)
+            call.method = .init(rawValue: request.method.rawValue)
+            call.headers.add(name: "Authorization", value: request.authorization)
+            call.headers.add(name: "Content-Type", value: request.contentType)
+            call.body = .bytes(request.body)
+            let response = try await devServerClient.execute(call, timeout: .seconds(DevServerClient.timeLimitSeconds))
             return Int(response.status.code)
         }
     }
@@ -412,7 +439,7 @@ struct Entrypoint {
         // nothing asks for it by itself, and what a player asks of it is
         // answered as a refused key is.
         let hevy = configuration.hevyAPIKey.map { HevyClient(apiKey: $0, httpClient: .shared) }
-        if hevy == nil { logger.info("IRONROAD_HEVY is off: nothing is read from Hevy") }
+        if hevy == nil { logger.info("IRONROAD_HEVY is off: the owner has no Hevy to read") }
         let refreshExerciseTemplates: (@Sendable () async throws -> [HevyExerciseTemplate])?
         let fetchWorkoutEvents: (@Sendable (Date, Int, Int) async throws -> HevyPage<HevyWorkoutEvent>)?
         let fetchWorkouts: WorkoutImportService.FetchPage?
@@ -443,6 +470,7 @@ struct Entrypoint {
             liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             shopRules: configuration.shopRules,
+            shopOpen: configuration.shopOpen,
             nodeRules: configuration.journeyNodeRules,
             monitoringThresholds: monitoringThresholds,
             workoutReconciliationIntervalSeconds: TimeInterval(
@@ -500,6 +528,21 @@ struct Entrypoint {
         // reason the recovery `exit(74)` does: constructing the APNs pool can
         // fail, and exiting on that failure is entrypoint policy, not library
         // policy.
+        // Players' own Hevy keys, which each of them gives. Without the secret
+        // that seals them there is no client to call Hevy with one, so a copy of
+        // the database in the wrong place asks for nothing.
+        let playersHevyClient = configuration.hevyKeyVault.map { _ in Self.playersHevyClient() }
+        let hevyConnections: HevyConnections?
+        if let vault = configuration.hevyKeyVault, let client = playersHevyClient {
+            hevyConnections = HevyConnections(
+                store: storeSet.hevyConnections, vault: vault, ownersKey: configuration.hevyAPIKey,
+                makeCalls: { key in
+                    HevyCalls(client: HevyClient(apiKey: key.text, httpClient: client, configuration: .init(waitsWhenBusy: false)))
+                },
+                makeTemplates: { storeSet.exerciseTemplates(for: $0, refresh: $1) }, logger: logger)
+        } else {
+            hevyConnections = nil
+        }
         let xpForecast = XPForecastService(
             store: SQLiteXPForecastStore(database: database, bodyMassResolver: storeSet.bodyMassProvider.resolver,
                                          mixingEnabled: configuration.mixingEnabled),
@@ -512,8 +555,9 @@ struct Entrypoint {
             configuredBodyMassKilograms: configuration.bodyMassKilograms,
             scoringVersion: configuration.scoringVersion, outfits: configuration.outfits,
             bonusWeekends: storeSet.bonusWeekends,
-            playerTemplates: storeSet.stores.playerTemplates,
-            ownRoutines: storeSet.ownRoutines, workouts: storeSet.loggedWorkouts)
+            playerTemplates: storeSet.stores.playerTemplates.reading { try await hevyConnections?.templates(for: $0) },
+            ownRoutines: storeSet.ownRoutines, workouts: storeSet.loggedWorkouts,
+            playersRoutines: { try await hevyConnections?.routines(for: $0) })
         let apnsProviderPool: APNsProviderPool?
         let pushDeliveryService: PushDeliveryService?
         if configuration.pushEnabled {
@@ -574,6 +618,7 @@ struct Entrypoint {
                 pushDelivery: pushDeliveryService,
                 fetchWorkoutEvents: fetchWorkoutEvents,
                 fetchWorkouts: fetchWorkouts,
+                hevyConnections: hevyConnections,
                 diariesEnabled: configuration.diariesEnabled,
                 diaryPushEnabled: configuration.diaryPushEnabled,
                 xpForecast: xpForecast,
@@ -589,6 +634,7 @@ struct Entrypoint {
                 },
                 sendHealthHeartbeat: ServerConfiguration.healthHeartbeatURL(logger: logger)
                     .map(healthHeartbeat(to:)),
+                devServer: DevServerConfiguration.atBoot(logger: logger).map(devServer(at:)),
                 logger: logger
             )
         } catch {
@@ -622,6 +668,7 @@ struct Entrypoint {
             await composition.runner.drain()
             if let apnsProviderPool { await apnsProviderPool.shutdown() }
             try? await appleKeys.shutdown()
+            try? await playersHevyClient?.shutdown()
             throw error
         }
 
@@ -631,6 +678,7 @@ struct Entrypoint {
         await composition.runner.drain()
         if let apnsProviderPool { await apnsProviderPool.shutdown() }
         try? await appleKeys.shutdown()
+        try? await playersHevyClient?.shutdown()
         logger.info("Shut down cleanly")
     }
 }

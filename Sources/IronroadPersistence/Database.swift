@@ -2762,6 +2762,40 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v103-player-name") { db in
             try migratePlayerNames(in: db)
         }
+        // `pl-data-deletion`: what a player deleted that their phone could send
+        // again (`SQLiteDataLeftOut`).
+        migrator.registerMigration("v104-data-left-out") { db in
+            try migrateDataLeftOut(in: db)
+        }
+        // `pl-hevy-per-user`: each player's own Hevy (`SQLiteHevyConnectionStore`).
+        migrator.registerMigration("v106-hevy-per-player") { db in
+            try migrateHevyConnections(in: db)
+        }
+        // `wd-move-point-economy`: what has been sold and bought, in Kinetics
+        // (`KineticsLedger.swift`).
+        migrator.registerMigration("v107-kinetics-ledger") { db in
+            try migrateKineticsLedger(in: db)
+        }
+        // `fi-wild-encounters`: the leg a fight is on. A walk stops for a wild
+        // encounter short of where it was paid to, so the walk log alone cannot
+        // say where a lost fight left the pile. NULL on every fight from before
+        // this: `fightLeg` works those out from the log. Additive column, no
+        // CHECK; see `MigrationPortabilityTests`.
+        migrator.registerMigration("v109-fight-leg") { db in
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN leg INTEGER")
+        }
+        // `qa-session-recovery`: the plan a recorded outing was started from, so
+        // that one finished after midnight ticks off none of the next day's.
+        // Outings from before this, and from an app that does not say, keep
+        // NULL. Additive column, no CHECK; see `MigrationPortabilityTests`.
+        migrator.registerMigration("v112-planned-outing") { db in
+            try db.execute(sql: "ALTER TABLE activity_record ADD COLUMN plan_id TEXT")
+        }
+        // `it-achievements`: the ranks reached with achievement points
+        // (`SQLiteDiaryStore`). They fill from the ticks at the next reading.
+        migrator.registerMigration("v113-achievement-rank") { db in
+            try migrateAchievementRanks(in: db)
+        }
         return migrator
     }
 }

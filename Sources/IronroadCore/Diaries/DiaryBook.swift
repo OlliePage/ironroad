@@ -163,7 +163,7 @@ public enum DiaryBook {
                     if let completion = standing?.completion {
                         return DiaryTaskPayload(id: task.id, text: task.text, detail: task.detail,
                                                 completedAt: completion.occurredAt, evidence: completion.summary,
-                                                progress: nil, strike: nil)
+                                                progress: nil, strike: nil, points: AchievementScore.points(for: task))
                     }
                     let progress = standing?.progress.map {
                         DiaryProgressPayload(fraction: $0.fraction, text: $0.text, counted: cappedCounted($0.counted))
@@ -174,7 +174,8 @@ public enum DiaryBook {
                     let advancingIDs = advancement[task.id].map { $0.sorted() }
                     return DiaryTaskPayload(id: task.id, text: task.text, detail: task.detail,
                                             completedAt: nil, evidence: nil, progress: progress, strike: strike,
-                                            advancingTemplateIDs: advancingIDs, guide: guides[task.id])
+                                            advancingTemplateIDs: advancingIDs, guide: guides[task.id],
+                                            points: AchievementScore.points(for: task))
                 }
                 let completed = taskPayloads.filter(\.isComplete).count
                 let claim = claimed[key(definition.id, tier)]

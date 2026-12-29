@@ -40,7 +40,7 @@ public struct SQLiteSignInStore: SignInStore {
 
     /// False of a database that an older server used last.
     static func keepsDevices(in db: Database) throws -> Bool {
-        try db.tableExists("sign_in") && db.columns(in: "sign_in").contains { $0.name == "device" }
+        try db.tableExists("sign_in") && db.columns(in: "sign_in").contains { $0.name == "device" } && db.tableExists("hevy_connection")
     }
 
     // MARK: Beginning and ending

@@ -106,6 +106,7 @@ public enum SettingsCopy {
     public static let measuredAt = "Measured at"
     public static let recordWeight = "Record weight"
     public static let weightRule = "Enter 40–250 kg. Recorded measurements help calculate workout XP."
+    public static let typedIn = "Typed in"
     public static let weightRecorded = "Weight recorded."
     public static let waitingForConfirmation = "Waiting for confirmation"
     public static let retryKeeps = "Retry keeps this same measurement."

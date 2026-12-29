@@ -31,6 +31,27 @@ struct PhoneFightCoordinatorTests {
                 "a preview and a walk on write nothing")
     }
 
+    @Test("A former self's card hides nothing, says whose it is, and does not ask for the bestiary")
+    func formerSelfCard() async throws {
+        let stub = FightServerStub()
+        let former = FormerSelf(
+            character: CombatStatistics.project(levelsBySkill: [:], weapon: nil), weapon: nil, armourDefence: 0,
+            totalLevel: 512, totalLevelNow: 553
+        )
+        let preview = FightPreviewPayload(
+            species: former.species(rules: .default),
+            character: CombatStatistics.project(levelsBySkill: [:], weapon: nil), weapon: nil,
+            rulesVersion: CombatRules.default.schemaVersion, formerSelf: former
+        )
+        await stub.reply("GET", "/fights/preview/former_self", status: 200, body: try APIJSONCoding.encode(preview))
+        let fight = coordinator(stub)
+
+        await fight.beginEncounter(speciesID: "former_self", leg: 10)
+        #expect(fight.phase == .encounter(.preview(preview), .killedRepeatedly))
+        #expect(FightEncounter.preview(preview).formerSelf == former)
+        #expect(await stub.requests("GET", "/fights/records").isEmpty)
+    }
+
     @Test("Fight on a fresh card issues the seed and starts from the issued ticket")
     func fightIssuesTheSeed() async throws {
         let stub = FightServerStub()
@@ -40,11 +61,14 @@ struct PhoneFightCoordinatorTests {
         await stub.reply("POST", "/fights", status: 201, body: try APIJSONCoding.encode(ticket))
         let fight = coordinator(stub)
 
-        await fight.beginEncounter(speciesID: "moor_bandit")
+        await fight.beginEncounter(speciesID: "moor_bandit", leg: 7)
         #expect(await stub.requests("POST", "/fights").isEmpty, "no seed before Fight")
         await fight.fight()
         #expect(fight.phase == .fighting(try FightSession(ticket: ticket, revealState: .undiscovered)))
-        #expect(await stub.requests("POST", "/fights").count == 1)
+        let posts = await stub.requests("POST", "/fights")
+        #expect(posts.count == 1)
+        let body = try #require(posts.first?.httpBody)
+        #expect(try APIJSONCoding.decode(FightOpenRequest.self, from: body) == FightOpenRequest(speciesID: "moor_bandit", leg: 7))
     }
 
     @Test("An open encounter comes back on any den and resumes its own seed without a new one")

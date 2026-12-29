@@ -71,7 +71,8 @@ extension XPForecastPhoneStore {
         if let problem = library.problem, library.isEmpty || problem == .unauthorised && library.fetchedAt != nil {
             return .init(title: library.isEmpty ? "ROUTINES UNAVAILABLE" : "NOT UPDATED FROM HEVY", message: XPForecastText.problem(problem))
         }
-        guard library.fetchedAt != nil, library.isEmpty else { return nil }
+        // A player with no Hevy has a list that was never read from there.
+        guard library.isEmpty, library.fetchedAt != nil || !isRefreshingLibrary else { return nil }
         return .init(title: "NO ROUTINES YET", message: "Make one here, or save one in your workout app and refresh.")
     }
 }

@@ -147,6 +147,15 @@ public struct ServerStores: Sendable {
     public let trainExercises: (any TrainExerciseStore)?
     /// `GET` and `PUT /workout-sources`. Nil serves both as 503, and Hevy is on.
     public let workoutSources: (any WorkoutSourceStore)?
+    /// Deleting one kind of a player's information. Nil serves its routes as 503.
+    public let playerData: (any PlayerDataStore)?
+    /// The keys players have given to their own Hevy. Nil, or a server with no
+    /// secret to seal them with, takes nobody's.
+    public let hevyConnections: (any HevyConnectionStore)?
+    /// What scores the workouts of anybody but the server's own player, from
+    /// their own Hevy or logged in Ironroad. Nil keeps lifting in Train to that
+    /// one (`TrainService.parts(for:)`), and gives nobody else's key a reader.
+    public let hevyStores: (@Sendable (UserID) -> PlayerHevyStores)?
     /// Everybody who plays (`/friends`). Nil serves both its routes as 503.
     public let friends: (any FriendStore)?
     public let signIns: (any SignInStore)?
@@ -222,6 +231,9 @@ public struct ServerStores: Sendable {
         ownExercises: (any OwnExerciseStore)? = nil,
         trainExercises: (any TrainExerciseStore)? = nil,
         workoutSources: (any WorkoutSourceStore)? = nil,
+        playerData: (any PlayerDataStore)? = nil,
+        hevyConnections: (any HevyConnectionStore)? = nil,
+        hevyStores: (@Sendable (UserID) -> PlayerHevyStores)? = nil,
         friends: (any FriendStore)? = nil
     ) {
         self.projection = projection
@@ -242,6 +254,9 @@ public struct ServerStores: Sendable {
         self.ownExercises = ownExercises
         self.trainExercises = trainExercises
         self.workoutSources = workoutSources
+        self.playerData = playerData
+        self.hevyConnections = hevyConnections
+        self.hevyStores = hevyStores
         self.friends = friends
         self.collectionLog = collectionLog
         self.liftRecords = liftRecords

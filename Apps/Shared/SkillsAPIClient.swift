@@ -149,6 +149,9 @@ struct SkillsAPIClient: Sendable {
         self.transport = transport ?? { try await session.serverData(for: $0) }
     }
 
+    /// Tells one sign-in from the next. It may be kept, for it is not the key and does not give it away.
+    var signInMark: String { String(SHA256.hexDigest(Array((appWriteKey ?? "").utf8)).prefix(16)) }
+
     func skills() async throws -> SkillsPayload {
         var request = readRequest(path: ["skills"])
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Forecast")
@@ -262,8 +265,11 @@ struct SkillsAPIClient: Sendable {
     /// Issues the seed, which opens the encounter (decision 10). The header
     /// tells the server this build understands `409 encounter_open`; without
     /// it an older build is handed the open encounter back instead.
-    func openFight(speciesID: String) async throws -> FightOpenResult {
-        var request = try writeRequest(path: ["fights"], method: "POST", body: FightOpenRequest(speciesID: speciesID))
+    /// `leg` is where the card opened, which is where a lost fight leaves the pile.
+    func openFight(speciesID: String, leg: Int? = nil) async throws -> FightOpenResult {
+        var request = try writeRequest(
+            path: ["fights"], method: "POST", body: FightOpenRequest(speciesID: speciesID, leg: leg)
+        )
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Encounters")
         request.setValue(Self.playableFightRules, forHTTPHeaderField: CombatRules.clientVersionHeader)
         do {
@@ -886,7 +892,10 @@ struct SkillsAPIClient: Sendable {
     /// exactly as `submitDerivedAward` above; a 404 or 503 (the server is
     /// older, or `ACTIVITY_SCORING_ENABLED` is off) both fall to
     /// `.server(status:)`, which the store keeps queued rather than drops.
-    func submitHealthActivity(body: Data) async throws -> HealthActivityReceiptPayload {
+    /// `planID` is the plan it was started from, and goes beside the bytes.
+    /// `isRecordedHere` tells a run of Ironroad's own from one that was read in
+    /// Apple Health, which a player can delete with the rest of Health's.
+    func submitHealthActivity(body: Data, planID: String? = nil, isRecordedHere: Bool) async throws -> HealthActivityReceiptPayload {
         guard let appWriteKey,
               !appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else { throw SkillsAPIError.writeNotConfigured }
@@ -894,9 +903,11 @@ struct SkillsAPIClient: Sendable {
             url: baseURL.appendingPathComponent("activities").appendingPathComponent("health")
         )
         request.httpMethod = "POST"
+        if let planID { request.setValue(planID, forHTTPHeaderField: HealthActivities.planHeader) }
         request.setValue(appWriteKey, forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(isRecordedHere ? "1" : "0", forHTTPHeaderField: HealthActivitySubmission.recordedHereHeader)
         request.timeoutInterval = 15
         request.httpBody = body
         return try await sendAPI(request, as: HealthActivityReceiptPayload.self)

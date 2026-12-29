@@ -391,6 +391,21 @@ struct WorkoutReadModelTests {
         #expect(try fixture.historyCache.load(scope: scope)?.value == workoutHistoryFixture())
     }
 
+    @Test("A lift that waits for the player's weight is in the Log, with no signal too, until it is paid")
+    func waitingForWeight() async throws {
+        let fixture = WorkoutReadFixture()
+        defer { fixture.removeCache() }
+        let lift = WaitingWorkoutPayload(id: "ironroad-1", title: "Push", startedAt: Date(timeIntervalSince1970: 1_799_996_400),
+                                         endedAt: Date(timeIntervalSince1970: 1_800_000_000), setCount: 16)
+        let api = ControlledWorkoutRead(WorkoutListPayload(workouts: [], waiting: [lift])), history = fixture.history(api: api)
+        await history.refresh()
+        #expect(history.waiting == [lift] && history.workouts.isEmpty)
+        #expect(fixture.history(api: api).waiting == [lift])
+        await api.succeed(workoutHistoryFixture(id: "ironroad-1"))
+        await history.refresh()
+        #expect(history.waiting.isEmpty && history.workouts.map(\.id) == ["ironroad-1"])
+    }
+
     @Test("Disk failure reports lost offline storage without discarding a valid network read")
     func saveFailureKeepsCurrentReadAndReportsError() async throws {
         let fixture = WorkoutReadFixture()

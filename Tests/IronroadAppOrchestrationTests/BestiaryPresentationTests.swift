@@ -426,6 +426,18 @@ struct BestiaryPresentationTests {
         #expect(drops.allSatisfy { $0.rate != nil })
     }
 
+    @Test("Former selves beaten are margins, the latest first, and take no slot; before the first there are none")
+    func formerSelves() throws {
+        #expect(try BestiaryPresentation(payload: Compendium.build(records: [])).formerSelves.isEmpty)
+        let book = try BestiaryPresentation(payload: Compendium.build(records: [], formerSelves: [
+            FormerSelfRecordPayload(totalLevel: 512, totalLevelNow: 553, beatenAt: Date(timeIntervalSince1970: 1)),
+            FormerSelfRecordPayload(totalLevel: 553, totalLevelNow: 554, beatenAt: Date(timeIntervalSince1970: 2))
+        ]))
+        #expect(book.formerSelves == ["Beaten by 1 total level.", "Beaten by 41 total levels."])
+        #expect(book.slots.count == SpeciesRegistry.all.count)
+        #expect(book.metCount == 0)
+    }
+
     @Test("Every word the book can show is registered and passes the copy rules")
     func registeredCopyPassesPolicy() throws {
         BestiaryPresentation.registerDisplayStrings()

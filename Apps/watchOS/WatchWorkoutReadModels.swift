@@ -114,6 +114,8 @@ final class WatchWorkoutListViewModel: ObservableObject {
             return $0.id > $1.id
         }
     }
+    /// Lifts the server cannot pay until the player has said what they weigh.
+    var waiting: [WaitingWorkoutPayload] { read.value?.waiting ?? [] }
     var isLoading: Bool { read.isLoading }
     var errorMessage: String? { read.failure?.message }
     var hasLoadedOnce: Bool { read.value != nil }

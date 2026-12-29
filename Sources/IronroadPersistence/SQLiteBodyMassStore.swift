@@ -10,7 +10,8 @@ public enum SQLiteBodyMassError: Error, Equatable {
 /// A player's weight on a date is the average of their readings up to then. For
 /// a date before their first there is `configured`, the owner's own figure, and
 /// for anyone else that first reading. A player who has given none has no weight,
-/// and a workout of theirs waits until they do.
+/// and a workout of theirs waits until they do. One who deleted every weigh-in
+/// has `BodyMass.neutralKilograms`, which says nothing of them.
 ///
 /// Both interfaces resolve through readBodyMassState in the caller's actual
 /// snapshot. The synchronous resolver is safe inside a replay writer.
@@ -53,7 +54,11 @@ public struct SQLiteBodyMassProvider: BodyMassProviding {
     /// taken, or the start of everything if it is now the first and so also
     /// stands for all that came before it.
     func firstChange(by request: BodyMassReadingRequest, in db: Database, for user: UserID) throws -> Date {
-        let measuredAt = request.measuredAt
+        try firstChange(byReadingAt: request.measuredAt, in: db, for: user)
+    }
+
+    /// The same for one about to be deleted, asked while it is still here.
+    func firstChange(byReadingAt measuredAt: Date, in db: Database, for user: UserID) throws -> Date {
         guard try configured(db, measuredAt, user) == nil,
               try Double.fetchOne(db, sql: "SELECT MIN(measured_at) FROM body_mass_reading WHERE user_id = ?",
                                   arguments: [user.rawValue]) == measuredAt.timeIntervalSince1970,
@@ -123,6 +128,14 @@ public struct SQLiteBodyMassStore: BodyMassStore {
                 try Task.checkCancellation()
                 return .duplicate(result)
             }
+            // One the player deleted here. By its id alone: a weigh-in corrected
+            // in Health is a new entry, often for the same minute.
+            if request.source == .healthKit, try isLeftOut(request.readingID, kind: .weight, in: db, for: user) {
+                let run = try recordProjectionRun(reason: .weighIn, now: receivedAt, workoutsReplayed: 0, levelsChanged: [:],
+                                                  in: db, for: user)
+                return .duplicate(try receipt(for: request, runID: run.runID, duplicate: true, replayed: false,
+                                              at: receivedAt, in: db, user: user))
+            }
             if let runID = try sameWeighIn(as: request, in: db, for: user) {
                 let result = try receipt(for: request, runID: runID, duplicate: true, replayed: false,
                                          at: receivedAt, in: db, user: user)
@@ -188,7 +201,10 @@ private func readBodyMassState(at date: Date, in db: Database, for user: UserID,
         guard let first = try Row.fetchOne(db, sql: """
             SELECT reading_id, kilograms, measured_at, source FROM body_mass_reading
             WHERE user_id = ? ORDER BY measured_at, reading_id LIMIT 1
-            """, arguments: [user.rawValue]) else { return nil }
+            """, arguments: [user.rawValue]) else {
+            return try weightWasDeleted(in: db, for: user) ? BodyMassStatePayload(
+                asOf: date, averageKilograms: BodyMass.neutralKilograms, latest: nil, source: .configured) : nil
+        }
         let reading = try sample(first)
         guard let source = BodyMassSource(rawValue: first["source"]) else { throw SQLiteBodyMassError.invalidStoredReading }
         return BodyMassStatePayload(asOf: date, averageKilograms: reading.kilograms,

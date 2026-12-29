@@ -108,7 +108,7 @@ approval gate". Each has its plan in `docs/superpowers/plans/`; the design is
 | The inked map | `2026-12-27-train-16-the-inked-map.md` | sh-train-map, sh-train-map-layout, sh-train-map-painter; sh-train-map-proof waits for Ollie |
 | Try it all and mend it | `2026-12-27-train-17-tried-and-mended.md` | qa-train-hands-on, qa-train-replay |
 | Trophies on the running road | `2026-12-28-train-medals.md`, spec `2026-12-28-medal-ghosts-design.md` | sh-train-medals, sh-train-medals-road. The climb and its rules are merged but hidden. Whole-pixel sprites on iPad |
-| No written plan yet | | sh-train-lift-page, sh-train-stretches, sh-train-friends |
+| No written plan yet | | sh-train-lift-page, sh-train-stretches |
 
 Smaller things still to do:
 
@@ -117,6 +117,7 @@ Smaller things still to do:
 
 Smaller things that were on this list and are done:
 
+- ~~Friends who do not use Hevy~~ (`sh-train-friends`): whoever has been let in logs lifts, scored by their own weight.
 - ~~Swap and add on the Watch~~: `31261c9ea`.
 - ~~Records at the finish, and a "record in reach" tile~~: `fce53f459`.
 - ~~The run panel going stale after 30 seconds~~: `226bac0da` made it two minutes, the soonest that iOS allows.

@@ -5,6 +5,8 @@ import IronroadCore
 @MainActor
 final class PhoneAdventureLogViewModel: ObservableObject {
     @Published private(set) var workouts: [WorkoutSummaryPayload] = []
+    /// Lifts the server cannot pay until the player has said what they weigh.
+    @Published private(set) var waiting: [WaitingWorkoutPayload] = []
     @Published private(set) var isLoading = false
     @Published private(set) var removingIDs: Set<String> = []
     @Published var removalErrorMessage: String?
@@ -125,7 +127,7 @@ final class PhoneAdventureLogViewModel: ObservableObject {
             guard identity == .current(settings) else { return false }
             cancelRefresh()
             workouts.removeAll { $0.id == id }
-            do { try cache.save(WorkoutListPayload(workouts: workouts), at: now(), scope: identity.scope) }
+            do { try cache.save(WorkoutListPayload(workouts: workouts, waiting: waiting), at: now(), scope: identity.scope) }
             catch { cacheErrorMessage = ReadSnapshotCacheError.cannotSave.localizedDescription }
             return true
         } catch {
@@ -210,6 +212,7 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         openingDropIDs = []
         guard changedScope else { return }
         workouts = []
+        waiting = []
         removingIDs = []
         removalErrorMessage = nil
         drops = .none
@@ -238,6 +241,7 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         workouts = payload.workouts.sorted {
             $0.endedAt == $1.endedAt ? $0.id > $1.id : $0.endedAt > $1.endedAt
         }
+        waiting = payload.waiting ?? []
     }
 }
 

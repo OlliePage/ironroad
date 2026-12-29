@@ -23,6 +23,7 @@ struct FinishWorkoutScreen: View {
     @State private var isPutAway = false
     @State private var questionHeight = AlreadyInLogQuestion.cardSize.height
     @Environment(\.workoutMoment) private var moment
+    @Environment(\.openBodyWeight) private var openBodyWeight
 
     private var sizes: FinishSizes { isPad ? .pad : .phone }
     private var page: FinishPresentation {
@@ -153,33 +154,55 @@ struct FinishWorkoutScreen: View {
             // Nothing takes the place of the buttons, and nothing above them moves.
             Color.clear.frame(height: isPad ? sizes.save + 12 + sizes.keep : sizes.save + 24 + sizes.keep + sizes.discard)
         case .saved(let words, let note):
-            VStack(spacing: 0) {
-                VStack(spacing: 0) {
-                    PhoneLogIcon.journal.frame(width: sizes.book, height: sizes.book)
-                    Text(words)
-                        .font(IronroadStyle.gameFont(size: sizes.saved))
-                        .foregroundStyle(IronroadStyle.cream)
-                        .padding(.top, sizes.savedTop)
-                        .accessibilityIdentifier("train.finish.saved")
-                    if let note {
-                        IronroadStyle.wordsText(note, size: sizes.note)
-                            .font(IronroadStyle.gameFont(size: sizes.note))
-                            .foregroundStyle(IronroadStyle.muted)
-                            .padding(.top, sizes.noteTop)
-                            .accessibilityIdentifier("train.finish.note")
-                    }
-                }
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.bottom, 8)
-                .padding(.top, -sizes.bookRise)
-                .frame(minHeight: sizes.ending, alignment: .top)
+            ending(words, note, height: sizes.ending) {
                 Button(WorkoutLogCopy.done, action: leave)
                     .buttonStyle(TrainStartButtonStyle(height: sizes.done, text: sizes.doneText))
                     .accessibilityIdentifier("train.finish.done")
             }
-            .padding(.bottom, isPad ? 0 : 4)
+        case .needsWeight:
+            // The second button takes its height from the words, so that the skills stay where they are.
+            ending(WorkoutLogCopy.saved, WorkoutLogCopy.waitingForWeight, height: sizes.ending - (isPad ? 0 : 12 + sizes.keep)) {
+                let give = Button(WorkoutLogCopy.giveYourWeight) { openBodyWeight() }
+                    .buttonStyle(TrainStartButtonStyle(height: sizes.done, text: sizes.doneText))
+                    .accessibilityIdentifier("train.finish.give-weight")
+                let done = Button(WorkoutLogCopy.doneOnWatch, action: leave)
+                    .buttonStyle(TrainQuietButtonStyle(height: isPad ? sizes.done : sizes.keep, text: sizes.keepText))
+                    .accessibilityIdentifier("train.finish.done")
+                if isPad {
+                    HStack(spacing: 12) { give; done }
+                } else {
+                    VStack(spacing: 12) { give; done }
+                }
+            }
         }
+    }
+
+    /// What became of it, over the way out. `height` is from the top of the book to the buttons.
+    private func ending(_ words: String, _ note: String?, height: CGFloat, @ViewBuilder buttons: () -> some View) -> some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 0) {
+                PhoneLogIcon.journal.frame(width: sizes.book, height: sizes.book)
+                Text(words)
+                    .font(IronroadStyle.gameFont(size: sizes.saved))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .padding(.top, sizes.savedTop)
+                    .accessibilityIdentifier("train.finish.saved")
+                if let note {
+                    IronroadStyle.wordsText(note, size: sizes.note)
+                        .font(IronroadStyle.gameFont(size: sizes.note))
+                        .foregroundStyle(IronroadStyle.muted)
+                        .padding(.top, sizes.noteTop)
+                        .accessibilityIdentifier("train.finish.note")
+                }
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.bottom, 8)
+            .padding(.top, -sizes.bookRise)
+            .frame(minHeight: height, alignment: .top)
+            buttons()
+        }
+        .padding(.bottom, isPad ? 0 : 4)
     }
 
     @ViewBuilder

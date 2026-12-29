@@ -112,13 +112,15 @@ those it passes on the way. An exercise opened by hand keeps its place in front 
 
 **A LIFT LOGGED IN IRONROAD, 2026-12-27 (`in-train-log`).** The server can take a lifting
 workout made in the app. `IRONROAD_TRAIN_PARTS` in `fly.toml` says which parts of Train are on. It has
-named `lift` since the first look. Lifting, and the Watch beside a
-lift, are for the owner alone until `sh-train-friends`; the other parts are for any
-player once they are on (`TrainService.parts(for:)`). Rules a later change must keep:
+named `lift` since the first look. Every part that is on is for everybody who has been
+let in (`sh-train-friends`, `TrainService.parts(for:)`). Rules a later change must keep:
 - **The bytes are kept as they were sent** (`logged_workout`), and the ID is the app's own,
   so sending a workout again is the same workout. A changed one under the same ID is refused.
 - **One way in.** A lift from here goes through the claim, the scorer and the commit that
   Hevy's use (`WebhookIngestService.submitLogged`). Never add a second route to XP.
+- **Each player's lifts are scored on a queue of their own** (`OthersLifts`), by their own weight, bests
+  and totals. The owner's queue is for the owner and their Hevy, and `BODY_MASS_KG` is the owner's weight alone.
+  Whoever has not said what they weigh keeps their lift, and is paid within five minutes of saying so.
 - **One workout pays once.** Two lifts that share half the shorter one's time are the same
   one (`LoggedWorkouts.sameWorkout`). Hevy's copy of ours is marked and pays nothing, and
   it is a copy only when ours holds at least half as many sets (`isCopy`). Ours,
@@ -1622,7 +1624,7 @@ added `user_id` to every user-owned table.
 Two mechanical checks keep the seam honest, and both now pass:
 
 ```sh
-# Forty-three hits, thirteen of them not described here yet: the v9 backfill (Database.swift), a doc comment naming
+# Forty-five hits, thirteen of them not described here yet: the v9 backfill (Database.swift), a doc comment naming
 # SingleOwnerUserResolver's body (ironroad-qa-server/Entrypoint.swift), the
 # two in-memory fakes' default seed key (InMemoryWorkoutOutcomeStore,
 # InMemoryNotificationPreferenceStore in WorkoutOutcomes.swift) - test
@@ -1641,8 +1643,9 @@ Two mechanical checks keep the seam honest, and both now pass:
 # the test server's replay (QAProjectionRoutes.swift). Five more keep what is the
 # owner's from everyone else: BODY_MASS_KG (ServerConfiguration.swift,
 # QAServerConfiguration.swift and XPForecastService.swift), the Hevy routines
-# (XPForecastService.swift) and made-up exercises (SQLiteLiftRecordsStore.swift).
-# The last two keep lifting in Train to the owner until friends may log, and the
+# (XPForecastService.swift) and made-up exercises (SQLiteLiftRecordsStore.swift, and
+# since then XPForecastService.swift and TrainService.swift). The last two keep a lift
+# from being scored as the owner's on a server with no queue for anybody else, and the
 # asking for workouts of years ago until the privacy policy says it (TrainService.swift).
 grep -rn "\.owner\b" Sources/ --include="*.swift" \
     | grep -v CurrentUser.swift | grep -v UserID.swift

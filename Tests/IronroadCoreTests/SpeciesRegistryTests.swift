@@ -36,7 +36,7 @@ struct SpeciesRegistryTests {
             #expect(species.name == world.name, "\(world.id)")
             #expect(species.tier == world.tier, "\(world.id)")
             #expect(species.lean.rawValue == world.lean, "\(world.id)")
-            #expect(species.weakness.rawValue == world.weakness, "\(world.id)")
+            #expect(species.weakness?.rawValue == world.weakness, "\(world.id)")
             #expect(species.art == world.art, "\(world.id)")
         }
     }
@@ -61,7 +61,9 @@ struct SpeciesRegistryTests {
             highest = .defence
         }
         #expect(species.lean == highest)
-        #expect(!species.resistances.contains(species.weakness))
+        #expect(species.weakness.map { species.resistances.contains($0) } == false)
+        // Only a former self wears armour or lends a move a figure of its own.
+        #expect(species.armourDefence == nil && species.moves.allSatisfy { $0.maxHit == nil })
         #expect(species.hitPoints > 0 && (2...3).contains(species.moves.count))
         #expect(species.escapeThreshold >= 0)
     }

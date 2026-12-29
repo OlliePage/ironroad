@@ -15,7 +15,7 @@ struct LiveRunTests {
     private final class Server: @unchecked Sendable {
         enum Answer { case ok, pending, another, conflict, invalid, noSignal, lost }
         private let lock = NSLock()
-        private var _answer = Answer.ok, _medal: MedalWin?, _track = 201, _outing: Int?, _figures = true, _runs: [Data] = [], _tracks: [Data] = [], _outings: [Data] = [], _keys: [String] = []
+        private var _answer = Answer.ok, _medal: MedalWin?, _track = 201, _outing: Int?, _figures = true, _runs: [Data] = [], _tracks: [Data] = [], _outings: [Data] = [], _keys: [String] = [], _plans: [String?] = []
 
         private func with<Value>(_ body: () -> Value) -> Value { lock.withLock(body) }
         var answer: Answer { get { with { _answer } } set { with { _answer = newValue } } }
@@ -30,6 +30,8 @@ struct LiveRunTests {
         var tracks: [Data] { with { _tracks } }
         var outings: [Data] { with { _outings } }
         var keys: [String] { with { _keys } }
+        /// The plan each run said it was.
+        var plans: [String?] { with { _plans } }
         func submissions() throws -> [HealthActivitySubmission] { try runs.map { try APIJSONCoding.decode(HealthActivitySubmission.self, from: $0) } }
 
         func respond(_ request: URLRequest) async throws -> (Data, URLResponse) {
@@ -43,7 +45,13 @@ struct LiveRunTests {
                 guard hasFigures else { return reply(500) }
                 return try reply(200, APIJSONCoding.encode(TrainFiguresPayload(player: LiveRunTests.player, exercises: [])))
             case "/activities/health":
-                with { _runs.append(body); _keys.append(request.value(forHTTPHeaderField: "Authorization") ?? "") }
+                // Or deleting Apple Health's workouts could take it with them.
+                #expect(request.value(forHTTPHeaderField: HealthActivitySubmission.recordedHereHeader) == "1")
+                with {
+                    _runs.append(body)
+                    _keys.append(request.value(forHTTPHeaderField: "Authorization") ?? "")
+                    _plans.append(request.value(forHTTPHeaderField: HealthActivities.planHeader))
+                }
                 let sent = try APIJSONCoding.decode(HealthActivitySubmission.self, from: body)
                 switch answer {
                 case .lost: throw URLError(.networkConnectionLost)
@@ -89,6 +97,8 @@ struct LiveRunTests {
         let defaults = UserDefaults(suiteName: "run-\(UUID().uuidString)")!
         let server = Server()
         var scope = "one", now = start
+        /// Another sign-in of the same player.
+        var newKey = ""
         var isMeasured = true, reference: CardioXP.HeartRateReference?
         private(set) var claims: [String] = []
         let notice = Notice()
@@ -107,7 +117,7 @@ struct LiveRunTests {
             self.script = script
             return LiveRun(.init(
                 client: {
-                    SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: self.scope, appWriteKey: "key-\(self.scope)",
+                    SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: self.scope, appWriteKey: "key-\(self.scope)\(self.newKey)",
                                     transport: { try await server.respond($0) })
                 }, scope: { self.scope }, now: { self.now }, defaults: defaults, files: files, recorder: script.recorder,
                 distance: { _, _ in isMeasured ? script.distance : nil }, heart: { script.heart }, heartReference: { self.reference },
@@ -592,6 +602,80 @@ struct LiveRunTests {
         #expect(run.body?.save == .running && run.body?.finishPressedAt == nil)
     }
 
+    @Test("Left going all night it ended half an hour after the last metre, and the player can say better, or go on", arguments: [false, true])
+    func leftGoing(isPaused: Bool) async throws {
+        let device = Device(), run = device.open(Self.steady(100))
+        #expect(await run.start(Self.outdoors, target: .none))
+        await device.pass(run, through: 100)
+        device.now += 9 * 3_600
+        // The app was away all night, or the first thing pressed in the morning is PAUSE.
+        run.tick()
+        if isPaused { run.pause() }
+        await run.finish()
+        #expect(run.asksHowLong && run.body?.clock.activeSeconds(at: device.now) == 1_900)
+        run.keepGoing()
+        #expect(!run.asksHowLong && run.body?.clock.activeSeconds(at: device.now) == 32_500)
+
+        await run.finish()
+        #expect(!run.asksHowLong)
+        run.type(seconds: 60)
+        #expect(run.body?.clock.activeSeconds(at: device.now) == 32_500, "they said they were at it all along")
+        await run.discard()
+    }
+
+    @Test("What is sent of one left going is as long as the player said, and so are its track and its place in Health")
+    func leftGoingIsSent() async throws {
+        let device = Device(), run = device.open(Self.steady(100))
+        #expect(await run.start(Self.outdoors, target: .none))
+        await device.pass(run, through: 100)
+        device.now += 9 * 3_600
+        await run.finish()
+
+        // The app is closed on the page, and opened.
+        let again = device.open()
+        await again.load()
+        #expect(again.asksHowLong)
+        again.type(seconds: 120)
+        await again.save()
+        let sent = try #require(try device.server.submissions().first)
+        let track = try APIJSONCoding.decode(ActivityTrackSubmission.self, from: try #require(device.server.tracks.first))
+        #expect(sent.activeSeconds == 120 && track.activeSeconds == 120 && track.metres.count == 12 && track.validate() == nil)
+        #expect(track.endedAt == Self.start + 120 && sent.distanceMetres == 300)
+    }
+
+    @Test("A run says which plan it was started from, with the app closed on the way and an answer lost, and any other says nothing")
+    func plan() async throws {
+        let device = Device(), run = device.open(Self.steady(60))
+        #expect(await run.start(Self.outdoors, target: .none, planID: "last-night"))
+        await device.pass(run, through: 60)
+        let again = device.open()
+        await again.load()
+        await again.finish()
+        device.server.answer = .lost
+        await again.save()
+        device.server.answer = .ok
+        await again.sendUnsent()
+        #expect(device.server.plans == ["last-night", "last-night"])
+        #expect(await again.start(Self.outdoors, target: .none))
+        device.now += 60
+        await again.finish()
+        again.type(metres: 300)
+        await again.save()
+        #expect(device.server.plans == ["last-night", "last-night", nil])
+    }
+
+    @Test("A heart at work is a sign that it goes on, and one at rest is none")
+    func heartAtWork() async {
+        let device = Device()
+        device.isMeasured = false
+        device.reference = .init(maximumHeartRate: 190, restingHeartRate: 60)
+        let run = device.open(heart: [.init(second: 10, beats: 150), .init(second: 60, beats: 62)])
+        _ = await run.start(.init(activity: .cycling, isIndoor: true), target: .none)
+        await device.pass(run, through: 70)
+        #expect((run.body?.signs?.last).map { $0 >= Self.start + 10 && $0 < Self.start + 60 } == true)
+        await run.discard()
+    }
+
     @Test("Finish pressed and never saved is offered again, and never sent by itself")
     func leftOnTheFinish() async {
         let device = Device()
@@ -781,6 +865,7 @@ struct LiveRunTests {
         await run.save()
         #expect(device.kept("run-").count == kept && run.unsent.isEmpty)
         device.server.track = 201
+        device.now += 86_400
         await run.sendUnsent()
         #expect(device.kept("run-").isEmpty && device.server.tracks.count == 1 + kept && device.server.runs.count == 1)
     }
@@ -792,9 +877,46 @@ struct LiveRunTests {
         await run.save()
         #expect(device.kept("run-").count == kept && run.unsent.isEmpty)
         device.server.outing = 200
+        device.now += 86_400
         await run.sendUnsent()
         #expect(device.kept("run-").isEmpty && device.server.outings.count == 1 + kept && Set(device.server.outings).count == 1)
         #expect(device.server.runs.count == 1 && device.server.tracks.count == 1)
+    }
+
+    @Test("A refused key loses neither, however long: it is tried once a day, and another key at once", arguments: [401, 403], [true, false])
+    func keyRefused(status: Int, isTrack: Bool) async {
+        let device = Device(), run = await finished(device)
+        if isTrack { device.server.track = status } else { device.server.outing = status }
+        func asked() -> Int { isTrack ? device.server.tracks.count : device.server.outings.count }
+        await run.save()
+        await run.sendUnsent()
+        // Also by the app opened again.
+        await device.open().sendUnsent()
+        #expect(asked() == 1)
+        for day in 1...35 {
+            device.now += 86_400
+            await run.sendUnsent()
+            await run.sendUnsent()
+            #expect(asked() == 1 + day && device.kept("run-").count == 1)
+        }
+        // Signed in again, on a day that was tried already.
+        (device.server.track, device.server.outing, device.newKey) = (201, 200, "-again")
+        await run.sendUnsent()
+        #expect(asked() == 37 && device.kept("run-").isEmpty && device.server.runs.count == 1)
+    }
+
+    @Test("A server that is away loses them after a month, and never before ten days of asking", arguments: [true, false], [true, false])
+    func serverAway(isTrack: Bool, inADrawer: Bool) async {
+        let device = Device(), run = await finished(device)
+        if isTrack { device.server.track = 503 } else { device.server.outing = 503 }
+        await run.save()
+        // The first day it was away was the run's own.
+        for day in inADrawer ? Array(40...48) : Array(1...30) {
+            #expect(device.kept("run-").count == 1, "before day \(day)")
+            device.now = Self.start + 100 + Double(day) * 86_400
+            for _ in 0..<3 { await run.sendUnsent() }
+        }
+        #expect(device.kept("run-").isEmpty && device.server.runs.count == 1)
     }
 
     @Test("One the server will never take is kept, said, and not sent for ever")

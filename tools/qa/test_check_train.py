@@ -186,13 +186,22 @@ class PhoneTests(unittest.TestCase):
         world.expect.side_effect = lambda _: dict(workouts=rows)
         world.total_xp.return_value = 100.0
         lifts = check_train.Lifts(world, {})
-        rows += [dict(id='ironroad-1')]
+        rows += [dict(id='ironroad-1'), dict(id='activity-health-1')]
         world.total_xp.return_value = 350.4
-        lifts.check(ironroad=1, hevy=0, shown=250)
+        lifts.check(ironroad=1, hevy=0, outings=1, shown=250)
         world.require_health.assert_called_once_with()
-        for asked in (dict(ironroad=1, hevy=0, shown=248), dict(ironroad=1, hevy=1), dict(ironroad=2, hevy=0)):
+        for asked in (dict(ironroad=1, hevy=0, outings=1, shown=248), dict(ironroad=1, hevy=1, outings=1), dict(ironroad=2, hevy=0, outings=1),
+                      dict(ironroad=1, hevy=1), dict(ironroad=1, hevy=0, outings=2)):
             with self.subTest(asked=asked), self.assertRaises(SystemExit):
                 lifts.check(**asked)
+
+    def test_a_level_that_is_not_the_servers_is_refused(self):
+        world = Mock(**{'total_xp.return_value': 0.0})
+        world.expect.side_effect = lambda path: dict(workouts=[]) if path == '/workouts' else dict(skills=[dict(level=40), dict(level=2)])
+        lifts = check_train.Lifts(world, {})
+        lifts.check(ironroad=0, hevy=0, level=42)
+        with self.assertRaises(SystemExit):
+            lifts.check(ironroad=0, hevy=0, level=41)
 
     def test_what_the_live_server_has_off_is_on_only_when_asked_for(self):
         arguments = ['check_train.py', 'phone', '--server', 's', '--certificate', 'c', '--key', 'k', '--test', 'T/t',

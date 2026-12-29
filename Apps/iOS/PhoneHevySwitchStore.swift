@@ -29,6 +29,8 @@ final class PhoneHevySwitchStore: ObservableObject {
     /// Nil where there is no switch to show: this server does not read the
     /// player's Hevy, or it has not said yet.
     var isOn: Bool? { snapshot?.hevy.map { choosing ?? $0.isOn } }
+    /// The player's Hevy is no longer read, and something from it is still here.
+    var keepsHevys: Bool { snapshot?.keepsHevys == true }
     /// When it was switched off, once the server has taken it.
     var offSince: Date? { choosing == nil && snapshot?.hevy?.isOn == false ? snapshot?.hevy?.changedAt : nil }
 

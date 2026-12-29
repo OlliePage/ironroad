@@ -504,7 +504,7 @@ enum TrainFixture {
         .flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
 
     /// What the server says to a workout: `--ironroad-train-answer
-    /// <pending|none|there|refused>`, or what the board is of. One the player
+    /// <pending|weight|none|there|refused>`, or what the board is of. One the player
     /// keeps beside the other is taken.
     private static func save(_ request: URLRequest, _ url: URL) throws -> (Data, URLResponse) {
         let answer = switch board {
@@ -526,7 +526,8 @@ enum TrainFixture {
                 startedAt: sent.startedAt, endedAt: sent.endedAt.addingTimeInterval(-60))))
         default:
             reply = try (200, APIJSONCoding.encode(LoggedWorkoutReceipt(
-                schemaVersion: 1, workoutID: LoggedWorkouts.workoutID(for: sent.id), state: .pending, duplicate: false, resultID: nil)))
+                schemaVersion: 1, workoutID: LoggedWorkouts.workoutID(for: sent.id), state: .pending, duplicate: false, resultID: nil,
+                needsWeight: answer == "weight" ? true : nil)))
         }
         return (reply.1, HTTPURLResponse(url: url, statusCode: reply.0, httpVersion: nil, headerFields: nil)!)
     }

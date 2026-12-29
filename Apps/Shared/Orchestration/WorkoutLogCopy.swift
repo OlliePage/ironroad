@@ -247,6 +247,9 @@ public enum WorkoutLogCopy {
     public static let saved = "Saved"
     public static func saved(on device: String) -> String { "Saved on this \(device)" }
     public static let sendsWithSignal = "Sends when there is signal"
+    /// Nothing is paid until the player has said what they weigh, which a Watch cannot be told.
+    public static let waitingForWeight = "Waiting for your weight", giveYourWeight = "GIVE YOUR WEIGHT"
+    public static let giveWeightOnPhone = "Give your weight on the iPhone"
     /// Under the total once it is being paid.
     public static let xp = "XP"
     public static func moreThanLastTime(_ xp: String) -> String { "XP, \(xp) more than last time" }
@@ -456,7 +459,7 @@ public enum WorkoutLogCopy {
          size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4), round(4, of: 6),
          updateToFinish(on: "iPhone"), damagedAndKept(on: "iPhone"), couldNotOpen(on: "iPhone"), couldNotKeep(on: "iPhone"),
          updateToSend(on: "iPhone"), unsentCouldNotBeRead(on: "iPhone"), saveWorkout, keepGoing, keepGoingAlone, discard, noSetsYet, xpOnItsWay,
-         saved, saved(on: "iPhone"), sendsWithSignal, alreadyInLog, keepOne, keepBoth, waitingToBeSent, remove, understood, refusedAsInvalid,
+         saved, saved(on: "iPhone"), sendsWithSignal, waitingForWeight, giveYourWeight, giveWeightOnPhone, alreadyInLog, keepOne, keepBoth, waitingToBeSent, remove, understood, refusedAsInvalid,
          refusedAsTooLarge, refusedAsConflict, discard(sets: 1), discard(sets: 16), cannotBeBroughtBack(1), cannotBeBroughtBack(16),
          keep(1), keep(16), minutes(3_100), heading(.note), heading(.fact), advice(.eachSide([20, 10, 1.25])), advice(.add(1.25)),
          advice(.takeOff(10)), advice(.justTheBar), advice(.inEachHand(28)),

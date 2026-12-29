@@ -124,3 +124,7 @@ asked of `StretchHold`, which has Flexibility's own icon and a way to pause. `St
 `RoutinePick` has one row more than its picture since 28 December 2026: equipment ("Barbell", "Dumbbell") under the muscles, in their boxes and
 colours, and both rows work together. The lead asked for it on Ollie's "you can decide and ship", and Ollie has not seen it drawn. It is not on the
 canvas yet, so `top` differs by that row alone, and the exercises begin 64 points lower.
+
+"Your Hevy" in Settings, Connection (`HevyConnectionSections.swift`, on the iPhone and the iPad) has no board. It was built from that page's own rows, without
+a drawing, and the choice was its builder's and not Ollie's (`pl-hevy-per-user`, 29 December 2026). It is to be photographed and shown to Ollie: with no key, connected,
+with a key that Hevy refused, and while it asks whether to remove the key. The owner never sees it, because their key is one of the server's settings.

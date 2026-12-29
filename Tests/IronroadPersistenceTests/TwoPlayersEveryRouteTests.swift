@@ -167,7 +167,7 @@ struct TwoPlayersEveryRouteTests {
                     for step in world.steps {
                         let answer = try await world.ask(step, step.uri(for: mine), step.body?(mine, user), keys)
                         if step.isLifting, user != .owner, answer.status == 403 { shut.append(step.route); continue }
-                        let isRight = step.isOwnersAlone && user != .owner ? answer.status == 403
+                        let isRight = step.isRefusedToTheOwner && user == .owner ? answer.status == 403
                             : 200..<300 ~= answer.status || step.or.contains(answer.status)
                         if !isRight { notes.add("\(step.route) answered \(user) with \(answer.status): \(answer.text.prefix(200))") }
                     }
@@ -187,6 +187,15 @@ struct TwoPlayersEveryRouteTests {
         try await database.writer.write { db in
             try db.execute(sql: "INSERT INTO account (user_id, local_tag, joined_at) VALUES ('friend', ?, 1)",
                            arguments: [String(repeating: "f", count: 64)])
+            // Enough for each to mix their own, and what the other asked for.
+            for user in AccountDataFixture.users {
+                for item in ["creatine_salts", "whey_shake"] {
+                    try db.execute(sql: """
+                        INSERT INTO bag_item (user_id, item_id, quantity, updated_at) VALUES (?, ?, 4, 0)
+                        ON CONFLICT (user_id, item_id) DO UPDATE SET quantity = quantity + 4
+                        """, arguments: [user.rawValue, item])
+                }
+            }
         }
         _ = try await SQLiteOwnExerciseStore(database: database).save(Step.exercise(of: friend), at: start, for: friend)
         _ = try await SQLiteOwnRoutineStore(database: database).save(Step.routine(of: friend), baseRevision: 0, at: start, for: friend)
@@ -256,7 +265,7 @@ struct TwoPlayersEveryRouteTests {
         }
 
         private var plain: String {
-            (try? JSONSerialization.jsonObject(with: Data(text.utf8), options: .fragmentsAllowed)).map(spell) ?? text
+            (try? JSONSerialization.jsonObject(with: Data(text.utf8), options: .fragmentsAllowed)).map { spell(withoutNewIDs($0)) } ?? text
         }
     }
 
@@ -310,9 +319,20 @@ struct TwoPlayersEveryRouteTests {
             fetchLibrary: { HevyRoutineLibrary(routines: [Step.hevyRoutine], folders: [], fetchedAt: $0) },
             connection: "test", configuredBodyMassKilograms: 80, now: { clock.now }, bonusWeekends: set.bonusWeekends,
             playerTemplates: set.stores.playerTemplates, ownRoutines: set.ownRoutines, workouts: set.loggedWorkouts)
+        // It takes any key, and there is nothing in it: what a player's own Hevy
+        // brings in is `PlayersOwnHevyTests`' to compare.
+        let hevy = HevyConnections(
+            store: set.hevyConnections, vault: try #require(HevyKeyVault(secret: Data(repeating: 7, count: 32))), ownersKey: nil,
+            makeCalls: { _ in
+                HevyCalls(newestWorkout: { nil }, workout: { throw HevyError.workoutNotFound(id: $0) },
+                          workouts: { page, _ in HevyPage(page: page, pageCount: 0, items: []) },
+                          workoutEvents: { _, page, _ in HevyPage(page: page, pageCount: 0, items: []) }, exerciseTemplates: { [] },
+                          routineLibrary: { HevyRoutineLibrary(routines: [], folders: [], fetchedAt: $0) })
+            },
+            makeTemplates: { set.exerciseTemplates(for: $0, refresh: $1) }, now: { clock.now }, logger: logger)
         let composition = try await ServerComposition.build(
             stores: set.stores, settings: settings, fetchWorkout: { _ in throw CancellationError() },
-            currentUser: SingleOwnerUserResolver(), now: { clock.now }, diariesEnabled: true, diaryPushEnabled: true,
+            currentUser: SingleOwnerUserResolver(), hevyConnections: hevy, now: { clock.now }, diariesEnabled: true, diaryPushEnabled: true,
             xpForecast: forecast, xpForecastEnabled: true, trainParts: Set(TrainPart.allCases), mixingEnabled: true,
             fetchAppleKeys: { _ in throw CancellationError() }, logger: logger)
         let notPlayers = ["GET /health", "POST /webhooks/hevy", "POST /content", "GET /health/report", "GET /reconciliation",
@@ -327,6 +347,24 @@ struct TwoPlayersEveryRouteTests {
         try await database.writer.writeWithoutTransaction { _ = try $0.checkpoint(.truncate) }
         try database.writer.close()
     }
+}
+
+/// Only a routine the player saved, of revision 1 or more, keeps the ids of its
+/// exercises and sets. What START copies from a past workout, a plan or one of
+/// Hevy's is of revision 0 and is given new ones at each reading, so they differ
+/// from one reading to the next with nobody else there. All else in it is compared.
+private func withoutNewIDs(_ value: Any) -> Any {
+    if let list = value as? [Any] { return list.map(withoutNewIDs) }
+    guard var object = value as? [String: Any] else { return value }
+    object = object.mapValues(withoutNewIDs)
+    guard object["revision"] as? Int == 0, let exercises = object["exercises"] as? [[String: Any]] else { return object }
+    object["exercises"] = exercises.map { exercise -> [String: Any] in
+        var exercise = exercise
+        exercise["id"] = nil
+        if let sets = exercise["sets"] as? [[String: Any]] { exercise["sets"] = sets.map { $0.filter { $0.key != "id" } } }
+        return exercise
+    }
+    return object
 }
 
 private func spell(_ value: Any) -> String {
@@ -444,8 +482,9 @@ private struct Step: Sendable {
     let route: String
     /// What it may tell its own player besides yes.
     let or: Set<Int>
-    /// Hevy's switch, until each player has a Hevy of their own (`pl-hevy-per-user`).
-    let isOwnersAlone: Bool
+    /// The owner's Hevy key is one of the server's settings, and not theirs to
+    /// give or take back in the app.
+    let isRefusedToTheOwner: Bool
     /// The owner's alone until everybody with an account may lift (`sh-train-friends`).
     let isLifting: Bool
     /// One run, walk or workout is one account's, whoever sends it next. So its
@@ -457,10 +496,10 @@ private struct Step: Sendable {
     let parts: @Sendable (Belongings) throws -> [String]
     let body: Body?
 
-    init(_ route: String, or: Set<Int> = [], ownersAlone: Bool = false, lifting: Bool = false, meetsTheOthers: Bool = false,
+    init(_ route: String, or: Set<Int> = [], refusedToTheOwner: Bool = false, lifting: Bool = false, meetsTheOthers: Bool = false,
          takes: Set<String> = [], query: String = "", parts: @escaping @Sendable (Belongings) throws -> [String] = { _ in [] },
          body: Body? = nil) {
-        (self.route, self.or, isOwnersAlone, isLifting) = (route, or, ownersAlone, lifting)
+        (self.route, self.or, isRefusedToTheOwner, isLifting) = (route, or, refusedToTheOwner, lifting)
         (self.meetsTheOthers, self.takes) = (meetsTheOthers, takes)
         (self.query, self.parts, self.body) = (query, parts, body)
     }
@@ -529,6 +568,7 @@ private struct Step: Sendable {
     private static let pastSession: @Sendable (Belongings) throws -> [String] = { ["workout:latest-\($0.user)"] }
     private static let install: @Sendable (Belongings) throws -> [String] = { [$0.uuid(1)] }
     private static let plan: @Sendable (Belongings) throws -> [String] = { [$0.uuid(12)] }
+    private static let weighIn: @Sendable (Belongings) throws -> [String] = { ["weight", "mass-\($0.uuid(26))"] }
     private static let run: @Sendable (Belongings) throws -> [String] = { ["health-\($0.uuid(27))"] }
     private static let ownExercise: @Sendable (Belongings) throws -> [String] = { [exercise(of: $0.user).id] }
     private static let ownRoutine: @Sendable (Belongings) throws -> [String] = { [routine(of: $0.user).id] }
@@ -633,6 +673,10 @@ private struct Step: Sendable {
             try wire(BodyMassReadingRequest(readingID: "mass-\(mine.uuid(26))", kilograms: 82, measuredAt: start.addingTimeInterval(-60),
                                             source: .manual))
         }),
+        // What is deleted has to be what the player was shown, and nobody was
+        // shown anything here. `PlayerDataDeletionTests` deletes, beside another player.
+        Step("DELETE /my-data/{kind}", or: [409], query: "stamp=none", parts: { _ in ["weight"] }),
+        Step("DELETE /my-data/{kind}/{item}", or: [409], query: "stamp=none", parts: weighIn),
         Step("POST /decay/pause", or: [409]), Step("POST /decay/pause/end"),
         Step("PUT /decay/speed", body: { _, _ in try json(["speed": "easy"]) }),
         Step("POST /awards/derived", meetsTheOthers: true, body: { mine, _ in
@@ -705,7 +749,12 @@ private struct Step: Sendable {
                           sets: [LoggedSet(kind: "normal", weightKilograms: 60, repetitions: 8)])
                 ]))
         }),
-        Step("PUT /workout-sources", ownersAlone: true, body: { _, _ in try wire(WorkoutSourcesRequest(hevyIsOn: true)) }),
+        // Taken back first, so that there is one from here on.
+        Step("DELETE /hevy/connection", refusedToTheOwner: true),
+        Step("PUT /hevy/connection", refusedToTheOwner: true, body: { mine, _ in
+            try json(["schemaVersion": 1, "key": "made-up-hevy-key-by-\(mine.user)"])
+        }),
+        Step("PUT /workout-sources", body: { _, _ in try wire(WorkoutSourcesRequest(hevyIsOn: true)) }),
         Step("DELETE /workouts/{workoutID}", parts: {
             [try $0.first("""
                 SELECT workout_id FROM workout_log WHERE user_id = :user AND deleted_at IS NULL
@@ -720,10 +769,11 @@ private struct Step: Sendable {
         "/account", "/activities/history?kind=running", "/bag", "/body-mass", "/collection-log", "/decay/pause", "/decay/speed", "/diaries", "/drops",
         "/energy/reading", "/energy/workout-cost-revisions", "/energy/workout-debits", "/energy/xp-challenges", "/equipment",
         "/equipment-discoveries", "/events", "/fights/open", "/fights/records", "/forecast/holding?timeZone=Europe/London", "/forecast/plans",
+        "/hevy/connection",
         "/forecast/exercise?activity=running&indoor=false&metres=5000", "/forecast/past-sessions?timeZone=Europe/London",
         "/forecast/routines?timeZone=Europe/London", "/forecast?from=2027-02-01T00:00:00Z&to=2027-02-28T00:00:00Z&timeZone=Europe/London",
         "/friends", "/item-log", "/journey", "/notification-preferences", "/outcomes?state=unseen&limit=50", "/pets", "/pile", "/quests",
-        "/shop", "/skills", "/strength-standards", "/sync", "/train?timeZone=Europe/London", "/watch/character", "/workout-sources", "/workouts"
+        "/shop", "/skills", "/strength-standards", "/sync", "/train?timeZone=Europe/London", "/watch/character", "/weigh-ins", "/workout-sources", "/workouts"
     ].map { uri in
         let halves = uri.split(separator: "?", maxSplits: 1).map(String.init)
         return Step("GET \(halves[0])", query: halves.count > 1 ? halves[1] : "")
@@ -738,6 +788,8 @@ private struct Step: Sendable {
         Step("GET /forecast/plans/{planID}/routine", parts: plan),
         // The friend's was kept from another Hevy account, which is not read.
         Step("GET /forecast/routines/{routineID}", or: [404, 409], parts: { ["routine-\($0.user)"] }),
+        Step("GET /my-data/{kind}", parts: { _ in ["weight"] }),
+        Step("GET /my-data/{kind}/{item}", parts: weighIn),
         Step("GET /outcomes/{eventID}", parts: outcome),
         Step("GET /outcomes/{eventID}/saved", or: [404], parts: outcome),
         Step("GET /skills/{skill}/ledger", parts: { _ in ["chest"] }),

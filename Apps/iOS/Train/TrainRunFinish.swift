@@ -105,7 +105,7 @@ struct TrainRunFinish: View {
     @Environment(\.scenePhase) private var scenePhase
 
     /// What the player may have to say.
-    private enum Field { case distance, watts }
+    private enum Field { case distance, watts, minutes }
 
     private var isTyping: Bool { typing != nil }
     private static let space = "run.finish"
@@ -181,7 +181,7 @@ struct TrainRunFinish: View {
         VStack(spacing: 0) {
             picture(sizes)
                 // The question of how far needs the room.
-                .frame(height: page.asksHowFar || page.asksWatts ? sizes.picture - (page.asksWatts ? 86 : 68) : sizes.picture)
+                .frame(height: sizes.picture - (page.asksWatts ? 86 : page.asksHowFar ? 68 : 0) - (page.leftGoing == nil ? 0 : 108))
                 // A medal and its words take its place.
                 .overlay(alignment: .bottomLeading) { if win == nil { name(sizes).padding(.leading, sizes.side).padding(.bottom, 8) } }
                 .padding(.bottom, 8)
@@ -262,6 +262,14 @@ struct TrainRunFinish: View {
                     .foregroundStyle(IronroadStyle.muted)
                     .accessibilityIdentifier("train.run.both-times")
             }
+            if let words = page.leftGoing {
+                IronroadStyle.wordsText(words, size: sizes.both)
+                    .font(IronroadStyle.gameFont(size: sizes.both))
+                    .foregroundStyle(IronroadStyle.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("train.run.left-going")
+                beside(.minutes, RunCopy.howLongWasIt, sizes)
+            }
             if page.asksHowFar, page.asksWatts {
                 HStack(alignment: .top, spacing: 12) {
                     under(.distance, RunCopy.howFarDidYouGo, sizes)
@@ -328,16 +336,16 @@ struct TrainRunFinish: View {
                         .foregroundStyle(IronroadStyle.figure)
                         .tint(IronroadStyle.figure)
                         .multilineTextAlignment(.trailing)
-                        .keyboardType(isPad ? .numbersAndPunctuation : field == .watts ? .numberPad : .decimalPad)
+                        .keyboardType(isPad ? .numbersAndPunctuation : field == .distance ? .decimalPad : .numberPad)
                         .autocorrectionDisabled()
                         .fixedSize(horizontal: false, vertical: true)
                         .focused($typing, equals: field)
                         .onSubmit { typing = nil }
-                        .accessibilityIdentifier(field == .watts ? "train.run.typed-watts" : "train.run.typed")
+                        .accessibilityIdentifier(identifier(field))
                         // Room for the cursor, and for a figure as it is typed.
                         .padding(.leading, -10)
                 }
-            Text(field == .watts ? RunCopy.wattsHead : page.unit).font(IronroadStyle.gameFont(size: sizes.saveText)).foregroundStyle(IronroadStyle.muted)
+            Text(unit(field)).font(IronroadStyle.gameFont(size: sizes.saveText)).foregroundStyle(IronroadStyle.muted)
         }
         .padding(.horizontal, 12)
         .frame(maxWidth: isWide ? .infinity : nil)
@@ -347,10 +355,27 @@ struct TrainRunFinish: View {
         .onTapGesture { typing = field }
     }
 
+    private func identifier(_ field: Field) -> String {
+        switch field {
+        case .distance: "train.run.typed"
+        case .watts: "train.run.typed-watts"
+        case .minutes: "train.run.typed-minutes"
+        }
+    }
+
+    private func unit(_ field: Field) -> String {
+        switch field {
+        case .distance: page.unit
+        case .watts: RunCopy.wattsHead
+        case .minutes: RunCopy.minutesHead
+        }
+    }
+
     private func written(_ field: Field) -> String {
         switch field {
         case .distance: reading.body.typedMetres.map { RunFinish.typed($0, reading.body.activity) } ?? (hasCleared ? "" : page.suggested ?? "")
         case .watts: reading.body.typedWatts.map { "\(Int($0.rounded()))" } ?? ""
+        case .minutes: page.minutes
         }
     }
 
@@ -368,6 +393,7 @@ struct TrainRunFinish: View {
             }
         // Without them the ride is paid by its time, so taking them away again is an answer too.
         case .watts: actions.typeWatts(RunFinish.watts(words))
+        case .minutes: if let seconds = RunFinish.seconds(words) { actions.typeSeconds(seconds) }
         }
     }
 
@@ -458,7 +484,7 @@ struct TrainRunFinish: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, page.bothTimes == nil && !page.asksHowFar || sizes.totalTop > 40 ? sizes.totalTop : sizes.totalTop / 2)
+        .padding(.top, page.bothTimes == nil && !page.asksHowFar && page.leftGoing == nil || sizes.totalTop > 40 ? sizes.totalTop : sizes.totalTop / 2)
         .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(Self.space)).maxY }) { totalFoot = $0 }
     }
 

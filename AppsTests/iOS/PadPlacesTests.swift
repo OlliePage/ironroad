@@ -217,6 +217,19 @@ struct PadPlacesTests {
         #expect(shown.signIn.problem == nil && !shown.showsDeveloperSettings)
     }
 
+    /// As `PhoneRootScreen.openBodyWeight` does it.
+    @Test("A lift that waits for the player's weight opens Settings where that is given, and keeps what was half typed",
+          arguments: [ShellLayout.Style.phone, .pad])
+    func whereTheWeightIsGiven(style: ShellLayout.Style) {
+        let place = SettingsPlace(), settings = Self.settings(), before = UUID(), presentation = UUID()
+        let old = place.form(for: before, on: style, opensConnection: false, settings: settings)
+        old.setupCode = "half"
+        place.form(for: presentation, on: style, opensConnection: false, settings: settings).chosen = .bodyWeight
+        let shown = place.form(for: presentation, on: style, opensConnection: false, settings: settings)
+        #expect(shown.chosen == .bodyWeight && shown.phonePath.last == .bodyWeight)
+        #expect(shown.setupCode == (style == .pad ? "half" : ""))
+    }
+
     @Test("The weight box empties for its own reading, and keeps what was typed since for another's")
     func weightConfirmed() {
         let entry = WeightEntry()

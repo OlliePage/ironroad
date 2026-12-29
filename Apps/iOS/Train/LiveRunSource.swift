@@ -72,8 +72,9 @@ final class LiveRunSource: RunSource {
 
     var actions: RunActions {
         RunActions(pause: run.pause, resume: run.resume, finish: { [run] in Task { await run.finish() } }, keepGoing: run.keepGoing,
-                   type: { [run] in run.type(metres: $0) }, typeWatts: { [run] in run.type(watts: $0) }, save: { [run] in Task { await run.save() } },
-                   discard: { [run] in Task { await run.discard() } }, leave: run.leaveFinish, skipHold: run.skipHold, holdLonger: run.holdLonger)
+                   type: { [run] in run.type(metres: $0) }, typeWatts: { [run] in run.type(watts: $0) }, typeSeconds: { [run] in run.type(seconds: $0) },
+                   save: { [run] in Task { await run.save() } }, discard: { [run] in Task { await run.discard() } }, leave: run.leaveFinish,
+                   skipHold: run.skipHold, holdLonger: run.holdLonger)
     }
 
     var race: RaceActions { RaceActions(step: run.stepGhost, choose: { [run] in run.race($0) }, medals: { [run] in run.race(medals: $0) }) }
@@ -90,8 +91,8 @@ final class LiveRunSource: RunSource {
             switched: { RunRecording.medalsSwitched() }))
     }
 
-    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {
-        _ = await run.start(aim.kind, target: aim.target, against: ghost, medals: medals)
+    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], planID: String?) async {
+        _ = await run.start(aim.kind, target: aim.target, against: ghost, medals: medals, planID: planID)
     }
 
     func startStretches() async {

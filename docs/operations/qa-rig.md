@@ -360,6 +360,7 @@ started.
 | `WORKOUT_XP_FINALIZATION_POLICY` | `energyEvidence` | server | The production parser accepts exactly `energyEvidence` or `immediateNeutral`; the QA composition passes it to the same score store. Immediate mode commits new workout progression and outcomes without phone evidence or clock advancement. Existing rows retain their original policy/deadline. |
 | `IRONROAD_COMEBACK_BONUS` | `false` | server | The same production switch for the comeback bonus: `true`, `1`, `false` or `0`. To see it pay, start the server with it on, `send` a fixture, `clock advance 8d`, then `send` another: the second earns double. Only sessions that end after the server first started with it on can be doubled. |
 | `IRONROAD_ITEM_MIXING` | `false` | server | The same production switch for ingredient drops, mixing and drinking together: `true`, `1`, `false` or `0`. To try a shake without waiting for the drops, put the ingredients in the bag with the server's own `grant-item` command (production runbook, "Granting test items"), with `DATABASE_PATH` set to this rig's database. |
+| `IRONROAD_SHOP_OPEN` | `false` | server | The same production switch for the shop: `true`, `1`, `false` or `0`. Off, `GET /shop` still shows the day's stock and every trade is refused. |
 | `IRONROAD_TRAIN_PARTS` | `lift,run,watch,watchRun` | server | The same production switch for the parts of Train: names with commas between, or empty for none. Empty shows the app as it is without the TRAIN tab. |
 | `IRONROAD_GEAR_ENGINE` | `true` | server | The same production switch for the lifting outfits: `true`, `1`, `false` or `0`. While it is on, new workouts and activities are scored under version 9, whatever `IRONROAD_SCORING_VERSION` says. |
 | `IRONROAD_SCORING_VERSION` | `7` | server | The same production switch for the rules new workouts are scored under when `IRONROAD_GEAR_ENGINE` is `false`: `7` or `8`, and anything else refuses to boot. `8` adds the neglect bonus, scores exercises made in Hevy and limits how many repetitions one set counts as; version 9 has all three too. A workout already scored keeps the version stamped on it, so `reset` first to see a fixture scored again under the other one. |
@@ -1067,6 +1068,14 @@ for each step:
 Steps 8, 9 and 10 are each tried even when another fails. For step 10 and for `phone` the
 server pays by Energy, as the live one does, after a made-up reading of how much there is.
 
+### Every kind of workout, on every page
+
+`swift test --filter WorkoutToRewardTests` sends a lift, a run, a ride, a gym bike, a row, a swim and, once they are paid, a
+stretch to a real server in its memory, with the iPhone's key and with a Watch's own. After each it reads what the pages read: the
+Log, the workout's own page, its result, Skills, the chests, the bag and the pets must all say the same, the same workout sent
+again by either device must change nothing, and a chest is opened once. It needs no practice server and no Simulator.
+A new kind of workout belongs in its `Kind`.
+
 ### One journey, by hand
 
 ```sh
@@ -1086,8 +1095,8 @@ The eight weeks' results and celebrations are marked as read, or they would cove
 first screen. Through a second listener on this Mac, with a key of its own, the test can stop
 and start the server, have Hevy send its own copy of the
 routine (`/hevy/copy`), and ask that the server is right (`/check`): how many workouts have
-come into the Log from Ironroad and from Hevy, that the health report says `ok`, and that
-the skills gained the XP the app showed, to 1 XP.
+come into the Log from Ironroad and from Hevy, and how many outings, that the health report says `ok`, that
+the skills gained the XP the app showed, to 1 XP, and that they stand at the total level it shows.
 
 `--routines qa/practice/short-rests.json` sends that file's routines in place of the eight, whose rests last a
 minute or more. `IronroadJourneyTests/testRestsOnTheRoad` needs it, and `testAHoldLogsItself` needs `qa/practice/holds.json`.
@@ -1106,10 +1115,14 @@ A real run has `TrainRunTests/testARealRunIsKeptAndPaid`, with `--walking`: the 
 It answers Apple's questions, holds and resumes the run, closes the app on the way, saves with the server stopped, and is
 paid once it is back.
 
+The run, the row and the ride go on from their XP to the forge, to the chest if it won one, to Home, the Log and Skills: each must
+be there once, with the XP that was poured.
+
 A row on a machine has two, `TrainRunTests/testARowOnAMachineIsKeptAndPaid` and `…/testTheLastPersonsMetresAreNotMine`. No
 machine and no Bluetooth are needed: `--ironroad-machine=drop30` or `=leftover` plays one that rows itself. The other scripts, to
 look at the list by hand, are `good`, `noDistance`, `off`, `refused`, `nothing` and `ski`. A treadmill has one test,
 `TrainRunTests/testATreadmillRunIsKeptAndPaid`, and the scripts `treadmill`, `lfTreadmill` (known by its name alone) and `lfSilent` (shares nothing).
+`TrainRunTests/testARideOnAGymsBikeIsKeptAndPaid` rides for a minute on a bike that says nothing, and types its watts.
 A bike's are `bike`, `wattsBike` (no distance) and `concept2Bike`. Each answers only in the list of its own sort of exercise.
 
 Success means exactly that one test ran and passed. Xcode records the setup code as it is typed, so its log is

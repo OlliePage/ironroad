@@ -1,5 +1,6 @@
 import Foundation
 import IronroadCore
+import UIKit
 
 /// What giving Ironroad a Hevy key came to.
 enum FirstRunHevyResult: Equatable {
@@ -12,6 +13,16 @@ enum FirstRunHevyResult: Equatable {
 struct FirstRunHevyConnection: Equatable {
     let title: String
     let day: String
+
+    init(title: String, day: String) {
+        self.title = title
+        self.day = day
+    }
+
+    init(newest: HevyConnectionPayload.Newest?, now: Date = Date()) {
+        self.init(title: newest?.title ?? HevyConnectionCopy.nothingYet,
+                  day: newest.map { WorkoutLogCopy.dayDone($0.endedAt, now: now) } ?? HevyConnectionCopy.nextCounts)
+    }
 }
 
 /// Everything the first run does outside its own screens. The app gives it the
@@ -35,6 +46,8 @@ struct FirstRunServices {
     var copiedKey: () -> String?
     var turnOnHealth: ([FirstRunHealthSource]) async -> Void
     var turnOnAlerts: () async -> Void
+    /// Asks iOS itself: until the app has, it takes every player for undecided.
+    var areAlertsUndecided: () async -> Bool = { true }
     var session: () -> FirstRunSession?
 }
 
@@ -43,12 +56,11 @@ extension FirstRunServices {
     static let hevyKeyPage = URL(string: "https://hevy.com/settings?developer")!
 
     /// The app's real stores. Signing in is offered only with a server to sign
-    /// in to, and Hevy keys are not offered yet (`FirstRunFacts.offersHevy`):
-    /// `sh-onboarding` lists what turns each on.
+    /// in to, and Hevy only by a server that takes players' keys.
     static func live(settings: ConnectionSettings, joining: FirstRunJoining?, bodyMass: PhoneBodyMassStore,
                      notifications: PhoneNotificationCoordinator, cardio: CardioAwardStore,
                      prayer: PrayerAwardStore, energy: RecoveryEnergyStore,
-                     bodyMassSync: BodyMassHealthSyncStore, friends: FriendsStore) -> FirstRunServices {
+                     bodyMassSync: BodyMassHealthSyncStore, hevy: PhoneHevyConnectionStore, friends: FriendsStore) -> FirstRunServices {
         let newestSession: () -> FirstRunSession? = {
             notifications.inbox.items.compactMap(\.workoutOutcome)
                 .max { $0.occurredAt < $1.occurredAt }
@@ -65,6 +77,7 @@ extension FirstRunServices {
                     liftsCount: session != nil,
                     alertsUndecided: notifications.authorizationState == .notDetermined,
                     hasSession: session != nil)
+                    .with(hevy: hevy.state)
             },
             waitingWords: { joining?.waitingWords },
             signIn: {
@@ -73,11 +86,12 @@ extension FirstRunServices {
                 // Whether to ask their name and weight is the new player's own answer.
                 if result == .letIn {
                     async let everybody: Void = friends.refresh()
+                    async let theirHevy: Void = hevy.refresh()
                     await bodyMass.refresh()
                     // The game behind may have asked at the same moment, and
                     // then only the later of the two is listened to.
                     if bodyMass.snapshot == nil, bodyMass.readError == nil { await bodyMass.refresh() }
-                    await everybody
+                    _ = await (everybody, theirHevy)
                 }
                 return result
             },
@@ -85,8 +99,14 @@ extension FirstRunServices {
             suggestedName: { friends.friends?.suggestedName },
             saveName: { await friends.setName($0).map(FriendsCopy.problem) },
             saveWeight: { await saveWeight($0, in: bodyMass) },
-            connectHevy: { _ in .refused },
-            copiedKey: { nil },
+            connectHevy: { key in
+                switch await hevy.connect(key: key) {
+                case .connected(let answer): .connected(.init(newest: answer.newest))
+                case .refused: .refused
+                case .failed(let message): .failed(message)
+                }
+            },
+            copiedKey: { UIPasteboard.general.string },
             turnOnHealth: { sources in
                 // One Apple sheet for everything chosen, then each store is
                 // switched on as Settings would, so none asks again.
@@ -101,6 +121,7 @@ extension FirstRunServices {
                 }
             },
             turnOnAlerts: { await notifications.requestPermissionFromUser() },
+            areAlertsUndecided: { await SystemPhoneNotificationCenter().authorizationState() == .notDetermined },
             session: newestSession)
     }
 
@@ -114,5 +135,15 @@ extension FirstRunServices {
         guard let error = store.writeError else { return nil }
         if store.canDiscardRejectedReading { store.discardRejectedReading() }
         return store.pending == nil ? error.errorDescription : nil
+    }
+}
+
+private extension FirstRunFacts {
+    /// Hevy is offered until a key works, and once one does their lifts count.
+    func with(hevy: HevyConnectionPayload.State?) -> Self {
+        var facts = self
+        facts.offersHevy = hevy == .notConnected || hevy == .refused
+        facts.liftsCount = facts.liftsCount || hevy == .connected
+        return facts
     }
 }

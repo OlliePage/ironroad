@@ -119,6 +119,14 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test func theShopIsShutUnlessToldOtherwise() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).shopOpen == false)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_SHOP_OPEN": "true"])).shopOpen)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_SHOP_OPEN": "yes"]))
+        }
+    }
+
     @Test func energyCheckCadence() throws {
         #expect(try ServerConfiguration.fromEnvironment(environment()).energyCheckIntervalSeconds == 300)
         for seconds in [0, 1, 47, 300] {
@@ -941,6 +949,27 @@ struct ServerConfigurationTests {
         values["ALLOW_WEAK_WEBHOOK_SECRET"] = "1"
         let error = #expect(throws: ServerConfiguration.ConfigurationError.self) { try ServerConfiguration.fromEnvironment(values) }
         #expect(error.map { "\($0)" }?.contains("8f2b41c0") == false)
+    }
+
+    /// A server that started with half a secret would seal keys it could never
+    /// open again, so it does not start. One with none takes nobody's key.
+    @Test("What seals players' Hevy keys is optional, and exactly 32 random bytes when it is set")
+    func hevyKeySecret() throws {
+        let name = "HEVY_KEY_ENCRYPTION_KEY_BASE64"
+        for unset in [environment(), environment(extra: [name: ""]), environment(extra: [name: " \n"])] {
+            #expect(try ServerConfiguration.fromEnvironment(unset).hevyKeyVault == nil)
+        }
+        let secret = Data((0..<32).map { UInt8($0 * 7 % 251) }).base64EncodedString()
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: [name: secret + "\n"])).hevyKeyVault != nil)
+
+        let short = Data((0..<31).map { UInt8($0) }).base64EncodedString()
+        for wrong in ["not base64 at all!", short, Data(repeating: 7, count: 32).base64EncodedString()] {
+            let error = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: [name: wrong]))
+            }
+            let message = String(describing: error)
+            #expect(message.contains(name) && !message.contains(wrong))
+        }
     }
 
     /// The one way back for every Watch at once, so a slip in it must not pass

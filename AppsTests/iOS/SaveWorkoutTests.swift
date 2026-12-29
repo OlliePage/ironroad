@@ -13,7 +13,7 @@ struct SaveWorkoutTests {
 
     /// What the server says to each workout sent, and everything it was sent.
     private final class Server: @unchecked Sendable {
-        enum Answer { case scored, pending, noResult, status(Int), refused(String), there, lost, noSignal }
+        enum Answer { case scored, pending, needsWeight, noResult, status(Int), refused(String), there, lost, noSignal }
         private let lock = NSLock()
         private var _answer = Answer.scored, _sent: [(key: String, body: Data)] = [], _isHeld = false
         private var _figures: (@Sendable () async throws -> TrainFiguresPayload)?, _asked: [URL] = [], _answers: [String: Answer] = [:], _held: String?
@@ -49,14 +49,16 @@ struct SaveWorkoutTests {
             let sent = try APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: body)
             while isHeld || held == sent.id { try await Task.sleep(for: .milliseconds(5)) }
             let id = LoggedWorkouts.workoutID(for: sent.id)
-            func receipt(_ state: LoggedWorkoutReceipt.State, _ result: String?) throws -> (Data, URLResponse) {
-                try reply(200, APIJSONCoding.encode(LoggedWorkoutReceipt(schemaVersion: 1, workoutID: id, state: state, duplicate: false, resultID: result)))
+            func receipt(_ state: LoggedWorkoutReceipt.State, _ result: String?, needsWeight: Bool? = nil) throws -> (Data, URLResponse) {
+                try reply(200, APIJSONCoding.encode(LoggedWorkoutReceipt(schemaVersion: 1, workoutID: id, state: state, duplicate: false, resultID: result,
+                                                                         needsWeight: needsWeight)))
             }
             switch answers[sent.id] ?? answer {
             case .there where sent.keepBoth: return try receipt(.scored, "result")
             case .scored: return try receipt(.scored, "result")
             case .noResult: return try receipt(.scored, nil)
             case .pending: return try receipt(.pending, nil)
+            case .needsWeight: return try receipt(.pending, nil, needsWeight: true)
             case .status(let status): return reply(status, Data(#"{"error":{"code":"no","message":"No."}}"#.utf8))
             case .refused(let field):
                 return reply(400, Data(#"{"error":{"code":"logged_workout_invalid","message":"No.","reason":"\#(field)"}}"#.utf8))
@@ -264,11 +266,12 @@ struct SaveWorkoutTests {
         #expect(device.server.sent.count == 1)
     }
 
-    @Test("Kept, but with its XP still to come")
-    func pending() async throws {
+    @Test("Kept, but with its XP still to come, by itself or once the player has said what they weigh", arguments: [false, true])
+    func pending(needsWeight: Bool) async throws {
         let device = Device(), store = try await finished(device), id = try #require(store.workout).id.uuidString.lowercased()
-        device.server.answer = .pending
-        #expect(await store.save() == .pending(workoutID: "ironroad-\(id)"))
+        device.server.answer = needsWeight ? .needsWeight : .pending
+        let said: WorkoutOutbox.Saved = needsWeight ? .needsWeight(workoutID: "ironroad-\(id)") : .pending(workoutID: "ironroad-\(id)")
+        #expect(await store.save() == said)
         #expect(device.kept("unsent") == [])
     }
 
