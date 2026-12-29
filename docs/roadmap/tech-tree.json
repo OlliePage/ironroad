@@ -14493,6 +14493,23 @@
       "branch": "claude/watch-opens-boxes"
     },
     {
+      "id": "sh-watch-own-settings",
+      "area": "shell",
+      "title": "The Watch keeps to its own player",
+      "status": "active",
+      "size": "M",
+      "summary": "A Watch with its own sign-in takes nothing from an iPhone that another player uses: no connection, bag order, heart rate, medal switches or running workout. A Watch with no sign-in follows its iPhone as before.",
+      "session": "claude/sh-watch-own-settings — one gate for all that travels between the pair",
+      "releaseExemption": "Only matters once two people play on one pair of devices; the game's release does not wait for it.",
+      "depends": [
+        "pl-sign-in-every-device",
+        "pl-second-player",
+        "sh-train-watch-beside"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "sh-ipad-native",
       "area": "shell",
       "title": "Ironroad made for iPad",

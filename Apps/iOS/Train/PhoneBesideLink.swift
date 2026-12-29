@@ -44,6 +44,8 @@ final class PhoneBesideLink: BesideLink {
         var now: () -> Date = Date.init
         var sleep: (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
         var standing: () -> WorkoutInHand.Standing
+        /// The mark of whoever plays here. An iPad's workout that comes through this iPhone is theirs as well.
+        var player: () -> String? = { nil }
         var trial: TrialRecordFile?
     }
 
@@ -218,7 +220,7 @@ final class PhoneBesideLink: BesideLink {
             }
             (told, tellsFrom) = (workout, now + 1)
             do {
-                guard let data = workout.numbered(number(workout)).data else { continue }
+                guard let data = workout.numbered(number(workout)).of(services.player()).data else { continue }
                 guard try await Self.sent(data, to: session, services.sleep) else {
                     // Not known to be lost, so nothing is said of that. The newest goes again.
                     if !Task.isCancelled { told = nil }
@@ -287,7 +289,13 @@ final class BesideHost {
         guard RunRecording.measures, HKHealthStore.isHealthDataAvailable() else { return nil }
         let inHand = WorkoutInHand(store: store, run: run, tellsRace: true)
         let watch = AppleWatchCalling { settings.watchPresence }
-        return BesideHost(inHand, link: PhoneBesideLink(watch: watch, services: .init(standing: { inHand.standing }, trial: .shared)))
+        return BesideHost(inHand, link: PhoneBesideLink(watch: watch, services: .init(
+            standing: { inHand.standing },
+            player: {
+                let scope = settings.accountScope
+                return scope == RecoveryEnergyScopeIdentity.unconfigured ? nil : BesideState.mark(of: scope)
+            },
+            trial: .shared)))
     }
 
     func follow() {
