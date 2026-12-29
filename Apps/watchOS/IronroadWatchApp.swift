@@ -206,8 +206,8 @@ struct IronroadWatchApp: App {
                     .toolbar(destination == .tab(.train) ? .hidden : .visible, for: .navigationBar)
                 }
             }
-            .modifier(WatchSignInUpkeep(settings: settings))
             .overlay { WatchMorningEnergyOverlay(settings: settings, mayShow: mayShowMorning, isDue: $morningIsDue) }
+            .modifier(WatchSignInUpkeep(settings: settings))
             .modifier(WatchLevelsLostHost(skills: viewModel, mayPresent: scenePhase == .active && !train.isBusy
                 && notifications.presentedOutcome == nil && WatchOutingResultPlace.isFree(outcomePath)
                 && OpeningMoment.levelsLost.mayComeUp(waiting: mayShowMorning && morningIsDue ? [.morning] : [])))
