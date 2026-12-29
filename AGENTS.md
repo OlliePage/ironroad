@@ -1,5 +1,10 @@
 # Ironroad, for every agent that works here
 
+> **HOLD: start no release, and merge nothing (Ollie, 29 December 2026, 10:11).** Version 63 waits: no rehearsal, no
+> deploy, no app upload. Every folder is about to move into `app`, `game`, `design`, `docs` and `tools`, on branch
+> `claude/pl-five-folders`. Building and testing on your own branch is fine. The TestFlight lock on the M4 is held
+> until then. This notice goes when the move is merged. After it, merge master into your branch: Git follows the moves.
+
 This is the only copy. Claude Code reads it through `.claude/CLAUDE.md`; other tools read it here.
 
 > **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
