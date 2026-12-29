@@ -325,6 +325,25 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         XCTAssertNil(text.range(of: "[vy]iew levels", options: .regularExpression), text)
     }
 
+    func testNinetyNineIsFeltAsTheLargestRewardAndThePowerAfterItIsNot() async throws {
+        let outcome = try phoneLevelUpFixture(chestLevel: 99)
+        let sequence = PhoneLevelUpSequence()
+        let feedback = CelebrationFeedbackRecorder()
+        let host = try WorkoutViewHost(PhoneOutcomeBanner(content: .canonical(outcome),
+            renderIdentity: .init(readScope: "ninety-nine", configurationVersion: 0, generation: 0),
+            open: {}, dismiss: {}, didRenderCanonical: { _ in }, levelUps: sequence)
+            .environment(\.celebrationFeedback, feedback))
+        defer { host.close() }
+        try await Task.sleep(for: .milliseconds(200))
+        let chest = try XCTUnwrap(sequence.currentPage)
+        XCTAssertEqual(chest.gain.after, 99)
+        XCTAssertEqual(feedback.sizes, [.large])
+        XCTAssertFalse(sequence.dismissNotice(chest))
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(sequence.currentPage?.gain.subject, .fitness)
+        XCTAssertEqual(feedback.sizes, [.large, .medium])
+    }
+
     func testBannerSequenceEndsWithTheFitnessCongratulations() async throws {
         // Chest alone to level 60 lifts weighted Power from 1 to 7.
         let outcome = try phoneLevelUpFixture(chestLevel: 60)
