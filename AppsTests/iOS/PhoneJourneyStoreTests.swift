@@ -103,6 +103,33 @@ struct PhoneJourneyStoreTests {
         #expect(journey.pile == nil)
     }
 
+    @Test("A walk stops at each campfire it passes, and the last page opens again from the map")
+    func aCampfireIsRestedAt() async throws {
+        let stub = FightServerStub()
+        await stub.reply("GET", "/journey", status: 200, body: try APIJSONCoding.encode(state(position: 1, ordinal: 1)))
+        await stub.reply("POST", "/journey/spend", status: 200, body: try APIJSONCoding.encode(
+            JourneySpendResponsePayload(state: state(position: 3, ordinal: 2), arrivals: [
+                JourneyArrivalPayload(leg: 2, kind: "campfire", outcome: .rest),
+                JourneyArrivalPayload(leg: 3, kind: "merchant", outcome: .shop)
+            ])))
+        let journey = try store(stub)
+        await journey.refresh()
+        #expect(journey.camp == nil)
+        await journey.tap(try #require(WorldMapRegion.lowlands.node(atLegIndex: 3)))
+        await journey.confirm()
+        #expect(journey.phase == .camp(leg: 2))
+        await journey.leaveCamp()
+        guard case .arrival(let merchant) = journey.phase else { Issue.record("expected the merchant, got \(journey.phase)"); return }
+        #expect(merchant.leg == 3)
+
+        let standing = PhoneJourneyStore.demo(at: 9)
+        #expect(standing.camp == 9)
+        standing.openCamp()
+        #expect(standing.phase == .camp(leg: 9))
+        await standing.leaveCamp()
+        #expect(standing.phase == .idle)
+    }
+
     /// `wd-region-tiers`: the server moves the traveller on while the boss's
     /// spoils are still up.
     @Test("A boss's win puts the traveller on the new road, at its entrance, and says the old one is closed")

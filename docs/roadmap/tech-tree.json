@@ -1939,7 +1939,7 @@
       "id": "wd-campfire-services",
       "area": "world",
       "title": "Campfire services",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "Settled 2026-09-06: a campfire sets the respawn point and repairs degraded gear, at a price, so mending competes with walking; which currency waits for question 34. It does not restore Energy — Energy is a real-world cooldown and recovery is not the world's to write. The respawn half is built: a knock-out wakes at the last campfire. The repair half waits for question 28, whether gear should wear out at all.",
       "depends": [
@@ -1949,7 +1949,8 @@
       "evidence": [
         "docs/product/2026-09-02-world-map-and-journey-progression.md#nodes"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-29",
+      "session": "claude/wd-campfire-services — The page at a campfire: where a fall brings you back to, the food you carry, and your gear repaired for Kinetics"
     },
     {
       "id": "wd-region-lifecycle",

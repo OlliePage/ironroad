@@ -22,6 +22,8 @@ final class PhoneJourneyStore: ObservableObject {
         /// from the map, with what went wrong if picking it up did.
         case pile(JourneyPile, failure: String?)
         case pickingUp(JourneyPile)
+        /// The page at a campfire, come to on a walk or opened from the map.
+        case camp(leg: Int)
         case notice(String)
         /// The spend's answer never arrived; the same ordinal goes out again.
         case failed(JourneyWalkPlan, String)
@@ -348,6 +350,24 @@ final class PhoneJourneyStore: ObservableObject {
         }
     }
 
+    // MARK: At a campfire
+
+    /// The campfire the traveller stands at, for the plate on the map.
+    var camp: Int? {
+        guard let leg = state?.position, leg == displayedLeg, region.node(atLegIndex: leg)?.kind == .campfire else { return nil }
+        return leg
+    }
+
+    func openCamp() {
+        guard phase == .idle, let camp else { return }
+        phase = .camp(leg: camp)
+    }
+
+    func leaveCamp() async {
+        guard case .camp = phase else { return }
+        await continueWalk()
+    }
+
     private func walk(_ steps: [JourneyArrivalStep], then closingNotice: String? = nil) async {
         queue = JourneyArrivalSteps.stopping(steps, atPileIn: fallen, regionID: region.id)
         noticeAfterWalk = closingNotice
@@ -373,6 +393,10 @@ final class PhoneJourneyStore: ObservableObject {
             }
             if case .pile(let pile) = step.show {
                 phase = .pile(pile, failure: nil)
+                return
+            }
+            if step.show == .camp {
+                phase = .camp(leg: step.leg)
                 return
             }
             if step.show != nil {

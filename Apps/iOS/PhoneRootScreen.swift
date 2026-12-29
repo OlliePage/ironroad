@@ -1980,9 +1980,23 @@ struct PhoneRootScreen: View {
                 pile: pile, place: journey.title(ofLeg: pile.leg), warning: journey.pileWarning, failure: nil, isWorking: true,
                 pickUp: {}, leave: {}
             )
+        case .camp(let leg):
+            JourneyCampPage(bag: bagStore, leg: leg, state: journey.state, region: journey.region) {
+                Task { await journey.leaveCamp() }
+            }
         case .idle:
-            if fight.phase == .idle, let pile = journey.pile {
-                JourneyPilePlate(pile: pile, place: journey.title(ofLeg: pile.leg)) { journey.openPile() }
+            if fight.phase == .idle {
+                VStack(spacing: 8) {
+                    if let pile = journey.pile {
+                        JourneyPilePlate(pile: pile, place: journey.title(ofLeg: pile.leg)) { journey.openPile() }
+                    }
+                    if let camp = journey.camp {
+                        JourneyCampPlate(name: journey.title(ofLeg: camp)) { journey.openCamp() }
+                    }
+                    Spacer()
+                }
+                .padding(.top, 10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         case .walking:
             EmptyView()
