@@ -2749,6 +2749,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v101-routine-library") { db in
             try migrateRoutineLibrary(in: db)
         }
+        // `pl-sign-in-every-device`: an iPhone and an iPad signed in side by side
+        // (`SQLiteSignInStore`).
+        migrator.registerMigration("v102-sign-in-devices") { db in
+            try migrateSignInDevices(in: db)
+        }
         // `it-random-events-health`: which of the Floating Llama, the Stoker and
         // the Willow each player's phone can judge, and since when
         // (`SQLiteRandomEventStore`). The Roadwarden's own row stays where it is.
