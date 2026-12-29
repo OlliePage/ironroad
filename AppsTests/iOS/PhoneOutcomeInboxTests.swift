@@ -2292,7 +2292,7 @@ extension PhoneOutcomeInboxTests {
         #expect(inbox.presentedDetail == nil)
     }
 
-    @Test("A first session that comes in behind the welcome is still new after one of Apple's sheets, and waits once the welcome is over")
+    @Test("A first session that comes in behind the welcome is still new after one of Apple's sheets, and comes up once the welcome is over")
     func heldBehindTheWelcome() async throws {
         let outcome = try phoneOutcomeFixture()
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))

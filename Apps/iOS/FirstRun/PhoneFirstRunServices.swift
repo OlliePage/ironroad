@@ -48,7 +48,7 @@ struct FirstRunServices {
     var session: () -> FirstRunSession?
     /// Asks the server for whatever it has not said of the player yet. A page
     /// that hangs on it is passed over while nobody knows, for good.
-    var askAgain: () async -> Void = {}
+    var askAgain: @MainActor () async -> Void = {}
 }
 
 extension FirstRunServices {
@@ -66,7 +66,7 @@ extension FirstRunServices {
                 .max { $0.occurredAt < $1.occurredAt }
                 .flatMap(FirstRunSession.init(outcome:))
         }
-        let askAgain: () async -> Void = { await Self.askAgain(hevy: hevy, bodyMass: bodyMass, friends: friends) }
+        let askAgain: @MainActor () async -> Void = { await Self.askAgain(hevy: hevy, bodyMass: bodyMass, friends: friends) }
         return FirstRunServices(
             facts: {
                 let session = newestSession()
