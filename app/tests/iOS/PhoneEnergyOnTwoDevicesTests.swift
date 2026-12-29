@@ -699,6 +699,22 @@ struct PhoneEnergyOnTwoDevicesTests {
         #expect(pair.iPhone.sleeps == [false, true, true])
     }
 
+    /// Ollie's iPhone, 29 December 2026: the shared keys had gone, and signing in left the message where it was.
+    @Test("A device that isn't signed in says so, and stops once it is")
+    func theMessageGoesWithSigningIn() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.trainOnTheIPhone()
+        #expect(pair.iPhone.store.errorMessage == nil)
+        await pair.server.refuseEverybody(true)
+        await pair.at(2, pair.iPhone)
+        #expect(pair.iPhone.store.errorMessage == "You're not signed in. Sign in with Apple in Settings → Connection.")
+        // The owner's name for this device's files is the same before and after.
+        await pair.server.refuseEverybody(false)
+        await pair.at(2.1, pair.iPhone)
+        #expect(pair.iPhone.store.errorMessage == nil)
+    }
+
     @Test("Switching sleep off before the 36 hours are up loses no night")
     func switchingSleepOffTooEarly() async throws {
         let pair = Pair()
@@ -996,6 +1012,7 @@ private actor TwoDeviceEnergyServer {
     private var now = Clock.start
     private var readingStatus = 200
     private var refusesTakeOvers = false
+    private var knowsNobody = false
     private var losesUploads = false
     private var storesLostUploads = false
     private var acceptsAnswers = false
@@ -1012,6 +1029,7 @@ private actor TwoDeviceEnergyServer {
     var lastSleepSource: RecoveryEnergySnapshotUploadPayload.SleepSource? { rows.last?.payload.sleepSource }
     func itIsNow(_ date: Date) { now = date }
     func answerReading(with status: Int) { readingStatus = status }
+    func refuseEverybody(_ refuses: Bool) { knowsNobody = refuses }
     func refuseTakeOvers(_ refuses: Bool) { refusesTakeOvers = refuses }
     func loseUploads(_ loses: Bool, storing: Bool = false) { losesUploads = loses; storesLostUploads = storing }
     /// Until then every answer about a workout gets a 503.
@@ -1081,6 +1099,7 @@ private actor TwoDeviceEnergyServer {
         func answer(_ data: Data = Data(), _ status: Int = 200) -> (Data, URLResponse) {
             (data, HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!)
         }
+        if knowsNobody { return answer(Data(), 401) }
         let after = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
             .first { $0.name == "after" }?.value.flatMap(Int64.init) ?? 0
         switch url.lastPathComponent {

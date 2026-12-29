@@ -8,7 +8,7 @@ enum PhoneWorkoutSyncReadFailure: Equatable {
     var message: String {
         switch self {
         case .configurationRequired: "Connect Ironroad in Settings to read source status."
-        case .unauthorised: "Source status couldn't be read with this connection. Check Settings."
+        case .unauthorised: ConnectionCopy.notSignedIn
         case .routeUnavailable: "Source status isn't available yet."
         case .unavailable: "Source status couldn't be updated. Ironroad will try again."
         case .invalidResponse: "Source status couldn't be read. Ironroad will try again."

@@ -8,7 +8,7 @@ public enum ServerReadFailure: Sendable, Equatable, CaseIterable {
     /// The request never got an answer: offline, timed out, or the connection
     /// dropped (iOS drops in-flight requests when the phone locks).
     case unreachable
-    /// The server refused the access key.
+    /// This device is not signed in, as far as the server knows.
     case unauthorised
     /// The server answered with an error status.
     case serverError
@@ -28,7 +28,7 @@ public enum ServerReadFailure: Sendable, Equatable, CaseIterable {
         case .unreachable:
             "Couldn't reach the server, so training history wasn't updated. Check your connection and try again."
         case .unauthorised:
-            "The server rejected the access key, so training history wasn't updated. Check it in Settings."
+            "You're not signed in, so training history wasn't updated. Sign in with Apple in Settings → Connection."
         case .serverError:
             "The server had a problem loading training history. Try again shortly."
         case .unreadable:

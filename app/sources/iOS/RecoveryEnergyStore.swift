@@ -78,6 +78,7 @@ final class RecoveryEnergyStore: ObservableObject {
     /// injectable because a test simulator's Health is empty.
     private let readSleep: @MainActor (Data?, Date) async throws -> HealthKitSleepChanges
     private var isSuspended = false
+    private var workoutReadError: String?
     /// Health here holds sleep, though another device counts the nights. A
     /// following ledger keeps no samples of its own to tell the page by.
     private var followedSleepIsReadable = false
@@ -960,15 +961,13 @@ final class RecoveryEnergyStore: ObservableObject {
                 }
                 hasMore = page.hasMore
             }
-            if errorMessage?.contains("workout") == true {
-                errorMessage = nil
-            }
+            clearWorkoutReadError()
             return true
         } catch let error as SkillsAPIError {
-            errorMessage = error.errorDescription
+            setWorkoutReadError(error.errorDescription)
             return false
         } catch {
-            errorMessage = "Workout Energy changes couldn't be refreshed. Your saved balance is unchanged."
+            setWorkoutReadError("Workout Energy changes couldn't be refreshed. Your saved balance is unchanged.")
             return false
         }
     }
@@ -1014,10 +1013,10 @@ final class RecoveryEnergyStore: ObservableObject {
             // gated on a cursor, so the ledger stays usable without it, and
             // readings keep the nine-key body it accepts.
             if error == .server(status: 404) { return true }
-            errorMessage = error.errorDescription
+            setWorkoutReadError(error.errorDescription)
             return false
         } catch {
-            errorMessage = "Workout Energy corrections couldn't be applied. Your saved balance is unchanged."
+            setWorkoutReadError("Workout Energy corrections couldn't be applied. Your saved balance is unchanged.")
             return false
         }
     }
@@ -1474,6 +1473,18 @@ final class RecoveryEnergyStore: ObservableObject {
             lastXPFinalization = outcome
         }
         xpFinalizationRevision &+= 1
+    }
+
+    /// Remembered word for word, because a refusal or a lost signal does not say
+    /// what was being read. The next read that works takes back this and nothing else.
+    private func setWorkoutReadError(_ message: String?) {
+        workoutReadError = message
+        errorMessage = message
+    }
+
+    private func clearWorkoutReadError() {
+        if workoutReadError != nil, errorMessage == workoutReadError { errorMessage = nil }
+        workoutReadError = nil
     }
 
     private func setXPError(_ message: String) {
