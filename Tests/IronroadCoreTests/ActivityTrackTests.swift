@@ -7,7 +7,11 @@ import Testing
 struct ActivityTrackTests {
     private static let start = Date(timeIntervalSince1970: 1_798_000_000)
 
-    private static let pausedHalfWay = (1...192).map { Double($0 <= 90 ? $0 : max(90, $0 - 12)) * 5_000 / 180 }
+    /// Spelt out, because the Linux compiler gives up on it in one expression.
+    private static let pausedHalfWay: [Double] = (1...192).map { (point: Int) -> Double in
+        let moving: Int = point <= 90 ? point : max(90, point - 12)
+        return Double(moving) * 5_000 / 180
+    }
 
     private static func track(active: Double = 1_800, distance: Double = 5_000, step: Int = 10, elapsed: Double? = nil,
                               metres: [Double]? = nil) -> ActivityTrackSubmission {
