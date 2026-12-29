@@ -2049,12 +2049,10 @@ final class ConnectionSettings: NSObject, ObservableObject {
                                        withUnnamed: isDeleted && (isDeletion || isLaunch))
             #if os(iOS)
                 // iCloud takes it off their other devices as well, so it stays for a player who only makes way.
-                if isDeleted {
-                    nearbyKeys.delete(scope)
-                    nearbyWatchKey.delete(scope)
-                }
-            #else
-                // The iPhone hands it over again.
+                if isDeleted { nearbyKeys.delete(scope) }
+                if isDeleted { nearbyWatchKey.delete(scope) }
+            #elseif os(watchOS)
+                // The Watch's own copy, which iCloud does not know of. The iPhone hands it over again.
                 nearbyWatchKey.keys.delete(scope)
             #endif
             if isClear, isLaunch { playersToClear.removeAll { $0 == scope } }
