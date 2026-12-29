@@ -219,6 +219,7 @@ enum FightPlayer: String, CaseIterable {
             case .uniform: true
             case .cycle: !coming
             case .heaviestEvery(let rounds): (state.turn + 1) % rounds == 0
+            case .heaviestFirst: false
             }
             var blow = 0
             if coming {

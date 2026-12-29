@@ -23,6 +23,8 @@ public enum ShopTransactionRefusal: Sendable, Equatable {
     /// resuming replays the fight with the bag it opened with, so selling it
     /// would leave the fight unable to be submitted. Surplus still sells.
     case heldForOpenFight
+    /// It reads 0 (`GearWear`), and this is what the repair would cost.
+    case broken(repairThousandths: Int64)
 
     // Buying: each has a response of its own. There is no full-bag refusal,
     // because `SQLiteFightStore.submit` applies none to a fight's drops.

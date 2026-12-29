@@ -127,7 +127,7 @@ def flower_card(rng, look: int) -> Card:
 
 def shrub_card(rng, look: int) -> Card:
     card = Card()
-    leaf = np.array([tint(c) for c in ((0x0E130A, 0x263019, 0x4C572C, 0x7F8344), (0x11150B, 0x2E351B, 0x5A602F, 0x908C44), (0x12140C, 0x2C2D1B, 0x55512D, 0x887C44))[look]])
+    leaf = np.array([tint(c) for c in ((0x0E130A, 0x263019, 0x4C572C, 0x7F8344), (0x11150B, 0x2E351B, 0x5A602F, 0x908C44), (0x10140B, 0x2A311B, 0x51582D, 0x868243))[look]])
     turned = [tint(c) for c in ((0xC98A1E, 0xF0BE3C), (0xD8C8A0, 0xFFF6E0), (0x5E3C58, 0x94688A))[look]]
     for i in range(26):
         back = 1 - i / 26
@@ -147,7 +147,7 @@ def shrub_card(rng, look: int) -> Card:
             light = np.clip(0.25 + 0.55 * t + rng.uniform(-0.12, 0.16), 0, 1) * 3
             tone = leaf[int(light)] + (leaf[min(int(light) + 1, 3)] - leaf[int(light)]) * (light % 1)
             card.stroke(np.array([at, (at + end) / 2 + (0, 0.008), end]), np.array([0.012, 0.042, 0.010]) * (1.15 - 0.45 * t), np.stack([tone * 0.7, tone, tone * 1.15]) * dim)
-        if rng.random() < (0.85, 0.45, 0.45)[look]:
+        if rng.random() < (0.85, 0.45, 0.30)[look]:
             for _ in range(5):
                 t = rng.uniform(0.70, 1.0)
                 at = np.array([np.interp(t, np.linspace(0, 1, 9), line[:, j]) for j in (0, 1)])
@@ -301,8 +301,7 @@ def spruce(name: str, seed: int, tall: float, reach: float, rows: int, lowest: f
     return Model(name, points, np.array(normals), np.array(uv), skin, np.zeros(len(points), bool), np.round(mask * 255).astype(np.uint8))
 
 
-#: The second version (AD-062 marks the first to be made again). It takes the
-#: first one's place once somebody has seen it and agreed.
+#: The second version, and the one in the app (AD-062).
 SPRUCES = {
     "spruce_full_2": (("tree_moor_01", "tree_moor_03"), lambda: spruce("spruce_full_2", 9, 3.2, 0.95, 11, 0.42, 0.86, 13)),
     # Thinner, and leaning from the moor's wind.

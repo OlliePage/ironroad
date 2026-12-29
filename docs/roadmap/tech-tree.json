@@ -1977,6 +1977,21 @@
       "session": "claude/wd-shop-ui — Building the merchant's stall, opened from the Kinetics pouch and kept behind the closed shop switch"
     },
     {
+      "id": "wd-shop-worn-gear",
+      "area": "world",
+      "title": "The shop knows worn gear",
+      "status": "active",
+      "size": "S",
+      "summary": "The shop refuses a broken piece and says what a repair costs. A worn piece sells for the part of its price that is left. A piece bought is whole, and never costs less than what a whole one sells for plus the repair it saves, so buying one back is never a cheap repair. Behind the closed shop.",
+      "session": "claude/wd-shop-worn-gear — claude/wd-shop-worn-gear: worn and broken pieces at the shop, server first and then its screen",
+      "depends": [
+        "wd-shop-ui",
+        "it-degradation"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "wd-audio",
       "area": "world",
       "title": "Adaptive music",
@@ -4501,6 +4516,7 @@
         "wd-audio",
         "wd-coins-shop",
         "wd-shop-ui",
+        "wd-shop-worn-gear",
         "wd-region-lifecycle",
         "wd-campfire-services",
         "fi-bosses",
@@ -4520,7 +4536,10 @@
         "qa-content-complete",
         "fi-former-self",
         "fi-former-self-art",
-        "ch-pet-deer"
+        "ch-pet-deer",
+        "wd-any-region-road",
+        "it-ladder-pictures",
+        "fi-former-self-party"
       ],
       "evidence": [],
       "updated": "2026-12-29"
@@ -4875,15 +4894,17 @@
       "id": "qa-character-suite-links",
       "area": "quality",
       "title": "The character tests run from a Mac's temporary folder",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Three character tests failed on a Mac because its temporary folder stands behind a link, which the tool rightly refuses. The test now uses the folder's real place.",
-      "session": "claude/qa-character-suite-links — resolving the test's own folder",
       "depends": [
         "qa-character-suites"
       ],
-      "evidence": [],
-      "updated": "2026-12-29"
+      "evidence": [
+        "tools/character/tests/test_traveller_material_candidate.py"
+      ],
+      "updated": "2026-12-29",
+      "branch": "HEAD"
     },
     {
       "id": "qa-wave-two-handover",
@@ -13776,15 +13797,17 @@
       "id": "pr-xp-forecast-wait-ends",
       "area": "progression",
       "title": "A planned session's page stops waiting once the session is gone",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "A small fault the review of the release of 25 December 2026 found. When a planned session leaves the forecast (done, removed, or its day over) in the moment after Update was pressed on it, its page goes on saying WORKING IT OUT... until the player goes back. Nothing is lost. The page should stop waiting once the periods on show have been read since the change and none holds the session, and show the last figures.",
       "depends": [
         "pr-xp-forecast-screens"
       ],
-      "evidence": [],
-      "updated": "2026-12-28",
-      "session": "claude/pr-xp-forecast-wait-ends — A planned session's page stops waiting once the forecast no longer holds the session"
+      "evidence": [
+        "AppsTests/iOS/XPForecastPhoneStoreTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-train-next"
     },
     {
       "id": "pr-fading-speed",
