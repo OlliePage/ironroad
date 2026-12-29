@@ -287,14 +287,14 @@ def bough_card(rng, light: float) -> Card:
     """A bough from above, running up the card from the trunk: small plump
     fingers of needles down both sides of every twig, light at their ends."""
     card = Card(192, BOUGH)
-    deep, mid, lit, gold = (tint(c) for c in (0x0B0F09, 0x232B18, 0x565E35, 0xB8923F))
+    deep, mid, lit, gold = (tint(c) for c in (0x0B0F09, 0x232B18, 0x666A38, 0xCB9C48))
     wood = tint(0x33251A)
     reach = lambda t: 0.40 * np.interp(t, (0, 0.14, 0.42, 0.78, 1.0), (0.30, 0.74, 1.0, 0.62, 0.16))
     card.stroke(np.array([(0, 0), (0.004, 0.5), (0, 0.93)]), np.array([0.030, 0.020, 0.010]), np.tile(wood, (3, 1)) * light)
 
     def finger(at, way, long, wide, value):
         end = at + way * long
-        tip = gold if rng.random() < 0.13 * value + 0.02 else lit * rng.uniform(0.85, 1.35)
+        tip = gold if rng.random() < 0.22 * value + 0.02 else lit * rng.uniform(0.85, 1.35)
         inner = deep + (mid - deep) * value
         outer = mid + (tip - mid) * np.clip(value + rng.uniform(-0.15, 0.2), 0, 1)
         card.stroke(np.array([at, at + way * long * 0.45, end]), np.array([0.6, 1.0, 0.82]) * wide, np.stack([inner, (inner + outer) / 2, outer]) * light, 0.55)
@@ -374,9 +374,11 @@ def spruce(name: str, seed: int, tall: float, reach: float, rows: int, lowest: f
                 x, y, z = t * size, -droop * t ** 1.25 + lift * t ** 3.2 - 0.36 * wide * abs(v) + roll * wide * v, wide * v
                 return foot + (x * np.cos(turn) - z * np.sin(turn), y, x * np.sin(turn) + z * np.cos(turn))
             spot = lambda t, v: (cx + 85 + 84 * v, cy + 169 - 168 * t)
+            # As wide as the bough is there, so that little of the card is empty.
+            edge = {0: 0.70, 0.52: 1.0, 1: 0.55}
             for v in (1, -1):
                 for low, high in ((0, 0.52), (0.52, 1)):
-                    four = [(low, 0), (high, 0), (high, v), (low, v)]
+                    four = [(low, 0), (high, 0), (high, v * edge[high]), (low, v * edge[low])]
                     if v > 0:
                         four = [four[0], four[3], four[2], four[1]]
                     for three in ((0, 1, 2), (0, 2, 3)):

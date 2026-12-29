@@ -106,10 +106,13 @@ python -m ironroad_props sheet --models <that folder> --out sheet.png
 ```
 
 `build` writes one `.usdz` for each model and `props.json`, with the numbers a row of `WorldMeshes.json` needs. `sheet`
-draws each model beside the approved picture, at the camera, size and light the phone uses. `python -m
+draws each model beside the approved picture, at the camera and size the phone uses. `python -m
 ironroad_props stretch --models <that folder> --out stretch.png` draws a made-up piece of road beside the approved
-picture, grown by the app's own rules, and counts its triangles; `land.py` does the same sums as `vista_land` in
-`VistaShaders.metal`, so change both together. A model goes into the app
+picture, grown by the app's own rules, and counts its triangles and how many cards lie over a pixel; `land.py` does the same
+sums as `vista_land` in `VistaShaders.metal`, so change both together. These pictures are drawn by this tool, not by the
+app and not by Blender. The sun, the sky, the curve and how much grows are read out of the app's source each time
+(`light.py`), so to change the light, change `WorldSceneLook.swift`, `VistaLook.swift` or `VistaSky.swift`. How bright
+RealityKit makes a lux is taken, not known: `VistaSkyTests` prints it (`VISTA-LIGHT`), for `LUX` and `PROBE`. A model goes into the app
 only when somebody other than its maker has seen it there and agreed, and it has a row in `docs/art/decision-log.md`:
 `python -m ironroad_props install --models <that folder> --approved AD-062 cairn milestone`. Then run
 `scripts/regenerate-project.sh`.
