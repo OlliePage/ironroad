@@ -10,7 +10,7 @@ python3 tools/share/export_friends_copy.py /path/to/new-folder
 
 `export_friends_copy.py` lists what goes in; anything not listed stays here.
 `overlay/` holds the files written for friends: their README and agent instructions
-(`CLAUDE.md`, copied to `AGENTS.md`). `SETUP.md` and its three scripts are the main ones.
+(`CLAUDE.md`, copied to `AGENTS.md`). `docs/setup.md` and its three scripts are the main ones.
 
 Before it is given to anybody, prove that it stands on its own:
 

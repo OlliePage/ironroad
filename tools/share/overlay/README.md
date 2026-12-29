@@ -47,11 +47,11 @@ approved design for the fight screen.
 
 Open this folder in a coding agent such as Claude Code or Codex and paste:
 
-> Read SETUP.md and get Ironroad running for me. Start with stage 1 and show me it
+> Read docs/setup.md and get Ironroad running for me. Start with stage 1 and show me it
 > working before you go on. Ask me which stage I want to reach, and stop whenever
 > you need an account, a payment, a password or my phone.
 
-[SETUP.md](SETUP.md) has four stages, and each one is useful by itself:
+[The setup guide](docs/setup.md) has four stages, and each one is useful by itself:
 
 | Stage | What you get | What you need |
 |---|---|---|
@@ -82,7 +82,7 @@ To try stage 1 without an agent:
 Worth reading:
 
 - [The pitch](docs/product/2026-09-06-ironroad-pitch.md), for what it is trying to be
-- [The spec](ironroad-app-spec.md), for every formula and constant
+- [The spec](docs/ironroad-app-spec.md), for every formula and constant
 - [The server reference](docs/technical-guide.md), for every setting and address
 - [The practice server](docs/operations/qa-rig.md), for testing without real workouts
 

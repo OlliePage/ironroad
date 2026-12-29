@@ -8,7 +8,7 @@ Unified diffs (zero context) of each document as edited. Lines starting with - a
 @@ -22 +22 @@ These were agreed with the owner on 3 October 2026.
 -7. **There is an accessible alternative to holding.** An accessible Rub action shows the same preview and asks for one ordinary confirmation. It uses the same coordinator and safety path as the hold. A timed gesture is never the only way to spend.
 +7. **[Withdrawn by the 4 October 2026 rule: Ironroad carries no accessibility work. The text below is kept for the separate VoiceOver app; see `migrate_accessibility/lamp-ritual/`.] There is an accessible alternative to holding.** An accessible Rub action shows the same preview and asks for one ordinary confirmation. It uses the same coordinator and safety path as the hold. A timed gesture is never the only way to spend.
-@@ -48 +48 @@ The concept renders in [`design/concepts/items/2026-10-03-lamp-ritual/`](../../.
+@@ -48 +48 @@ The concept renders in [`design/concepts/items/2026-10-03-lamp-ritual/`](../../..
 -- **W1, choose.** Tap a lamp in the Watch inventory. One large skill card shows the predicted XP and its progress bar. The Digital Crown, or accessible previous and next actions, moves between skills, with level-up skills first.
 +- **W1, choose.** Tap a lamp in the Watch inventory. One large skill card shows the predicted XP and its progress bar. The Digital Crown moves between skills, with level-up skills first.
 @@ -81 +80,0 @@ Acceptance follows section 7 of the handover document. The checks that matter mo

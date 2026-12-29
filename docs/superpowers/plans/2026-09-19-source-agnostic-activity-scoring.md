@@ -73,7 +73,7 @@ The existing [cardio plan](2026-09-07-cardio-on-device.md) is historical context
 not a ready specification for this work: its flat rate, multiplier exclusions
 and proposed migration number are stale. The approved 19 September direction
 changes the Health-only source boundary of decision 16. Phase 1 must explicitly
-amend the relevant passages of the [app spec](../../../ironroad-app-spec.md) and
+amend the relevant passages of the [app spec](../../ironroad-app-spec.md) and
 [grill decisions](../../product/2026-09-06-grill-session-decisions.md) when the
 new numerical rules are accepted. Never silently change historical versions.
 

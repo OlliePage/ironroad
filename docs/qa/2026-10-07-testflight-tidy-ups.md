@@ -62,8 +62,8 @@ no native/device, production action or feedback deletion is part of this change.
   one test. Readback preserves 436.40997035402467 XP, one 80→90 best, and frozen
   explicit original without best evidence. Root viewed/accepted actual captures
   and hosted finite sweep frames. Five exact PNGs total 4,551,886 bytes.
-- [Final source/runtime evidence](docs/operations/2026-10-15-personal-best-presentation.md)
-  and [capture manifest](docs/operations/captures/2026-10-15-personal-best/manifest.json)
+- [Final source/runtime evidence](../operations/2026-10-15-personal-best-presentation.md)
+  and [capture manifest](../operations/captures/2026-10-15-personal-best/manifest.json)
   retain provenance and historic REDs separately. Private keys/codes/DB/raw typing
   results remain in owning external Scratch, never Git.
 - Own server stopped exit 0; own guards/build/tests complete; leased simulator

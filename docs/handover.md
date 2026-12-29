@@ -1,12 +1,12 @@
 # Ironroad — handover
 
 > **Building Train (workouts inside Ironroad)?** Start with
-> [the handover of 28 December 2026](docs/handover/2026-12-28-train/README.md): what is designed and not built, the
-> plans, the designs and the worktrees. Players have **build 3640 and Server v54** ([the record](docs/operations/2026-12-28-train-v54-release.md)).
+> [the handover of 28 December 2026](handover/2026-12-28-train/README.md): what is designed and not built, the
+> plans, the designs and the worktrees. Players have **build 3640 and Server v54** ([the record](operations/2026-12-28-train-v54-release.md)).
 
 **ONE VERSION NUMBER, 2026-12-29 (`pl-one-version`).** Ollie saw three numbers for one release: 0.2.0 in TestFlight, a
 build number, and "Server v60" in What's new. Now it is version 60 in all of them. Rules in "One version number" in
-`CLAUDE.md`; the sum is in `scripts/release_version.py`.
+`AGENTS.md`; the sum is in `scripts/release_version.py`.
 
 **SIGN IN WITH APPLE ON EVERY DEVICE, 2026-12-28 (`pl-sign-in-every-device`).** Ollie: "I just want to be able to
 sign in with Apple, and it just works", and the Watch is to be "a first-class citizen". `IRONROAD_SIGN_IN` is `owner`
@@ -44,7 +44,7 @@ iPhone or iPad opens on the welcome and signs in with Apple in it. Rules a later
 **HOW FAST SKILLS FADE IS A CHOICE, 2026-12-27 (`pr-fading-speed`).** Ollie wanted fading he could
 see and choose the speed of. Settings has Easy (two weeks), Normal (one week, where everyone starts)
 and Hard (one week, twice as fast, three levels deeper). Rules a later change must keep
-([design](docs/superpowers/specs/2026-12-27-fading-redesign-design.md)):
+([design](superpowers/specs/2026-12-27-fading-redesign-design.md)):
 - **A speed is dated** (`decay_speed`). Days before it keep the rules they had, so no change of speed
   works out an old day again or gives XP back.
 - **From the first speed on, a skill fades from the XP it holds**, muscle memory included. The older
@@ -78,7 +78,7 @@ deliver a slice at a time so that the user can benefit from incremental test fli
 waterfall where nothing is released until the very end". So the smallest part they can use goes to TestFlight as soon as
 it is ready, on for the owner, with a short note of what to try. What they find is mended before anything new, and
 building carries on meanwhile. The list of releases and the seven rules are under "Releases" in
-[the programme](docs/superpowers/plans/2026-12-27-train-0-programme.md). Testing no longer waits for slice 17.
+[the programme](superpowers/plans/2026-12-27-train-0-programme.md). Testing no longer waits for slice 17.
 
 **A LIFT IS LOGGED IN IRONROAD, 2026-12-28 (`sh-train-log-iphone`).** The first look (Server v49, build 3620) showed
 TRAIN to the owner without logging. From the build after it, START opens a workout that is logged, kept, saved and paid, on
@@ -86,7 +86,7 @@ iPhone and iPad, still for the owner only. The app has two switches in `LiveWork
 and `TrainBuild.canLog` (logging), both true. With `canLog` false START opens nothing and nothing may be kept, sent or
 paid, and no permission asked for: `TrainClientTests` and `LiveWorkoutStoreTests` hold that, and whatever adds one of those
 asks `LiveWorkoutStore.canLog` first. `IronroadJourneyTests/testALiftFromStartToPaid` plays a workout against a practice server
-("Play a whole workout" in [the QA rig](docs/operations/qa-rig.md)): the XP on the finish must be what the server paid.
+("Play a whole workout" in [the QA rig](operations/qa-rig.md)): the XP on the finish must be what the server paid.
 
 **ONE COMMAND RUNS THE JOURNEYS, 2026-12-28 (`qa-practice-server-command`).** The tests that need a practice server skip
 themselves in every other run, so they went stale unseen. `python3 tools/qa/check_train.py journeys` runs those whose code the
@@ -146,8 +146,8 @@ let in (`sh-train-friends`, `TrainService.parts(for:)`). Rules a later change mu
 works with the iPhone left at home. It now has a narrow key of its own, opens boxes, rubs
 lamps, changes gear, answers "Same activity?" and sends the outings it finds in Apple
 Health. Rules a later change must keep
-([the key](docs/superpowers/specs/2026-12-26-watch-key-design.md),
-[the first release](docs/superpowers/specs/2026-12-26-watch-first-release-design.md)):
+([the key](superpowers/specs/2026-12-26-watch-key-design.md),
+[the first release](superpowers/specs/2026-12-26-watch-first-release-design.md)):
 - The full app-write key never reaches the Watch. A route is shut to the Watch's key
   unless its own line in `PlayerRoutes` opens it, and a test holds the whole list.
 - One outing pays once, whichever device sends it: `sameOuting` matches by activity,
@@ -156,9 +156,9 @@ Health. Rules a later change must keep
   before stays saved under its own ID until the server settles it.
 - "Not known" from the iPhone is never "off". A Watch told that "Recorded workouts" is
   off forgets the outings it has kept.
-- Live since [Server v42 and build 3611](docs/operations/2026-12-27-watch-by-itself-release.md),
+- Live since [Server v42 and build 3611](operations/2026-12-27-watch-by-itself-release.md),
   27 December. Nobody has tried it on a real Watch yet: [the evening with the iPhone switched
-  off](docs/superpowers/plans/2026-12-26-watch-phone-off-test-evening.md) does that.
+  off](superpowers/plans/2026-12-26-watch-phone-off-test-evening.md) does that.
 
 **THREE HEALTH VISITORS ARE BUILT AND PAINTED, 2026-12-29 (`it-random-events-health`).** The Floating Llama,
 the Stoker and the Withy (id `willow`) have their paintings and wait behind `HEALTH_VISITORS_ENABLED` for the app that shows them. `RandomEventVisitorNames` holds
@@ -303,15 +303,15 @@ any of them (D40).
 
 **THE SEVEN TESTFLIGHT REPORTS OF OCTOBER, 2026-12-22 (`claude/tf-october-reports`).**
 All seven open reports are fixed. What is deployed and uploaded is at the top of
-[the joint release page](docs/operations/2026-12-22-joint-release.md). The full
+[the joint release page](operations/2026-12-22-joint-release.md). The full
 account, with the cause of each, is in
-[the plan](docs/superpowers/plans/2026-12-22-tf-october-reports.md). Rules a
+[the plan](superpowers/plans/2026-12-22-tf-october-reports.md). Rules a
 later change must keep:
 - **Deploy the server before the phone build.** Every field this work added is
   optional, but the XP forecast's day rule, the Log rosette, the achievement
   examples and the receipt's figures all come from the server. The phone build
   also sends two things an older server refuses (step 3 of
-  [the release page](docs/operations/2026-12-22-joint-release.md#order)).
+  [the release page](operations/2026-12-22-joint-release.md#order)).
 - **A field added to a workout outcome needs an opt-in header.** Installed
   builds refuse any key they do not know, and one refused result empties the
   whole list. Pet wins, bonus weekends and comebacks now go only to an app that sends
@@ -492,7 +492,7 @@ and release the app build on the same day. To stop it, set
 `IRONROAD_GEAR_ENGINE=false`; do not put an older server back once it has scored a
 workout, because that server refuses version 9. `ironroad-server rescore --to 9`
 is refused, because it would cut every older workout to a quarter. See
-[the design](docs/superpowers/specs/2026-12-22-gear-engine-design.md).
+[the design](superpowers/specs/2026-12-22-gear-engine-design.md).
 
 **THE COMEBACK BONUS AND CREATINE SHAKES ARE ON, 2026-12-23 (`pr-comeback-shakes-on`).**
 Both went live in Server v39 with the outfits and bonus weekends, because the app
@@ -537,7 +537,7 @@ The accepted lower-muscle source from PR #52 is now stored with its exact
 source-shape acceptance; it does not adopt the historical runtime body or
 complete `ch-muscle-growth`. Production channels/identity, mixed poses,
 garments and live-camera acceptance remain open. See
-[the receipt](docs/operations/2026-10-15-rounded-v4-source-preservation.md).
+[the receipt](operations/2026-10-15-rounded-v4-source-preservation.md).
 
 **WORKOUT CALCULATION RECEIPTS AND DATAGRIP AUDIT, 2026-10-06 (`da-workout-audit`).**
 Branch `codex/da-workout-audit` adds v72 immutable original-calculation evidence
@@ -546,8 +546,8 @@ and a private account-scoped SQLite analyst exporter. The audit catalogues all
 activities, Energy and history, with other domains metadata-only. Full native
 gate: 3,798 tests passed; exporter: 12 tests passed. The new ownership index
 exposed a forecast scan-order assumption, repaired with explicit chronology.
-See [analyst guide](docs/analytics/README.md), [audit](docs/analytics/schema-audit.md)
-and [qualification](docs/analytics/qualification.md). No production deployment
+See [analyst guide](analytics/README.md), [audit](analytics/schema-audit.md)
+and [qualification](analytics/qualification.md). No production deployment
 of v72 is claimed. The supplied local analyst extract uses a pre-activation
 snapshot and therefore has no new calculation receipts yet.
 
@@ -560,7 +560,7 @@ Ollie's “merged, turn it on” waived the shadow-count and final-phone/day
 waiting gates; backup, exact-image rehearsal and live checks all passed.
 TestFlight 3580 uploaded from merged master; Apple processing is pending. First natural-workout
 receipt/card/log acceptance and physical installation are not yet observed.
-See [activation receipt](docs/operations/2026-10-06-energy-activation-release.md)
+See [activation receipt](operations/2026-10-06-energy-activation-release.md)
 for exact source/image, evidence, rollback and retained resources.
 
 **ENERGY MONITORING AND RUNBOOK, 2026-10-05 (`en-multiplier-on`, Task 13).**
@@ -579,7 +579,7 @@ status. Full-suite qualification and isolated rehearsal are complete. The
 controller retains phone release and first natural-workout acceptance follow-up.
 
 **TRAVELLER REFERENCE PACK, 2026-10-04 (`ch-traveller-reference-pack`).**
-The [stored design artefact](design/character/reference-pack/2026-10-04/README.md)
+The [stored design artefact](../design/character/reference-pack/2026-10-04/README.md)
 contains R01–R09, a portable gallery, original inputs, exact prompts, hashes
 and rejected iterations. A is the slender level-1 identity; B has no assigned
 level. Ollie's correction requires plain steel and believable weapon weight.
@@ -1078,7 +1078,7 @@ Plan: `docs/superpowers/plans/2026-09-27-activity-stage2-hevy-rows.md`.
 simplified pilot and are published in the phone gallery, with originals and
 small-size comparisons. They remain candidates; no new runtime items were
 activated. Ollie requested a token-saving stop after pushing the work and
-handover. Read [the handover](docs/art/2026-09-24-armoury-pilot-style-handover.md)
+handover. Read [the handover](art/2026-09-24-armoury-pilot-style-handover.md)
 for evidence, the open-PR stopping point and the next integration steps.
 
 > **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
@@ -1103,7 +1103,7 @@ drifts from `qa/calibration/activity-scoring/report.md`.
 list across decay warnings, achievement diaries, random events, personal records, items and
 pending art reviews, and skipped the rest for later. The durable record, with his own words
 quoted, what each answer changes and which branch is building it, is
-[`docs/product/2026-09-24-owner-answers.md`](docs/product/2026-09-24-owner-answers.md); the
+[`docs/product/2026-09-24-owner-answers.md`](product/2026-09-24-owner-answers.md); the
 still-open Armoury-stats-draft call and the reversal letting monsters and bosses drop XP gear are
 also folded into `docs/product/2026-09-23-item-concepts-and-drop-table.md`'s "Decisions for
 Ollie" section. Nothing in this entry is built here — read the record for where each answer's
@@ -1120,10 +1120,10 @@ found that the reference refused about one region in two hundred (no place left
 for an event node). Ollie chose a retry: since 2026-09-22 a refused attempt is
 rebuilt under a derived seed (contract §4.8 step 25, W-GEN-02), in both Python
 and Swift, and every region that already worked is byte-identical. Nothing on
-the phone uses the port yet. Read [the port record](docs/world/2026-09-22-generator-swift-port.md).
+the phone uses the port yet. Read [the port record](world/2026-09-22-generator-swift-port.md).
 The composer, which decides what stands along the roads and what is in view,
 followed on 2026-12-22 under the same rule, with its own sweep
-(`tools/world/composer_sweep.py`): [its record](docs/world/2026-12-22-composer-swift-port.md).
+(`tools/world/composer_sweep.py`): [its record](world/2026-12-22-composer-swift-port.md).
 
 **POWER AND WORKOUT REWARDS — 2026-09-19.** Ollie approved a 70/30 Power
 headline: seven primary skills (Chest, Back, Quads, Hamstrings, Glutes, Endurance,
@@ -1140,16 +1140,16 @@ coin. The finished pose holds for the player. Combat v1 keeps its existing
 weighted input; XP, Kinetics and decay are unchanged. Stable `fitness` identifiers
 and frozen historical notification copy stay compatible. Complication formula
 version 2 prevents old headline-only readings appearing under the new formula.
-See [the amendment](docs/product/2026-09-19-power-and-workout-rewards.md) and
-[qualification](design/reviews/2026-09-19-power-forge-feedback/README.md).
+See [the amendment](product/2026-09-19-power-and-workout-rewards.md) and
+[qualification](../design/reviews/2026-09-19-power-forge-feedback/README.md).
 Fly v11 is deployed from merged revision `553cb806` after snapshot-backed
 migration and exact-image Linux startup checks. The iPhone is installed and
 verified on 0.1.0 (1713); Watch installation/verification remains blocked by a
-locked device and developer-tunnel timeouts. See [the release receipt](docs/operations/2026-09-19-power-forge-release.md)
+locked device and developer-tunnel timeouts. See [the release receipt](operations/2026-09-19-power-forge-release.md)
 for current rollout status and the pre-existing monitoring caveat.
 
-Paste this, or point Claude at it: *"Read HANDOVER.md, docs/lessons-learned.md
-and ironroad-app-spec.md, then continue."*
+Paste this, or point Claude at it: *"Read docs/handover.md, docs/lessons-learned.md
+and docs/ironroad-app-spec.md, then continue."*
 
 **`docs/lessons-learned.md` is not optional reading.** It records what this
 project has already got wrong — merges that looked clean and were not, a
@@ -1194,7 +1194,7 @@ preflight pass. PR #172 carries the general path defaults.
 An unchanged nightly session should select the next ready unclaimed roadmap item.
 Review/merge the PR, then obtain separate authorization for production snapshot
 qualification; no deployment or physical-device acceptance is implied. Read the
-[record and storage receipt](docs/operations/2026-09-23-migration-rehearsal-portability.md).
+[record and storage receipt](operations/2026-09-23-migration-rehearsal-portability.md).
 
 **WEEKLY DECAY DIGEST — 2026-09-22.** [PR #114](https://github.com/OlliePage/ironroad/pull/114)
 (`Codex/weekly-decay-digest`, node `nt-decay-warnings`) adds counted 48-hour
@@ -1209,15 +1209,15 @@ VoiceOver wording and pause retirement against a QA rig. Five iPhone UI tests fa
 identically on master and are tracked separately. Deploying still needs the
 runbook's v41 migration rehearsal, and enabling the flag needs compatible
 physical clients; read the
-[implementation and qualification record](docs/operations/2026-09-16-weekly-decay-digest.md)
+[implementation and qualification record](operations/2026-09-16-weekly-decay-digest.md)
 before deploying or enabling.
 
-**ROADWARDEN NATIVE COMPLETION — 2026-09-24.** The original native slice merged in PR #101. `Codex/roadwarden-completion` integrates the tactile visual-finish art, four distinct lamp grades, sRGB icon exports, right-hand staff continuity, bounded cloth/left-wave/parallax motion, illustrated casket opening and an isolated native walkthrough. `ROADWARDEN_ENABLED` is now explicit in production and QA configuration, still false by default and independent of the lifting flag. Native and portable qualification evidence and the remaining physical-device/release gates are in [the current review](design/reviews/2026-09-24-roadwarden-native/README.md). The old unavailable-Xcode note is historical; no production activation is implied. Remaining visitors require their own phone/Health/Watch work and reconciliation of the still-unselected replacement names in PR #168.
+**ROADWARDEN NATIVE COMPLETION — 2026-09-24.** The original native slice merged in PR #101. `Codex/roadwarden-completion` integrates the tactile visual-finish art, four distinct lamp grades, sRGB icon exports, right-hand staff continuity, bounded cloth/left-wave/parallax motion, illustrated casket opening and an isolated native walkthrough. `ROADWARDEN_ENABLED` is now explicit in production and QA configuration, still false by default and independent of the lifting flag. Native and portable qualification evidence and the remaining physical-device/release gates are in [the current review](../design/reviews/2026-09-24-roadwarden-native/README.md). The old unavailable-Xcode note is historical; no production activation is implied. Remaining visitors require their own phone/Health/Watch work and reconciliation of the still-unselected replacement names in PR #168.
 
 **RANDOM EVENTS — 2026-09-14.** Ollie asked for old-school RuneScape-style
 random events: a visitor themed on a skill sets a fitness challenge scaled to
 the player's real level and pays lamps or cosmetics. The design is
-[the amendment](docs/product/2026-09-14-random-events.md); the pure rules,
+[the amendment](product/2026-09-14-random-events.md); the pure rules,
 ladders, copy and six catalogue cosmetics are built and tested in
 `IronroadCore` under `it-random-events` (PR #93, merged). The Quarryman and
 the Ironbelly are drawn, judged and paid on the server behind
@@ -1238,12 +1238,12 @@ Ollie's presentation steer is recorded in the amendment: an arrival plays like
 a short *Dave the Diver* cutscene, then the visit sits as a static notice board
 on a backdrop themed to the skill. He also decided that **clue scrolls live in
 the bag**, as in OSRS, one slot, opened on tap; the Quests panel becomes the
-visitor's board. See [the clue-scroll amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md);
+visitor's board. See [the clue-scroll amendment](product/2026-09-14-clue-scrolls-in-the-bag.md);
 `it-quests-ui` is re-briefed by it and nothing on the server changes yet.
 **Server side, 2026-09-23 (`it-random-events-server`):** the Quarryman and the
 Ironbelly are drawn, judged and paid inside the Hevy score commit, with an
 arrival push (category `IRONROAD_VISITOR_ARRIVAL_V1`, migration v49), all behind
-`LIFTING_VISITORS_ENABLED`; see [the plan](docs/superpowers/plans/2026-09-23-it-random-events-server.md).
+`LIFTING_VISITORS_ENABLED`; see [the plan](superpowers/plans/2026-09-23-it-random-events-server.md).
 Ollie decided on 2026-09-23: "keep random events off if it cant be shown". The
 flag stays off until `it-random-events-ui` ships and the phone can show lifting
 visitors; do not enable it before then. Since `it-random-events-guard` the
@@ -1258,7 +1258,7 @@ mass; everything downstream unchanged). Plank, side and reverse plank, hollow
 rock, L-sit, dead hang and wall sit score; cardio-, full-body- and
 other-tagged `duration` templates still map to no skill and stay unscored;
 distance and step work stays cardio's. v1 and v2 replays are untouched. Read the
-[design](docs/superpowers/specs/2026-09-14-timed-holds-design.md), which carries
+[design](superpowers/specs/2026-09-14-timed-holds-design.md), which carries
 the worked numbers and the rejected options. The September 14 session was
 ingested under v2 with its planks dropped from the stored scoring input, so no
 replay can recover them from the database. After the server is deployed, first
@@ -1280,8 +1280,8 @@ are Ollie's, under the runbook's production-mutation rules. The captured
 The repository scrub merged in PR #90. After explicit approval, the isolated
 pre-cutover cloud app was permanently removed at 22:18 UTC; its independently
 verified local database backup remains. Current production data and identities
-are unchanged. Read the [migration checklist](docs/operations/ironroad-rename-completion.md)
-and [retirement receipt](docs/operations/2026-09-13-legacy-deployment-retirement.md).
+are unchanged. Read the [migration checklist](operations/ironroad-rename-completion.md)
+and [retirement receipt](operations/2026-09-13-legacy-deployment-retirement.md).
 Codex project reopening and a fresh unlocked-device version check remain separate.
 
 **LEVEL-UP NOTIFICATION FEEDBACK — 2026-09-14.** Ollie rejected the aggregate
@@ -1293,8 +1293,8 @@ joins the per-subject notice pipeline through `LevelUpSubject` and migration
 **v38-fitness-level-notices** (a notice-table rebuild; F1 moves to v39+), the
 phone receipt opens complete with a FITNESS LEVEL tile and no headline card,
 and tray rows name final levels instead of counting them. Read the
-[amendment](docs/product/2026-09-14-level-up-notification-feedback.md) and the
-[verification record](design/reviews/2026-09-14-level-up-feedback/README.md):
+[amendment](product/2026-09-14-level-up-notification-feedback.md) and the
+[verification record](../design/reviews/2026-09-14-level-up-feedback/README.md):
 package, native, Release and Linux gates pass, v38 was rehearsed on Linux SQLite
 against the 13 September production copy, and the real-workout phone acceptance
 passed once its runner was retargeted at the grouped Settings. **Not deployed:**
@@ -1327,7 +1327,7 @@ Conditioning 99 in 1.01 years; five hours of band-one walking reaches Endurance
 Conditioning 99 in 3.37 years; two ten-minute band-two rides takes 15.14 years
 (v2: 83.32). These are fixed schedules with no absences, equipment or bonus
 rewards, not population forecasts. The E0 calibration executable remains pinned
-to v2. See [qualification and exact assumptions](docs/operations/2026-09-15-pr100-qualification.md)
+to v2. See [qualification and exact assumptions](operations/2026-09-15-pr100-qualification.md)
 for current platform results and the earlier machine's retained evidence.
 
 **Storage on this laptop:** Ollie explicitly authorised local storage on
@@ -1353,7 +1353,7 @@ maximum as a statistics query, age formula as fallback, background delivery)
 feeds `CardioAwardStore` (protected per-scope document, byte-stable outbox,
 `POST /awards/derived` with the app-write key), with a "Workouts from Health"
 toggle (now the Apple Health switch in "Every workout counts") under Settings › Your preferences and the Adventure Log naming a derived
-award as recorded in Health. Read the [S5 plan](docs/superpowers/plans/2026-09-07-cardio-on-device.md)
+award as recorded in Health. Read the [S5 plan](superpowers/plans/2026-09-07-cardio-on-device.md)
 for the design; Tasks 1 and 6 of it are what this branch delivers, without the
 ascent deletion (Task 1's) or the modality map, migration and widened route
 (Tasks 2 to 4, `pr-cardio-attribution`). **Verified on a Mac, 14 to 15
@@ -1406,7 +1406,7 @@ form requires Make's separator: `make update -- --watch`. The updater validates
 the selected device's eligibility in every embedded profile. Build 1318's Watch
 failure was the new complication extension using an old wildcard profile without
 the Watch UDID, separate from earlier CoreDevice connection failures. Read the
-[diagnosis and TestFlight research](docs/operations/2026-09-13-watch-update-reliability.md).
+[diagnosis and TestFlight research](operations/2026-09-13-watch-update-reliability.md).
 Physical qualification for this correction is recorded there when completed.
 
 **WATCH COMPLICATION ART — 2026-09-13.** The Watch is independently verified at
@@ -1418,13 +1418,13 @@ weapon/boot artwork and values without repeated names. Native Watch tests (91),
 shared Swift tests (2,099) and both Release compile gates pass. Physical appearance
 on Ollie’s tinted face still needs his review; do not treat native exports or a
 verified install as visual acceptance. The `sh-complication-art` node is merged,
-with deployment recorded separately. Read the [art release record](docs/operations/2026-09-13-watch-complication-art-release.md)
-and [native-size gallery](design/reviews/2026-09-13-watch-complication-art/index.html).
+with deployment recorded separately. Read the [art release record](operations/2026-09-13-watch-complication-art-release.md)
+and [native-size gallery](../design/reviews/2026-09-13-watch-complication-art/index.html).
 
 Build 1341 had fixed the earlier Energy/Kinetics placeholders with bounded source
 bitmaps and renewed Watch-eligible signing. Ollie confirmed the values, then
 rejected its three-row presentation and opaque coin silhouette. That history is
-in the [functional release record](docs/operations/2026-09-13-watch-complication-release.md).
+in the [functional release record](operations/2026-09-13-watch-complication-release.md).
 
 **APP UPDATES — 2026-09-13.** Run `make update` from the project root
 (`~/Developer/ironroad`); the build checkout is managed internally. It installs
@@ -1434,7 +1434,7 @@ shown on errors; long commands report activity every 20 seconds. `make update-ba
 explicitly detaches; `make update-status` shows its receipt and `make update-check`
 compares installed builds with current master.
 Both Settings screens now include version/source identity. Read the
-[app update guide](docs/operations/app-updates.md) before changing the updater or
+[app update guide](operations/app-updates.md) before changing the updater or
 using its managed checkout. This is separate from Fly deployment and preserves
 the existing app data and connection setup. Qualification evidence is recorded
 with the `pl-device-updater` roadmap node.
@@ -1455,25 +1455,25 @@ a grouped Settings overview with consistent detail navigation and no cog dot.
 Equipment's native screen is
 unchanged and has no Fitness entry; Watch navigation is unchanged. Ollie asked
 to review actual app renders before proceeding: use the [native XCTest screenshot
-gallery and qualification record](design/reviews/2026-09-13-fitness-wiki-native/README.md),
+gallery and qualification record](../design/reviews/2026-09-13-fitness-wiki-native/README.md),
 not the earlier HTML mockups. The captures use an isolated sample character.
 PR #88 is merged. Both physical devices are installed and independently verified
 at **0.1.0 (1382)**, source `d7c41eb664a74`; Apple accepted both update notices.
 The temporary coin samples are removed, leaving the real Kinetics stack and its
-saved slot. See the [release evidence](docs/operations/2026-09-13-fitness-wiki-release.md).
+saved slot. See the [release evidence](operations/2026-09-13-fitness-wiki-release.md).
 
 **WATCH COMPLICATIONS — 2026-09-13.** The first WidgetKit extension offers Fitness,
 Energy and Kinetics in circular, rectangular, inline and corner slots. Read
-[the complication amendment](docs/product/2026-09-13-watch-complications.md) for
+[the complication amendment](product/2026-09-13-watch-complications.md) for
 data ownership and setup. Open Ironroad once after installing, then add a
 complication through the watch face's Edit screen. The Watch retains its original
 private Keychain group and shares only a read configuration and small display
 snapshot with the extension. The separate skill/total/lowest picker followed on
 September 23 as a fourth, configurable Skills complication (see the amendment's
-Skills section). [Verification](design/reviews/2026-09-13-watch-complications/README.md) distinguishes
+Skills section). [Verification](../design/reviews/2026-09-13-watch-complications/README.md) distinguishes
 native builds and renders from manual watch-face acceptance.
 
-`ironroad-app-spec.md` in the repo root is the authority on mechanics, formulas
+`docs/ironroad-app-spec.md` is the authority on mechanics, formulas
 and constants. `design/` holds the Claude Design bundle and is the authority on
 appearance. Where they disagree, the spec wins on behaviour and the design wins
 on appearance. Read both before writing anything. They are current — do not go
@@ -1484,20 +1484,20 @@ connected navigation frame are prepared on `codex/phone-gate-release` under
 `sh-phone-gate-release`. The release root shows the gate; Map returns to it,
 with no old chart or encounter entry. Other panels retain normal behavior.
 The border stops at the upper/lower tab rows; safe areas stay plain. Read
-[the implementation and simulator evidence](design/reviews/2026-09-10-phone-gate/README.md).
+[the implementation and simulator evidence](../design/reviews/2026-09-10-phone-gate/README.md).
 This is a PR-stage app change, not a device install or a Kinetics implementation.
 
 **PHONE FEEDBACK — 2026-09-13.** `codex/phone-feedback` implements player-paced
 forging, native workout exclusion, compact skill history, the Inventory coin
 pouch, stable panels and a Watch-style resource island. Map is now visibly
-locked while the gate is closed. Read the [fourteen-item amendment](docs/product/2026-09-13-phone-feedback.md)
-and [verification captures](design/reviews/2026-09-13-phone-feedback/README.md).
+locked while the gate is closed. Read the [fourteen-item amendment](product/2026-09-13-phone-feedback.md)
+and [verification captures](../design/reviews/2026-09-13-phone-feedback/README.md).
 PR #74 is merged and the compatible DELETE route is live in **Fly v10**.
 The physical iPhone is installed and independently verified at **0.1.0 (1232)**,
 source `e9662b225e32`, including the heart's transparent appearance on the island.
 The Watch update remains pending after Apple connection-service failures; its
 last verified build is 1212. Production skills, XP, equipment and Kinetics are
-unchanged. See the [release record](docs/operations/2026-09-13-phone-feedback-release.md).
+unchanged. See the [release record](operations/2026-09-13-phone-feedback-release.md).
 
 **INVENTORY AND NOTIFICATIONS — 2026-09-13.** Ollie approved the redesigned
 28-slot bag, six coin/pouch stages (first pouch at 16, full at 60, overflowing at
@@ -1506,12 +1506,12 @@ and Log. Native implementation merged in PR #76.
 Equipped items leave the bag; phone drag/swap positions persist and mirror to
 Watch as a read-only arrangement. The phone retains received notifications
 until explicit clear; delivery acknowledgements no longer delete tray history.
-See the [amendment](docs/product/2026-09-13-inventory-notifications.md) and
-[native verification](design/reviews/2026-09-13-inventory-notifications/README.md).
+See the [amendment](product/2026-09-13-inventory-notifications.md) and
+[native verification](../design/reviews/2026-09-13-inventory-notifications/README.md).
 Both iPhone and Watch are installed and independently verified at **0.1.0 (1268)**,
 source `4c8169ea4f43`, after Ollie's own `make update` completed. Apple accepted
 both update notices. This resolves the earlier Watch connection blocker. No backend
-deployment or progress mutation was needed. See the [release record](docs/operations/2026-09-13-inventory-notifications-release.md).
+deployment or progress mutation was needed. See the [release record](operations/2026-09-13-inventory-notifications-release.md).
 
 **INVENTORY TOUCH FOLLOW-UP — 2026-09-13.**
 `codex/inventory-touch-review` implements direct finger dragging without
@@ -1519,16 +1519,16 @@ pull-to-refresh, Skills reset on tab re-entry, enlarged phone coin art and six
 temporary review stacks. The overflowing pouch fits without cropping. All 2,099
 portable tests, 373 native unit/presentation tests and four UI scenarios pass.
 Physical thumb/finger and artwork acceptance remains Ollie's review after install.
-See the [verification and final capture](design/reviews/2026-09-13-inventory-touch/README.md).
+See the [verification and final capture](../design/reviews/2026-09-13-inventory-touch/README.md).
 Ollie coordinates Colima cleanup; this session only inspected it and deleted nothing.
 
 **KINETICS RATE LOCKED — 2026-09-10.** The accepted design is **4,000 eligible
 workout XP per Kinetic**, pooled across skills, with skill XP retained and
 partial forge progress carried forward. Add earning/banking and the forge
 celebration to the tighter workout loop. Read
-[the conversion contract](docs/product/2026-09-10-kinetics-forging.md).
+[the conversion contract](product/2026-09-10-kinetics-forging.md).
 Calibration must use this fixed rate, not the concept art's illustrative 100 XP.
-Runtime implementation merged in PR #70 and the backend is live as Fly v9: durable fixed-rate forging, phone celebration and Watch balance/reward. See [the release record](docs/operations/2026-09-10-kinetics-release.md) for deployment evidence. Both physical apps were installed and independently verified on September 11 at **0.1.0 (1212)**, source `767858a73585f`, through `make update` and `make update-check`. Apple accepted both version-update notices. See [the device release record](docs/operations/2026-09-11-kinetics-device-release.md).
+Runtime implementation merged in PR #70 and the backend is live as Fly v9: durable fixed-rate forging, phone celebration and Watch balance/reward. See [the release record](operations/2026-09-10-kinetics-release.md) for deployment evidence. Both physical apps were installed and independently verified on September 11 at **0.1.0 (1212)**, source `767858a73585f`, through `make update` and `make update-check`. Apple accepted both version-update notices. See [the device release record](operations/2026-09-11-kinetics-device-release.md).
 
 **NEXT PROGRESSION WORK — 2026-09-10.** Ollie approved lower early XP with
 substantial equipment-led growth, genuinely random workout loot (including
@@ -1541,17 +1541,17 @@ A new personal best should earn an XP bump; the supported Hevy API exposes no
 documented record marker, so the planned fallback needs a separate historical
 records baseline. Exact new numbers have not been selected.
 
-Read the [mechanics amendment](docs/product/2026-09-10-equipment-led-progression-and-loot.md),
-[programme/punch cards](docs/superpowers/plans/2026-09-10-equipment-led-progression.md),
-[E0 calibration work order](docs/superpowers/plans/2026-09-10-progression-calibration.md)
-and [personal-record investigation](docs/product/2026-09-10-personal-record-xp-bonus.md).
-The [context handover](docs/operations/2026-09-10-progression-context-handover.md)
+Read the [mechanics amendment](product/2026-09-10-equipment-led-progression-and-loot.md),
+[programme/punch cards](superpowers/plans/2026-09-10-equipment-led-progression.md),
+[E0 calibration work order](superpowers/plans/2026-09-10-progression-calibration.md)
+and [personal-record investigation](product/2026-09-10-personal-record-xp-bonus.md).
+The [context handover](operations/2026-09-10-progression-context-handover.md)
 contains the original restart task and preserved live evidence. **E0 is now
 implemented on `Codex/progression-calibration` (15 September);** consult the
-[calibration delivery record](docs/analysis/2026-09-15-progression-calibration.md)
-for measured results; the [PR #96 merge review](docs/analysis/2026-09-15-pr96-merge-review.md)
+[calibration delivery record](analysis/2026-09-15-progression-calibration.md)
+for measured results; the [PR #96 merge review](analysis/2026-09-15-pr96-merge-review.md)
 records the storage-blocked platform gates. The approved
-[visual extension](docs/analysis/2026-09-15-calibration-visual-report.md) adds browser
+[visual extension](analysis/2026-09-15-calibration-visual-report.md) adds browser
 curves and has 2,205 passing macOS tests plus two identical 448-career runs. No new
 runtime mechanics, PB bonus, deployment or device update has been made.
 Keep existing progress and the released scoring versions intact; review the E0 results
@@ -1582,7 +1582,7 @@ before selecting the E1 runtime contract.
 > both physical devices. Hevy deletion then restored total 126 through normal
 > reconciliation. The saved zero-weight sets were correctly skipped; the high
 > gain came from recorded 32 kg rows and bodyweight failure sets. See the
-> [live push and scoring investigation](docs/operations/2026-09-09-real-workout-push-proof.md).
+> [live push and scoring investigation](operations/2026-09-09-real-workout-push-proof.md).
 > The test arrived through periodic discovery, so the Hevy-origin webhook remains
 > unproved, alongside phone-away Watch use and detailed physical interaction checks.
 > The pre-deploy level-15/empty-history audit
@@ -1590,7 +1590,7 @@ before selecting the E1 runtime contract.
 > prove delivery. Its Authorization field must match Ironroad's complete deployed
 > literal header; the local `.env` value is not that authority. All client setup
 > belongs on iPhone and transfers automatically to Watch. See the current
-> [release record](docs/operations/2026-09-09-workout-slice-release.md).
+> [release record](operations/2026-09-09-workout-slice-release.md).
 > The September 3 empty-database cutover and untouched pre-cutover app remain
 > historical context; no old-app retirement or production reset is implied.
 
@@ -1609,7 +1609,7 @@ terminal results never change on a mode switch. The wire status stays
 and use Stats' decayed totals; Energy payloads and set history keep their trace
 XP contract. W1 takes v33, S1 repairs take v34, import recovery takes v35, per-skill
 notifications take v36, Kinetics takes v37, the Fitness notice rebuild takes v38 and F1 starts at v39. The v23–v32 reservations remain unchanged, including S2 v25. Read
-the [W1 work order](docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md)
+the [W1 work order](superpowers/plans/2026-09-08-immediate-workout-outcomes.md)
 for its original verification checkpoints. S1/S2 and the remaining first-slice
 implementation merged in PR #60; v7 now selects immediate neutral outcomes.
 Actual import/readback evidence remains in the release record.
@@ -1621,9 +1621,9 @@ outcome refreshes Stats in the existing root; the stored View levels action
 preserves an already-open Stats panel. That checkpoint's signed Simulator
 acceptance sent a real fixture through the local QA server, tapped Skip/View levels, matched total
 level 15 → 96 and confirmed the server receipt. See the
-[W2 work order](docs/superpowers/plans/2026-09-08-reliable-phone-outcome-inbox.md)
+[W2 work order](superpowers/plans/2026-09-08-reliable-phone-outcome-inbox.md)
 for regression evidence and the
-[punch cards](docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md)
+[punch cards](superpowers/plans/2026-09-08-workout-only-punch-cards.md)
 for W3's reliable workout services and later scoring/import/release work. The
 September 9 single-app correction below supersedes its alternate root. Physical
 VoiceOver traversal remains W8 operator evidence. The backend is now live in v7;
@@ -1729,7 +1729,7 @@ exercise counts, aggregate/set XP, skill-ledger metadata and Energy joins
 all use the requesting account. Skill totals also scope the Energy joins
 for earned XP and muscle memory. The database still has globally unique
 workout IDs; this does not add authentication or a composite-key migration.
-See [the account-isolation evidence](docs/operations/2026-09-15-workout-history-scoping.md).
+See [the account-isolation evidence](operations/2026-09-15-workout-history-scoping.md).
 
 **Accounts are decided (decision 26) and designed** in
 `docs/superpowers/specs/2026-12-22-sign-in-design.md`. Its steps 1 to 14 and 18
@@ -1752,11 +1752,11 @@ Step 6 is the routes, in `SignInRoutes.swift`, with the call to Apple in
 `Sources/AppleSignInKit`; they answer 503 until sign-in is on. Step 7 is the
 commands that let people in (`SQLiteAccountCommands`), Ollie's script for them,
 `scripts/player_accounts.py`, and [how to use
-it](docs/operations/player-accounts.md). Step 8 is the test server:
+it](operations/player-accounts.md). Step 8 is the test server:
 a stand-in for Apple (`StandInApple`) signs in made-up people there and nowhere
 else, both programs offer the account commands (`AccountCommandRunner`), and
 `TwoPlayersTests` plays two people through the whole server. It has been live
-there since 27 December 2026; [how to use it](docs/operations/dev-server.md#playing-as-somebody-made-up).
+there since 27 December 2026; [how to use it](operations/dev-server.md#playing-as-somebody-made-up).
 Step 9 names each player's files on the phone by a tag that survives a change of
 keys (`AccountTag`). Step 12 switches off all of a player's devices at every
 sign-in and at every end of one (`SQLiteSignInStore.end`), and a token or a phone
@@ -1782,10 +1782,10 @@ Ollie over. Steps 22 to 25 let a player delete their own account in Settings ›
 never offered it. **A new table with a player's rows is erased by that button too**, by
 its line in `AccountTableManifest`. Step 17, retiring the shared keys, is prepared and
 waits for the day Ollie picks: `IRONROAD_SHARED_KEYS` in `fly.toml` and
-[the runbook](docs/operations/production-runbook.md#retiring-the-three-shared-keys).
+[the runbook](operations/production-runbook.md#retiring-the-three-shared-keys).
 
 **Everybody with an account sees everybody else** by name, total level and the
-fifteen levels, and nothing else ([decision](docs/product/2026-12-28-friends-everybody.md),
+fifteen levels, and nothing else ([decision](product/2026-12-28-friends-everybody.md),
 `sh-friends`, `sh-leaderboard`). There is no switch, code or invitation:
 `SQLiteFriendStore.everybody(in:)` is the whole rule, and the name is the
 player's own (`player_name`, v103), never the owner's label. Anything more in
@@ -1803,10 +1803,10 @@ special table must name it on that table's line**: `AccountTableManifestTests`
 fails until it does, and both commands refuse to run. An erase happens at once
 and copies made by hand go within 30 days (D7), someone who comes back starts
 again (D8), and Ollie runs both commands; AI assistants never see friends' records (D9): see the [decisions made for
-Ollie](docs/product/2026-12-22-decisions-made-for-ollie.md). What disconnecting
+Ollie](product/2026-12-22-decisions-made-for-ollie.md). What disconnecting
 Hevy does without an erase is still Ollie's to decide. After restoring a
 backup, every erase made since has to be repeated. See [the
-runbook](docs/operations/account-data.md).
+runbook](operations/account-data.md).
 
 **Each account's use of the server is counted** (`pl-account-usage`): `UsageMeter` shares the process's own
 processor time out between the accounts it is working for. Every player's route is counted by `PlayerRoutes`. **A
@@ -1838,9 +1838,9 @@ and refresh, missed-Hevy discovery, repaired versioned
 scoring/replay, dated mass and manual Settings entry, and neutral correction
 messages on phone/Watch. The seven original S1 findings and their repairs are
 archived in `2026-09-08-s1-review-repair.md`; no competing scoring fold was added.
-The [W7 work order](docs/superpowers/plans/2026-09-09-workout-slice-integration.md)
+The [W7 work order](superpowers/plans/2026-09-09-workout-slice-integration.md)
 is the integration work order; the
-[release record](docs/operations/2026-09-09-workout-slice-release.md) carries the
+[release record](operations/2026-09-09-workout-slice-release.md) carries the
 latest evidence. Final `9fd66fa` macOS and pinned Linux gates each pass **2,080
 tests / 238 suites**, zero failures/skips; the accepted formula's real-fold tests
 run as regressions and pacing calibration is deferred. The latest phone follow-up
@@ -1862,7 +1862,7 @@ retained panels and game/gear/Energy access. The existing `PhoneRootScreen` now
 consumes one `PhoneWorkoutRefreshCoordinator`; Home, Skills, Adventure Log and
 Settings share its scoped data. Retain all saved progress, body mass, source
 recovery, notifications and connection services for the full game. Read the
-[single-app work order](docs/superpowers/plans/2026-09-09-unified-phone-workout-loop.md)
+[single-app work order](superpowers/plans/2026-09-09-unified-phone-workout-loop.md)
 for current evidence. Its initial `11f2fa7` checkpoint passed **115 affected phone
 checks** (94 hosted/model and 21 native), with zero failures/skips, plus 12 QA runner
 controls; the later `9fd66fa` follow-up and configured case are recorded above.
@@ -1902,7 +1902,7 @@ app-write, Hevy and provider secrets remain excluded. (Since 26 December 2026 th
 Watch also has a narrow key of its own; see the top of this page.) No Watch setup code, URL
 field, key entry or opt-in transfer button remains. Settings reports automatic
 sync and offers a supplemental retry. Read the
-[parity work order](docs/superpowers/plans/2026-09-09-watch-phone-parity.md)
+[parity work order](superpowers/plans/2026-09-09-watch-phone-parity.md)
 for current qualification and limits; prior ownership tests and screenshots
 are historical evidence, not the current interaction contract.
 
@@ -1910,7 +1910,7 @@ are historical evidence, not the current interaction contract.
 Connection, Workouts, source status, history and Results screens into a charcoal
 and bronze treatment with bundled pixel art. The earlier brown material pass
 is superseded. Semantic body text and native controls keep their scaling and behavior. The
-[style work order](docs/superpowers/plans/2026-09-09-watch-workout-style.md)
+[style work order](superpowers/plans/2026-09-09-watch-workout-style.md)
 distinguishes actual small-Watch captures from component sizing exports; this
 does not establish physical Watch installation or APNs delivery.
 
@@ -1921,8 +1921,8 @@ a slim four-resource island, 28-space owned-equipment Inventory, connection-focu
 Settings, character Home and real quest/recovery/skill/history surfaces. This
 supersedes parchment on Watch while preserving canonical notice ownership and the
 settled pannable launcher. Read the
-[native implementation record](docs/product/2026-09-09-watch-native-implementation.md)
-and [58 native captures](design/reviews/2026-09-09-watch-native-master/index.html).
+[native implementation record](product/2026-09-09-watch-native-implementation.md)
+and [58 native captures](../design/reviews/2026-09-09-watch-native-master/index.html).
 The new read-authenticated `/watch/character` endpoint returns unknown current HP
 while a fight is open. No deployment or account writes happened. Equipment changes
 the still, but training-driven body growth remains open. Ollie accepted the corrected
@@ -1934,12 +1934,12 @@ APNs bundle metadata is retained in this integration. Current native acceptance
 and post-integration evidence live beside the gallery.
 
 **Watch physical acceptance follow-up (2026-09-09):** the designs and tracker
-are preserved on `master`; use the [permanent Watch design entry point](design/concepts/watch/README.md).
+are preserved on `master`; use the [permanent Watch design entry point](../design/concepts/watch/README.md).
 The accepted normal build is installed on the phone and Watch Ultra. A missing
 Watch test-host framework search path was repaired in `project.yml`; all **77
 tests / 7 suites now pass on the physical Ultra**. Actual post-install Watch
 reads and a fresh companion exchange are recorded in the
-[physical acceptance record](docs/operations/2026-09-09-watch-visual-device-acceptance.md).
+[physical acceptance record](operations/2026-09-09-watch-visual-device-acceptance.md).
 Manual taps/Crown, physical accessibility and phone-away checks remain explicit
 operator gates. The new character/HP endpoint still needs compatible server
 deployment. Do not replace those boundaries with the older blanket claim that
@@ -1972,7 +1972,7 @@ control appears after panning. **September 13 correction:** Ollie chose smaller
 launcher text to preserve this design. The root launcher caps Dynamic Type at
 `.xLarge`, retaining the honeycomb and compact resource island even when the
 system text size is larger. Destination screens retain the system text size.
-The [restoration record](docs/operations/2026-09-13-watch-design-restoration.md)
+The [restoration record](operations/2026-09-13-watch-design-restoration.md)
 traces the existing worktrees and records current verification. Inventory/equipment use recorded server ownership and worn state;
 Quests shares the phone's current locked availability. Map movement, spending
 Move Points, battles and their Bag remain on iPhone. The hub still owns direct
@@ -1985,7 +1985,7 @@ September 9 to keep the formula and defer pacing calibration; the old estimate
 must not block this slice.** The historical failed runs remain recorded. Both
 real-fold tests now protect the accepted formula's recorded outputs, with no
 production constant change or skipped execution. See the
-[decision record](docs/operations/2026-09-09-xp-calibration-deferred.md).
+[decision record](operations/2026-09-09-xp-calibration-deferred.md).
 Ollie also authorised final verification, PR completion, Fly deployment, real
 Hevy ingestion, physical iPhone/Watch updates and real push checks.
 Fly v7 now selects immediate neutral outcomes and five-minute discovery; its
@@ -2529,7 +2529,7 @@ live again, and accounts above the new cap keep every scroll. It follows the
 already-merged v33 registration so both v22 and W1 databases upgrade. Canonical
 legacy condition text also loses the expiry promise. Recovered workouts dated
 before issuance cannot complete a newer scroll. See the
-[queue audit](docs/roadmap/2026-09-09-active-work-audit.md) for review and gates.
+[queue audit](roadmap/2026-09-09-active-work-audit.md) for review and gates.
 
 **Random events (`it-random-events`, rules only).** `RandomEvents.swift` in
 `IronroadCore` holds the six visitors, nine challenge templates, the eleven
@@ -2606,7 +2606,7 @@ the world contract's left fold (8.3) over one region's walks, campfire rests
 and knock-outs. A walk puts the traveller on its `to_leg`; a knock-out puts
 them at the last campfire rested at, or at leg 0. A campfire passed on a walk
 counts as reached, even if a fight met earlier on that walk is then lost
-([D15](docs/product/2026-12-22-decisions-made-for-ollie.md)). Knock-outs are
+([D15](product/2026-12-22-decisions-made-for-ollie.md)). Knock-outs are
 read from `fight` (`outcome = 'knocked_out'`, `submitted_at`). That table
 records no region, so `SQLiteJourneyStore.readKnockOuts` counts them all for
 the current one: a second region needs a region column on `fight` first.
@@ -2917,7 +2917,7 @@ the first made for it.
 - **UK English** in user-facing copy.
 - **Test heavily**, especially the XP engines.
 - **Any player-visible change adds a line to the release log in the same PR.** See
-  `CLAUDE.md`, "Release log (What's new)".
+  `AGENTS.md`, "Release log (What's new)".
 
 ---
 

@@ -1,4 +1,6 @@
-# Ironroad, for every agent that works here (AGENTS.md mirrors CLAUDE.md; keep them identical)
+# Ironroad, for every agent that works here
+
+This is the only copy. Claude Code reads it through `.claude/CLAUDE.md`; other tools read it here.
 
 > **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
 > and `design/style/approved-visuals.json` record the approved character/fight
@@ -17,13 +19,22 @@
 > actions, traits or focus; no layouts that change with larger text (Dynamic
 > Type); and no Reduce Motion or Reduce Transparency variants. Keep
 > `.accessibilityIdentifier`: UI tests use it and VoiceOver never reads it.
-> Existing accessibility code is being moved into `migrate_accessibility/` for
+> Existing accessibility code is being moved into `docs/migrate-accessibility/` for
 > the other app. Never add new accessibility work, never restore what was
 > removed, and remove any you find on a branch you own. A scan test enforces
 > this once the removal lands.
 
-Read `HANDOVER.md` first: how to work, what is settled, what is open. This file adds
+Read `docs/handover.md` first: how to work, what is settled, what is open. This file adds
 the one rule that binds all of it together.
+
+## The top folder
+
+Ollie, 29 December 2026, once the repository was public: "I'm embarrassed to show anyone this." The top folder
+holds only what a tool needs to find there (`Package.swift`, `project.yml`, `fly.toml` and the like), the front
+page's own files (`README.md`, `LICENSE.md`, `NOTICE.md`) and this one. **Never add a note, plan, record or hand-over
+to it.** Those go under `docs/`, in lower case with hyphens, and with the date in front if they belong to a day.
+Folders that hold Swift have a capital, as Apple's tools expect: `Apps`, `AppsTests`, `Sources`, `Tests`. Every
+other folder is lower case.
 
 ## Workspace layout
 
@@ -136,8 +147,8 @@ is off by decision, because this is a hobby project on a private repo and Action
 money; the hooks and `./scripts/test.sh` are the gates, and they are free. If you must work
 around the guard for one session, `export IRONROAD_ROADMAP_GUARD=off` and say why in the PR.
 
-Everything under `docs/roadmap/`, `tools/roadmap/`, `.claude/`, `.github/`, this file and
-`AGENTS.md` is exempt, so tending the roadmap itself never needs a claim.
+Everything under `docs/roadmap/`, `tools/roadmap/`, `.claude/`, `.github/`, and this
+file is exempt, so tending the roadmap itself never needs a claim.
 
 ## Releases take 20 minutes at most
 

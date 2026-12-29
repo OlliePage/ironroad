@@ -31,8 +31,8 @@ INCLUDE = (
     "tools/calibration/", "tools/character/", "tools/connection/", "tools/content/", "tools/world/",
     "Package.swift", "Package.resolved", "project.yml", "Dockerfile", "Dockerfile.dev",
     ".dockerignore", ".gitignore", ".gitattributes", "fly.toml", "fly.dev.toml",
-    "ironroad-app-spec.md",
-    "SETUP.md", "scripts/try-it.sh", "scripts/make-env.py", "scripts/personalise.py",
+    "docs/ironroad-app-spec.md",
+    "docs/setup.md", "scripts/try-it.sh", "scripts/make-env.py", "scripts/personalise.py",
     "scripts/test.sh", "scripts/check_brand.py", "scripts/regenerate-project.sh",
     "scripts/image_stub_sources.py", "scripts/make-qa-certificate.sh", "scripts/qa-teardown.sh",
     "scripts/approved_ssd.py", "scripts/verify-hevy.sh", "scripts/linux-migration-gate.sh", "scripts/verify-sqlite-backup.sh",
@@ -67,7 +67,7 @@ REFERENCE_INTRO = """# Server reference
 
 Every setting and address the server has, with the reasons behind them. It comes from
 the owner's working notes, so it names their server and some files that are not in
-this copy. To set up your own, start with [SETUP.md](../SETUP.md).
+this copy. To set up your own, start with [the setup guide](setup.md).
 
 """
 
