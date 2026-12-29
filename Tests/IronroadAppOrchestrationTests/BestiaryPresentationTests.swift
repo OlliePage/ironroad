@@ -344,16 +344,38 @@ struct BestiaryPresentationTests {
             return try #require(book.slots.first { $0.id == id.rawValue }?.card).drops
         }
         let bandit = try drops("moor_bandit", won: 5, seen: ["leather_jerkin"])
-        let row = try #require(bandit.rows.last)
+        let row = try #require(bandit.rows.first { $0.name.hasPrefix("Any ") })
         #expect(row.name == "Any Leather piece" && row.quantity == "1" && row.rate != nil && row.isSeen)
         #expect(bandit.rows.filter { $0.name == "Leather Jerkin" }.map(\.rate) == [nil], "found, and its old rate is gone")
         #expect(bandit.gearNote != nil)
 
         let boss = try drops("anvil", won: 1)
-        #expect(boss.rows.suffix(2).map(\.name) == ["Any Leather piece", "Any Ironbound piece"])
-        #expect(boss.rows.suffix(2).allSatisfy { !$0.isSeen })
+        let grades = boss.rows.filter { $0.name.hasPrefix("Any ") }
+        #expect(grades.map(\.name) == ["Any Leather piece", "Any Ironbound piece"])
+        #expect(grades.allSatisfy { !$0.isSeen })
         #expect(boss.gearNote == nil, "a boss is beaten once")
         #expect(try drops("moor_bandit", won: 1).rows.isEmpty)
+    }
+
+    @Test("What else a win may leave has a row and a chance for each thing, and one for all the junk")
+    func finds() throws {
+        func drops(_ id: SpeciesID, won: Int, seen: [ItemID] = []) throws -> BestiaryPresentation.Drops {
+            let sent = Compendium.build(records: [Self.counts(id, fought: won, won: won, seen: seen)], outfits: .live)
+            let book = try BestiaryPresentation(payload: sent)
+            return try #require(book.slots.first { $0.id == id.rawValue }?.card).drops
+        }
+        let bandit = try drops("moor_bandit", won: 5, seen: ["sandbag_cosh", "odd_glove"])
+        let cosh = bandit.rows.filter { $0.name == "Sandbag Cosh" }
+        #expect(cosh.map(\.rate) == ["1 in 60"] && cosh.first?.isSeen == true, "one row, though it has been found")
+        #expect(bandit.rows.first { $0.name == "Heather Kilt" }?.rate == "1 in 3,000")
+        #expect(!bandit.rows.contains { $0.name == "Larch Caber" }, "found only in harder country")
+        let junk = try #require(bandit.rows.last)
+        #expect(junk.name == "Odds and ends" && junk.rate == "1 in 4" && junk.isSeen)
+        #expect(!Self.strings(in: bandit).contains("Bent Collar Clip"))
+
+        let king = try drops("quarry_king", won: 1)
+        #expect(king.rows.first { $0.name == "Wheelwright's Axle" }?.rate == "1 in 25")
+        #expect(try drops("moor_bandit", won: 1).rows.isEmpty, "nothing before the creature is known")
     }
 
     // MARK: Nothing early, and some things never

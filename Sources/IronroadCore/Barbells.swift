@@ -43,14 +43,18 @@ public enum Barbells {
     }
 
     public static func boosts(worn: [WornSlot: ItemID], levelsBySkill: [Skill: Int]) -> [EquipmentXPBoost] {
-        held(worn: worn, levelsBySkill: levelsBySkill).map(boosts) ?? []
+        held(worn: worn, levelsBySkill: levelsBySkill).map { boosts(of: $0) } ?? []
     }
 
     // MARK: What the app says
 
-    /// "+10% Chest and Quads XP from barbell lifts". Nil for anything else.
+    /// "+10% Chest and Quads XP from barbell lifts", or "+35% XP from every
+    /// barbell lift" for the one that raises them all. Nil for anything else.
     public static func fact(_ itemID: ItemID) -> String? {
-        all.first { $0.itemID == itemID }.map { "+\($0.percent)% \(what($0)) XP from barbell lifts" }
+        guard let barbell = all.first(where: { $0.itemID == itemID }) else { return nil }
+        return barbell.skills == Skill.lifting
+            ? "+\(barbell.percent)% XP from every barbell lift"
+            : "+\(barbell.percent)% \(what(barbell)) XP from barbell lifts"
     }
 
     /// While it is in the hand, on the Equipment screen.
@@ -65,10 +69,9 @@ public enum Barbells {
     }
 
     private static func what(_ barbell: Barbell) -> String {
+        guard barbell.skills != Skill.lifting else { return "Every lifting skill" }
         let names = barbell.skills.map(\.displayName)
-        guard names.count > 1, let last = names.last, names.count < Skill.lifting.count else {
-            return names.count == 1 ? names[0] : "Every lifting skill"
-        }
+        guard names.count > 1, let last = names.last else { return names.joined() }
         return names.dropLast().joined(separator: ", ") + " and " + last
     }
 }

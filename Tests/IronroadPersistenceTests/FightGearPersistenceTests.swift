@@ -95,6 +95,55 @@ struct FightGearPersistenceTests {
         #expect(try await win("warden", onLeg: 8, at: 15, in: fights).pieces == [])
     }
 
+    @Test("A win leaves the road's own finds beside the outfit piece, once for each creature a walk meets, and they are kept")
+    func wildFinds() async throws {
+        let fights = makeStore(), bandit = try #require(SpeciesRegistry.species("moor_bandit"))
+        // A roll of 0 wins every one of them, and picks the first piece of junk.
+        let expected = WildFinds.roll(from: bandit) { 0 }
+        try await walk(1, from: 0, to: 8, at: 0)
+        let first = try await win(onLeg: 8, at: 1, in: fights)
+        let withheld = OutfitLadder.live.itemIDs.union([ItemCatalog.coins])
+        let own = first.played.map(\.itemID).filter { !withheld.contains($0) }
+        #expect(first.left.map(\.itemID) == own + ["leather_hood"] + expected)
+        let second = try await win(onLeg: 8, at: 3, in: fights)
+        #expect(Set(second.left.map(\.itemID)).isDisjoint(with: ["sandbag_cosh", "bent_collar_clip"]))
+
+        let bag = try await fights.bag(for: .owner)
+        #expect(bag.stacks.first { $0.itemID == "sandbag_cosh" }?.quantity == 1)
+        let log = try await SQLiteItemLogStore(database: database).itemLog(for: .owner).groups.flatMap(\.entries)
+        #expect(log.first { $0.id == "sandbag_cosh" }?.timesFound == 1)
+    }
+
+    @Test("Nothing of the road's falls while gear does not count, or on a roll that misses")
+    func noWildFinds() async throws {
+        try await walk(1, from: 0, to: 8, at: 0)
+        for (store, minute) in [(makeStore(outfits: nil), 1.0), (makeStore(roll: 0.999), 3)] {
+            let left = try await win(onLeg: 8, at: minute, in: store).left.map(\.itemID)
+            #expect(WildFinds.itemIDs.isDisjoint(with: left))
+        }
+    }
+
+    @Test("What is worn goes into the numbers a fight opens with, and what is carried does not")
+    func wornBonuses() async throws {
+        let fights = makeStore(), levels = SQLiteFightStoreTests.uniform(99)
+        try await database.writer.write { db in
+            for (item, slot) in [("still_hour_robe", "body"), ("cape_of_the_iron_bar", "cape"), ("book_of_the_dead", nil)] as [(String, String?)] {
+                try db.execute(sql: "INSERT INTO bag_item (user_id, item_id, quantity, worn_slot, updated_at) VALUES ('owner', ?, 1, ?, 0)",
+                               arguments: [item, slot])
+            }
+        }
+        guard case .opened(let ticket) = try await fights.open(
+            speciesID: "moor_bandit", levelsBySkill: levels, seed: 1, at: Self.minute(0), for: .owner) else { throw NotWon() }
+        let bare = CombatStatistics.project(levelsBySkill: levels, weapon: nil)
+        #expect(ticket.input.character.chi == bare.chi + 3 && ticket.input.character.maxHit == bare.maxHit + 3)
+        #expect(ticket.input.armourDefence == (ItemCatalog.item("still_hour_robe")?.defence ?? 0) + 3)
+        // The phone plays from those numbers, so the server's own replay agrees.
+        let fight = try SQLiteFightStoreTests.play(ticket)
+        guard case .accepted = try await fights.submit(
+            fightID: ticket.fightID, plays: fight.plays, fingerprint: fight.log.fingerprint(), at: Self.minute(1), for: .owner
+        ) else { throw NotWon() }
+    }
+
     @Test("The region's boss may leave the grade above")
     func boss() async throws {
         try await walk(1, from: 0, to: 11, at: 0)

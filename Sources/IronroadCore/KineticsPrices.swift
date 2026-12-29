@@ -46,8 +46,10 @@ public enum KineticsPrices {
     /// An unpriced item borrows the price of the dearest priced item of its
     /// kind, gear or junk, whose `sell_price` is no higher than its own. A
     /// blank read as nothing would make a Fellrunner's Spear the first thing
-    /// lost.
+    /// lost. A cape given at level 99 has no price because nobody can buy one,
+    /// and nothing is dearer.
     static func pileValue(of id: ItemID, in catalogue: [ItemDetails] = ItemCatalog.allDetails) -> PileValue {
+        if SkillCapes.itemIDs.contains(id) { return PileValue(thousandths: .max, sellPrice: .max) }
         guard let details = catalogue.first(where: { $0.item.id == id }) else { return PileValue(thousandths: 0, sellPrice: 0) }
         let item = details.item
         let borrowed = catalogue

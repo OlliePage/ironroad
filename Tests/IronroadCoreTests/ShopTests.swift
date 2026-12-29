@@ -36,14 +36,15 @@ struct ShopTests {
 
     // MARK: Staples
 
-    @Test("Every non-ledger-side food and potion is always stocked")
+    @Test("Every food and potion the shop may sell is always stocked, but for what only the road leaves")
     func staplesAlwaysPresent() {
         let expectedStaples = Set(
             ItemCatalog.all
-                .filter { !$0.ledgerSide && ($0.kind == .food || $0.kind == .potion) }
+                .filter { !$0.ledgerSide && $0.soldInShop && ($0.kind == .food || $0.kind == .potion) }
                 .map(\.id)
         )
         #expect(!expectedStaples.isEmpty)
+        #expect(expectedStaples.isDisjoint(with: ["mug_of_raw_eggs", "fell_haggis", "oxblood_draught"]))
 
         for day: Int64 in [0, 42, 12_345] {
             let stock = ShopStock.stock(userSeed: Self.seed, day: day)
