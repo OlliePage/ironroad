@@ -23,6 +23,50 @@ extension EnvironmentValues {
     }
 }
 
+/// What of the first run is on show, and whether there is a game behind it yet.
+@MainActor
+final class FirstRunStage: ObservableObject {
+    @Published var open: (showing: PhoneFirstRunHost.Showing, services: FirstRunServices)? {
+        didSet { if open == nil { hasGame = true } }
+    }
+    /// Nil until it is first asked.
+    private var hasGame: Bool?
+
+    /// Settled once, as the app opens and before there could be a game: later on
+    /// the same question would find somebody signed in, with pages still to go.
+    func buildsGame(unless opensOnLaunch: @autoclosure () -> Bool) -> Bool {
+        if let hasGame { return hasGame }
+        let isThere = !opensOnLaunch()
+        hasGame = isThere
+        return isThere
+    }
+}
+
+/// The game behind the first run. An app that opens on the welcome has none until
+/// the welcome lets go. One that was only out of sight would be at work as soon as
+/// the player is let in, and its visitor, result or diary would come up over the
+/// pages still to go: a full-screen page is not hidden with what opened it.
+struct FirstRunGame: ViewModifier {
+    @ObservedObject var stage: FirstRunStage
+    let opensOnLaunch: () -> Bool
+
+    func body(content: Content) -> some View {
+        ZStack {
+            // Fills the screen while there is nothing else.
+            Color.clear
+            if stage.buildsGame(unless: opensOnLaunch()) {
+                content
+                    // Opened again from Settings, the welcome only covers the
+                    // game, which is as it was afterwards.
+                    .opacity(stage.open == nil ? 1 : 0)
+                    .allowsHitTesting(stage.open == nil)
+                    // Whole at once, and the welcome fades away from over it.
+                    .transition(.identity)
+            }
+        }
+    }
+}
+
 /// Puts the first run over the app: on a new install, and its opening screens,
 /// or all of it against a chosen server, whenever Settings asks for them.
 struct PhoneFirstRunHost: ViewModifier {
@@ -42,7 +86,11 @@ struct PhoneFirstRunHost: ViewModifier {
     let mayAskForAlerts: Bool
     /// What is on show, with the services it began with: made afresh whenever
     /// the game behind redraws, they would lose a sign-in half way through.
-    @State private var open: (showing: Showing, services: FirstRunServices)?
+    private var open: (showing: Showing, services: FirstRunServices)? {
+        get { stage.open }
+        nonmutating set { stage.open = newValue }
+    }
+    @StateObject private var stage = FirstRunStage()
     private var showing: Showing? { open?.showing }
 
     private func show(_ showing: Showing) {
@@ -54,9 +102,7 @@ struct PhoneFirstRunHost: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            // The game waits out of sight, so nothing of it can be touched or
-            // found behind the first run, and is as it was afterwards.
-            .opacity(showing == nil ? 1 : 0)
+            .modifier(FirstRunGame(stage: stage, opensOnLaunch: { opensOnWelcome }))
             .background(IronroadStyle.background.ignoresSafeArea())
             .environment(\.openWelcome, { show(.tour) })
             .environment(\.joinAsNewPlayer, { show(.joining($0)) })
@@ -104,7 +150,7 @@ struct PhoneFirstRunHost: ViewModifier {
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("--ironroad-open=welcome") { show(.tour) }
                 #endif
-                if Self.opensOnLaunch(on: settings, defaults: .standard, arguments: ProcessInfo.processInfo.arguments) {
+                if !stage.buildsGame(unless: opensOnWelcome), open == nil {
                     var atOnce = Transaction()
                     atOnce.disablesAnimations = true
                     withTransaction(atOnce) { show(signedInWorld.map { Showing.joining($0) } ?? .firstRun) }
@@ -119,6 +165,10 @@ struct PhoneFirstRunHost: ViewModifier {
 
     /// Somebody already waiting to be let in has seen the opening screens.
     static func start(waitingWords: [String]?) -> FirstRunStep { waitingWords == nil ? .gate : .waiting }
+
+    private var opensOnWelcome: Bool {
+        Self.opensOnLaunch(on: settings, defaults: .standard, arguments: ProcessInfo.processInfo.arguments)
+    }
 
     /// Asks what is saved, not whether it works: keys the server has refused,
     /// or that have lost their player's name, still belong to somebody playing.

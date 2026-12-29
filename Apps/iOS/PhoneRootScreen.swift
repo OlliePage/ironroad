@@ -158,8 +158,9 @@ struct PhoneRootScreen: View {
     private var workoutIsInFront: Bool {
         workoutIsOpen && (shellLayout.style == .phone || shell.openDestination == .train)
     }
+    /// Nor does anything come up over the welcome when Settings has opened it.
     private func allows(_ what: WorkoutInterruption) -> Bool {
-        WorkoutCoverPolicy.allows(what, workoutInFront: workoutIsOpen, railShows: shellLayout.rail != nil && !place.train.isRoadOpen)
+        !firstRunHidesGame && WorkoutCoverPolicy.allows(what, workoutInFront: workoutIsOpen, railShows: shellLayout.rail != nil && !place.train.isRoadOpen)
     }
     /// What the shrunk workout's bar asks the shell for. A fight has the whole well.
     private func liveBarHeight(on style: ShellLayout.Style) -> CGFloat {
@@ -923,14 +924,15 @@ struct PhoneRootScreen: View {
         .environment(\.openConnection, { openConnection() })
         .environment(\.openBodyWeight, { openBodyWeight() })
         .environment(\.signInHasEnded, settings.signInHasEnded)
-        .onChange(of: settings.configurationVersion) {
-            place.clear()
-            liveWorkout.accountChanged()
-        }
         .modifier(workoutLifecycle)
         .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame,
                                     openConnection: openConnection(to:saying:), mayAskForAlerts: hasShownSession))
         .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }
+        // Not on the game itself: a player can sign in on the welcome before there is one.
+        .onChange(of: settings.configurationVersion) {
+            place.clear()
+            liveWorkout.accountChanged()
+        }
         .onChange(of: showsTrain, initial: true) { _, shows in
             keyboard?.showsTrain = shows
             // Its tab has gone, so nothing would say which page this is.
@@ -1360,7 +1362,7 @@ struct PhoneRootScreen: View {
 
     /// The tabs a keyboard may open now.
     private var keyboardTabs: Set<ShellDestination> {
-        guard !firstRunHidesGame, !fight.isInFight, outcomeInbox.presentedDetail == nil,
+        guard !fight.isInFight, outcomeInbox.presentedDetail == nil,
               !presentsRandomEvent, !diaryCelebration.isPresenting, !lampIsAlight, allows(.tabKeys) else { return [] }
         let tabs = Set(ShellDestination.railGroups(inFight: false, showsTrain: showsTrain).joined())
         return Self.previewsWorld ? tabs : tabs.subtracting([.map])
@@ -1515,7 +1517,7 @@ struct PhoneRootScreen: View {
 
     /// Whether a key is for the page, and not for something lying over it.
     private var pageTakesKeys: Bool {
-        !firstRunHidesGame && fitnessGuideSource == nil && !outcomeInbox.isShowingInbox
+        fitnessGuideSource == nil && !outcomeInbox.isShowingInbox
             && outcomeInbox.presentedDetail == nil && !presentsRandomEvent && !diaryCelebration.isPresenting
             && !presentsFind && allows(.pageKeys)
     }
