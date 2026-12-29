@@ -550,8 +550,8 @@ struct TwoPlayersTests {
                 try String.fetchOne($0, sql: "SELECT user_id FROM account WHERE label = 'Sam'")
             })
             try give(friendID)
-            // An iPhone has one registration, which is whoever's is signed in on
-            // it. What was waiting to be sent there for the owner goes with it.
+            // An iPhone has one registration for notices, and it is the new
+            // player's now. What was still to be sent to it for the owner goes.
             let passing = Set(SQLiteNotificationEventKind.allCases.map(\.deliveryTable) + ["device_push_registration"])
             try await play(Player(name: "the friend", id: friendID, keys: friend, run: "55555555-0000-4000-8000-000000000001",
                                   phone: iPhone, token: token, metres: 3_000, balance: 73), beside: "owner", passing: passing, on: server)
