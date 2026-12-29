@@ -248,7 +248,7 @@ public struct XPForecastService: Sendable {
         self.connection = connection
         self.configuredBodyMassKilograms = configuredBodyMassKilograms
         self.versions = versions
-        self.scoringVersion = outfits == nil ? scoringVersion : .v9
+        self.scoringVersion = outfits == nil ? scoringVersion : .withOutfits
         self.outfits = outfits
         self.now = now
         self.makeID = makeID

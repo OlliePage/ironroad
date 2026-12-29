@@ -329,7 +329,8 @@ public enum ActivityScoring {
     // MARK: - Skill split
 
     /// Decision D3's cardio skill takes all of the base XP; decision 17's
-    /// muscles, and running's other cardio skill, take `muscleShare` each.
+    /// muscles, and running's other cardio skill, take `muscleShare` each,
+    /// or the same total by weight.
     private static func shares(_ baseXP: Double, entry: Entry, activeSeconds: Double, rules: Rules) -> [Skill: Double] {
         let chosen: Skill = switch entry.skillRule {
         case .alwaysEndurance: .endurance
@@ -340,8 +341,8 @@ public enum ActivityScoring {
         if entry.creditsOppositeCardioSkill {
             result[chosen == .endurance ? .conditioning : .endurance, default: 0] += baseXP * rules.muscleShare
         }
-        for muscle in entry.muscles {
-            result[muscle, default: 0] += baseXP * rules.muscleShare
+        for (muscle, share) in entry.muscleShares(each: rules.muscleShare) {
+            result[muscle, default: 0] += baseXP * share
         }
         return result
     }

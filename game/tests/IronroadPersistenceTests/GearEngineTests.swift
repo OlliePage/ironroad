@@ -614,7 +614,7 @@ struct GearEngineTests {
             routineID: "push", planID: nil, plannedAt: later, timeZone: "Europe/London", energy: .normal, for: .owner).session)
 
         try await player.finish(workout("w", at: later))
-        #expect(session.scoringContext?.scoringVersion == 9)
+        #expect(session.scoringContext?.scoringVersion == ScoringVersion.withOutfits.id)
         #expect(session.scoringContext?.trainingMultiplier == (onBonusWeekend ? 1.5 : nil))
         expectRatio(1, Dictionary(uniqueKeysWithValues: session.skills.map { ($0.skill, $0.xp) }), over: try await player.xp("w"))
     }
@@ -684,7 +684,7 @@ struct GearEngineTests {
         try await before.run(ladder: nil)
         try await player.run()
         try await expectSetRate(player.xp(Run.id), over: before.xp(Run.id))
-        #expect(try await player.rows("SELECT scoring_version FROM activity").first?["scoring_version"] == 9)
+        #expect(try await player.rows("SELECT scoring_version FROM activity").first?["scoring_version"] == ScoringVersion.withOutfits.id)
         for runner in [before, player] {
             let receipt = try await runner.database.writer.read { try readActivityReceipt(activityID: Run.id, in: $0, for: .owner) }
             let basis = try #require(receipt?.basis, "The receipt must still say how the XP was worked out")

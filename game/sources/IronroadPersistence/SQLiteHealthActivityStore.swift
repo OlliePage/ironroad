@@ -44,7 +44,7 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
         mixingEnabled: Bool = false,
         dropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
         pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
-        // With outfits, a new activity counts under v9, as a new workout does.
+        // With outfits, a new activity counts under `ScoringVersion.withOutfits`, as a new workout does.
         outfits: OutfitLadder? = nil,
         logger: Logger = Logger(label: "ironroad.health-activities")
     ) {
@@ -85,7 +85,7 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
             let previouslyVisible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
             let resolution = try resolveActivity(
                 ActivityAwardRequest(record: record,
-                                     rulesVersion: outfits == nil ? submission.formulaVersion : ScoringVersion.v9.id),
+                                     rulesVersion: outfits == nil ? submission.formulaVersion : ScoringVersion.withOutfits.id),
                 causeKey: "health-import:\(record.recordID)", recordedAt: receivedAt,
                 settlementRules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
                     randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,

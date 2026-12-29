@@ -175,7 +175,7 @@ public enum WebhookRouter {
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .immediateNeutral,
         // The version new workouts are scored under without outfits, so a
         // skill's page lists the neglect bonus only while the next one would
-        // earn it. With `outfits` that is v9, whatever this says.
+        // earn it. With `outfits` that is `.withOutfits`, whatever this says.
         scoringVersion: ScoringVersion = .current,
         // The XP Forecast (`pr-xp-forecast-api`). Nil, or `xpForecastEnabled`
         // false, serves every `/forecast` route as 503.
@@ -391,7 +391,7 @@ public enum WebhookRouter {
                 } else {
                     activeEffects = []
                 }
-                let scoringVersion = outfits == nil ? scoringVersion : .v9
+                let scoringVersion = outfits == nil ? scoringVersion : .withOutfits
                 if scoringVersion.neglect != nil {
                     let totals = try await xpStore.totals(for: caller.user)
                     if let effect = NeglectBonus.activeEffect(
@@ -2110,7 +2110,7 @@ public enum WebhookRouter {
             guard let outfits else { return bag }
             let worn = bag.wornBySlot, levels = try await wearLevels(for: user)
             return bag.withLiftingXPMultiplier(outfits.wornPieces(worn, levelsBySkill: levels).liftingXPMultiplier)
-                .withSkillGear(ScoringVersion.v9.skillGear?.boosts(worn: worn, levelsBySkill: levels))
+                .withSkillGear(ScoringVersion.withOutfits.skillGear?.boosts(worn: worn, levelsBySkill: levels))
         }
         @Sendable func withPieceBoost(_ find: EquipmentDiscoveryPayload) -> EquipmentDiscoveryPayload {
             find.withLiftingXPMultiplier(outfits?.multiplier(for: find.item.id))
@@ -3008,9 +3008,9 @@ public enum WebhookRouter {
                 }
                 switch try await derivedAwards.record(
                     award, source: source, receivedAt: receivedAt,
-                    // Where gear counts, a sitting counts under v9, as a new
+                    // Where gear counts, a sitting counts under `.withOutfits`, as a new
                     // workout does. The two pay a bare sitting the same.
-                    scoringVersion: (outfits == nil ? ScoringVersion.current : .v9).id, for: user
+                    scoringVersion: (outfits == nil ? ScoringVersion.current : .withOutfits).id, for: user
                 ) {
                 case .recorded(let totals, let xp):
                     // A mindful sitting is the Prayer diary's evidence. The

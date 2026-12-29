@@ -554,9 +554,11 @@ public struct RunFinish: Equatable, Sendable {
             skills = []
             return
         }
-        // Always in the order the game lists them for a run, which is also the most first. What only a swim or a row trains comes after,
-        // but for a row's back, which it pays before the legs.
-        let order: [Skill] = [.endurance, .conditioning, .back, .calves, .quads, .hamstrings, .glutes]
+        // Always in the order the game lists them for a run, which is also the most first. A row has an order of
+        // its own, for the same reason. What only a swim trains comes after.
+        let order: [Skill] = body.activity == .rowing
+            ? [.endurance, .conditioning, .quads, .back, .glutes, .hamstrings, .biceps, .core, .calves]
+            : [.endurance, .conditioning, .back, .calves, .quads, .hamstrings, .glutes]
         skills = worth.bySkill.filter { $0.value.rounded(.toNearestOrEven) != 0 }
             .sorted {
                 (order.firstIndex(of: $0.key) ?? 99, -$0.value.rounded(), $0.key.rawValue) < (order.firstIndex(of: $1.key) ?? 99, -$1.value.rounded(), $1.key.rawValue)
@@ -592,7 +594,7 @@ public struct KineticCard: Equatable, Sendable {
     /// The order the forge is given a run's skills in. It strikes the smallest
     /// first and leaves equal ones as they come.
     public static func striking(_ awards: [WorkoutOutcomeSkillAward]) -> [WorkoutOutcomeSkillAward] {
-        let order: [Skill] = [.conditioning, .calves, .quads, .core, .hamstrings, .back, .glutes, .endurance]
+        let order: [Skill] = [.conditioning, .calves, .biceps, .quads, .core, .hamstrings, .back, .glutes, .endurance]
         return awards.sorted { (order.firstIndex(of: $0.skill) ?? 99) < (order.firstIndex(of: $1.skill) ?? 99) }
     }
 }
