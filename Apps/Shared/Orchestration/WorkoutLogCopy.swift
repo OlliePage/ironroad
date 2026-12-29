@@ -275,13 +275,14 @@ public enum WorkoutLogCopy {
     public static func setsShort(_ count: Int) -> String { "\(count) fell short" }
     /// In the Log, which has no figure above it: "571 XP less than last time", and on the workout's own page the day of it.
     static func xpInLog(_ gain: Int, day: String? = nil) -> String {
-        let words = gain == 0 ? "As much XP as last time" : "\(XPFormat.whole(gain)) \(xp) \(gain > 0 ? "more" : "less") than last time"
-        return words + (day.map { ", \($0)" } ?? "")
+        let ending = day.map { ", \($0)" } ?? ""
+        return gain == 0 ? "As much XP as last time\(ending)"
+            : "\(XPFormat.whole(gain)) \(xp) \(gain > 0 ? "more" : "less") than last time\(ending)"
     }
     /// "4 sets beat last time", with the nought where none did.
     static func setsBeat(_ count: Int) -> String { "\(sets(count)) \(beatLastTime)" }
     /// "11 of 16 sets done".
-    static func setsDone(_ count: Int, of all: Int) -> String { "\(sets(count, of: all)) done" }
+    static func setsDone(_ count: Int, of planned: Int) -> String { "\(sets(count, of: planned)) done" }
     /// Over the sets below last time's, and over what was planned and not done.
     public static let fellShortHead = "Fell short", leftOutHead = "Left out"
     /// Beside the figures of one that fell short: its place in the table.
@@ -409,7 +410,7 @@ public enum WorkoutLogCopy {
 
     public static func sets(_ count: Int) -> String { count == 1 ? "1 set" : "\(count) sets" }
     /// "16 of 20 sets" where some were left out, and "16 sets" where none was.
-    public static func sets(_ count: Int, of all: Int) -> String { count < all ? "\(count) of \(sets(all))" : sets(count) }
+    public static func sets(_ count: Int, of planned: Int) -> String { count < planned ? "\(count) of \(sets(planned))" : sets(count) }
 
     /// "16 sets, about 52 min", or the sets alone when it has never been done.
     public static func size(sets count: Int, minutes: Int?) -> String {

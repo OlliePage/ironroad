@@ -783,7 +783,7 @@ final class IronroadJourneyTests: XCTestCase {
         check(held("bag:creatine_shake").waitForExistence(timeout: 5), "Mixing made nothing")
         choose("examine", for: "bag:wood_axe")
         see("event.bag-item")
-        tap(app.buttons["Done"].firstMatch, "Done")
+        tap("phone.panel.back")
         // Taken off, it is in the bag again.
         tap("phone.navigation.worn-equipment")
         see("phone.equipment.screen")
