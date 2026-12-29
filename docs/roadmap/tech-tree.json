@@ -3598,6 +3598,23 @@
       "updated": "2026-12-29"
     },
     {
+      "id": "sh-friends-own-name",
+      "area": "shell",
+      "title": "Your own name on the Total level page",
+      "status": "branch",
+      "size": "S",
+      "summary": "Your row on the Total level page shows the name you chose, still lit, instead of You. Reported by Ollie on 29 December 2026.",
+      "depends": [
+        "sh-friends"
+      ],
+      "evidence": [
+        "game/tests/IronroadAppOrchestrationTests/FriendsPresentationTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Something Ollie asked for on 29 December 2026; the game's release does not wait for it.",
+      "branch": "claude/sh-row-report-fixes"
+    },
+    {
       "id": "sh-leaderboard",
       "area": "shell",
       "title": "Ranked on total level",
