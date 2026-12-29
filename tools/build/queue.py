@@ -13,16 +13,23 @@
   queue.py batch
         Joins everything that waits into one commit and pushes it as claude/batch-<n>. A branch that clashes in its text is put
         aside with the clash named.
-  queue.py result <n> <log> [<log> ...] [--tests]
+  queue.py result <n> <log> [<log> ...] [--tests [--known <file>]]
         Reads what the builder's compile printed, or with --tests what its tests did. Each error goes to the branch that brought
         it. Those branches are taken out and the rest is pushed as claude/batch-<n>-2, to be compiled again.
+        A test's fault that nobody in the batch wrote is told as nobody's, for the lead, and sends nobody back. --known is the
+        list of those that the base had already, one to a line and each with its reason:
+          LiveRunTests.swift:680/683/686 # the practice clock, mended in deea421a8
+          TrainServiceTests twoToday # a plan at midnight
+          HouseNumberCommaScanTests.swift:331 TrainRunFinish.swift # only this file of all that the check names
+        Everything before the # must be true of a fault, so a line excuses no other line of its test. One that a branch in the
+        batch wrote is that branch's all the same. The list stays with the batch: add to it and read the same logs again.
   queue.py run
         All of that by itself, on the Mac it is started on: joins, compiles, blames, compiles again, runs the tests asked for.
         One at a time, and never beside a release. It stops itself after 30 minutes of compiling and testing in one batch.
 
 The queue is a folder of small files: waiting/<branch>.json, done/<branch>.json, and one line for each thing that happened in
 LOG.md. `settings.json` beside them, or IRONROAD_QUEUE for another folder, is what differs from one Mac to the next."""
-import argparse, contextlib, datetime, fcntl, importlib.util, json, os, platform, re, shutil, signal, subprocess, sys, tempfile, time
+import argparse, contextlib, datetime, fcntl, functools, importlib.util, json, os, platform, re, shutil, signal, subprocess, sys, tempfile, time
 from pathlib import Path
 
 HOME = Path(os.environ.get('IRONROAD_QUEUE', '/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/builders/queue'))
@@ -120,6 +127,16 @@ class Queue:
 
     def finish(self, entry, state, **more):
         self.write(self.home / 'done' / self.name(entry['branch']), {**entry, 'state': state, 'at': now(), **more})
+
+    def releasing(self):
+        """RELEASE-PID holds the process of a release for as long as it lives."""
+        try:
+            os.kill(int((self.home / self.settings['release']).read_text()), 0)
+            return True
+        except PermissionError:
+            return True
+        except (OSError, ValueError, TypeError):
+            return False
 
     def log(self, line):
         with open(self.home / 'LOG.md', 'a') as file:
@@ -408,6 +425,10 @@ PLACED = re.compile(r'^(/[^:]+):(\d+):(?:(\d+):)? (?:fatal )?error: (.*)')
 MACRO = re.compile(r'^macro expansion [^:]+:\d+:\d+: (?:fatal )?error: (.*)')
 EXPANDED = re.compile(r'^\s*`- (/[^:]+):(\d+):\d+: note: expanded code originates here')
 ISSUE = re.compile(r'(?:Test|Suite) (.+?) recorded an issue.*? at ([^\s:/]+\.swift):(\d+):\d+: (.*)')
+# A check of the code itself lists each line it does not like under the fault: its file, and its number or its words.
+NAMED = re.compile(r'^\s*([^\s:"]+\.swift)(?::(\d+))?(?:[: ]+(\S.*?))?(?: \(x\d+\))?$')
+QUOTED = re.compile(r'"(?:[^"\\]|\\["\\nt])*"')
+XCTEST = re.compile(r'(-\[\S+ \w+\])')
 CRASH = re.compile(r'([^\s:]+\.swift):(\d+): (Fatal error: .*)')
 LOOSE = re.compile(r'^(?:xcodebuild: |ld: |clang: )?(?:fatal )?error: (?!fatalError|Build failed|emit-module command failed|Swift\w+ normal )(.*)|^(Undefined symbols.*|Multiple commands produce.*)')
 WELL = re.compile(r'\*\* (?:TEST )?BUILD SUCCEEDED \*\*|Build complete!|\*\* TEST(?: EXECUTE)? SUCCEEDED \*\*|✔ Test run with [1-9]\d* tests?|Executed [1-9]\d* tests?, with 0 failures')
@@ -416,7 +437,8 @@ RAN = re.compile(r'Test run with ([1-9]\d*) tests?|Executed ([1-9]\d*) tests?')
 
 
 def errors(text, files):
-    """[{file, line, says, more}], each once. `more` are the notes under it, which name what is missing. `files` are the batch's own."""
+    """[{file, line, says, more}], each once. `more` are the notes under it, which name what is missing. `files` are the batch's own.
+    A test's fault has `test`, as it is printed, and where it is `at`. One that names lines of the code is an error for each of them."""
     found, names = {}, {}
     for name in files:
         names.setdefault(name.rsplit('/', 1)[-1], []).append(name)
@@ -425,12 +447,16 @@ def errors(text, files):
         parts = path.split('/')
         return next((name for name in ('/'.join(parts[index:]) for index in range(len(parts))) if name in files), None)
 
-    def add(path, line, says, more=''):
+    def add(path, line, says, more='', **test):
         if '/' in path:
             path = own(path)
         else:
             path = names[path][0] if len(names.get(path, [])) == 1 else None
-        found.setdefault((path, line, says), {'file': path, 'line': line, 'says': says, 'more': more})
+        found.setdefault((path, line, says), {'file': path, 'line': line, 'says': says, 'more': more, **test})
+
+    def sites(lines):
+        found = [it for it in map(NAMED.match, lines) if it and (it[2] or it[3]) and (own(it[1]) if '/' in it[1] else len(names.get(it[1], [])) == 1)]
+        return [(it[1], int(it[2] or 0), it[3] or '') for it in found]
 
     lines = [COLOUR.sub('', line) for line in text.splitlines()]
     for index, line in enumerate(lines):
@@ -440,12 +466,22 @@ def errors(text, files):
                 if PLACED.match(later) or MACRO.match(later):
                     break
                 notes += re.findall(r'note: (.*)', later)
-            add(match[1], int(match[2]), match[4], ' '.join(notes))
+            test = XCTEST.match(match[4])
+            add(match[1], int(match[2]), match[4], ' '.join(notes), **({'test': test[1], 'at': f'{match[1].rsplit("/", 1)[-1]}:{match[2]}'} if test else {}))
         elif match := MACRO.match(line):
             spot = next((EXPANDED.match(later) for later in lines[index + 1:index + 4] if EXPANDED.match(later)), None)
             add(*(spot[1], int(spot[2])) if spot else ('', 0), match[1])
         elif match := ISSUE.search(line):
-            add(match[2], int(match[3]), f'{match[1]}: {match[4]}')
+            test, under = {'test': match[1], 'at': f'{match[2]}:{match[3]}'}, []
+            for later in lines[index + 1:]:
+                if not re.match(r'\s|↳', later):
+                    break
+                under.append(later)
+            named = sites([line for line in under if line[0] != '↳']) or sites([json.loads(it) for line in under for it in QUOTED.findall(line)])
+            for path, line, words in named:
+                add(path, line, f'{match[1]}: {words or f"{path}:{line}"}', text=words, **test)
+            if not named:
+                add(match[2], int(match[3]), f'{match[1]}: {match[4]}', **test)
         elif match := CRASH.search(line):
             add(match[1], int(match[2]), match[3])
         elif match := LOOSE.match(line):
@@ -466,17 +502,23 @@ class Blame:
 
     def __init__(self, where, batch):
         self.where, self.batch = where, batch
-        self.commits, self.declared = {}, {}
-        for entry in batch['joined']:
-            own = f'{batch["base"]}..{entry["commit"]}'
-            self.commits[entry['branch']] = set(git(where, 'rev-list', own).splitlines())
+        self.files = {}
+        self.paths = git(where, 'ls-tree', '-r', '--name-only', batch['commit']).splitlines()
+        self.commits = {entry['branch']: set(git(where, 'rev-list', f'{batch["base"]}..{entry["commit"]}').splitlines()) for entry in batch['joined']}
+
+    @functools.cached_property
+    def declared(self):
+        """What each branch changed, by its name."""
+        declared = {}
+        for entry in self.batch['joined']:
             names = set()
-            for line in git(where, 'diff', '-U0', own.replace('..', '...'), '--', '*.swift').splitlines():
+            for line in git(self.where, 'diff', '-U0', f'{self.batch["base"]}...{entry["commit"]}', '--', '*.swift').splitlines():
                 if line[:1] in '+-' and line[:3] not in ('+++', '---'):
                     names.update(DECLARED.findall(line))
                     if re.search(r'\b(?:func|init|case)\b', line) or re.match(r'[+-]\s*\w+(?: \w+)?: .*[,)]$', line):
                         names.update(LABEL.findall(line))
-            self.declared[entry['branch']] = names
+            declared[entry['branch']] = names
+        return declared
 
     def changers(self, quoted):
         """Who changed the rarest of these names: the one that the fewest in the batch changed."""
@@ -485,23 +527,72 @@ class Blame:
         fewest = min(map(len, theirs), default=0)
         return {branch for owners in theirs if len(owners) == fewest for branch in owners}
 
-    def whose(self, error, is_test=False):
+    def writers(self, file, line):
+        if not file or not line:
+            return []
+        written = git(self.where, 'blame', '-l', '-s', '--porcelain', '-L', f'{line},{line}', self.batch['commit'], '--', file, check=False)
+        writer = written.stdout.split(' ')[0] if not written.returncode else ''
+        return [entry['branch'] for entry in self.batch['joined'] if writer in self.commits[entry['branch']]]
+
+    def lines(self, file):
+        if file not in self.files:
+            self.files[file] = git(self.where, 'show', f'{self.batch["commit"]}:{file}', check=False).stdout.splitlines()
+        return self.files[file]
+
+    def find(self, error):
+        """The line that a check of the code named by its words only."""
+        if error.get('text') and not error['line']:
+            # It is printed as one line, however many it is written over.
+            lines, words = [''.join(line.split()) for line in self.lines(error['file'])], ''.join(error['text'].split())
+            error['line'] = next((number for number, line in enumerate(lines, 1) if line and words.startswith(line) and ''.join(lines[number - 1:number + 11]).startswith(words)), 0)
+
+    def test(self, error):
+        """Every name of the test that failed, and the file and line it begins on."""
+        # A crash is printed without its test.
+        printed, (file, at) = error.get('test', ''), (error.get('at') or f'{(error["file"] or "").rsplit("/", 1)[-1]}:{error["line"]}').rsplit(':', 1)
+        path = next((path for path in self.paths if path.rsplit('/', 1)[-1] == file), None)
+        names, begins = {file.removesuffix('.swift'), *([printed.strip('"')] if printed.startswith('"') else re.findall(r'\w+', printed))}, 0
+        lines = self.lines(path) if path else []
+        for number in range(min(int(at), len(lines)), 0, -1):
+            # The nearest above that is a test. A helper between them is passed over.
+            if (found := re.search(r'\bfunc `?(\w+)', lines[number - 1])) and re.search(r'@Test\b|\bfunc test', '\n'.join(lines[max(0, number - 4):number])):
+                names.add(found[1])
+                begins = number
+                break
+        return names, (path, begins)
+
+    def is_known(self, error, known):
+        """Whether one line of the list is true of this fault in every part."""
+        names, places = self.test(error)[0], [error.get('at', ''), f'{(error["file"] or "").rsplit("/", 1)[-1]}:{error["line"]}']
+        def fits(part):
+            if found := re.fullmatch(r'(\S+\.swift):(\d+(?:[/,]\d+)*)', part):
+                return any(f'{found[1].rsplit("/", 1)[-1]}:{line}' in places for line in re.split('[/,]', found[2]))
+            if part.endswith('.swift'):
+                return part.rsplit('/', 1)[-1] in [place.rsplit(':', 1)[0] for place in places]
+            return all(name in names for name in part.split('/'))
+        return any(all(map(fits, parts)) for parts in known)
+
+    def of_a_test(self, error, known):
+        """Whoever wrote the line that is at fault, or the test. Nil for one the base is known to have. That somebody asked for the test says nothing."""
+        self.find(error)
+        whose = self.writers(error['file'], error['line'])
+        if not whose and self.is_known(error, known):
+            return None
+        return whose or self.writers(*self.test(error)[1])
+
+    def asked(self, error):
+        names = self.test(error)[0]
+        return [entry['branch'] for entry in self.batch['joined'] if any(names & {word.rstrip('()'), word.rstrip('()').rsplit('/', 1)[-1]} for words in entry['tests'].values() for word in words)]
+
+    def whose(self, error):
         branches = [entry['branch'] for entry in self.batch['joined']]
         if not error['file']:
             return []
-        written = git(self.where, 'blame', '-l', '-s', '--porcelain', '-L', f'{error["line"]},{error["line"]}', self.batch['commit'], '--', error['file'], check=False)
-        writer = written.stdout.split(' ')[0] if not written.returncode else ''
-        whose = [branch for branch in branches if writer in self.commits[branch]]
-        if is_test:
-            test, says = error['file'].rsplit('/', 1)[-1].removesuffix('.swift'), error['says']
-            asked = [entry['branch'] for entry in self.batch['joined']
-                     if any(word.rsplit('/', 1)[-1] in says or test in word.split('/') for words in entry['tests'].values() for word in words)]
-            whose = whose or asked
-        else:
-            # A note quotes a whole signature, and everybody changed something called `at` or `for`: of a note, only the name before
-            # the bracket, and only where the error itself names nothing that anybody else changed.
-            others = self.changers(re.findall(r"'([^']+)'", error['says'])) - set(whose) or self.changers(re.findall(r"'([^'(]+)[^']*'", error['more']))
-            whose += [branch for branch in branches if branch not in whose and branch in others]
+        whose = self.writers(error['file'], error['line'])
+        # A note quotes a whole signature, and everybody changed something called `at` or `for`: of a note, only the name before
+        # the bracket, and only where the error itself names nothing that anybody else changed.
+        others = self.changers(re.findall(r"'([^']+)'", error['says'])) - set(whose) or self.changers(re.findall(r"'([^'(]+)[^']*'", error['more']))
+        whose += [branch for branch in branches if branch not in whose and branch in others]
         return whose or [entry['branch'] for entry in self.batch['joined'] if error['file'] in changed(self.where, self.batch['base'], entry['commit'])]
 
 
@@ -509,44 +600,66 @@ def told(error):
     return (f'{error["file"]}:{error["line"]} ' if error['file'] else '') + error['says']
 
 
-def unseen(where, commit, words, text):
+def titles(where, commit):
+    """The titles that each suite and test of the tests is printed by, by its name. Read once, because it is slow."""
+    found, last = {}, ('', 0, '')
+    lines = git(where, 'grep', '--threads=1', '-n', '-E', r'@(Suite|Test)\("|^ *([a-z@]+ )*(struct|class|enum|actor|func) ', commit, '--', 'Tests/*.swift', 'AppsTests/*.swift', check=False).stdout
+    for line in lines.splitlines():
+        _, path, number, text = line.split(':', 3)
+        if title := re.search(r'@(?:Suite|Test)\("([^"]+)"', text):
+            last = path, int(number), title[1]
+        if name := re.search(r'\b(?:struct|class|enum|actor|func) `?(\w+)', text):
+            if last[0] == path and int(number) - last[1] <= 4:
+                found.setdefault(name[1], set()).add(last[2])
+                last = ('', 0, '')
+    return found
+
+
+def unseen(called, words, text):
     """The tests that somebody asked for and no log names. A test is printed by its title, where it has one."""
-    missing = []
-    for word in words:
-        name = word.rstrip('()').rsplit('/', 1)[-1]
-        found = git(where, 'grep', '-h', '-B4', '-w', '-E', f'(struct|class|enum|actor|func) {name}', commit, '--', '*.swift', check=False).stdout
-        titles = re.findall(r'@(?:Suite|Test)\("([^"]+)"', found)
-        if not any(title in text for title in [name, *titles[-1:]]):
-            missing.append(word)
-    return missing
+    names = {word: word.rstrip('()').rsplit('/', 1)[-1] for word in words}
+    return [word for word, name in names.items() if not any(title in text for title in [name, *called.get(name, ())])]
 
 
-def result(queue, number, logs, is_test=False):
+def known_faults(file):
+    """The lines of such a list, as they are."""
+    lines = [line.strip() for line in Path(file).read_text().splitlines() if line.strip() and not line.strip().startswith('#')]
+    for line in lines:
+        if not all(part.strip() for part in line.partition(' # ')):
+            raise Stop(f'{file}: "{line}" is not a test or a place, then " # " and the reason')
+    return lines
+
+
+def result(queue, number, logs, is_test=False, known=()):
     with queue.lock('joining'):
-        return read_of(queue, number, logs, is_test)
+        return read_of(queue, number, logs, is_test, known)
 
 
-def read_of(queue, number, logs, is_test):
+def read_of(queue, number, logs, is_test, known):
     batch = queue.read(queue.home / 'batches' / f'{number}.json')
     if not batch:
         raise Stop(f'there is no batch {number}')
     where, name = place(queue), batch['name']
-    if batch['state'] != ('to test' if is_test else 'to compile'):
+    # One that is stuck can be read again, with more on the list or after a mend of this tool.
+    if batch.get('stuck at', batch['state']) != ('to test' if is_test else 'to compile'):
         raise Stop(f'{name} is not {"to test" if is_test else "to compile"}: {batch["state"]}')
+    if known:
+        batch['known'] = list(dict.fromkeys([*batch.get('known', []), *known]))
     texts = {str(log): Path(log).read_text(errors='replace') for log in logs}
     files = set(git(where, 'ls-tree', '-r', '--name-only', batch['commit']).splitlines())
     found = list({told(error): error for text in texts.values() for error in errors(text, files)}.values())
     unclear = [log for log, text in texts.items() if BADLY.search(text) or not WELL.search(text)]
     if not found and unclear:
         raise Stop(f'{", ".join(unclear)}: no error that I can read, and no word that all went well. Look at it, and at whether it ended')
-    if is_test and not found and not all(RAN.search(text) for text in texts.values()):
+    if is_test and not all(RAN.search(text) or errors(text, files) for text in texts.values()):
         raise Stop('a log in which no test ran')
-    if found:
-        return failed(queue, batch, where, found, '\n'.join(texts.values()) if is_test else None)
+    if found and (after := failed(queue, batch, where, found, '\n'.join(texts.values()) if is_test else None)):
+        return after
+    batch.pop('stuck at', None)
     if is_test:
-        everything = '\n'.join(texts.values())
+        everything, called = '\n'.join(texts.values()), titles(where, batch['commit'])
         for entry in batch['joined']:
-            missing = unseen(where, batch['commit'], [word for kind in KINDS for word in entry['tests'][kind]], everything)
+            missing = unseen(called, [word for kind in KINDS for word in entry['tests'][kind]], everything)
             untested = f', and did not run: {" ".join(missing)}' if missing else ''
             queue.finish(entry, 'passed', batch=name, says=f'passed in batch {number}{untested}', untested=missing)
             queue.log(f'{entry["branch"]} {entry["commit"][:9]} passed in batch {number}{untested}')
@@ -559,29 +672,46 @@ def read_of(queue, number, logs, is_test):
             queue.finish(entry, 'passed' if entry.get('tested') and not has_tests else 'compiles', batch=name, says=says)
             queue.log(f'{entry["branch"]} {entry["commit"][:9]} {says}')
     queue.keep(batch)
-    queue.log(f'{name} {batch["commit"][:9]}: {batch["state"]}')
+    queue.log(f'{name} {batch["commit"][:9]}: {batch["state"]}' + (f'. {len(batch["excused"])} faults were known in the base' if is_test and batch.get('excused') else '')
+              + (f'. {len(batch["nobodys"])} were nobody\'s' if batch.get('nobodys') else ''))
     return batch
 
 
 def failed(queue, batch, where, found, tested):
+    """The batch as it goes on without those at fault, or as it is stuck. Nil where the base is known to have all of it."""
     blame, number = Blame(where, batch), batch['number']
-    theirs, nobodys = {}, []
+    known = [line.partition(' # ')[0].split() for line in batch.get('known', [])]
+    theirs, nobodys, excused = {}, [], []
     for error in found:
-        whose = blame.whose(error, tested is not None)
-        if len(whose) > SURE:
+        whose = blame.whose(error) if tested is None else blame.of_a_test(error, known)
+        if whose is None:
+            excused.append(told(error))
+            continue
+        if tested is None and len(whose) > SURE:
             nobodys.append(f'not sure whose of {", ".join(whose)}: {told(error)}')
             continue
         for branch in whose:
             theirs.setdefault(branch, []).append({'file': error['file'], 'line': error['line'], 'says': error['says'], 'with': [other for other in whose if other != branch]})
         if not whose:
-            nobodys.append(f'nobody in it wrote it: {told(error)}')
+            asked = '' if tested is None else ' and '.join(blame.asked(error))
+            nobodys.append(f'nobody\'s, because nobody in it wrote it: {told(error)}' + (f' (asked for by {asked})' if asked else ''))
+    if tested is not None:
+        batch['excused'] = list(dict.fromkeys([*batch.get('excused', []), *excused]))
+        for error in excused:
+            queue.log(f'{batch["name"]}, known in the base: {error}')
     for error in nobodys:
         queue.log(f'{batch["name"]}, for the lead, {error}')
+    if not theirs and not nobodys:
+        return None
     if not theirs:
-        batch['state'] = 'stuck: ' + nobodys[0]
+        batch.update({'stuck at': batch.get('stuck at', batch['state']), 'state': 'stuck: ' + '; '.join(nobodys)})
         queue.keep(batch)
-        queue.log(f'{batch["name"]} is stuck. Find whose it is, then: queue.py drop {number} --without <branch>. The base may also be broken by itself, or it is the join')
+        queue.log(f'{batch["name"]} is stuck. Find whose it is, then: queue.py drop {number} --without <branch>. The base may also be broken by itself, or it is the join'
+                  + ('' if tested is None else '. If the base has it, put it on the --known list and read the same logs again'))
         return batch
+    batch.pop('stuck at', None)
+    if nobodys:
+        batch['nobodys'] = list(dict.fromkeys([*batch.get('nobodys', []), *nobodys]))
     for entry in batch['joined']:
         if mine := theirs.get(entry['branch']):
             queue.finish(entry, 'failed', batch=batch['name'], errors=mine, says=told(mine[0]) + (f', and {len(mine) - 1} more' if len(mine) > 1 else ''))
@@ -594,7 +724,8 @@ def failed(queue, batch, where, found, tested):
         return batch
     if tested is not None:
         # What passed is not run again. Only what no log named is still to be run.
-        rest = [{**entry, 'tested': True, 'tests': {kind: unseen(where, batch['commit'], entry['tests'][kind], tested) for kind in KINDS}} for entry in rest]
+        called = titles(where, batch['commit'])
+        rest = [{**entry, 'tested': True, 'tests': {kind: unseen(called, entry['tests'][kind], tested) for kind in KINDS}} for entry in rest]
     turn = batch['round'] + 1
     name = f'claude/batch-{number}-{turn}'
     joined, clashes, commit = join(queue, rest, name, batch['base'])
@@ -651,14 +782,7 @@ class Builder:
         self.products = Path(self.settings['products']).expanduser()
 
     def releasing(self):
-        """RELEASE-PID holds the process of a release for as long as it lives."""
-        try:
-            os.kill(int((self.queue.home / self.settings['release']).read_text()), 0)
-            return True
-        except PermissionError:
-            return True
-        except (OSError, ValueError, TypeError):
-            return False
+        return self.queue.releasing()
 
     @contextlib.contextmanager
     def turn(self):
@@ -836,8 +960,12 @@ def main(arguments):
     telling.add_argument('number', type=int)
     telling.add_argument('logs', nargs='+')
     telling.add_argument('--tests', action='store_true')
+    telling.add_argument('--known')
     asked = parser.parse_args(arguments)
     queue = Queue()
+    if queue.releasing() and asked.verb in ('batch', 'result', 'drop') and platform.system() == 'Darwin' and 'IRONROAD_QUEUE_BEHIND' not in os.environ:
+        # A release has this Mac to itself: this and all it starts are only given what is left over.
+        os.execvpe('taskpolicy', ['taskpolicy', '-b', sys.executable, *sys.argv], {**os.environ, 'IRONROAD_QUEUE_BEHIND': 'yes'})
     if asked.verb == 'submit':
         submit(queue, Path.cwd(), {kind: getattr(asked, kind) for kind in KINDS})
     elif asked.verb == 'again':
@@ -847,7 +975,9 @@ def main(arguments):
     elif asked.verb == 'batch':
         make(queue)
     elif asked.verb == 'result':
-        result(queue, asked.number, asked.logs, asked.tests)
+        if asked.known and not asked.tests:
+            raise Stop('--known goes with --tests')
+        result(queue, asked.number, asked.logs, asked.tests, known_faults(asked.known) if asked.known else ())
     elif asked.verb == 'run':
         with queue.lock(f'builder-{platform.node()}', waits=False):
             run(queue)

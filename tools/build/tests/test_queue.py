@@ -224,6 +224,44 @@ class ResultTests(QueueCase):
         self.assertEqual(build.result(self.queue, 1, self.print(self.well))['state'], 'passed')
         self.assertEqual(self.done('claude/one')['state'], 'passed')
 
+    def test_a_fault_the_base_has_is_nobodys_and_so_is_one_that_nobody_wrote(self):
+        old = 'struct OldTests {\n    @Test("The clock")\n    func clock() {\n        #expect(a)\n        #expect(b)\n    }\n    @Test func scan() {\n        #expect(unlisted.isEmpty)\n    }\n}\n'
+        self.git('checkout', '-q', 'base'), self.commit({'Tests/OldTests.swift': old, 'Sources/Caption.swift': 'Text(plain)\n'}), self.git('push', '-q', 'origin', 'base')
+        self.branch('claude/one', {'Sources/One.swift': '1\n'}, package=['OldTests'])
+        self.branch('claude/two', {'Tests/OldTests.swift': old.replace('(b)', '(b == 2)'), 'Sources/Two.swift': '\n    Text(two)\n        .bold()\n'}, package=['TwoTests'])
+        build.make(self.queue), build.result(self.queue, 1, self.print(self.well))
+        end = '✘ Test run with 2 tests failed after 1 second with 1 issue.\n✔ Suite TwoTests passed\n'
+
+        def clock(line):
+            return f'✘ Test "The clock" recorded an issue at OldTests.swift:{line}:9: Expectation failed: a\n↳ a → false\n'
+
+        def scan(*named):
+            return '✘ Test scan() recorded an issue at OldTests.swift:8:9: Expectation failed: unlisted.isEmpty\n↳ Use the comma:\n' + ''.join(f'  {it} (x1)\n' for it in named) \
+                + f'↳ unlisted → ["{named[0]}"]\n'
+        plain, two = 'Sources/Caption.swift: Text(plain)', 'Sources/Two.swift: Text(two).bold()'
+
+        # It is the line that is known, and the lead hears of any other.
+        known = ['OldTests.swift:4 # mended since', 'OldTests scan Caption.swift # mended since']
+        batch = build.result(self.queue, 1, self.print(clock(4) + clock(3) + scan(plain) + end), True, known)
+        self.assertRegex(batch['state'], r"^stuck: nobody's, .*OldTests\.swift:3 .*\(asked for by claude/one\)$")
+        self.assertEqual((len(batch['joined']), len(batch['excused']), self.done('claude/one')['state']), (2, 2, 'compiles'))
+        # Read again with that one on the list too, by its name.
+        batches = self.queue.home / 'batches/1.json'
+        stuck = batches.read_text()
+        self.assertEqual(build.result(self.queue, 1, self.print(clock(4) + clock(3) + scan(plain) + end), True, ['OldTests/clock # the clock'])['state'], 'passed')
+        self.assertEqual(self.done('claude/two')['state'], 'passed')
+        # What a branch wrote is its own, whatever is on the list, and so is a line that a check of the code names.
+        batches.write_text(stuck)
+        batch = build.result(self.queue, 1, self.print(clock(5) + scan(plain, two) + end), True, ['OldTests/clock # the clock'])
+        self.assertEqual([(error['file'], error['line']) for error in self.done('claude/two')['errors']], [('Tests/OldTests.swift', 5), ('Sources/Two.swift', 2)])
+        self.assertEqual([entry['branch'] for entry in batch['joined']], ['claude/one'])
+
+    def test_a_list_of_what_is_known_gives_its_reasons(self):
+        for text in ('OldTests.swift:4\n', 'OldTests.swift:4 #\n'):
+            with self.assertRaises(build.Stop):
+                build.known_faults(self.print(text)[0])
+        self.assertEqual(build.known_faults(self.print('# Of the base\n\nOldTests.swift:4/6 # why\n')[0]), ['OldTests.swift:4/6 # why'])
+
     def test_an_error_in_a_macro_is_where_the_macro_is_written(self):
         found = build.errors("macro expansion #expect:1:22: error: errors thrown from here are not handled\n`- /x/Tests/ThreeTests.swift:3:131: note: expanded code originates here\n"
                              "\x1b[1m/x/Tests/ThreeTests.swift:9:1: \x1b[31merror: switch must be exhaustive [#\x1b]8;;https://docs.swift.org/x\x1b\\Switch\x1b]8;;\x1b\\]\n  |- note: add missing case: '.gone'\n", {'Tests/ThreeTests.swift'})
