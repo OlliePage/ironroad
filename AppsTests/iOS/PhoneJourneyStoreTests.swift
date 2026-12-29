@@ -346,7 +346,7 @@ struct PhoneJourneyStoreTests {
         #expect(fire.repairs.said == JourneyCampRepairs.Said(line: GearWearCopy.refusal(refusal), isRefusal: true))
         #expect(fire.page.gear.map(\.title) == [after.title].compactMap { $0 })
         #expect(fire.page.gearLine == after.line)
-        #expect(fire.page.gear.first?.shortfall == after.shortfall)
+        #expect(fire.page.gear.first?.priceShortfall == after.shortfall)
         #expect(try await sentRepairs(stub).map(\.thousandths) == [3_000])
     }
 
