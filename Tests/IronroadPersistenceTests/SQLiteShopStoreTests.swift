@@ -496,12 +496,12 @@ struct SQLiteShopStoreTests {
             try reconcileKinetics(in: db, for: .owner)
             #expect(try bankedKineticsUnits(in: db, for: .owner) == 0)
             #expect(try kineticsBalanceThousandths(in: db, for: .owner) == -4_000)
-            #expect(try kineticsWallet(in: db, for: .owner) == KineticsWallet(balance: 0, remainderUnits: 0))
+            #expect(try kineticsWallet(in: db, for: .owner) == KineticsWallet(balance: 0, remainderUnits: 0, shortThousandths: 4_000))
             return try forgeKinetics(workoutID: "next", xp: 12_000, occurredAt: later, in: db, for: .owner)
         }
         #expect(receipt?.forged == 3)
         #expect(try await ledger(database) == [-4_000])
-        #expect(try await wallet(database) == KineticsWallet(balance: 0, remainderUnits: 0))
+        #expect(try await wallet(database) == KineticsWallet(balance: 0, remainderUnits: 0, shortThousandths: 1_000))
         // Three forged, four spent: still one short, so even a loaf waits.
         #expect(try await store.buy(Self.purchase(2, "bread"), at: later, for: .owner) == .refused(.insufficientKinetics))
         _ = try await database.writer.write { db in

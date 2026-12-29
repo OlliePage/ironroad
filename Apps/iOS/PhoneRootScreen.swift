@@ -2540,7 +2540,7 @@ private struct PhoneResourceIsland: View {
             powerLevel: skills.fitnessLevel,
             energyBalance: boardEnergy ?? (settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised"
                 ? nil : settings.recoveryEnergySnapshot.balance),
-            kinetics: skills.kinetics?.balance,
+            kinetics: skills.kinetics?.standing,
             energyColour: RecoveryEnergyBalanceDisplay.colour(settings.recoveryEnergySnapshot.balance,
                                                               otherwise: IronroadStyle.figure),
             showFitnessGuide: showFitnessGuide,

@@ -154,7 +154,7 @@ struct InventoryArrangementTests {
         for (balance, expected) in cases { #expect(KineticsInventoryStage(balance: balance) == expected) }
         let quantities: [(Int64, String)] = [(0, "0"), (9_999, "9999"), (10_000, "10k"),
             (100_000, "100k"), (999_999, "999k"), (1_000_000, "1m"), (10_000_000, "10m"),
-            (Int64.max, "9223372036854m")]
+            (Int64.max, "9223372036854m"), (-4, "-4"), (-12_000, "-12k")]
         for (value, expected) in quantities { #expect(InventoryQuantity.text(value) == expected) }
     }
 

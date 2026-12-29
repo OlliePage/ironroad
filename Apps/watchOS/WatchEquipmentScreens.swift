@@ -26,10 +26,11 @@ struct WatchInventoryScreen: View {
     @State private var opened: WatchInventoryOpening?
     @State private var movingID: String?
 
-    private var balance: Int64 { skills.kinetics?.balance ?? 0 }
+    /// Below nothing while the purse is short.
+    private var balance: Int64 { skills.kinetics?.standing ?? 0 }
     private var bagItems: [OwnedEquipmentItemPayload] { model.items.filter { !$0.isEquipped } }
     private var availableIDs: [String] {
-        (balance > 0 ? [InventoryArrangement.currencyID] : []) + bagItems.map { $0.id }
+        (balance != 0 ? [InventoryArrangement.currencyID] : []) + bagItems.map { $0.id }
     }
     private var stackIDs: [String] { bag.stacks.map { BagInventoryProjection.Row.id(for: $0.itemID) } }
     /// Everything this Watch knows to be held, in the order in which the iPhone's Inventory hands out
@@ -46,7 +47,7 @@ struct WatchInventoryScreen: View {
             result.includeMissing(availableIDs: heldIDs, resolvingLegacyKeysAgainst: bagItems)
         }
         var hidden = Set(model.items.filter(\.isEquipped).map { $0.id })
-        if let wallet = skills.kinetics, wallet.balance == 0 {
+        if let wallet = skills.kinetics, wallet.standing == 0 {
             hidden.insert(InventoryArrangement.currencyID)
         }
         // The bag's answer names every stack that is held and not worn. The iPhone
