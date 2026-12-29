@@ -926,9 +926,10 @@ public enum XPForecast {
     }
 
     /// How many more of one session the XP left takes, at what that session pays.
-    /// Nil when it pays nothing.
+    /// Nil when it pays nothing, or so little that nobody could count them.
     static func repeats(remaining: Double, rate: Double) -> Int? {
-        rate > 0 ? max(1, Int((remaining / rate).rounded(.up))) : nil
+        guard rate > 0, remaining / rate < 1_000_000 else { return nil }
+        return max(1, Int((remaining / rate).rounded(.up)))
     }
 
     /// What `entry` would credit, muscle memory included, if it were done again

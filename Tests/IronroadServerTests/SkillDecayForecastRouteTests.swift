@@ -28,11 +28,13 @@ struct SkillDecayForecastRouteTests {
                         #expect(payload.skills.first?.dropsAt == Self.instant.addingTimeInterval(90_000))
                         // Empty, not missing: the phone must know this drop is the last.
                         #expect(payload.skills.first?.laterDropsAt == [])
+                        #expect(payload.levelFalls == [LiveForecastProbe.fall])
                         #expect(payload.decayForecast?.generatedAt == Self.instant)
                         #expect(payload.decayForecast?.skills.first?.totalXPBefore == 100)
                         try payload.validateDecayForecast()
                     } else {
                         #expect(payload.decayForecast == nil)
+                        #expect(payload.levelFalls == nil)
                         #expect(payload.skills.allSatisfy { !$0.decayClockIsKnown })
                         #expect(payload.skills.allSatisfy { $0.totalXP == 0 })
                     }
@@ -87,6 +89,7 @@ struct SkillDecayForecastRouteTests {
 private actor LiveForecastProbe: DecayDigestStore {
     enum Mode: Sendable { case enabled, disabled, failure, mismatch }
     struct Failure: Error { let description = "fixture-secret" }
+    static let fall = LevelFall(skill: .chest, day: 1, level: 2, lastTrainedAt: Date(timeIntervalSince1970: 0), sessionsToWinBack: 1)
     let mode: Mode
     var users: [UserID] = []
     var evaluations = 0
@@ -103,7 +106,7 @@ private actor LiveForecastProbe: DecayDigestStore {
             totalXPAfter: 80, levelBefore: 2, levelAfter: 1)]
         return .init(totals: [.init(skill: .chest, earned: mode == .mismatch ? 200 : 100, granted: 0)],
             forecast: .init(generatedAt: at, skills: rows), decayStartsAt: [.chest: at.addingTimeInterval(86_400)],
-            dropDates: [.chest: [at.addingTimeInterval(90_000)]])
+            dropDates: [.chest: [at.addingTimeInterval(90_000)]], levelFalls: [Self.fall])
     }
 }
 private struct LiveForecastNoProcessor: WorkoutProcessor { func process(workoutID: String) async throws {} }
